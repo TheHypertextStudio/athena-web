@@ -7,6 +7,18 @@
 
 ## Active Tasks
 
+### [REPORTING-FUNCTION-PRIVILEGES] Keep product routines private from aggregate readers
+
+- **Status**: REVIEW
+- **Description**: Restrict product functions to their application and integrity principals while preserving the aggregate-only reporting boundary. Future functions must not silently grant execution to every database role.
+- **Plan**: Preserve the migration/runtime owner's existing access, grant the copy integrity owner only its three required helper dependencies, and grant the runtime owner the four copy predicates used by application policies. Revoke public execution only from explicitly reviewed product routines, retain existing named ACLs and reporting permissions, and set private function defaults for both creating principals. Reuse the temporary integrity-role grant and cleanup contract.
+- **Validation**: Exercise the canonical migration chain in an isolated database, verify restricted readers cannot execute product functions, verify copy installation and references still work, and verify future function defaults and temporary role cleanup. Production application requires separate review of the tested migration.
+- **Acceptance**:
+  - [x] Aggregate readers can execute only their explicitly granted reporting functions.
+  - [x] Application predicates, copy installation and integrity dependencies retain access.
+  - [x] Existing named permissions and integrity-role membership survive migration replay.
+  - [x] Future migration-owner and integrity-owner functions start private.
+
 ### [DOCS-PRODUCTION-VERIFICATION] Restore public documentation delivery checks
 
 ### [INBOX-EMAIL-INPUTS] Unify email with the personal Inbox

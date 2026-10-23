@@ -1,0 +1,204 @@
+/* Marketing chapters explain the product around the continuous release example. */
+body.type-commissioner {
+  --briefing-surface: #e9dfc9;
+  --briefing-ink: #294633;
+  --briefing-muted: #4d684b;
+}
+/* The actual case heading is visible below the room; there is no separate scroll control. */
+body.type-commissioner .hero {
+  min-block-size: max(480px, calc(100svh - 176px));
+  display: flex;
+  align-items: center;
+  padding-block: 112px 64px;
+}
+body.type-commissioner .room-world {
+  position: relative;
+  isolation: isolate;
+}
+.hero-copy {
+  width: 100%;
+}
+.pitch-chapter {
+  --chapter-ink: #294633;
+  --chapter-muted: #4d684b;
+  color: var(--chapter-ink);
+  padding: clamp(72px, 10svh, 120px) max(48px, calc((100vw - 1200px) / 2));
+}
+body.type-commissioner .pitch-title {
+  font: var(--md-sys-typescale-display-medium);
+  letter-spacing: var(--md-sys-typescale-display-medium-tracking);
+  color: inherit;
+}
+body.type-commissioner .pitch-lead {
+  max-width: 480px;
+  color: var(--chapter-muted);
+  margin-top: 32px;
+}
+body.type-commissioner .pitch-chapter h3 {
+  font: var(--md-sys-typescale-headline-small);
+  margin: 0 0 20px;
+  color: inherit;
+}
+.pitch-chapter p {
+  color: var(--chapter-muted);
+}
+.delegation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  padding-block: 32px 56px;
+  background: #f0f2e1;
+  align-items: start;
+}
+body.type-commissioner .delegation .pitch-title {
+  font: var(--md-sys-typescale-headline-large);
+}
+.delegation-work {
+  max-width: 48ch;
+}
+.chief-responsibilities {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+}
+body.type-commissioner .chief-responsibilities h3 {
+  margin-bottom: 16px;
+}
+.pitch-chapter .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 24px;
+  font: var(--md-sys-typescale-label-large);
+  color: var(--chapter-ink);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.shared-work {
+  background: #dbe5d9;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 40px 24px;
+}
+.shared-work .pitch-title {
+  grid-column: 1/10;
+}
+body.type-commissioner .shared-work .pitch-lead {
+  grid-column: 7/-1;
+  margin: 0;
+}
+.sibling-explanation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-column: 1/-1;
+  gap: 15%;
+  margin-top: 40px;
+}
+body.type-commissioner .sibling-explanation h3 {
+  font: var(--md-sys-typescale-display-large);
+  letter-spacing: -2px;
+  margin-bottom: 28px;
+}
+.sibling-explanation > div {
+  max-width: 440px;
+}
+.practical-questions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+}
+.question-list {
+  display: grid;
+  gap: 20px;
+}
+.question-list details {
+  border-radius: 16px;
+  background: #edf1e6;
+  padding: 8px 24px;
+}
+.question-list summary {
+  cursor: pointer;
+  padding-block: 16px;
+  font: var(--md-sys-typescale-title-medium);
+}
+.question-list summary:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+body.type-commissioner .question-list p {
+  padding-block: 4px 20px;
+}
+@media (prefers-color-scheme: dark) {
+  body.type-commissioner {
+    --briefing-surface: #363d2e;
+    --briefing-ink: #e8eedc;
+    --briefing-muted: #c0ceba;
+  }
+  .pitch-chapter {
+    --chapter-ink: #e8eedc;
+    --chapter-muted: #c0ceba;
+  }
+  .delegation {
+    background: #22382b;
+  }
+  .shared-work {
+    background: #2d4337;
+  }
+  .question-list details {
+    background: #263d2f;
+  }
+}
+@media (max-width: 1050px) {
+  .pitch-chapter {
+    padding-inline: 32px;
+  }
+  .delegation {
+    gap: 64px;
+  }
+  .practical-questions {
+    gap: 40px;
+  }
+}
+@media (max-width: 700px) {
+  body.type-commissioner .hero {
+    padding-block: 96px 48px;
+  }
+  .pitch-chapter {
+    padding: 64px 24px;
+  }
+  body.type-commissioner .pitch-title {
+    font: var(--md-sys-typescale-headline-large);
+  }
+  .shared-work {
+    display: block;
+    min-block-size: 0;
+  }
+  body.type-commissioner .shared-work .pitch-lead {
+    margin-top: 28px;
+  }
+  .sibling-explanation,
+  .delegation,
+  .chief-responsibilities,
+  .practical-questions {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .delegation {
+    gap: 24px;
+    padding-block: 40px;
+  }
+  .chief-responsibilities {
+    gap: 32px;
+    margin-top: 16px;
+  }
+  .sibling-explanation {
+    margin-top: 56px;
+  }
+  .sibling-explanation > div {
+    max-width: none;
+  }
+  body.type-commissioner .sibling-explanation h3 {
+    font: var(--md-sys-typescale-display-small);
+  }
+}

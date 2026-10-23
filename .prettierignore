@@ -50,3 +50,8 @@ apps/docs/docs.json
 packages/brand/src/embedded-icons.generated.ts
 
 apps/web/.open-next/
+
+# Canonical Studio credit is copied verbatim and verified against the shared bundle.
+apps/athena-site/public/studio-credit/
+apps/docket-site/public/studio-credit/
+docs/design/footer-studies/assets/studio-credit/

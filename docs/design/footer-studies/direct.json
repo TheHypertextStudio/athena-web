@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Path",
+    "source": "https://path.cv/",
+    "url": "https://path.cv/",
+    "image": "assets/path-footer.jpg",
+    "categories": ["typographic", "illustrative"],
+    "note": "A topographic environment, a huge lower wordmark, a tall directory and an action share one green field. Transfer the clear scale contrast and environmental continuity; do not copy the navigation-arrow logo or the contour background."
+  },
+  {
+    "name": "Relace \u2014 previous site",
+    "source": "https://relace.ai/old",
+    "url": "https://relace.ai/old",
+    "image": "assets/relace-footer.jpg",
+    "categories": ["illustrative"],
+    "note": "The closing invitation leads into a panoramic, tactile landscape band, then compact utilities. A scenic material bridges the final action and the directory rather than living in a separate image card."
+  },
+  {
+    "name": "Antimetal",
+    "source": "https://antimetal.com/",
+    "url": "https://antimetal.com/",
+    "image": "assets/antimetal-footer.jpg",
+    "categories": ["typographic", "technical"],
+    "note": "A dark atmospheric invitation transitions into a pale technical directory with small corner details. Strong contrast in materials and type establishes two registers; literal brackets and compliance claims are not part of our translation."
+  },
+  {
+    "name": "Stripe",
+    "source": "https://stripe.com/",
+    "url": "https://stripe.com/",
+    "image": "assets/stripe-footer.jpg",
+    "categories": ["grid", "technical"],
+    "note": "Long directory columns share continuous vertical alignment and restrained rules. The useful principle is structural continuity across sections; our studies add foreground edges and overlapping planes instead of copying a flat line grid."
+  }
+]

@@ -259,3 +259,11 @@ for client coordination and device-bound recovery after interrupted credential p
 `view_workload` opens a read-only daily workload App in an MCP Apps-capable host, with plans,
 tracked utilization, capacity assumptions, and project/task/priority breakdowns. Its text and JSON
 results also work in hosts without embedded Apps. See [calculation rules and local verification](docs/engineering/specs/daily-workload.md).
+
+## Product marketing websites
+
+Athena and Docket have independent static marketing applications in `apps/athena-site` and
+`apps/docket-site`. Athena uses Commissioner and the room artwork; Docket uses Onest and the
+construction motif. Each app builds its own `dist/` artifact without starting the product API or
+web application. See [website development and deployment boundaries](docs/design/marketing-sites.md)
+for commands, URL configuration, verification and the remaining illustration work.

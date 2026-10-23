@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>50 footer references — Athena / Docket</title>
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header class="board-nav">
+      <a href="index.html">Athena / Docket</a>
+      <nav>
+        <a href="index.html">30 layout studies</a
+        ><a href="references.html" aria-current="page">50 references</a
+        ><a href="principles.html">Art direction</a>
+      </nav>
+    </header>
+    <main class="board">
+      <div class="intro">
+        <h1>Read the endings.</h1>
+        <p>
+          50 original footer compositions from footer.design, plus the four direct references.
+          Images belong to their respective designers and are shown here for research.
+        </p>
+      </div>
+      <div class="ref-controls">
+        <label
+          >Collection
+          <select id="category">
+            <option value="all">All fifty</option>
+            <option>typographic</option>
+            <option>illustrative</option>
+            <option>grid</option>
+            <option>cards</option>
+          </select></label
+        ><a href="references.html?all=1">View the complete collection</a><span id="count"></span>
+      </div>
+      <div id="reference-grid" class="reference-grid"></div>
+      <nav class="pagination" aria-label="Reference pages"></nav>
+      <section id="direct" class="direct-refs">
+        <h2>The direct references</h2>
+        <div id="direct-grid" class="reference-grid"></div>
+      </section>
+    </main>
+    <dialog id="image-dialog">
+      <button class="close-dialog">Close</button>
+      <h2></h2>
+      <img alt="" />
+      <p></p>
+      <a target="_blank" rel="noreferrer">Original reference</a>
+    </dialog>
+    <script type="module" src="references.js"></script>
+  </body>
+</html>

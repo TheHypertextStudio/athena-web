@@ -1,0 +1,32 @@
+{
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "UNLICENSED",
+  "name": "@docket/docket-site",
+  "description": "Docket public marketing website.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:public": "vite build --mode public",
+    "lint": "eslint src tests --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs",
+    "build:preview": "vite build --mode preview",
+    "deploy:preview": "pnpm build:preview && pnpm test:preview && cf deploy --prebuilt --mode preview --profile hypertext-studio",
+    "test:preview": "SITE_BUILD_MODE=preview node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@docket/marketing-sites": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-beta.v.4",
+    "@docket/eslint-config": "workspace:*",
+    "@types/node": "catalog:",
+    "cf": "1.0.0-beta.20",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

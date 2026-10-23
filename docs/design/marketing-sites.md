@@ -12,37 +12,33 @@ compositions belong to the individual products.
 | Promise     | Plan and execute work at any scale, across people and agents.                                                                  | A digital chief of staff: preparation, judgment, priorities and follow-through.                    |
 | Type        | Onest for reading and display; Draft for drawing annotations and specification labels.                                         | Commissioner for reading, display and the wordmark.                                                |
 | Materials   | Cool drafting paper, blue foundations, precise edges and solid offset planes. Dark mode uses navy and blue.                    | Warm cream, forest green, sunlight and softer component fragments.                                 |
-| Composition | Aligned workstream planes, a dependency drawing, an expanded agent result, a scope revision and the assembled outcome.         | An inhabited room, conversational briefings and recommendations composed around the reading space. |
+| Composition | Actual planning, portfolio and task captures, composed inside a fixed drafting foundation.                                     | An inhabited room, conversational briefings and recommendations composed around the reading space. |
 | Footer      | Construction study 27: large traced-and-filled wordmark on the foundation, with an overlapping invitation and directory sheet. | Study 6: the room remains continuous while a cream surface reveals its curved final shape.         |
 
-Docket's technical identity governs the full Northline launch story. The outcome
-expands into three workstream planes, with the explanation in the opening beside
-them. The next drawing summarizes the assignments in one sentence and groups four
-prerequisites with their release target on one clear working surface. Execution
-pulls a permission-check result out of its
-assignment plane. The scope revision separates this release from the proposed
-follow-up on one foundation. The final drawing assembles three reviewed
-deliverables beneath the completed outcome.
+Docket presents one source of truth for work across people, agents, projects and
+programs. The opening promise leads to actual app views: a connected plan, the
+portfolio, and an assignment with its owner and brief. A short release-scope example
+makes the coordination concrete. The page explicitly positions Docket as bringing
+Linear's clarity to work throughout an organization. The current free and Pro offer
+is visible before application entry, with full billing details on the existing pricing page.
 
-The twenty-column foundation governs desktop alignment, with twelve columns on
-phones. Faint vertical guides subdivide each column in half; surface insets, layer
-positions and primary text edges use those same units. The page grid and content
-origin use the same container width, including space consumed by native scrollbars.
-Drawing geometry stays
-level: no rotated reading surfaces or arbitrary angles to suggest illustration.
-Depth comes from parallel material offsets, controlled overlaps and exposed
-foundation planes. Marketing prose occupies clear openings. Component details
-sit on opaque working surfaces. A continuous visible grid underlies the page,
-aligned horizontally to the content origin and scaled to its column module.
-It is a background beneath the content, never an overlay across the working surfaces.
-Major grid lines use approximately seven percent opacity in light mode and eleven
-percent in dark mode. Half-column vertical guides use three and five percent
-respectively; no intermediate horizontal lines compete with the reading text.
-`compositions.css` owns the five story layouts; the previous generic chapter
-layouts were removed from `blueprint.css`, which retains base styles, the hero,
-shared drawing symbols and footer. Do not apply Athena's green surfaces, soft
-shadows or tilted briefing-card treatment to Docket. The explicit Athena
-introduction is the one intentional appearance of its warmer identity.
+The product captures come from the running app with a disposable Northline example.
+They retain actual controls, type, surfaces and state. The website frames that UI in
+its own blueprint materials; marketing copy remains outside the image. Captures are
+noninteractive, with concise image alternatives and no visible captions. Build related scenes,
+not repeated floating screenshots: a planning spread with an overlapping assignment, a wide
+portfolio landscape with an attached project record, and a task's ownership and criteria
+paired beside the execution story. Tinted fields contain the scenes while revealing the
+same global grid. Keep deliberate inner insets and preserve native component shapes,
+image aspect ratios and useful UI content. On phones use separately captured native
+states, with the field reaching through the gutter and the actual UI staying inset.
+Do not reconstruct application controls or replace screenshot text with authored overlays.
+
+One fixed 24px square grid governs the document, with its origin at the content
+column and document y=0. Section boundaries, content frames and surface insets use
+whole cells. There are no independently restarted textures or grids over reading
+surfaces. Level planes, controlled offsets and overlaps provide depth. Docket keeps
+Onest and Draft; Athena's explicit introduction retains its own warmer identity.
 
 Athena retains its room in the hero and footer only. Its three release illustrations
 are noninteractive briefing, recommendation and assignment fragments. Marketing
@@ -52,19 +48,12 @@ marketing overlines, arrow glyphs, copyright notices or Back to top links ship.
 
 ## Responsive grouping and interactions
 
-Phone layouts preserve the same relationships and reading order. Docket's
-workstream title stays with its assignments as the three aligned planes descend.
-The review summary, prerequisites and release target retain their grouping.
-The assignment and its expanded agent result remain adjacent; the scope revision
-and completed outcome preserve their foundation and foreground relationships.
-Reading text is never covered by an overlapping plane.
-The four footer groups retain their source order: Docket/Resources, then
-Athena/Company. Fluid padding preserves reading width; text does not shrink to
-force a viewport fit. The large footer wordmark remains large on phones.
-Below 900px, the wordmark occupies its own exposed blueprint area: a 128–224px
-top gutter, extra horizontal clearance and 64–104px before the foreground surface.
-These dimensions respond to viewport size independently of the narrower directory
-gutters. The mark stays prominent without crowding either the page edge or the sheet.
+Phone layouts preserve priority and reading order. Art-directed sources show a
+closer planning view, the native project list, and task detail, while desktop shows
+wider planning and portfolio context. These are genuine app views with cropping and
+WebP compression only, in both system appearances. Marketing type remains readable
+and the document grows normally. The footer retains its own established responsive
+insets, 48px overlap and two-column directory: Docket/Resources, then Athena/Company.
 
 Both footers have a full-viewport minimum and grow with their content. The
 document scrolls normally; neither directory is a separate scroller. The Studio

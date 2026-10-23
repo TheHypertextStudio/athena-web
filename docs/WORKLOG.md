@@ -7,6 +7,199 @@
 
 ## Active Tasks
 
+### [DOCKET-PRODUCT-SCENES] Compose native UI into distinct product stories
+
+- **Status**: DONE
+- **Approach**: Build three deliberate, contained scenes from genuine UI fragments: the planning canvas leading into an assignment, a broad portfolio timeline with an attached project record, and a task's ownership paired with its completion criteria. Give each section a different composition. Keep native UI geometry, readable phone crops, the fixed drawing grid, caption-free marketing copy and the existing footer.
+- **Steps**: Extract the related native fragments; implement the responsive compositions; review desktop, tablet and phone renders; verify image geometry, meaningful overlap, grid registration and accessibility; update the isolated preview and amend the Docket commit.
+- **Files**: Docket product markup, scene stylesheet and product assets; existing responsive regression; README and design documentation.
+
+- **Validation**: All 33 Docket browser cases pass, including both-appearance scene bounds and overlaps, native aspect ratios, eight-width grid registration, accessibility, footer grouping, normal scrolling and no-JavaScript behavior. Declared site/shared lint and typechecks and all five exact preview artifact checks pass. The built site remains below one MiB; all 36 public Docket assets match the hosted preview. Reviewed desktop, portrait-tablet and short-phone compositions, including native light and dark surfaces.
+- **Retrospective**: Supplemental UI needs an authored relationship, not just a smaller image or more whitespace. Compose the plan and assignment, timeline and project, or ownership and criteria as one scene. Keep the native pixels intact and arrange their containing sheets so overlap clarifies the relationship without hiding useful content.
+
+### [DOCKET-PRODUCT-SPACE] Compose screenshots with room around them
+
+- **Status**: DONE
+- **Approach**: Treat the media column as open drafting space. Give the actual app view a separate width, with larger grid-aligned clearances as room increases. Use distinct limits for landscape and task-detail views; cap phone captures at their natural working scale on wider phone windows. Preserve native image geometry, plain copy, the grid and the existing footer.
+- **Steps**: Adjust the media composition; review desktop, tablet and short-phone renders; run affected grid, image and accessibility checks; deploy the preview and amend the Docket commit.
+- **Files**: Docket story stylesheet, existing capture regression, README and work log.
+- **Validation**: Fourteen affected browser cases pass, including eight-width grid registration, image geometry, distinct canvas/image bounds, a wide-phone capture limit, reading and accessibility in both appearances. Declared lint and typechecks and all five exact artifact checks pass. All 30 public Docket assets match the hosted preview. Reviewed the actual 1920px desktop, portrait tablet and wide-phone compositions; narrow-phone sizing and the existing footer are preserved.
+- **Retrospective**: Separate the available composition area from the image’s own measure. Give each view a deliberate scale and let surrounding space grow with the layout; a maximum-width container is not a requirement to fill it.
+
+### [DOCKET-PRODUCT-COMPOSITION] Integrate real product views into the page
+
+- **Status**: DONE
+- **Approach**: Remove the nested blue mat and imposed corner mask. Crop from genuine source captures with their own internal breathing room, retaining product shapes rather than rounding arbitrary crop boundaries. Pair each benefit with its screen on the same desktop columns; stack those groups naturally on smaller windows. Keep copy surfaces consistent with their section and preserve the established grid, footer and caption-free story.
+- **Steps**: Revise the three product compositions and crops; inspect the complete page in both appearances at desktop, tablet and short phone; run affected responsive, image, grid and accessibility checks; deploy the preview and amend the Docket commit.
+- **Files**: Docket story CSS, product assets and markup, existing browser regression, README and design documentation.
+- **Validation**: The complete 32-case Docket browser run passes. Focused capture, companion-section and fixed-grid checks pass after typography refinements; the grid check caught a 12px offset from vertically centering unequal Athena columns, which was corrected by aligning their group frames. Site/shared lint and typechecks pass, as do the five exact preview-artifact checks. All 30 public Docket assets match the deployment. The rendered page was reviewed in light and dark appearances at desktop, portrait tablet and short phone; the original full-viewport footer and two-column directory are preserved.
+- **Retrospective**: Inspect the source crop and the page composition together. Native component corners are not a reason to round the screenshot boundary. Retain source margins, keep the image aspect ratio, and align related reading and product surfaces before adding framing.
+
+### [DOCKET-CAPTURE-SCALE] Keep product screens supplemental and correctly framed
+
+- **Status**: DONE
+- **Approach**: Bound desktop captures near their native UI scale, preserve meaningful phone crops, and clip the image surface with the product's corner radius. Remove visible screenshot captions; retain concise descriptive alternatives for accessibility. Preserve the fixed drawing grid and the established footer.
+- **Steps**: Adjust capture layout and markup; verify scale, edges and reading at desktop, portrait tablet and short phone; run affected browser and artifact checks; update the preview and amend the existing Docket commit.
+- **Files**: Docket capture styles and HTML, the existing capture regression, site README and design documentation.
+- **Validation**: Fourteen affected browser cases pass, including fixed-grid registration, capture scale and clipping, responsive image selection, reading and accessibility in both appearances. Declared site/shared lint and typechecks pass; all five exact preview artifact checks pass. Desktop, portrait tablet and short-phone renders retain complete useful content, with no visible screenshot captions. The hosted page and all 30 public Docket assets match the checked artifact.
+- **Retrospective**: A retina image needs more encoded pixels, not a larger displayed UI. Bound the crop by its original layout size, fill and clip the actual app surface, and leave the surrounding page copy to make the argument.
+
+### [DOCKET-LAUNCH-STORY] Finish the product story and commercial entry
+
+- **Status**: DONE
+- **Objective**: Make the independent Docket website explain planning and execution across people, agents and projects, demonstrate the real product, and give a visitor a clear offer and next step.
+- **Approach**: Preserve the approved blueprint identity, hero priority, wordmark motion and responsive footer. Replace the abstract six-task tour with actual planning, portfolio and task captures. Lead with a shared source of truth for work and the clarity of Linear across the organization; retain a concise release-scope example. Art-direct the same real app views for phone and desktop, with clearly identified example data. Show the current public free/Pro offer and first-use expectations without inventing commercial terms or changing account/payment behavior.
+- **Steps**: Implement the narrative and pricing; review the complete render at desktop, portrait tablet and short phone; run affected artifact, accessibility, grid, navigation and footer checks; update the hosted preview and verify its assets; amend the existing Docket feature commit.
+- **Files**: Docket HTML, story layout and public product image; relevant marketing browser checks; site documentation.
+- **Constraints**: Preserve the fixed 24px drawing datum, keyboard access, readable phone text, two-column directory, 48px overlap and normal document scrolling. Verify the published offer and native app entry. Production app authentication and billing remain separate from this static preview delivery.
+
+- **Validation**: The complete 32-case Docket browser run passed, followed by final focused grid, image-source and offer checks after typography and fingerprint changes. Tests cover both appearances, eight-width document registration, accessible reading/navigation, the existing footer spacing/overlap and normal scrolling. The native capture tool's 23 unit tests, targeted lint and full web typecheck pass; site/shared lint and typechecks pass. Five checks pass against the exact hosted artifact, which remains below one MiB. The published page and all public assets were read back; desktop, portrait tablet and short-phone compositions were visually reviewed.
+- **Retrospective**: Use genuine product UI as evidence, art-direct its framing for each viewport, and keep marketing copy outside captured controls. Capture at higher pixel density before cropping; fingerprint images so later preview iterations do not reuse cached pixels. The final delivery updates the isolated preview, not the production application or billing configuration.
+
+### [DOCKET-FOOTER-INSETS] Scale the panels' internal spacing and directory hierarchy
+
+- **Status**: DONE
+- **Approach**: Give each footer plane grid-aligned inner padding that follows its own available width and screen height. Derive the wordmark from the remaining content width. Keep headings close to their links, separate adjacent directory groups more clearly, and bound the directory's reading measure on wide screens. Preserve the overlap, two-column links, tablet stack, viewport minimum and normal scrolling.
+- **Files changed**: The Docket drawing stylesheet and README, and the shared footer composition regression.
+- **Validation**: The new regression reproduced the old hierarchy, where the list-to-list gap was too small relative to the heading gap. Responsive insets and list grouping pass at five widths; the regression also requires larger insets as wide panels grow. Thirty existing browser cases passed initially; the 320px grid audit exposed a wrapped link needing a complete extra row. The eight-width, two-theme grid audit passes after that correction, followed by focused inset, small-phone target and ordinary-scrolling checks. Both 17-size composition matrices, accessibility, animation and no-JavaScript checks pass. Declared site lint, marketing typecheck and five preview artifact checks pass. The tested stylesheet matches the preview artifact, and all 18 hosted assets match the deployment. Reviewed 1920×1104, 2560×900, 768×1024 and 320×720 renders. The published desktop uses 72px panel insets with no extra heading margin and at least 48px before the following list; the tablet uses 48px insets. The short phone retains 24px insets and ordinary document scrolling.
+- **Retrospective**: Expanding a panel also requires adapting its internal content frame. Keep the wordmark calculation tied to that frame, bound the directory's readable width, and put separation between whole lists. Wrapped link rows need intrinsic room even when heading margins become tighter.
+
+### [DOCKET-WIDE-FOOTER] Let the closing composition use wide displays
+
+- **Status**: DONE
+- **Approach**: Expand the footer beyond the reading column with responsive outer gutters. Extend its planes by whole drawing cells so their edges remain on the document grid, let the wordmark follow its wider plane, and allow the closing headline to use the available measure. Preserve the tablet stack, two-column directory, overlap, spacing hierarchy and ordinary scrolling.
+- **Files changed**: The Docket drawing stylesheet and README, plus the composition and grid-registration browser checks.
+- **Validation**: The new wide-screen regression first failed on the 1200px cap. All affected browser cases pass, including wide-screen growth through 2560px, eight-width grid registration, both 17-size composition matrices, the spacing hierarchy, accessibility, animation and ordinary scrolling. The expanded composition matrix runs as separate theme cases, retaining every assertion and the existing 30-second limit. Declared site lint, marketing typecheck and five preview artifact checks pass. All 18 hosted assets match the build. Reviewed the 1920px and 2560px compositions and the unchanged 768×1024 tablet stack. The published 1920×1104 footer uses a 1728px canvas and 792px wordmark, fills its viewport, retains two link columns and the 48px overlap, and has no horizontal overflow.
+- **Retrospective**: A footer can use a broader display canvas while keeping the page's reading measure. Extending both sides by whole cells from the original drawing origin preserves the grid's phase; the larger wordmark and natural headline measure then use that space without adding content or moving existing groups.
+
+### [DOCKET-STACKED-TABLET-FOOTER] Extend the closing composition naturally through tablet widths
+
+- **Status**: DONE
+- **Approach**: Keep the wordmark and invitation above the overlapping two-column directory through portrait tablet widths. Share one layout across phone and tablet, scale the headline continuously and bound the wordmark by its desktop drawing width. Preserve the nested copy/action/navigation grouping, drawing-grid registration, viewport minimum and ordinary scrolling. Retain the desktop split where both panels have sufficient width.
+- **Files changed**: `apps/docket-site/src/drafting-grid.css`, its README, and the shared marketing browser regression.
+- **Validation**: The new regression first failed on the old unbounded logo scale. All 28 Docket browser checks pass, including continuous headline sizing while resizing eleven phone/tablet widths, fourteen composition sizes in both themes, grid registration, accessibility, animation and normal scrolling. The final regression passes again after adding explicit missing-element guards. Declared site lint, marketing typecheck and all five preview artifact checks pass. All 18 hosted assets match the build. Reviewed the published 768×1024 footer: one main column, two directory columns, 48px overlap, 48px wordmark gap, 120px invitation-to-navigation clearance and exact viewport height without horizontal overflow. The existing phone and desktop compositions retain their grouping.
+- **Retrospective**: A tablet-sized desktop split forced the closing invitation into a narrow measure. Sharing the stacked composition through 1100px removes the unnecessary phone/tablet layout switch; one headline scale and a bounded wordmark avoid replacing type and artwork sizes at that boundary. Outer frames retain the document's grid while the type scales within them.
+
+### [DOCKET-INVITATION-HIERARCHY] Preserve the footer's copy, action and navigation groups
+
+- **Status**: DONE
+- **Approach**: Put the title and subtitle in one copy group, separated from the button by a larger gap. Compose the wordmark and invitation with a bounded gap, and keep a larger separation below the invitation before navigation. Center the whole identity group instead of stretching space inside it. Keep readable links, two columns, the layer overlap, viewport fill and ordinary short-screen scrolling.
+- **Validation**: The new regression first failed on equal 12px copy and action gaps. All 27 Docket browser checks pass, including thirteen composition sizes in both themes, the nested spacing relationships, grid registration, navigation, accessibility, construction animation and ordinary scrolling. Five preview artifact checks, ESLint and marketing typecheck pass. All 18 hosted Docket assets match the build. Live 662×864 and 390×844 inspection confirms a 24px wordmark gap and a larger 48px separation before navigation, with a distinct 24px action gap. The compact phone remains exactly 844px high; the wider short viewport has 24px of normal document overflow. Both retain two link columns and the 48px overlap. Narrow, compact, tall and portrait tablet renders were reviewed.
+- **Retrospective**: Title/subtitle and action now have explicit parent groups. Centering the complete identity group removes the flexible logo stage that stretched an internal gap. Mobile headline leading supplies the tight copy separation; sibling action and navigation spacing remain larger. Tests enforce those relationships across sizes instead of treating each gap independently.
+
+### [DOCKET-FOOTER-GROUPING] Keep navigation spacing subordinate to the closing invitation
+
+- **Status**: DONE
+- **Approach**: Use “Get started” for the closing CTA and a button sized for that label. Keep the directory's group gap bounded instead of stretching it through spare viewport height. Give surplus room to the rear identity plane while preserving readable link targets, viewport fill, the 48px overlap and the same two-column grouping.
+- **Validation**: The new regressions first failed on the old CTA and a 120px directory group gap. Six browser checks now pass, covering thirteen composition sizes in both themes, the spacing hierarchy, portrait headings, readable phone targets, grid registration and normal scrolling. Five preview artifact checks, ESLint and marketing typecheck pass. All 18 deployed Docket assets match the build. At the live 572×1104 preview, the directory group gap is 24px and the logo-to-heading gap is 120px; the footer remains 1104px high with its 48px overlap and two link columns. Compact phone, tall phone and portrait tablet renders were reviewed.
+- **Retrospective**: Distributing spare height between navigation groups inverted the hierarchy on taller screens. Keep related navigation compact and let the parent composition absorb viewport growth; regress the relationship between those gaps, not only individual dimensions.
+
+### [DOCKET-TABLET-INVITATION] Keep the closing headline readable in portrait tablet columns
+
+- **Status**: DONE
+- **Approach**: Size the tablet invitation headline from the available left-column width and remove its extra character-width constraint. Keep the existing 48px line rhythm, centered identity group, plane overlap and two-column directory. Desktop and phone typography retain their existing scales.
+- **Validation**: The new portrait regression first failed on a three-line heading. Four browser checks now pass, including thirteen composition sizes in both themes, two-line headings at 704px, 768px and 820px, grid registration and normal scrolling. Five preview artifact checks, ESLint and marketing typecheck pass. All 18 hosted Docket assets match the build. Live 768×1024 inspection confirms a two-line heading at 35.2px, an exact 1024px footer, the 48px overlap and two link columns without horizontal overflow; the complete rendered tablet footer was reviewed.
+- **Retrospective**: Tablet typography must respond to its available column width. A viewport breakpoint with a fixed display size and a second width limit unnecessarily fragmented a short headline.
+
+### [DOCKET-FOOTER-RHYTHM] Keep the logo, invitation and directory balanced across sizes
+
+- **Status**: DONE
+- **Approach**: Center the desktop wordmark and invitation as one group with a bounded gap. Give smaller phones 32px link rows, retain 16px type and all four groups in two columns, and reduce the oversized CTA-to-directory clearance. Preserve the 48px plane overlap and grid registration. Fit a normal phone viewport; let very short or narrow screens grow through ordinary document scrolling rather than compressing links.
+- **Validation**: The new regressions first failed on the oversized desktop gap and 24px phone targets. All 27 Docket browser checks now pass, covering ten composition sizes in both themes, grid registration, animation, navigation, accessibility and ordinary scrolling. Five hosted-artifact checks, three shared unit checks, lint and typecheck pass. All 18 hosted Docket assets match the build. Live 1440×900 inspection shows a 72px logo-to-invitation gap with equal 144px outer clearances; live 390×844 inspection shows an 844px footer, 32px links with 16px type, two directory columns and the 48px overlap. Desktop, tablet, compact-phone and tall-phone renders were reviewed.
+- **Retrospective**: The local browser server and Cloudflare preview use different build directories. The browser harness now rebuilds each local artifact before launching, preventing stale local output from masquerading as verification of current source. The desktop group centers as a unit; phone controls receive room before spare decorative clearance.
+
+### [DOCKET-FOOTER-BALANCE] Balance the invitation and directory in one viewport
+
+- **Status**: DONE
+- **Approach**: Give the phone footer's rear and foreground planes explicit shares of the viewport, respecting their intrinsic minimums. Increase link spacing on taller screens, preserve all four two-column groups, and distribute any remaining directory space between those groups. Keep logo size, copy, overlap and ordinary scrolling. Short screens retain the compact rhythm rather than squeezing text.
+- **Validation**: All 25 Docket browser checks pass, including ten viewport combinations in both themes, grid registration, animation and ordinary scrolling. The added 572×900 regression reproduced excess height before the spacing correction. Five preview artifact checks, lint and marketing typecheck pass. All 18 hosted Docket assets match the build. Live inspection at 572×1104 confirms a 1104px footer, a 432px directory with 36px link targets, and the same two-column grouping; the complete rendered footer was reviewed in both themes and compact and tall phone layouts.
+- **Retrospective**: Giving all spare space to the wordmark left the directory at its minimum height. Whole-footer proportions and link density must be evaluated together.
+
+### [DOCKET-CLOSING-COMPOSITION] Give the wordmark independent breathing room and repair the header
+
+- **Status**: DONE
+- **Approach**: Replace the phone footer's spacing subtraction with a flexible wordmark area driven by the actual space left after the invitation and directory. Preserve clearance above and below the mark, the separate CTA gap, two-column links and 48px overlap. Use consistent phone link spacing and unchanged type sizes. Resolve the wordmark's height before entering its size container so nested container units cannot shift the drawing geometry. Give visible header links proper gaps and shield scrolled navigation with an opaque surface while keeping the initial header transparent.
+- **Validation**: All 38 browser checks pass, covering viewport fit at eight size combinations, both themes, short-screen document scrolling, keyboard and no-JavaScript use, unchanged wordmark motion and content registration to the drawing grid. The audit also measures the new wordmark area and separately accounts for the empty final viewport-remainder track. Header text remains separated across six tablet/desktop widths, including live resizing and scrolled opaque states. Site lint, shared typecheck, formatting and five preview artifact checks pass. Reviewed the full phone and desktop compositions; the refreshed hosted phone footer has 192px above the mark, 144px before the invitation and 96px after its CTA, fills its 1104px viewport and retains two-column links. Verified the hosted scrolled header and matching public assets.
+- **Retrospective**: Allocating new CTA spacing by subtracting from the wordmark repeated the crowding problem. The layout needs an intrinsic content model and a dedicated flexible area rather than competing padding constants.
+
+### [DOCKET-FOOTER-CTA-CLEARANCE] Separate the invitation from the directory
+
+- **Status**: DONE
+- **Approach**: Increase the phone CTA-to-directory gap from one grid cell to three or four cells according to screen height. Share the existing vertical spacing budget with the logo's responsive clearance instead of growing the footer or shrinking content. Preserve the rear/foreground overlap, two-column link groups and desktop composition.
+- **Validation**: The strengthened composition regression first reproduced the crowded 24px gap. All 17 affected browser checks pass, including 72–96px CTA separation, exact viewport fit at eight width/height combinations, two-column links, overlap, ordinary scrolling and grid registration in both themes. Reviewed compact and tall phone captures. Lint, shared typecheck, formatting and preview artifact checks pass. The reloaded hosted footer measures 96px between CTA and panel, retains two link columns and fills its 1104px viewport. Public assets match the build.
+- **Retrospective**: Review breathing room at the actual CTA-to-directory boundary rather than treating the logo's top inset as the only spacing variable.
+
+### [DOCKET-FOOTER-CLEARANCE] Preserve headroom above the constructed wordmark
+
+- **Status**: DONE
+- **Approach**: Derive logo clearance from available screen height and the wordmark's responsive width, with bounded, grid-aligned spacing. Adapt the desktop outer inset and directory-heading spacing to screen height too. Keep logo scale, the two-column composition, link grouping, overlap and existing copy. Content-sized phone rows keep extra viewport pixels outside the drawing planes rather than stretching content off the grid.
+- **Validation**: The expanded viewport regression first reproduced the fixed inset overflowing a 390×800 screen. All 17 affected browser checks now pass, including exact viewport fit at eight width/height combinations in both themes, clearance changing with width and height, both two-column structures, ordinary scrolling and grid registration. Reviewed phone, short desktop and tall desktop captures. Lint, shared typecheck, formatting and preview artifact checks pass. The reloaded hosted layout uses the responsive rule, fills its viewport and retains two directory columns; public assets match the build.
+- **Retrospective**: Breathing room must respond to the composition and available screen, rather than applying the same larger padding everywhere.
+
+### [DOCKET-FOOTER-COMPOSITION] Compose a full-viewport closing layout
+
+- **Status**: DONE
+- **Approach**: Preserve two main columns: the constructed wordmark and existing invitation share the rear blueprint plane, while the foreground sheet contains the four link groups in two columns. On phones those two major groups flow vertically, preserving the two-column directory, content order and 48px overlap. Fit the actual viewport and absorb its fractional grid remainder in outer padding. Short screens and enlarged text retain normal document scrolling. Do not add forms, utility blocks or unrelated links.
+- **Validation**: All 37 browser checks pass. The footer matches the exact viewport height at 390×844, 572×1104, 820×900, 1100×900 and 1440×900 in both themes. Regression checks require two main columns above phone widths, two directory columns at every width, the 48px overlap, complete link groups, normal scrolling, grid registration and the unchanged wordmark animation. Local artifact, lint and typechecks pass. Preview artifact checks pass; hosted assets match the build. The refreshed hosted footer shows the complete mobile composition in one viewport.
+- **Retrospective**: Treat the two-column composition as an invariant. Group the existing invitation with the logo rather than replacing empty space with unrelated functionality or changing the directory structure. Put the viewport remainder in outer padding instead of shifting content off its grid.
+
+### [DOCKET-FOOTER-SIMPLIFICATION] Keep planning inside the product
+
+- **Status**: DONE
+- **Approach**: Remove the rejected planning form, draft persistence, clipboard handoff and redundant standalone app link. Give the constructed wordmark its own breathing room; keep the closing invitation and all four directory groups. Preserve the two footer materials, overlap, motion and responsive spacing.
+- **Validation**: Five affected browser checks pass, covering phone/desktop footer composition, the closing account CTA, all link groups, ordinary scrolling, both themes, six-width grid registration and no-JavaScript fallback. Site lint, shared typechecks, four local artifact checks and five preview artifact checks pass. Reviewed the rendered footer and reloaded the published preview to confirm the standalone app link is gone; hosted assets match the build.
+- **Retrospective**: A footer should route people into the product, not recreate its onboarding.
+
+### [DOCKET-PLANNING-START] Replace the MCP block with a useful planning brief
+
+- **Status**: SUPERSEDED
+- **Approach**: Replace the technical connection block with an outcome, people/agents and optional target-date brief. Copy the structured brief and open Docket's existing session-aware entry route, explicitly explaining the paste step. Preserve the draft in this tab and provide manual-copy recovery. Keep the same field order, group and footer overlap on mobile; do not claim an unsupported automatic plan handoff through signup.
+- **Validation**: All 40 browser checks pass, including empty input, draft restoration, clipboard success/refusal, keyboard continuation, blocked storage, app navigation boundary, both themes, six-width grid registration, ordinary scrolling, no-JavaScript fallback and the unchanged wordmark. Site lint, site/shared typechecks, four local artifact checks and five preview artifact checks pass. The public app entry responds with its expected signup redirect for an anonymous request.
+- **Retrospective**: Rejected during design review and removed by DOCKET-FOOTER-SIMPLIFICATION. A planning form belongs in the product rather than the closing footer.
+
+### [DOCKET-FOOTER-CTA] Give the closing invitation a concrete job
+
+- **Status**: DONE
+- **Approach**: Close with Docket's planning and execution promise at scale. Explain coordination across projects and programs, assignments to people and agents, dependencies and delivery in one workspace. Label the existing signup action as account creation and keep the same explanation visible on mobile.
+- **Validation**: Sixteen affected browser checks pass across six widths and both themes, including actual grid coordinates, accessibility, footer overlap and ordinary scrolling. Reviewed the broader invitation on desktop and phone, retaining the supporting copy and single-line signup label. Four local artifact checks and five preview artifact checks pass.
+- **Retrospective**: Concrete copy must preserve the product's scope. A first-project pitch loses the coordination across people, agents and programs that distinguishes Docket.
+
+### [DOCKET-FOOTER-CONNECTION] Make the rear footer layer useful
+
+- **Status**: DONE
+- **Approach**: Use the open rear plane for a compact agent connection area with Docket's actual remote MCP address, a working copy action and the existing connection guide. Prefer this concrete entry point over another decorative project diagram. Preserve the wordmark construction, distinct materials, overlap and directory order; retain the same functional group on mobile.
+- **Validation**: All 39 browser checks pass, including real clipboard copying, refusal recovery, keyboard use, no-JavaScript reading, both themes, six-width grid registration, motion and ordinary scrolling. Site lint, site/shared typechecks, four local artifact checks and five preview artifact checks pass. The published MCP metadata confirms the endpoint, and the hosted footer's copy action reports successful completion in the browser.
+- **Retrospective**: Free space can provide a useful product entry point without another illustration. Anchor the utility to whole drafting cells instead of vertically centering it, which can introduce half-cell offsets. Keep address selection available when clipboard access is refused.
+
+### [DOCKET-FOOTER-MATERIALS] Distinguish the rear logo plane from the footer
+
+- **Status**: DONE
+- **Approach**: Remove the shared tint override that flattened the rear plane into the footer background. Restore its stronger theme-specific blue on every screen size, preserving the original document grid, 48px overlap, logo animation and directory grouping.
+- **Validation**: Reviewed light and dark footers on phone and desktop. All 37 browser checks, site lint, site/shared typechecks, four local artifact checks and five preview artifact checks pass. The hosted preview serves matching assets and visibly restores the distinct rear material.
+- **Retrospective**: A shared geometry-layer tint erased the intended material hierarchy. Keep the rear surface's theme token separate from the surrounding foundation and preserve that distinction across breakpoints.
+
+### [DOCKET-SECTIONAL-WORDMARK] Assemble the wordmark from geometric sections
+
+- **Status**: DONE
+- **Approach**: Replace growing strokes with nineteen opaque rectangular sections fitted to stems, curve quadrants, arms and crossbars, clipped to the original glyphs. Keep the fine contours at constant width. Stagger section assembly across letters so the construction continues without pauses. Preserve the footer's existing 48px overlap, layout, grouping and scrolling.
+- **Validation**: The regression first rejected the growing-stroke implementation. All 37 browser checks pass, including opaque sectional growth with constant contour weight under hosted CSP, overlapping letter handoffs, replay, reduced-motion and no-JavaScript rendering, both themes and responsive footer overlap. Completed geometry matches the original silhouettes at three raster sizes without missing or exterior pixels. Site lint, site/shared typechecks and four local artifact checks pass.
+- **Retrospective**: Expanding a clipped contour still reads as a thickening outline. Distinct orthogonal sections make the construction legible; interleave their timing across letters rather than changing opacity or weight.
+
+### [DOCKET-GEOMETRIC-FILL] Construct solid lettering from its boundary and restore footer depth
+
+- **Status**: DONE
+- **Approach**: Replace opacity-driven faces with fully opaque geometry that expands inward from each completed contour, clipped to the original letter shape. Overlap successive contour and interior phases without a travelling mask. Restore two-cell overlap between footer planes, horizontally on desktop and vertically on mobile, preserving logo clearance, directory groups, the shared drafting datum and ordinary document scrolling.
+- **Validation**: Regression checks first reproduced the disconnected fill timing and missing overlap. All 37 browser checks now pass, including constant-opacity interior growth under hosted CSP, replay, reduced-motion and no-JavaScript states, both appearances, six viewport widths, shared-grid registration and ordinary footer scrolling. Raster comparison confirms the completed construction matches the original filled silhouette without missing or exterior pixels. Site lint, site/shared typechecks, four local artifact checks and five native preview checks pass.
+- **Retrospective**: Shortening an opacity transition cannot create construction. Animate the occupied geometry while retaining the exact boundary. Protect material overlap with a rendered intersection check so layout refactoring cannot silently replace depth with a gap.
+
+### [DOCKET-REGISTERED-LAYOUT] Make drafting coordinates govern the layout
+
+- **Status**: DONE
+- **Approach**: Establish one document-anchored 24px grid and a dedicated CSS layout layer. Derive wrapper and column widths from whole cells; use the same module for spacing, line boxes and illustration frames. Expose the original background through tinted foundations and occlude it with reading sheets. Restore fine per-letter contours and immediate uniform face fills, removing travelling paint masks.
+- **Files**: Docket site stylesheet imports, drafting layout, vector markup and README; marketing browser regressions; this log.
+- **Validation**: All 37 browser checks pass across both sites. Actual x/y/width/height registration passes at six widths in both themes, after live resizing and with FAQs open or closed; scrolling preserves document coordinates. Hosted-CSP motion, phone navigation, accessible reading, ordinary footer scrolling and no-JavaScript checks pass. Site/shared lint and typechecks, seven local unit/artifact checks and five native preview artifact checks pass. The preview serves the built assets with its existing security headers and noindex metadata.
+- **Retrospective**: One-pixel borders, nonmodule marker dimensions, inline anonymous line boxes and old media-rule margins accumulated vertical drift. Measure rendered coordinates on both axes and fix the source of each offset instead of nudging later sections. Keep the geometric layer authoritative so component styling cannot restart or stretch the drafting foundation.
+
 ### [MCP-REFRESH-RELIABILITY] Preserve MCP authorization through token renewal
 
 - **Status**: REVIEW
@@ -13623,6 +13816,72 @@ identity-providers}.ts(x)` + `packages/ui/src/icons/index.ts` (badge, Source opt
 ---
 
 ## Completed Tasks
+
+### [DOCKET-GRID-READING] Resolve the drawing grid and opening hierarchy
+
+- **Summary**: Replaced unmatched vertical subdivisions with one square drafting module, aligned footer and page origins, and reduced dark grid contrast. Reading planes now interrupt the grid behind hero and chapter copy, FAQ questions, release summaries and follow-up text. The hero uses a stronger two-part statement with desktop display scale and a content-driven phone composition. FAQ columns now share the story's twenty-column structure, and chapter anchors retain header clearance.
+- **Files**: Docket HTML, foundation/composition/appearance styles, site README and browser regressions.
+- **Validation**: All 22 Docket browser checks pass across six widths and both appearances, including expanded alignment checks for the hero and FAQ, square-cell geometry, opaque reading planes, contrast, footer and motion. Five preview artifact checks, lint/typecheck and diff checks pass. Hosted files match the build; actual hosted hero, FAQ and release-summary renders were inspected. Square grid spacing and clear release surfaces were confirmed in the live DOM.
+- **Learnings**: A matching background-size does not produce square visible cells if subdivisions exist on only one axis. Breakpoint gaps must preserve the layout's column arithmetic. Grid texture needs deliberate reading clearances and appropriate contrast; generic palette overrides can break contrast on darker story planes.
+
+### [DOCKET-OUTLINE-LEAD] Keep the fine contour ahead and restore the mobile footer
+
+- **Summary**: The original broad fill route could reach nearby contours before the thin centerline. Identical leading and following reveal masks now expose the original fine outlines and solid glyphs, with the leading mask also bounding the following mask. The continuous drawing pace and 70ms lead remain intact. Removed the dark-mode override that restored an unintended slab behind the mobile wordmark. Aligned its inset with the foreground content, balanced responsive clearance, and distinguished the dark foreground sheet while retaining all directory groups and the Studio credit.
+- **Files**: Docket footer vectors, blueprint and appearance styles, site README and browser regressions.
+- **Validation**: All 21 Docket browser checks pass across six widths and both appearances. Raster checks at six intermediate times establish that ink coverage stays inside the leading reveal on phone and desktop, with exact final letterforms retained within edge antialiasing tolerance. Responsive checks cover the transparent wordmark area, aligned content edges and reachable credit. Five preview artifact checks, lint/typecheck and diff checks pass. Hosted assets match the candidate, and actual dark-mode footer and motion frames were inspected after deployment.
+- **Learnings**: A time delay alone cannot guarantee spatial ordering when a wide reveal touches adjacent contours. Enforce the relationship geometrically and test intermediate coverage. Dark palette overrides must preserve responsive composition rather than reintroducing surfaces removed at narrower widths. Wait for the credit component and scroll to the document end before capturing the complete footer.
+
+### [DOCKET-CONTINUOUS-TRACE] Draw the word on one shared path
+
+- **Summary**: Replaced the six independently timed letters with one connected contour route at constant speed. A second copy of the same route reveals the original solid glyphs 70ms behind. A fine edge mask hides travel between glyph contours and counters, so the final identity remains unchanged and the drawing does not restart at each letter.
+- **Files**: Docket footer vectors, blueprint styles, site README and motion regressions.
+- **Validation**: Phone and desktop browser checks pass under the actual hosted CSP, including a single connected route, steady timing, replay, final glyph comparison and disabled-JavaScript rendering. Five preview artifact checks pass. Hosted files match the build, and actual hosted frames show the single contour and following ink sequence.
+- **Learnings**: Fixed overlap can still communicate six separate gestures. A single distance along one route establishes continuity. Non-scaling strokes alter normalized dash behavior in the browser; keeping the route in SVG coordinates preserves consistent progress for outline and ink.
+
+### [DOCKET-LETTER-TRACE] Follow the letter contours with staggered ink
+
+- **Summary**: Replaced the footer wordmark's rectangular fill wipe with SVG masks that follow each original glyph contour. Fine outlines lead the solid ink by 90ms, and letter starts overlap at 200ms intervals. The completed mark preserves the original shapes and counters; static and reduced-motion visitors receive the finished lettering.
+- **Files**: Docket footer vectors, blueprint motion styles, site README and marketing browser regressions.
+- **Validation**: Four focused browser checks pass, including hosted-CSP motion at phone and desktop sizes, replay and both sites without JavaScript. Finished masked and original letterforms match within five channel levels of edge antialiasing. Five native preview artifact checks, Docket lint/typecheck and diff checks pass. Hosted assets match the candidate, and actual hosted intermediate frames show the staggered contour trace and following ink.
+- **Learnings**: Progression across a word does not imply a rectangular reveal through its glyphs. Use the glyph geometry itself, and inspect computed timing on the hosted site: the shared animation shorthand initially overrode the ink delay through selector specificity, now guarded by an exact leading-delay assertion.
+
+### [DOCKET-SIBLING-PRESENCE] Lead with Docket’s value and introduce Athena as a full companion product
+
+- **Completed**: 2026-10-23
+- **Summary**: The opening screen now prioritizes the planning/execution promise, concrete supporting copy and primary action. The Northline example begins in the product story below. Athena’s small band is replaced with a complete chapter using its own typography and warm material, plus a contextual briefing, recommendation and follow-up illustration. Footer lettering progresses left to right with fine contours and a crisp geometric fill, retaining the 860ms total duration.
+- **Files changed**: Docket’s homepage, blueprint/composition styles and README, plus the shared browser suite.
+- **Validation**: All 19 Docket browser checks pass across six widths and both themes, including value-led hero hierarchy, Athena grouping and website navigation, accessible reading, footer reachability, disabled JavaScript, and animation under the hosted policy. Five native preview checks pass. Hosted assets match the candidate; the hero, Athena chapter and directional lettering were inspected live.
+- **Learnings**: Product illustrations should explain the promise after the opening has established it. A companion product needs meaningful content and visual ownership rather than a larger band. Preserve directional intent while adjusting animation weight and pace.
+
+### [DOCKET-FINE-CONTOURS] Keep the construction lines fine throughout the reveal
+
+- **Completed**: 2026-10-23
+- **Summary**: Fixed one-pixel contour lines now trace independently of solid interiors, which grow upward from the baseline. The contour never balloons into a heavy ring. Constant opacity, overlapping timing and the 860ms word duration are preserved.
+- **Validation**: The hosted-policy browser check verifies fixed outline width, solid opacity and intermediate geometric growth. Disabled-JavaScript checks and all five native artifact checks pass. The actual hosted sequence was inspected and captured; hosted assets match the build.
+- **Learnings**: Separate the construction line’s visual weight from the interior’s growth rather than using one expanding stroke for both roles.
+
+### [DOCKET-GROWING-LETTERING] Construct the solid mark from its traced contours
+
+- **Completed**: 2026-10-23
+- **Summary**: The same path now traces and thickens inward at constant opacity. Per-letter SVG clips preserve the original silhouette and counters, replacing the opacity fade with actual geometric growth. Existing overlapping timing, replay and completed fallback remain intact.
+- **Validation**: All 18 Docket browser checks pass, including visible width growth at constant opacity under the hosted policy, responsive accessibility and disabled-JavaScript behavior. Five native preview checks pass. Hosted assets match the build; actual hosted frames show growing strokes and the completed mark.
+- **Learnings**: A faster opacity transition remains a fade. Construct the filled shape from the moving contour, and verify the intermediate geometry as well as the final mark.
+
+### [DOCKET-FLUID-WORDMARK] Combine the footer lettering into one continuous gesture
+
+- **Completed**: 2026-10-23
+- **Summary**: Contour and fill overlap rather than running in consecutive phases. Letter starts are 28ms apart; fill begins 180ms into each 720ms trace, and the whole word resolves in 860ms.
+- **Validation**: The hosted-policy browser regression verifies visible contour/fill overlap and a complete sequence under one second. All five native artifact checks pass; the actual hosted sequence was inspected and captured. Reduced-motion behavior remains unchanged.
+- **Learnings**: Removing a literal gap does not remove the perceptual pause between sequential animation phases. Overlap the phases and shorten their stagger to create one gesture.
+
+### [DOCKET-CONSTRUCTION-POLISH] Restore visible lettering construction and rebuild the hero drawing
+
+- **Completed**: 2026-10-23
+- **Summary**: Replaced the hero’s box/list arrangement with a stepped, orthographic plan: three parallel workstream wings share a footprint and offset underlay. The footer now draws and fills under the hosted security policy; each letter fills immediately after its outline finishes.
+- **Cause and correction**: Inline per-letter timing was blocked by the hosted Content Security Policy, making the animation declaration invalid. Timing now resides in the stylesheet without weakening the policy. The browser regression uses the actual committed policy and checks both visible outline/fill states and the absence of a waiting interval.
+- **Files changed**: Docket’s homepage, blueprint and composition styles, README, and the existing browser suite.
+- **Validation**: All 18 Docket browser checks passed across both themes and six widths. Focused hero and hosted-policy animation checks passed again after the immediate-fill adjustment. Scoped lint/typecheck and five native artifact checks passed. Hosted assets matched the build; actual hosted animation frames and the revised hero were inspected.
+- **Learnings**: Preview-server rendering alone cannot verify behavior governed by deployment headers. Verify the visible frame sequence under the hosted policy rather than relying only on an animation class or trigger.
 
 ### [MARKETING-PREVIEW-POLISH] Repair preview navigation and illustration hierarchy
 

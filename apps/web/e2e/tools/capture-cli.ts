@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 /** Options shared by the route and named-state screenshot entry points. */
 export interface CliArgs {
   session: string;
+  /** Output pixel density; logical viewport dimensions remain unchanged. */
+  pixelRatio: number;
   outDir: string;
   /**
    * Capture against a different origin than the session was created on.
@@ -40,6 +42,7 @@ export function parseCaptureArgs(argv: string[]): CliArgs {
   }
   return {
     session: resolve(flags.get('session') ?? 'playwright/.auth/dev-session.json'),
+    pixelRatio: capturePixelRatio(flags.get('pixel-ratio')),
     outDir: resolve(flags.get('out') ?? '.data/design-review-shots'),
     baseURL: flags.get('base-url'),
     routes,
@@ -89,4 +92,12 @@ function integerFlag(flags: Map<string, string>, name: string): number | undefin
 function pathFlag(flags: Map<string, string>, name: string): string | undefined {
   const value = flags.get(name);
   return value === undefined ? undefined : resolve(value);
+}
+
+/** Read a bounded capture density without changing the responsive viewport. */
+function capturePixelRatio(value: string | undefined): number {
+  const ratio = value === undefined ? 1 : Number(value);
+  if (!Number.isInteger(ratio) || ratio < 1 || ratio > 3)
+    throw new Error('capture-shots: --pixel-ratio must be 1, 2, or 3');
+  return ratio;
 }

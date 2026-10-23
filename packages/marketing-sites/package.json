@@ -1,0 +1,34 @@
+{
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "UNLICENSED",
+  "name": "@docket/marketing-sites",
+  "description": "Static marketing-site configuration and optional appearance controls.",
+  "exports": {
+    "./config": "./src/config.mjs",
+    "./appearance": "./src/appearance.mjs",
+    "./client": "./src/client.mjs",
+    "./navigation": "./src/navigation.mjs",
+    "./tokens.css": "./src/tokens.css",
+    "./closing.css": "./src/closing.css"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "lint": "eslint src tests --max-warnings=0",
+    "test": "node --test tests/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@docket/eslint-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "@playwright/test": "1.62.1",
+    "axe-playwright": "^2.2.2",
+    "sharp": "^0.35.3"
+  }
+}

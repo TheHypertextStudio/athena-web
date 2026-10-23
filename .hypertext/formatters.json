@@ -10374,6 +10374,226 @@
       "include": ["docs/design/audits/screenshots/2026-11-03-weekly-final*/*.png"],
       "kind": "binary",
       "reason": "Authenticated weekly-planning screenshots are binary evidence; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/antimetal-footer.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/commissioner.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/docket-draft-regular.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/onest-latin.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/onest.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/path-footer.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-1.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-10.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-11.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-12.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-13.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-14.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-15.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-16.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-17.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-18.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-19.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-2.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-20.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-21.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-22.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-23.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-24.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-25.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-26.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-27.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-28.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-29.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-3.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-30.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-4.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-5.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-6.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-7.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-8.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/previews/desktop-9.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/relace-footer.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/room.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/stripe-footer.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/studio-credit/IBMPlexMono-Regular.ttf"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/commissioner-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/docket-draft-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/onest-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["docs/design/footer-studies/assets/studio-credit/OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
     }
   ]
 }

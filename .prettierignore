@@ -53,3 +53,8 @@ apps/web/.open-next/
 
 # Vendored resolver is formatted in product-standards before distribution.
 /.hypertext/formatter-tools/prettier.mjs
+
+# Canonical Studio credit is copied verbatim and verified against the shared bundle.
+apps/athena-site/public/studio-credit/
+apps/docket-site/public/studio-credit/
+docs/design/footer-studies/assets/studio-credit/

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Composition contact sheet</title>
+    <link rel="stylesheet" href="board.css" />
+    <style>
+      .contact-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px 20px;
+      }
+      .contact-frame {
+        position: relative;
+        overflow: hidden;
+        background: #dce4df;
+      }
+      .contact-frame iframe {
+        border: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .contact-grid.phone-sheet {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .contact-grid h2 {
+        font-size: 18px;
+        margin: 12px 0 4px;
+      }
+      .check-status {
+        font:
+          12px Draft,
+          monospace;
+      }
+      .checks {
+        font:
+          14px Draft,
+          monospace;
+        max-width: 100%;
+        white-space: pre-wrap;
+      }
+      .contact-grid a {
+        text-decoration: none;
+      }
+      @media (max-width: 800px) {
+        .contact-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 500px) {
+        .contact-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="board-nav">
+      <a href="index.html">All studies</a>
+      <nav>
+        <a href="contact.html">Desktop sheet</a><a href="contact.html?mode=phone">Phone sheet</a
+        ><a href="contact.html?mode=phone&theme=dark">Dark phone sheet</a>
+      </nav>
+    </header>
+    <main class="board">
+      <div class="intro">
+        <h1>Every composition.</h1>
+        <p>
+          A contact sheet for inspecting silhouette and grouping. Each preview links to its
+          full-size study. The checks below report rendered link count, legibility and horizontal
+          containment.
+        </p>
+      </div>
+      <pre class="checks" aria-live="polite">Loading studies…</pre>
+      <div class="contact-grid"></div>
+    </main>
+    <script type="module" src="contact.js?v=construction"></script>
+  </body>
+</html>

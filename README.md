@@ -343,6 +343,14 @@ Pre-provisioned reviewers can sign in through `/sign-in?demo=<slug>` by opening 
 
 Run `./bootstrap packages setup` once per machine after authenticating GitHub CLI with package-read access. The shared installer verifies access and installs a user-level credential helper without saving a token. Fresh worktrees inherit it without shell token exports, and repeat setup leaves current files unchanged. Run `./bootstrap packages check @thehypertextstudio/web-config` to check effective pnpm access. Online `./bootstrap worktree prepare` preflights each private Studio package in the frozen lockfile. CI retains its explicit workflow token, registry configuration, and package Actions grants.
 
+## Product marketing websites
+
+Athena and Docket have independent static marketing applications in `apps/athena-site` and
+`apps/docket-site`. Athena uses Commissioner and the room artwork; Docket uses Onest and the
+construction motif. Each app builds its own `dist/` artifact without starting the product API or
+web application. See [website development and deployment boundaries](docs/design/marketing-sites.md)
+for commands, URL configuration, verification and the remaining illustration work.
+
 ## License
 
 [MIT](LICENSE) © Hypertext Studio.

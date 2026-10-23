@@ -1,0 +1,427 @@
+/* Layer studies share the existing reading scale; brand contours are illustrative display type. */
+.layer-study {
+  --surface: #dce7e7;
+  --plane: #f0f2e9;
+  --ink: #263f48;
+  --muted: #47606a;
+  --back: #355e6b;
+  --back-ink: #eef2e7;
+  --edge: #a7bec3;
+  --trace-duration: 1200ms;
+  --letter-step: 65ms;
+  --fill-delay: 1580ms;
+  min-height: 100svh;
+  padding: clamp(28px, 4vw, 72px);
+  overflow: clip;
+  display: grid;
+  align-content: center;
+}
+.layer-back {
+  background: var(--back);
+  color: var(--back-ink);
+  position: relative;
+  padding: 36px 44px;
+}
+.constructed-word {
+  display: block;
+  width: min(100%, 680px);
+  user-select: none;
+}
+.constructed-word svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.word-guide {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.16;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.word-contours path {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+.layer-purpose {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: 1.5;
+  margin-top: 16px !important;
+}
+.layer-front {
+  background: var(--plane);
+  position: relative;
+  z-index: 2;
+  padding: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 48px;
+  box-shadow:
+    -10px 10px 0 var(--edge),
+    0 22px 36px -30px #0c283f66;
+}
+.layer-study h1 {
+  font-size: var(--md-sys-typescale-display-medium-size);
+  max-width: 13ch;
+}
+.layer-study .invitation > p {
+  max-width: 31ch;
+}
+.layer-study .directory {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 36px;
+}
+.layer-credit {
+  grid-column: 1/-1;
+  padding-top: 4px;
+}
+.layer-credit .credit {
+  margin: 0;
+}
+.layer-study .action {
+  color: var(--plane);
+}
+.layer-study .nav-group a {
+  min-height: 44px;
+}
+/* 25: the selected direction, with a shallower exposed rear plane. */
+.s25 {
+  padding-top: 56px;
+}
+.s25 .layer-back {
+  width: 88%;
+  padding-bottom: 120px;
+  border-radius: 0 0 88px 0;
+}
+.s25 .constructed-word {
+  width: 46%;
+}
+.s25 .layer-purpose {
+  position: absolute;
+  top: 32px;
+  right: 40px;
+}
+.s25 .layer-front {
+  margin: -90px 0 0 9%;
+}
+/* 26: a shared top edge, with a visible side elevation and a four-column directory. */
+.s26 {
+  grid-template-columns: 1fr;
+  --letter-step: 0ms;
+  --fill-delay: 1380ms;
+}
+.s26 .layer-back {
+  margin-right: 12%;
+  padding: 28px 44px 94px;
+}
+.s26 .constructed-word {
+  width: 53%;
+}
+.s26 .layer-purpose {
+  position: absolute;
+  right: 34px;
+  top: 30px;
+}
+.s26 .layer-front {
+  margin: -64px 0 0 5%;
+  grid-template-columns: 0.9fr 1.1fr;
+}
+.s26 .directory {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.s26 .layer-intro {
+  grid-column: 1/-1;
+}
+.s26 .invitation {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  column-gap: 60px;
+}
+.s26 .invitation > p {
+  margin-top: 0;
+}
+.s26 .action {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: -48px;
+}
+/* 27: the identity is a rear vertical plane, useful content crosses its right edge. */
+.s27 {
+  grid-template-columns: 0.65fr 1fr;
+  --back: #c4d7db;
+  --back-ink: #294d5c;
+  --letter-step: 110ms;
+  --fill-delay: 1900ms;
+}
+.s27 .layer-back {
+  align-self: stretch;
+  margin: 0 -70px 70px 0;
+  padding: 34px 100px 34px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.s27 .constructed-word {
+  width: 100%;
+}
+.s27 .layer-front {
+  margin-top: 110px;
+  grid-template-columns: 1fr;
+  gap: 40px;
+}
+.s27 .directory {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* 28: broad brand field below a high reading plane, a single cropped radius. */
+.s28 {
+  --surface: #243f4c;
+  --back: #426775;
+  --letter-step: 0ms;
+  --trace-duration: 1600ms;
+  --fill-delay: 1750ms;
+  padding-bottom: 48px;
+}
+.s28 .layer-back {
+  order: 2;
+  margin-top: -24px;
+  padding: 68px 44px 28px;
+  border-radius: 0 0 100px 0;
+}
+.s28 .constructed-word {
+  width: 72%;
+}
+.s28 .layer-purpose {
+  position: absolute;
+  bottom: 40px;
+  right: 44px;
+}
+.s28 .layer-front {
+  margin-left: 8%;
+  margin-right: 6%;
+  box-shadow: -12px 10px 0 #97b3be;
+}
+/* 29: identity and invitation share a left axis while the directory advances from the right. */
+.s29 {
+  grid-template-columns: 1fr 1.2fr;
+  --back: #e5eadf;
+  --back-ink: #284553;
+  --surface: #bacdd1;
+}
+.s29 .layer-back {
+  margin-right: -60px;
+  padding-right: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 740px;
+}
+.s29 .constructed-word {
+  width: 100%;
+}
+.s29 .layer-front {
+  grid-template-columns: 1fr;
+  margin-top: 65px;
+  margin-bottom: 65px;
+  gap: 36px;
+  box-shadow: -8px 9px 0 #89a7b2;
+}
+/* 30: almost flush planes, revealing only their deliberately offset edges. */
+.s30 {
+  --back: #c0d1d7;
+  --back-ink: #2d4b5a;
+  --letter-step: 42ms;
+  --fill-delay: 1510ms;
+}
+.s30 .layer-back {
+  margin-left: 7%;
+  padding: 30px 38px 90px;
+}
+.s30 .constructed-word {
+  width: 50%;
+}
+.s30 .layer-purpose {
+  position: absolute;
+  right: 36px;
+  top: 28px;
+}
+.s30 .layer-front {
+  margin: -58px 7% 0 0;
+  box-shadow: 10px 10px 0 #9ab1ba;
+  gap: 52px;
+}
+.motion-pending .word-contours path {
+  fill-opacity: 0;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.is-drawing .word-contours path {
+  stroke-dasharray: 1;
+  animation:
+    contour-trace var(--trace-duration) cubic-bezier(0.35, 0, 0.2, 1)
+      calc(var(--letter) * var(--letter-step)) both,
+    contour-fill 420ms ease var(--fill-delay) both;
+}
+@keyframes contour-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes contour-fill {
+  0% {
+    fill-opacity: 0;
+    stroke-opacity: 1;
+  }
+  100% {
+    fill-opacity: 1;
+    stroke-opacity: 0;
+  }
+}
+[data-theme='dark'] .layer-study {
+  --surface: #1a303a;
+  --plane: #2c4853;
+  --ink: #edf2e8;
+  --muted: #d1dfdb;
+  --back: #426774;
+  --back-ink: #e4ede7;
+  --edge: #6d8e99;
+}
+[data-theme='dark'] .s27,
+[data-theme='dark'] .s29,
+[data-theme='dark'] .s30 {
+  --back: #385967;
+  --back-ink: #e4ede7;
+}
+@media (max-width: 1100px) and (min-width: 701px) {
+  .layer-front {
+    padding: 32px;
+    gap: 32px;
+  }
+  .layer-study h1 {
+    font-size: var(--md-sys-typescale-display-small-size);
+  }
+  .s25 .layer-purpose,
+  .s26 .layer-purpose,
+  .s30 .layer-purpose {
+    right: 24px;
+  }
+  .s27 {
+    grid-template-columns: 0.5fr 1fr;
+  }
+  .s29 .layer-back {
+    padding-left: 20px;
+    padding-right: 90px;
+  }
+}
+@media (max-width: 700px) {
+  .layer-study {
+    padding: 24px 20px 36px;
+    align-content: start;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .layer-back {
+    padding: 24px 24px 86px;
+  }
+  .layer-study .constructed-word {
+    width: 100%;
+  }
+  .layer-study .layer-purpose {
+    position: static;
+    margin-top: 16px !important;
+  }
+  .layer-study .layer-front {
+    grid-template-columns: 1fr;
+    padding: 30px 22px;
+    gap: 36px;
+    margin: -50px 0 0 8px;
+    box-shadow: -7px 7px 0 var(--edge);
+  }
+  .layer-study h1 {
+    font-size: var(--md-sys-typescale-headline-large-size);
+  }
+  .layer-study .directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+  .layer-credit {
+    padding-top: 0;
+  }
+  .s25 .layer-back {
+    width: 100%;
+    padding: 24px 24px 86px;
+    border-radius: 0 0 58px 0;
+  }
+  .s26 .layer-back {
+    margin-right: 14px;
+    padding: 24px 22px 82px;
+  }
+  .s26 .invitation {
+    display: block;
+  }
+  .s26 .invitation > p {
+    margin-top: 24px;
+  }
+  .s26 .action {
+    margin-top: 28px;
+  }
+  .s27 .layer-back {
+    margin: 0 20px 0 0;
+    padding: 24px 22px 82px;
+    display: block;
+  }
+  .s27 .layer-front {
+    margin-left: 16px;
+  }
+  .s28 .layer-back {
+    order: 2;
+    margin: -20px 0 0;
+    padding: 58px 24px 30px;
+    border-radius: 0 0 58px 0;
+  }
+  .s28 .layer-front {
+    margin: 0 10px 0 0;
+  }
+  .s29 .layer-back {
+    min-height: 0;
+    display: block;
+    margin: 0 18px 0 0;
+    padding: 24px 22px 84px;
+  }
+  .s29 .layer-front {
+    margin-left: 16px;
+  }
+  .s30 .layer-back {
+    margin-left: 14px;
+    padding: 24px 22px 84px;
+  }
+  .s30 .layer-front {
+    margin-left: 0;
+    margin-right: 14px;
+    box-shadow: 7px 7px 0 var(--edge);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer-study .word-contours path {
+    animation: none;
+    fill-opacity: 1;
+    stroke-opacity: 0;
+  }
+}
+/* Use the invitation's real grid rows instead of colliding the action with its paragraph. */
+@media (min-width: 701px) {
+  .s26 .invitation h1 {
+    grid-row: 1/3;
+  }
+  .s26 .invitation > p {
+    align-self: start;
+  }
+  .s26 .action {
+    margin-top: 20px;
+  }
+}

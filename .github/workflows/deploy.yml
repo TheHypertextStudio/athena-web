@@ -188,6 +188,7 @@ jobs:
           PHONE_VERIFICATION_ENABLED: "${{ vars.PHONE_VERIFICATION_ENABLED || 'false' }}"
           PHONE_VERIFICATION_CANARY_EMAILS: "${{ vars.PHONE_VERIFICATION_CANARY_EMAILS }}"
           MCP_TASKS_ENABLED: "false"
+          OPENAI_APPS_CHALLENGE: "${{ vars.OPENAI_APPS_CHALLENGE }}"
           EOF
           if [[ -n "${R2_BLOB_BUCKET:-}" && -n "${R2_ACCOUNT_ID:-}" ]] \
             && printf '%s\n' "$API_SECRET_BINDINGS" | grep -q '^R2_ACCESS_KEY_ID=' \

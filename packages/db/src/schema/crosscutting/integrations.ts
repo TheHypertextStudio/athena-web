@@ -128,6 +128,9 @@ export const integration = pgTable(
   },
   (t) => [
     index('integration_org_idx').on(t.organizationId),
+    // Composite target for tenant-scoped foreign keys from the Notion workspace tables, so a
+    // child row can never point at another organization's integration.
+    uniqueIndex('integration_id_org_uq').on(t.id, t.organizationId),
     // One integration per (org, provider, account): lets an org link several accounts of the
     // same provider (multi-account Google Tasks). Partial so legacy single-account rows
     // (external_account_id IS NULL) are exempt and the old per-(org,provider) reconnect still works.

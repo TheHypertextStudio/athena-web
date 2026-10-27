@@ -41,6 +41,7 @@ import { capabilityGuard } from '../permissions/capability-guard';
 import { productCapabilityGuard } from '../product-capability';
 
 import { resolveConnectorToken } from './integration-provider';
+import { notionWorkspaceApp } from './notion-workspace';
 import { toSyncRunOut } from './integration-sync';
 import { runNotionMirrorSync } from './notion-mirror-reconcile';
 import { listLinkedPageStates, listSyncConflicts } from './sync-notion';
@@ -172,6 +173,7 @@ const NotionMirrorConflictsOut = z
 /** The Notion mirror router. */
 export const notionMirrorApp = new Hono<AppEnv>()
   .use('*', productCapabilityGuard('integrations'))
+  .route('/workspace', notionWorkspaceApp)
   .get(
     '/databases',
     capabilityGuard('manage'),

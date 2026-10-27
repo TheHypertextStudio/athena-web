@@ -12,6 +12,8 @@ for the shared control and panel contracts.
 Docket is a local-first workspace for planning and doing work. The repository contains the web
 application, operator console, API, background runner, shared packages, and deployment tooling.
 
+Notion connections can prepare a manager-only adoption review of existing sources before changing the native workspace. Source choices, canonical pages, incomplete discovery and disclosure scope remain explicit; every proposal keeps activation disabled. See [Notion source adoption](docs/engineering/notion-workspace-adoption.md) for the review API and preservation rules.
+
 The public REST API accepts an optional exact `Docket-Version` assertion and identifies each
 response with its contract and source revision. See the
 [API version policy](docs/engineering/specs/api-version-policy.md) before changing the contract.

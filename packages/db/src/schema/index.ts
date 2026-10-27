@@ -11,6 +11,7 @@ export * from './audit-event';
 export * from './daily-planning';
 export * from './weekly-focus';
 export * from './notion-mirror';
+export * from './notion-workspace';
 export * from './work-status';
 export * from './work-template';
 export * from './work';

@@ -13,7 +13,7 @@
  * Every read goes through the typed query layer; every failure renders application-owned copy
  * and never a server sentence.
  */
-import { Button, ControlGroup, Skeleton, Stack, Text, Toolbar } from '@docket/ui/primitives';
+import { Button, ControlGroup, Skeleton, Stack, Toolbar } from '@docket/ui/primitives';
 import { ImmersiveShell } from '@docket/ui/components';
 import Link from '@/components/docket-link';
 import { QueryLoadFailure, type QueryFailureSource } from '@/components/feedback';
@@ -37,8 +37,10 @@ import {
   useDirective,
   useDisposeReviewItem,
   useGenerateWeek,
+  usePreviewWeek,
   useReorganizeDay,
   useRespondToCheckIn,
+  useSchedulingPreferences,
   useWeekPlan,
 } from './use-schedule-plan';
 import { WeekPlanBoard } from './week-plan-board';
@@ -123,13 +125,11 @@ function PlanContent(props: PlanSurfaceProps): JSX.Element {
   const weekStartDate = asDate(search.get('week')) ?? weekStartOf(new Date(`${date}T12:00:00Z`));
   const [lens, setLens] = useState<Lens>(asLens(search.get('lens')) ?? props.initialLens ?? 'week');
 
-  const week = useWeekPlan(weekStartDate);
   const dayStart = useDayStart(date);
   const directive = useDirective(date);
   const checkIns = useDayCheckIns(date);
   const review = useDayReview(date);
 
-  const generate = useGenerateWeek(weekStartDate);
   const acknowledge = useAcknowledgeAgenda(date);
   const decide = useDecideMorningProposal(date);
   const reorganize = useReorganizeDay(date);
@@ -140,15 +140,7 @@ function PlanContent(props: PlanSurfaceProps): JSX.Element {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3 pb-4 sm:gap-6 sm:px-6 sm:pb-8 @2xl:px-10">
-      <Stack gap={2} as="header">
-        <Text as="h1" token="title-large" className="sm:text-headline-large">
-          Plan
-        </Text>
-        <Text token="body-medium" tone="muted" className="hidden sm:block">
-          Make room for work, review today, or prepare for tomorrow.
-        </Text>
-      </Stack>
-
+      <h1 className="sr-only">Plan</h1>
       <Toolbar
         controlSize="md"
         leading={
@@ -170,19 +162,7 @@ function PlanContent(props: PlanSurfaceProps): JSX.Element {
         trailing={null}
       />
 
-      {lens === 'week' ? (
-        <LensBody query={week} title="Your week">
-          {week.data === undefined ? null : (
-            <WeekPlanBoard
-              plan={week.data}
-              onGenerate={() => {
-                generate.mutate({});
-              }}
-              generating={generate.isPending}
-            />
-          )}
-        </LensBody>
-      ) : null}
+      {lens === 'week' ? <WeekView weekStartDate={weekStartDate} /> : null}
 
       {lens === 'morning' ? (
         <LensBody query={dayStart} title="Today's agenda">
@@ -241,6 +221,44 @@ function PlanContent(props: PlanSurfaceProps): JSX.Element {
         </LensBody>
       ) : null}
     </div>
+  );
+}
+
+function WeekView({ weekStartDate }: { readonly weekStartDate: string }): JSX.Element {
+  const week = useWeekPlan(weekStartDate);
+  const preferences = useSchedulingPreferences();
+  const generate = useGenerateWeek(weekStartDate);
+  const preview = usePreviewWeek(weekStartDate);
+  const reviewedWeek = preview.data?.weekStartDate === weekStartDate ? preview.data : undefined;
+
+  return (
+    <LensBody query={week} title="Your week">
+      {week.data === undefined ? null : (
+        <WeekPlanBoard
+          plan={reviewedWeek ?? week.data}
+          windows={preferences.data?.windows}
+          reviewing={reviewedWeek !== undefined}
+          onPreview={() => {
+            preview.mutate({});
+          }}
+          previewing={preview.isPending}
+          onCancelReview={() => {
+            preview.reset();
+          }}
+          onApply={() => {
+            generate.mutate(
+              {},
+              {
+                onSuccess: () => {
+                  preview.reset();
+                },
+              },
+            );
+          }}
+          applying={generate.isPending}
+        />
+      )}
+    </LensBody>
   );
 }
 

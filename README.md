@@ -2,6 +2,8 @@
 
 Daily planning opens from Today into its own activity at `/plan/day`. Existing tasks assigned to or created by you are searchable beside selected work and the agenda, with workspace and due filters, bulk selection, and pagination. Selected work stays distinct from discovery; already planned tasks are hidden from the default results but remain findable by search. The browser reads current tasks directly, independently of the search index. Select time to schedule work, open calendar events for details, and move or resize draft blocks. Panel controls show Work, Agenda, or both. Leaving saves the draft and returns to Today.
 
+Weekly scheduling lives at `/plan`. A seven-day chart shows scheduled hours against the person's saved availability, and selecting a day shows its blocks across workspaces. Review schedule previews the scheduler's next placement without changing the calendar. Add to calendar writes the reviewed schedule. Weekly objective acceptance and the end-of-week report are separate from this scheduling step.
+
 Content navigation uses scoped Material primary and secondary tabs, with horizontal scrolling when
 space is constrained. Mode choices use radio semantics, and the open-document strip remains link
 navigation with independent close controls. See the [design system](docs/design/design-system.md#content-tabs-choices-and-document-navigation)

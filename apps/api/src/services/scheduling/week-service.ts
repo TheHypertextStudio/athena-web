@@ -77,6 +77,12 @@ export async function generateWeek(db: Database, input: GenerateWeekInput): Prom
   }
 
   const busy = await loadBusyItems(db, input.userId, bounds);
+  // A replacement preview must see the same free time as the write that clears old scheduler
+  // blocks. Otherwise Review shows a week squeezed around blocks that Apply will remove.
+  const planningBusy =
+    input.dryRun === true && input.replaceExisting !== false
+      ? busy.filter((item) => !item.schedulerOwned)
+      : busy;
   const actuals = await loadActuals(
     db,
     input.hubId,
@@ -88,7 +94,7 @@ export async function generateWeek(db: Database, input: GenerateWeekInput): Prom
     timezone: preferences.timezone,
     windows: preferences.windows,
     commitments: preferences.commitments,
-    busy,
+    busy: planningBusy,
     actuals,
     reflectionForMeetings: preferences.reflectionForMeetings,
     backfillShapes: preferences.backfillShapes,

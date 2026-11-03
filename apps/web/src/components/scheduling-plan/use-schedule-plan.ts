@@ -81,6 +81,20 @@ export function useGenerateWeek(weekStartDate: string) {
   });
 }
 
+/** Preview the schedule from real availability and commitments without writing calendar blocks. */
+export function usePreviewWeek(weekStartDate: string) {
+  return useApiMutation<WeekPlanOut, Record<string, never>>({
+    mutationFn: async () => {
+      const res = await api.v1['schedule-week'].$post({
+        json: { weekStartDate, dryRun: true },
+      });
+      if (!res.ok) throw new Error('preview failed');
+      return await res.json();
+    },
+    failureTitle: 'Could not prepare your schedule.',
+  });
+}
+
 /** Read the start-of-day handshake. */
 export function useDayStart(date: string): UseQueryResult<DayStartOut> {
   return useApiQuery(

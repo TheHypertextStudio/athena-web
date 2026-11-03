@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> NoWeek
+    NoWeek --> SuggestedDraft: Open weekly planning
+    SuggestedDraft --> ReviewDraft: Review week
+    ReviewDraft --> SuggestedDraft: Edit objectives or schedule
+    ReviewDraft --> ActiveWeek: Start week
+    ActiveWeek --> ActiveWeek: Check in
+    ActiveWeek --> RevisionDraft: Adjust the week
+    RevisionDraft --> ActiveWeek: Accept revision
+    ActiveWeek --> Report: Week ends
+    NoWeek --> UnplannedReport: Week ends without acceptance
+    Report --> SuggestedDraft: Plan next week
+    UnplannedReport --> SuggestedDraft: Plan next week

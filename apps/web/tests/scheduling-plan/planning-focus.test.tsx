@@ -83,12 +83,12 @@ const checkIn: DayCheckInOut = {
 afterEach(cleanup);
 
 it('offers planning an empty week without premature coverage warnings or seven empty cards', () => {
-  const generate = vi.fn();
-  render(<WeekPlanBoard plan={week} onGenerate={generate} />);
+  const preview = vi.fn();
+  render(<WeekPlanBoard plan={week} onPreview={preview} />);
   expect(screen.queryByText('Over your limit')).not.toBeInTheDocument();
   expect(screen.queryByTestId('week-plan-grid')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Plan this week' }));
-  expect(generate).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'Review schedule' }));
+  expect(preview).toHaveBeenCalledOnce();
 });
 
 it('keeps due and missed check-ins actionable and future check-ins behind a disclosure', () => {

@@ -19,9 +19,10 @@ vi.mock('@/lib/app-location', async (importOriginal) => ({
 }));
 vi.mock('@/components/scheduling-plan/use-schedule-plan', () => {
   const query = () => ({ data: undefined, isPending: true, isError: false });
-  const mutation = () => ({ mutate: vi.fn(), isPending: false });
+  const mutation = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false });
   return {
     useWeekPlan: query,
+    useSchedulingPreferences: query,
     useDayStart: () => ({
       data: state.dayStart,
       isPending: state.dayStart === undefined,
@@ -51,6 +52,7 @@ vi.mock('@/components/scheduling-plan/use-schedule-plan', () => {
     }),
     useDayReview: query,
     useGenerateWeek: mutation,
+    usePreviewWeek: mutation,
     useAcknowledgeAgenda: mutation,
     useDecideMorningProposal: mutation,
     useReorganizeDay: mutation,

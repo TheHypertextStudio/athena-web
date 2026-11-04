@@ -28,6 +28,7 @@
     "./agenda-contract": "./src/contracts/agenda.ts",
     "./time-share-contract": "./src/contracts/time-share.ts",
     "./scheduling-contract": "./src/contracts/scheduling.ts",
+    "./weekly-focus-contract": "./src/contracts/weekly-focus.ts",
     "./scheduling-directive-contract": "./src/contracts/scheduling-directive.ts"
   },
   "scripts": {

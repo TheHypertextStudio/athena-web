@@ -72,7 +72,7 @@ it('shows the real day totals and changes the readable schedule when a day is se
   const onApply = vi.fn();
   render(<WeekPlanBoard plan={plan} reviewing onApply={onApply} />);
 
-  expect(screen.getByRole('heading', { name: 'Time by day' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Review this schedule' })).toBeVisible();
   expect(screen.getByText('Draft the proposal')).toBeVisible();
   const tuesday = screen.getByRole('button', { name: /Tue, 2026-11-03: 1h scheduled/ });
   fireEvent.click(tuesday);

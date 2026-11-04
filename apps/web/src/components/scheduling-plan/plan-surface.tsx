@@ -13,8 +13,9 @@
  * Every read goes through the typed query layer; every failure renders application-owned copy
  * and never a server sentence.
  */
-import { Button, ControlGroup, Skeleton, Stack, Toolbar } from '@docket/ui/primitives';
+import { Button, ControlGroup, Skeleton, Stack, Text, Toolbar } from '@docket/ui/primitives';
 import { ImmersiveShell } from '@docket/ui/components';
+import { ChevronLeft } from '@docket/ui/icons';
 import Link from '@/components/docket-link';
 import { QueryLoadFailure, type QueryFailureSource } from '@/components/feedback';
 import { useAppSearchParams } from '@/lib/app-location';
@@ -44,6 +45,7 @@ import {
   useWeekPlan,
 } from './use-schedule-plan';
 import { WeekPlanBoard } from './week-plan-board';
+import { WeeklyFocusPanel } from './weekly-focus-panel';
 
 /** The three moments of the loop. */
 type Lens = 'week' | 'morning' | 'evening';
@@ -60,6 +62,19 @@ function weekStartOf(date: Date): string {
   const weekday = copy.getUTCDay();
   copy.setUTCDate(copy.getUTCDate() - (weekday === 0 ? 6 : weekday - 1));
   return copy.toISOString().slice(0, 10);
+}
+
+/** Format the local calendar dates without shifting them into the viewer's timezone. */
+function weekRange(monday: string): string {
+  const start = new Date(`${monday}T12:00:00Z`);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const format = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `${format.format(start)} – ${format.format(end)}`;
 }
 
 /** Today, as a local `YYYY-MM-DD`. */
@@ -100,9 +115,10 @@ export function PlanSurface(props: PlanSurfaceProps = {}): JSX.Element {
   return (
     <ImmersiveShell
       header={
-        <Button asChild variant="ghost">
-          <Link navigation="activity" href="/today">
-            Back to Today
+        <Button asChild variant="ghost" controlSize="md">
+          <Link navigation="activity" href="/today" aria-label="Back to Today">
+            <ChevronLeft aria-hidden="true" />
+            Today
           </Link>
         </Button>
       }
@@ -139,15 +155,17 @@ function PlanContent(props: PlanSurfaceProps): JSX.Element {
   const confirm = useConfirmTomorrow(date);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3 pb-4 sm:gap-6 sm:px-6 sm:pb-8 @2xl:px-10">
-      <h1 className="sr-only">Plan</h1>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-0 pb-3 sm:gap-6 sm:px-6 sm:pb-8 @2xl:px-10">
+      <PlanHeading lens={lens} date={date} weekStartDate={weekStartDate} />
       <Toolbar
-        controlSize="md"
+        className="px-3 sm:px-0"
+        controlSize="sm"
         leading={
-          <ControlGroup controlSize="md" className="flex-wrap">
+          <ControlGroup controlSize="sm" className="flex-wrap">
             {(['week', 'morning', 'evening'] as const).map((option) => (
               <Button
                 key={option}
+                controlSize="sm"
                 variant={lens === option ? 'secondary' : 'ghost'}
                 aria-pressed={lens === option}
                 onClick={() => {
@@ -224,6 +242,32 @@ function PlanContent(props: PlanSurfaceProps): JSX.Element {
   );
 }
 
+function PlanHeading(props: {
+  readonly lens: Lens;
+  readonly date: string;
+  readonly weekStartDate: string;
+}): JSX.Element {
+  const label =
+    props.lens === 'week'
+      ? weekRange(props.weekStartDate)
+      : new Date(`${props.date}T12:00:00Z`).toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC',
+        });
+  return (
+    <Stack gap={1} className="px-3 sm:px-0">
+      <Text as="h1" token="headline-medium">
+        {props.lens === 'week' ? 'Your week' : LENS_LABEL[props.lens]}
+      </Text>
+      <Text token="body-medium" tone="muted">
+        {label}
+      </Text>
+    </Stack>
+  );
+}
+
 function WeekView({ weekStartDate }: { readonly weekStartDate: string }): JSX.Element {
   const week = useWeekPlan(weekStartDate);
   const preferences = useSchedulingPreferences();
@@ -236,6 +280,7 @@ function WeekView({ weekStartDate }: { readonly weekStartDate: string }): JSX.El
       {week.data === undefined ? null : (
         <WeekPlanBoard
           plan={reviewedWeek ?? week.data}
+          focusPanel={<WeeklyFocusPanel key={weekStartDate} weekStartDate={weekStartDate} />}
           windows={preferences.data?.windows}
           reviewing={reviewedWeek !== undefined}
           onPreview={() => {

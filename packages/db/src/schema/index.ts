@@ -9,6 +9,7 @@ export * from './identity';
 export * from './crosscutting';
 export * from './audit-event';
 export * from './daily-planning';
+export * from './weekly-focus';
 export * from './notion-mirror';
 export * from './work-status';
 export * from './work-template';

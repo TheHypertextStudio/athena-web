@@ -54,6 +54,7 @@ import dailyPlan from './routes/daily-plan';
 import dailyPlanReview from './routes/daily-plan-review';
 import dailyPlanAssessment from './routes/daily-plan-assessment';
 import scheduleWeek from './routes/schedule-week';
+import weeklyFocus from './routes/weekly-focus';
 import directiveFeed from './routes/schedule-week-directive';
 import hubRouter from './routes/hub';
 import meAccount from './routes/me-account';
@@ -244,6 +245,7 @@ const routes = app
   .route('/daily-plan', dailyPlanReview)
   .route('/daily-plan', dailyPlanAssessment)
   .route('/schedule-week', scheduleWeek)
+  .route('/weekly-focus', weeklyFocus)
   .route('/directive', directiveFeed)
   .route('/agenda', agenda)
   .route('/time', time)

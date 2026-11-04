@@ -10369,6 +10369,11 @@
       "include": ["plugins/docket/assets/task-detail.jpg"],
       "kind": "binary",
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["docs/design/audits/screenshots/2026-11-03-weekly-final*/*.png"],
+      "kind": "binary",
+      "reason": "Authenticated weekly-planning screenshots are binary evidence; no text formatter applies."
     }
   ]
 }

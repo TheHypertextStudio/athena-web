@@ -9,9 +9,7 @@
  * evening review — and adding a seventh shape is one entry in one total map rather than a hunt
  * through three files.
  *
- * The tone is carried on a tonal surface, never on a border: per the design system a border is
- * justified only for an editable affordance, focus, or a genuine semantic boundary, and "this is
- * a different kind of block" is none of those.
+ * A work shape's tone belongs in the chart and its label. Schedule cards use ordinary surfaces.
  */
 import type { WorkShape } from '@docket/planning/scheduling-contract';
 import { Chip, Text } from '@docket/ui/primitives';
@@ -27,7 +25,7 @@ interface ShapeVisual {
   readonly icon: ReactNode;
   /** Tonal surface + on-colour pair for the chip and the block body. */
   readonly tone: string;
-  /** A tonal accent for the block's leading edge, so a dense week is scannable by kind. */
+  /** Chart fill for this kind of time. */
   readonly accent: string;
 }
 

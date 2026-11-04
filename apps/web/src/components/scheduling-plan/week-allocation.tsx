@@ -3,7 +3,7 @@
 import type { SchedulingPreferencesOut, WeekPlanOut } from '@docket/planning/scheduling-contract';
 import { focusRing, Surface, Text } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
-import type { JSX } from 'react';
+import type { CSSProperties, JSX, ReactNode } from 'react';
 
 import { shapeVisual } from './work-shape-chip';
 
@@ -32,6 +32,8 @@ function hours(minutes: number): string {
 
 /** The summary chart and selected-day control for a real scheduled week. */
 export function WeekAllocation(props: {
+  readonly heading?: string;
+  readonly action?: ReactNode;
   readonly plan: WeekPlanOut;
   readonly windows: SchedulingPreferencesOut['windows'] | undefined;
   readonly selectedDate: string;
@@ -54,36 +56,35 @@ export function WeekAllocation(props: {
   const scale = Math.max(60, ...days.map((day) => Math.max(day.available, day.scheduled)));
 
   return (
-    <Surface tone="card" pad="comfortable" shape="large" className="min-w-0">
-      <div className="flex min-w-0 flex-col gap-4 @2xl:flex-row @2xl:items-start @2xl:gap-8">
-        <div className="min-w-0 shrink-0 @2xl:w-44">
-          <Text as="h3" token="title-medium">
-            Time by day
-          </Text>
-          <div className="mt-1 flex items-baseline gap-1">
-            <Text as="strong" token="headline-medium" numeric>
-              {hours(props.plan.coverage.scheduledMinutes)}
-            </Text>
-            <Text token="body-medium" tone="muted" numeric>
-              of {hours(props.plan.coverage.availableMinutes)} available
-            </Text>
-          </div>
-        </div>
-        <div
-          className="grid min-w-0 flex-1 grid-cols-4 gap-2 sm:grid-cols-7"
-          role="group"
-          aria-label="Scheduled time by day"
-        >
-          {days.map((day) => (
-            <DayAllocationButton
-              key={day.date}
-              day={day}
-              scale={scale}
-              selected={props.selectedDate === day.date}
-              onSelectDate={props.onSelectDate}
-            />
-          ))}
-        </div>
+    <Surface tone="card" pad="comfortable" shape="large" className="@container min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Text as="h2" token="title-medium">
+          {props.heading ?? 'Time by day'}
+        </Text>
+        {props.action}
+      </div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-1">
+        <Text as="strong" token="headline-medium" numeric>
+          {hours(props.plan.coverage.scheduledMinutes)}
+        </Text>
+        <Text token="body-medium" tone="muted" numeric>
+          of {hours(props.plan.coverage.availableMinutes)} available
+        </Text>
+      </div>
+      <div
+        className="mt-2 grid min-w-0 grid-cols-1 gap-0 @2xl:mt-4 @2xl:grid-cols-7 @2xl:gap-3"
+        role="group"
+        aria-label="Scheduled time by day"
+      >
+        {days.map((day) => (
+          <DayAllocationButton
+            key={day.date}
+            day={day}
+            scale={scale}
+            selected={props.selectedDate === day.date}
+            onSelectDate={props.onSelectDate}
+          />
+        ))}
       </div>
     </Surface>
   );
@@ -114,28 +115,31 @@ function DayAllocationButton(props: {
       }}
       className={cn(
         focusRing,
-        'hover:bg-surface-container-high flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-1 text-center transition-colors duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none',
-        props.selected && 'bg-surface-container-high ring-primary ring-2',
+        'hover:bg-surface-container-high grid min-h-11 min-w-0 cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_4.5rem] items-center gap-2 rounded-xl px-2 py-1 text-left transition-colors duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none @2xl:flex @2xl:flex-col @2xl:gap-2 @2xl:p-2 @2xl:text-center',
+        props.selected && 'bg-secondary-container',
       )}
     >
+      <Text token="label-medium">{day.weekday}</Text>
       <div
-        className="bg-surface-container-highest flex h-24 w-full flex-col justify-end overflow-hidden rounded-lg"
+        className="bg-surface-container-highest flex h-3 w-full flex-row overflow-hidden rounded-full @2xl:h-40 @2xl:max-w-12 @2xl:flex-col @2xl:justify-end @2xl:self-center @2xl:rounded-lg"
         aria-hidden
       >
         {day.blocks.map((block, index) => (
           <span
             key={block.calendarItemId ?? `${block.startsAt}-${String(index)}`}
-            className={cn('w-full', shapeVisual(block.shape).accent)}
-            style={{ height: `${String((block.minutes / props.scale) * 100)}%` }}
+            className={cn(
+              'h-full w-(--allocation) shrink-0 @2xl:h-(--allocation) @2xl:w-full',
+              shapeVisual(block.shape).accent,
+            )}
+            style={
+              { '--allocation': `${String((block.minutes / props.scale) * 100)}%` } as CSSProperties
+            }
           />
         ))}
       </div>
-      <span className="flex flex-col gap-0.5">
+      <span className="flex flex-col gap-0.5 text-right @2xl:text-center">
         <Text as="strong" token="label-medium" numeric>
           {hours(day.scheduled)}
-        </Text>
-        <Text token="label-small" tone="muted">
-          {day.weekday}
         </Text>
         {day.available > 0 ? (
           <Text token="label-small" tone="muted" numeric>

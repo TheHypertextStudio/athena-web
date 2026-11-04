@@ -80,7 +80,9 @@ it('owns a focused planning activity with an explicit return and one current len
     'data-navigation',
     'activity',
   );
-  expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { name: 'Plan' }));
+  expect(screen.getByRole('main')).toContainElement(
+    screen.getByRole('heading', { name: 'Your week', level: 1 }),
+  );
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'The week' })).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(screen.getByRole('button', { name: 'Start of day' }));

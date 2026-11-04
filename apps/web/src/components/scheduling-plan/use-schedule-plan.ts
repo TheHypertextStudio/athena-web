@@ -29,9 +29,76 @@ import type {
   WorkShapeProfile,
 } from '@docket/planning/scheduling-contract';
 import type { UseQueryResult } from '@tanstack/react-query';
+import type {
+  WeeklyFocusDraft,
+  WeeklyFocusOut,
+  WeeklyObjectiveCheckIn,
+} from '@docket/planning/weekly-focus-contract';
 
 /** The coarse key every plan surface hangs under; one invalidation refreshes them all. */
 const PLAN_PREFIX = ['me', 'plan'] as const;
+
+/** Read the saved objectives and check-ins for one person-week. */
+export function useWeeklyFocus(weekStartDate: string): UseQueryResult<WeeklyFocusOut> {
+  return useApiQuery(
+    apiQueryOptions<WeeklyFocusOut>(
+      [...PLAN_PREFIX, 'focus', weekStartDate],
+      () => api.v1['weekly-focus'].$get({ query: { weekStartDate } }),
+      'Could not load your weekly focus.',
+      { staleTime: STALE.volatile },
+    ),
+  );
+}
+
+/** Persist an editable weekly focus with a revision guard. */
+export function useSaveWeeklyFocus() {
+  return useApiMutation<
+    WeeklyFocusOut,
+    { weekStartDate: string; expectedRevision: number; draft: WeeklyFocusDraft }
+  >({
+    mutationFn: async (input) => {
+      const res = await api.v1['weekly-focus'].draft.$put({ json: input });
+      if (!res.ok) throw new Error('save failed');
+      return await res.json();
+    },
+    failureTitle: 'Could not save your weekly focus. Reload it and try again.',
+    invalidateKeys: [PLAN_PREFIX],
+  });
+}
+
+/** Accept the exact saved objective draft the person reviewed. */
+export function useAcceptWeeklyFocus() {
+  return useApiMutation<WeeklyFocusOut, { weekStartDate: string; expectedRevision: number }>({
+    mutationFn: async (input) => {
+      const res = await api.v1['weekly-focus'].accept.$post({ json: input });
+      if (!res.ok) throw new Error('accept failed');
+      return await res.json();
+    },
+    failureTitle: 'Could not accept your weekly focus. Reload it and try again.',
+    invalidateKeys: [PLAN_PREFIX],
+  });
+}
+
+/** Record the person's own progress report for an accepted objective. */
+export function useCheckInWeeklyObjective() {
+  return useApiMutation<
+    WeeklyFocusOut,
+    {
+      weekStartDate: string;
+      expectedRevision: number;
+      objectiveId: string;
+      status: WeeklyObjectiveCheckIn['status'];
+    }
+  >({
+    mutationFn: async (input) => {
+      const res = await api.v1['weekly-focus']['check-in'].$put({ json: input });
+      if (!res.ok) throw new Error('check-in failed');
+      return await res.json();
+    },
+    failureTitle: 'Could not save your check-in. Reload it and try again.',
+    invalidateKeys: [PLAN_PREFIX],
+  });
+}
 
 /** Read a generated week (or the current one when `weekStartDate` is omitted). */
 export function useWeekPlan(weekStartDate: string): UseQueryResult<WeekPlanOut> {

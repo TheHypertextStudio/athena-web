@@ -26,13 +26,11 @@ import {
   Stack,
   Surface,
   Text,
-  Toolbar,
 } from '@docket/ui/primitives';
-import { cn } from '@docket/ui/lib/utils';
 import { MapPin, Users } from '@docket/ui/icons';
-import { type JSX, useState } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 
-import { shapeVisual, WorkShapeChip, WorkShapeLegend } from './work-shape-chip';
+import { WorkShapeChip, WorkShapeLegend } from './work-shape-chip';
 import { WeekAllocation } from './week-allocation';
 
 /** Stable machine code → application-owned sentence. Never a server string. */
@@ -82,6 +80,7 @@ function duration(minutes: number): string {
 /** Props for {@link WeekPlanBoard}. */
 export interface WeekPlanBoardProps {
   readonly plan: WeekPlanOut;
+  readonly focusPanel?: ReactNode;
   readonly windows?: SchedulingPreferencesOut['windows'] | undefined;
   readonly reviewing?: boolean;
   readonly previewing?: boolean;
@@ -108,15 +107,42 @@ export function WeekPlanBoard(props: WeekPlanBoardProps): JSX.Element {
   const selectedDate = days.includes(chosenDate) ? chosenDate : plan.weekStartDate;
 
   return (
-    <Stack gap={6} className="w-full min-w-0">
-      <WeekBoardToolbar {...props} />
-
+    <Stack gap={3} className="w-full min-w-0 sm:gap-6">
       <WeekAllocation
         plan={plan}
+        heading={props.reviewing === true ? 'Review this schedule' : 'Time by day'}
+        action={
+          props.reviewing === true ? (
+            <div className="flex gap-2">
+              <Button
+                variant="ghost"
+                controlSize="sm"
+                onClick={props.onCancelReview}
+                disabled={props.applying === true}
+              >
+                Back
+              </Button>
+              <Button controlSize="sm" onClick={props.onApply} disabled={props.applying === true}>
+                {props.applying === true ? 'Adding…' : 'Add to calendar'}
+              </Button>
+            </div>
+          ) : props.onPreview === undefined ? null : (
+            <Button
+              variant="secondary"
+              controlSize="sm"
+              onClick={props.onPreview}
+              disabled={props.previewing === true}
+            >
+              {props.previewing === true ? 'Preparing…' : 'Review schedule'}
+            </Button>
+          )
+        }
         windows={props.windows}
         selectedDate={selectedDate}
         onSelectDate={setChosenDate}
       />
+
+      {props.focusPanel}
 
       {plan.blocks.length === 0 ? (
         <Surface tone="card" pad="comfortable" shape="large">
@@ -152,49 +178,6 @@ export function WeekPlanBoard(props: WeekPlanBoardProps): JSX.Element {
         </Collapsible>
       ) : null}
     </Stack>
-  );
-}
-
-function WeekBoardToolbar(props: WeekPlanBoardProps): JSX.Element {
-  const title = props.reviewing === true ? 'Review this schedule' : 'Your week';
-  let detail = `${String(props.plan.blocks.length)} scheduled blocks`;
-  if (props.reviewing === true) detail = 'Check the days and anything Docket could not place.';
-  else if (props.plan.blocks.length === 0) detail = 'Nothing scheduled yet.';
-
-  return (
-    <Toolbar
-      controlSize="md"
-      leading={
-        <Stack gap={1} className="min-w-0">
-          <Text as="h2" token="title-large" className="sm:text-headline-small">
-            {title}
-          </Text>
-          <Text token="body-small" tone="muted">
-            {detail}
-          </Text>
-        </Stack>
-      }
-      trailing={
-        props.reviewing === true ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="ghost"
-              onClick={props.onCancelReview}
-              disabled={props.applying === true}
-            >
-              Back
-            </Button>
-            <Button onClick={props.onApply} disabled={props.applying === true}>
-              {props.applying === true ? 'Adding…' : 'Add to calendar'}
-            </Button>
-          </div>
-        ) : props.onPreview === undefined ? null : (
-          <Button onClick={props.onPreview} disabled={props.previewing === true}>
-            {props.previewing === true ? 'Preparing…' : 'Review schedule'}
-          </Button>
-        )
-      }
-    />
   );
 }
 
@@ -293,15 +276,13 @@ function BlockCard(props: {
   readonly timezone: string;
 }): JSX.Element {
   const { block } = props;
-  const visual = shapeVisual(block.shape);
   return (
     <article
-      className="bg-surface-container-low relative flex min-w-0 flex-col gap-2 overflow-hidden rounded-xl px-3 py-3 pl-4"
+      className="bg-surface-container-low flex min-w-0 flex-col gap-2 rounded-xl p-3"
       data-testid="week-plan-block"
       data-work-shape={block.shape}
       data-origin={block.origin}
     >
-      <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1', visual.accent)} />
       <Stack gap={0} className="min-w-0">
         <Text token="body-small" tone="muted" numeric>
           {clock(block.startsAt, props.timezone)} · {duration(block.minutes)}
@@ -310,7 +291,9 @@ function BlockCard(props: {
           {block.title}
         </Text>
       </Stack>
-      <WorkShapeChip shape={block.shape} controlSize="xs" />
+      <div className="self-start">
+        <WorkShapeChip shape={block.shape} controlSize="xs" />
+      </div>
       {block.organizationName === null ? null : (
         <Text token="body-small" tone="muted" truncate>
           {block.organizationName}

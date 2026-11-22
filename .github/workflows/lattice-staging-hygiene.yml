@@ -10,7 +10,9 @@ env:
 jobs:
   hygiene:
     name: Reject fixed fixtures and isolate staging mail
-    runs-on: ubuntu-latest
+    runs-on:
+      group: studio-linux
+      labels: [self-hosted, Linux, ARM64, studio-linux]
     timeout-minutes: 10
     environment: production
     steps:

@@ -20,7 +20,9 @@ env:
 jobs:
   audit:
     name: Read recorded Lattice acceptance state
-    runs-on: ubuntu-latest
+    runs-on:
+      group: studio-linux
+      labels: [self-hosted, Linux, ARM64, studio-linux]
     timeout-minutes: 10
     environment: production
     steps:

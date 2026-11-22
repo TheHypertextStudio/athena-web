@@ -26,7 +26,9 @@ jobs:
   # comes from repository variables — so there is nothing to sequence them for.
   build:
     name: Build ${{ matrix.image }} image
-    runs-on: ubuntu-latest
+    runs-on:
+      group: studio-linux
+      labels: [self-hosted, Linux, ARM64, studio-linux]
     environment: production
     permissions:
       contents: read

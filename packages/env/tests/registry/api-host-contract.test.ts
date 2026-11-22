@@ -85,6 +85,32 @@ describe('apiHosts', () => {
     );
   });
 
+  it('rejects a placeholder Mapbox token in production when work location projection is enabled', async () => {
+    stubAll({
+      ...productionBase(),
+      WORK_LOCATION_PROJECTION_ENABLED: 'true',
+      MAPBOX_ACCESS_TOKEN: 'pk.placeholder',
+      PUBLIC_BRIEF_HOST: 'briefs.docket.example',
+      CUSTOM_DOMAIN_CNAME_TARGET: 'briefs.docket.example',
+    });
+
+    await expect(import('../../src/api')).rejects.toThrow(
+      'MAPBOX_ACCESS_TOKEN is required for production saved-place geocoding',
+    );
+  });
+
+  it('accepts a real Mapbox token in production when work location projection is enabled', async () => {
+    stubAll({
+      ...productionBase(),
+      WORK_LOCATION_PROJECTION_ENABLED: 'true',
+      PUBLIC_BRIEF_HOST: 'briefs.docket.example',
+      CUSTOM_DOMAIN_CNAME_TARGET: 'briefs.docket.example',
+    });
+
+    const { env } = await import('../../src/api');
+    expect(env.MAPBOX_ACCESS_TOKEN).toBe('mapbox-test-token');
+  });
+
   it('allows omitting the Mapbox token in production when work location projection is disabled', async () => {
     const production: Record<string, string> = {
       ...productionBase(),

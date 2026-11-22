@@ -7,7 +7,13 @@ import {
 } from '../lib/work-template-blueprints/reflow';
 import { explicitBlueprintDatePatch } from '../lib/work-template-blueprints/date-ownership';
 import { assertTaskTemplate } from '../lib/work-creation/ordinary-references';
-import { createWork } from '../lib/work-creation/service';
+import { createWorkInTransaction } from '../lib/work-creation/service';
+import { deferWorkCreationEffects } from '../lib/work-creation/effects';
+import {
+  captureIdempotencyBody,
+  completeIdempotencyInTransaction,
+  idempotencyFor,
+} from '../lib/idempotency';
 import { workTemplateAssignmentRoutes } from './work-template-assignment';
 import { workTemplateCaptureRoutes } from './work-template-capture';
 
@@ -387,23 +393,64 @@ const tasks = new Hono<AppEnv>()
 
 When \`state\` is omitted, Docket uses the team's first workflow state. When the selected state is completed or canceled, Docket sets the matching terminal timestamp. \`priority\` defaults to \`none\`.
 
-The new task appears in the organization's activity stream. An assigned task also produces an assignment event. Creating a task with \`assigneeId\` requires \`contribute\`; changing an existing task's assignee requires \`assign\`.`,
+The new task appears in the organization's activity stream. An assigned task also produces an assignment event. Creating a task with \`assigneeId\` requires \`contribute\`; changing an existing task's assignee requires \`assign\`.
+
+An optional \`Idempotency-Key\` is retained for 48 hours. Reuse it with the identical request after an uncertain response to recover the original task instead of creating a second one. A replay returns the task's current state and requires that the caller can still see it.`,
+      extra: {
+        'x-docket-idempotency': 'atomic-receipt',
+        parameters: [
+          {
+            name: 'Idempotency-Key',
+            in: 'header',
+            required: false,
+            description:
+              'Reuse the same key and identical request after an uncertain result; retained for 48 hours.',
+            schema: { type: 'string', minLength: 1 },
+          },
+        ],
+      },
     }),
+    captureIdempotencyBody,
     zJson(TaskCreate),
+    async (c, next) => {
+      await next();
+      if (c.res.headers.get('Idempotency-Replayed') !== 'true') return;
+      const { orgId, actorId } = c.get('actorCtx');
+      const replayed = TaskOut.parse(await c.res.clone().json());
+      const row = await loadTask(orgId, replayed.id);
+      const canView = await buildTaskViewFilter(orgId, actorId);
+      if (!canView(row)) throw new NotFoundError('Task not found');
+      return created(c, TaskOut, toOut(row, await labelsForSubject('task', orgId, row.id)));
+    },
+    idempotencyFor('atomic-receipt'),
     async (c) => {
       const caller = c.get('actorCtx');
-      const result = await createWork({
+      const claim = c.get('idempotencyClaim');
+      const command = {
         caller,
-        kind: 'task',
+        kind: 'task' as const,
         body: c.req.valid('json'),
         invocation: { origin: originFor('create_task') },
+      };
+      const { result, body } = await serializableTx(async (tx) => {
+        const result = await createWorkInTransaction(tx, command);
+        if (result.root.kind !== 'task') throw new Error('Work creation returned the wrong kind');
+        const body = toOut(
+          result.root.row,
+          await labelsForSubject('task', caller.orgId, result.root.id, tx),
+        );
+        if (claim)
+          await completeIdempotencyInTransaction(tx, claim, {
+            organizationId: caller.orgId,
+            responseStatus: 201,
+            responseBody: body,
+            responseHeaders: { 'content-type': 'application/json' },
+          });
+        return { result, body };
       });
-      if (result.root.kind !== 'task') throw new Error('Work creation returned the wrong kind');
-      return created(
-        c,
-        TaskOut,
-        toOut(result.root.row, await labelsForSubject('task', caller.orgId, result.root.id)),
-      );
+      if (claim) c.set('idempotencyCompleted', true);
+      deferWorkCreationEffects(result.effects);
+      return created(c, TaskOut, body);
     },
   )
   .post(

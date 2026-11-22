@@ -546,7 +546,7 @@ export const idempotency: MiddlewareHandler<AppEnv> = async (c, next) => {
   // This legacy route claims its receipt only after workspace and capability checks.
   if (
     c.req.method === 'POST' &&
-    /^\/v1\/orgs\/[^/]+\/(?:comments|updates|recurrence-series|process-definitions\/from-project)\/?$/u.test(
+    /^\/v1\/orgs\/[^/]+\/(?:comments|tasks|updates|recurrence-series|process-definitions\/from-project)\/?$/u.test(
       path,
     )
   )

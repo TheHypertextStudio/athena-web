@@ -85,15 +85,17 @@ An unmatched request goes through `unmatchedRoute`, which answers `405` with `Al
 
 ## Retry safety
 
-`POST` is the one unsafe method HTTP gives no retry story for: a client that loses the response cannot know whether the resource was created. Any `POST` on `/v1` may carry an `Idempotency-Key` header, and the `idempotency` middleware handles the rest:
+`POST` is the one unsafe method HTTP gives no retry story for: a client that loses the response cannot know whether the resource was created. A `POST` whose operation declares `x-docket-idempotency` may carry an `Idempotency-Key` header, and the `idempotency` middleware handles the rest:
 
-- The first attempt runs and its outcome is recorded against `(user_id, key)`.
-- A later attempt with the same key replays that outcome and sets `Idempotency-Replayed: true`.
+- The first attempt runs and its outcome is recorded against the user, caller namespace, API version, and key.
+- A later attempt with the same key replays that outcome and sets `Idempotency-Replayed: true`. The route rechecks that the caller can still see the result before returning it.
 - The same key against a _different_ request body is a client bug, and gets `422 idempotency_key_reuse` rather than someone else's response.
 - A failed attempt records nothing, so the key stays usable — retrying a create that 500ed is the whole point.
-- Records expire after 24 hours.
+- Completed receipts are retained for 48 hours.
 
-Keys are scoped per user, so one caller's key can never replay another's response. Handlers need no code for any of this.
+`atomic-receipt` routes record the receipt in the same transaction as the write, so a write and its receipt commit or roll back together. Task creation (`POST /v1/orgs/:orgId/tasks`), comments, updates, recurrence series, project snapshots, and object commands accept a key. Every other `POST` rejects one before its handler runs, so a client can never mistake an ignored header for retry safety.
+
+Keys are scoped per caller, so one caller's key can never replay another's response.
 
 ## Conditional requests
 

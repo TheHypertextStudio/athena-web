@@ -1095,7 +1095,8 @@ describe('hydrated resources', () => {
       name: 'get',
       arguments: { orgId: s.orgId, type: 'task', refs: [s.taskId] },
     })) as CallToolResult;
-    expect(payload(result)['items']).toEqual([]);
+    expect(result.isError).toBe(true);
+    expect((result.content[0] as { text: string }).text).toContain('required scope: work:read');
   });
 
   it('keeps comments on archived tasks hidden', async () => {

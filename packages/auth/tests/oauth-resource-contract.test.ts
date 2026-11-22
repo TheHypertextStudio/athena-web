@@ -16,6 +16,7 @@ describe('OAuth resource contract', () => {
     expect(effectiveOAuthClientScopes(null)).toEqual([
       'work:read',
       'work:write',
+      'time:progress',
       'agents:run',
       'connectors:link',
       'offline_access',
@@ -23,6 +24,7 @@ describe('OAuth resource contract', () => {
     expect(effectiveOAuthClientScopes(undefined)).toEqual([
       'work:read',
       'work:write',
+      'time:progress',
       'agents:run',
       'connectors:link',
       'offline_access',

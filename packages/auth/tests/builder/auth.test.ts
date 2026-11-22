@@ -2118,6 +2118,7 @@ describe('buildAuthOptions env-gating', () => {
     expect(options['scopes']).toEqual([
       'work:read',
       'work:write',
+      'time:progress',
       'agents:run',
       'connectors:link',
       'offline_access',

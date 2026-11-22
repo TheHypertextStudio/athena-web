@@ -93,7 +93,13 @@ describe('Athena internal user principal', () => {
     const ctx = await internalUserContext(seed.userId);
 
     expect(ctx.principal).toMatchObject({ kind: 'user', userId: seed.userId, userName: 'Ada' });
-    expect(ctx.scopes).toEqual(['work:read', 'work:write', 'agents:run', 'connectors:link']);
+    expect(ctx.scopes).toEqual([
+      'work:read',
+      'work:write',
+      'time:progress',
+      'agents:run',
+      'connectors:link',
+    ]);
     expect(await db.select().from(schema.agent)).toHaveLength(0);
     const agentActors = await db.select().from(schema.actor).where(eq(schema.actor.kind, 'agent'));
     expect(agentActors).toHaveLength(0);

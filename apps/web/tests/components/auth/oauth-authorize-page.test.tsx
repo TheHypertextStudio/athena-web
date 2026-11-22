@@ -237,7 +237,7 @@ describe('OAuthAuthorizePage', () => {
 
     it('renders a readable label for every permission the server can issue', async () => {
       // The consent screen's half of the requirement that every issuable permission renders as a
-      // human-readable label with a read/write qualifier, never a raw identifier: with all five
+      // human-readable label with a read/write qualifier, never a raw identifier: with every one
       // requested at once, each one resolves to a label and a qualifier, and none renders raw.
       // `oauth-scope-copy.test.ts` enumerates the copy map itself.
       window.history.replaceState(
@@ -263,7 +263,7 @@ describe('OAuthAuthorizePage', () => {
       // The qualifier is unexpanded on every row: whether an app is about to read your work or
       // change it must not be hidden behind a disclosure the skimming reader never opens.
       expect(screen.getAllByText('Can make changes')).toHaveLength(3);
-      expect(screen.getByText('View only')).toBeInTheDocument();
+      expect(screen.getAllByText('View only')).toHaveLength(2);
       expect(screen.getByText('Ongoing access')).toBeInTheDocument();
     });
 

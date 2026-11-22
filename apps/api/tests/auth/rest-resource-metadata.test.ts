@@ -19,6 +19,7 @@ describe('REST protected-resource metadata', () => {
       scopes_supported: [
         'work:read',
         'work:write',
+        'time:progress',
         'agents:run',
         'connectors:link',
         'offline_access',

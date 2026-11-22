@@ -25,7 +25,10 @@ let schema: typeof DbModule;
 beforeAll(async () => {
   schema = await getDb();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 function definition(child = 'Book venue') {
   return WorkTemplateDefinition.parse({
     name: 'Dinner',
@@ -392,6 +395,9 @@ describe('durable canonical schedule execution', () => {
     ]);
   });
   it('edits future archived schedules through registered source closure while preserving past claims', async () => {
+    // Revisions may only begin on or after the schedule's civil today, so pin the clock to a
+    // day before the November occurrence. Only `Date` is faked so PGlite's timers keep running.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-05T12:00:00Z') });
     const f = await fixture();
     const run = await executeScheduleOccurrence(schema.db, f.input);
     const saved = await occurrence(run.occurrenceId);

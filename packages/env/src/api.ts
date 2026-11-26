@@ -274,10 +274,6 @@ function assertCrossFieldRules(e: typeof env): void {
     fail('OAUTH_PROXY_SECRET and OAUTH_PROXY_PRODUCTION_URL must be set together.');
   }
 
-  if (e.MCP_TASKS_ENABLED && !e.MCP_SESSION_STORE_URL) {
-    fail('MCP_TASKS_ENABLED=true requires MCP_SESSION_STORE_URL.');
-  }
-
   if (
     e.LINEAR_AGENT_ENABLED &&
     (!e.LINEAR_AGENT_CLIENT_ID || !e.LINEAR_AGENT_CLIENT_SECRET || !e.LINEAR_AGENT_WEBHOOK_SECRET)

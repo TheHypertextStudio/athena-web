@@ -1043,29 +1043,16 @@ describe('api composition', () => {
     });
   });
 
-  describe('cross-field: MCP tasks requires a session store', () => {
-    it('passes when tasks are enabled with a session store', async () => {
+  describe('cross-field: MCP tasks operate directly against Postgres without an external session store', () => {
+    it('passes when tasks are enabled without MCP_SESSION_STORE_URL', async () => {
       for (const [key, value] of Object.entries({
         ...validApiEnv(),
         MCP_TASKS_ENABLED: 'true',
-        MCP_SESSION_STORE_URL: 'redis://localhost:6379',
       })) {
         vi.stubEnv(key, value);
       }
       const mod = await import('../../src/api');
       expect(mod.env.MCP_TASKS_ENABLED).toBe(true);
-    });
-
-    it('throws when tasks are enabled without a session store', async () => {
-      for (const [key, value] of Object.entries({
-        ...validApiEnv(),
-        MCP_TASKS_ENABLED: 'true',
-      })) {
-        vi.stubEnv(key, value);
-      }
-      await expect(import('../../src/api')).rejects.toThrow(
-        'MCP_TASKS_ENABLED=true requires MCP_SESSION_STORE_URL',
-      );
     });
   });
 

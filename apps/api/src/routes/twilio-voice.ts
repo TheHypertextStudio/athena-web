@@ -68,8 +68,9 @@ import {
 } from './twilio-signature';
 import type { TelephonyProvider } from './twilio-telephony';
 
-/** The path the media WebSocket connects back on. */
-export const RELAY_SOCKET_PATH = '/internal/telephony/twilio/relay';
+import { RELAY_SOCKET_PATH } from './twilio-relay-path';
+
+export { RELAY_SOCKET_PATH };
 
 /** The voice Twilio synthesizes announcements with. */
 const ANNOUNCEMENT_VOICE = 'Google.en-US-Chirp3-HD-Aoede';

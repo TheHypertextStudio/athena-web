@@ -9,12 +9,17 @@
  * command shape through `drive` deterministically, and a real, durably-opened session covers the
  * `onClose` cleanup end to end.
  */
+import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type * as DbModule from '@docket/db';
 
-import type { relaySocketHandlers as RelaySocketHandlers } from '../../src/routes/twilio-relay-socket';
+import type {
+  dispatchRelayUpgrade as DispatchRelayUpgrade,
+  relaySocketHandlers as RelaySocketHandlers,
+} from '../../src/routes/twilio-relay-socket';
 import type { VoiceEngineStep, VoiceSessionEngine } from '../../src/routes/voice-engine';
 import type {
   LiveVoiceSession,
@@ -25,12 +30,14 @@ import { addMember, getDb, seedOrg, seedUserWithHub } from '../support/routes-ha
 let schema!: typeof DbModule;
 let db!: typeof DbModule.db;
 let relaySocketHandlers!: typeof RelaySocketHandlers;
+let dispatchRelayUpgrade!: typeof DispatchRelayUpgrade;
 let openVoiceSession!: typeof OpenVoiceSession;
 
 beforeAll(async () => {
   schema = await getDb();
   db = schema.db;
-  ({ relaySocketHandlers } = await import('../../src/routes/twilio-relay-socket'));
+  ({ relaySocketHandlers, dispatchRelayUpgrade } =
+    await import('../../src/routes/twilio-relay-socket'));
   ({ openVoiceSession } = await import('../../src/routes/voice-session-service'));
 });
 
@@ -249,5 +256,28 @@ describe('relaySocketHandlers — onClose', () => {
       .from(schema.voiceSession)
       .where(eq(schema.voiceSession.id, opened.voiceSessionId));
     expect(row).toMatchObject({ status: 'ended', endedReason: 'transport_closed' });
+  });
+});
+
+describe('dispatchRelayUpgrade', () => {
+  it('routes ConversationRelay upgrade requests to the socket handler and rejects other paths with 404', () => {
+    const upgrade = vi.fn();
+    const relayDestroy = vi.fn();
+    const relaySocket = { end: vi.fn(), destroy: relayDestroy } as unknown as Duplex;
+    const relayReq = { url: '/internal/telephony/twilio/relay?foo=bar' } as IncomingMessage;
+
+    dispatchRelayUpgrade(relayReq, relaySocket, upgrade);
+    expect(upgrade).toHaveBeenCalledWith(relayReq, relaySocket);
+    expect(relayDestroy).not.toHaveBeenCalled();
+
+    const otherEnd = vi.fn();
+    const otherDestroy = vi.fn();
+    const otherSocket = { end: otherEnd, destroy: otherDestroy } as unknown as Duplex;
+    const otherReq = { url: '/unknown/ws' } as IncomingMessage;
+
+    dispatchRelayUpgrade(otherReq, otherSocket, upgrade);
+    expect(upgrade).toHaveBeenCalledTimes(1);
+    expect(otherEnd).toHaveBeenCalledWith(expect.stringContaining('404 Not Found'));
+    expect(otherDestroy).toHaveBeenCalled();
   });
 });

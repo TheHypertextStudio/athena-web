@@ -61,6 +61,7 @@ const TERMINAL_STATUSES: ReadonlySet<PersonalAthenaStatus> = new Set([
 ]);
 
 /** The state dot's fill for each tone: solid primary while open, muted when done, error stopped. */
+// placeholder: live activity indicator pulsing only while an active Athena job is currently executing
 const DOT_CLASS_BY_TONE: Readonly<Record<JobTone, string>> = {
   attention: 'bg-primary',
   active: 'bg-primary animate-pulse motion-reduce:animate-none',

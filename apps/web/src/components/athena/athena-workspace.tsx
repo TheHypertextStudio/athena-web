@@ -166,6 +166,7 @@ function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Ele
 /** The ledger once the queue has loaded; a skeleton before, and one line if the read fails. */
 function WorkLedgerRead({ queue, jobs, focus }: WorkColumnProps): JSX.Element | null {
   if (queue.isPending) {
+    // placeholder: the personal Athena work queue ledger items — unknown until the queue query resolves
     return (
       <div className="flex flex-col gap-2" aria-hidden="true">
         <Skeleton className="h-8 w-40" />

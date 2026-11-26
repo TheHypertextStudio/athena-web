@@ -145,6 +145,7 @@ export default function DraftsClient(): JSX.Element {
   return (
     <ListPageLayout title="Drafts">
       {drafts.isPending ? (
+        // placeholder: the user's saved composer drafts list — unknown until the server drafts query resolves
         <div className="flex flex-col gap-2" aria-busy="true">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />

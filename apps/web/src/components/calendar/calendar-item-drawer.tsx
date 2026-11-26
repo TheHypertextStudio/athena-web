@@ -130,6 +130,7 @@ function CalendarItemDrawerContent({
   };
 
   if (itemQuery.isPending) {
+    // placeholder: the selected calendar item's details, participants, and linked work — unknown until itemQuery resolves
     return (
       <div className="flex flex-col gap-3 p-4">
         <CalendarDrawerClose label="Close calendar item" onClick={onClose} />

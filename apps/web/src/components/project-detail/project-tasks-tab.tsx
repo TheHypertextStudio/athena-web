@@ -12,17 +12,24 @@
  * pass a resolver that answered `Unknown` for every id, which is how a task assigned to the
  * signed-in person rendered as `Unknown` with a `UN` avatar.
  */
+import { TeamId } from '@docket/identity-access/ids';
+import { ProjectId } from '@docket/work/ids';
 import type { TaskOut } from '@docket/work/task-model';
 import { ExclusiveChoice } from '@docket/ui/primitives';
 import { type JSX, useCallback, useState } from 'react';
 
+import { useOptionalActiveOrg } from '@/components/active-org';
 import TaskGraphPanel from '@/components/canvas/task-graph-panel';
 import { PartialLoadBanner } from '@/components/feedback';
 import { RESOLVING_LABEL } from '@/components/views/field-catalog';
 import { api } from '@/lib/api';
+import { projectDetailAggregateDef } from '@/lib/detail-aggregate';
+import { projectWorkSectionsDef } from '@/lib/fetch-project-sections';
 import { useAppRouter } from '@/lib/interactions/navigation';
-import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
+import { UserFacingError } from '@/lib/problem';
+import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
 import { orgMembersDef } from '@/lib/use-org-membership';
+import { useRenameTask } from '@/lib/use-rename-task';
 
 import type { ActorDirectory, ActorInfo } from './actor-directory';
 import { type MilestoneTask, MilestoneTasks } from './milestone-tasks';
@@ -64,6 +71,10 @@ export interface ProjectTasksTabProps {
   readonly proposedByTaskId?: ReadonlyMap<string, string> | undefined;
   /** Task ids to tint with the hover-highlight tone. */
   readonly highlightedIds?: ReadonlySet<string> | undefined;
+  /** Whether the viewer may create or rename tasks in this project. */
+  readonly canEdit?: boolean | undefined;
+  /** Open the full task composer scoped to this project. */
+  readonly onCreateTask?: (() => void) | undefined;
   /** Open a task's record. */
   readonly onOpenTask: (task: TaskOut) => void;
 }
@@ -137,6 +148,39 @@ const LENS_ITEMS = [
   { value: 'task-graph', label: 'Graph' },
 ] as const;
 
+function useProjectTaskEditing(orgId: string, projectId: string) {
+  const activeOrg = useOptionalActiveOrg();
+  const defaultTeamId = activeOrg?.defaultTeamId ?? null;
+  const workKey = projectWorkSectionsDef(orgId, projectId).queryKey;
+  const aggregateKey = projectDetailAggregateDef(orgId, projectId).queryKey;
+  const renameTask = useRenameTask(orgId, [workKey, aggregateKey]);
+  const createTask = useApiMutation<TaskOut, string>({
+    mutationFn: (title) => {
+      if (!defaultTeamId) {
+        throw new UserFacingError('Select or wait for a team before adding a task.');
+      }
+      return unwrap(
+        () =>
+          api.v1.orgs[':orgId'].tasks.$post({
+            param: { orgId },
+            json: {
+              title,
+              teamId: TeamId.parse(defaultTeamId),
+              priority: 'none',
+              projectId: ProjectId.parse(projectId),
+            },
+          }),
+        'Could not add the task.',
+      );
+    },
+    invalidateKeys: [workKey, aggregateKey],
+  });
+  return {
+    renameTask,
+    quickAddTask: (title: string) => createTask.mutateAsync(title),
+  };
+}
+
 /**
  * The project Tasks tab body.
  *
@@ -151,11 +195,14 @@ export function ProjectTasksTab({
   workFailure,
   proposedByTaskId,
   highlightedIds,
+  canEdit = false,
+  onCreateTask,
   onOpenTask,
 }: ProjectTasksTabProps): JSX.Element {
   const router = useAppRouter();
   const [lens, setLens] = useState<ProjectTasksLens>('task-list');
   const resolveActor = useProjectActorDirectory(orgId);
+  const { renameTask, quickAddTask } = useProjectTaskEditing(orgId, projectId);
 
   return (
     <section className="flex flex-col gap-3">
@@ -181,11 +228,14 @@ export function ProjectTasksTab({
             taskNoun="task"
             onOpenTask={onOpenTask}
             onCreate={() => {
-              router.push(`/orgs/${orgId}/tasks?projectId=${projectId}`);
+              if (onCreateTask) onCreateTask();
+              else router.push(`/orgs/${orgId}/tasks?projectId=${projectId}`);
             }}
-            onQuickAdd={async () => undefined}
-            onRename={() => undefined}
-            canEdit={false}
+            onQuickAdd={async (title) => {
+              await quickAddTask(title);
+            }}
+            onRename={renameTask}
+            canEdit={canEdit}
             proposedByTaskId={proposedByTaskId}
             highlightedIds={highlightedIds}
           />

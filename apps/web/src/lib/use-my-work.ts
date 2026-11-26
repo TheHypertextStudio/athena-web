@@ -239,9 +239,7 @@ export function useMyWork(
       const session = sessionByTask.get(task.id);
       const pill: PillStatus | null = session ? pillStatusOf(session.status) : null;
       const pillModel =
-        session && pill
-          ? { status: pill, href: `/orgs/${orgId}/tasks/${task.id}?session=${session.id}` }
-          : null;
+        session && pill ? { status: pill, href: `/orgs/${orgId}/sessions/${session.id}` } : null;
       return {
         id: task.id,
         organizationId: task.organizationId,

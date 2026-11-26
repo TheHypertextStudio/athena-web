@@ -2,11 +2,13 @@
 
 import { InlineBanner } from '@docket/ui/components';
 import { Button, Skeleton } from '@docket/ui/primitives';
-import type { JSX } from 'react';
+import { type JSX, useEffect, useRef, useState } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
 import { SectionHeader } from '@/components/settings/section-header';
 import { BillingDiscountsSection } from '@/components/settings/billing-discounts-section';
+import { useAppLocation } from '@/lib/app-location';
+import { useAppRouter } from '@/lib/interactions/navigation';
 import { safeSameOriginPath } from '@/lib/auth-navigation';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
@@ -101,15 +103,32 @@ function statusLabel(
   }
 }
 
-/** Organization-product billing settings. */
-export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JSX.Element {
-  const billingQ = useApiQuery(
-    apiQueryOptions(
-      queryKeys.billing(orgId),
-      () => api.v1.orgs[':orgId'].billing.$get({ param: { orgId } }),
-      'Could not load billing information.',
-    ),
-  );
+function useUpgradePromptFocus(billingLoaded: unknown) {
+  const { pathname, searchParams } = useAppLocation();
+  const router = useAppRouter();
+  const upgradeRequested = searchParams.get('upgrade') === '1';
+  const [upgradePrompted, setUpgradePrompted] = useState(upgradeRequested);
+  const actionButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!upgradeRequested) return;
+    setUpgradePrompted(true);
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete('upgrade');
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [upgradeRequested, searchParams, pathname, router]);
+
+  useEffect(() => {
+    if (upgradePrompted && actionButtonRef.current) {
+      actionButtonRef.current.focus();
+    }
+  }, [upgradePrompted, billingLoaded]);
+
+  return { upgradePrompted, actionButtonRef };
+}
+
+function useBillingPortalMutations(orgId: string) {
   const checkout = useApiMutation<{ url: string }, undefined>({
     mutationFn: () =>
       unwrap(
@@ -136,6 +155,37 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
       window.location.assign(url);
     },
   });
+  return { checkout, portal };
+}
+
+function BillingUpgradeBanner({
+  upgradePrompted,
+  canManageBilling,
+  complimentary,
+}: {
+  readonly upgradePrompted: boolean;
+  readonly canManageBilling: boolean;
+  readonly complimentary: boolean;
+}): JSX.Element | null {
+  if (!upgradePrompted || !canManageBilling || complimentary) return null;
+  return (
+    <InlineBanner tone="info" title="Upgrade this workspace to Docket Pro">
+      Review the plan details below and continue to checkout when you are ready.
+    </InlineBanner>
+  );
+}
+
+/** Organization-product billing settings. */
+export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JSX.Element {
+  const billingQ = useApiQuery(
+    apiQueryOptions(
+      queryKeys.billing(orgId),
+      () => api.v1.orgs[':orgId'].billing.$get({ param: { orgId } }),
+      'Could not load billing information.',
+    ),
+  );
+  const { upgradePrompted, actionButtonRef } = useUpgradePromptFocus(billingQ.data);
+  const { checkout, portal } = useBillingPortalMutations(orgId);
 
   // placeholder: this workspace's plan, seat count and renewal, all read from the provider.
   if (billingQ.isPending) return <Skeleton className="h-72 max-w-2xl rounded-lg" />;
@@ -155,6 +205,12 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
       <SectionHeader
         title="Billing"
         description="See your current access, upcoming billing dates, and the action that Docket needs next."
+      />
+
+      <BillingUpgradeBanner
+        upgradePrompted={upgradePrompted}
+        canManageBilling={summary.canManageBilling}
+        complimentary={complimentary}
       />
 
       <section className="border-outline-variant flex max-w-2xl flex-col gap-5 rounded-lg border p-5">
@@ -233,6 +289,7 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
         (canOpenPortal || summary.checkoutEnabled) ? (
           <div className="flex flex-nowrap items-center gap-2 overflow-hidden">
             <Button
+              ref={actionButtonRef}
               type="button"
               onClick={() => {
                 mutation.mutate(undefined);

@@ -197,6 +197,7 @@ type ThreadBodyProps = Omit<
 function ThreadBody(props: ThreadBodyProps): JSX.Element {
   const { query, thread } = props;
   if (thread === null && query.isPending) {
+    // placeholder: the conversation transcript turns — unknown until the thread history resolves
     return (
       <div className="flex flex-col gap-3 pl-6" aria-hidden="true">
         <Skeleton className="h-4 w-2/3" />

@@ -270,7 +270,6 @@ export const mcpServer = {
   MCP_RESOURCE_URL: z.string().optional(),
   OIDC_LOGIN_PAGE_URL: z.string().optional(),
   MCP_TASKS_ENABLED: boolFromString(),
-  MCP_SESSION_STORE_URL: z.string().optional(),
 };
 
 /** Agent runtime for Athena's configured model backend. */

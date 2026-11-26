@@ -172,16 +172,7 @@ export const SERVICE_VARS: readonly VarSpec[] = [
     targets: ['api'],
     required: true,
     zod: mcpServer.MCP_TASKS_ENABLED,
-    where: 'true|false — enable the MCP Tasks utility (requires MCP_SESSION_STORE_URL)',
-  },
-  {
-    name: 'MCP_SESSION_STORE_URL',
-    slice: 'mcp',
-    scope: 'server',
-    targets: ['api'],
-    required: false,
-    zod: mcpServer.MCP_SESSION_STORE_URL,
-    where: 'Backing store URL for resumable MCP sessions',
+    where: 'true|false — enable the MCP Tasks utility',
   },
 
   // agent

@@ -23,11 +23,11 @@
  */
 import type { MemberOut } from '@docket/identity-access/member-contract';
 import type { RoleOut } from '../../lib/contracts/role';
-import { EmptyState } from '@docket/ui/components';
-import { Skeleton } from '@docket/ui/primitives';
-import { Users } from '@docket/ui/icons';
+import { EmptyState, InlineBanner } from '@docket/ui/components';
+import { Button, Skeleton } from '@docket/ui/primitives';
+import { Check, Copy, Link as LinkIcon, Users } from '@docket/ui/icons';
 import type { JSX } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useSession } from '@/lib/auth-client';
 import { api } from '@/lib/api';
@@ -59,6 +59,110 @@ const MANAGER_ROLE_KEYS = new Set(['owner', 'admin']);
  * @param props - The {@link MembersTabProps}.
  * @returns the rendered tab panel body.
  */
+/** Banner displaying a newly created workspace invitation URL with copy feedback. */
+function InviteLinkBanner({
+  invite,
+  onDismiss,
+}: {
+  readonly invite: { readonly email: string; readonly inviteUrl: string } | null;
+  readonly onDismiss: () => void;
+}): JSX.Element | null {
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  if (!invite) return null;
+  const copied = copiedUrl === invite.inviteUrl;
+
+  return (
+    <InlineBanner
+      tone="info"
+      title={`Invitation link ready for ${invite.email}`}
+      icon={<LinkIcon aria-hidden="true" className="size-4" />}
+      dismissLabel="Dismiss invitation link"
+      onDismiss={() => {
+        setCopiedUrl(null);
+        onDismiss();
+      }}
+    >
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <code className="bg-surface-container text-on-surface text-body-small rounded-md px-2 py-1 break-all">
+          {invite.inviteUrl}
+        </code>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            if ('clipboard' in navigator) {
+              void navigator.clipboard.writeText(invite.inviteUrl).then(() => {
+                setCopiedUrl(invite.inviteUrl);
+              });
+            }
+          }}
+        >
+          {copied ? (
+            <>
+              <Check aria-hidden="true" className="mr-1.5 size-3.5" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy aria-hidden="true" className="mr-1.5 size-3.5" />
+              Copy invite link
+            </>
+          )}
+        </Button>
+      </div>
+    </InlineBanner>
+  );
+}
+
+function useMemberRolesSummary(
+  members: readonly MemberOut[],
+  roles: readonly RoleOut[],
+  userId: string | null,
+) {
+  const roleOptions = useMemo<readonly RoleOption[]>(() => {
+    const byKey = new Map(roles.map((role) => [role.key, role]));
+    const ordered: RoleOption[] = [];
+    for (const key of ROLE_KEY_ORDER) {
+      const role = byKey.get(key);
+      if (role) ordered.push({ id: role.id, key: role.key });
+    }
+    for (const role of roles) {
+      if (!asRoleKey(role.key)) ordered.push({ id: role.id, key: role.key });
+    }
+    return ordered;
+  }, [roles]);
+
+  const guestRoleId = useMemo(
+    () => roles.find((role) => role.key === 'guest')?.id ?? null,
+    [roles],
+  );
+  const memberRoleId = useMemo(
+    () => roles.find((role) => role.key === 'member')?.id ?? null,
+    [roles],
+  );
+  const roleLabel = useCallback(
+    (roleId: string): string => {
+      const role = roles.find((r) => r.id === roleId);
+      const key = role ? asRoleKey(role.key) : null;
+      return key ? ROLE_PLAIN_LANGUAGE[key].label : (role?.name ?? 'Member');
+    },
+    [roles],
+  );
+  const myActorId = useMemo(
+    () => (userId ? (members.find((m) => m.userId === userId)?.actorId ?? null) : null),
+    [members, userId],
+  );
+  const canManage = useMemo(() => {
+    if (!myActorId) return false;
+    const me = members.find((m) => m.actorId === myActorId);
+    const myRole = me?.roleId ? roles.find((r) => r.id === me.roleId) : null;
+    return myRole ? MANAGER_ROLE_KEYS.has(myRole.key) : false;
+  }, [members, myActorId, roles]);
+
+  return { roleOptions, guestRoleId, memberRoleId, roleLabel, myActorId, canManage };
+}
+
 export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
   const { data: authSession } = useSession();
   const userId = authSession?.user.id ?? null;
@@ -66,8 +170,6 @@ export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
   const membersKey = queryKeys.members(orgId);
   const invitationsKey = queryKeys.invitations(orgId);
 
-  // Members + roles rarely change within a session (and their mutations invalidate these keys),
-  // so they ride the static tier; invitations likewise reconcile via invalidation on send/revoke.
   const membersQ = useLiveApiQuery(
     apiQueryOptions(membersKey, () => fetchAllMembers(api, orgId), 'Could not load members.', {
       staleTime: STALE.static,
@@ -94,60 +196,23 @@ export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
   const members: readonly MemberOut[] = membersQ.data?.items ?? [];
   const roles: readonly RoleOut[] = rolesQ.data?.items ?? [];
   const invitations = invitationsQ.data?.items ?? [];
-  const loading = membersQ.isPending;
+  const { roleOptions, guestRoleId, memberRoleId, roleLabel, myActorId, canManage } =
+    useMemberRolesSummary(members, roles, userId);
 
-  const { invite, changeRole, remove, revoke, inviting, savingRoleFor, removingFor, revokingFor } =
-    useMembersMutations(orgId, membersKey, invitationsKey);
+  const {
+    invite,
+    changeRole,
+    remove,
+    revoke,
+    inviting,
+    savingRoleFor,
+    removingFor,
+    revokingFor,
+    lastCreatedInvite,
+    clearLastCreatedInvite,
+  } = useMembersMutations(orgId, membersKey, invitationsKey);
 
-  /** The assignable role options, ordered most-privileged first. */
-  const roleOptions = useMemo<readonly RoleOption[]>(() => {
-    const byKey = new Map(roles.map((role) => [role.key, role]));
-    const ordered: RoleOption[] = [];
-    for (const key of ROLE_KEY_ORDER) {
-      const role = byKey.get(key);
-      if (role) ordered.push({ id: role.id, key: role.key });
-    }
-    // Append any non-system roles after the four canonical ones.
-    for (const role of roles) {
-      if (!asRoleKey(role.key)) ordered.push({ id: role.id, key: role.key });
-    }
-    return ordered;
-  }, [roles]);
-
-  /** The guest role id (used to detect guests + default the guest toggle's effect). */
-  const guestRoleId = useMemo(
-    () => roles.find((role) => role.key === 'guest')?.id ?? null,
-    [roles],
-  );
-  /** The member role id (the default invite role). */
-  const memberRoleId = useMemo(
-    () => roles.find((role) => role.key === 'member')?.id ?? null,
-    [roles],
-  );
-
-  /** Resolve a role id to its plain-language label. */
-  const roleLabel = useCallback(
-    (roleId: string): string => {
-      const role = roles.find((r) => r.id === roleId);
-      const key = role ? asRoleKey(role.key) : null;
-      return key ? ROLE_PLAIN_LANGUAGE[key].label : (role?.name ?? 'Member');
-    },
-    [roles],
-  );
-
-  /** The caller's own actor + whether they can manage members. */
-  const myActorId = useMemo(
-    () => (userId ? (members.find((m) => m.userId === userId)?.actorId ?? null) : null),
-    [members, userId],
-  );
-  const canManage = useMemo(() => {
-    if (!myActorId) return false;
-    const me = members.find((m) => m.actorId === myActorId);
-    const myRole = me?.roleId ? roles.find((r) => r.id === me.roleId) : null;
-    return myRole ? MANAGER_ROLE_KEYS.has(myRole.key) : false;
-  }, [members, myActorId, roles]);
-
-  if (loading) {
+  if (membersQ.isPending) {
     // placeholder: the workspace roster and role catalog — who is a member, what role each holds,
     // and whether the caller is permitted to change any of it. That last answer decides which
     // controls exist at all, so rendering the panel before it arrives would show the wrong one.
@@ -178,6 +243,8 @@ export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
           }}
         />
       ) : null}
+
+      <InviteLinkBanner invite={lastCreatedInvite} onDismiss={clearLastCreatedInvite} />
 
       <SettingsGroup
         title={`Members (${members.length})`}

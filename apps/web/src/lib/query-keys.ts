@@ -113,6 +113,7 @@ export const queryKeys = {
   members: (orgId: string) => ['org', orgId, 'members'] as const,
   roles: (orgId: string) => ['org', orgId, 'roles'] as const,
   invitations: (orgId: string) => ['org', orgId, 'invitations'] as const,
+  invitationPreview: (token: string) => ['invitations', token] as const,
   integrations: (orgId: string) => ['org', orgId, 'integrations'] as const,
   integrationLists: (orgId: string, integrationId: string) =>
     ['org', orgId, 'integrations', integrationId, 'lists'] as const,

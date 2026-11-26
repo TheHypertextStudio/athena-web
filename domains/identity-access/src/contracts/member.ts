@@ -146,6 +146,40 @@ export const InvitationOut = z
 /** Invitation representation value. */
 export type InvitationOut = z.infer<typeof InvitationOut>;
 
+/** Newly created invitation carrying the shareable acceptance URL for the inviter. */
+export const InvitationCreatedOut = InvitationOut.extend({
+  inviteUrl: z
+    .string()
+    .describe('Direct URL where the invitee can preview and accept this invitation.'),
+}).meta({
+  id: 'InvitationCreatedOut',
+  description: 'A newly created organization invitation with its acceptance URL.',
+});
+/** Newly created invitation value. */
+export type InvitationCreatedOut = z.infer<typeof InvitationCreatedOut>;
+
+/** Invitee-facing preview of an invitation resolved by opaque token. */
+export const InvitationPreviewOut = z
+  .object({
+    id: InvitationId.describe('Stable ULID identifier of the invitation.'),
+    organizationId: OrganizationId.describe('The organization the invitation grants access to.'),
+    organizationName: z.string().describe('Display name of the target organization.'),
+    email: z.string().describe('The email address the invitation was issued to.'),
+    roleId: RoleId.describe('The id of the org role the invitee will hold once they accept.'),
+    roleName: z.string().describe('Display name of the role the invitee will hold.'),
+    asGuest: z.boolean().describe('True when this is a guest-seat invitation.'),
+    status: z
+      .enum(['pending', 'accepted', 'revoked', 'expired'])
+      .describe('Effective invitation status including time-based expiration.'),
+    expiresAt: z.string().describe('ISO-8601 expiration timestamp.'),
+  })
+  .meta({
+    id: 'InvitationPreviewOut',
+    description: 'Invitee-facing preview of an organization invitation.',
+  });
+/** Invitee-facing invitation preview value. */
+export type InvitationPreviewOut = z.infer<typeof InvitationPreviewOut>;
+
 /** Result of removing a member (a tombstone confirming the actor id removed). */
 export const MemberRemoveOut = z
   .object({

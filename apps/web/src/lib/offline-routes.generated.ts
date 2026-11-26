@@ -157,6 +157,12 @@ export const OFFLINE_ROUTES = [
     load: async () => (await import('@/app/(app)/inbox/inbox-client')).default,
   },
   {
+    pattern: '/invitations/[token]',
+    navigationContext: 'workspace',
+    load: async () =>
+      (await import('@/app/(app)/invitations/[token]/invitation-accept-client')).default,
+  },
+  {
     pattern: '/orgs/[orgId]/[...unmatched]',
     navigationContext: 'workspace',
     load: async () => (await import('@/app/(app)/orgs/[orgId]/[...unmatched]/page')).default,

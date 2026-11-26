@@ -81,6 +81,7 @@ import { createAdminNotificationRoutes } from './routes/admin-notifications';
 import { createNotificationIntentRoutes } from './routes/notification-intent-routes';
 import { createNotificationPreferenceRoutes } from './routes/notification-preferences';
 import oauthClients from './routes/oauth-clients';
+import invitations from './routes/invitations';
 import orgs from './routes/orgs';
 import { deliverableUploadRoutes } from './routes/deliverable-uploads';
 import {
@@ -240,6 +241,7 @@ app.route('/deliverable-uploads', deliverableUploadRoutes);
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const routes = app
   .route('/config', config)
+  .route('/invitations', invitations)
   .route('/daily-plan', dailyPlan)
   .route('/daily-plan', dailyPlanReview)
   .route('/daily-plan', dailyPlanAssessment)

@@ -30,7 +30,9 @@ import { idempotencyFor } from '../lib/idempotency';
 import { pageResultById, seekAfterId } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
 import { deleteSettingsImage, storeSettingsImage } from '../lib/settings-image';
-import { zJson, zQuery } from '../lib/validate';
+import { MemberOut } from '@docket/identity-access/member-contract';
+import { acceptInvitation, orgInvitationAcceptParam, toMemberOut } from './member-helpers';
+import { zJson, zParam, zQuery } from '../lib/validate';
 import { capabilityGuard } from '../permissions/capability-guard';
 import { orgContextMiddleware } from '../permissions/org-context-middleware';
 import { enqueueSearchUpsert } from '../search/write-through';
@@ -380,6 +382,25 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
       if (!updated) throw new AuthError();
       await enqueueSearchUpsert(orgId, 'organization', orgId);
       return ok(c, OrgOut, toOrgOut(updated));
+    },
+  )
+  .post(
+    '/:orgId/members/invitations/:token/accept',
+    apiDoc({
+      tag: 'Members',
+      summary: 'Accept an organization invitation by token',
+      response: MemberOut,
+      description:
+        'Redeem a pending invitation token outside org-membership middleware and materialize the accepting user as a human Actor in the target organization.',
+    }),
+    zParam(orgInvitationAcceptParam),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      const { orgId, token } = c.req.valid('param');
+      const invitedActor = await acceptInvitation(orgId, token, session);
+      await enqueueSearchUpsert(orgId, 'actor', invitedActor.id);
+      return ok(c, MemberOut, toMemberOut(invitedActor));
     },
   )
   .use('/:orgId/*', orgContextMiddleware)

@@ -29,7 +29,7 @@ import { actor, db, invitation, role } from '@docket/db';
 import { PEOPLE_CAPABILITIES } from '@docket/identity-access/capabilities';
 import { lastOwnerGuard, LastOwnerError } from '@docket/authz';
 import {
-  InvitationAccept,
+  InvitationCreatedOut,
   InvitationOut,
   InvitationRevokeOut,
   MemberInvite,
@@ -48,13 +48,7 @@ import { CursorQuery, pageOf } from '../contracts/pagination';
 import { and, asc, eq, gt, or, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { AppEnv } from '../context';
-import {
-  AuthError,
-  CapabilityError,
-  ConflictError,
-  NotFoundError,
-  ValidationError,
-} from '../error';
+import { CapabilityError, ConflictError, NotFoundError, ValidationError } from '../error';
 import { created, ok } from '../lib/ok';
 import { decodeIdCursor, pageResultById, pageResultByKey, seekAfterId } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
@@ -64,14 +58,13 @@ import { enqueueSearchDelete, enqueueSearchUpsert } from '../search/write-throug
 
 import { loadPersonProfile, PersonCreate, PersonProfileOut, PersonUpdate } from './actors';
 import {
-  acceptInvitation,
   actorIdParam,
   createInvitation,
   invitationIdParam,
   isAccountBackedOwner,
+  toInvitationCreatedOut,
   toInvitationOut,
   toMemberOut,
-  tokenParam,
 } from './member-helpers';
 
 /** Members router: list members, invite + accept-invite, and role/status patches. */
@@ -172,47 +165,6 @@ Results are ordered by \`displayName\`, case-insensitively, with person ID as th
       return created(c, MemberOut, toMemberOut(row), null);
     },
   )
-  .post(
-    '/invite',
-    capabilityGuard('manage'),
-    apiDoc({
-      tag: 'Members',
-      summary: 'Invite a member',
-      capability: 'manage',
-      response: InvitationOut,
-      description: `**Legacy alias** for \`POST /invitations\`. New integrations should use \`POST /invitations\`. Both operations accept the same input and produce the same result.
-
-Create a pending invitation that binds an email address to a role in this organization. Docket takes the organization and inviter from the authenticated request; the body cannot override them. \`roleId\` must identify a role in this organization. Otherwise, Docket returns 404.
-
-Inviting into a **personal organization** is rejected with **409** because a personal space can have only one member. The invitation receives an opaque \`token\`, \`status = 'pending'\`, and an \`expiresAt\` seven days in the future. The pending invitation appears in \`GET /invitations\`; redeem it through \`POST /invitations/:token/accept\` (or the legacy \`POST /accept-invite\`), or cancel it through \`DELETE /invitations/:id\`. This operation creates the invitation but does not send its acceptance link by email.`,
-    }),
-    zJson(MemberInvite),
-    async (c) => {
-      const { orgId, actorId } = c.get('actorCtx');
-      const row = await createInvitation(orgId, actorId, c.req.valid('json'));
-      return ok(c, InvitationOut, toInvitationOut(row));
-    },
-  )
-  .post(
-    '/accept-invite',
-    apiDoc({
-      tag: 'Members',
-      summary: 'Accept an invitation',
-      response: MemberOut,
-      description: `Legacy alias for \`POST /invitations/:token/accept\`. New clients should use the path form. This alias reads the invitation token from the JSON body as \`{ "token": "…" }\`.
-
-Accept a pending invitation and return the new \`MemberOut\`. The signed-in user receives the role named by the invitation, and the invitation changes to \`accepted\` with an \`acceptedAt\` time. Docket returns 404 when the token does not identify an invitation in this organization. It returns 409 when the invitation is expired or no longer pending, or when the user is already a member.`,
-    }),
-    zJson(InvitationAccept),
-    async (c) => {
-      const { orgId } = c.get('actorCtx');
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
-      const invitedActor = await acceptInvitation(orgId, c.req.valid('json').token, session);
-      await enqueueSearchUpsert(orgId, 'actor', invitedActor.id);
-      return ok(c, MemberOut, toMemberOut(invitedActor));
-    },
-  )
   .get(
     '/invitations',
     apiDoc({
@@ -250,40 +202,16 @@ Results use stable invitation-id order, default to 50 items, accept at most 100,
       tag: 'Members',
       summary: 'Create an invitation',
       capability: 'manage',
-      response: InvitationOut,
-      description: `Invite a person to the organization by email, bound to a role. Creates a pending \`invitation\` row with a freshly generated opaque \`token\`, \`status = 'pending'\`, and \`expiresAt\` 7 days out; redemption then materializes the invitee's human Actor (see \`POST /invitations/:token/accept\`).
+      response: InvitationCreatedOut,
+      description: `Invite a person to the organization by email, bound to a role. Creates a pending \`invitation\` row with a freshly generated opaque \`token\`, \`status = 'pending'\`, and \`expiresAt\` 7 days out, sends the acceptance link by email, and returns \`inviteUrl\` for the inviter to share; redemption materializes the invitee's human Actor.
 
-Requires the \`manage\` capability because issuing an invitation grants future org access. \`organizationId\` and \`invitedBy\` are sourced from the verified actor context, never the body — a caller cannot invite into another org or spoof the inviter. The target \`roleId\` MUST belong to this org; a foreign or unknown role returns **404** (existence-hiding), which also blocks a cross-org role from being attached to a new member. Set \`asGuest: true\` to mark the invitation as a guest seat (the Guest role is grant-only — the invitee sees nothing until explicit grants name resources for them).
-
-Inviting into a **personal organization** is rejected with **409** (org-of-one). This is the canonical create endpoint; \`POST /invite\` is a legacy alias with identical behavior. Email delivery of the accept link is handled downstream by the email boundary, not this handler — this call only persists the durable invitation. Related: \`GET /invitations\` (list pending), \`DELETE /invitations/:id\` (revoke).`,
+Requires the \`manage\` capability because issuing an invitation grants future org access. \`organizationId\` and \`invitedBy\` are sourced from the verified actor context, never the body. The target \`roleId\` MUST belong to this org (404 otherwise). Inviting into a **personal organization** is rejected with **409**. Related: \`GET /invitations\` (list pending), \`DELETE /invitations/:id\` (revoke).`,
     }),
     zJson(MemberInvite),
     async (c) => {
       const { orgId, actorId } = c.get('actorCtx');
       const row = await createInvitation(orgId, actorId, c.req.valid('json'));
-      return created(c, InvitationOut, toInvitationOut(row), null);
-    },
-  )
-  .post(
-    '/invitations/:token/accept',
-    apiDoc({
-      tag: 'Members',
-      summary: 'Accept an invitation by token',
-      response: MemberOut,
-      description: `Redeem a pending invitation by its opaque \`token\` (supplied in the path) and join the org as a **human Actor**. This is the canonical accept endpoint; \`POST /accept-invite\` is the legacy body-token alias with identical logic.
-
-Requires only an authenticated session — possession of the valid token is the authorization (the token IS the secret). Runs one transaction: load the invitation by \`(token, orgId)\`, assert it is \`pending\` and unexpired, assert the caller is not already a member, insert the human Actor bound to the invitation's role, and flip the invitation to \`accepted\` with \`acceptedAt\` set.
-
-Errors: **404** when no invitation matches the token in this org (existence-hiding); **409** when the invitation is no longer pending, has passed \`expiresAt\`, or the user is already a member. Returns the new \`MemberOut\`. The accepting user's session must already be authenticated for the org context to resolve; the new actor's capabilities derive from the invitation's role. Idempotency note: a second accept of the same token returns 409 (already accepted), so clients should treat 409-already-member as success.`,
-    }),
-    zParam(tokenParam),
-    async (c) => {
-      const { orgId } = c.get('actorCtx');
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
-      const invitedActor = await acceptInvitation(orgId, c.req.valid('param').token, session);
-      await enqueueSearchUpsert(orgId, 'actor', invitedActor.id);
-      return ok(c, MemberOut, toMemberOut(invitedActor));
+      return created(c, InvitationCreatedOut, toInvitationCreatedOut(row), null);
     },
   )
   .delete(

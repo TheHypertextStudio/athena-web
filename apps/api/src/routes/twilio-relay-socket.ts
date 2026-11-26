@@ -130,6 +130,8 @@ async function drive(
   if (mirrored.length > 0) await session.engine.receive(mirrored);
 }
 
+import { RELAY_SOCKET_PATH } from './twilio-relay-path';
+
 /**
  * Accept one ConversationRelay upgrade.
  *
@@ -142,4 +144,25 @@ async function drive(
  */
 export function handleRelayUpgrade(request: IncomingMessage, socket: Duplex): void {
   acceptUpgrade(request, socket, (connection) => relaySocketHandlers(connection));
+}
+
+/**
+ * Route an HTTP `Upgrade` request to the Twilio ConversationRelay socket handler.
+ *
+ * @param request - Incoming HTTP upgrade request.
+ * @param socket - Underlying raw duplex socket.
+ * @param upgrade - Optional handler override for unit tests.
+ */
+export function dispatchRelayUpgrade(
+  request: IncomingMessage,
+  socket: Duplex,
+  upgrade: (req: IncomingMessage, sock: Duplex) => void = handleRelayUpgrade,
+): void {
+  const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+  if (pathname === RELAY_SOCKET_PATH) {
+    upgrade(request, socket);
+    return;
+  }
+  socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+  socket.destroy();
 }

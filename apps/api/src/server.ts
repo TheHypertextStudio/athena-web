@@ -11,6 +11,9 @@
  * Loading the empty `@docket/api/rpc-contract` facade does not start this server; only
  * `node dist/server.js` / `tsx watch src/server.ts` does.
  */
+import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
+
 import { uploadBytesRoutes } from './routes/uploads';
 import { serve } from '@hono/node-server';
 import { auth, pruneUndecryptableJwks } from '@docket/auth';
@@ -49,6 +52,7 @@ import ingest from './routes/ingest';
 import ingestLinearAgent from './routes/ingest-linear-agent';
 import ingestAgentSurface from './routes/ingest-agent-surface';
 import twilioVoice from './routes/twilio-voice';
+import { dispatchRelayUpgrade } from './routes/twilio-relay-socket';
 import internalNotifications from './routes/internal-notifications';
 import internalAthenaExecution from './routes/internal-athena-execution';
 import { meAccountExportDownload } from './routes/me-account';
@@ -260,6 +264,9 @@ server.onError(onError);
 // request, makes the container's own stated contract ("configured once via
 // configureNotificationTransports... at process startup") actually true instead of order-dependent.
 const nodeServer = serve({ fetch: server.fetch, port: env.PORT });
+nodeServer.on('upgrade', (request: IncomingMessage, socket: Duplex) => {
+  dispatchRelayUpgrade(request, socket);
+});
 
 console.log(`▶ Docket API listening on :${String(env.PORT)}`);
 

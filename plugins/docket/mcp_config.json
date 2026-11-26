@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "docket": {
+      "url": "https://api.clearthedocket.com/mcp"
+    }
+  }
+}

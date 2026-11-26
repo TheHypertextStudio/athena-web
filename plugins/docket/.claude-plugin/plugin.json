@@ -1,0 +1,37 @@
+{
+  "name": "docket",
+  "version": "0.5.4",
+  "description": "Plan work with your agent, manage tasks and projects, and record verified results.",
+  "author": {
+    "name": "Hypertext Studio",
+    "email": "hello@hypertext.studio",
+    "url": "https://hypertext.studio"
+  },
+  "homepage": "https://clearthedocket.com",
+  "repository": "https://github.com/TheHypertextStudio/athena-web",
+  "license": "UNLICENSED",
+  "keywords": [
+    "docket",
+    "work-management",
+    "tasks",
+    "projects",
+    "planning",
+    "mcp",
+    "agent-recovery",
+    "initiatives",
+    "programs",
+    "subagents"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "displayName": "Docket",
+  "defaultEnabled": true,
+  "icon": "./assets/logo.png",
+  "documentationUrl": "https://clearthedocket.com/docs/developers/connect-an-agent-mcp",
+  "supportUrl": "https://clearthedocket.com/about",
+  "privacyPolicyUrl": "https://clearthedocket.com/privacy",
+  "termsOfServiceUrl": "https://clearthedocket.com/terms",
+  "metadata": {
+    "releaseNotes": "Preserve automatic work-on routing and add complete portable manifests with explicit OAuth DCR metadata for submission. Public builds strip hooks from portable and compatibility manifests; live acceptance uses isolated staging."
+  }
+}

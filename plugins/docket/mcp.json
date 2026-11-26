@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "docket": {
+      "type": "streamable-http",
+      "url": "https://api.clearthedocket.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "client": {
+              "mode": "dcr"
+            },
+            "baseScopes": ["work:read", "work:write", "offline_access"]
+          }
+        }
+      }
+    }
+  }
+}

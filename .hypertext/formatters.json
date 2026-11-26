@@ -10359,6 +10359,16 @@
       "include": ["pnpm-lock.yaml"],
       "kind": "generated",
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["plugins/docket/assets/logo.png"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["plugins/docket/assets/task-detail.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
     }
   ]
 }

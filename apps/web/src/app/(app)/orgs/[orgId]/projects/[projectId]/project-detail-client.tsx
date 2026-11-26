@@ -59,6 +59,7 @@ import { WorkTypeLabel } from '@/components/templates/work-type-label';
 import { ProjectHeaderActions } from '@/components/project-detail/project-header-actions';
 import { ProjectBreadcrumb } from '@/components/project-detail/project-breadcrumb';
 import { RepeatProjectDialog } from '@/components/recurrence/repeat-project-dialog';
+import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { useResolvedAccountId } from '@/components/resolved-account';
 import { ContainerDetailLoading } from '@/components/views/entity-snapshot-metadata';
 import { DetailPrintSummary } from '@/components/views/detail-print-summary';
@@ -173,6 +174,7 @@ export default function ProjectDetailPage(): JSX.Element {
   const { orgId, projectId } = params;
   const router = useAppRouter();
   const queryClient = useQueryClient();
+  const { openCreate } = useCreateObject();
   const accountId = useResolvedAccountId();
   const projectNoun = useVocabulary('project');
   const projectPlural = useVocabulary('project', { plural: true });
@@ -792,6 +794,19 @@ export default function ProjectDetailPage(): JSX.Element {
             }
             proposedByTaskId={proposedByTaskId}
             highlightedIds={highlightedIds}
+            canEdit={canEdit}
+            onCreateTask={() => {
+              openCreate({
+                kind: 'task',
+                initialWorkspaceId: orgId,
+                sameWorkspaceCompletion: 'stay',
+                defaultProjectId: projectId,
+                onCreated: () => {
+                  void queryClient.invalidateQueries({ queryKey: workDef.queryKey });
+                  void queryClient.invalidateQueries({ queryKey: aggregateKey });
+                },
+              });
+            }}
             onOpenTask={(task) => {
               openTaskRecord(task);
             }}

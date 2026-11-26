@@ -15,9 +15,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { MilestoneTask } from '../../../src/components/project-detail/milestone-tasks';
 
-const { membersGet, agentsGet } = vi.hoisted(() => ({
+const { membersGet, agentsGet, tasksPost, taskPatch } = vi.hoisted(() => ({
   membersGet: vi.fn(),
   agentsGet: vi.fn(),
+  tasksPost: vi.fn(),
+  taskPatch: vi.fn(),
 }));
 
 vi.mock('../../../src/lib/api', () => ({
@@ -27,10 +29,18 @@ vi.mock('../../../src/lib/api', () => ({
         ':orgId': {
           members: { $get: membersGet },
           agents: { $get: agentsGet },
+          tasks: {
+            $post: tasksPost,
+            ':id': { $patch: taskPatch },
+          },
         },
       },
     },
   },
+}));
+
+vi.mock('../../../src/components/active-org', () => ({
+  useOptionalActiveOrg: () => ({ defaultTeamId: '01ARZ3NDEKTSV4RRFFQ69G5FAV' }),
 }));
 
 vi.mock('../../../src/lib/interactions/navigation', () => ({
@@ -44,17 +54,49 @@ vi.mock('../../../src/components/canvas/task-graph-panel', () => ({
 interface StubListProps {
   readonly tasks: readonly MilestoneTask[];
   readonly resolveActor: (actorId: string | null | undefined) => { readonly name: string };
+  readonly canEdit: boolean;
+  readonly onCreate: () => void;
+  readonly onQuickAdd: (title: string) => Promise<void>;
+  readonly onRename: (taskId: string, title: string) => void;
 }
 
 vi.mock('../../../src/components/project-detail/milestone-tasks', () => ({
-  MilestoneTasks: ({ tasks, resolveActor }: StubListProps) => (
-    <ul data-testid="task-list">
-      {tasks.map(({ task }) => (
-        <li key={task.id} data-testid="task-row">
-          {resolveActor(task.assigneeId).name}
-        </li>
-      ))}
-    </ul>
+  MilestoneTasks: ({
+    tasks,
+    resolveActor,
+    canEdit,
+    onCreate,
+    onQuickAdd,
+    onRename,
+  }: StubListProps) => (
+    <div data-testid="task-list" data-can-edit={String(canEdit)}>
+      <button type="button" onClick={onCreate}>
+        Add task with details
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void onQuickAdd('Quick task');
+        }}
+      >
+        Quick add
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onRename('task-1', 'Renamed task');
+        }}
+      >
+        Rename
+      </button>
+      <ul>
+        {tasks.map(({ task }) => (
+          <li key={task.id} data-testid="task-row">
+            {resolveActor(task.assigneeId).name}
+          </li>
+        ))}
+      </ul>
+    </div>
   ),
 }));
 
@@ -131,6 +173,52 @@ describe('ProjectTasksTab', () => {
       expect(screen.getByTestId('task-graph')).toBeInTheDocument();
     });
     expect(screen.queryByTestId('task-list')).not.toBeInTheDocument();
+  });
+
+  it('forwards canEdit, quick-add, inline rename, and create modal trigger when editable', async () => {
+    membersGet.mockResolvedValue(jsonResponse({ items: [VIEWER] }));
+    agentsGet.mockResolvedValue(jsonResponse({ items: [] }));
+    tasksPost.mockResolvedValue(jsonResponse({ id: 'task-new', title: 'Quick task' }));
+    taskPatch.mockResolvedValue(jsonResponse({ id: 'task-1', title: 'Renamed task' }));
+    const onCreateTask = vi.fn();
+
+    renderTab(
+      <ProjectTasksTab
+        orgId="org-1"
+        projectId="01ARZ3NDEKTSV4RRFFQ69G5FBW"
+        tasks={[task('task-1', null)]}
+        milestones={[]}
+        workFailure={null}
+        canEdit
+        onCreateTask={onCreateTask}
+        onOpenTask={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId('task-list')).toHaveAttribute('data-can-edit', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Add task with details' }));
+    expect(onCreateTask).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quick add' }));
+    await waitFor(() => {
+      expect(tasksPost).toHaveBeenCalledWith({
+        param: { orgId: 'org-1' },
+        json: {
+          title: 'Quick task',
+          teamId: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+          priority: 'none',
+          projectId: '01ARZ3NDEKTSV4RRFFQ69G5FBW',
+        },
+      });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    await waitFor(() => {
+      expect(taskPatch).toHaveBeenCalledWith({
+        param: { orgId: 'org-1', id: 'task-1' },
+        json: { title: 'Renamed task' },
+      });
+    });
   });
 });
 

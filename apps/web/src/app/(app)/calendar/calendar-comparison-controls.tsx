@@ -182,6 +182,7 @@ export function CalendarComparisonControls({
                 })}
               </ul>
             ) : membersPending ? (
+              // placeholder: workspace people available for calendar comparison — unknown until org members resolve
               <p className="text-body-small text-on-surface-variant px-1">Loading people…</p>
             ) : (
               <p role="status" className="text-body-small text-on-surface-variant px-1">

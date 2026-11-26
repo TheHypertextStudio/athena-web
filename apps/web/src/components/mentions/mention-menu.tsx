@@ -197,6 +197,7 @@ function MentionSearchStatus({
             {externalPending ? <span className="ml-1 opacity-70">searching…</span> : null}
           </MenuSectionLabel>
           {externalPending ? (
+            // placeholder: external file search results — unknown until the remote connector search resolves
             <div className="space-y-0.5 px-1">
               <Skeleton className="h-10 rounded-md" />
               <Skeleton className="h-10 rounded-md" />
@@ -215,6 +216,7 @@ function MentionSearchStatus({
         </li>
       ) : null}
       {nothingYet && localPending ? (
+        // placeholder: local entity search results — unknown until indexed search resolves
         <li aria-hidden className="space-y-0.5 px-1 py-1">
           <Skeleton className="h-10 rounded-md" />
           <Skeleton className="h-10 rounded-md" />

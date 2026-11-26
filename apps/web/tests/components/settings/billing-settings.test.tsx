@@ -8,11 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { problemResponse } from '../../support/query';
 
-const { billingGet, discountsGet, checkoutPost, portalPost } = vi.hoisted(() => ({
+const { billingGet, discountsGet, checkoutPost, portalPost, routerReplace } = vi.hoisted(() => ({
   billingGet: vi.fn(),
   discountsGet: vi.fn(),
   checkoutPost: vi.fn(),
   portalPost: vi.fn(),
+  routerReplace: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: routerReplace, back: vi.fn() }),
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock('../../../src/lib/auth-client', () => ({
@@ -50,6 +57,7 @@ vi.mock('../../../src/lib/api', () => ({
 }));
 
 import { BillingSettings } from '../../../src/components/settings/billing-settings';
+import { AppLocationProvider } from '../../../src/lib/app-location';
 
 function okResponse<T>(body: T) {
   return { ok: true, status: 200, json: () => Promise.resolve(body) };
@@ -60,10 +68,12 @@ function wrapper(): ({ children }: { children: ReactNode }) => JSX.Element {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return ({ children }) => (
-    <QueryClientProvider client={client}>
-      {children}
-      <Toaster />
-    </QueryClientProvider>
+    <AppLocationProvider serverPath={`${window.location.pathname}${window.location.search}`}>
+      <QueryClientProvider client={client}>
+        {children}
+        <Toaster />
+      </QueryClientProvider>
+    </AppLocationProvider>
   );
 }
 
@@ -103,6 +113,7 @@ function summary(
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/orgs/org-1/settings/billing');
   billingGet.mockReset();
   discountsGet.mockReset();
   discountsGet.mockResolvedValue(
@@ -316,5 +327,20 @@ describe('BillingSettings', () => {
     expect(await screen.findByText(/trial ends Aug 29, 2026/i)).toBeInTheDocument();
     expect(screen.getByText(/workspace administrator can change billing/i)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows upgrade banner, focuses the action button, and strips ?upgrade=1', async () => {
+    window.history.replaceState(null, '', '/orgs/org-1/settings/billing?upgrade=1');
+    billingGet.mockResolvedValue(okResponse(summary(undefined, { accessMode: 'writable' })));
+    routerReplace.mockClear();
+
+    render(<BillingSettings orgId="org-1" isPersonal={false} />, { wrapper: wrapper() });
+
+    expect(await screen.findByText('Upgrade this workspace to Docket Pro')).toBeInTheDocument();
+    const actionBtn = screen.getByRole('button', { name: 'Start Docket Pro trial' });
+    await waitFor(() => {
+      expect(actionBtn).toHaveFocus();
+    });
+    expect(routerReplace).toHaveBeenCalledWith('/orgs/org-1/settings/billing', { scroll: false });
   });
 });

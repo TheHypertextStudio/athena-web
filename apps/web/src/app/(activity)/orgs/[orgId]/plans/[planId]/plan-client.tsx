@@ -119,6 +119,7 @@ function PlanWorkspace({ orgId, planId }: { orgId: string; planId: string }): JS
   const back = backTarget(orgId, data.plan);
   const navigation = <BackNavigation href={back.href} label={back.label} />;
   if (data.pending) {
+    // placeholder: the saved plan canvas graph and draft metadata — unknown until the plan query resolves
     return (
       <PlanRouteState navigation={navigation}>
         <div className="relative flex-1">

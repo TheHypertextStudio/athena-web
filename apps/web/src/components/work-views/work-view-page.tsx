@@ -10,27 +10,14 @@ import {
   TaskViewDefinition,
   ViewInstanceKey,
 } from '@docket/work/work-view-contract';
-import { TeamId } from '@docket/identity-access/ids';
 import { pageOf } from '../../lib/contracts/pagination';
 import {
   SavedWorkViewOut,
   type SavedWorkViewOut as SavedWorkViewOutValue,
-  type ViewScope,
 } from '@docket/work/saved-view-contract';
 import { EmptyState } from '@docket/ui/components';
 import { Plus } from '@docket/ui/icons';
-import {
-  Button,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Select,
-  Skeleton,
-} from '@docket/ui/primitives';
+import { Button, Skeleton } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import type { ViewTarget } from '@docket/work/view-contract';
 import { type JSX, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -62,7 +49,7 @@ import { useWorkView } from './use-work-view';
 import { useWorkViewSurfaceRecovery } from './use-work-view-surface-recovery';
 import { useWorkViewOrder } from './use-work-view-order';
 import { useProjectTimelineMutations } from './use-project-timeline-mutations';
-import type { WorkViewDefinitionFor } from './view-state';
+import type { WorkViewDefinitionFor, WorkViewFilterFor } from './view-state';
 import { visibleWorkBoardRows, WorkBoard } from './work-board';
 import { WorkCards } from './work-cards';
 import { WorkList } from './work-list';
@@ -72,6 +59,7 @@ import { WorkViewOverflowItems, WorkViewTabs } from './work-view-tabs';
 import { workViewRowInteractionPolicy, workViewSelectionObjects } from './work-view-object';
 import { supportsWorkViewRenderer } from './work-view-renderers';
 import { PAGE_COPY, resolvePageLens } from './work-view-page-copy';
+import { SaveWorkViewDialog } from './save-work-view-dialog';
 import { WorkViewToolbar } from './work-view-toolbar';
 
 const FALLBACKS = {
@@ -146,6 +134,7 @@ async function savedViewsResponse(
 export interface WorkViewPageProps<TTarget extends ViewTarget> {
   readonly organizationId: string;
   readonly target: TTarget;
+  readonly temporaryFilter?: WorkViewFilterFor<TTarget> | null | undefined;
 }
 
 function fallbackFor<TTarget extends ViewTarget>(target: TTarget): WorkViewDefinitionFor<TTarget> {
@@ -317,14 +306,12 @@ function WorkViewSelectionFrame({ children }: { readonly children: ReactNode }):
 export function WorkViewPage<TTarget extends ViewTarget>({
   organizationId,
   target,
+  temporaryFilter = null,
 }: WorkViewPageProps<TTarget>): JSX.Element {
   const { openCreate } = useCreateObject();
   const { teams } = useActiveOrg();
   const { canManage, canContribute } = useCanManageOrg(organizationId);
   const [saveOpen, setSaveOpen] = useState(false);
-  const [viewName, setViewName] = useState('');
-  const [viewScope, setViewScope] = useState<ViewScope>('personal');
-  const [viewTeamId, setViewTeamId] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [findOpen, setFindOpen] = useState(false);
@@ -351,6 +338,7 @@ export function WorkViewPage<TTarget extends ViewTarget>({
       : ViewInstanceKey.parse(`builtin:${target}:${organizationId}`),
     fallback: fallbackFor(target),
     context: { kind: 'organization' },
+    temporaryFilter,
     search,
     savedView: selectedSavedView as Extract<SavedWorkViewOutValue, { target: TTarget }> | null,
   });
@@ -730,106 +718,13 @@ export function WorkViewPage<TTarget extends ViewTarget>({
             </div>
           </WorkViewSelectionFrame>
         </SelectionProvider>
-        <Dialog
+        <SaveWorkViewDialog
           open={saveOpen}
-          onOpenChange={(open) => {
-            setSaveOpen(open);
-            if (!open) {
-              setViewName('');
-              setViewScope('personal');
-              setViewTeamId('');
-            }
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Save view</DialogTitle>
-            </DialogHeader>
-            <DialogBody className="flex flex-col gap-4">
-              <label className="text-label-large flex flex-col gap-2">
-                View name
-                <Input
-                  autoFocus
-                  value={viewName}
-                  onChange={(event) => {
-                    setViewName(event.target.value);
-                  }}
-                />
-              </label>
-              <label className="text-label-large flex flex-col gap-2">
-                Share with
-                <Select
-                  value={viewScope}
-                  onChange={(event) => {
-                    const scope = event.target.value as ViewScope;
-                    setViewScope(scope);
-                    if (scope !== 'team') setViewTeamId('');
-                  }}
-                >
-                  <option value="personal">Only me</option>
-                  <option value="team">A team</option>
-                  <option value="organization">Everyone in this workspace</option>
-                </Select>
-              </label>
-              {viewScope === 'team' ? (
-                <label className="text-label-large flex flex-col gap-2">
-                  Team
-                  <Select
-                    value={viewTeamId}
-                    onChange={(event) => {
-                      setViewTeamId(event.target.value);
-                    }}
-                  >
-                    <option value="">Choose a team</option>
-                    {teams.map((team) => (
-                      <option key={team.id} value={team.id}>
-                        {team.name}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              ) : null}
-            </DialogBody>
-
-            <DialogFooter>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSaveOpen(false);
-                  setViewName('');
-                  setViewScope('personal');
-                  setViewTeamId('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                disabled={
-                  viewName.trim().length === 0 ||
-                  controller.saving ||
-                  (viewScope === 'team' && viewTeamId.length === 0)
-                }
-                onClick={() => {
-                  void controller
-                    .saveView({
-                      name: viewName.trim(),
-                      scope: viewScope,
-                      ...(viewScope === 'team' ? { teamId: TeamId.parse(viewTeamId) } : {}),
-                    })
-                    .then(() => {
-                      setSaveOpen(false);
-                      setViewName('');
-                      setViewScope('personal');
-                      setViewTeamId('');
-                    })
-                    .catch(() => undefined);
-                }}
-              >
-                {controller.saving ? 'Saving…' : 'Save view'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          onOpenChange={setSaveOpen}
+          teams={teams}
+          saving={controller.saving}
+          onSave={(input) => controller.saveView(input)}
+        />
       </ListPageLayout>
     </div>
   );

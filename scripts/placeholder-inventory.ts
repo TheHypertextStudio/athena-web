@@ -71,10 +71,7 @@ const ENFORCED_SCOPE = ['apps/web/src', 'packages/ui/src'] as const;
  * fails the moment a *new* file starts owing an explanation, and the exemption is a visible,
  * shrinking list rather than an invisible silence. Only ever remove entries from it.
  */
-const EXEMPT_SCOPE = [
-  'apps/web/src/app/(app)/calendar/',
-  'apps/web/src/components/calendar/',
-] as const;
+const EXEMPT_SCOPE: readonly string[] = [];
 
 /**
  * The number of placeholder elements allowed to remain unannotated outside the enforced scope.
@@ -82,11 +79,9 @@ const EXEMPT_SCOPE = [
  * @remarks
  * A ratchet, not a target. It may only ever be lowered: annotate or delete placeholders, re-run the
  * script, and set this to the new total. Raising it means someone added an unexplained placeholder,
- * which is exactly the thing this file exists to stop. What remains is entirely
- * {@link EXEMPT_SCOPE}; the number reaches zero when those files are annotated and their exemption
- * is deleted.
+ * which is exactly the thing this file exists to stop.
  */
-const UNANNOTATED_BUDGET = 6;
+const UNANNOTATED_BUDGET = 0;
 
 /** How a placeholder announces itself in source. */
 type PlaceholderKind = 'skeleton' | 'animate-pulse' | 'status-loader';

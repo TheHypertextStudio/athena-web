@@ -36,6 +36,7 @@ export interface EventArcProps {
 }
 
 /** The whole arc: three ordered bands, plus whatever is merely related. */
+// placeholder: related events along this event's arc — unknown until calendarItemRelationsDef resolves
 export function EventArc({ item, onOpenTask, onOpenItem }: EventArcProps): JSX.Element {
   const relationsQuery = useApiListQuery(calendarItemRelationsDef(item.id));
   const [openForm, setOpenForm] = useState<'link' | 'plan' | null>(null);

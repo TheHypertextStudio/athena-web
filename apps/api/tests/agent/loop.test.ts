@@ -533,4 +533,33 @@ describe('driveSession — bounds and failure surfaces', () => {
     expect(acts.some((a) => a.type === 'error' && /turn/i.test(a.body.text ?? ''))).toBe(true);
   });
 });
+
+describe('driveSession — agent execution ledger', () => {
+  const ledgerCases: readonly (readonly [
+    'completed' | 'failed',
+    AgentRuntimeModule.ScriptedTurn,
+  ])[] = [
+    [
+      'completed',
+      {
+        message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] },
+        stopReason: 'end_turn',
+      },
+    ],
+    ['failed', { message: { role: 'assistant', content: [] }, stopReason: 'refusal' }],
+  ];
+  it.each(ledgerCases)(
+    'records and closes the agent execution of a %s run',
+    async (status, turn) => {
+      const seed = await seedSession();
+      await driveSession(seed.orgId, seed.sessionId, scripted([turn]));
+      const [execution] = await db
+        .select()
+        .from(schema.agentExecution)
+        .where(eq(schema.agentExecution.sessionId, seed.sessionId));
+      expect(execution).toMatchObject({ status });
+      expect(execution?.endedAt).not.toBeNull();
+    },
+  );
+});
 import { installTestProductFixture } from '../support/db';

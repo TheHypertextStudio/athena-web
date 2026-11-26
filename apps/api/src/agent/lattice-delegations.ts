@@ -31,6 +31,7 @@ import type { WorkKeyPair } from '@lovelace-ai/lattice-relay-crypto';
 import { and, asc, eq, isNotNull, isNull, lte, or } from 'drizzle-orm';
 
 import { sealCredential, unsealCredential } from '../lib/credentials';
+import { finishOpenSessionExecutions, startSessionExecution } from '../time/agent-execution';
 import type { AthenaAssignmentRow } from './assignments';
 import { failureMessage } from './lattice-failure-copy';
 import { latticeResultReceipt } from './lattice-result-receipt';
@@ -270,7 +271,7 @@ async function reconcileDecidedProposals(now: Date): Promise<void> {
   for (const row of decided) {
     if (!['applied', 'failed', 'rejected'].includes(row.approvalStatus ?? '')) continue;
     const executionFailed = row.approvalStatus !== 'rejected' && proposalExecutionFailed(row.body);
-    await db.transaction(async (tx) => {
+    const settled = await db.transaction(async (tx) => {
       const delegationUpdate =
         row.approvalStatus === 'rejected'
           ? {
@@ -304,7 +305,7 @@ async function reconcileDecidedProposals(now: Date): Promise<void> {
         )
         .returning({ id: agentDelegation.id });
       /* v8 ignore next -- @preserve defensive: another pass settled this decided proposal first */
-      if (!claimed) return;
+      if (!claimed) return false;
 
       const sessionUpdate =
         row.approvalStatus === 'rejected'
@@ -328,7 +329,9 @@ async function reconcileDecidedProposals(now: Date): Promise<void> {
                 endedAt: now,
               };
       await tx.update(agentSession).set(sessionUpdate).where(eq(agentSession.id, row.sessionId));
+      return true;
     });
+    if (settled) await finishOpenSessionExecutions([row.sessionId]);
   }
 }
 
@@ -344,9 +347,11 @@ async function settleFailure(
     readonly relayCursor?: string;
   } = {},
 ): Promise<boolean> {
-  return await db.transaction(async (tx) =>
+  const settled = await db.transaction(async (tx) =>
     settleFailureInTransaction(tx, delegationId, sessionId, code, workState, now, options),
   );
+  if (settled) await finishOpenSessionExecutions([sessionId]);
+  return settled;
 }
 
 async function settleFailureInTransaction(
@@ -413,7 +418,7 @@ async function settleCanceled(
   terminalOutcome?: { readonly outcome: string; readonly payload?: unknown },
   relayCursor?: string,
 ): Promise<boolean> {
-  return await db.transaction(async (tx) => {
+  const settled = await db.transaction(async (tx) => {
     const [claimed] = await tx
       .update(agentDelegation)
       .set({
@@ -450,6 +455,8 @@ async function settleCanceled(
       .where(eq(agentSession.id, sessionId));
     return true;
   });
+  if (settled) await finishOpenSessionExecutions([sessionId]);
+  return settled;
 }
 
 /**
@@ -705,6 +712,29 @@ async function abandonAcceptedWork(
   if (!abandoned) return 'skipped';
   const outcome = await settleCancellationIntent(abandoned, now, deps);
   return outcome === 'pending' ? 'skipped' : outcome;
+}
+
+/**
+ * Open the Time Ledger execution for relay-accepted work, or compensate an unrecorded acceptance.
+ *
+ * @param row - The leased delegation that was submitted.
+ * @param acceptedState - The relay's reported work state for the accepted submission.
+ * @param acceptedOutcome - What recording the acceptance produced, or a settlement code.
+ * @param now - The pass clock.
+ * @param deps - Relay dependencies used by the compensation path.
+ * @returns The sweep outcome for this submission.
+ */
+async function completeSubmittedDelegation(
+  row: typeof agentDelegation.$inferSelect,
+  acceptedState: string,
+  acceptedOutcome: string | null,
+  now: Date,
+  deps: LatticeDelegationDependencies,
+): Promise<'submitted' | 'skipped' | 'canceled' | 'failed'> {
+  // The agent starts running once the relay accepts; the delegation's settlement closes it.
+  if (acceptedOutcome === 'submitted') await startSessionExecution(row.sessionId);
+  if (acceptedOutcome === 'submitted' || acceptedOutcome === 'skipped') return acceptedOutcome;
+  return abandonAcceptedWork(row, acceptedState, acceptedOutcome, now, deps);
 }
 
 /** Record durable cancellation intent on submitted work Docket may no longer settle. */
@@ -1069,8 +1099,7 @@ async function submitPrepared(
         .where(eq(agentSession.id, row.sessionId));
       return 'submitted' as const;
     });
-    if (acceptedOutcome === 'submitted' || acceptedOutcome === 'skipped') return acceptedOutcome;
-    return await abandonAcceptedWork(row, accepted.state, acceptedOutcome, now, deps);
+    return await completeSubmittedDelegation(row, accepted.state, acceptedOutcome, now, deps);
   } catch (cause) {
     const failureCode =
       authorizationFailureCode(cause) ?? relayTerminalFailureCode(cause, 'submit');
@@ -1260,7 +1289,7 @@ async function proposeResult(
     );
   }
 
-  return await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const [claimable] = await tx
       .select({ id: agentDelegation.id })
       .from(agentDelegation)
@@ -1358,8 +1387,11 @@ async function proposeResult(
         currentStepAt: now,
       })
       .where(eq(agentSession.id, row.sessionId));
-    return 'proposed';
+    return 'proposed' as const;
   });
+  // A proposed or failed result ends the agent's run, so its Time Ledger execution closes here.
+  if (outcome !== 'skipped') await finishOpenSessionExecutions([row.sessionId]);
+  return outcome;
 }
 
 async function acknowledgeStoredResult(
@@ -1861,5 +1893,7 @@ export async function cancelLatticeDelegation(
   });
   // The delegation moved between the read and the settlement, so the scheduler owns it now.
   /* v8 ignore next -- @preserve defensive: the settlement above claims the row this pass just read */
-  return settled ? true : await recordOwnerCancellationIntent(row, now);
+  if (!settled) return await recordOwnerCancellationIntent(row, now);
+  await finishOpenSessionExecutions([row.sessionId]);
+  return true;
 }

@@ -10,7 +10,6 @@ import {
 import {
   toolOrganizationId,
   toolboxExecutor,
-  requireAthenaOwner,
   requireRegisteredAgentId,
   generalActivityOrganizationId,
 } from './session-executor';
@@ -21,10 +20,11 @@ import {
 } from './template-proposal-loop';
 import { insertExecutorActivity as insertActivity } from './session-activity';
 import { mailElicitationAttachmentContext } from '../services/athena-mail/attachments';
-import { isMailSession, mailSessionAuthorized } from '../services/athena-mail/session-auth';
+import { mailSessionAuthorized } from '../services/athena-mail/session-auth';
 import { withDemoRuntimeBudget } from '../lib/demo-runtime-budget';
 import { collectProviderTurn } from './provider-turn';
 import { loadSessionAgent } from './session-agent';
+import { principalAthenaPreferences } from './principal-preferences';
 import { notificationTriageBrief } from '../services/device-notifications/triage-context';
 /**
  * `@docket/api` — the Athena agentic loop.
@@ -44,25 +44,14 @@ import { notificationTriageBrief } from '../services/device-notifications/triage
  * execution goes through the in-process MCP {@link Toolbox} as the agent's own actor,
  * so the scope layer and grant cascade bind every call.
  */
-import {
-  actor,
-  agent,
-  agentSession,
-  db,
-  genId,
-  hub,
-  organization,
-  sessionActivity,
-  task,
-} from '@docket/db';
+import { agent, agentSession, db, genId, organization, sessionActivity, task } from '@docket/db';
 import type { AgentTurnRuntime } from '@docket/athena/turn';
 import type { TurnContentBlock, TurnMessage } from '@docket/athena/turn-protocol';
-import { HubPreferences } from '@docket/planning/hub-preferences-contract';
-import type { AthenaApprovalMode } from '@docket/planning/hub-preferences-contract';
 import type { SessionApprovalDecision } from '@docket/athena/agent-contract';
 import { and, asc, desc, eq } from 'drizzle-orm';
 
 import { assertProductCapability } from '../product-capability';
+import { finishAgentExecution, startSessionExecution } from '../time/agent-execution';
 import { approvalOutcome, finalStatus, finishedSettlement, hasRun } from './approval-outcome';
 import { summarizeToolCall } from './tool-call-summary';
 import { ConflictError, NotFoundError } from '../error';
@@ -134,36 +123,6 @@ interface ToolUse {
   readonly id: string;
   readonly name: string;
   readonly input: unknown;
-}
-
-/** Resolve caller-owned Athena preferences from the persisted session executor. */
-async function principalAthenaPreferences(session: SessionRow): Promise<{
-  readonly approvalMode: AthenaApprovalMode;
-  readonly instructions: string | null;
-}> {
-  const rows =
-    session.executorKind === 'athena'
-      ? await db
-          .select({ preferences: hub.preferences })
-          .from(hub)
-          .where(eq(hub.userId, requireAthenaOwner(session)))
-          .limit(1)
-      : session.initiatorId
-        ? await db
-            .select({ preferences: hub.preferences })
-            .from(actor)
-            .innerJoin(hub, eq(actor.userId, hub.userId))
-            .where(eq(actor.id, session.initiatorId))
-            .limit(1)
-        : [];
-  const preferences = HubPreferences.parse(rows[0]?.preferences ?? {});
-  const instructions = preferences.athena?.instructions?.trim();
-  return {
-    approvalMode: isMailSession(session)
-      ? 'ask_before_acting'
-      : (preferences.athena?.approvalMode ?? 'ask_before_acting'),
-    instructions: instructions && instructions.length > 0 ? instructions : null,
-  };
 }
 
 /** Run one persisted effect after the deterministic race seam and behind the transaction fence. */
@@ -456,7 +415,10 @@ async function driveSessionWithAdmission(
   let generationTurns = 0;
 
   let toolbox: Awaited<ReturnType<typeof openToolbox>> | null = null;
+  let executionId: string | null = null;
+  let executionCheckpointed = false;
   try {
+    executionId = await startSessionExecution(sessionId);
     const settleOwned = async (
       status: 'awaiting_input' | 'awaiting_approval' | 'completed' | 'failed' | 'canceled',
       lastError?: string,
@@ -549,7 +511,10 @@ async function driveSessionWithAdmission(
       if (session.executorKind === 'athena' && generationTurns >= maxTurns) {
         heartbeat.stop();
         await checkpointRunGeneration(lease);
-        if (admission.stopAfterGeneration) return session;
+        if (admission.stopAfterGeneration) {
+          executionCheckpointed = true;
+          return session;
+        }
         lease = await claimRunGeneration(session, { leaseDurationMs: deps.leaseDurationMs });
         heartbeat = startRunGenerationHeartbeat(lease, deps.heartbeatIntervalMs);
         generationTurns = 0;
@@ -705,6 +670,7 @@ async function driveSessionWithAdmission(
   } finally {
     heartbeat.stop();
     if (toolbox) await toolbox.close();
+    if (executionId && !executionCheckpointed) await finishAgentExecution(executionId);
   }
 }
 
@@ -998,7 +964,10 @@ async function executeApprovedGeneration(
   });
   const heartbeat = startRunGenerationHeartbeat(lease, deps.heartbeatIntervalMs);
   let generationSettled = false;
+  let executionId: string | null = null;
+  let checkpointed = false;
   try {
+    executionId = await startSessionExecution(session.id);
     const outcome = await executeApprovedActions(orgId, session.id, lease, deps);
     heartbeat.stop();
     if (outcome !== 'settled') {
@@ -1009,6 +978,7 @@ async function executeApprovedGeneration(
     }
     await checkpointRunGeneration(lease);
     generationSettled = true;
+    checkpointed = true;
     // Not defensively ignored: a genuine (if narrow) race between the checkpoint above and this
     // read — a concurrent hard-delete of the session landing in between — is real in production
     // but, like the analogous read in `run-generation.ts`'s `lockRunAdmissionSession`, not one
@@ -1030,6 +1000,7 @@ async function executeApprovedGeneration(
     throw error;
   } finally {
     heartbeat.stop();
+    if (executionId && !checkpointed) await finishAgentExecution(executionId);
   }
 }
 

@@ -44,6 +44,7 @@ import {
   transitionLifecycle,
   loadActivity,
 } from './agent-session-helpers';
+import { cancelSessionTreeArtifacts, interruptSessionTree } from './agent-dispatch';
 import { createAndRunFromPrompt, postReplyAndResume, runSession } from './agent-session-runner';
 import { streamOrganizationActivity } from './agent-session-stream';
 import {
@@ -655,6 +656,7 @@ Side effect: when the session was parked in \`awaiting_input\` it is resumed to 
           latticeDelegationDependencies,
         );
         if (didCancel) {
+          await cancelSessionTreeArtifacts([session.id]);
           const { session: canceled } = await loadSessionAccess(c, id, 'contribute');
           await enqueueSearchUpsert(orgId, 'agent_session', canceled.id);
           return ok(c, AgentSessionOut, toSessionOut(canceled));
@@ -670,6 +672,7 @@ Side effect: when the session was parked in \`awaiting_input\` it is resumed to 
         'cancel',
         shouldWake ? { queueWake: true } : {},
       );
+      await interruptSessionTree(session.id, session.ownerUserId);
       if (shouldWake) {
         await wakeWaitingAthenaGeneration(id);
         await enqueueSearchUpsert(orgId, 'agent_session', updated.id);

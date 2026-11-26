@@ -1,10 +1,12 @@
 /**
  * Remote MCP server connector contracts plus real and deterministic adapters.
  */
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { CallToolResultSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import {
+  CallToolResultSchema,
+  type CallToolResult,
+  type ClientCapabilities,
+} from '@modelcontextprotocol/sdk/types.js';
 import {
   McpUiResourceMetaSchema,
   McpUiToolMetaSchema,
@@ -22,8 +24,12 @@ import {
 } from './contracts/mcp-apps';
 
 import { SUNSAMA_BACKLOG } from './fixtures';
-import { decodeUiResourceHtml, isRenderableUiResource } from './mcp-apps-host';
-import { mcpSafeFetch } from './mcp-network';
+import { isRenderableUiResource } from './mcp-apps-host';
+import {
+  buildRealMcpSession,
+  connectRealMcpClient,
+  readUiResourceFromClient,
+} from './mcp-real-client';
 
 /**
  * The MCP Apps capability Docket declares when it opens a remote session.
@@ -85,14 +91,6 @@ export function readUiResourceMeta(meta: unknown): McpUiResourceMeta | null {
     return null;
   }
   return null;
-}
-
-function declaresUiResourceMeta(meta: unknown): boolean {
-  return (
-    typeof meta === 'object' &&
-    meta !== null &&
-    [MCP_UI_META_KEY, MCP_UI_EXTENSION].some((key) => Object.hasOwn(meta, key))
-  );
 }
 
 /** A remote MCP endpoint plus its unsealed credential. */
@@ -266,14 +264,23 @@ export function normalizeMcpAppPresentation(input: {
   return parseMcpAppPresentation(candidate) ?? undefined;
 }
 
+/** Optional per-session capabilities and client setup hooks for {@link McpConnector.open}. */
+export interface McpOpenOptions {
+  /** Additional MCP client capabilities merged into the initialization handshake. */
+  readonly capabilities?: ClientCapabilities | undefined;
+  /** Optional callback to register request handlers on the SDK client before connecting. */
+  readonly configureClient?: ((client: Client) => void) | undefined;
+}
+
 /** The remote-MCP port: open a session against an endpoint. */
 export interface McpConnector {
   /**
    * Open a session against `endpoint`.
    *
    * @param endpoint - The server URL plus optional credential.
+   * @param options - Optional client capabilities and pre-connect client configuration hooks.
    */
-  open(endpoint: McpEndpoint): Promise<RemoteMcpSession>;
+  open(endpoint: McpEndpoint, options?: McpOpenOptions): Promise<RemoteMcpSession>;
 }
 
 /** One scripted fixture server. */
@@ -689,119 +696,11 @@ export function flatten(result: CallToolResult): RemoteToolResult {
 export class RealMcpConnector implements McpConnector {
   /** {@inheritDoc McpConnector.open} */
   /* v8 ignore start -- live network edge */
-  async open(endpoint: McpEndpoint): Promise<RemoteMcpSession> {
-    const transport = new StreamableHTTPClientTransport(new URL(endpoint.url), {
-      fetch: mcpSafeFetch,
-      ...(endpoint.bearerToken
-        ? { requestInit: { headers: { authorization: `Bearer ${endpoint.bearerToken}` } } }
-        : {}),
-    });
-    const client = new Client(
-      { name: 'docket-athena', version: '1.0.0' },
-      // Declaring the MCP Apps extension is what makes a server register its UI-enabled tools
-      // rather than their text-only fallbacks.
-      { capabilities: { extensions: { [MCP_UI_EXTENSION]: MCP_UI_CLIENT_CAPABILITY } } },
-    );
-    // The SDK's own `sessionId?: string` on `Transport` and `get sessionId(): string | undefined`
-    // on `StreamableHTTPClientTransport` are incompatible under exactOptionalPropertyTypes; both
-    // types come from the vendor package, so the mismatch is cast away here rather than by
-    // touching SDK types.
-    await client.connect(transport as Transport);
-    const serverInfo = client.getServerVersion();
-    let listedTools: readonly RemoteToolDescriptor[] | null = null;
-    const listTools = async (): Promise<readonly RemoteToolDescriptor[]> => {
-      if (listedTools) return listedTools;
-      const listed = await client.listTools();
-      listedTools = listed.tools.map((tool) => ({
-        name: tool.name,
-        description: tool.description ?? tool.name,
-        inputSchema: tool.inputSchema,
-        ...uiMetaSpread(tool._meta),
-        ...(tool.annotations
-          ? {
-              annotations: {
-                ...(tool.annotations.readOnlyHint !== undefined
-                  ? { readOnlyHint: tool.annotations.readOnlyHint }
-                  : {}),
-                ...(tool.annotations.destructiveHint !== undefined
-                  ? { destructiveHint: tool.annotations.destructiveHint }
-                  : {}),
-                ...(tool.annotations.openWorldHint !== undefined
-                  ? { openWorldHint: tool.annotations.openWorldHint }
-                  : {}),
-              },
-            }
-          : {}),
-      }));
-      return listedTools;
-    };
-    const readUiResource = async (uri: string): Promise<RemoteUiResource | null> => {
-      const read = await client.readResource({ uri });
-      for (const item of read.contents) {
-        const text = decodeUiResourceHtml(item);
-        if (text === null) continue;
-        const mimeType = typeof item.mimeType === 'string' ? item.mimeType : '';
-        const meta = readUiResourceMeta(item._meta);
-        if (declaresUiResourceMeta(item._meta) && meta === null) continue;
-        if (
-          !isRenderableUiResource({
-            uri: typeof item.uri === 'string' ? item.uri : uri,
-            mimeType,
-            text,
-            ...(meta ? { meta } : {}),
-          })
-        )
-          continue;
-        return {
-          uri: typeof item.uri === 'string' ? item.uri : uri,
-          mimeType,
-          text,
-          ...(meta ? { meta } : {}),
-        };
-      }
-      return null;
-    };
-    return {
-      serverInfo: (): RemoteMcpServerInfo => ({
-        name: serverInfo?.name ?? new URL(endpoint.url).hostname,
-        ...(serverInfo?.title ? { title: serverInfo.title } : {}),
-      }),
-      listTools,
-      callTool: async (name, input, presentationContext) => {
-        const result = (await client.callTool({
-          name,
-          arguments: (input ?? {}) as Record<string, unknown>,
-        })) as CallToolResult;
-        const flattened = flatten(result);
-        if (!presentationContext) return flattened;
-        const tool = (await listTools()).find((candidate) => candidate.name === name);
-        const resourceUri = tool?.ui?.resourceUri;
-        const resource = resourceUri ? await readUiResource(resourceUri).catch(() => null) : null;
-        const presentation = tool
-          ? normalizeMcpAppPresentation({
-              context: presentationContext,
-              tool,
-              arguments: input ?? {},
-              result,
-              resource,
-            })
-          : undefined;
-        return {
-          ...flattened,
-          ...(presentation ? { presentation } : {}),
-          ...(resourceUri && !presentation ? { presentationUnavailable: true } : {}),
-        };
-      },
-      callToolRaw: async (name, input): Promise<Record<string, unknown>> =>
-        await client.callTool({
-          name,
-          arguments: (input ?? {}) as Record<string, unknown>,
-        }),
-      readUiResource,
-      close: async () => {
-        await client.close();
-      },
-    };
+  async open(endpoint: McpEndpoint, options?: McpOpenOptions): Promise<RemoteMcpSession> {
+    const client = await connectRealMcpClient(endpoint, options);
+    const readUiResource = async (uri: string): Promise<RemoteUiResource | null> =>
+      readUiResourceFromClient(client, uri);
+    return buildRealMcpSession(client, endpoint, readUiResource);
   }
   /* v8 ignore stop */
 }

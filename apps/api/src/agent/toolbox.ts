@@ -17,25 +17,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { TurnToolDef } from '@docket/athena/turn';
-import {
-  db,
-  integration,
-  integrationCredential,
-  personalMcpConnection,
-  personalMcpCredential,
-} from '@docket/db';
-import {
-  mcpOAuthTokenNeedsRefresh,
-  parseMcpOAuthCredential,
-  refreshMcpOAuthCredential,
-  isRemoteToolVisibleTo,
-  type RemoteMcpSession,
-} from '@docket/integrations';
+import { isRemoteToolVisibleTo } from '@docket/integrations';
 import type { McpAppPresentation } from '@docket/integrations/mcp-apps-contract';
-import { and, eq } from 'drizzle-orm';
 
-import { getContainer } from '../container';
-import { sealCredential, unsealCredential } from '../lib/credentials';
 import { athenaProvenance, type ProvenanceBase } from '../lib/provenance/context';
 import { internalAgentContext, internalUserContext } from '../mcp/internal-session';
 import { mcpProvenance } from '../mcp/provenance';
@@ -45,6 +29,7 @@ import type { ToolAnnotationHints, ToolAnnotationSource } from './approval-polic
 import { listConnectedMcpTools } from './list-mcp-tools';
 import { registerTemplateExecutor } from './template-authority';
 import { tailoringToolboxRestricted } from './template-tailoring-policy';
+import { openRemoteToolboxConnections, type OpenedRemoteToolbox } from './toolbox-remote';
 
 /** The toolbox connection key for Docket's own in-process tools. */
 export const DOCKET_CONNECTION = 'docket';
@@ -310,41 +295,6 @@ async function registeredExecutorContext(executor: ToolboxExecutor, sessionId: s
   return ctx;
 }
 
-async function toolboxRemoteConnections(executor: ToolboxExecutor, restricted: boolean) {
-  return restricted
-    ? []
-    : executor.kind === 'registered_agent'
-      ? (
-          await db
-            .select({ id: integration.id, config: integration.config })
-            .from(integration)
-            .where(
-              and(
-                eq(integration.organizationId, executor.organizationId),
-                eq(integration.provider, 'mcp'),
-                eq(integration.status, 'connected'),
-              ),
-            )
-        ).map((row) => {
-          const config = row.config as unknown as { readonly url: string; readonly alias: string };
-          return { id: row.id, url: config.url, alias: config.alias, name: config.alias };
-        })
-      : await db
-          .select({
-            id: personalMcpConnection.id,
-            url: personalMcpConnection.url,
-            alias: personalMcpConnection.alias,
-            name: personalMcpConnection.name,
-          })
-          .from(personalMcpConnection)
-          .where(
-            and(
-              eq(personalMcpConnection.ownerUserId, executor.ownerUserId),
-              eq(personalMcpConnection.status, 'connected'),
-            ),
-          );
-}
-
 /** Bind both native executor kinds to their durable execution rather than a transport connection. */
 function nativeExecutionProvenance(
   ctx: McpContext,
@@ -393,99 +343,16 @@ export async function openToolbox(
     });
   }
 
-  // ── Remote connections: every connected org MCP integration joins the union, its
-  // tools namespaced `<alias>__<name>` (an alias can't contain `__`, so namespaced
-  // names never collide with Docket's). A server that fails to open is demoted to
-  // `error` on its row — never silently skipped as if healthy.
-  const remoteSessions = new Map<
-    string,
-    { readonly id: string; readonly name: string; readonly session: RemoteMcpSession }
-  >();
-  const remoteRows = await toolboxRemoteConnections(executor, restricted);
-  for (const row of remoteRows) {
-    const credRows =
-      executor.kind === 'registered_agent'
-        ? await db
-            .select({ ciphertext: integrationCredential.ciphertext })
-            .from(integrationCredential)
-            .where(eq(integrationCredential.integrationId, row.id))
-            .limit(1)
-        : await db
-            .select({ ciphertext: personalMcpCredential.ciphertext })
-            .from(personalMcpCredential)
-            .where(
-              and(
-                eq(personalMcpCredential.connectionId, row.id),
-                eq(personalMcpCredential.ownerUserId, executor.ownerUserId),
-              ),
-            )
-            .limit(1);
-    try {
-      const storedCredential = credRows[0] ? unsealCredential(credRows[0].ciphertext) : undefined;
-      const oauthCredential = storedCredential ? parseMcpOAuthCredential(storedCredential) : null;
-      let bearerToken =
-        oauthCredential?.kind === 'mcp_oauth'
-          ? oauthCredential.tokens.access_token
-          : oauthCredential
-            ? undefined
-            : storedCredential;
-      if (oauthCredential?.kind === 'mcp_oauth' && mcpOAuthTokenNeedsRefresh(oauthCredential)) {
-        const refreshed = await refreshMcpOAuthCredential(oauthCredential);
-        if (executor.kind === 'registered_agent') {
-          await db
-            .update(integrationCredential)
-            .set({ ciphertext: sealCredential(JSON.stringify(refreshed)) })
-            .where(eq(integrationCredential.integrationId, row.id));
-        } else {
-          await db
-            .update(personalMcpCredential)
-            .set({ ciphertext: sealCredential(JSON.stringify(refreshed)) })
-            .where(
-              and(
-                eq(personalMcpCredential.connectionId, row.id),
-                eq(personalMcpCredential.ownerUserId, executor.ownerUserId),
-              ),
-            );
-        }
-        bearerToken = refreshed.tokens.access_token;
-      }
-      const session = await getContainer().mcpConnector.open({
-        url: row.url,
-        ...(bearerToken ? { bearerToken } : {}),
-      });
-      const tools = await session.listTools();
-      remoteSessions.set(row.alias, { id: row.id, name: row.name, session });
-      for (const tool of tools) {
-        if (!isRemoteToolVisibleTo(tool, 'model')) continue;
-        const namespaced = `${row.alias}__${tool.name}`;
-        if (tool.annotations) annotationsByName.set(namespaced, tool.annotations);
-        defs.push({
-          name: namespaced,
-          description: `[${row.alias}] ${tool.description}`,
-          inputSchema: tool.inputSchema,
-        });
-      }
-    } catch (cause) {
-      const patch = {
-        status: 'error' as const,
-        lastError: cause instanceof Error ? cause.message : 'Connection failed',
-        lastErrorAt: new Date(),
-      };
-      if (executor.kind === 'registered_agent') {
-        await db.update(integration).set(patch).where(eq(integration.id, row.id));
-      } else {
-        await db
-          .update(personalMcpConnection)
-          .set(patch)
-          .where(
-            and(
-              eq(personalMcpConnection.id, row.id),
-              eq(personalMcpConnection.ownerUserId, executor.ownerUserId),
-            ),
-          );
-      }
-    }
-  }
+  // ── Remote connections: every connected org/personal MCP server joins the union,
+  // namespaced `<alias>__<name>`, with session elicitation wired when inside a session. A
+  // tailoring-restricted toolbox stays first-party only, so it opens no remote server at all.
+  const { remoteSessions, remoteDefs, remoteAnnotations }: OpenedRemoteToolbox = restricted
+    ? { remoteSessions: new Map(), remoteDefs: [], remoteAnnotations: new Map() }
+    : await openRemoteToolboxConnections(executor, sessionId, (tool) =>
+        isRemoteToolVisibleTo(tool, 'model'),
+      );
+  defs.push(...remoteDefs);
+  for (const [key, hints] of remoteAnnotations) annotationsByName.set(key, hints);
 
   defs.push(ASK_USER_DEF);
 

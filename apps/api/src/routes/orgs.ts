@@ -85,6 +85,7 @@ import workSchedules from './work-schedules';
 import search from './search';
 import tasks from './tasks';
 import teams from './teams';
+import timeSubmissions from './time-submissions';
 import updates from './updates';
 import workStatuses, { teamStatusFork } from './work-statuses';
 
@@ -462,6 +463,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/publishing', publishingAddresses)
   .route('/:orgId/activity', activity)
   .route('/:orgId/provenance', provenance)
-  .route('/:orgId/stream', stream);
+  .route('/:orgId/stream', stream)
+  .route('/:orgId/time-submissions', timeSubmissions);
 
 export default orgs;

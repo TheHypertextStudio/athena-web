@@ -1,10 +1,19 @@
 import { and, eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
 
-import { appWithActor, fakeSession, getDb, grantDocketPro } from '../support/routes-harness';
+import {
+  appWithActor,
+  captureOutbox,
+  composedV1App,
+  fakeSession,
+  getDb,
+  grantDocketPro,
+} from '../support/routes-harness';
+import { getSession, resetAuthMocks } from '../support/auth-mock';
 import { seedPeopleWorkspace, seedPeopleUser } from '../support/people-fixtures';
+import { env } from '../../src/env';
 import type membersRouter from '../../src/routes/members';
 import { assertDefined } from '@docket/test-utils';
 
@@ -16,6 +25,10 @@ beforeAll(async () => {
   schema = await getDb();
   db = schema.db;
   members = (await import('../../src/routes/members')).default;
+});
+
+afterEach(() => {
+  resetAuthMocks();
 });
 
 const MISSING = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
@@ -51,9 +64,11 @@ async function makeInvite(
 }
 
 describe('members router — invitation flow', () => {
-  it('POST /invitations creates a pending invite; GET /invitations lists only pending ones', async () => {
+  it('POST /invitations creates a pending invite, returns inviteUrl, and emails the invitee; GET /invitations lists only pending ones', async () => {
     const { orgId, memberRoleId, ownerActorId } = await seedOrgWithOwner();
     const w = appWithActor(members, orgId, ['manage'], ownerActorId);
+    const outbox = await captureOutbox();
+    const beforeMailCount = outbox.length;
 
     const created = await w.request('/invitations', {
       method: 'POST',
@@ -61,9 +76,18 @@ describe('members router — invitation flow', () => {
       body: JSON.stringify({ email: 'new@e.com', roleId: memberRoleId, asGuest: true }),
     });
     expect(created.status).toBe(201);
-    const inv = await body<{ id: string; status: string; asGuest: boolean }>(created);
+    const inv = await body<{ id: string; status: string; asGuest: boolean; inviteUrl: string }>(
+      created,
+    );
     expect(inv.status).toBe('pending');
     expect(inv.asGuest).toBe(true);
+    const expectedPrefix = `${env.WEB_URL.replace(/\/+$/, '')}/invitations/`;
+    expect(inv.inviteUrl.startsWith(expectedPrefix)).toBe(true);
+    expect(outbox).toHaveLength(beforeMailCount + 1);
+    const mail = assertDefined(outbox.at(-1));
+    expect(mail.to).toBe('new@e.com');
+    expect(mail.text).toContain(inv.inviteUrl);
+    expect(mail.html).toContain(inv.inviteUrl);
 
     // Seed an already-accepted invite that must NOT appear in the pending list.
     await makeInvite(orgId, memberRoleId, ownerActorId, { status: 'accepted' });
@@ -173,21 +197,37 @@ describe('members router — invitation flow', () => {
     });
   });
 
-  it('POST /invitations/:token/accept creates the human actor and flips the invite to accepted', async () => {
+  it('GET /v1/invitations/:token and POST /v1/invitations/:token/acceptance work end-to-end for a signed-in non-member', async () => {
     const { orgId, memberRoleId, ownerActorId } = await seedOrgWithOwner();
     const user = await seedUser();
-    const { id: invId, token } = await makeInvite(orgId, memberRoleId, ownerActorId);
+    const { id: invId, token } = await makeInvite(orgId, memberRoleId, ownerActorId, {
+      email: 'invitee@e.com',
+    });
+    const app = await composedV1App();
 
-    const session = fakeSession(user.id, 'New', user.email);
-    const w = appWithActor(members, orgId, ['view'], ownerActorId, session);
+    getSession.mockResolvedValue(fakeSession(user.id, 'New', user.email));
+    const previewRes = await app.request(`/v1/invitations/${token}`);
+    expect(previewRes.status).toBe(200);
+    const preview = await body<{
+      id: string;
+      organizationId: string;
+      organizationName: string;
+      roleName: string;
+      email: string;
+      status: string;
+    }>(previewRes);
+    expect(preview.id).toBe(invId);
+    expect(preview.organizationId).toBe(orgId);
+    expect(preview.roleName).toBe('Member');
+    expect(preview.email).toBe('invitee@e.com');
+    expect(preview.status).toBe('pending');
 
-    const res = await w.request(`/invitations/${token}/accept`, { method: 'POST' });
+    const res = await app.request(`/v1/invitations/${token}/acceptance`, { method: 'POST' });
     expect(res.status).toBe(200);
     const member = await body<{ actorId: string; userId: string; roleId: string }>(res);
     expect(member.userId).toBe(user.id);
     expect(member.roleId).toBe(memberRoleId);
 
-    // The actor row now exists and the invitation is accepted.
     const actorRows = await db
       .select({ id: schema.actor.id })
       .from(schema.actor)
@@ -200,44 +240,91 @@ describe('members router — invitation flow', () => {
     expect(assertDefined(invRows[0]).status).toBe('accepted');
   });
 
-  it('POST /invitations/:token/accept rejects unauthenticated, missing, non-pending, expired, and duplicate accepts', async () => {
+  it('POST /v1/orgs/:orgId/members/invitations/:token/accept works for a non-member before orgContextMiddleware', async () => {
+    const { orgId, memberRoleId, ownerActorId } = await seedOrgWithOwner();
+    const user = await seedUser('');
+    const { id: invId, token } = await makeInvite(orgId, memberRoleId, ownerActorId);
+    const app = await composedV1App();
+
+    getSession.mockResolvedValue(fakeSession(user.id, '', user.email));
+    const res = await app.request(`/v1/orgs/${orgId}/members/invitations/${token}/accept`, {
+      method: 'POST',
+    });
+    expect(res.status).toBe(200);
+    const member = await body<{
+      actorId: string;
+      userId: string;
+      roleId: string;
+      displayName: string;
+    }>(res);
+    expect(member.userId).toBe(user.id);
+    expect(member.roleId).toBe(memberRoleId);
+    expect(member.displayName).toBe(user.email);
+
+    const invRows = await db
+      .select({ status: schema.invitation.status })
+      .from(schema.invitation)
+      .where(eq(schema.invitation.id, invId));
+    expect(assertDefined(invRows[0]).status).toBe('accepted');
+  });
+
+  it('invitation preview and acceptance reject unauthenticated, missing, non-pending, expired, and duplicate accepts', async () => {
     const { orgId, memberRoleId, ownerActorId } = await seedOrgWithOwner();
     const user = await seedUser();
+    const app = await composedV1App();
 
     // 401: no session.
-    const anon = appWithActor(members, orgId, ['view'], ownerActorId);
-    expect((await anon.request('/invitations/whatever/accept', { method: 'POST' })).status).toBe(
-      401,
-    );
+    getSession.mockResolvedValue(null);
+    expect((await app.request('/v1/invitations/whatever')).status).toBe(401);
+    expect(
+      (await app.request('/v1/invitations/whatever/acceptance', { method: 'POST' })).status,
+    ).toBe(401);
+    expect(
+      (
+        await app.request(`/v1/orgs/${orgId}/members/invitations/whatever/accept`, {
+          method: 'POST',
+        })
+      ).status,
+    ).toBe(401);
 
-    const session = fakeSession(user.id, 'New', user.email);
-    const w = appWithActor(members, orgId, ['view'], ownerActorId, session);
+    getSession.mockResolvedValue(fakeSession(user.id, 'New', user.email));
 
     // 404: no invitation for the token.
-    expect((await w.request('/invitations/nope/accept', { method: 'POST' })).status).toBe(404);
+    expect((await app.request('/v1/invitations/nope')).status).toBe(404);
+    expect((await app.request('/v1/invitations/nope/acceptance', { method: 'POST' })).status).toBe(
+      404,
+    );
+    expect(
+      (await app.request(`/v1/orgs/${orgId}/members/invitations/nope/accept`, { method: 'POST' }))
+        .status,
+    ).toBe(404);
 
     // 409: invitation not pending.
     const accepted = await makeInvite(orgId, memberRoleId, ownerActorId, { status: 'accepted' });
     expect(
-      (await w.request(`/invitations/${accepted.token}/accept`, { method: 'POST' })).status,
+      (await app.request(`/v1/invitations/${accepted.token}/acceptance`, { method: 'POST' }))
+        .status,
     ).toBe(409);
 
-    // 409: invitation expired.
+    // Expired preview reports status='expired' and acceptance returns 409.
     const expired = await makeInvite(orgId, memberRoleId, ownerActorId, {
       expiresAt: new Date(Date.now() - 86_400_000),
     });
+    const expiredPreview = await app.request(`/v1/invitations/${expired.token}`);
+    expect(expiredPreview.status).toBe(200);
+    expect((await body<{ status: string }>(expiredPreview)).status).toBe('expired');
     expect(
-      (await w.request(`/invitations/${expired.token}/accept`, { method: 'POST' })).status,
+      (await app.request(`/v1/invitations/${expired.token}/acceptance`, { method: 'POST' })).status,
     ).toBe(409);
 
     // Success, then 409 when the same user accepts a second invite (already a member).
     const first = await makeInvite(orgId, memberRoleId, ownerActorId);
-    expect((await w.request(`/invitations/${first.token}/accept`, { method: 'POST' })).status).toBe(
-      200,
-    );
+    expect(
+      (await app.request(`/v1/invitations/${first.token}/acceptance`, { method: 'POST' })).status,
+    ).toBe(200);
     const second = await makeInvite(orgId, memberRoleId, ownerActorId);
     expect(
-      (await w.request(`/invitations/${second.token}/accept`, { method: 'POST' })).status,
+      (await app.request(`/v1/invitations/${second.token}/acceptance`, { method: 'POST' })).status,
     ).toBe(409);
   });
 

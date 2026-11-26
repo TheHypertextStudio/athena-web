@@ -1,11 +1,22 @@
-import type { InvitationOut, MemberOut } from '@docket/identity-access/member-contract';
+import type {
+  InvitationCreatedOut,
+  InvitationOut,
+  MemberOut,
+} from '@docket/identity-access/member-contract';
 import { ActorId, RoleId } from '@docket/identity-access/ids';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { api } from '@/lib/api';
 import { seedListItem, unwrap, useApiMutation } from '@/lib/query';
 
 import type { InvitePayload } from './invite-form';
+
+/** Details of the most recently created invitation, surfaced for immediate link sharing. */
+export interface LastCreatedInvite {
+  readonly email: string;
+  readonly inviteUrl: string;
+}
 
 /**
  * MembersMutationState describes the settings data contract shared by the hook or component.
@@ -23,6 +34,8 @@ export interface MembersMutationState {
   savingRoleFor: string | null;
   removingFor: string | null;
   revokingFor: string | null;
+  lastCreatedInvite: LastCreatedInvite | null;
+  clearLastCreatedInvite: () => void;
 }
 
 interface MembersBody {
@@ -36,6 +49,36 @@ interface InvitationsBody {
   total?: number;
 }
 
+function useInviteMemberMutation(
+  orgId: string,
+  invitationsKey: readonly string[],
+  onInvited: (created: LastCreatedInvite) => void,
+) {
+  const queryClient = useQueryClient();
+  return useApiMutation<InvitationCreatedOut, InvitePayload>({
+    mutationFn: ({ email, roleId, asGuest, personActorId }: InvitePayload) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId'].members.invitations.$post({
+            param: { orgId },
+            json: {
+              email,
+              roleId: RoleId.parse(roleId),
+              asGuest,
+              ...(personActorId ? { personActorId: ActorId.parse(personActorId) } : {}),
+            },
+          }),
+        'Could not send the invitation.',
+      ),
+    onSuccess: (created) => {
+      seedListItem(queryClient, invitationsKey, created);
+      onInvited({ email: created.email, inviteUrl: created.inviteUrl });
+    },
+    invalidateKeys: [invitationsKey],
+    failureTitle: 'Could not send the invitation.',
+  });
+}
+
 /** useMembersMutations coordinates settings state, loading, and mutations for its screen. */
 export function useMembersMutations(
   orgId: string,
@@ -43,8 +86,8 @@ export function useMembersMutations(
   invitationsKey: readonly string[],
 ): MembersMutationState {
   const queryClient = useQueryClient();
-
-  const inviteMutation = useMemberInvitation(orgId, invitationsKey);
+  const [lastCreatedInvite, setLastCreatedInvite] = useState<LastCreatedInvite | null>(null);
+  const inviteMutation = useInviteMemberMutation(orgId, invitationsKey, setLastCreatedInvite);
 
   const roleMutation = useApiMutation({
     mutationFn: ({ actorId, roleId }: { actorId: string; roleId: string }) =>
@@ -156,30 +199,9 @@ export function useMembersMutations(
     savingRoleFor,
     removingFor,
     revokingFor,
-  };
-}
-
-function useMemberInvitation(orgId: string, invitationsKey: readonly string[]) {
-  const queryClient = useQueryClient();
-  return useApiMutation({
-    mutationFn: ({ email, roleId, asGuest, personActorId }: InvitePayload) =>
-      unwrap(
-        () =>
-          api.v1.orgs[':orgId'].members.invitations.$post({
-            param: { orgId },
-            json: {
-              email,
-              roleId: RoleId.parse(roleId),
-              asGuest,
-              ...(personActorId ? { personActorId: ActorId.parse(personActorId) } : {}),
-            },
-          }),
-        'Could not send the invitation.',
-      ),
-    onSuccess: (created) => {
-      seedListItem(queryClient, invitationsKey, created);
+    lastCreatedInvite,
+    clearLastCreatedInvite: () => {
+      setLastCreatedInvite(null);
     },
-    invalidateKeys: [invitationsKey],
-    failureTitle: 'Could not send the invitation.',
-  });
+  };
 }

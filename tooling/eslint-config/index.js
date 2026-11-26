@@ -464,6 +464,11 @@ export const complexityConfig = [
     files: TEST_FILES,
     rules: { 'max-lines-per-function': 'off' },
   },
+  {
+    // Generated route manifests scale linearly with the page tree and are checked by policy tests.
+    files: ['**/*.generated.ts'],
+    rules: { 'max-lines': 'off' },
+  },
 ];
 
 /**

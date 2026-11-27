@@ -70,7 +70,7 @@ export function useSaveWeeklyFocus() {
 export function useAcceptWeeklyFocus() {
   return useApiMutation<WeeklyFocusOut, { weekStartDate: string; expectedRevision: number }>({
     mutationFn: async (input) => {
-      const res = await api.v1['weekly-focus'].accept.$post({ json: input });
+      const res = await api.v1['weekly-focus'].acceptances.$post({ json: input });
       if (!res.ok) throw new Error('accept failed');
       return await res.json();
     },

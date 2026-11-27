@@ -73,7 +73,7 @@ describe('weekly focus', () => {
     expect(saved.status).toBe(200);
     expect(WeeklyFocusOut.parse(await saved.json()).draft).toEqual(draft);
 
-    const accepted = await request(app, '/accept', 'POST', {
+    const accepted = await request(app, '/acceptances', 'POST', {
       weekStartDate: WEEK,
       expectedRevision: 1,
     });
@@ -101,7 +101,7 @@ describe('weekly focus', () => {
       draft: revisedDraft,
     });
     expect(revised.status).toBe(200);
-    const reaccepted = await request(app, '/accept', 'POST', {
+    const reaccepted = await request(app, '/acceptances', 'POST', {
       weekStartDate: WEEK,
       expectedRevision: 4,
     });
@@ -177,8 +177,12 @@ describe('weekly focus', () => {
       ).status,
     ).toBe(404);
     expect(
-      (await request(owner.app, '/accept', 'POST', { weekStartDate: WEEK, expectedRevision: 2 }))
-        .status,
+      (
+        await request(owner.app, '/acceptances', 'POST', {
+          weekStartDate: WEEK,
+          expectedRevision: 2,
+        })
+      ).status,
     ).toBe(409);
   });
 });

@@ -147,7 +147,7 @@ const weeklyFocus = new Hono<AppEnv>()
     },
   )
   .post(
-    '/accept',
+    '/acceptances',
     apiDoc({ tag: 'Scheduling', summary: 'Accept weekly objectives', response: WeeklyFocusOut }),
     zJson(AcceptWeeklyFocusInput),
     async (c) => {

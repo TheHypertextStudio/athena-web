@@ -1,6 +1,8 @@
 import { archiveWorkspacePerson } from './person-removal';
 import { resolvePersonAlias } from '../lib/identity/person-alias';
 import { createWorkspacePerson } from '../lib/identity/create-person';
+import { updateWorkspacePerson } from '../lib/identity/update-person';
+import { personContactRoutes } from './person-contact-routes';
 /**
  * `@docket/api` — members router (mounted at `/v1/orgs/:orgId/members`).
  *
@@ -76,6 +78,8 @@ import {
 
 /** Members router: list members, invite + accept-invite, and role/status patches. */
 const members = new Hono<AppEnv>()
+  // Registered first so `/contact-matches` is never read as an actor id.
+  .route('/', personContactRoutes)
   .get(
     '/',
     apiDoc({
@@ -142,7 +146,7 @@ Results are ordered by \`displayName\`, case-insensitively, with person ID as th
       summary: 'Add a person without an account',
       capability: PEOPLE_CAPABILITIES.create,
       response: MemberOut,
-      description: `Create a workspace person without an account or invitation. Requires contribute. Personal workspaces support accountless people. The default role is null; an explicitly supplied role requires manage and must belong to this workspace. Use Idempotency-Key to retry without duplicate creation.`,
+      description: `Create a workspace person without an account or invitation. Requires contribute. Personal workspaces support accountless people. Only \`displayName\` is required; \`title\`, \`affiliation\`, and \`contacts\` (email addresses and phone numbers) are optional address-book details that Docket never sends to. The default role is null; an explicitly supplied role requires manage and must belong to this workspace. Use Idempotency-Key to retry without duplicate creation.`,
     }),
     zJson(PersonCreate),
     async (c) => {
@@ -162,12 +166,17 @@ Results are ordered by \`displayName\`, case-insensitively, with person ID as th
         if (!roleRows[0]) throw new NotFoundError('Role not found');
       }
 
-      const row = await createWorkspacePerson(db, {
-        orgId,
-        displayName: body.displayName,
-        avatar: body.avatar ?? null,
-        roleId,
-      });
+      const row = await db.transaction((tx) =>
+        createWorkspacePerson(tx, {
+          orgId,
+          displayName: body.displayName,
+          avatar: body.avatar ?? null,
+          roleId,
+          title: body.title ?? null,
+          affiliation: body.affiliation ?? null,
+          contacts: body.contacts ?? [],
+        }),
+      );
       await enqueueSearchUpsert(orgId, 'actor', row.id);
       return created(c, MemberOut, toMemberOut(row), null);
     },
@@ -388,10 +397,12 @@ The target must be a human member of this organization; an unavailable person, a
     capabilityGuard('manage'),
     apiDoc({
       tag: 'Members',
-      summary: "Update a person's name, avatar, or job title",
+      summary: "Update a person's name, avatar, title, affiliation, or contact details",
       capability: 'manage',
       response: PersonProfileOut,
       description: `Update a person's workspace display name or avatar and return the current {@link PersonProfileOut}. Omitted fields remain unchanged, and \`avatar: null\` removes the avatar. The target must be a human member of this organization; otherwise Docket returns 404.
+
+\`contacts\` replaces the person's whole set of email addresses and phone numbers; \`[]\` clears it. These are address-book details: they are not verified, Docket never sends to them, and they never link an account. Use \`GET /:actorId/possible-duplicates\` to see who shares one.
 
 These values belong to the workspace. Updating them does not change the person's account profile in another workspace. This operation cannot change role or membership status; use \`PATCH /:actorId\` for those fields.`,
     }),
@@ -409,20 +420,8 @@ These values belong to the workspace. Updating them does not change the person's
         .limit(1);
       if (!targetRows[0]) throw new NotFoundError('Person not found');
 
-      const values = {
-        ...(body.displayName !== undefined ? { displayName: body.displayName } : {}),
-        ...(body.avatar !== undefined ? { avatar: body.avatar } : {}),
-        ...(body.title !== undefined ? { title: body.title } : {}),
-      };
-      // An empty patch is a valid no-op: skip the UPDATE and re-read, exactly as the org and
-      // project patches do, rather than issuing a SET with nothing in it.
-      if (Object.keys(values).length > 0) {
-        await db
-          .update(actor)
-          .set(values)
-          .where(and(eq(actor.id, actorId), eq(actor.organizationId, orgId)));
-        await enqueueSearchUpsert(orgId, 'actor', actorId);
-      }
+      // An empty patch is a valid no-op: nothing is written and the profile is re-read.
+      await updateWorkspacePerson(orgId, actorId, body);
       return ok(
         c,
         PersonProfileOut,

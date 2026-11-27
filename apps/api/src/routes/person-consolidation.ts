@@ -22,6 +22,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { ActorId } from '@docket/identity-access/ids';
 import { reconcileSourceAssignments } from '../lib/identity/source-person-assignment';
+import { carryPersonDetails } from '../lib/identity/person-contacts';
 import { enqueueSearchUpsert } from '../search/write-through';
 import { ConflictError, NotFoundError } from '../error';
 
@@ -210,6 +211,9 @@ export async function consolidatePeople(
     const work = await repointPersonWork(tx, orgId, sourceId, survivorId);
     const memberships = await repointPersonMemberships(tx, orgId, sourceId, survivorId);
     await repointPersonPlanning(tx, orgId, sourceId, survivorId);
+    // Address-book details are workspace knowledge about the same human, so the survivor keeps the
+    // union rather than losing the folded-in record's email, phone, or affiliation.
+    await carryPersonDetails(tx, orgId, source, survivor);
     await tx
       .update(actorAlias)
       .set({ canonicalActorId: survivorId })

@@ -40,6 +40,7 @@ export * from './recurrence';
 export * from './plan-draft';
 export * from './composer-draft';
 export * from './source-person';
+export * from './person-contact';
 export * from './deliverable-upload-session';
 export * from './content-receipt';
 

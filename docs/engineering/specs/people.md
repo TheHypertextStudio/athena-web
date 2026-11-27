@@ -40,6 +40,33 @@ The same confirmation is available from editable @mention menus. Insertion retai
 and surrounding content. Mentions persist actor IDs and resolve the current display name. Global
 search discovers people but does not create records on an empty result. Cached workspace roster records supplement search results while indexing catches up, with actor-ID deduplication and the same workspace scope as the query.
 
+## Contact details
+
+A person can carry a title, an affiliation (the organization or group they are with), and up to ten
+email addresses and phone numbers. These are workspace-owned address-book details stored in
+`person_contact`, separate from the user-owned, verified `contact_point` table that notification
+delivery uses. They are never verified, never sent to, and never link an account.
+
+Contributors can record details when they create a person; editing them later requires management
+authority, like the rest of the profile. Contributors and above read them; guests receive an empty
+list. Values are compared on a normalized key (lowercased email, phone digits), which also removes
+duplicates within one person's set.
+
+A shared value only produces a suggestion. `GET /members/contact-matches` and
+`GET /members/:actorId/possible-duplicates` require management authority and list people who share
+an email or phone, including a recorded email that matches another person's sign-in address. The
+invitation form uses the first to offer `personActorId`; the profile uses the second to offer a
+consolidation review. Neither links or merges anything. Consolidation keeps the union of both
+records' contact details and fills a missing affiliation from the folded-in record.
+
+## Agent access
+
+The MCP `people` tool finds, adds, and updates people through the same services as the REST
+routes and with the same authority. Assignee, lead, and owner descriptors still resolve only
+existing people; their descriptions point to `people` for someone new. `add` returns
+`possibleMatches` and creates nothing when the name, an email, or a phone already exists, unless the
+caller confirms with `confirmNew`, so an agent cannot quietly turn a typo into a second person.
+
 ## Source identities
 
 An external identity retains its provider scope and stable external ID. Multiple identities can

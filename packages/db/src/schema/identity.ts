@@ -239,6 +239,16 @@ export const actor = pgTable(
      * their standing in the organization is recorded at all.
      */
     title: text('title'),
+    /**
+     * The organization or group the person is with outside this workspace ("Acme Catering"), or
+     * null.
+     *
+     * @remarks
+     * Workspace-owned address-book data like {@link actor.title}. It matters most for people who
+     * never sign in — a vendor contact or a volunteer from a partner group — where it is often how
+     * the workspace tells two people with the same name apart.
+     */
+    affiliation: text('affiliation'),
     avatar: text('avatar'),
     status: actorStatus('status').notNull().default('active'),
     userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),

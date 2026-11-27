@@ -28,6 +28,12 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { resolvePersonAlias } from '../lib/identity/person-alias';
+import {
+  canReadPersonContacts,
+  loadPersonContacts,
+  PersonContactOut,
+  PersonContactsIn,
+} from '../lib/identity/person-contacts';
 import { NotFoundError } from '../error';
 
 import { buildTaskViewFilter } from './task-helpers';
@@ -35,15 +41,21 @@ import { buildTaskViewFilter } from './task-helpers';
 /** The maximum length of a person's workspace display name. */
 export const PERSON_DISPLAY_NAME_MAX = 120;
 
+/** The maximum length of a person's job title or affiliation. */
+export const PERSON_DETAIL_MAX = 120;
+
+/** An optional, clearable one-line person detail such as a title or affiliation. */
+const PersonDetail = z.string().trim().max(PERSON_DETAIL_MAX).nullable().optional();
+
 /**
  * Body for adding a person to a workspace who does not hold a Docket account.
  *
  * @remarks
- * Deliberately has no `email` and no account link: this is how a nonprofit records a volunteer,
- * or an agency a contractor, so they can be assigned work like anyone else. A person who SHOULD
- * sign in is added through `POST /invitations` instead — that path mints the account link when
- * the invitation is redeemed. The two paths converge on the same `actor` row shape, so nothing
- * downstream can tell them apart.
+ * Only a name is required and there is no account link: this is how a nonprofit records a
+ * volunteer, or an agency a contractor or vendor contact, so they can be assigned work like anyone
+ * else. Contact details are optional address-book entries; they are never verified, never sent to,
+ * and never attach an account. A person who SHOULD sign in is invited through `POST /invitations`,
+ * optionally naming this record through `personActorId` so their work stays with them.
  */
 export const PersonCreate = z
   .object({
@@ -65,6 +77,13 @@ export const PersonCreate = z
       .describe(
         'An optional workspace role. Omitted or null creates a person without access privileges. Supplying this field requires manage permission; a non-null role must belong to this workspace.',
       ),
+    title: PersonDetail.describe("The person's job title, e.g. 'Event Coordinator'."),
+    affiliation: PersonDetail.describe(
+      "The organization or group the person is with, e.g. 'Acme Catering'.",
+    ),
+    contacts: PersonContactsIn.optional().describe(
+      'Optional email addresses and phone numbers. Address-book data only: Docket never sends to them.',
+    ),
   })
   .meta({
     id: 'PersonCreate',
@@ -97,10 +116,17 @@ export const PersonUpdate = z
       .describe(
         "The person's job title in this organization (e.g. 'Event Coordinator'), or null to clear it. Omit to leave unchanged. Workspace-owned like the display name: for someone who never signs in, this is the only record of their standing in the organization, so it is editable on the same terms as anyone else's.",
       ),
+    affiliation: PersonDetail.describe(
+      'The organization or group the person is with, or null to clear it. Omit to leave unchanged.',
+    ),
+    contacts: PersonContactsIn.optional().describe(
+      "The person's complete set of email addresses and phone numbers, replacing the current set. [] clears them. Omit to leave unchanged.",
+    ),
   })
   .meta({
     id: 'PersonUpdate',
-    description: "Update a person's workspace display name, avatar, or job title.",
+    description:
+      "Update a person's workspace display name, avatar, job title, affiliation, or contact details.",
   });
 /** Validated person-update body. */
 export type PersonUpdate = z.infer<typeof PersonUpdate>;
@@ -154,6 +180,15 @@ export const PersonProfileOut = z
       .string()
       .nullable()
       .describe("The person's job title in this organization, or null when unset."),
+    affiliation: z
+      .string()
+      .nullable()
+      .describe('The organization or group the person is with, or null when unset.'),
+    contacts: z
+      .array(PersonContactOut)
+      .describe(
+        "Recorded email addresses and phone numbers. Empty when none are recorded or the viewer cannot see contact details (guests cannot). A person's sign-in address is not included.",
+      ),
     status: z
       .enum(['active', 'suspended'])
       .describe("Participation status: 'active' or 'suspended'."),
@@ -219,6 +254,7 @@ export async function loadPersonProfile(
       displayName: actor.displayName,
       avatar: actor.avatar,
       title: actor.title,
+      affiliation: actor.affiliation,
       status: actor.status,
       roleId: actor.roleId,
       roleName: role.name,
@@ -279,17 +315,11 @@ export async function loadPersonProfile(
       .orderBy(asc(initiative.name)),
   ]);
 
-  const linkedIdentities = await loadPersonIdentities(orgId, actorId, capabilities);
+  const { linkedIdentities, contacts } = await loadViewerGatedDetails(orgId, actorId, capabilities);
   return {
     linkedIdentities,
-    actorId: person.id,
-    organizationId: person.organizationId,
-    displayName: person.displayName,
-    avatar: person.avatar,
-    title: person.title,
-    status: person.status,
-    roleId: person.roleId,
-    roleName: person.roleName ?? null,
+    ...profileIdentity(person),
+    contacts,
     createdAt: person.createdAt.toISOString(),
     assignedTasks: tasks.filter(taskVisibility).map((t) => ({
       id: t.id,
@@ -302,6 +332,43 @@ export async function loadPersonProfile(
     ledProjects: projects,
     ownedInitiatives: initiatives.map((i) => ({ id: i.id, name: i.name, status: i.status })),
   };
+}
+
+/** The identity fields of a profile, straight from the person's actor row. */
+function profileIdentity(person: {
+  id: string;
+  organizationId: string;
+  displayName: string;
+  avatar: string | null;
+  title: string | null;
+  affiliation: string | null;
+  status: 'active' | 'suspended';
+  roleId: string | null;
+  roleName: string | null;
+}) {
+  const { id, roleName, ...rest } = person;
+  return { ...rest, actorId: id, roleName: roleName ?? null };
+}
+
+/**
+ * Load the profile details that depend on who is looking.
+ *
+ * @remarks
+ * Linked provider identities require manage; contact details require contribute, so guests see
+ * neither (see `lib/identity/person-contacts.ts`).
+ */
+async function loadViewerGatedDetails(
+  orgId: string,
+  actorId: string,
+  capabilities: readonly string[],
+): Promise<Pick<PersonProfileOut, 'linkedIdentities' | 'contacts'>> {
+  const [linkedIdentities, contacts] = await Promise.all([
+    loadPersonIdentities(orgId, actorId, capabilities),
+    canReadPersonContacts(capabilities)
+      ? loadPersonContacts(orgId, [actorId]).then((byActor) => byActor.get(actorId) ?? [])
+      : Promise.resolve([]),
+  ]);
+  return { linkedIdentities, contacts };
 }
 
 async function loadPersonIdentities(

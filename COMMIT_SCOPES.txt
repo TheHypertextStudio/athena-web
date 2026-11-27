@@ -40,6 +40,9 @@ mcp
 milestones
 notion
 onboarding
+# people: the workspace roster — person records with or without accounts, their contact details,
+# invitations that attach an account to a person, and duplicate consolidation.
+people
 permissions
 planning
 programs

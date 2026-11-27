@@ -23,12 +23,35 @@ import { api } from '@/lib/api';
 import { fetchAllMembers, fetchAllRoles } from '@/lib/org-collection-pages';
 import { STALE, apiQueryOptions, queryKeys, unwrap, useApiMutation } from '@/lib/query';
 
+/** The kinds of contact detail a person can carry. */
+export type PersonContactKind = 'email' | 'phone';
+
+/** One email address or phone number recorded for a person. */
+export interface PersonContact {
+  readonly kind: PersonContactKind;
+  readonly value: string;
+  readonly label?: string | null;
+}
+
+/** Someone who shares an email address or phone number with another person. */
+export interface PersonContactMatch {
+  readonly actorId: string;
+  readonly displayName: string;
+  readonly hasAccount: boolean;
+  readonly kind: PersonContactKind;
+  readonly value: string;
+}
+
 /** The profile payload `GET /v1/orgs/:orgId/members/:actorId/profile` returns. */
 export interface PersonProfile {
   readonly actorId: string;
   readonly organizationId: string;
   readonly displayName: string;
   readonly avatar: string | null;
+  readonly title: string | null;
+  readonly affiliation: string | null;
+  /** Empty when none are recorded or the viewer cannot see contact details. */
+  readonly contacts: readonly (PersonContact & { readonly id: string })[];
   readonly status: 'active' | 'suspended';
   readonly roleId: string | null;
   readonly roleName: string | null;
@@ -89,11 +112,51 @@ export function personProfileQuery(orgId: string, actorId: string) {
   );
 }
 
+/**
+ * Query definition for people who share an email address or phone number with this person.
+ *
+ * @remarks
+ * Manager-only on the server. Suggestions only: confirming one goes through the consolidation
+ * review, never straight to a merge.
+ */
+export function possibleDuplicatesQuery(orgId: string, actorId: string) {
+  return apiQueryOptions(
+    [...personProfileKey(orgId, actorId), 'possible-duplicates'],
+    () =>
+      api.v1.orgs[':orgId'].members[':actorId']['possible-duplicates'].$get({
+        param: { orgId, actorId },
+      }),
+    'Could not check for duplicate people.',
+    { staleTime: STALE.static },
+  );
+}
+
+/**
+ * Query definition for people whose email address matches `email`, used before inviting someone.
+ *
+ * @param orgId - The workspace.
+ * @param email - The address being invited; callers pass only a plausible, settled address.
+ */
+export function contactMatchesQuery(orgId: string, email: string) {
+  return apiQueryOptions(
+    [...queryKeys.members(orgId), 'contact-matches', email.toLowerCase()],
+    () =>
+      api.v1.orgs[':orgId'].members['contact-matches'].$get({
+        param: { orgId },
+        query: { email },
+      }),
+    'Could not check for existing people.',
+    { staleTime: STALE.static },
+  );
+}
+
 /** What {@link useAddPerson} sends. */
 export interface AddPersonInput {
   readonly displayName: string;
   readonly roleId?: string | null;
   readonly requestId?: string;
+  readonly affiliation?: string;
+  readonly contacts?: readonly PersonContact[];
 }
 
 /**
@@ -109,13 +172,18 @@ export interface AddPersonInput {
 export function useAddPerson(orgId: string) {
   const client = useQueryClient();
   return useApiMutation({
-    mutationFn: ({ displayName, roleId, requestId }: AddPersonInput) =>
+    mutationFn: ({ displayName, roleId, requestId, affiliation, contacts }: AddPersonInput) =>
       unwrap(
         () =>
           api.v1.orgs[':orgId'].members.$post(
             {
               param: { orgId },
-              json: { displayName, ...(roleId ? { roleId } : {}) },
+              json: {
+                displayName,
+                ...(roleId ? { roleId } : {}),
+                ...(affiliation ? { affiliation } : {}),
+                ...(contacts && contacts.length > 0 ? { contacts: [...contacts] } : {}),
+              },
             },
             { headers: requestId ? { 'Idempotency-Key': requestId } : {} },
           ),
@@ -145,6 +213,34 @@ export function useRenamePerson(orgId: string, actorId: string) {
             json: { displayName },
           }),
         'Could not save this name.',
+      ),
+    invalidateKeys: [queryKeys.members(orgId)],
+  });
+}
+
+/** What {@link useUpdatePersonDetails} sends; omitted fields stay as they are. */
+export interface PersonDetailsInput {
+  readonly title?: string | null;
+  readonly affiliation?: string | null;
+  /** The complete set of contact details; an empty list clears them. */
+  readonly contacts?: readonly PersonContact[];
+}
+
+/** Save a person's title, affiliation, and contact details in one request. */
+export function useUpdatePersonDetails(orgId: string, actorId: string) {
+  return useApiMutation({
+    mutationFn: ({ title, affiliation, contacts }: PersonDetailsInput) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId'].members[':actorId'].profile.$patch({
+            param: { orgId, actorId },
+            json: {
+              ...(title !== undefined ? { title } : {}),
+              ...(affiliation !== undefined ? { affiliation } : {}),
+              ...(contacts !== undefined ? { contacts: [...contacts] } : {}),
+            },
+          }),
+        'Could not save these details.',
       ),
     invalidateKeys: [queryKeys.members(orgId)],
   });

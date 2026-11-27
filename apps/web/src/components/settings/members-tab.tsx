@@ -169,6 +169,7 @@ export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
     <div className="flex flex-col gap-6">
       {canManage ? (
         <InviteForm
+          orgId={orgId}
           people={members.filter((person) => !person.userId && person.status === 'active')}
           roleOptions={roleOptions}
           defaultRoleId={memberRoleId}

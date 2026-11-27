@@ -17,6 +17,8 @@ import { Plus } from '@docket/ui/icons';
 import type { JSX } from 'react';
 import { useState } from 'react';
 
+import { InviteEmailMatch } from '@/components/people/invite-email-match';
+
 import { RoleControl, type RoleOption } from './role-control';
 import { SettingsGroup } from './settings-group';
 import { SETTINGS_NODES } from './settings-capabilities';
@@ -45,6 +47,8 @@ export interface InviteFormProps {
   sending: boolean;
   /** Submit the invitation. */
   onInvite: (payload: InvitePayload) => void;
+  /** The workspace, enabling a suggestion when the email already belongs to a recorded person. */
+  orgId?: string;
 }
 
 /**
@@ -59,6 +63,7 @@ export function InviteForm({
   defaultRoleId,
   sending,
   onInvite,
+  orgId,
 }: InviteFormProps): JSX.Element {
   const [email, setEmail] = useState('');
   const [personActorId, setPersonActorId] = useState('');
@@ -90,6 +95,8 @@ export function InviteForm({
           value={personActorId}
           onChange={setPersonActorId}
           disabled={sending}
+          orgId={orgId}
+          email={email}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -139,13 +146,43 @@ function InvitationPersonSelect({
   value,
   onChange,
   disabled,
+  orgId,
+  email,
 }: {
   people: NonNullable<InviteFormProps['people']>;
   value: string;
   onChange: (id: string) => void;
   disabled: boolean;
+  orgId: string | undefined;
+  email: string;
 }): JSX.Element | null {
   if (people.length === 0) return null;
+  return (
+    <>
+      {orgId ? (
+        <InviteEmailMatch orgId={orgId} email={email} selectedActorId={value} onSelect={onChange} />
+      ) : null}
+      <InvitationPersonField
+        people={people}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+    </>
+  );
+}
+
+function InvitationPersonField({
+  people,
+  value,
+  onChange,
+  disabled,
+}: {
+  people: NonNullable<InviteFormProps['people']>;
+  value: string;
+  onChange: (id: string) => void;
+  disabled: boolean;
+}): JSX.Element {
   return (
     <Field
       label="Person"

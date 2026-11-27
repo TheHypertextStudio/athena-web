@@ -3,6 +3,8 @@
 import type { SourcePersonReferenceOut } from '@docket/connections/integration-contract';
 import { SourcePersonControl } from './source-person-control';
 import { PersonConsolidationControl } from './person-consolidation-control';
+import { PersonDetails } from './person-details';
+import { PersonDuplicateSuggestions } from './person-duplicate-suggestions';
 
 /**
  * A person's workspace profile — who they are and what they are carrying.
@@ -34,7 +36,7 @@ import { type JSX, type ReactNode, useEffect, useState } from 'react';
 import { useApiQuery } from '@/lib/query';
 import { userErrorMessage } from '@/lib/problem';
 
-import { personProfileQuery, useRenamePerson } from './people-queries';
+import { type PersonProfile, personProfileQuery, useRenamePerson } from './people-queries';
 
 /** Props for {@link PersonProfileView}. */
 export interface PersonProfileViewProps {
@@ -266,6 +268,8 @@ export function PersonProfileView({
           </Text>
         ) : null}
       </header>
+      <PersonDetails orgId={orgId} profile={profile} canManage={canManage} />
+      {canManage ? <PersonDuplicateSuggestions orgId={orgId} actorId={profile.actorId} /> : null}
       {canManage ? (
         <LinkedIdentities
           orgId={orgId}
@@ -274,6 +278,31 @@ export function PersonProfileView({
         />
       ) : null}
 
+      <PersonWork orgId={orgId} profile={profile} />
+    </div>
+  );
+}
+
+/** A project or initiative as the work lists show it. */
+interface NamedWork {
+  readonly id: string;
+  readonly name: string;
+  readonly status: string;
+}
+
+/** The three lists of work a person is responsible for. */
+function PersonWork({
+  orgId,
+  profile,
+}: {
+  readonly orgId: string;
+  readonly profile: Pick<PersonProfile, 'assignedTasks'> & {
+    readonly ledProjects: readonly NamedWork[];
+    readonly ownedInitiatives: readonly NamedWork[];
+  };
+}): JSX.Element {
+  return (
+    <>
       <WorkSection
         icon={<ListChecks />}
         title="Assigned tasks"
@@ -333,7 +362,7 @@ export function PersonProfileView({
           />
         ))}
       </WorkSection>
-    </div>
+    </>
   );
 }
 

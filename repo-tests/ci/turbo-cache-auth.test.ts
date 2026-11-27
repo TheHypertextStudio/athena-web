@@ -8,7 +8,7 @@ import { assertDefined } from '@docket/test-utils';
 import { parseWorkflow, parseYaml, REPO_ROOT } from '../../scripts/ci-gate-policy';
 
 const sharedCacheAction =
-  'TheHypertextStudio/release-engineering/actions/turbo-cache@a6dfdc28ff1dfbb4de567d813bfbee4208145367';
+  'TheHypertextStudio/release-engineering/actions/turbo-cache@31fd2b9bcf4a971f4d013e5b0f1aa576ad12b760';
 
 describe('signed Workers/R2 Turbo cache authentication', () => {
   it('defaults local Turbo runs to the signed Studio cache endpoint and namespace', () => {

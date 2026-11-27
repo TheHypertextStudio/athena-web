@@ -10,7 +10,11 @@
       "argv": ["python3", "{repo}/.hypertext/formatter-tools/dsl.py", "docker", "--path", "{path}"]
     },
     {
-      "include": ["apps/web/public/_headers"],
+      "include": [
+        "apps/web/public/_headers",
+        "apps/athena-site/public/_headers",
+        "apps/athena-site/public/robots.txt"
+      ],
       "argv": ["python3", ".hypertext/formatter-tools/text.py", "{path}"]
     },
     {
@@ -10592,6 +10596,51 @@
     },
     {
       "include": ["docs/design/footer-studies/assets/studio-credit/OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["apps/athena-site/artwork/room.png"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/athena-site/public/assets/commissioner.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/athena-site/public/assets/room-small.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/athena-site/public/assets/room.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/athena-site/public/studio-credit/IBMPlexMono-Regular.ttf"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/athena-site/.env.preview"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/athena-site/.gitignore"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/athena-site/public/assets/commissioner-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["apps/athena-site/public/studio-credit/OFL.txt"],
       "kind": "non-formattable",
       "reason": "Third-party font license text; preserve its exact bytes."
     }

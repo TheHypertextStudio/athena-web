@@ -1,0 +1,252 @@
+/* Study 6: the room is the environment; the curved directory is the foreground. */
+.closing.closing-athena {
+  --closing-gutter: clamp(20px, 4vw, 64px);
+  --closing-surface: #f7f7e9;
+  --closing-curve: clamp(48px, 7vw, 104px);
+  background: #193d30;
+  color: #284533;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  position: relative;
+  isolation: isolate;
+  display: block;
+}
+.closing-stage {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  gap: clamp(24px, 4svh, 48px);
+  isolation: isolate;
+}
+.closing-reveal-surface {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--closing-surface);
+  clip-path: inset(
+    calc(var(--reveal, 1) * var(--reveal-top, 0px))
+      calc(var(--reveal, 1) * var(--reveal-right, 0px))
+      calc(var(--reveal, 1) * var(--reveal-bottom, 0px))
+      calc(var(--reveal, 1) * var(--reveal-left, 0px)) round 0
+      calc(var(--reveal, 1) * var(--closing-curve)) 0 0
+  );
+}
+.has-reveal .closing-reveal-surface {
+  display: block;
+}
+.closing-athena .closing-window {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  justify-self: stretch;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  z-index: 0;
+}
+.closing-athena .closing-window img {
+  object-position: 65% center;
+}
+.closing-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #092a20ad, #092a2040 46%, transparent 76%);
+}
+.closing-athena .closing-invitation {
+  position: relative;
+  width: min(60%, 800px);
+  padding: var(--closing-gutter) var(--closing-gutter) 0;
+  align-self: center;
+  z-index: 2;
+}
+body .closing-athena h2 {
+  font: var(--md-sys-typescale-display-medium);
+  letter-spacing: -0.035em;
+}
+.closing-athena .closing-invitation > p {
+  margin-top: 20px;
+  max-width: 38ch;
+}
+/* Match text ink to the material directly behind each line during the reveal. */
+.closing-athena .closing-invitation :is(h2, p) {
+  --revealed-ink: #fff9e8;
+  --covered-ink: #284533;
+  --ink-edge: calc(var(--reveal, 1) * var(--reveal-top, 100svh) - var(--copy-top, 0px));
+  color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    var(--revealed-ink) var(--ink-edge),
+    var(--covered-ink) var(--ink-edge)
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.closing-athena .closing-invitation > p {
+  --revealed-ink: #fff1cc;
+  --covered-ink: #435e4b;
+}
+.closing-athena .closing-invitation .button {
+  margin-top: 24px;
+  min-height: 48px;
+  text-decoration: none;
+}
+.closing-directory-surface {
+  position: relative;
+  z-index: 2;
+  width: 88%;
+  padding: clamp(24px, 3.5vw, 48px) var(--closing-gutter);
+  background: var(--closing-surface);
+  border-radius: 0 var(--closing-curve) 0 0;
+  box-shadow: 0 calc(var(--reveal, 1) * -8px) calc(var(--reveal, 1) * 32px) #092a2020;
+  display: grid;
+  gap: clamp(28px, 4svh, 48px);
+}
+.has-reveal .closing-directory-surface {
+  box-shadow: none;
+}
+.closing-athena .closing-directory {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+body .closing-athena .closing-directory h3 {
+  font: var(--md-sys-typescale-title-medium);
+  margin-bottom: 8px;
+}
+.closing-athena .closing-directory a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding-block: 6px;
+  font: var(--md-sys-typescale-body-large);
+}
+.closing-athena .closing-signature {
+  padding: 0;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-direction: row;
+  gap: 24px;
+}
+.closing-athena .closing-wordmark {
+  font-size: clamp(64px, 8vw, 128px);
+  line-height: 0.85;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.closing-provenance {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  --ht-credit-foreground: #284533;
+  --ht-credit-muted: #284533;
+  --ht-credit-background: var(--closing-surface);
+  --ht-credit-hover: color-mix(in srgb, var(--ht-credit-foreground) 12%, transparent);
+}
+body .closing-athena .closing-signature p {
+  font: var(--md-sys-typescale-body-medium);
+  margin: 0;
+  padding: 0;
+}
+.decoration,
+.decoration * {
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+@media (max-width: 900px) {
+  .closing-directory-surface {
+    width: calc(100% - 16px);
+  }
+}
+@media (max-width: 700px) {
+  .closing-stage {
+    gap: 32px;
+  }
+  .closing-athena .closing-window img {
+    object-position: 70% center;
+  }
+  .closing-window::after {
+    background: linear-gradient(180deg, #092a20c2, #092a20b8 320px, #092a2040 75%, transparent);
+  }
+  .closing-athena .closing-invitation {
+    width: 100%;
+    padding-top: 32px;
+  }
+  body .closing-athena h2 {
+    font: var(--md-sys-typescale-headline-large);
+  }
+  .closing-athena .closing-invitation > p {
+    font: var(--md-sys-typescale-body-large);
+    margin-top: 16px;
+  }
+  .closing-athena .closing-invitation .button {
+    margin-top: 20px;
+    min-height: 48px;
+    padding: 12px 20px;
+  }
+  .closing-directory-surface {
+    padding: 28px var(--closing-gutter);
+    gap: 28px;
+  }
+  .closing-athena .closing-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+  }
+  .closing-athena .closing-directory a {
+    min-height: 32px;
+    padding-block: 4px;
+  }
+  .closing-athena .closing-signature {
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 16px;
+  }
+  .closing-athena .closing-wordmark {
+    font-size: clamp(64px, 17vw, 96px);
+  }
+  .closing-provenance {
+    gap: 8px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .closing.closing-athena {
+    --closing-surface: #2d4433;
+    color: #f0f2df;
+  }
+  .closing-provenance {
+    --ht-credit-foreground: #f0f2df;
+    --ht-credit-muted: #f0f2df;
+  }
+  .closing-athena .closing-invitation :is(h2, p) {
+    --covered-ink: #f0f2df;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .has-reveal .closing-reveal-surface {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .closing-athena .closing-invitation {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .closing-athena .closing-invitation :is(h2, p) {
+    color: CanvasText;
+    background-image: none;
+    text-shadow: none;
+  }
+}

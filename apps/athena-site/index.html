@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Athena — Your digital chief of staff</title>
+    <meta
+      name="description"
+      content="Your digital chief of staff. Athena briefs you on what needs your attention, recommends what to do next, and follows through across your projects, people, and tools."
+    />
+    <meta name="theme-color" content="#193d30" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="__SITE_URL__" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="Your digital chief of staff. Athena briefs you on what needs your attention, recommends what to do next, and follows through across your projects, people, and tools."
+    />
+    <meta property="og:site_name" content="Athena" />
+    <meta property="og:title" content="Athena — Your digital chief of staff" />
+    <meta property="og:url" content="__SITE_URL__" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="preload" href="/assets/commissioner.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/site.css" />
+    <script type="module" src="/src/header.ts"></script>
+    <noscript>
+      <style>
+        .site-header.shell {
+          position: absolute;
+          margin-bottom: 0;
+        }
+        .site-body > main {
+          margin-top: 0;
+        }
+      </style>
+    </noscript>
+    <link rel="stylesheet" href="/studio-credit/studio-credit.css" />
+  </head>
+  <body class="type-commissioner">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="site-body">
+      <header class="site-header shell" data-site-header>
+        <div class="header-navigation">
+          <a class="brand" href="#top" aria-label="Athena home"
+            ><span class="athena-brand-wordmark">athena</span></a
+          >
+          <nav id="site-navigation" data-site-nav aria-label="Main navigation">
+            <a href="#how">How Athena works</a><a href="__SIBLING_URL__">Docket</a>
+          </nav>
+        </div>
+        <div class="header-actions">
+          <button
+            class="menu-button"
+            data-menu-toggle
+            hidden
+            type="button"
+            aria-label="Navigation"
+            aria-expanded="false"
+            aria-controls="site-navigation"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                class="menu-lines"
+                d="M4 8h16M4 16h16"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <path
+                class="menu-cross"
+                d="m6 6 12 12M6 18 18 6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+          <a class="button pale" href="#access">Get Athena</a>
+        </div>
+      </header>
+      <main id="main">
+        <section class="room-world" id="top" aria-labelledby="hero-heading">
+          <div class="hero shell">
+            <div class="hero-copy">
+              <h1 id="hero-heading">Your digital <br />chief of staff.</h1>
+              <p>
+                Athena briefs you on what needs your attention, recommends what to do next, and
+                follows through across your projects, people, and tools.
+              </p>
+              <div class="hero-actions">
+                <a class="button pale" href="#access">Get Athena</a
+                ><a class="quiet-link" href="#how">How Athena works</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pitch-chapter delegation" id="how" aria-labelledby="delegation-heading">
+          <h2 class="pitch-title" id="delegation-heading">
+            Prepare for meetings.<br />Follow up on decisions.
+          </h2>
+          <div class="delegation-work">
+            <p>
+              Prepare for a client conversation, weigh a new commitment against this week’s
+              priorities, or follow up on an unanswered request. Athena works across those
+              responsibilities, using context from Docket and your connected tools.
+            </p>
+          </div>
+          <div class="chief-responsibilities">
+            <div>
+              <h3>Before a meeting</h3>
+              <p>
+                Review the relevant updates, previous decisions, and unanswered questions. Arrive
+                knowing what you need to discuss or decide.
+              </p>
+            </div>
+            <div>
+              <h3>When priorities compete</h3>
+              <p>
+                Compare a new request with your existing commitments. Athena recommends what needs
+                your decision and which next steps can be assigned to someone else.
+              </p>
+            </div>
+            <div>
+              <h3>After a decision</h3>
+              <p>
+                Review the proposed assignments and follow-up. Your next briefing identifies
+                replies, approvals, and promised actions that are still outstanding.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section
+          class="story-scene story-briefing"
+          id="release-example"
+          aria-labelledby="connections-heading"
+        >
+          <div class="story-stage" id="briefing">
+            <h2 class="story-title" id="connections-heading">
+              A client asks for a new feature.<br /><span class="commitment"
+                >Launch is three days away.</span
+              >
+            </h2>
+            <div class="story-reading">
+              <p>
+                Your morning briefing includes a client’s request to download reports as CSV files.
+                The feature wasn’t part of the agreed launch scope.
+              </p>
+              <p>
+                Athena connects the request to Friday’s launch and Sam’s final tests. Adding the
+                feature now would postpone those tests.
+              </p>
+            </div>
+            <figure
+              class="story-art product-illustration"
+              role="img"
+              aria-label="Athena briefing illustration: a client requests CSV downloads, final testing is due Thursday, and Athena recommends launching the agreed scope on Friday."
+            >
+              <div class="art-placement" aria-hidden="true">
+                <svg class="art-connections" viewBox="0 0 1000 560" preserveAspectRatio="none">
+                  <path d="M520 125 H750 Q770 125 770 145 V365 Q770 385 750 385 H450" />
+                </svg>
+                <div class="art-fragment art-primary">
+                  <p class="component-label">For your decision</p>
+                  <h3>CSV downloads before launch?</h3>
+                  <p>The new work would postpone final testing.</p>
+                  <div class="recommendation">
+                    <span class="component-status">Athena recommends</span
+                    ><strong>Launch the agreed features Friday.</strong>
+                    <p>Propose a later date for CSV downloads.</p>
+                  </div>
+                  <p class="component-source">Client request · Launch plan · Sam’s assignment</p>
+                </div>
+                <div class="art-fragment art-secondary">
+                  <p class="component-label">Client request</p>
+                  <p class="component-quote">“Can we download our reports as CSV files?”</p>
+                  <p class="component-source">Tuesday, 9:12</p>
+                </div>
+                <div class="art-fragment art-tertiary">
+                  <p class="component-label">Final testing</p>
+                  <p class="component-owner">
+                    <i>S</i><strong>Sam</strong><span>Due Thursday</span>
+                  </p>
+                </div>
+              </div>
+            </figure>
+          </div>
+        </section>
+        <section
+          class="story-scene story-decision"
+          id="judgment"
+          aria-labelledby="judgment-heading"
+        >
+          <div class="story-stage">
+            <h2 class="story-title" id="judgment-heading">
+              Should you change<br /><span class="commitment">the launch plan?</span>
+            </h2>
+            <div class="story-reading">
+              <p>
+                The client hasn’t been promised CSV downloads. Athena recommends launching the
+                agreed features on Friday and proposing a later date for the new feature.
+              </p>
+              <p>
+                If the feature had already been promised, you would need to renegotiate the scope or
+                the launch date. Athena brings that commitment into the decision.
+              </p>
+            </div>
+            <figure
+              class="story-art product-illustration"
+              role="img"
+              aria-label="Athena recommendation illustration: CSV downloads were not promised in the agreed scope, so Athena proposes releasing Friday and confirming a separate delivery date."
+            >
+              <div class="art-placement" aria-hidden="true">
+                <svg class="art-connections" viewBox="0 0 1000 560" preserveAspectRatio="none">
+                  <path d="M180 350 H400 Q420 350 420 330 V180 Q420 160 440 160 H850" />
+                </svg>
+                <div class="art-fragment art-primary">
+                  <p class="component-label">Agreed launch scope</p>
+                  <p>Team permissions<br />Report viewer<br />Customer onboarding</p>
+                  <p class="component-source">CSV downloads were not included.</p>
+                </div>
+                <div class="art-fragment art-secondary">
+                  <p class="component-label">Recommendation</p>
+                  <h3>Proceed with Friday’s launch.</h3>
+                  <p>Ask the client to agree on a later CSV delivery date.</p>
+                  <div class="component-status status-confirmed">Existing commitments checked</div>
+                </div>
+                <div class="art-fragment art-tertiary">
+                  <p class="component-label">If already promised</p>
+                  <p>Review the scope or launch date with the client.</p>
+                </div>
+              </div>
+            </figure>
+          </div>
+        </section>
+        <section
+          class="story-scene story-follow"
+          id="follow-through"
+          aria-labelledby="follow-heading"
+        >
+          <div class="story-stage">
+            <h2 class="story-title" id="follow-heading">
+              You approve the plan.<br />Athena prepares the follow-up.
+            </h2>
+            <div class="story-reading">
+              <p>
+                Sam’s task covers final testing. Robin’s task is to agree on a CSV delivery date
+                with the client. Ari’s launch announcement depends on Sam’s tests.
+              </p>
+              <p>Athena prepares those assignments and a project update for your review.</p>
+            </div>
+            <div class="story-return">
+              <h3>The client hasn’t replied.</h3>
+              <p>
+                Your next briefing identifies Robin’s unanswered request about CSV delivery.
+                Friday’s launch can still proceed after testing.
+              </p>
+            </div>
+            <figure
+              class="story-art product-illustration"
+              role="img"
+              aria-label="Athena follow-through illustration: Sam tests the release, Robin confirms CSV delivery with the client, and Ari announces after testing. Robin’s unanswered request appears in the next briefing."
+            >
+              <div class="art-placement" aria-hidden="true">
+                <svg class="art-connections" viewBox="0 0 1000 560" preserveAspectRatio="none">
+                  <path
+                    d="M130 260 H455 Q475 260 475 280 V470 Q475 490 495 490 H970 Q990 490 990 470 V210 Q990 190 970 190 H800"
+                  />
+                </svg>
+                <div class="art-fragment art-primary">
+                  <p class="component-label">Final testing</p>
+                  <p class="component-owner"><i>S</i><strong>Sam</strong></p>
+                  <div class="component-status">Ready to start</div>
+                </div>
+                <div class="art-fragment art-secondary">
+                  <p class="component-label">Confirm CSV delivery</p>
+                  <p class="component-owner"><i>R</i><strong>Robin</strong></p>
+                  <div class="component-status status-waiting">
+                    <span></span>Awaiting client reply
+                  </div>
+                </div>
+                <div class="art-fragment art-tertiary">
+                  <p class="component-label">Launch announcement</p>
+                  <p class="component-owner"><i>A</i><strong>Ari</strong></p>
+                  <p class="component-source">Starts after final testing</p>
+                </div>
+              </div>
+            </figure>
+          </div>
+        </section>
+        <section class="pitch-chapter shared-work" id="docket" aria-labelledby="docket-heading">
+          <h2 class="pitch-title" id="docket-heading">
+            The plan lives in Docket.<br />Athena works across your day.
+          </h2>
+          <p class="pitch-lead">
+            A project plan records assignments and dependencies. Your decisions also depend on
+            conversations, commitments, and changes in other tools. Athena brings that context into
+            your briefings and recommendations.
+          </p>
+          <div class="sibling-explanation">
+            <div>
+              <h3 class="docket-name">Docket</h3>
+              <p>
+                Plan and execute work with people and agents. Record the outcome, assignments,
+                decisions, and dependencies in a shared workspace.
+              </p>
+              <a class="text-link" href="__SIBLING_URL__">Explore Docket</a>
+            </div>
+            <div>
+              <h3 class="athena-name">athena</h3>
+              <p>
+                Prepare for conversations and decisions, assess new requests against your
+                priorities, and coordinate the follow-up across your work.
+              </p>
+              <a class="text-link" href="#access">Get Athena</a>
+            </div>
+          </div>
+        </section>
+        <section
+          class="pitch-chapter practical-questions"
+          id="questions"
+          aria-labelledby="questions-heading"
+        >
+          <h2 class="pitch-title" id="questions-heading">Before you get started.</h2>
+          <div class="question-list">
+            <details>
+              <summary>What can I ask Athena to do?</summary>
+              <p>
+                Ask for a briefing before a meeting, a recommendation on a request that competes
+                with your priorities, or a review of outstanding commitments. Athena can prepare
+                assignments and project updates for your review.
+              </p>
+            </details>
+            <details>
+              <summary>When do I review the work?</summary>
+              <p>
+                Review the recommendation and proposed changes before they’re applied. You can
+                revise the plan and the assignments Athena prepares.
+              </p>
+            </details>
+            <details>
+              <summary>How are Athena and Docket related?</summary>
+              <p>
+                Docket is a workspace for planning and executing work with people and agents. Athena
+                is a separate chief-of-staff product built on Docket, with connections to other
+                tools for briefings, decisions, and follow-up.
+              </p>
+            </details>
+          </div>
+        </section>
+      </main>
+    </div>
+    <footer class="closing closing-athena" id="footer" aria-label="Athena footer">
+      <div class="closing-stage">
+        <div class="closing-reveal-surface decoration" aria-hidden="true"></div>
+        <div class="closing-window decoration" aria-hidden="true">
+          <img
+            draggable="false"
+            src="/assets/room.webp"
+            alt=""
+            width="1672"
+            height="941"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <section class="closing-invitation" id="access" aria-labelledby="access-heading">
+          <h2 id="access-heading">Start with<br />today’s briefing.</h2>
+          <p>
+            The decisions that need you, the commitments you’ve made, and the follow-up still due.
+          </p>
+          <a class="button pale" href="mailto:support@clearthedocket.com?subject=Athena%20access"
+            >Request access</a
+          >
+        </section>
+        <div class="closing-directory-surface">
+          <nav class="closing-directory" aria-label="Footer directory">
+            <div>
+              <h3>Athena</h3>
+              <a href="#how">How Athena works</a><a href="#briefing">Briefings</a
+              ><a href="#judgment">Recommendations</a><a href="#follow-through">Follow-through</a
+              ><a href="#access">Request access</a>
+            </div>
+            <div>
+              <h3>Resources</h3>
+              <a href="https://clearthedocket.com/docs/guides/what-docket-is">Documentation</a
+              ><a href="https://clearthedocket.com/docs/developers/overview">Developer guide</a
+              ><a href="https://clearthedocket.com/docs/developers/connect-an-agent-mcp"
+                >Connect an agent</a
+              ><a href="https://clearthedocket.com/docs/developers/rest-api">API reference</a>
+            </div>
+            <div>
+              <h3>Docket</h3>
+              <a href="__SIBLING_URL__">Explore Docket</a
+              ><a href="__SIBLING_URL__#planning">Workspace</a
+              ><a href="__SIBLING_URL__#people">People and agents</a>
+            </div>
+            <div>
+              <h3>Company</h3>
+              <a href="https://hypertext.studio/">Hypertext Studio</a
+              ><a href="mailto:support@clearthedocket.com">Contact</a
+              ><a class="closing-legal" href="https://clearthedocket.com/privacy">Privacy</a
+              ><a class="closing-legal" href="https://clearthedocket.com/terms">Terms</a>
+            </div>
+          </nav>
+          <div class="closing-signature">
+            <a href="#top" aria-label="Athena home" class="closing-wordmark">athena</a>
+            <div class="closing-provenance">
+              <p>Your digital chief of staff.</p>
+              <hypertext-studio-credit></hypertext-studio-credit>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+    <script type="module" src="/src/footer.ts"></script>
+    <script type="module" src="/studio-credit/studio-credit.mjs"></script>
+  </body>
+</html>

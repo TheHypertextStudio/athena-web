@@ -1,0 +1,83 @@
+@font-face {
+  font-family: 'Hypertext Studio Mono';
+  src: url('./IBMPlexMono-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.5;
+}
+:host .credit {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 9px;
+  white-space: nowrap;
+  color: var(--ht-credit-muted, #765667);
+}
+:host .wordmark {
+  color: var(--ht-credit-foreground, #49303f);
+  font-family: 'Hypertext Studio Mono', 'IBM Plex Mono', monospace;
+  font-size: inherit;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  white-space: nowrap;
+  display: inline-block;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 0;
+  text-decoration: none;
+  background-color: transparent;
+  background-image: none;
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}
+:host .wordmark:focus-visible {
+  color: var(--ht-credit-background, #fff3e6);
+  background-color: var(--ht-credit-foreground, #49303f);
+  outline: none;
+}
+:host .wordmark:active {
+  translate: none;
+}
+@media (hover: hover) {
+  :host .wordmark:hover:not(:focus-visible) {
+    background-color: var(--ht-credit-hover, rgb(73 48 63 / 12%));
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :host .credit {
+    color: var(--ht-credit-muted, #ceb5c0);
+  }
+  :host .wordmark {
+    color: var(--ht-credit-foreground, #fff3e6);
+  }
+  :host .wordmark:focus-visible {
+    color: var(--ht-credit-background, #49303f);
+    background-color: var(--ht-credit-foreground, #fff3e6);
+  }
+  @media (hover: hover) {
+    :host .wordmark:hover:not(:focus-visible) {
+      background-color: var(--ht-credit-hover, rgb(255 243 230 / 12%));
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host .wordmark {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  :host .wordmark:focus-visible {
+    outline: 2px solid LinkText;
+    outline-offset: 2px;
+  }
+}

@@ -30,7 +30,20 @@ export interface ProductCapabilitySnapshotRow {
   readonly productKey: string | null;
   readonly status: ProductEntitlementStatus | null;
   readonly source: ProductEntitlementSource | null;
+  readonly trialEndsAt?: Date | null;
   readonly graceEndsAt: Date | null;
+}
+
+function isEntitlementRowActive(
+  row: ProductCapabilitySnapshotRow,
+  now: Date,
+): boolean {
+  if (!row.status || !row.source) return false;
+  if (row.status === 'trialing') {
+    return row.trialEndsAt === undefined || row.trialEndsAt === null || row.trialEndsAt > now;
+  }
+  if (ACCESS_STATUSES.has(row.status)) return true;
+  return row.status === 'past_due' && row.graceEndsAt !== null && row.graceEndsAt > now;
 }
 
 /**
@@ -51,22 +64,12 @@ export function resolveProductCapabilitySnapshot(
     const productKey = row.productKey && isProductKey(row.productKey) ? row.productKey : null;
     const productGrantsRequestedCapability =
       productKey !== null && productGrantsCapability(productKey, capability);
-    if (
-      productGrantsRequestedCapability &&
-      row.status === 'past_due' &&
-      row.graceEndsAt !== null &&
-      row.graceEndsAt <= now
-    ) {
+    if (!productGrantsRequestedCapability || productKey === null) continue;
+    if (row.status === 'past_due' && row.graceEndsAt !== null && row.graceEndsAt <= now) {
       graceExpired = true;
     }
-    if (
-      productGrantsRequestedCapability &&
-      row.status &&
-      row.source &&
-      (ACCESS_STATUSES.has(row.status) ||
-        (row.status === 'past_due' && row.graceEndsAt !== null && row.graceEndsAt > now))
-    ) {
-      return { kind: 'entitled', productKey, source: row.source };
+    if (isEntitlementRowActive(row, now)) {
+      return { kind: 'entitled', productKey, source: row.source! };
     }
   }
   return graceExpired ? { kind: 'grace-expired' } : { kind: 'product-required' };
@@ -96,6 +99,7 @@ export async function resolveProductCapability(
       productKey: organizationProductEntitlement.productKey,
       status: organizationProductEntitlement.status,
       source: organizationProductEntitlement.source,
+      trialEndsAt: organizationProductEntitlement.trialEndsAt,
       graceEndsAt: organizationProductEntitlement.graceEndsAt,
     })
     .from(organization)

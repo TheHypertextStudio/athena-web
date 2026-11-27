@@ -34,6 +34,7 @@ import * as z from 'zod';
 import type { Mailer } from '@docket/mail';
 
 import { verificationCodeEmail } from './emails';
+import { verifyEvpToken, type EvpVerifier } from './evp';
 import { INTENT_IDENTIFIER_PREFIX, SIGNUP_CODE_TTL_S } from './signup-intent';
 
 /** How many wrong code entries are tolerated before the challenge must be restarted. */
@@ -87,6 +88,16 @@ export interface SignupChallengeDeps {
    * false in production: it would otherwise turn the anti-enumeration 200 into a code oracle.
    */
   readonly devEchoCode?: boolean;
+  /**
+   * Optional verification seam for Chrome Email Verification Protocol (EVP) tokens.
+   * Production uses {@link verifyEvpToken}; tests may inject a deterministic stub.
+   */
+  readonly verifyEvp?: EvpVerifier;
+}
+
+/** The `verification.identifier` a pending EVP session nonce is stored under. */
+function evpNonceIdentifier(nonce: string): string {
+  return `signup-evp-nonce:${nonce}`;
 }
 
 /**
@@ -195,10 +206,89 @@ export function signupChallenge(deps: SignupChallengeDeps): BetterAuthPlugin {
           return ctx.json({ status: true, intent });
         },
       ),
+      signUpEvpNonce: createAuthEndpoint(
+        '/sign-up/evp-nonce',
+        {
+          method: 'POST',
+          metadata: {
+            openapi: {
+              description:
+                'Issue a single-use session nonce for Chrome Email Verification Protocol (EVP) autofill verification.',
+            },
+          },
+        },
+        async (ctx) => {
+          const nonce = randomBytes(24).toString('base64url');
+          await ctx.context.internalAdapter.createVerificationValue({
+            identifier: evpNonceIdentifier(nonce),
+            value: JSON.stringify({ issuedAt: Date.now() }),
+            expiresAt: new Date(Date.now() + SIGNUP_CODE_TTL_S * 1000),
+          });
+          return ctx.json({ nonce });
+        },
+      ),
+      signUpVerifyEvp: createAuthEndpoint(
+        '/sign-up/verify-evp',
+        {
+          method: 'POST',
+          body: z.object({
+            name: z.string().trim().min(1).max(120).meta({ description: 'Display name.' }),
+            email: z.email().meta({ description: 'The email proven by the EVP token.' }),
+            token: z.string().trim().min(1).max(8192).meta({ description: 'Chrome EVP token.' }),
+            nonce: z.string().trim().min(1).max(256).meta({ description: 'Issued EVP nonce.' }),
+          }),
+          metadata: {
+            openapi: {
+              description:
+                'Verify a Chrome EVP token against a single-use nonce and mint a passkey registration intent without sending a code email.',
+            },
+          },
+        },
+        async (ctx) => {
+          const nonceKey = evpNonceIdentifier(ctx.body.nonce);
+          const nonceRow = await ctx.context.internalAdapter.findVerificationValue(nonceKey);
+          if (!nonceRow || nonceRow.expiresAt < new Date()) {
+            if (nonceRow) {
+              await ctx.context.internalAdapter.deleteVerificationByIdentifier(nonceKey);
+            }
+            throw new APIError('BAD_REQUEST', {
+              code: 'INVALID_NONCE',
+              message: 'That verification session expired. Please try again.',
+            });
+          }
+          await ctx.context.internalAdapter.deleteVerificationByIdentifier(nonceKey);
+
+          const email = normalizeEmail(ctx.body.email);
+          const originHeader = ctx.headers?.get('origin') ?? undefined;
+          const verify = deps.verifyEvp ?? verifyEvpToken;
+          const result = await verify({
+            token: ctx.body.token,
+            expectedEmail: email,
+            expectedNonce: ctx.body.nonce,
+            ...(originHeader ? { expectedOrigin: originHeader } : {}),
+          });
+          if (!result.ok) {
+            throw new APIError('BAD_REQUEST', {
+              code: 'INVALID_EVP_TOKEN',
+              message: 'Automatic email verification failed. Request a code instead.',
+            });
+          }
+
+          const intent = `${INTENT_IDENTIFIER_PREFIX}${randomBytes(24).toString('base64url')}`;
+          await ctx.context.internalAdapter.createVerificationValue({
+            identifier: intent,
+            value: JSON.stringify({ name: ctx.body.name.trim(), email: result.email }),
+            expiresAt: new Date(Date.now() + SIGNUP_CODE_TTL_S * 1000),
+          });
+          return ctx.json({ status: true, intent });
+        },
+      ),
     },
     rateLimit: [
       { pathMatcher: (path) => path === '/sign-up/request-code', window: 60, max: 5 },
       { pathMatcher: (path) => path === '/sign-up/verify-code', window: 60, max: 10 },
+      { pathMatcher: (path) => path === '/sign-up/evp-nonce', window: 60, max: 20 },
+      { pathMatcher: (path) => path === '/sign-up/verify-evp', window: 60, max: 10 },
     ],
   };
 }

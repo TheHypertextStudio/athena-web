@@ -27,6 +27,7 @@ import {
   db,
   genId,
   organization,
+  organizationBillingAccount,
   organizationProductEntitlement,
 } from '@docket/db';
 import {
@@ -53,11 +54,12 @@ import {
   BillingCustomerMissingError,
   BillingUnavailableError,
   CheckoutPendingError,
+  ConflictError,
   NotFoundError,
   SubscriptionExistsError,
 } from '../error';
 import { collectWorkLayer } from '../lib/export-collect';
-import { ok } from '../lib/ok';
+import { created, ok, resourceUrl } from '../lib/ok';
 import { apiDoc, describeRoute } from '../lib/openapi-route';
 import { zJson } from '../lib/validate';
 import { capabilityGuard } from '../permissions/capability-guard';
@@ -366,6 +368,118 @@ const billing = new Hono<AppEnv>()
           providerObservedAt: product.providerObservedAt?.toISOString() ?? null,
         })),
       });
+    },
+  )
+  .post(
+    '/trial',
+    capabilityGuard('manage', { sharedWorkMutation: false }),
+    apiDoc({
+      status: 201,
+      tag: 'Billing',
+      summary: 'Start 14-day Docket Pro trial',
+      capability: 'manage',
+      response: BillingProductOut,
+      description:
+        'Activate an immediate 14-day Docket Pro trial for an eligible organization without requiring checkout up front. Fails with 409 if the organization already holds an active/trialing entitlement or has already consumed its trial.',
+    }),
+    async (c) => {
+      const { orgId } = c.get('actorCtx');
+      const now = new Date();
+      const trialEndsAt = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+
+      const product = await db.transaction(async (tx) => {
+        const orgRows = await tx
+          .select({ id: organization.id })
+          .from(organization)
+          .where(eq(organization.id, orgId))
+          .limit(1);
+        if (!orgRows[0]) throw new NotFoundError('Organization not found');
+
+        const existing = await tx
+          .select()
+          .from(organizationProductEntitlement)
+          .where(
+            and(
+              eq(organizationProductEntitlement.organizationId, orgId),
+              eq(organizationProductEntitlement.productKey, 'docket_pro'),
+            ),
+          )
+          .limit(1);
+        const current = existing[0];
+        if (
+          current &&
+          (current.status === 'active' ||
+            current.status === 'past_due' ||
+            (current.status === 'trialing' &&
+              (current.trialEndsAt === null || current.trialEndsAt > now)))
+        ) {
+          throw new SubscriptionExistsError();
+        }
+
+        const accounts = await tx
+          .select({ trialConsumedAt: organizationBillingAccount.trialConsumedAt })
+          .from(organizationBillingAccount)
+          .where(eq(organizationBillingAccount.organizationId, orgId))
+          .limit(1);
+        if (accounts[0]?.trialConsumedAt !== null && accounts[0]?.trialConsumedAt !== undefined) {
+          throw new ConflictError('This organization has already used its 14-day Docket Pro trial.');
+        }
+
+        await tx
+          .insert(organizationBillingAccount)
+          .values({ organizationId: orgId, trialConsumedAt: now })
+          .onConflictDoUpdate({
+            target: organizationBillingAccount.organizationId,
+            set: { trialConsumedAt: now },
+          });
+
+        const [upserted] = await tx
+          .insert(organizationProductEntitlement)
+          .values({
+            organizationId: orgId,
+            productKey: 'docket_pro',
+            status: 'trialing',
+            source: 'complimentary',
+            trialEndsAt,
+            currentPeriodEnd: trialEndsAt,
+            cancelAtPeriodEnd: false,
+          })
+          .onConflictDoUpdate({
+            target: [
+              organizationProductEntitlement.organizationId,
+              organizationProductEntitlement.productKey,
+            ],
+            set: {
+              status: 'trialing',
+              source: 'complimentary',
+              trialEndsAt,
+              currentPeriodEnd: trialEndsAt,
+              cancelAtPeriodEnd: false,
+              canceledAt: null,
+            },
+          })
+          .returning();
+        if (!upserted) throw new Error('trial entitlement insert returned no row');
+        return upserted;
+      });
+
+      return created(
+        c,
+        BillingProductOut,
+        {
+          productKey: BillingProductOut.shape.productKey.parse(product.productKey),
+          name: 'Docket Pro',
+          status: product.status,
+          source: product.source,
+          trialEndsAt: product.trialEndsAt?.toISOString() ?? null,
+          renewalDate: product.currentPeriodEnd?.toISOString() ?? null,
+          cancelAtPeriodEnd: product.cancelAtPeriodEnd,
+          cancellationDate: null,
+          graceEndsAt: product.graceEndsAt?.toISOString() ?? null,
+          providerObservedAt: product.providerObservedAt?.toISOString() ?? null,
+        },
+        resourceUrl(`/v1/orgs/${orgId}/billing`),
+      );
     },
   )
   .post(

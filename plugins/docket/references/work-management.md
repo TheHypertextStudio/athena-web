@@ -16,6 +16,11 @@ creating a likely duplicate. Use real roster and team IDs rather than inventing 
 
 ## Write useful work specifications
 
+Project descriptions explain the resulting experience, why it matters, and the approach in
+approachable, full sentences. Titles name deliverables, and goals describe what will be true.
+Execution commands and low-level implementation steps belong in tasks or runbooks. Improving the
+prose must preserve the template headings, actual requirements, and acceptance criteria.
+
 For tasks, projects, initiatives, and programs, discover a fitting `list_templates` catalog for the
 destination and entity kind. Read the literal body in `payload.description`; the top-level
 `description` only explains when to use the template. Preserve headings, instructions, requirements,

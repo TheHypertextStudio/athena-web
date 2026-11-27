@@ -13,6 +13,7 @@ Explain the changes and try the approach the user adopts; do not reconfirm an ex
 ## Read the relevant guidance
 
 - [The Docket Workflow](../../references/docket-workflow.md): explain practices, work structure, and cadence.
+- [Weave: product and delivery planning](../../references/product-and-platform-delivery.md): read when fitting Docket to cross-platform software work with separate delivery ownership or release decisions.
 - [Agent assignments](../../references/agent-work.md): explain default alignment, task/project/initiative/program
   responsibilities, reporting rights, and exceptions. Read [Subagents](../../references/subagents.md)
   when the chosen workflow includes multiple workers.

@@ -93,6 +93,12 @@ The [Docket Workflow](references/docket-workflow.md) defines the method: define 
 the next work, do it, verify the result, and update the plan. Structure, cadence, and delegation
 follow the work; projects, programs, and cycles are tools for applying the method.
 
+For cross-platform software, [Weave: product and delivery planning](references/product-and-platform-delivery.md)
+connects product-owned feature tasks to implementation subtasks in assignable platform projects.
+Each task has one project home and an explicit feature parent; each platform has its own release
+criteria. Planning recommends this pattern when ownership or independent delivery warrants it,
+without requiring extra projects for simpler work.
+
 Codex's setup action runs `onboard`. In Claude Code, invoke `/docket:onboard`; either host can also
 select it for a relevant “help me get started” request. It helps fit Docket into the way you already
 capture requests, choose priorities, work with agents, and review outcomes. It recommends a clear

@@ -10,6 +10,8 @@ evaluation provider.
 See [product onboarding scenarios](onboarding.md) for setup activation, returning users, interrupted
 setup, and blocked first-use flows. See [agent assignment scenarios](agent-work.md) for default
 alignment, four responsibility levels, exceptions, and subagent coordination.
+See [Weave planning scenarios](product-and-platform-delivery.md) for assignable
+cross-platform work, explicit project/parent placement, independent release, and completion policy.
 
 | Scenario                                                                                                           | Observable acceptance                                                                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

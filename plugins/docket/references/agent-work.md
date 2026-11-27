@@ -57,6 +57,11 @@ together and who checks that result. Create or change work within the requested 
 execute and delegate only within the execution authority granted. Use milestones for meaningful
 checkpoints, not to manufacture dates. Report unresolved integration and acceptance gaps explicitly.
 
+For a platform delivery assignment, use [Weave: product and delivery planning](product-and-platform-delivery.md):
+read the relevant feature parents even when they live in another project. Execute the assigned
+platform's scope and verify its release criteria; another platform's open sibling is not an automatic
+blocker, and this platform's completion does not establish the combined product outcome.
+
 **Initiative:** Read its intended change and connected projects/programs. Assess whether their
 results support that change, what evidence is missing, and which tradeoff needs a decision. Completed
 tasks or projects do not establish strategic success. Propose a bounded next project or a change to

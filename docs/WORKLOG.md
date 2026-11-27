@@ -7,6 +7,17 @@
 
 ## Active Tasks
 
+### [PRODUCT-PLATFORM-DELIVERY-GUIDE] Explain product and platform delivery
+
+- **Status**: BLOCKED
+- **Description**: Make the Docket plugin recommend a coherent product/feature and platform-delivery structure when software spans separately owned or independently releasable clients.
+- **Approach**: Package a self-contained reference, route the relevant existing skills to it, and preserve simple-work and existing-workflow exceptions. Explain independent project placement and feature parentage, assignment, shared work, acceptance, and platform release decisions.
+- **Files**: Plugin references, planning/onboarding/update skills, README, changelog, and behavioral evaluation cases.
+- **Validation**: Package-local reference checks, four skill metadata validations, generated-reference consistency, pinned Markdown formatting, all four Claude package/catalog validations, and whitespace checks pass. The full Studio suite reports formatter-environment errors and setup failures; it is not green.
+
+- **Outcome**: Reference, skill routing, and evaluation cases are authored and manually reviewed in an isolated branch.
+- **Blocker**: The owner authorized a capacity exception and validation ran. Full-suite completion still requires the formatter test environment, including the locked private preset used by setup fixtures. Source remains uncommitted and undistributed; package validation does not establish installed-host behavior.
+
 ### [PRODUCT-ADMIN-CACHE-CI] Register private Product Admin CI
 
 - **Status**: DONE

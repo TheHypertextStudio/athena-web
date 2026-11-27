@@ -24,6 +24,9 @@ after description edits. Report partial failure with the actual affected links.
 Task completion can also complete eligible ancestor tasks and close the caller's active task timer.
 Account for those documented effects when updating subtasks or tracked work; inspect relevant parent
 state and timer results rather than claiming only the selected rows changed.
+When completing or reorganizing feature tasks spanning delivery projects, read
+[Weave: product and delivery planning](../../references/product-and-platform-delivery.md). Preserve each
+child's project home and feature parent; distinguish platform readiness from combined acceptance.
 
 Keep completion tracking in state and verified acceptance checkboxes. Preserve the requirement text;
 do not append a completion story, CI output, run ID, or deployment receipt to Context. Use `comment`

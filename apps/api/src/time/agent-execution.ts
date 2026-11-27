@@ -19,7 +19,7 @@ import {
   timeInterval,
   timeRecord,
 } from '@docket/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import { ConflictError } from '../error';
 
@@ -229,6 +229,54 @@ export async function beginSubagentExecution(
   childSessionId: string,
 ): Promise<string> {
   return beginAgentExecution(childSessionId, { parentExecutionId });
+}
+
+/**
+ * Start a runtime dispatch for `sessionId`, linking any active parent execution when present.
+ *
+ * @param sessionId - The agent session being dispatched.
+ * @returns The open execution id.
+ */
+export async function startSessionExecution(sessionId: string): Promise<string> {
+  const [session] = await db
+    .select({ parentSessionId: agentSession.parentSessionId })
+    .from(agentSession)
+    .where(eq(agentSession.id, sessionId))
+    .limit(1);
+  if (session?.parentSessionId) {
+    const [parentExec] = await db
+      .select({ id: agentExecution.id })
+      .from(agentExecution)
+      .where(
+        and(eq(agentExecution.sessionId, session.parentSessionId), isNull(agentExecution.endedAt)),
+      )
+      .limit(1);
+    if (parentExec) {
+      try {
+        return await beginSubagentExecution(parentExec.id, sessionId);
+      } catch (cause) {
+        // Fall back to a root execution only when parent and child have different initiators.
+        if (!(cause instanceof ConflictError)) throw cause;
+      }
+    }
+  }
+  return beginAgentExecution(sessionId);
+}
+
+/**
+ * Finish any open runtime dispatches belonging to the given sessions.
+ *
+ * @param sessionIds - Sessions whose active execution intervals should be closed now.
+ */
+export async function finishOpenSessionExecutions(sessionIds: readonly string[]): Promise<void> {
+  if (sessionIds.length === 0) return;
+  const open = await db
+    .select({ id: agentExecution.id })
+    .from(agentExecution)
+    .where(and(inArray(agentExecution.sessionId, [...sessionIds]), isNull(agentExecution.endedAt)));
+  for (const row of open) {
+    await finishAgentExecution(row.id);
+  }
 }
 
 /** Finish one actual dispatch and atomically close only its corresponding agent-active time. */

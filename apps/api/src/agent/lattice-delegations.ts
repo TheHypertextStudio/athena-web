@@ -10,7 +10,6 @@ import {
   sessionActivity,
 } from '@docket/db';
 import { canActor } from '@docket/authz';
-import { LatticeUnavailableError } from '@docket/integrations';
 import type {
   RelayRuntimeRegistrationView,
   RelaySealedEnvelope,
@@ -20,21 +19,31 @@ import type {
   RelayWorkResultAcknowledged,
   RelayWorkResultEvent,
 } from '@lovelace-ai/compute';
-import {
-  RelayControllerError,
-  type BuildAgentTaskOptions,
-  type RelayWorkState,
-  type SubmittedWork,
-  type SubmitWorkOptions,
+import type {
+  BuildAgentTaskOptions,
+  RelayWorkState,
+  SubmittedWork,
+  SubmitWorkOptions,
 } from '@lovelace-ai/lattice-relay-client';
 import type { WorkKeyPair } from '@lovelace-ai/lattice-relay-crypto';
 import { and, asc, eq, isNotNull, isNull, lte, or } from 'drizzle-orm';
 
 import { sealCredential, unsealCredential } from '../lib/credentials';
+import { finishOpenSessionExecutions, startSessionExecution } from '../time/agent-execution';
 import type { AthenaAssignmentRow } from './assignments';
+<<<<<<< HEAD
 import { failureMessage } from './lattice-failure-copy';
 import { latticeResultReceipt } from './lattice-result-receipt';
 import { promptForSession } from './lattice-delegation-prompt';
+=======
+import {
+  authorizationFailureCode,
+  buildDecidedProposalUpdates,
+  buildLatticeProposalActivity,
+  failureMessage,
+  relayTerminalFailureCode,
+} from './lattice-failure-messages';
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 import type { LatticeConnectionRow } from '../routes/lattice-connection';
 
 // Leave time for a local model to finish and for transient relay/poll retries after immediate
@@ -270,32 +279,12 @@ async function reconcileDecidedProposals(now: Date): Promise<void> {
   for (const row of decided) {
     if (!['applied', 'failed', 'rejected'].includes(row.approvalStatus ?? '')) continue;
     const executionFailed = row.approvalStatus !== 'rejected' && proposalExecutionFailed(row.body);
-    await db.transaction(async (tx) => {
-      const delegationUpdate =
-        row.approvalStatus === 'rejected'
-          ? {
-              status: 'canceled' as const,
-              replyKeyCiphertext: null,
-              returnedActivityId: null,
-              nextPollAt: now,
-              settledAt: now,
-            }
-          : executionFailed
-            ? {
-                status: 'failed' as const,
-                failureCode: 'task_comment_failed',
-                replyKeyCiphertext: null,
-                returnedActivityId: null,
-                nextPollAt: now,
-                settledAt: now,
-              }
-            : {
-                status: 'completed' as const,
-                failureCode: null,
-                replyKeyCiphertext: null,
-                nextPollAt: now,
-                settledAt: now,
-              };
+    const { delegationUpdate, sessionUpdate } = buildDecidedProposalUpdates(
+      row.approvalStatus,
+      executionFailed,
+      now,
+    );
+    const settled = await db.transaction(async (tx) => {
       const [claimed] = await tx
         .update(agentDelegation)
         .set(delegationUpdate)
@@ -304,31 +293,11 @@ async function reconcileDecidedProposals(now: Date): Promise<void> {
         )
         .returning({ id: agentDelegation.id });
       /* v8 ignore next -- @preserve defensive: another pass settled this decided proposal first */
-      if (!claimed) return;
-
-      const sessionUpdate =
-        row.approvalStatus === 'rejected'
-          ? {
-              status: 'canceled' as const,
-              currentStep: 'The Lattice result was rejected',
-              currentStepAt: now,
-              endedAt: now,
-            }
-          : executionFailed
-            ? {
-                status: 'failed' as const,
-                currentStep: failureMessage('task_comment_failed'),
-                currentStepAt: now,
-                endedAt: now,
-              }
-            : {
-                status: 'completed' as const,
-                currentStep: 'The Lattice result was added to the assigned task',
-                currentStepAt: now,
-                endedAt: now,
-              };
+      if (!claimed) return false;
       await tx.update(agentSession).set(sessionUpdate).where(eq(agentSession.id, row.sessionId));
+      return true;
     });
+    if (settled) await finishOpenSessionExecutions([row.sessionId]);
   }
 }
 
@@ -344,9 +313,11 @@ async function settleFailure(
     readonly relayCursor?: string;
   } = {},
 ): Promise<boolean> {
-  return await db.transaction(async (tx) =>
+  const settled = await db.transaction(async (tx) =>
     settleFailureInTransaction(tx, delegationId, sessionId, code, workState, now, options),
   );
+  if (settled) await finishOpenSessionExecutions([sessionId]);
+  return settled;
 }
 
 async function settleFailureInTransaction(
@@ -413,7 +384,7 @@ async function settleCanceled(
   terminalOutcome?: { readonly outcome: string; readonly payload?: unknown },
   relayCursor?: string,
 ): Promise<boolean> {
-  return await db.transaction(async (tx) => {
+  const settled = await db.transaction(async (tx) => {
     const [claimed] = await tx
       .update(agentDelegation)
       .set({
@@ -450,6 +421,8 @@ async function settleCanceled(
       .where(eq(agentSession.id, sessionId));
     return true;
   });
+  if (settled) await finishOpenSessionExecutions([sessionId]);
+  return settled;
 }
 
 /**
@@ -467,6 +440,7 @@ function settledOrPending<T extends string>(claimed: boolean, outcome: T): T | '
   return claimed ? outcome : 'pending';
 }
 
+<<<<<<< HEAD
 function authorizationFailureCode(cause: unknown): 'oauth_invalid' | 'scope_missing' | null {
   if (!(cause instanceof LatticeUnavailableError)) return null;
   if (cause.reason === 'insufficient_scopes') return 'scope_missing';
@@ -474,23 +448,41 @@ function authorizationFailureCode(cause: unknown): 'oauth_invalid' | 'scope_miss
     return 'oauth_invalid';
   }
   return null;
+=======
+/** Close any open execution row once a Lattice proposal settlement finishes. */
+async function finishProposedOutcome(
+  sessionId: string,
+  outcome: 'proposed' | 'failed' | 'skipped',
+): Promise<'proposed' | 'failed' | 'skipped'> {
+  if (outcome !== 'skipped') await finishOpenSessionExecutions([sessionId]);
+  return outcome;
 }
 
-function relayTerminalFailureCode(
-  cause: unknown,
-  phase: 'submit' | 'poll' | 'cancel',
-): 'oauth_invalid' | 'scope_missing' | 'submission_rejected' | 'unknown_work' | null {
-  if (!(cause instanceof RelayControllerError)) return null;
-  if (cause.status === 401) return 'oauth_invalid';
-  if (cause.status === 403) return 'scope_missing';
-  if (phase !== 'submit' && cause.status === 404) return 'unknown_work';
-  if (
-    phase === 'submit' &&
-    (cause.status === 400 || cause.status === 404 || cause.status === 409)
-  ) {
-    return 'submission_rejected';
+/** Close open execution rows when a Lattice cancel lands, or record owner cancel intent. */
+async function finishCanceledOrIntent(
+  settled: boolean,
+  row: typeof agentDelegation.$inferSelect,
+  now: Date,
+): Promise<boolean> {
+  if (!settled) return recordOwnerCancellationIntent(row, now);
+  await finishOpenSessionExecutions([row.sessionId]);
+  return true;
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
+}
+
+/** Settle a post-submit relay outcome, recording execution tracking on accepted work. */
+async function completeSubmittedDelegation(
+  row: typeof agentDelegation.$inferSelect,
+  workState: RelayWorkState,
+  acceptedOutcome: Parameters<typeof abandonAcceptedWork>[2],
+  now: Date,
+  deps: LatticeDelegationDependencies,
+): Promise<'submitted' | 'skipped' | 'canceled' | 'failed'> {
+  if (acceptedOutcome === 'submitted' || acceptedOutcome === 'skipped') {
+    if (acceptedOutcome === 'submitted') await startSessionExecution(row.sessionId);
+    return acceptedOutcome;
   }
-  return null;
+  return abandonAcceptedWork(row, workState, acceptedOutcome, now, deps);
 }
 
 /**
@@ -1069,8 +1061,7 @@ async function submitPrepared(
         .where(eq(agentSession.id, row.sessionId));
       return 'submitted' as const;
     });
-    if (acceptedOutcome === 'submitted' || acceptedOutcome === 'skipped') return acceptedOutcome;
-    return await abandonAcceptedWork(row, accepted.state, acceptedOutcome, now, deps);
+    return await completeSubmittedDelegation(row, accepted.state, acceptedOutcome, now, deps);
   } catch (cause) {
     const failureCode =
       authorizationFailureCode(cause) ?? relayTerminalFailureCode(cause, 'submit');
@@ -1260,51 +1251,51 @@ async function proposeResult(
     );
   }
 
-  return await db.transaction(async (tx) => {
-    const [claimable] = await tx
-      .select({ id: agentDelegation.id })
-      .from(agentDelegation)
-      .where(
-        and(
-          eq(agentDelegation.id, row.id),
-          eq(agentDelegation.status, 'submitted'),
-          isNull(agentDelegation.cancellationRequestedAt),
-        ),
-      )
-      .for('update')
-      .limit(1);
-    /* v8 ignore next -- @preserve defensive: the row is locked for update immediately above */
-    if (!claimable) return 'skipped';
-    const authorization = await authorizeDelegation(row, tx);
-    if (!authorization.authorized) {
-      return settledAs(
-        await settleFailureInTransaction(
-          tx,
-          row.id,
-          row.sessionId,
-          authorization.failureCode,
-          'completed',
-          now,
-          { terminalOutcome, relayCursor },
-        ),
-        'failed',
-      );
-    }
-    const { assignment, connection } = authorization.context;
-    const [activity] = await tx
-      .insert(sessionActivity)
-      .values({
-        sessionId: row.sessionId,
-        organizationId: row.organizationId,
-        type: 'action',
-        approvalStatus: 'proposed',
-        proposalGroupId: genId(),
-        body: {
-          lattice: {
+  return finishProposedOutcome(
+    row.sessionId,
+    await db.transaction(async (tx) => {
+      const [claimable] = await tx
+        .select({ id: agentDelegation.id })
+        .from(agentDelegation)
+        .where(
+          and(
+            eq(agentDelegation.id, row.id),
+            eq(agentDelegation.status, 'submitted'),
+            isNull(agentDelegation.cancellationRequestedAt),
+          ),
+        )
+        .for('update')
+        .limit(1);
+      /* v8 ignore next -- @preserve defensive: the row is locked for update immediately above */
+      if (!claimable) return 'skipped';
+      const authorization = await authorizeDelegation(row, tx);
+      if (!authorization.authorized) {
+        return settledAs(
+          await settleFailureInTransaction(
+            tx,
+            row.id,
+            row.sessionId,
+            authorization.failureCode,
+            'completed',
+            now,
+            { terminalOutcome, relayCursor },
+          ),
+          'failed',
+        );
+      }
+      const { assignment, connection } = authorization.context;
+      const [activity] = await tx
+        .insert(sessionActivity)
+        .values(
+          buildLatticeProposalActivity({
+            sessionId: row.sessionId,
+            organizationId: row.organizationId,
+            proposalGroupId: genId(),
             delegationId: row.id,
             logicalSubmissionId: row.logicalSubmissionId,
             workId: row.workId,
             runtimeId: row.runtimeId,
+<<<<<<< HEAD
             runtimeName: connection.deviceName ?? row.runtimeId,
             outcome: 'completed',
           },
@@ -1360,6 +1351,49 @@ async function proposeResult(
       .where(eq(agentSession.id, row.sessionId));
     return 'proposed';
   });
+=======
+            runtimeName: connection.deviceName,
+            entityType: assignment.entityType,
+            entityId: assignment.entityId,
+            report,
+          }),
+        )
+        .returning({ id: sessionActivity.id });
+      /* v8 ignore next -- @preserve defensive: insert always returns a row */
+      if (!activity) throw new Error('Lattice proposal insert returned no row');
+      const [claimed] = await tx
+        .update(agentDelegation)
+        .set({
+          status: 'proposed',
+          workState: 'completed',
+          relayCursor,
+          nextPollAt: null,
+          terminalOutcome,
+          failureCode: null,
+          returnedActivityId: activity.id,
+        })
+        .where(
+          and(
+            eq(agentDelegation.id, row.id),
+            eq(agentDelegation.status, 'submitted'),
+            isNull(agentDelegation.cancellationRequestedAt),
+          ),
+        )
+        .returning({ id: agentDelegation.id });
+      /* v8 ignore next -- @preserve defensive: the row is locked above until this update */
+      if (!claimed) throw new Error('Lattice delegation proposal claim returned no row');
+      await tx
+        .update(agentSession)
+        .set({
+          status: 'awaiting_approval',
+          currentStep: 'Waiting for you to review the Lattice result',
+          currentStepAt: now,
+        })
+        .where(eq(agentSession.id, row.sessionId));
+      return 'proposed' as const;
+    }),
+  );
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 }
 
 async function acknowledgeStoredResult(
@@ -1861,5 +1895,5 @@ export async function cancelLatticeDelegation(
   });
   // The delegation moved between the read and the settlement, so the scheduler owns it now.
   /* v8 ignore next -- @preserve defensive: the settlement above claims the row this pass just read */
-  return settled ? true : await recordOwnerCancellationIntent(row, now);
+  return finishCanceledOrIntent(settled, row, now);
 }

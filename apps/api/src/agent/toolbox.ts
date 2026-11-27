@@ -17,34 +17,27 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { TurnToolDef } from '@docket/athena/turn';
-import {
-  db,
-  integration,
-  integrationCredential,
-  personalMcpConnection,
-  personalMcpCredential,
-} from '@docket/db';
-import {
-  mcpOAuthTokenNeedsRefresh,
-  parseMcpOAuthCredential,
-  refreshMcpOAuthCredential,
-  isRemoteToolVisibleTo,
-  type RemoteMcpSession,
-} from '@docket/integrations';
+import { isRemoteToolVisibleTo } from '@docket/integrations';
 import type { McpAppPresentation } from '@docket/integrations/mcp-apps-contract';
-import { and, eq } from 'drizzle-orm';
 
+<<<<<<< HEAD
 import { getContainer } from '../container';
 import { sealCredential, unsealCredential } from '../lib/credentials';
 import { athenaProvenance, type ProvenanceBase } from '../lib/provenance/context';
+=======
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 import { internalAgentContext, internalUserContext } from '../mcp/internal-session';
 import { mcpProvenance } from '../mcp/provenance';
 import type { McpContext } from '../mcp/auth';
 import { buildServer } from '../mcp/server';
 import type { ToolAnnotationHints, ToolAnnotationSource } from './approval-policy';
+<<<<<<< HEAD
 import { listConnectedMcpTools } from './list-mcp-tools';
 import { registerTemplateExecutor } from './template-authority';
 import { tailoringToolboxRestricted } from './template-tailoring-policy';
+=======
+import { openRemoteToolboxConnections } from './toolbox-remote';
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 
 /** The toolbox connection key for Docket's own in-process tools. */
 export const DOCKET_CONNECTION = 'docket';
@@ -310,6 +303,7 @@ async function registeredExecutorContext(executor: ToolboxExecutor, sessionId: s
   return ctx;
 }
 
+<<<<<<< HEAD
 async function toolboxRemoteConnections(executor: ToolboxExecutor, restricted: boolean) {
   return restricted
     ? []
@@ -383,6 +377,13 @@ export async function openToolbox(
   const defs: TurnToolDef[] = [];
   const docketNames = new Set<string>();
   for (const tool of listed) {
+=======
+  const listed = await client.listTools();
+  const annotationsByName = new Map<string, ToolAnnotationHints>();
+  const defs: TurnToolDef[] = [];
+  const docketNames = new Set<string>();
+  for (const tool of listed.tools) {
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
     docketNames.add(tool.name);
     const hints = firstPartyHints(tool);
     if (hints) annotationsByName.set(tool.name, hints);
@@ -393,6 +394,7 @@ export async function openToolbox(
     });
   }
 
+<<<<<<< HEAD
   // ── Remote connections: every connected org MCP integration joins the union, its
   // tools namespaced `<alias>__<name>` (an alias can't contain `__`, so namespaced
   // names never collide with Docket's). A server that fails to open is demoted to
@@ -486,6 +488,17 @@ export async function openToolbox(
       }
     }
   }
+=======
+  // ── Remote connections: every connected org/personal MCP server joins the union,
+  // namespaced `<alias>__<name>`, with session elicitation wired when inside a session.
+  const { remoteSessions, remoteDefs, remoteAnnotations } = await openRemoteToolboxConnections(
+    executor,
+    sessionId,
+    (tool) => isRemoteToolVisibleTo(tool, 'model'),
+  );
+  defs.push(...remoteDefs);
+  for (const [key, hints] of remoteAnnotations) annotationsByName.set(key, hints);
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 
   defs.push(ASK_USER_DEF);
 

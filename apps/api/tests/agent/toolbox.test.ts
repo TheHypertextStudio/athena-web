@@ -411,4 +411,40 @@ describe('openToolbox — registered-agent remote MCP connections', () => {
     expect(row).toMatchObject({ status: 'error' });
     expect(row?.lastError).toContain('No MCP server reachable');
   });
+
+  it('passes elicitation capability and client installer when opened with a sessionId', async () => {
+    const { organizationId, agentId } = await seedRegisteredAgent();
+    await db.insert(schema.integration).values({
+      organizationId,
+      provider: 'mcp',
+      pattern: 'connector',
+      roles: ['work'],
+      status: 'connected',
+      syncCadenceMinutes: null,
+      config: {
+        url: 'https://mcp.sunsama.com/mcp',
+        label: 'Session MCP source',
+        alias: 'session_source',
+        authMode: 'none',
+      },
+    });
+    const openSpy = vi.spyOn(getContainer().mcpConnector, 'open');
+
+    const toolbox = await openToolbox(
+      { kind: 'registered_agent', organizationId, agentId },
+      'sess_1',
+    );
+    try {
+      expect(openSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'https://mcp.sunsama.com/mcp' }),
+        expect.objectContaining({
+          capabilities: { elicitation: {} },
+          configureClient: expect.any(Function),
+        }),
+      );
+    } finally {
+      await toolbox.close();
+      openSpy.mockRestore();
+    }
+  });
 });

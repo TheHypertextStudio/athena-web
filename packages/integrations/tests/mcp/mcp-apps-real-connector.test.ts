@@ -16,16 +16,22 @@ const sdkState = vi.hoisted<{
   result: Record<string, unknown>;
   resourceError: Error | null;
   calls: number;
+  lastOptions: unknown;
 }>(() => ({
   contents: [],
   tools: [],
   result: { content: [] },
   resourceError: null,
   calls: 0,
+  lastOptions: undefined,
 }));
 
 vi.mock('@modelcontextprotocol/sdk/client/index.js', () => ({
   Client: class FakeExternalMcpClient {
+    constructor(_info: unknown, options?: unknown) {
+      sdkState.lastOptions = options;
+    }
+
     connect(): Promise<void> {
       return Promise.resolve();
     }
@@ -295,6 +301,26 @@ describe('RealMcpConnector MCP App resources', () => {
       presentationUnavailable: true,
     });
     expect(sdkState.calls).toBe(1);
+    await session.close();
+  });
+
+  it('merges optional elicitation capability and invokes configureClient before connecting', async () => {
+    let configured = false;
+    const session = await new RealMcpConnector().open(
+      { url: 'https://external.example/mcp' },
+      {
+        capabilities: { elicitation: {} },
+        configureClient: () => {
+          configured = true;
+        },
+      },
+    );
+    expect(configured).toBe(true);
+    expect(sdkState.lastOptions).toMatchObject({
+      capabilities: expect.objectContaining({
+        elicitation: {},
+      }),
+    });
     await session.close();
   });
 });

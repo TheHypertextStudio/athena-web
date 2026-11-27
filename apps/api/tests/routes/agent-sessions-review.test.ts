@@ -196,6 +196,7 @@ async function seedActivity(
       body: values.body,
       createdAt: values.createdAt,
       ...(values.approvalStatus ? { approvalStatus: values.approvalStatus } : {}),
+      ...(values.createdAt ? { createdAt: values.createdAt } : {}),
     })
     .returning({ id: sessionActivity.id });
   return assertDefined(row).id;
@@ -208,13 +209,21 @@ describe('GET /:id/activity', () => {
     await seedActivity(sessionId, s.orgId, {
       type: 'thought',
       body: { text: 'first' },
+<<<<<<< HEAD
       createdAt: new Date('2026-09-19T12:00:00Z'),
+=======
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
     });
     await seedActivity(sessionId, s.orgId, {
       type: 'action',
       body: { action: { kind: 'update_task', summary: 'move' } },
       approvalStatus: 'proposed',
+<<<<<<< HEAD
       createdAt: new Date('2026-09-19T12:00:01Z'),
+=======
+      createdAt: new Date('2026-01-01T00:00:01.000Z'),
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
     });
 
     const app = appFor(s.orgId, ['view'], s.humanActorId);

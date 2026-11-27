@@ -44,6 +44,7 @@ import { notificationTriageBrief } from '../services/device-notifications/triage
  * execution goes through the in-process MCP {@link Toolbox} as the agent's own actor,
  * so the scope layer and grant cascade bind every call.
  */
+<<<<<<< HEAD
 import {
   actor,
   agent,
@@ -56,13 +57,17 @@ import {
   task,
 } from '@docket/db';
 import type { AgentTurnRuntime } from '@docket/athena/turn';
+=======
+import { agent, agentSession, auditEvent, db, genId, sessionActivity, task } from '@docket/db';
+import type { SessionActivityBody } from '@docket/db';
+import type { AgentTurnRuntime, TurnUsage } from '@docket/athena/turn';
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 import type { TurnContentBlock, TurnMessage } from '@docket/athena/turn-protocol';
-import { HubPreferences } from '@docket/planning/hub-preferences-contract';
-import type { AthenaApprovalMode } from '@docket/planning/hub-preferences-contract';
 import type { SessionApprovalDecision } from '@docket/athena/agent-contract';
 import { and, asc, desc, eq } from 'drizzle-orm';
 
 import { assertProductCapability } from '../product-capability';
+import { finishAgentExecution, startSessionExecution } from '../time/agent-execution';
 import { approvalOutcome, finalStatus, finishedSettlement, hasRun } from './approval-outcome';
 import { summarizeToolCall } from './tool-call-summary';
 import { ConflictError, NotFoundError } from '../error';
@@ -77,7 +82,11 @@ import { elicitationRequestFromToolInput } from '../services/elicitation-service
 import { materializeSessionElicitations } from './elicitation-scope';
 import { classifyTool, decideUserOwnedToolExecution } from './approval-policy';
 import { assertHostedExecutionSurface } from './execution-surface';
+<<<<<<< HEAD
 import { failureMessage } from './lattice-failure-copy';
+=======
+import { loadDriveAgentContext, requireRegisteredAgentId } from './loop-context';
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 import { markProvenance } from './provenance';
 import { promptContext } from './subject-task';
 import { buildSystemPrompt } from './system-prompt';
@@ -136,6 +145,7 @@ interface ToolUse {
   readonly input: unknown;
 }
 
+<<<<<<< HEAD
 /** Resolve caller-owned Athena preferences from the persisted session executor. */
 async function principalAthenaPreferences(session: SessionRow): Promise<{
   readonly approvalMode: AthenaApprovalMode;
@@ -166,6 +176,66 @@ async function principalAthenaPreferences(session: SessionRow): Promise<{
   };
 }
 
+=======
+/** Return the workspace named by a Docket tool input, when present. */
+function toolOrganizationId(input: unknown): string | null {
+  if (!input || typeof input !== 'object') return null;
+  const value = (input as Record<string, unknown>)['orgId'];
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+/** Build the toolbox identity exclusively from the persisted executor columns. */
+function toolboxExecutor(session: SessionRow): ToolboxExecutor {
+  if (session.executorKind === 'athena') {
+    /* v8 ignore next -- @preserve defensive: agent_session_executor_shape_check guarantees an
+       athena session's ownerUserId is NOT NULL at the database level */
+    if (!session.ownerUserId) throw new Error('Athena session is missing its owner');
+    return { kind: 'athena', ownerUserId: session.ownerUserId };
+  }
+  /* v8 ignore next 3 -- @preserve defensive: agent_session_executor_shape_check guarantees a
+     registered_agent session's organizationId and agentId are both NOT NULL at the database
+     level */
+  if (!session.organizationId || !session.agentId) {
+    throw new Error('Registered-agent session is missing its workspace identity');
+  }
+  return {
+    kind: 'registered_agent',
+    organizationId: session.organizationId,
+    agentId: session.agentId,
+  };
+}
+
+/** Workspace attribution for personal-neutral versus registered-agent activity. */
+function generalActivityOrganizationId(session: SessionRow): string | null {
+  return session.executorKind === 'athena' ? null : session.organizationId;
+}
+
+/** Extract the tool_use blocks of a message. */
+function toolUsesOf(message: TurnMessage): ToolUse[] {
+  return message.content.flatMap((b) =>
+    b.type === 'tool_use' ? [{ id: b.id, name: b.name, input: b.input }] : [],
+  );
+}
+
+/** Insert one activity row and return it. */
+async function insertActivity(
+  handle: DbHandle,
+  organizationId: string | null,
+  sessionId: string,
+  type: 'thought' | 'response' | 'elicitation' | 'error' | 'action',
+  body: SessionActivityBody,
+  extras: { approvalStatus?: 'proposed' | 'applied'; proposalGroupId?: string } = {},
+): Promise<string> {
+  const [row] = await handle
+    .insert(sessionActivity)
+    .values({ sessionId, organizationId, type, body, ...extras })
+    .returning({ id: sessionActivity.id });
+  /* v8 ignore next -- @preserve defensive: insert always returns a row */
+  if (!row) throw new Error('activity insert returned no row');
+  return row.id;
+}
+
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 /** Run one persisted effect after the deterministic race seam and behind the transaction fence. */
 async function persistGenerationEffect<T>(
   lease: RunGenerationLease,
@@ -418,6 +488,7 @@ async function driveSessionWithAdmission(
     throw new ConflictError('Session is not in a runnable state');
   }
   const executor = toolboxExecutor(session);
+<<<<<<< HEAD
   const agentRow = await loadSessionAgent(session, orgId);
 
   const contextOrganizationId =
@@ -431,6 +502,10 @@ async function driveSessionWithAdmission(
     : [];
   const contextName = orgRows[0]?.name ?? null;
   const principalPreferences = await principalAthenaPreferences(session);
+=======
+  const { agentRow, contextOrganizationId, contextName, principalPreferences } =
+    await loadDriveAgentContext(session, orgId);
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 
   const maxTurns = deps.generationTurnQuantum ?? env.AGENT_MAX_TURNS;
 
@@ -456,7 +531,14 @@ async function driveSessionWithAdmission(
   let generationTurns = 0;
 
   let toolbox: Awaited<ReturnType<typeof openToolbox>> | null = null;
+  let executionId: string | null = null;
+  let executionCheckpointed = false;
   try {
+<<<<<<< HEAD
+=======
+    executionId = await startSessionExecution(sessionId);
+    const openedToolbox = (toolbox = await openToolbox(executor, sessionId));
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
     const settleOwned = async (
       status: 'awaiting_input' | 'awaiting_approval' | 'completed' | 'failed' | 'canceled',
       lastError?: string,
@@ -549,7 +631,10 @@ async function driveSessionWithAdmission(
       if (session.executorKind === 'athena' && generationTurns >= maxTurns) {
         heartbeat.stop();
         await checkpointRunGeneration(lease);
-        if (admission.stopAfterGeneration) return session;
+        if (admission.stopAfterGeneration) {
+          executionCheckpointed = true;
+          return session;
+        }
         lease = await claimRunGeneration(session, { leaseDurationMs: deps.leaseDurationMs });
         heartbeat = startRunGenerationHeartbeat(lease, deps.heartbeatIntervalMs);
         generationTurns = 0;
@@ -705,6 +790,7 @@ async function driveSessionWithAdmission(
   } finally {
     heartbeat.stop();
     if (toolbox) await toolbox.close();
+    if (executionId && !executionCheckpointed) await finishAgentExecution(executionId);
   }
 }
 
@@ -998,7 +1084,10 @@ async function executeApprovedGeneration(
   });
   const heartbeat = startRunGenerationHeartbeat(lease, deps.heartbeatIntervalMs);
   let generationSettled = false;
+  let executionId: string | null = null;
+  let checkpointed = false;
   try {
+    executionId = await startSessionExecution(session.id);
     const outcome = await executeApprovedActions(orgId, session.id, lease, deps);
     heartbeat.stop();
     if (outcome !== 'settled') {
@@ -1009,6 +1098,7 @@ async function executeApprovedGeneration(
     }
     await checkpointRunGeneration(lease);
     generationSettled = true;
+    checkpointed = true;
     // Not defensively ignored: a genuine (if narrow) race between the checkpoint above and this
     // read — a concurrent hard-delete of the session landing in between — is real in production
     // but, like the analogous read in `run-generation.ts`'s `lockRunAdmissionSession`, not one
@@ -1030,6 +1120,7 @@ async function executeApprovedGeneration(
     throw error;
   } finally {
     heartbeat.stop();
+    if (executionId && !checkpointed) await finishAgentExecution(executionId);
   }
 }
 

@@ -533,4 +533,40 @@ describe('driveSession — bounds and failure surfaces', () => {
     expect(acts.some((a) => a.type === 'error' && /turn/i.test(a.body.text ?? ''))).toBe(true);
   });
 });
+
+describe('driveSession — agent execution ledger', () => {
+  it('records and closes an agentExecution row for completed and failed runs', async () => {
+    const completedSeed = await seedSession();
+    const completed = await driveSession(
+      completedSeed.orgId,
+      completedSeed.sessionId,
+      scripted([
+        {
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] },
+          stopReason: 'end_turn',
+        },
+      ]),
+    );
+    expect(completed.status).toBe('completed');
+    const [completedExec] = await db
+      .select()
+      .from(schema.agentExecution)
+      .where(eq(schema.agentExecution.sessionId, completedSeed.sessionId));
+    expect(completedExec).toMatchObject({ status: 'completed' });
+    expect(completedExec?.endedAt).not.toBeNull();
+
+    const failedSeed = await seedSession();
+    await driveSession(
+      failedSeed.orgId,
+      failedSeed.sessionId,
+      scripted([{ message: { role: 'assistant', content: [] }, stopReason: 'refusal' }]),
+    );
+    const [failedExec] = await db
+      .select()
+      .from(schema.agentExecution)
+      .where(eq(schema.agentExecution.sessionId, failedSeed.sessionId));
+    expect(failedExec).toMatchObject({ status: 'failed' });
+    expect(failedExec?.endedAt).not.toBeNull();
+  });
+});
 import { installTestProductFixture } from '../support/db';

@@ -20,6 +20,7 @@
  */
 import {
   actor,
+  agentElicitation,
   agentSession,
   agentSessionRun,
   db,
@@ -37,6 +38,7 @@ import { and, desc, eq, inArray, isNull, ne, notInArray } from 'drizzle-orm';
 
 import { recordCreatedRow } from '../lib/provenance/record-created';
 import { resolveLandingTarget } from '../lib/task-landing';
+import { finishOpenSessionExecutions } from '../time/agent-execution';
 import { reportAgentMilestone } from './agent-bus';
 import type { SessionRow } from './agent-session-helpers';
 
@@ -445,9 +447,39 @@ export interface InterruptResult {
  * @param ownerUserId - The owner, used to report each agent stopping.
  * @returns what was reached and what was stopped.
  */
-export async function interruptAthenaWork(
+/**
+ * Cancel pending elicitations and close open runtime executions for a set of canceled sessions.
+ *
+ * @param sessionIds - The session ids whose lingering runtime artifacts should settle as canceled.
+ * @param now - Optional settlement timestamp.
+ */
+export async function cancelSessionTreeArtifacts(
+  sessionIds: readonly string[],
+  now: Date = new Date(),
+): Promise<void> {
+  if (sessionIds.length === 0) return;
+  await db
+    .update(agentElicitation)
+    .set({ status: 'canceled', resolver: 'timeout', settledAt: now })
+    .where(
+      and(
+        inArray(agentElicitation.sessionId, [...sessionIds]),
+        eq(agentElicitation.status, 'pending'),
+      ),
+    );
+  await finishOpenSessionExecutions(sessionIds);
+}
+
+/**
+ * Interrupt a session tree whether initiated for a personal Athena owner or an org session.
+ *
+ * @param rootSessionId - The root session being canceled.
+ * @param ownerUserId - The personal Athena owner, or `null` for org-owned agent sessions.
+ * @returns What was reached and what was stopped.
+ */
+export async function interruptSessionTree(
   rootSessionId: string,
-  ownerUserId: string,
+  ownerUserId: string | null,
 ): Promise<InterruptResult> {
   const outcome = await db.transaction(async (tx) => {
     const now = new Date();
@@ -486,15 +518,35 @@ export async function interruptAthenaWork(
           ),
         );
     }
+    await tx
+      .update(agentElicitation)
+      .set({ status: 'canceled', resolver: 'timeout', settledAt: now })
+      .where(
+        and(
+          inArray(agentElicitation.sessionId, [...sessionIds]),
+          eq(agentElicitation.status, 'pending'),
+        ),
+      );
     return { sessionIds, stoppedSessionIds, interruptedAt: now };
   });
 
+  await finishOpenSessionExecutions(outcome.sessionIds);
+
   // Reported after the transaction commits, and before the stamp is visible to a report from the
   // agent itself — this is the last thing each spawned agent is allowed to say.
-  for (const sessionId of outcome.stoppedSessionIds) {
-    await reportInterrupted(sessionId, ownerUserId);
+  if (ownerUserId) {
+    for (const sessionId of outcome.stoppedSessionIds) {
+      await reportInterrupted(sessionId, ownerUserId);
+    }
   }
   return outcome;
+}
+
+export async function interruptAthenaWork(
+  rootSessionId: string,
+  ownerUserId: string,
+): Promise<InterruptResult> {
+  return interruptSessionTree(rootSessionId, ownerUserId);
 }
 
 /**

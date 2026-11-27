@@ -1349,6 +1349,8 @@ const meAthena = new Hono<AppEnv>()
           latticeDelegationDependencies,
         );
         if (didCancel) {
+          const { cancelSessionTreeArtifacts } = await import('./agent-dispatch');
+          await cancelSessionTreeArtifacts([session.id]);
           const canceled = await loadOwnedSession(owner, session.id);
           return ok(c, AthenaSessionSummaryOut, await personalSummaryForSession(owner, canceled));
         }

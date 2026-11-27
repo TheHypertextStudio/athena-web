@@ -85,6 +85,7 @@ import workSchedules from './work-schedules';
 import search from './search';
 import tasks from './tasks';
 import teams from './teams';
+import timeSubmissions from './time-submissions';
 import updates from './updates';
 import workStatuses, { teamStatusFork } from './work-statuses';
 
@@ -461,7 +462,12 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/publications', publications)
   .route('/:orgId/publishing', publishingAddresses)
   .route('/:orgId/activity', activity)
+<<<<<<< HEAD
   .route('/:orgId/provenance', provenance)
   .route('/:orgId/stream', stream);
+=======
+  .route('/:orgId/stream', stream)
+  .route('/:orgId/time-submissions', timeSubmissions);
+>>>>>>> 3c70b9333 (feat(agents): Wire time submissions, execution ledger, MCP elicitation, and cancel cleanup)
 
 export default orgs;

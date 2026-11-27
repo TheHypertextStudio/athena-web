@@ -1,0 +1,335 @@
+/* Marketing copy stays outside the actual app's own type, controls and shapes. */
+.hero-entry-note {
+  margin-top: 24px;
+  line-height: 24px;
+  color: var(--muted);
+}
+.hero-entry-note a {
+  color: var(--ink);
+}
+.hero-description .actions > .text-link {
+  width: 168px;
+  white-space: nowrap;
+}
+/* Related UI scenes share the drawing datum, not a repeated layout. */
+.product-chapter.wrap,
+.portfolio-chapter > .wrap {
+  --story-copy-width: round(down, calc((var(--content) - 48px) / 3), 24px);
+  --story-media-width: calc(var(--content) - var(--story-copy-width) - 48px);
+  display: grid;
+  grid-template-columns: var(--story-copy-width) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.product-chapter .chapter-heading {
+  display: grid;
+  container-type: inline-size;
+  gap: 24px;
+  background: var(--page);
+  box-shadow: 0 0 0 24px var(--page);
+}
+.product-chapter .chapter-heading h2 {
+  font-size: clamp(30px, 10cqw, 36px);
+  line-height: 48px;
+}
+.product-chapter .chapter-heading > p {
+  margin: 0;
+  max-width: none;
+}
+.portfolio-chapter > .wrap {
+  --story-media-width: var(--content);
+  grid-template-columns: minmax(0, 1fr);
+}
+.portfolio-chapter .chapter-heading {
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+.execution-product.wrap {
+  --story-media-width: round(down, calc((var(--content) - 48px) * 4 / 7), 24px);
+  grid-template-columns: var(--story-media-width) minmax(0, 1fr);
+  grid-template-areas: 'scene intro' 'scene note';
+}
+.execution-product .chapter-heading {
+  grid-area: intro;
+}
+.execution-product .task-capture {
+  grid-area: scene;
+}
+.execution-product .product-reading-note {
+  grid-area: note;
+}
+/* Coordinates are whole cells from the fixed document origin. The tinted field
+   contains related native UI; it never introduces a second local grid. */
+.app-capture {
+  --scene-width: var(--story-media-width);
+  --main-top: 24px;
+  --main-ratio: calc(480 / 832);
+  --main-tail: 0px;
+  --main-width: min(816px, calc(var(--scene-width) - 72px));
+  --main-left: calc(var(--scene-width) - 24px - var(--main-width));
+  --main-height: calc(
+    round(up, calc(var(--main-width) * var(--main-ratio)), 24px) + var(--main-tail)
+  );
+  --detail-width: min(336px, calc(var(--scene-width) - 48px));
+  --detail-left: 24px;
+  --detail-ratio: calc(248 / 390);
+  --detail-height: round(up, calc(var(--detail-width) * var(--detail-ratio)), 24px);
+  --detail-top: calc(var(--main-top) + var(--main-height) - 96px);
+  --scene-height: calc(var(--detail-top) + var(--detail-height) + 24px);
+  position: relative;
+  width: var(--scene-width);
+  height: var(--scene-height);
+  margin: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--blue) 72%, transparent);
+  box-shadow: none;
+  isolation: isolate;
+}
+.app-capture picture {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  border-radius: 0;
+  background: #fcfdff;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.app-capture .scene-main {
+  top: var(--main-top);
+  left: var(--main-left);
+  width: var(--main-width);
+  height: var(--main-height);
+}
+.app-capture .scene-detail {
+  top: var(--detail-top);
+  left: var(--detail-left);
+  width: var(--detail-width);
+  height: var(--detail-height);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    -6px 6px 0 var(--edge);
+}
+.app-capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center top;
+}
+.portfolio-capture {
+  --main-top: 48px;
+  --main-left: 48px;
+  --main-width: round(down, min(840px, calc(var(--scene-width) - 96px)), 24px);
+  --main-ratio: calc(384 / 760);
+  --detail-left: calc(var(--scene-width) - 48px - var(--detail-width));
+  --detail-ratio: calc(140 / 400);
+  --detail-overlap: round(
+    down,
+    clamp(24px, calc((var(--scene-width) - 1008px) * 0.875), 192px),
+    24px
+  );
+  --detail-top: calc(var(--main-top) + var(--main-height) - var(--detail-overlap));
+  --scene-bottom: 48px;
+  --scene-height: max(
+    calc(var(--main-top) + var(--main-height) + var(--scene-bottom)),
+    calc(var(--detail-top) + var(--detail-height) + 24px)
+  );
+}
+.task-capture {
+  --object-width: min(648px, var(--scene-width));
+  --object-left: round(down, calc((var(--scene-width) - var(--object-width)) / 2), 24px);
+  --main-width: min(576px, calc(var(--object-width) - 48px));
+  --main-left: calc(var(--object-left) + 24px);
+  --main-ratio: calc(240 / 760);
+  --main-tail: 24px;
+  --detail-width: min(576px, calc(var(--object-width) - 48px));
+  --detail-left: calc(var(--object-left) + var(--object-width) - 24px - var(--detail-width));
+  --detail-ratio: calc(264 / 728);
+  --detail-top: calc(var(--main-top) + var(--main-height) - 24px);
+}
+.product-reading-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 0;
+  padding: 24px 0 0;
+  box-shadow: inset 0 1px var(--edge);
+  background: var(--page);
+}
+.product-reading-note h3 {
+  font-size: 22px;
+  line-height: 24px;
+}
+.product-reading-note p {
+  color: var(--muted);
+  line-height: 24px;
+}
+.product-reading-note .text-link {
+  width: fit-content;
+  margin-top: 24px;
+}
+.portfolio-chapter {
+  background: none;
+}
+.athena-product > .wrap {
+  align-items: start;
+}
+.athena-product .athena-introduction {
+  container-type: inline-size;
+}
+.athena-product h2 {
+  font-size: clamp(30px, 8cqw, 36px);
+}
+.athena-product-copy p {
+  line-height: 24px;
+}
+.athena-product-copy p + p {
+  margin-top: 24px;
+}
+.athena-product-copy .athena-explore {
+  margin-top: 48px;
+}
+.pricing-section .chapter-heading {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+.pricing-section .chapter-heading > p {
+  margin: 0;
+  max-width: round(down, 48ch, 24px);
+}
+.pricing-options {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 48px;
+}
+.pricing-option {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  padding: 24px;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 1px var(--ink),
+    -6px 6px 0 var(--edge);
+}
+.offer-heading {
+  display: grid;
+  gap: 24px;
+}
+.offer-heading h3 {
+  font-size: 24px;
+  line-height: 24px;
+}
+.offer-price {
+  font-size: 45px;
+  line-height: 48px;
+  letter-spacing: -0.04em;
+}
+.offer-price span {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.pricing-option > p {
+  color: var(--muted);
+}
+.pricing-option .button,
+.pricing-option .text-link {
+  width: fit-content;
+}
+.entry-expectation {
+  max-width: round(down, 72ch, 24px);
+  margin-top: 48px;
+  line-height: 24px;
+  color: var(--muted);
+}
+@media (max-width: 1100px) {
+  .product-chapter.wrap,
+  .portfolio-chapter > .wrap {
+    --story-media-width: var(--content);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .execution-product.wrap {
+    grid-template-areas: 'intro' 'scene' 'note';
+  }
+  .product-chapter .chapter-heading > p {
+    max-width: round(down, 56ch, 24px);
+  }
+}
+@media (max-width: 900px) {
+  .portfolio-chapter .chapter-heading,
+  .pricing-section .chapter-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .pricing-section .chapter-heading > p {
+    max-width: round(down, 56ch, 24px);
+  }
+  .athena-product > .wrap > .athena-product-copy {
+    margin-top: 48px;
+  }
+}
+@media (max-width: 700px) {
+  .hero-description .actions {
+    gap: 0 24px;
+  }
+  .hero-entry-note {
+    max-width: 30ch;
+  }
+  /* The field reaches through the side gutter; actual UI keeps an inset cell. */
+  .app-capture {
+    --scene-width: calc(var(--story-media-width) + 48px);
+    --main-width: calc(var(--scene-width) - 48px);
+    --main-top: 24px;
+    --main-left: 24px;
+    --detail-top: calc(var(--main-top) + var(--main-height) - 24px);
+    margin-left: -24px;
+  }
+  .plan-capture {
+    --main-width: calc(var(--scene-width) - 72px);
+    --main-left: 48px;
+    --main-ratio: calc(312 / 390);
+  }
+  .portfolio-capture {
+    --main-ratio: calc(320 / 379);
+    --detail-width: min(336px, calc(var(--scene-width) - 72px));
+    --detail-left: calc(var(--scene-width) - 24px - var(--detail-width));
+    --scene-bottom: 24px;
+  }
+  .task-capture {
+    --main-width: min(552px, calc(var(--scene-width) - 72px));
+    --main-left: 48px;
+    --main-ratio: calc(248 / 390);
+    --detail-width: min(576px, calc(var(--scene-width) - 48px));
+    --detail-left: 24px;
+    --detail-ratio: calc(328 / 390);
+  }
+  .portfolio-capture .scene-main {
+    background: #f6f8fd;
+  }
+  .pricing-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .pricing-option {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .athena-product-copy .athena-explore {
+    margin-top: 24px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .app-capture picture {
+    background: #22252b;
+  }
+}
+@media (max-width: 700px) and (prefers-color-scheme: dark) {
+  .portfolio-capture .scene-main {
+    background: #15171c;
+  }
+}

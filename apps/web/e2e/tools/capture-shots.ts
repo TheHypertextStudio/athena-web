@@ -545,11 +545,13 @@ async function main(): Promise<void> {
   // after the local dev process restarts, which turns a capture into recovery-UI evidence instead
   // of the route it was asked to inspect. Offline behavior has its own dedicated browser suite.
   const context = await browser.newContext({
+    deviceScaleFactor: options.pixelRatio,
     storageState: session,
     ignoreHTTPSErrors: true,
     serviceWorkers: 'block',
   });
   const anonymousContext = await browser.newContext({
+    deviceScaleFactor: options.pixelRatio,
     ignoreHTTPSErrors: true,
     serviceWorkers: 'block',
   });

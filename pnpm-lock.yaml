@@ -478,6 +478,31 @@ importers:
         specifier: ^8.0.0
         version: 8.1.2(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.1)
 
+  apps/docket-site:
+    dependencies:
+      '@docket/marketing-sites':
+        specifier: workspace:*
+        version: link:../../packages/marketing-sites
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 2.0.0-beta.v.4
+        version: 2.0.0-beta.v.4(@types/node@26.1.1)(vite@8.1.2(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.1))(workerd@1.20261019.1)
+      '@docket/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint-config
+      '@types/node':
+        specifier: 26.1.1
+        version: 26.1.1
+      cf:
+        specifier: 1.0.0-beta.20
+        version: 1.0.0-beta.20(@types/node@26.1.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.0
+        version: 8.1.2(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.1)
+
   apps/docs:
     devDependencies:
       '@playwright/test':

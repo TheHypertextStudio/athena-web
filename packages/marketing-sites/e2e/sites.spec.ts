@@ -30,6 +30,10 @@ for (const [product, port] of [
               if (!Number.isFinite(step) || step <= 0) throw new Error('Drawing grid is missing');
               const origin = Number.parseFloat(style.backgroundPositionX);
               const selectors = [
+                '.outcome-hero h1',
+                '.hero-description',
+                '.questions-section > h2',
+                '.questions summary',
                 '.program-outline',
                 '.program-outline h2',
                 '.outcome-brief',
@@ -189,8 +193,16 @@ for (const [product, port] of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
-      if (product === 'docket')
+      if (product === 'docket') {
         await expect(page.locator('.word-contours path').first()).toHaveCSS('fill-opacity', '1');
+        await expect(
+          page.locator('.page-footer form, .page-footer input, .page-footer textarea'),
+        ).toHaveCount(0);
+        await expect(page.locator('.footer-invitation .button')).toHaveAttribute(
+          'href',
+          'https://clearthedocket.com/sign-up',
+        );
+      }
       await context.close();
     });
   });

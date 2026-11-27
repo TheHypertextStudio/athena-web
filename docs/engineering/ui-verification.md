@@ -154,6 +154,8 @@ the session; the shared workspace is created through the session if it does not 
 Do not write your own Playwright screenshot script. This one already handles cold-route compilation,
 theme emulation, the settled-page check, and the overflow assertion.
 
+For product images that need sharper crops, add `--pixel-ratio=2` (or `3`). This increases output pixels while preserving the same logical responsive viewport; ordinary captures default to `1`.
+
 For a contextual surface, pass `--click-button="Identity: Sam Rivera"` with a literal route.
 The tool opens that exact accessible button before each frame. This captures the open surface;
 its owning interaction tests must still verify editing and persistence.

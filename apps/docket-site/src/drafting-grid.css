@@ -1,0 +1,1276 @@
+/* The document owns one drafting coordinate system. This layer owns geometry;
+   component layers below it supply materials, color and vector artwork. */
+/* Resolve wordmark geometry from the document's shared drawing width. */
+@property --footer-mark-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+:root {
+  --grid-step: 24px;
+  --cell: 48px;
+  --gutter: 24px;
+  --content: round(down, min(1200px, calc(100cqw - 2 * var(--gutter))), var(--grid-step));
+  --drawing-origin: calc((100cqw - var(--content)) / 2);
+  --grid-pattern-size: var(--grid-step) var(--grid-step);
+  scroll-padding-top: 96px;
+}
+body {
+  line-height: 24px;
+  background-size: var(--grid-pattern-size);
+  background-position: var(--drawing-origin) 0;
+  background-attachment: scroll;
+}
+#top {
+  height: 0;
+}
+.wrap {
+  width: var(--content);
+  margin-inline: auto;
+}
+h1 {
+  line-height: 96px;
+}
+h2 {
+  font-size: 45px;
+  line-height: 48px;
+}
+h3 {
+  font-size: 24px;
+  line-height: 24px;
+}
+h4,
+p,
+li,
+figcaption,
+summary {
+  line-height: 24px;
+}
+:where(
+  .plan-source,
+  .gate-header,
+  .scene-title > span,
+  .agent-result figcaption,
+  .result-reviewer,
+  .delivery-evidence h4
+) {
+  line-height: 24px;
+}
+/* No surface gets a second grid. Tinted foundations expose the original grid;
+   opaque sheets and reading planes occlude it in the ordinary paint order. */
+.draft-field,
+.plan-lanes::before,
+.execution-scene::before,
+.scope-drawing,
+.delivery-result,
+.page-footer,
+.layer-back {
+  background-image: none;
+}
+.plan-lanes::before,
+.execution-scene::before,
+.page-footer {
+  background-color: color-mix(in srgb, var(--blue) 24%, transparent);
+}
+.page-header,
+.header-inner {
+  height: 96px;
+}
+.header-inner {
+  gap: 24px;
+}
+.header-primary {
+  gap: 48px;
+}
+.brand {
+  width: 120px;
+  font-size: 36px;
+  line-height: 48px;
+}
+.header-inner nav {
+  gap: 24px;
+}
+.header-inner nav a {
+  line-height: 24px;
+  min-height: 48px;
+  width: 72px;
+}
+.header-inner nav a:nth-child(2) {
+  width: 96px;
+}
+.header-actions {
+  gap: 24px;
+}
+.button {
+  min-height: 48px;
+  padding: 12px 24px;
+  line-height: 24px;
+}
+.button-small {
+  width: 144px;
+  min-height: 48px;
+  padding: 12px;
+}
+.text-link {
+  min-height: 48px;
+  line-height: 24px;
+}
+.actions {
+  gap: 24px;
+}
+.actions > .button {
+  width: 192px;
+}
+.actions > .text-link {
+  width: 120px;
+}
+.chapter,
+.athena-note {
+  padding-block: 96px;
+}
+.chapter,
+.product-story {
+  scroll-margin-top: 0;
+}
+.chapter-heading {
+  display: block;
+  grid-area: auto;
+}
+.chapter-heading h2,
+.chapter-heading > p {
+  grid-area: auto;
+  max-width: none;
+  margin: 0;
+  background: var(--reading-surface, var(--page));
+  box-shadow: none;
+}
+.chapter-heading > p {
+  margin-top: 24px;
+}
+.outcome-hero {
+  display: block;
+  padding: 96px 0;
+  min-height: 0;
+  justify-content: flex-start;
+}
+.outcome-hero > h1 {
+  font-size: clamp(57px, 6.8vw, 96px);
+  line-height: 96px;
+  max-width: none;
+  margin: 0;
+}
+.hero-description {
+  margin: 24px 0 0;
+  width: min(624px, 100%);
+  max-width: none;
+}
+.hero-description .lead {
+  font-size: 22px;
+  line-height: 24px;
+  max-width: none;
+}
+.hero-description .actions {
+  margin-top: 24px;
+  gap: 24px;
+}
+/* Column widths are rounded, not their contents. The remaining track is also
+   a whole number of cells because the wrapper and gap are whole-cell values. */
+.planning-chapter,
+.execution-chapter {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  grid-template-rows: auto;
+  gap: 48px;
+}
+.planning-chapter .chapter-heading {
+  grid-column: 1;
+  grid-row: 1;
+}
+.plan-scene {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0;
+  margin: 96px 0 0;
+}
+.plan-scene figcaption {
+  display: block;
+  margin: 0 0 24px;
+  padding: 0;
+  gap: 0;
+  background: var(--page);
+}
+.plan-scene figcaption strong {
+  display: block;
+  font-size: 22px;
+  line-height: 24px;
+}
+.plan-scene figcaption > span {
+  display: block;
+  margin-top: 24px;
+  line-height: 24px;
+}
+.plan-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, round(down, calc((100% - 48px) / 3), 24px));
+  gap: 24px;
+  align-items: start;
+}
+.plan-lanes::before {
+  inset: 0;
+}
+.plan-lane {
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  box-shadow: inset 0 1px var(--ink);
+}
+.plan-lane:nth-child(2) {
+  margin-top: 48px;
+}
+.plan-lane:nth-child(3) {
+  margin-top: 96px;
+}
+.plan-lane h3 {
+  font-size: 22px;
+  line-height: 24px;
+  min-height: 48px;
+  margin: 0 0 24px;
+}
+.plan-assignment,
+.plan-assignment.sheet {
+  padding: 24px 0 0;
+  border: 0;
+}
+.plan-assignment + .plan-assignment {
+  box-shadow: inset 0 1px var(--edge);
+}
+.plan-assignment h4 {
+  min-height: 24px;
+  line-height: 24px;
+}
+.plan-assignment > p {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 24px;
+  margin-top: 0;
+  line-height: 24px;
+}
+.plan-assignment > p > span:last-child {
+  grid-column: 2;
+  padding-left: 0;
+  line-height: 24px;
+}
+/* Inline markers occupy one baseline cell. */
+.agent-marker {
+  width: 24px;
+  height: 24px;
+}
+.agent-marker::before {
+  top: 6px;
+  left: 6px;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  flex: none;
+}
+.plan-condition {
+  padding: 24px 0 0;
+  gap: 24px;
+  max-width: none;
+  line-height: 24px;
+}
+.review-plan-chapter > .wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+}
+.review-plan-chapter .chapter-heading,
+.delivery-chapter .chapter-heading {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+.review-plan-chapter .chapter-heading > p,
+.delivery-chapter .chapter-heading > p {
+  margin: 0;
+}
+.review-plan-scene {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.3), 24px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: end;
+}
+.plan-review {
+  grid-area: auto;
+  padding: 0;
+}
+.plan-review h3 {
+  font-size: 22px;
+  line-height: 24px;
+  margin: 0 0 24px;
+}
+.plan-review > p {
+  max-width: none;
+}
+.launch-gate {
+  grid-area: auto;
+  padding: 24px;
+}
+.gate-header {
+  display: block;
+  line-height: 24px;
+}
+.gate-header .status {
+  display: block;
+  width: fit-content;
+  margin-top: 24px;
+}
+.status {
+  line-height: 24px;
+  min-height: 24px;
+  padding: 0 12px;
+}
+.launch-gate h4 {
+  margin-top: 24px;
+}
+.gate-checks {
+  grid-template-columns: round(down, calc((100% - 24px) / 2), 24px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px 0;
+}
+.gate-checks li {
+  gap: 0;
+  line-height: 24px;
+}
+.gate-checks li > span:last-child {
+  line-height: 24px;
+  margin-top: 24px;
+}
+.release-target {
+  padding: 24px 0 0;
+}
+.release-target h3 {
+  font-size: 32px;
+  line-height: 48px;
+}
+.release-target > p {
+  margin-top: 24px;
+}
+.execution-chapter .chapter-heading {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+}
+.execution-scene {
+  margin: 0;
+  grid-column: 1;
+  grid-row: 1;
+  padding: 24px;
+}
+.execution-scene::before {
+  inset: 24px -24px -24px 24px;
+}
+.scene-title {
+  display: block;
+  margin: 0 0 24px;
+}
+.scene-title strong {
+  display: block;
+  font-size: 22px;
+  line-height: 24px;
+}
+.scene-title > span {
+  display: block;
+  margin-top: 24px;
+  line-height: 24px;
+}
+.assignment-row {
+  display: block;
+  padding: 24px 0;
+  border: 0;
+  box-shadow: inset 0 1px var(--edge);
+}
+.assignment-row > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 24px;
+}
+.assignment-row h3 {
+  font-size: 22px;
+  line-height: 24px;
+}
+.assignment-row > p {
+  margin-left: 0;
+  gap: 24px;
+  margin-top: 24px;
+  line-height: 24px;
+}
+.assignment-row .status,
+.assignment-row .result-text {
+  display: block;
+  margin-top: 24px;
+  width: fit-content;
+  line-height: 24px;
+}
+.agent-result {
+  grid-column: 2;
+  grid-row: 2;
+  margin: -48px 0 0;
+  padding: 24px;
+  border: 0;
+}
+.agent-result figcaption {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 24px;
+  line-height: 24px;
+}
+.agent-result figcaption > span:last-child {
+  grid-column: 2;
+  display: block;
+  margin: 24px 0 0;
+}
+.agent-result h3 {
+  font-size: 28px;
+  line-height: 48px;
+  margin-top: 24px;
+}
+.result-summary {
+  margin-top: 24px;
+}
+.agent-result ul {
+  margin: 24px 0;
+  gap: 24px;
+}
+.agent-result li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 24px;
+  line-height: 24px;
+}
+.execution-note {
+  grid-column: 1;
+  grid-row: 2;
+  padding: 0;
+  margin: 48px 0 0;
+}
+.execution-note .text-link {
+  margin-top: 24px;
+}
+.change-chapter > .wrap {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+.change-chapter .chapter-heading {
+  grid-column: 1;
+  grid-row: 1;
+}
+.change-scene {
+  display: contents;
+}
+.change-scene blockquote {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0 0 0 24px;
+  border: 0;
+  box-shadow: inset 1px 0 #91b4c3;
+}
+.change-scene blockquote p {
+  font-size: 28px;
+  line-height: 48px;
+}
+.change-scene blockquote footer {
+  margin-top: 24px;
+  line-height: 24px;
+}
+.scope-response {
+  grid-column: 1/-1;
+  grid-row: 2;
+  margin: 0;
+}
+.scope-response > h3 {
+  font-size: 28px;
+  line-height: 48px;
+  max-width: none;
+}
+.scope-response > p {
+  margin-top: 24px;
+}
+.scope-drawing {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.6), 24px) minmax(0, 1fr);
+  gap: 48px;
+  padding: 0;
+  margin-top: 48px;
+}
+.scope-impact,
+.follow-up {
+  grid-area: auto;
+  margin: 0;
+  padding: 24px;
+}
+.scope-impact h4,
+.follow-up h4 {
+  margin-bottom: 24px;
+  line-height: 24px;
+}
+.scope-impact {
+  border: 0;
+  box-shadow: inset 0 1px var(--ink);
+}
+.scope-impact ul {
+  gap: 0;
+  padding: 0;
+  margin: 0;
+}
+.scope-impact li {
+  line-height: 24px;
+  padding: 0;
+}
+.follow-up {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 24px;
+  border: 0;
+}
+.follow-up p {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+}
+.follow-up p > span {
+  margin: 0;
+  line-height: 24px;
+}
+.delivery-chapter {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+}
+.delivery-chapter .chapter-heading {
+  grid-column: 1;
+  grid-row: 1;
+}
+.delivery-scene {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 24px 48px;
+  margin: 0;
+}
+.delivery-result {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 24px 24px 48px;
+  margin: 0;
+}
+.delivery-result h3 {
+  font-size: 36px;
+  line-height: 48px;
+  margin-top: 24px;
+}
+.delivery-result > p {
+  margin-top: 24px;
+}
+.delivery-evidence {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin: 96px 0 0;
+  padding: 0;
+}
+.delivery-evidence h4 {
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.delivery-evidence > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 24px;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+}
+.delivery-evidence > div:nth-of-type(2),
+.delivery-evidence > div:nth-of-type(3) {
+  margin: 0;
+}
+.delivery-evidence .task-state {
+  margin: 0;
+}
+.delivery-evidence strong {
+  line-height: 24px;
+}
+.delivery-evidence p > span {
+  margin-top: 24px;
+  line-height: 24px;
+}
+.delivery-scene > figcaption {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  padding: 0 0 0 24px;
+  border: 0;
+  box-shadow: inset 1px 0 var(--edge);
+  gap: 0;
+  line-height: 24px;
+}
+.delivery-scene > figcaption > * + * {
+  margin-top: 24px;
+}
+/* Athena is a separate material on the same structural coordinates. */
+.athena-note {
+  padding-block: 96px;
+}
+.athena-note > .wrap {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.athena-introduction {
+  grid-area: auto;
+}
+.athena-note .athena-word {
+  font-size: 72px;
+  line-height: 72px;
+}
+.athena-note h2 {
+  font-size: 45px;
+  line-height: 48px;
+  margin-top: 24px;
+}
+.athena-note .athena-introduction p {
+  max-width: none;
+  margin-top: 24px;
+  line-height: 24px;
+}
+.athena-explore {
+  margin-top: 24px;
+  min-height: 48px;
+  line-height: 24px;
+  padding: 12px 24px;
+}
+.athena-briefing {
+  grid-area: auto;
+  padding: 0;
+  margin: 48px 0 0;
+}
+.athena-source-notes {
+  padding: 0;
+  gap: 24px;
+  margin: 0 0 24px;
+}
+.athena-source-notes > span {
+  padding: 0;
+  line-height: 24px;
+}
+.athena-briefing-paper {
+  padding: 24px;
+}
+.athena-briefing-paper h3 {
+  font-size: 28px;
+  line-height: 48px;
+  margin: 0;
+}
+.athena-briefing-paper > p {
+  margin-top: 24px;
+  line-height: 24px;
+}
+.athena-briefing-paper header {
+  margin: 0 0 24px;
+}
+.athena-briefing-paper header p {
+  line-height: 24px;
+}
+.athena-briefing-paper section {
+  margin-top: 24px;
+}
+.athena-briefing-paper section h4 {
+  line-height: 24px;
+}
+.athena-briefing-paper section p {
+  line-height: 24px;
+  margin-top: 24px;
+}
+.athena-recommendation {
+  padding: 24px;
+  margin-top: 24px;
+}
+.athena-recommendation p {
+  line-height: 24px;
+  margin-top: 24px;
+}
+.athena-follow-up {
+  padding: 24px;
+  gap: 0;
+  margin: 24px 0 0 24px;
+  width: calc(100% - 24px);
+}
+.athena-follow-up span,
+.athena-follow-up strong {
+  line-height: 24px;
+}
+.athena-follow-up strong {
+  margin-top: 24px;
+}
+.questions-section {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 48px;
+  padding-block: 96px;
+}
+.questions-section > h2,
+.questions-section > .questions {
+  grid-area: auto;
+}
+.questions-section > h2 {
+  font-size: 32px;
+  line-height: 48px;
+  margin: 0;
+}
+.questions details {
+  margin: 0;
+}
+.questions summary {
+  font-size: 22px;
+  line-height: 24px;
+  padding-block: 24px;
+  min-height: 72px;
+}
+.questions summary::after {
+  font-size: 24px;
+  line-height: 24px;
+}
+.questions details > p {
+  margin: 0 0 24px;
+  line-height: 24px;
+}
+.page-footer {
+  /* Expand beyond the reading measure in equal whole-cell steps. The footer
+     stays on the document grid while its gutters follow the available canvas. */
+  --footer-extension: round(
+    down,
+    max(0px, calc(var(--drawing-origin) - clamp(48px, 4cqw, 144px))),
+    24px
+  );
+  --footer-width: calc(var(--content) + 2 * var(--footer-extension));
+  --footer-origin: calc(var(--drawing-origin) - var(--footer-extension));
+  --footer-left: round(down, calc((var(--footer-width) - 48px) / 2), 24px);
+  --footer-panel-measure: var(--footer-left);
+  --footer-panel-padding-inline: round(
+    nearest,
+    clamp(24px, calc(var(--footer-panel-measure) / 12), 96px),
+    24px
+  );
+  --footer-panel-padding-block: round(down, clamp(24px, calc((100svh - 600px) / 6), 96px), 24px);
+  --footer-directory-column-gap: round(
+    nearest,
+    clamp(24px, calc(var(--footer-panel-measure) / 16), 72px),
+    24px
+  );
+  --footer-mark-width: calc(var(--footer-left) - 2 * var(--footer-panel-padding-inline));
+  --footer-mark-height: round(up, calc(var(--footer-mark-width) * 0.248851), 24px);
+  --footer-copy-gap: 8px;
+  --footer-action-gap: 40px;
+  --footer-brand-gap: round(down, clamp(48px, 8svh, 96px), 24px);
+  --footer-outer-clearance: round(down, clamp(24px, 6svh, 72px), 24px);
+  --footer-viewport-remainder: calc(100svh - round(down, 100svh, 24px));
+  display: grid;
+  grid-template-columns: var(--footer-left) minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr);
+  gap: 48px;
+  min-height: 100svh;
+  padding: var(--footer-outer-clearance) var(--footer-origin)
+    calc(24px + var(--footer-viewport-remainder));
+  overflow: clip;
+  scroll-margin-top: 0;
+}
+/* Two columns share the viewport: mark and invitation on the rear plane,
+   directory on the foreground sheet. The planes overlap by two grid cells. */
+.layer-back {
+  display: block;
+  margin: 0 -96px 48px 0;
+  padding: var(--footer-panel-padding-block) calc(96px + var(--footer-panel-padding-inline))
+    var(--footer-panel-padding-block) var(--footer-panel-padding-inline);
+  min-height: 0;
+}
+.footer-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--footer-brand-gap);
+  /* Center the whole group, snapping both offsets to the document's drawing cells. */
+  position: relative;
+  top: round(down, 50%, 24px);
+  translate: 0 round(up, -50%, 24px);
+}
+.wordmark-stage {
+  display: contents;
+}
+.constructed-word {
+  width: 100%;
+  height: var(--footer-mark-height);
+  margin: 0;
+}
+.constructed-word svg {
+  width: 100%;
+  height: auto;
+}
+.layer-front {
+  margin: 48px 0 0;
+  padding: var(--footer-panel-padding-block) var(--footer-panel-padding-inline);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  align-content: start;
+}
+.footer-invitation {
+  align-self: end;
+  display: grid;
+  gap: var(--footer-action-gap);
+}
+.footer-copy {
+  display: grid;
+  gap: var(--footer-copy-gap);
+}
+.footer-invitation h2 {
+  /* One scale across phone, tablet and desktop; no replacement tablet type size. */
+  font-size: clamp(28px, 4.2vw, 60px);
+  line-height: 72px;
+  max-width: none;
+}
+.footer-copy > p {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  max-width: 34ch;
+  line-height: 24px;
+}
+.footer-invitation .button {
+  margin: 0;
+  width: 144px;
+  max-width: 100%;
+}
+.footer-directory {
+  width: min(100%, 768px);
+  grid-template-columns:
+    round(down, calc((100% - var(--footer-directory-column-gap)) / 2), 24px)
+    minmax(0, 1fr);
+  column-gap: var(--footer-directory-column-gap);
+  row-gap: min(var(--footer-brand-gap), var(--footer-directory-column-gap));
+  align-content: start;
+}
+.footer-directory h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.footer-directory a {
+  line-height: 24px;
+  min-height: 48px;
+  padding: 12px 0;
+}
+.footer-credit {
+  margin: 0;
+  height: 24px;
+  line-height: 24px;
+  align-self: end;
+}
+@media (max-width: 1100px) {
+  .header-primary {
+    gap: 24px;
+  }
+  .header-inner nav {
+    gap: 24px;
+  }
+  .brand {
+    width: 96px;
+    font-size: 32px;
+  }
+  .button-small {
+    width: 120px;
+  }
+  .plan-lanes {
+    display: block;
+  }
+  .plan-lane {
+    width: calc(100% - 48px);
+  }
+  .plan-lane:nth-child(2) {
+    margin: 24px 0 0 24px;
+  }
+  .plan-lane:nth-child(3) {
+    margin: 24px 0 0 48px;
+  }
+}
+@media (max-width: 900px) {
+  .planning-chapter,
+  .execution-chapter,
+  .change-chapter > .wrap,
+  .delivery-scene,
+  .review-plan-scene,
+  .athena-note > .wrap {
+    display: block;
+  }
+  .chapter-heading,
+  .review-plan-chapter .chapter-heading,
+  .delivery-chapter .chapter-heading {
+    display: block;
+  }
+  .chapter-heading > p,
+  .review-plan-chapter .chapter-heading > p,
+  .delivery-chapter .chapter-heading > p {
+    margin-top: 24px;
+  }
+  .plan-scene,
+  .review-plan-scene,
+  .execution-scene,
+  .change-scene blockquote,
+  .scope-response,
+  .delivery-scene,
+  .athena-briefing {
+    margin-top: 48px;
+  }
+  .plan-lanes {
+    display: grid;
+    grid-template-columns: repeat(3, round(down, calc((100% - 48px) / 3), 24px));
+    gap: 24px;
+  }
+  .plan-lane {
+    width: auto;
+  }
+  .plan-lane:nth-child(2) {
+    margin: 48px 0 0;
+  }
+  .plan-lane:nth-child(3) {
+    margin: 96px 0 0;
+  }
+  .plan-review {
+    margin-bottom: 48px;
+  }
+  .agent-result {
+    margin: -48px 0 0 48px;
+  }
+  .execution-note {
+    margin: 48px 0 0;
+  }
+  .delivery-evidence {
+    margin: -24px 0 0 24px;
+  }
+  .delivery-result {
+    margin-right: 48px;
+    padding-bottom: 72px;
+  }
+  .delivery-scene > figcaption {
+    margin: 24px 0 0 24px;
+  }
+  .athena-note > .wrap > div {
+    margin-top: 0;
+  }
+  .athena-note > .wrap > .athena-briefing {
+    margin-top: 48px;
+  }
+}
+@media (max-width: 700px) {
+  :root {
+    --gutter: 16px;
+    scroll-padding-top: 96px;
+  }
+  h2,
+  .athena-note h2 {
+    font-size: 36px;
+    line-height: 48px;
+  }
+  .page-header,
+  .header-inner {
+    height: 96px;
+  }
+  .header-inner {
+    gap: 0;
+  }
+  .outcome-hero {
+    padding-block: 72px;
+  }
+  .outcome-hero > h1 {
+    font-size: 45px;
+    line-height: 48px;
+  }
+  .hero-description .lead {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .chapter,
+  .athena-note {
+    padding-block: 72px;
+  }
+  .plan-lanes {
+    display: block;
+  }
+  .plan-lane {
+    width: calc(100% - 48px);
+  }
+  .plan-lane:nth-child(2) {
+    margin: 24px 0 0 24px;
+  }
+  .plan-lane:nth-child(3) {
+    margin: 24px 0 0 48px;
+  }
+  .scope-drawing {
+    display: block;
+    margin-top: 24px;
+  }
+  .follow-up {
+    margin: 24px 0 0 24px;
+  }
+  .gate-checks {
+    display: block;
+  }
+  .gate-checks li + li {
+    margin-top: 24px;
+  }
+  .delivery-result h3 {
+    font-size: 36px;
+    line-height: 48px;
+  }
+  .questions-section {
+    display: block;
+    padding-block: 72px;
+  }
+  .questions-section > h2 {
+    margin-bottom: 24px;
+  }
+  .athena-note .athena-word {
+    font-size: 64px;
+    line-height: 72px;
+  }
+}
+@media (max-width: 520px) {
+  .header-primary {
+    gap: 0;
+  }
+  .header-inner nav {
+    top: 96px;
+    right: 0;
+    width: 240px;
+    min-width: 0;
+    padding: 24px;
+  }
+  .header-inner nav a,
+  .header-inner nav a:nth-child(2) {
+    width: 100%;
+    min-height: 48px;
+  }
+  .header-actions {
+    gap: 0;
+  }
+  .menu-button {
+    width: 48px;
+    min-height: 48px;
+    padding: 12px;
+  }
+}
+@media (min-width: 521px) and (max-width: 700px) {
+  .header-inner {
+    gap: 24px;
+  }
+  .header-inner nav a {
+    width: 48px;
+  }
+  .header-inner nav a:nth-child(2) {
+    width: 72px;
+  }
+}
+/* Solid planes assemble inside static letter silhouettes. Contour weight and
+   opacity never change; orthogonal sections interleave through the word. */
+.word-contours path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  vector-effect: none;
+}
+.word-contours path,
+.letter-sections {
+  --letter: 0;
+}
+.word-contours path:nth-child(2),
+.letter-sections:nth-child(2) {
+  --letter: 1;
+}
+.word-contours path:nth-child(3),
+.letter-sections:nth-child(3) {
+  --letter: 2;
+}
+.word-contours path:nth-child(4),
+.letter-sections:nth-child(4) {
+  --letter: 3;
+}
+.word-contours path:nth-child(5),
+.letter-sections:nth-child(5) {
+  --letter: 4;
+}
+.word-contours path:nth-child(6),
+.letter-sections:nth-child(6) {
+  --letter: 5;
+}
+.fill-section {
+  --section: 0;
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: 0 0;
+}
+.fill-section:nth-child(2) {
+  --section: 1;
+}
+.fill-section:nth-child(3) {
+  --section: 2;
+}
+.fill-section:nth-child(4) {
+  --section: 3;
+}
+.fill-section.from-right {
+  transform-origin: 100% 0;
+}
+.motion-pending .word-contours path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.motion-pending .build-x {
+  transform: scaleX(0);
+}
+.motion-pending .build-y {
+  transform: scaleY(0);
+}
+.is-drawing .word-contours path {
+  stroke-dasharray: 1;
+  animation: registered-contour 440ms linear calc(var(--letter) * 130ms) both;
+}
+.is-drawing .fill-section {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  animation-delay: calc(var(--letter) * 130ms + var(--section) * 80ms + 440ms);
+  animation-fill-mode: both;
+}
+.is-drawing .build-x {
+  animation-name: section-x;
+}
+.is-drawing .build-y {
+  animation-name: section-y;
+}
+@keyframes registered-contour {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes section-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes section-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-pending .word-contours path {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  :is(.motion-pending, .is-drawing) .fill-section {
+    transform: none;
+    animation: none;
+  }
+}
+
+/* A split needs room for both the invitation and two readable directory columns.
+   Phone and tablet share this composition, including across the page's 700px breakpoint. */
+@media (max-width: 1100px) {
+  .page-footer {
+    --footer-panel-measure: var(--footer-width);
+    --footer-panel-padding-inline: round(
+      nearest,
+      clamp(24px, calc(var(--footer-panel-measure) / 16), 72px),
+      24px
+    );
+    /* Stacked planes share the screen's height; grow vertical insets after the compact layout fits. */
+    --footer-panel-padding-block: round(down, clamp(24px, calc((100svh - 720px) / 6), 72px), 24px);
+    --footer-mark-width: min(
+      calc(var(--footer-width) + 24px - 2 * var(--footer-panel-padding-inline)),
+      528px
+    );
+    /* The headline's own leading supplies the small-screen copy separation. */
+    --footer-copy-gap: 0px;
+    --footer-action-gap: 24px;
+    --footer-logo-clearance: round(down, clamp(48px, 7svh, 96px), 24px);
+    --footer-brand-gap: round(down, clamp(24px, 5svh, 48px), 24px);
+    --footer-cta-clearance: calc(var(--footer-brand-gap) + 24px);
+    --footer-link-height: round(down, clamp(32px, calc(3svh + 4px), 40px), 4px);
+    grid-template-columns: minmax(0, 1fr);
+    /* Size the directory from its readable content; spare height belongs to the identity plane. */
+    grid-template-rows: minmax(min-content, 1fr) auto minmax(0, var(--footer-viewport-remainder));
+    min-height: 100svh;
+    gap: 0;
+    padding-block: 0;
+  }
+  .layer-back {
+    display: block;
+    margin: 0 -24px;
+    padding: var(--footer-logo-clearance) calc(24px + var(--footer-panel-padding-inline))
+      calc(48px + var(--footer-cta-clearance)) var(--footer-panel-padding-inline);
+  }
+  .layer-front {
+    margin: -48px 0 0 -24px;
+    gap: 24px;
+  }
+  .constructed-word {
+    width: var(--footer-mark-width);
+  }
+  .footer-invitation {
+    align-self: stretch;
+  }
+  .footer-invitation h2 {
+    line-height: 48px;
+    max-width: none;
+  }
+  .footer-directory {
+    align-content: start;
+  }
+  .footer-directory nav {
+    /* Shared control-row frames keep each directory group on the drawing module. */
+    min-height: calc(6 * var(--footer-link-height));
+  }
+  .footer-directory nav:nth-child(n + 3) {
+    min-height: round(up, calc(5 * var(--footer-link-height)), 24px);
+  }
+  .footer-directory a {
+    min-height: var(--footer-link-height);
+    padding-block: calc((var(--footer-link-height) - 24px) / 2);
+    padding-inline: 0;
+  }
+}
+@media (max-width: 380px) {
+  .footer-directory nav:nth-child(-n + 2) {
+    /* A wrapped link needs a complete extra drawing row after tightening the heading gap. */
+    min-height: round(up, calc(6 * var(--footer-link-height) + 24px), 24px);
+  }
+  .footer-directory nav:nth-child(n + 3) {
+    /* Reserve a further line where narrower columns wrap the directory labels. */
+    min-height: round(up, calc(5 * var(--footer-link-height) + 24px), 24px);
+  }
+}

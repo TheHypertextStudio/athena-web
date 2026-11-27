@@ -13,7 +13,9 @@
       "include": [
         "apps/web/public/_headers",
         "apps/athena-site/public/_headers",
-        "apps/athena-site/public/robots.txt"
+        "apps/athena-site/public/robots.txt",
+        "apps/docket-site/public/_headers",
+        "apps/docket-site/public/robots.txt"
       ],
       "argv": ["python3", ".hypertext/formatter-tools/text.py", "{path}"]
     },
@@ -10641,6 +10643,153 @@
     },
     {
       "include": ["apps/athena-site/public/studio-credit/OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/commissioner.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/docket-draft-regular.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/docket-draft-semibold.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/onest.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/plan-detail-dark-4c3e7162.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/plan-detail-light-ec7fc86c.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/plan-wide-dark-84b3ee59.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/plan-wide-light-634c3b3b.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/portfolio-detail-dark-0c6c023a.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/portfolio-detail-light-08a4184f.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/portfolio-wide-dark-df287e62.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/portfolio-wide-light-e5e9011b.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/project-card-dark-903e5417.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/project-card-light-f1b61cb8.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-card-dark-b18ceca8.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-card-light-783b8b5a.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-criteria-detail-dark-f4305e47.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": [
+        "apps/docket-site/public/assets/product/task-criteria-detail-light-be485106.webp"
+      ],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-criteria-wide-dark-01a0c8ea.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-criteria-wide-light-6ef7bb20.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-heading-wide-dark-358f39a9.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/task-heading-wide-light-4e1e628f.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/studio-credit/IBMPlexMono-Regular.ttf"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/.env.preview"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/docket-site/.gitignore"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/commissioner-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/docket-draft-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/onest-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["apps/docket-site/public/studio-credit/OFL.txt"],
       "kind": "non-formattable",
       "reason": "Third-party font license text; preserve its exact bytes."
     }

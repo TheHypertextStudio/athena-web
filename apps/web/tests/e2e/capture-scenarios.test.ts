@@ -285,3 +285,13 @@ describe('named screenshot states', () => {
     ).toBe(true);
   });
 });
+
+describe('capture pixel density', () => {
+  it('keeps ordinary captures at one pixel per CSS pixel and supports crisp marketing assets', () => {
+    expect(parseCaptureArgs(['/today']).pixelRatio).toBe(1);
+    expect(parseCaptureArgs(['--pixel-ratio=2', '/today']).pixelRatio).toBe(2);
+  });
+  it.each(['0', '-1', '1.5', '4', 'bad'])('rejects invalid density %s', (value) => {
+    expect(() => parseCaptureArgs([`--pixel-ratio=${value}`, '/today'])).toThrow('--pixel-ratio');
+  });
+});

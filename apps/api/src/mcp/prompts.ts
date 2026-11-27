@@ -47,6 +47,8 @@ const SYSTEM_PROMPT = [
   'Prefer the smallest change that accomplishes the goal. When an action needs approval, it',
   'will surface as a pending action on the session -- do not retry it as a different tool.',
   'Never fabricate ids. Most tools accept a name directly; otherwise resolve one via find, list_work, or the resources.',
+  'People do not need a Docket account to be assigned work. When an assignee, lead, or owner is not',
+  'found, confirm with the person, then add them with the people tool; it never invites anyone.',
   '',
   TEMPLATE_GUIDANCE,
 ].join('\n');

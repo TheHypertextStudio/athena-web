@@ -32,6 +32,7 @@ import { registerLabelTools } from './label-tools';
 import { registerLinkTool } from './link-tool';
 import { registerMilestoneTool } from './milestone-tool';
 import { registerOrganizeTool } from './organize-tool';
+import { registerPeopleTool } from './people-tool';
 import { registerPlanDraftTools } from './plan-draft-tools';
 import { registerPlanTools } from './plan-tools';
 import { registerRetrospectTools } from './retrospect-tools';
@@ -93,6 +94,7 @@ export function registerTools(
   registerLinkTool(server, ctx);
   registerArchiveTool(server, ctx);
   registerMilestoneTool(server, ctx);
+  registerPeopleTool(server, ctx);
   registerLabelTools(server, ctx);
   registerTemplateTools(server, ctx);
   registerTemplateCopyTools(server, ctx);

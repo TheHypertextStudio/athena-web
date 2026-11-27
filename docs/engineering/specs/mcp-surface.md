@@ -308,6 +308,7 @@ lookup, a filtered query, and a bulk write, and offered none of the three) and w
 | `define_labels`   |    F     |      F      |   **T**    |     F     | `work:write`                     | `change-report` |
 | `define_template` |    F     |      F      |     F      |     F     | `work:write`                     | `change-report` |
 | `milestones`      |    F     |    **T**    |     F      |     F     | `work:read` (list), `work:write` | —               |
+| `people`          |    F     |      F      |     F      |     F     | `work:read` (find), `work:write` | —               |
 | `comment`         |    F     |      F      |     F      |     F     | `work:write`                     | —               |
 | `report_status`   |    F     |      F      |     F      |     F     | `work:write`                     | —               |
 | `plan_day`        |    F     |      F      |     T      |     F     | `work:write`                     | —               |
@@ -353,6 +354,12 @@ Notes on the less obvious entries:
   created deletes the row, because neither has an archived state, and so undo refuses (`in_use`)
   once work carries the label or the group has members. `define_template` and `define_labels`
   never delete; deletion and merging stay in the settings pages.
+- **`people` refuses to guess.** `add` returns `possibleMatches` and creates nothing when the
+  name, an email, or a phone number already belongs to someone, unless the call carries
+  `confirmNew`. Automatic creation on a missed descriptor was rejected because it turns every typo
+  into a second record of the same human. Writes share `createWorkspacePerson` and
+  `updateWorkspacePerson` with the REST routes and are not recorded as change sets, so `undo` does
+  not cover them; consolidation stays a manager action in the product app.
 - **`update`, `archive`, and `undo` are destructive** in the annotation's sense: they rewrite or
   remove existing state in bulk, and a client should show the caller what will happen. `link` is
   marked destructive because `remove: true` takes a relation away.

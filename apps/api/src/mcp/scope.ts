@@ -123,6 +123,9 @@ export const TOOL_SCOPE: Readonly<Record<string, McpScope>> = {
   // Listed at `work:read` so a read-only token reaches `list`; the handler requires `work:write`
   // for create, update, and delete.
   milestones: 'work:read',
+  // Listed at `work:read` so a read-only token reaches `find`; the handler requires `work:write`
+  // for add and update.
+  people: 'work:read',
   pause_athena_assignment_trigger: 'work:write',
   remove_athena_assignment_trigger: 'work:write',
   // connectors:link — external linking

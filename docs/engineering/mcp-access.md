@@ -156,6 +156,7 @@ the normal action policy still decide whether Athena may execute it or must requ
   - _Resources_ — `list_resources`, `get_resources`, `upload_resource`, `attach_resource`. Writes attach material to any work type with source/destination permission checks and stable retry identity. Reused files are independent copies; external references retain canonical Library identity.
   - _Time and reflection_ — `track`, `retrospect`.
   - _Repeating work_ — `define_process`, `schedule_process`, `repeat_task`.
+  - _People_ — `people` (find, add, or update workspace people, with or without an account; `add` stops on an existing name, email, or phone unless confirmed).
   - _Labels and templates_ — `define_labels` (create or edit label groups and labels, reconciled by name), `define_template` (create or edit one template). Putting labels on work is `update` with `set.labels`.
   - _Agents and connectors_ — `run_agent`, `manage_session`, `link_external`, `acknowledge_directive`, `pause_athena_assignment_trigger`, `remove_athena_assignment_trigger`.
 

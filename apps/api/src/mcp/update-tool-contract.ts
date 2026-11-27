@@ -4,6 +4,9 @@ import { z } from 'zod';
 
 import { WIDGET, widgetMeta } from './apps';
 import { DESCRIPTOR_HINT } from './descriptors';
+
+/** Where a person missing from the roster comes from, so a miss is not a dead end. */
+const NEW_PERSON_HINT = 'Someone not yet in the workspace can be added with `people`.';
 import { listWorkFilters, WORK_ENTITIES } from './list-work';
 import { orgIdParam } from './tools-shared';
 import { labelsSetField } from './update-labels';
@@ -31,7 +34,9 @@ export const updateSetFields = {
     .string()
     .nullable()
     .optional()
-    .describe(`Who becomes accountable for the task, or null to unassign. ${DESCRIPTOR_HINT}`),
+    .describe(
+      `Who becomes accountable for the task, or null to unassign. ${DESCRIPTOR_HINT} ${NEW_PERSON_HINT}`,
+    ),
   delegate: z
     .string()
     .nullable()
@@ -41,12 +46,14 @@ export const updateSetFields = {
     .string()
     .nullable()
     .optional()
-    .describe(`Who leads the project, or null to clear. ${DESCRIPTOR_HINT}`),
+    .describe(`Who leads the project, or null to clear. ${DESCRIPTOR_HINT} ${NEW_PERSON_HINT}`),
   owner: z
     .string()
     .nullable()
     .optional()
-    .describe(`Who owns the program or initiative, or null to clear. ${DESCRIPTOR_HINT}`),
+    .describe(
+      `Who owns the program or initiative, or null to clear. ${DESCRIPTOR_HINT} ${NEW_PERSON_HINT}`,
+    ),
   project: z
     .string()
     .nullable()

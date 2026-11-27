@@ -9,7 +9,7 @@ can change after consent or grant changes, so handle `notifications/tools/list_c
 ## Tools
 
 The work and planning tools are `workspaces`, `find`, `list_work`, `list_resources`, `get_resources`, `brief`, `capture`, `organize`,
-`upload_resource`, `attach_resource`, `manage_upload`, `update`, `milestones`, `comment`, `report_status`, `link`, `archive`, `plan_day`, `undo`,
+`upload_resource`, `attach_resource`, `manage_upload`, `update`, `milestones`, `people`, `comment`, `report_status`, `link`, `archive`, `plan_day`, `undo`,
 `retrospect`, `view_work_graph`, `view_workload`, `define_process`, `schedule_process`, `repeat_task`, `define_labels`,
 `define_template`, `list_templates`, `browse_work_templates`, `copy_work_templates`, `list_work_schedules`, `manage_work_schedule`, `plan_start`, `plan_read`, `plan_draft`, `plan_commit`, `track`, `time_goal_progress`, and `time_goal_categories`.
 
@@ -278,6 +278,23 @@ body. Schedule history and generated-work links also respect current work visibi
     `define_labels` and `define_template` do not delete or merge labels and templates. Use the
     settings pages for that.
 
+### People
+
+    | Tool | Does |
+    | --- | --- |
+    | `people` | Finds, adds, or updates people in a workspace, with or without a Docket account. |
+
+    A person needs only a name. Nobody is invited or notified, and the new person can be an
+    assignee, lead, or owner right away. Use `find` with part of a name, title, affiliation, email,
+    or phone number. `add` stops and returns `possibleMatches` when the name, an email, or a phone
+    number already belongs to someone, and creates the person only when the call repeats with
+    `confirmNew: true`. Check with the person you are helping before you confirm.
+
+    Adding needs `contribute` access and updating needs `manage` access. On `update`, `emails` and
+    `phones` replace the current set. Contact details are hidden from callers without `contribute`
+    access. `people` is not reversible with `undo`; merging duplicate people happens on the
+    person's profile in the app.
+
 ### Agents, sessions, and connectors
 
     | Tool | Does |
@@ -298,13 +315,13 @@ MCP callers cannot send directly. Received UTF-8 text, Markdown and CSV files ca
 
 ### Scopes per tool
 
-| Scope             | Covers                                                                                                                                                                                                                                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `work:read`       | `workspaces`, `find`, `list_work`, `list_templates`, `list_resources`, `get_resources`, `get`, `brief`, `milestones` with `list`, and every resource read                                                                                                                                                                                                           |
-| `work:write`      | `capture`, `organize`, `update`, `milestones` with `create`, `update`, or `delete`, `comment`, `report_status`, `upload_resource`, `attach_resource`, `manage_upload`, `link`, `archive`, `plan_day`, `undo`, `track`, `retrospect`, `acknowledge_directive`, `define_process`, `schedule_process`, `repeat_task`, `define_labels`, `define_template`, `send_email` |
-| `time:progress`   | `time_goal_progress` and `time_goal_categories` for the authenticated user. The `work:read` scope also permits this aggregate.                                                                                                                                                                                                                                      |
-| `agents:run`      | `run_agent`, `manage_session`, `pause_athena_assignment_trigger`, `remove_athena_assignment_trigger`, `review_work_destination`                                                                                                                                                                                                                                     |
-| `connectors:link` | `link_external`                                                                                                                                                                                                                                                                                                                                                     |
+| Scope             | Covers                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `work:read`       | `workspaces`, `find`, `list_work`, `list_templates`, `list_resources`, `get_resources`, `get`, `brief`, `milestones` with `list`, `people` with `find`, and every resource read                                                                                                                                                                                                                      |
+| `work:write`      | `capture`, `organize`, `update`, `milestones` with `create`, `update`, or `delete`, `people` with `add` or `update`, `comment`, `report_status`, `upload_resource`, `attach_resource`, `manage_upload`, `link`, `archive`, `plan_day`, `undo`, `track`, `retrospect`, `acknowledge_directive`, `define_process`, `schedule_process`, `repeat_task`, `define_labels`, `define_template`, `send_email` |
+| `time:progress`   | `time_goal_progress` and `time_goal_categories` for the authenticated user. The `work:read` scope also permits this aggregate.                                                                                                                                                                                                                                                                       |
+| `agents:run`      | `run_agent`, `manage_session`, `pause_athena_assignment_trigger`, `remove_athena_assignment_trigger`, `review_work_destination`                                                                                                                                                                                                                                                                      |
+| `connectors:link` | `link_external`                                                                                                                                                                                                                                                                                                                                                                                      |
 
 See [Authentication](/developers/authentication#request-the-smallest-scope) for requesting and stepping up scopes.
 

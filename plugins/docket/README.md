@@ -58,6 +58,12 @@ or import rather than adding a second manual tracker. See
 [automatic activation](skills/onboard/references/activation.md) to install a reversible routing
 convention in `AGENTS.md` or `CLAUDE.md`.
 
+For cross-platform software, [Weave: product and delivery planning](references/product-and-platform-delivery.md)
+connects product-owned feature tasks to implementation subtasks in assignable platform projects.
+Each task has one project home and an explicit feature parent; each platform has its own release
+criteria. Planning recommends this pattern when ownership or independent delivery warrants it,
+without requiring extra projects for simpler work.
+
 ## Examples
 
 - "Find the Docket task for this request and show me what remains."

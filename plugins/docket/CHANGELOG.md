@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add the Weave method: recommend product feature parents with implementation subtasks in separately owned platform
+  delivery projects for suitable cross-platform software work. Document independent release,
+  assignment, shared work, acceptance, and verified cross-project relationships.
+- Route planning, onboarding, project assignments, and relevant updates to the packaged reference;
+  include evaluation scenarios for simple work, cross-project writes, and independent releases.
+
 ## 0.5.4
 
 - Use Hypertext Studio consistently as the publisher name.

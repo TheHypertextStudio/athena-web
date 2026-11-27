@@ -1,6 +1,6 @@
 ---
 name: plan-work
-description: Use when the user asks to shape a Docket project, initiative, or program, break an outcome into work, map dependencies, or define recurring work.
+description: Use when the user asks to shape a Docket project, initiative, or program, plan cross-platform product delivery with the Weave method, break an outcome into work, map dependencies, or define recurring work.
 ---
 
 # Plan work
@@ -8,6 +8,10 @@ description: Use when the user asks to shape a Docket project, initiative, or pr
 Read [Working in Docket](../../references/work-management.md) before writing.
 
 Read [The Docket Workflow](../../references/docket-workflow.md) when choosing the work structure.
+For software spanning separately owned or independently releasable platforms, read
+[Weave: product and delivery planning](../../references/product-and-platform-delivery.md). Recommend
+product feature parents with implementation subtasks in their owning delivery projects when useful;
+preserve a simpler or already adopted structure when it fits. Verify actual project and parent links.
 Read [Agent assignments](../../references/agent-work.md) for project coordination, initiative
 stewardship, or program operation. Read [Subagents](../../references/subagents.md) when dividing
 authorized work among agents. Distinguish a requested plan from authority to execute it.

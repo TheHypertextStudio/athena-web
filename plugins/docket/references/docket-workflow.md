@@ -30,6 +30,12 @@ advance them, and which tasks should happen next. Revisit the appropriate decisi
 changes the evidence. Ask **Did the task work? Did the project deliver? Is the initiative producing
 the intended change? Is the program meeting its operating expectations?**
 
+For cross-platform software with separate delivery ownership or release decisions, use
+[Weave: product and delivery planning](product-and-platform-delivery.md). Product projects own feature
+intent and acceptance; implementation subtasks live in assignable delivery projects with explicit
+feature parents. Platforms can release independently against their actual prerequisites. Recommend
+the pattern when useful without imposing extra containers on small or unrelated work.
+
 For example, “Make volunteering easier to start and sustain” is an initiative. Self-service
 orientation is a project; volunteer support is a program. Repairing expired signup links is a task.
 Working signup links contribute to orientation; they do not establish improved volunteer retention.

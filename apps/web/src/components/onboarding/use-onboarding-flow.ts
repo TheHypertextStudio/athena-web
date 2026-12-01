@@ -189,7 +189,7 @@ function buildOnboardingReturn(params: {
   firstName: string | undefined;
   stepNumber: number;
   totalSteps: number;
-  backTarget: OnboardingStep | null;
+  backTarget: OnboardingStep | undefined;
   error: string | null;
   pending: boolean;
   setError: (value: string | null) => void;

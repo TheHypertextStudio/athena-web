@@ -31,7 +31,6 @@ vi.mock('../../../src/app/(auth)/_lib/webauthn', () => ({
 
 import { SignUpClient } from '../../../src/app/(auth)/sign-up/sign-up-client';
 
-/** Drive step 1: enter name + email and request the code. */
 function submitEmailStep(): void {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada Lovelace' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
@@ -63,8 +62,9 @@ describe('SignUpClient', () => {
     expect(authFetch).not.toHaveBeenCalled();
   });
 
-  it('verifies the email before registering the passkey, then signs in', async () => {
+  it('verifies the email via fallback code, then registers a passkey and enters onboarding', async () => {
     authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ data: { intent: 'signup-intent:tok' } });
@@ -77,16 +77,17 @@ describe('SignUpClient', () => {
 
     submitEmailStep();
 
-    // Advances to the code step.
     const codeInput = await screen.findByLabelText('Verification code');
     fireEvent.change(codeInput, { target: { value: '123456' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify and create account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+
+    const createPasskeyButton = await screen.findByRole('button', { name: 'Create passkey' });
+    fireEvent.click(createPasskeyButton);
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith('/onboarding');
+      expect(push).toHaveBeenCalledWith('/onboarding?stepOffset=3');
     });
 
-    // The passkey is bound using the single-use intent from verify-code, and a session is minted.
     expect(authFetch).toHaveBeenCalledWith('/sign-up/request-code', expect.anything());
     expect(authFetch).toHaveBeenCalledWith('/sign-up/verify-code', expect.anything());
     expect(addPasskey).toHaveBeenCalledWith({
@@ -96,11 +97,41 @@ describe('SignUpClient', () => {
     expect(signInPasskey).toHaveBeenCalledTimes(1);
   });
 
-  it('does not race the ceremony->onboarding push when useSession reports the just-minted session', async () => {
-    // Regression test: the initial-session redirect must not stay reactive for the component's
-    // whole lifetime, or it re-fires once signIn.passkey() mints a session and races the
-    // ceremony's own push to /onboarding with a wrong one to /today.
+  it('skips the 6-digit code step when Chrome EVP provides a verified token', async () => {
     authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'evp_nonce_1' } });
+      if (path === '/sign-up/verify-evp')
+        return Promise.resolve({ data: { status: true, intent: 'signup-intent:evp' } });
+      return Promise.resolve({});
+    });
+    addPasskey.mockResolvedValue({ error: null });
+    signInPasskey.mockResolvedValue({ error: null });
+
+    const { container } = render(<SignUpClient />);
+
+    await waitFor(() => {
+      expect(container.querySelector('input[name="evpNonce"]')).not.toBeNull();
+    });
+
+    const evpInput = container.querySelector<HTMLInputElement>('input[name="evpToken"]');
+    if (!evpInput) throw new Error('Expected evpToken input');
+    evpInput.value = 'evp-sd-jwt~kb-jwt';
+
+    submitEmailStep();
+
+    const createPasskeyButton = await screen.findByRole('button', { name: 'Create passkey' });
+    expect(screen.queryByLabelText('Verification code')).toBeNull();
+    fireEvent.click(createPasskeyButton);
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/onboarding?stepOffset=2');
+    });
+    expect(authFetch).not.toHaveBeenCalledWith('/sign-up/request-code', expect.anything());
+  });
+
+  it('does not race the ceremony->onboarding push when useSession reports the just-minted session', async () => {
+    authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ data: { intent: 'signup-intent:tok' } });
@@ -114,10 +145,13 @@ describe('SignUpClient', () => {
 
     const codeInput = await screen.findByLabelText('Verification code');
     fireEvent.change(codeInput, { target: { value: '123456' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify and create account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+
+    const createPasskeyButton = await screen.findByRole('button', { name: 'Create passkey' });
+    fireEvent.click(createPasskeyButton);
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith('/onboarding');
+      expect(push).toHaveBeenCalledWith('/onboarding?stepOffset=3');
     });
     push.mockClear();
 
@@ -128,7 +162,10 @@ describe('SignUpClient', () => {
   });
 
   it('does not claim an email was sent when the request-code endpoint fails', async () => {
-    authFetch.mockResolvedValue({ error: { status: 508, message: 'Infinite loop detected' } });
+    authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/evp-nonce') return Promise.resolve({ error: { status: 500 } });
+      return Promise.resolve({ error: { status: 508, message: 'Infinite loop detected' } });
+    });
 
     render(<SignUpClient />);
     submitEmailStep();
@@ -144,7 +181,10 @@ describe('SignUpClient', () => {
   });
 
   it('keeps the user on the email step when request-code is rate-limited', async () => {
-    authFetch.mockResolvedValue({ error: { status: 429, message: 'Too many requests' } });
+    authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/evp-nonce') return Promise.resolve({ error: { status: 429 } });
+      return Promise.resolve({ error: { status: 429, message: 'Too many requests' } });
+    });
 
     render(<SignUpClient />);
     submitEmailStep();
@@ -157,8 +197,9 @@ describe('SignUpClient', () => {
     expect(screen.queryByLabelText('Verification code')).toBeNull();
   });
 
-  it('surfaces safe bad-code copy and does not register a passkey', async () => {
+  it('surfaces safe bad-code copy and stays on the code verification step', async () => {
     authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ error: { status: 400, message: 'That code is incorrect.' } });
@@ -170,7 +211,7 @@ describe('SignUpClient', () => {
 
     const codeInput = await screen.findByLabelText('Verification code');
     fireEvent.change(codeInput, { target: { value: '000000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Verify and create account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toBe('That code is invalid or has expired.');

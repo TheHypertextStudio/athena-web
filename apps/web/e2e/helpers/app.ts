@@ -122,21 +122,10 @@ export async function signUp(page: Page, { name, email }: TestUser): Promise<voi
   if (process.env['NODE_ENV'] !== 'production') await warmUpAuth(page);
 
   const continueButton = page.getByRole('button', { name: 'Continue with email' });
-  const verifyButton = page.getByRole('button', { name: 'Verify and create account' });
+  const verifyButton = page.getByRole('button', { name: 'Verify code' });
+  const passkeyButton = page.getByRole('button', { name: 'Create passkey' });
 
   for (let attempt = 0; attempt < 4; attempt++) {
-    // Step 1: name + email → request a code, capturing the dev-echoed code from the response.
-    // `pageReady`, not `ui`: `canSubmit` on this page gates on hydration, which `warmUpAuth`
-    // above does not cover (it only pre-compiles the API routes) — a cold `/sign-up` bundle can
-    // leave this button disabled well past `ui`'s budget, and unlike the ceremony-failure retry
-    // below, a timeout here throws immediately rather than looping to a fresh attempt.
-    // Clicked, then typed. `fill` sets the value and dispatches one synthetic `input`, and against
-    // these controlled fields the value reads back empty a moment later — the form re-renders from
-    // state that never saw the change, so `canSubmit` stays false and this block times out with no
-    // symptom beyond a disabled button. Typing sends the per-keystroke events the field reacts to,
-    // but only once it holds focus, so the click is load-bearing rather than decoration.
-    //
-    // `fill('')` first so a retry does not append to a half-filled field.
     await expect(async () => {
       for (const [selector, value] of [
         ['#name', name],
@@ -165,8 +154,12 @@ export async function signUp(page: Page, { name, email }: TestUser): Promise<voi
       },
     );
 
-    // Step 2: enter the code and complete the passkey ceremony.
+    // Step 2: enter the emailed code, then advance to the dedicated passkey enrollment step.
     if (devCode) {
+      await page.fill('#code', devCode);
+      await verifyButton.click();
+      await passkeyButton.waitFor({ state: 'visible', timeout: TIMEOUTS.ceremony });
+
       const authenticated = page.waitForResponse(
         (response) =>
           response.url().includes('/api/auth/passkey/verify-authentication') &&
@@ -174,18 +167,20 @@ export async function signUp(page: Page, { name, email }: TestUser): Promise<voi
           response.ok(),
         { timeout: TIMEOUTS.ceremony },
       );
-      await page.fill('#code', devCode);
-      await verifyButton.click();
+      await passkeyButton.click();
       await authenticated;
-      // A dev HMR chunk can remain open after the app requests `/onboarding`, which prevents the
-      // client transition from committing even though authentication and session creation passed.
       // Navigate explicitly at the completed authentication boundary so product journeys do not
       // depend on an unrelated development-bundler stream closing.
-      await page.goto('/onboarding', { waitUntil: 'commit', timeout: TIMEOUTS.pageReady });
-      await page.getByRole('heading', { name: /Set up Docket|How will you use Docket/ }).waitFor({
-        state: 'visible',
+      await page.goto('/onboarding?stepOffset=3', {
+        waitUntil: 'commit',
         timeout: TIMEOUTS.pageReady,
       });
+      await page
+        .getByRole('heading', { name: /Save your recovery codes|How will you use Docket/ })
+        .waitFor({
+          state: 'visible',
+          timeout: TIMEOUTS.pageReady,
+        });
       return;
     }
 
@@ -208,38 +203,39 @@ export async function signUp(page: Page, { name, email }: TestUser): Promise<voi
   throw new Error('sign-up never reached onboarding after retries');
 }
 
-/** Take the "Just me" onboarding fork; returns the personal org id it mints (from POST /v1/orgs). */
+/** Take the "Just me" (Free) onboarding fork; returns the personal org id it mints. */
 async function onboardJustMe(page: Page): Promise<string> {
-  const orgResponse = waitForApiResponse(page, /\/v1\/orgs(\?|$)/, { method: 'POST' });
+  // Recovery step: skip quickly during automated test onboarding.
+  const skipRecovery = page.getByRole('button', { name: 'Skip for now' });
+  if (await skipRecovery.isVisible().catch(() => false)) {
+    await skipRecovery.click({ timeout: TIMEOUTS.sweep });
+  }
 
-  // The server-rendered card can become visible before React attaches its click handler. Retry the
-  // forced click until the intent step leaves the DOM; this also tolerates the dev HMR client's
-  // subpixel movement without silently losing a pre-hydration click.
-  const personalIntent = page.getByRole('button', { name: /Just me/ });
-  await expect(async () => {
-    if (await personalIntent.isVisible()) await personalIntent.click({ force: true });
-    await expect(personalIntent).toBeHidden({ timeout: 1_000 });
-  }).toPass({ timeout: TIMEOUTS.pageReady });
-  const orgId = ((await (await orgResponse).json()) as { organization?: { id?: string } })
-    .organization?.id;
-  // The personal fork creates its workspace as soon as the intent card is selected. Waiting for
-  // its response before using the connection step keeps the helper from clicking Skip while the
-  // workspace id is still null, which would make the button a no-op.
-  await page.getByRole('button', { name: 'Continue without connecting' }).waitFor({
+  await page.getByText('Just me', { exact: false }).first().click({ force: true });
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: TIMEOUTS.sweep });
+
+  const orgIdFromResponse = waitForApiResponse(page, /\/v1\/orgs(\?|$)/, { method: 'POST' }).then(
+    async (r) => ((await r.json()) as { organization?: { id?: string } }).organization?.id,
+  );
+  await page.getByText('Free forever', { exact: false }).first().click({ force: true });
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: TIMEOUTS.sweep });
+
+  expect(orgId, 'onboarding did not return a personal org id').toBeTruthy();
+
+  await page.getByRole('button', { name: 'Looks good' }).waitFor({
+    state: 'visible',
+    timeout: TIMEOUTS.sweep,
+  });
+  await page.getByRole('button', { name: 'Looks good' }).click({ timeout: TIMEOUTS.sweep });
+
+  await page.getByRole('button', { name: /Enter Today|Enter your workspace/ }).waitFor({
     state: 'visible',
     timeout: TIMEOUTS.sweep,
   });
   await page
-    .getByRole('button', { name: 'Continue without connecting' })
+    .getByRole('button', { name: /Enter Today|Enter your workspace/ })
     .click({ timeout: TIMEOUTS.sweep });
-  await page.getByRole('button', { name: 'Choose starting work' }).waitFor({
-    state: 'visible',
-    timeout: TIMEOUTS.pageReady,
-  });
-  await page.getByRole('button', { name: 'Skip for now' }).click({ timeout: TIMEOUTS.sweep });
-  await page.waitForURL('**/today', { timeout: TIMEOUTS.pageReady });
 
-  expect(orgId, 'onboarding did not return a personal org id').toBeTruthy();
   return assertDefined(orgId);
 }
 

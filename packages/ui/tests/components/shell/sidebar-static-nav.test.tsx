@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -124,5 +124,30 @@ describe('Sidebar workspace navigation before a workspace resolves', () => {
 
     expect(screen.getByText('No workspace yet')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
+  });
+
+  it('collapses workspace destinations behind More tools on personal workspaces', () => {
+    render(
+      <ContextProvider initialContext="ORG00000000000000000000001">
+        <Sidebar
+          personalWorkspace
+          workspaces={[{ id: 'ORG00000000000000000000001', name: 'Personal' }]}
+          hrefForHome={(key) => `/${key}`}
+          hrefForWorkspace={(orgId, key) => `/orgs/${orgId}/${key}`}
+          renderLink={renderLink}
+          onSelectWorkspace={() => undefined}
+          onCreateWorkspace={() => undefined}
+          onOpenSearch={() => undefined}
+        />
+      </ContextProvider>,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'More tools' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('navigation', { name: 'Workspace' })).toBeInTheDocument();
   });
 });

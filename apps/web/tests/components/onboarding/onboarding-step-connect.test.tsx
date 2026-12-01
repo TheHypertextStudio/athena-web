@@ -1,21 +1,5 @@
 /**
  * Behavior tests for the onboarding connect-and-mirror step.
- *
- * @remarks
- * This is the pivotal onboarding screen: the workspace already exists, and each provider card
- * genuinely connects (create integration → import) and reports how many items it mirrored. The
- * tests pin the user-visible contract the directive promises and the verifier walks live:
- *
- * - all three onboarding sources (Google Calendar, Google Tasks, Linear) render when live;
- * - clicking Connect runs the create+import pair and surfaces the mirrored count;
- * - several sources can be connected, and the running mirrored total is reported upward;
- * - in production a provider with no OAuth wired shows a disabled "Available soon" state
- *   instead of a dead button.
- *
- * The component's two network calls are injected as props (mirroring the real RPC signatures),
- * so these assert real behavior without touching the live API. `NEXT_PUBLIC_APP_MODE` is stubbed
- * per-test because it gates whether the mock backs every provider (dev) or only OAuth-wired ones
- * (prod).
  */
 import type { PublicConfigOut } from '@docket/identity-access/public-config-contract';
 import { Toaster, dismissAllNotices } from '@docket/ui/components';
@@ -36,7 +20,6 @@ afterEach(() => {
   cleanup();
 });
 
-/** Local/mock config: every provider is connectable without OAuth (mirrors `APP_MODE=local`). */
 const LOCAL_CONFIG: PublicConfigOut = {
   appMode: 'local',
   oauthProviders: [],
@@ -48,31 +31,25 @@ const LOCAL_CONFIG: PublicConfigOut = {
   mcpUrl: null,
 };
 
-/**
- * Render `ui` with the public config pre-seeded, so `usePublicConfig` resolves synchronously from
- * the cache (no fetch) — availability now comes from `/v1/config`, not the environment.
- */
 function renderStep(config: PublicConfigOut, ui: ReactElement): ReturnType<typeof render> {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(queryKeys.publicConfig(), config);
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-/** A create-integration stub that returns a fixed integration id. */
 function createOk(
   id = 'integ_1',
 ): (orgId: string, provider: OnboardingProvider) => Promise<Response> {
   return vi.fn(async () => jsonResponse(true, { id, provider: 'gtasks' }));
 }
 
-/** An import stub that returns `count` mirrored task items. */
 function importOk(count: number): (orgId: string, integrationId: string) => Promise<Response> {
   const items = Array.from({ length: count }, (_, i) => ({ id: `task_${i}` }));
   return vi.fn(async () => jsonResponse(true, { items }));
 }
 
 describe('StepConnect (dev / mock mode)', () => {
-  it('renders all three onboarding sources with a Connect affordance', () => {
+  it('renders all four onboarding sources with a Connect affordance', () => {
     renderStep(
       LOCAL_CONFIG,
       <StepConnect orgId="org_1" createIntegration={createOk()} importWork={importOk(0)} />,
@@ -81,29 +58,36 @@ describe('StepConnect (dev / mock mode)', () => {
     expect(screen.getByText('Google Calendar')).toBeTruthy();
     expect(screen.getByText('Google Tasks')).toBeTruthy();
     expect(screen.getByText('Linear')).toBeTruthy();
+    expect(screen.getByText('Notion')).toBeTruthy();
 
-    // Every live provider offers a real Connect button (no dead/disabled affordances).
     expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect Google Tasks' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect Linear' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Connect Notion' })).toBeTruthy();
   });
 
-  it('connects a source: runs create+import and shows the mirrored count', async () => {
-    const createIntegration = createOk('integ_gt');
+  it('connects a source, notifies calendar discovery, and shows the mirrored count', async () => {
+    const createIntegration = createOk('integ_cal');
     const importWork = importOk(3);
+    const onCalendarConnected = vi.fn();
     renderStep(
       LOCAL_CONFIG,
-      <StepConnect orgId="org_1" createIntegration={createIntegration} importWork={importWork} />,
+      <StepConnect
+        orgId="org_1"
+        createIntegration={createIntegration}
+        importWork={importWork}
+        onCalendarConnected={onCalendarConnected}
+      />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Google Tasks' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Google Calendar' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Mirrored 3 items from Google Tasks.')).toBeTruthy();
+      expect(screen.getByText('Mirrored 3 items from Google Calendar.')).toBeTruthy();
     });
-    // The create call ran for the clicked provider, and the import ran for the new integration.
-    expect(createIntegration).toHaveBeenCalledWith('org_1', 'gtasks');
-    expect(importWork).toHaveBeenCalledWith('org_1', 'integ_gt');
+    expect(createIntegration).toHaveBeenCalledWith('org_1', 'calendar');
+    expect(importWork).toHaveBeenCalledWith('org_1', 'integ_cal');
+    expect(onCalendarConnected).toHaveBeenCalledTimes(1);
   });
 
   it('reports the running mirrored total upward as sources are connected', async () => {
@@ -126,11 +110,10 @@ describe('StepConnect (dev / mock mode)', () => {
       expect(onMirroredTotalChange).toHaveBeenLastCalledWith(2);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Google Calendar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Notion' }));
     await waitFor(() => {
-      expect(screen.getByText('Mirrored 2 items from Google Calendar.')).toBeTruthy();
+      expect(screen.getByText('Mirrored 2 items from Notion.')).toBeTruthy();
     });
-    // Two sources at 2 items each ⇒ the upward total is the sum.
     await waitFor(() => {
       expect(onMirroredTotalChange).toHaveBeenLastCalledWith(4);
     });
@@ -169,7 +152,6 @@ describe('StepConnect (dev / mock mode)', () => {
 
 describe('StepConnect (prod / OAuth gating)', () => {
   it('disables providers whose OAuth is not wired (no dead buttons)', () => {
-    // Production mode with no configured connectors ⇒ nothing is connectable.
     const prodConfig: PublicConfigOut = {
       appMode: 'production',
       oauthProviders: [],
@@ -186,11 +168,10 @@ describe('StepConnect (prod / OAuth gating)', () => {
     );
 
     expect(screen.queryByRole('button', { name: /Connect/ })).toBeNull();
-    expect(screen.getAllByText('Available soon')).toHaveLength(3);
+    expect(screen.getAllByText('Available soon')).toHaveLength(4);
   });
 
   it('offers only the providers whose connector is configured server-side', () => {
-    // Production with Google configured ⇒ its connectors (calendar, gtasks) are live; Linear is not.
     const prodConfig: PublicConfigOut = {
       appMode: 'production',
       oauthProviders: ['google'],
@@ -209,6 +190,7 @@ describe('StepConnect (prod / OAuth gating)', () => {
     expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect Google Tasks' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Connect Linear' })).toBeNull();
-    expect(screen.getAllByText('Available soon')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Connect Notion' })).toBeNull();
+    expect(screen.getAllByText('Available soon')).toHaveLength(2);
   });
 });

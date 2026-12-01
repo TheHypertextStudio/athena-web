@@ -28,6 +28,7 @@ describe('RecoveryNudgeBanner', () => {
     useApiQueryMock.mockReturnValue({ data: { enabled: false, remaining: 0 } });
     render(<RecoveryNudgeBanner personalOrgId="org_1" userId="user_1" />);
 
+    expect(screen.getByText('Account safety')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Set up recovery codes' }));
     expect(push).toHaveBeenCalledWith('/orgs/org_1/settings/security');
 

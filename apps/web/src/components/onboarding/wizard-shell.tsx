@@ -1,20 +1,12 @@
 'use client';
 
 /**
- * `onboarding/wizard-shell` — the shared chrome wrapping every onboarding step.
- *
- * @remarks
- * Each step renders the same frame: a centered column with a brand mark, a step/progress
- * indicator, an eyebrow + title + subtitle header, the step body, and a footer action row
- * with optional back navigation. Keeping this in one place gives every screen identical
- * spacing, typography, and transition behaviour, so the steps themselves stay focused on
- * their one concept. The body keys off the current step so React remounts it between steps,
- * which re-triggers the enter animation for a smooth, deliberate transition.
+ * `onboarding/wizard-shell` — the shared full-bleed chrome wrapping sign-up and onboarding steps.
  */
 import { ChevronLeft } from '@docket/ui/icons/chevron-left';
 import { cn } from '@docket/ui/lib/utils';
-import { Button } from '@docket/ui/primitives/button';
-import { useEffect, useRef, type JSX, type ReactNode } from 'react';
+import { Button, Surface, Text } from '@docket/ui/primitives';
+import type { JSX, ReactNode } from 'react';
 
 /** Props for {@link WizardShell}. */
 export interface WizardShellProps {
@@ -24,40 +16,77 @@ export interface WizardShellProps {
   stepNumber: number;
   /** The total number of steps in the current fork (drives the progress indicator). */
   totalSteps: number;
-  /**
-   * Whether the total step count is settled enough to commit to the user.
-   *
-   * @remarks
-   * Before the wizard forks (the intent screen), the number of remaining beats is genuinely
-   * unknown — picking "Just me" vs "My team" yields different fork lengths. Showing a concrete
-   * "Step 1 of N" there would make the total visibly change under the user the instant they
-   * choose, which reads as a glitch against a polished bar. When this is `false` the indicator
-   * shows a neutral "Getting started" label and a single un-committed lead segment instead of a
-   * committed "Step N of M" + full segmented bar.
-   */
+  /** Whether the total step count is settled enough to commit to the user. */
   totalKnown?: boolean | undefined;
   /** A short label above the title (e.g. "Get started"). */
   eyebrow: string;
   /** The step's headline. */
   title: string;
-  /** A one-line explanation of the step. */
+  /** A clear explanation of the step. */
   subtitle: string;
-  /** The step's body content. */
+  /** The step's open-canvas body content. */
   children: ReactNode;
-  /** A setup notice spanning the content column above the action row. */
-  notice?: ReactNode;
-  /** The footer action row (primary / secondary buttons). */
+  /** Optional custom left-side footer content (overrides the default Back button when given). */
+  leftFooter?: ReactNode | undefined;
+  /** The right-aligned footer action row (primary / secondary buttons). */
   footer: ReactNode;
-  /** Invoked when the back affordance is used; omit on the first step to hide it. */
+  /** Invoked when the back affordance is used; omit on steps that cannot go back. */
   onBack?: (() => void) | undefined;
 }
 
+function WizardProgressBar({
+  totalKnown,
+  totalSteps,
+  stepNumber,
+  progressLabel,
+}: {
+  readonly totalKnown: boolean;
+  readonly totalSteps: number;
+  readonly stepNumber: number;
+  readonly progressLabel: string;
+}): JSX.Element {
+  if (totalKnown) {
+    return (
+      <div
+        className="flex gap-1.5"
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={totalSteps}
+        aria-valuenow={stepNumber}
+        aria-label={`Onboarding progress: step ${stepNumber} of ${totalSteps}`}
+      >
+        {Array.from({ length: totalSteps }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className={cn(
+              'h-1.5 flex-1 rounded-full transition-colors duration-300',
+              i < stepNumber ? 'bg-primary' : 'bg-surface-container-high',
+            )}
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div
+      className="flex gap-1.5"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.min(90, stepNumber * 12)}
+      aria-label={`Onboarding progress: ${progressLabel.toLowerCase()}`}
+    >
+      {Array.from({ length: Math.max(1, stepNumber) }, (_, i) => (
+        <span key={i} aria-hidden className="bg-primary h-1.5 w-10 rounded-full" />
+      ))}
+      <span aria-hidden className="bg-surface-container-high h-1.5 flex-1 rounded-full" />
+    </div>
+  );
+}
+
 /**
- * The centered, animated frame shared by all onboarding steps.
- *
- * @remarks
- * The progress indicator is a segmented bar (one segment per step) rather than a bare
- * percentage so the user can see both how far along they are and how many beats remain.
+ * The full-bleed, animated frame shared across sign-up and onboarding steps.
  */
 export function WizardShell({
   stepKey,
@@ -68,58 +97,78 @@ export function WizardShell({
   title,
   subtitle,
   children,
+  leftFooter,
   footer,
   notice,
   onBack,
 }: WizardShellProps): JSX.Element {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }, [stepKey]);
+  const progressLabel = totalKnown
+    ? `Step ${stepNumber} of ${totalSteps}`
+    : stepNumber >= 1
+      ? `Step ${stepNumber}`
+      : 'Getting started';
+
+  const renderedLeftFooter =
+    leftFooter ??
+    (onBack ? (
+      <Button type="button" variant="ghost" onClick={onBack} className="gap-1.5">
+        <ChevronLeft className="size-4" />
+        Back
+      </Button>
+    ) : (
+      <span aria-hidden />
+    ));
+
   return (
-    <main className="bg-surface text-on-surface flex min-h-svh flex-col px-4 py-6 sm:px-6 sm:py-12">
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-        <WizardHeader stepNumber={stepNumber} totalSteps={totalSteps} totalKnown={totalKnown} />
+    <Surface tone="page" shape="none" as="main" className="flex min-h-screen flex-col">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 pt-10 pb-12 sm:pt-14">
+        <header className="mb-10 flex flex-col gap-5">
+          <div className="flex items-center justify-between">
+            <span
+              className="text-on-surface wonk text-title-large"
+              style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+            >
+              Docket
+            </span>
+            <Text token="label-medium" tone="muted" numeric>
+              {progressLabel}
+            </Text>
+          </div>
+          <WizardProgressBar
+            totalKnown={totalKnown}
+            totalSteps={totalSteps}
+            stepNumber={stepNumber}
+            progressLabel={progressLabel}
+          />
+        </header>
 
         <div
           key={stepKey}
           className="animate-in fade-in slide-in-from-bottom-2 flex flex-1 flex-col duration-(--dur-slow) ease-(--ease-out) motion-reduce:animate-none"
         >
-          <div className="mb-6 flex flex-col gap-2 sm:mb-8">
-            <span className="text-on-surface-variant text-xs font-medium">{eyebrow}</span>
-            <h1
-              ref={titleRef}
-              tabIndex={-1}
-              className="text-2xl font-semibold tracking-tight text-balance outline-none sm:text-4xl"
-            >
+          <div className="mb-8 flex flex-col gap-2">
+            <Text token="label-medium" tone="muted">
+              {eyebrow}
+            </Text>
+            <Text as="h1" token="headline-large" className="text-balance">
               {title}
-            </h1>
-            <p className="text-on-surface-variant max-w-xl text-base text-balance">{subtitle}</p>
+            </Text>
+            <Text as="p" token="body-large" tone="muted" className="max-w-xl text-balance">
+              {subtitle}
+            </Text>
           </div>
 
           <div className="flex-1">{children}</div>
-
-          {notice ? <div className="mt-6">{notice}</div> : null}
-          <div
-            className={cn(
-              'flex min-w-0 flex-wrap items-center justify-between gap-3',
-              notice ? 'mt-3' : 'mt-8',
-            )}
-          >
-            {onBack ? (
-              <Button type="button" variant="ghost" onClick={onBack} className="gap-1.5">
-                <ChevronLeft className="size-4" />
-                Back
-              </Button>
-            ) : null}
-            <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">
-              {footer}
-            </div>
-          </div>
         </div>
       </div>
-    </main>
+
+      <Surface tone="card" shape="none" as="footer" className="sticky bottom-0 w-full">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-3">{renderedLeftFooter}</div>
+          <div className="flex flex-wrap items-center justify-end gap-3">{footer}</div>
+        </div>
+      </Surface>
+    </Surface>
   );
 }
 

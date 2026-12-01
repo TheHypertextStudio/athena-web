@@ -53,9 +53,6 @@
   "apps/web/src/app/(auth)/sign-in/sign-in-client.tsx": {
     "raw-type-utility": 2
   },
-  "apps/web/src/app/(auth)/sign-up/sign-up-client.tsx": {
-    "raw-type-utility": 5
-  },
   "apps/web/src/app/(marketing)/about/page.tsx": {
     "raw-type-utility": 3
   },
@@ -293,9 +290,6 @@
   },
   "apps/web/src/components/onboarding/step-connect-provider-row.tsx": {
     "raw-type-utility": 7
-  },
-  "apps/web/src/components/onboarding/wizard-shell.tsx": {
-    "raw-type-utility": 13
   },
   "apps/web/src/components/org-chip.tsx": {
     "raw-type-utility": 1

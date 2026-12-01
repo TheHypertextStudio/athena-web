@@ -1,14 +1,9 @@
 'use client';
 
 /**
- * `onboarding/step-intent` — the first screen: "What brings you to Docket?".
- *
- * @remarks
- * Three large choice cards fork the rest of the wizard and record the org's informational
- * `intent`. The fork is front-loaded so each subsequent screen stays about one concept.
+ * `onboarding/step-intent` — choose a personal workspace or shared organization.
  */
 import type { DocketIcon } from '@docket/ui/icons/icon-type';
-import { Sparkles } from '@docket/ui/icons/sparkles';
 import { User } from '@docket/ui/icons/user';
 import { Users } from '@docket/ui/icons/users';
 import type { JSX } from 'react';
@@ -16,21 +11,14 @@ import type { JSX } from 'react';
 import { SelectableCard } from './selectable-card';
 import type { OnboardingIntent } from './types';
 
-/** One intent fork rendered as a large choice card. */
 interface IntentOption {
-  /** The `OrgCreate.intent` value this option submits. */
-  intent: OnboardingIntent;
-  /** Card headline. */
-  title: string;
-  /** Supporting sentence. */
-  description: string;
-  /** The leading glyph for the card. */
-  icon: DocketIcon;
+  readonly intent: OnboardingIntent;
+  readonly title: string;
+  readonly description: string;
+  readonly icon: DocketIcon;
 }
 
-/**
- * The three onboarding forks, in display order.
- */
+/** The two onboarding workspace forks: personal vs. shared organization. */
 export const INTENT_OPTIONS: readonly IntentOption[] = [
   {
     intent: 'personal',
@@ -40,15 +28,9 @@ export const INTENT_OPTIONS: readonly IntentOption[] = [
   },
   {
     intent: 'startup',
-    title: 'My team or company',
-    description: 'Plan and track work with other people.',
+    title: 'My team or organization',
+    description: 'Share projects and coordinate schedules with other people.',
     icon: Users,
-  },
-  {
-    intent: 'nonprofit',
-    title: 'A nonprofit',
-    description: 'Organize events, programs, and volunteer work.',
-    icon: Sparkles,
   },
 ];
 
@@ -61,11 +43,7 @@ export interface StepIntentProps {
 }
 
 /**
- * Step 1 — pick the fork that best describes why you're here.
- *
- * @remarks
- * Selecting a card both records the intent and (via the orchestrator) advances the wizard, so
- * there is no separate "next" affordance for this screen — the choice is the action.
+ * Step for picking personal vs. team workspace; card click selects, footer Continue commits.
  */
 export function StepIntent({ value, onChange }: StepIntentProps): JSX.Element {
   return (

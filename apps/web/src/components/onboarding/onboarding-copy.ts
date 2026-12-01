@@ -1,72 +1,87 @@
 import type { OnboardingStep } from './types';
 
-/** Per-step header copy for the {@link WizardShell}. `{name}` is interpolated when known. */
-export function stepCopy(step: OnboardingStep): {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-} {
-  switch (step) {
-    case 'intent':
-      return {
-        eyebrow: 'Welcome to Docket',
-        title: 'How will you use Docket?',
-        subtitle: 'Plan on your own or work together.',
-      };
-    case 'name':
-      return {
-        eyebrow: 'Set up your workspace',
-        title: 'Name your workspace',
-        subtitle: 'Give your team a place to plan and work together.',
-      };
-    case 'connect':
-      return {
-        eyebrow: 'Connect an app',
-        title: 'Bring in your work',
-        subtitle:
-          'Import tasks and events from apps you already use. Each item stays linked to its app.',
-      };
-    case 'starters':
-      return {
-        eyebrow: 'Your workspace is ready',
-        title: 'Give your work a starting point',
-        subtitle: 'Choose reusable plans you can make your own, or continue to your workspace.',
-      };
-    case 'passkey':
-      return {
-        eyebrow: 'Secure your account',
-        title: 'Add a passkey',
-        subtitle: 'Your device will ask you to confirm. You can skip and add one later.',
-      };
-  }
+/** Optional runtime context used to specialize step header copy. */
+export interface StepCopyContext {
+  readonly calendarConnected?: boolean;
+  readonly orgName?: string;
 }
 
-/**
- * The primary button label for a given step and state.
- *
- * @remarks
- * On the connect step the label promotes from a neutral "Continue without connecting" to a
- * simple "Continue" once anything has been mirrored, before the optional passkey and starter
- * handoff. Only the final skip or gallery choice leaves setup.
- */
-export function primaryLabel(
-  step: OnboardingStep,
-  isConnectStep: boolean,
-  pending: boolean,
-  mirroredTotal: number,
-): string {
-  if (step === 'starters') return 'Choose starting work';
-  if (step === 'passkey') {
-    return pending ? 'Adding your passkey…' : 'Add a passkey';
+interface StepCopy {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly subtitle: string;
+}
+
+const STEP_COPY: Readonly<Record<OnboardingStep, StepCopy>> = {
+  recovery: {
+    eyebrow: 'Account backup',
+    title: 'Save your recovery codes',
+    subtitle:
+      'Because Docket has no passwords, these one-time codes are your backup way back into your account if you lose this device.',
+  },
+  intent: {
+    eyebrow: 'Welcome{name}',
+    title: 'How will you use Docket?',
+    subtitle: 'Choose a personal workspace or a shared organization.',
+  },
+  plan: {
+    eyebrow: 'Personal workspace',
+    title: 'Choose your plan',
+    subtitle: 'Start free forever, or try Docket Pro free for 14 days with no card required.',
+  },
+  name: {
+    eyebrow: 'Shared organization',
+    title: 'Name your organization',
+    subtitle:
+      'Your team starts with a 14-day Docket Pro trial ($8/org/mo after, flat rate — never charged per member).',
+  },
+  invite: {
+    eyebrow: 'Your team',
+    title: 'Invite your team',
+    subtitle:
+      'Add teammates by email so you can assign tasks and share projects right away, or skip for now.',
+  },
+  connect: {
+    eyebrow: 'Connect a source',
+    title: 'Import existing work',
+    subtitle:
+      'Connect your calendar, tasks, issues, or docs to bring work into Docket. Imported records stay linked to their source.',
+  },
+  schedule: {
+    eyebrow: 'Work schedule',
+    title: 'Your workday',
+    subtitle:
+      'Docket only schedules tasks inside your working hours so evenings and days off stay protected.',
+  },
+  athena: {
+    eyebrow: 'Meet Athena',
+    title: 'Meet Athena, your AI planning assistant',
+    subtitle:
+      'Athena reads your tasks, work hours, and calendar to draft realistic daily plans, break down rough notes, and reschedule slipped work.',
+  },
+  first_plan: {
+    eyebrow: 'Your first day',
+    title: 'What matters most today?',
+    subtitle:
+      'Today is your daily focus view. Add a task or two now so it opens ready for you, or jump straight in.',
+  },
+  passkey: {
+    eyebrow: 'Secure your account',
+    title: 'Add a passkey',
+    subtitle: 'Your device will ask you to confirm. You can skip and add one later.',
+  },
+};
+
+/** Per-step header copy for {@link WizardShell}. `{name}` is interpolated when known. */
+export function stepCopy(step: OnboardingStep, context: StepCopyContext = {}): StepCopy {
+  const base = STEP_COPY[step];
+  if (step === 'invite' && context.orgName?.trim()) {
+    return { ...base, eyebrow: context.orgName.trim() };
   }
-  if (isConnectStep) {
-    return mirroredTotal > 0 ? 'Continue' : 'Continue without connecting';
+  if (step === 'schedule' && context.calendarConnected) {
+    return { ...base, title: 'Confirm your workday' };
   }
-  if (step === 'name') {
-    if (pending) return 'Setting things up…';
-    return 'Create workspace';
-  }
-  return 'Continue';
+  return base;
 }
 
 /** Replace a `{name}` token in header copy with `, <firstName>` when the name is known. */

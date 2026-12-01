@@ -111,6 +111,7 @@ export function Sidebar({
           onOpenSearch={onOpenSearch}
           onToggle={onToggle}
           loading={loading}
+          personalWorkspace={personalWorkspace}
           footer={footer}
         />
       )}

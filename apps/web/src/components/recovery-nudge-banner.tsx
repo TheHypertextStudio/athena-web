@@ -82,8 +82,8 @@ export function RecoveryNudgeBanner({
 
   return (
     <InlineBanner
-      tone={noCodes ? 'critical' : 'info'}
-      title={noCodes ? 'Recovery codes needed' : 'Recovery codes running low'}
+      tone="info"
+      title={noCodes ? 'Account safety' : 'Recovery codes running low'}
       icon={<Shield aria-hidden="true" className="size-4" />}
       action={{
         label: actionLabel,

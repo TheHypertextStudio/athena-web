@@ -12,6 +12,7 @@ import { TodayPrompt } from '@/components/today/today-prompt';
 import DayPlan from '@/components/today/day-plan';
 import ProjectStatus from '@/components/today/project-status';
 import { useAthenaPanel } from '@/components/athena/athena-panel-provider';
+import { useSession } from '@/lib/auth-client';
 
 import { useTodayData } from './use-today-data';
 import { useTodayActions } from './use-today-actions';
@@ -138,9 +139,16 @@ function TodayWork({
  * the same day on every route, and the remaining two read better stacked in one column than split
  * into panes that each get a third of the width.
  */
+function useViewerFirstName(): string | undefined {
+  const { data: session } = useSession();
+  const first = session?.user.name.trim().split(/\s+/)[0];
+  return first ?? undefined;
+}
+
 export default function TodayPage(): JSX.Element {
   const { data, loading, error, refetch, orgName, heading, activeOrgId, date, displayTimezone } =
     useTodayData();
+  const firstName = useViewerFirstName();
   const actions = useTodayActions(date);
   const { railVisible } = useAthenaPanel();
   const attention = useTodayAttention(data);
@@ -177,7 +185,20 @@ export default function TodayPage(): JSX.Element {
       <TodayWork
         data={data}
         loading={loading}
-        orgName={orgName}
+        unplanned={data?.planState === 'unplanned'}
+        onPlan={() => {
+          openTodayAthena('Plan today');
+        }}
+        firstName={firstName}
+        orgId={activeOrgId}
+        onTaskAdded={refetch}
+        completing={actions.completing}
+        onComplete={actions.complete}
+        onDefer={actions.defer}
+        onPromote={actions.promote}
+        onTimebox={(item, startsAt, endsAt) => {
+          void actions.timebox(item, startsAt, endsAt);
+        }}
         date={date}
         displayTimezone={displayTimezone}
         attention={attention}

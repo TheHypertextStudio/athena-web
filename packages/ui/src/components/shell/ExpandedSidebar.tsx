@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { Building, ChevronLeft, type LucideIcon } from '../../icons';
+import { Building, ChevronDown, ChevronLeft, ChevronRight, type LucideIcon } from '../../icons';
 import { Button, Text, Tooltip, TooltipContent, TooltipTrigger } from '../../primitives';
 import { useContextState } from './ContextProvider';
 import { useShellDrawer } from './ShellDrawerContext';
@@ -30,6 +30,7 @@ export interface ExpandedSidebarProps {
   readonly onOpenSearch: () => void;
   readonly onToggle: () => void;
   readonly loading: boolean;
+  readonly personalWorkspace?: boolean | undefined;
   readonly footer?: React.ReactNode | undefined;
 }
 
@@ -99,28 +100,107 @@ function destinationBadge(
   return {};
 }
 
-function useActiveSidebarRegion(
-  activeOrgId: string | null,
-  loading: boolean,
-  catalog: readonly ResolvedNavigationDestination[],
-): React.RefObject<HTMLDivElement | null> {
-  const region = React.useRef<HTMLDivElement>(null);
-  const activeKey = `${activeOrgId}:${loading}:${catalog
-    .filter((destination) => destination.active)
-    .map((destination) => destination.id)
-    .join('|')}`;
-  useSidebarActiveVisibility(region, activeKey);
-  return region;
-}
+/** Workspace section header + link list, collapsing behind More tools on personal spaces. */
+function WorkspaceSection({
+  activeOrgId,
+  personalWorkspace,
+  workspaceDestinations,
+  workspacesCount,
+  loading,
+  hrefForHome,
+  hrefForWorkspace,
+  renderLink,
+  onNavActivate,
+}: {
+  readonly activeOrgId: string | null;
+  readonly personalWorkspace: boolean;
+  readonly workspaceDestinations: readonly ResolvedNavigationDestination[];
+  readonly workspacesCount: number;
+  readonly loading: boolean;
+  readonly hrefForHome: ExpandedSidebarProps['hrefForHome'];
+  readonly hrefForWorkspace: ExpandedSidebarProps['hrefForWorkspace'];
+  readonly renderLink: ExpandedSidebarProps['renderLink'];
+  readonly onNavActivate: (event: React.MouseEvent<HTMLElement>) => void;
+}): React.JSX.Element {
+  const hasActiveWorkspaceDest = workspaceDestinations.some((destination) => destination.active);
+  const collapseWorkspaceTools = personalWorkspace && Boolean(activeOrgId);
+  const [moreToolsOpen, setMoreToolsOpen] = React.useState(false);
+  const showWorkspaceList = !collapseWorkspaceTools || hasActiveWorkspaceDest || moreToolsOpen;
 
-function useNavigationDismiss(
-  dismissDrawer: ReturnType<typeof useShellDrawer>,
-): (event: React.MouseEvent<HTMLElement>) => void {
-  return React.useCallback(
-    (event: React.MouseEvent<HTMLElement>): void => {
-      if (dismissDrawer && (event.target as HTMLElement).closest('a,button')) dismissDrawer();
-    },
-    [dismissDrawer],
+  return (
+    <>
+      {collapseWorkspaceTools ? (
+        <div className="mt-4 mb-1 px-1">
+          <Button
+            type="button"
+            variant="ghost"
+            controlSize="sm"
+            aria-expanded={showWorkspaceList}
+            onClick={() => {
+              setMoreToolsOpen((open) => !open);
+            }}
+            className="text-on-surface-variant hover:text-on-surface w-full justify-between px-2"
+          >
+            <span>More tools</span>
+            {showWorkspaceList ? (
+              <ChevronDown aria-hidden="true" className="size-4" />
+            ) : (
+              <ChevronRight aria-hidden="true" className="size-4" />
+            )}
+          </Button>
+        </div>
+      ) : (
+        <Text as="p" token="title-small" tone="muted" className="mt-4 mb-1 px-3">
+          Workspace
+        </Text>
+      )}
+      {activeOrgId ? (
+        showWorkspaceList ? (
+          <nav aria-label="Workspace" className="flex flex-col space-y-0.5" onClick={onNavActivate}>
+            {workspaceDestinations.map((destination) => {
+              const href = destinationHref(destination, activeOrgId, hrefForHome, hrefForWorkspace);
+              if (!href) return null;
+              const item = (
+                <SidebarNavItem
+                  key={destination.id}
+                  label={destination.label}
+                  icon={destination.icon}
+                  active={destination.active}
+                  asChild
+                >
+                  {renderLink(href, <RowBody icon={destination.icon} label={destination.label} />)}
+                </SidebarNavItem>
+              );
+              return destination.rail ? (
+                <div
+                  key={destination.id}
+                  style={{
+                    viewTransitionName: navigationDestinationTransitionName(destination.id),
+                  }}
+                >
+                  {item}
+                </div>
+              ) : (
+                item
+              );
+            })}
+          </nav>
+        ) : null
+      ) : loading || workspacesCount > 0 ? (
+        <nav aria-label="Workspace" className="flex flex-col space-y-0.5">
+          {workspaceDestinations.map((destination) => (
+            <SidebarNavItem
+              key={destination.id}
+              label={destination.label}
+              icon={destination.icon}
+              disabled
+            />
+          ))}
+        </nav>
+      ) : (
+        <WorkspaceEmpty />
+      )}
+    </>
   );
 }
 
@@ -138,6 +218,7 @@ export function ExpandedSidebar({
   onOpenSearch,
   onToggle,
   loading,
+  personalWorkspace = false,
   footer,
 }: ExpandedSidebarProps): React.JSX.Element {
   const { activeOrgId } = useContextState();
@@ -233,57 +314,17 @@ export function ExpandedSidebar({
           })}
         </nav>
 
-        <Text as="p" token="title-small" tone="muted" className="mt-4 mb-1 px-3">
-          Workspace
-        </Text>
-        {activeOrgId ? (
-          <nav
-            aria-label="Workspace"
-            className="flex flex-col space-y-0.5"
-            onClick={handleNavActivate}
-          >
-            {workspaceDestinations.map((destination) => {
-              const href = destinationHref(destination, activeOrgId, hrefForHome, hrefForWorkspace);
-              if (!href) return null;
-              const item = (
-                <SidebarNavItem
-                  key={destination.id}
-                  label={destination.label}
-                  icon={destination.icon}
-                  active={destination.active}
-                  asChild
-                >
-                  {renderLink(href, <RowBody icon={destination.icon} label={destination.label} />)}
-                </SidebarNavItem>
-              );
-              return destination.rail ? (
-                <div
-                  key={destination.id}
-                  style={{
-                    viewTransitionName: navigationDestinationTransitionName(destination.id),
-                  }}
-                >
-                  {item}
-                </div>
-              ) : (
-                item
-              );
-            })}
-          </nav>
-        ) : loading || workspaces.length > 0 ? (
-          <nav aria-label="Workspace" className="flex flex-col space-y-0.5">
-            {workspaceDestinations.map((destination) => (
-              <SidebarNavItem
-                key={destination.id}
-                label={destination.label}
-                icon={destination.icon}
-                disabled
-              />
-            ))}
-          </nav>
-        ) : (
-          <WorkspaceEmpty />
-        )}
+        <WorkspaceSection
+          activeOrgId={activeOrgId}
+          personalWorkspace={personalWorkspace}
+          workspaceDestinations={workspaceDestinations}
+          workspacesCount={workspaces.length}
+          loading={loading}
+          hrefForHome={hrefForHome}
+          hrefForWorkspace={hrefForWorkspace}
+          renderLink={renderLink}
+          onNavActivate={handleNavActivate}
+        />
 
         {dismissDrawer !== null && footer ? <div className="pt-2">{footer}</div> : null}
       </div>

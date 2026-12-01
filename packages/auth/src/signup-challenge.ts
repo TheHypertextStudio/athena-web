@@ -34,14 +34,23 @@ import * as z from 'zod';
 import type { Mailer } from '@docket/mail';
 
 import { verificationCodeEmail } from './emails';
+import { verifyEvpToken, type EvpVerifier } from './evp';
 import { INTENT_IDENTIFIER_PREFIX, SIGNUP_CODE_TTL_S } from './signup-intent';
 
 /** How many wrong code entries are tolerated before the challenge must be restarted. */
 const MAX_CODE_ATTEMPTS = 5;
 
+/** Lifetime of a single-use EVP challenge nonce (5 minutes). */
+const EVP_NONCE_TTL_S = 300;
+
 /** The `verification.identifier` a pending sign-up code is stored under (namespaced by email). */
 function codeIdentifier(email: string): string {
   return `signup-code:${email}`;
+}
+
+/** The `verification.identifier` a pending EVP challenge nonce is stored under. */
+function evpNonceIdentifier(nonce: string): string {
+  return `evp-nonce:${nonce}`;
 }
 
 /** Normalize an email for storage/lookup: trim + lowercase (addresses are matched case-insensitively). */
@@ -87,6 +96,113 @@ export interface SignupChallengeDeps {
    * false in production: it would otherwise turn the anti-enumeration 200 into a code oracle.
    */
   readonly devEchoCode?: boolean;
+  /** Optional Chrome EVP token verifier seam for unit tests. */
+  readonly verifyEvp?: EvpVerifier;
+}
+
+/** Mint and persist a single-use verified-intent token proving the given email and name. */
+async function mintSignupIntent(
+  internalAdapter: {
+    createVerificationValue: (data: {
+      identifier: string;
+      value: string;
+      expiresAt: Date;
+    }) => Promise<unknown>;
+  },
+  name: string,
+  email: string,
+): Promise<string> {
+  const intent = `${INTENT_IDENTIFIER_PREFIX}${randomBytes(24).toString('base64url')}`;
+  await internalAdapter.createVerificationValue({
+    identifier: intent,
+    value: JSON.stringify({ name, email }),
+    expiresAt: new Date(Date.now() + SIGNUP_CODE_TTL_S * 1000),
+  });
+  return intent;
+}
+
+/** Resolve the relying-party origin string for EVP audience binding. */
+function resolveExpectedOrigin(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).origin;
+  } catch {
+    return baseUrl;
+  }
+}
+
+/** Build the Chrome EVP nonce + verification endpoints so {@link signupChallenge} stays concise. */
+function buildEvpEndpoints(verifyEvp: EvpVerifier) {
+  return {
+    signUpEvpNonce: createAuthEndpoint(
+      '/sign-up/evp-nonce',
+      {
+        method: 'POST',
+        metadata: {
+          openapi: {
+            description:
+              'Mint a single-use challenge nonce for Chrome Email Verification Protocol (EVP).',
+          },
+        },
+      },
+      async (ctx) => {
+        const nonce = randomBytes(32).toString('base64url');
+        await ctx.context.internalAdapter.createVerificationValue({
+          identifier: evpNonceIdentifier(nonce),
+          value: nonce,
+          expiresAt: new Date(Date.now() + EVP_NONCE_TTL_S * 1000),
+        });
+        return ctx.json({ nonce });
+      },
+    ),
+    signUpVerifyEvp: createAuthEndpoint(
+      '/sign-up/verify-evp',
+      {
+        method: 'POST',
+        body: z.object({
+          name: z.string().trim().min(1).max(120).meta({ description: 'Display name.' }),
+          email: z.email().meta({ description: 'The email proven by the EVP token.' }),
+          token: z.string().min(1).meta({ description: 'Chrome EVP SD-JWT+KB token.' }),
+          nonce: z.string().min(1).meta({ description: 'Challenge nonce minted by /evp-nonce.' }),
+        }),
+        metadata: {
+          openapi: {
+            description:
+              'Verify a Chrome EVP SD-JWT+KB token against a single-use nonce and mint a registration intent.',
+          },
+        },
+      },
+      async (ctx) => {
+        const email = normalizeEmail(ctx.body.email);
+        const name = ctx.body.name.trim();
+        const nonceId = evpNonceIdentifier(ctx.body.nonce);
+        const row = await ctx.context.internalAdapter.findVerificationValue(nonceId);
+        if (!row || row.expiresAt < new Date()) {
+          if (row) await ctx.context.internalAdapter.deleteVerificationByIdentifier(nonceId);
+          throw new APIError('BAD_REQUEST', {
+            code: 'INVALID_EVP_NONCE',
+            message: 'Verification challenge expired. Try again or use a code.',
+          });
+        }
+        await ctx.context.internalAdapter.deleteVerificationByIdentifier(nonceId);
+
+        const result = await verifyEvp({
+          token: ctx.body.token,
+          expectedEmail: email,
+          expectedNonce: ctx.body.nonce,
+          expectedOrigin: resolveExpectedOrigin(ctx.context.baseURL),
+        });
+        if (!result.ok) {
+          throw new APIError('BAD_REQUEST', {
+            code: 'INVALID_EVP_TOKEN',
+            message: 'Could not verify your browser email token. Request a code instead.',
+          });
+        }
+
+        const intent = await mintSignupIntent(ctx.context.internalAdapter, name, result.email);
+        return ctx.json({ status: true, intent });
+      },
+    ),
+  };
 }
 
 /**
@@ -96,6 +212,7 @@ export interface SignupChallengeDeps {
  * @returns the configured plugin (mounted alongside the passkey plugin in `buildAuthOptions`).
  */
 export function signupChallenge(deps: SignupChallengeDeps): BetterAuthPlugin {
+  const verifyEvp = deps.verifyEvp ?? verifyEvpToken;
   return {
     id: 'signup-challenge',
     endpoints: {
@@ -186,19 +303,17 @@ export function signupChallenge(deps: SignupChallengeDeps): BetterAuthPlugin {
           }
           // Correct code: consume it and mint a single-use verified-intent naming the proven email.
           await ctx.context.internalAdapter.deleteVerificationByIdentifier(codeIdentifier(email));
-          const intent = `${INTENT_IDENTIFIER_PREFIX}${randomBytes(24).toString('base64url')}`;
-          await ctx.context.internalAdapter.createVerificationValue({
-            identifier: intent,
-            value: JSON.stringify({ name: payload.name, email }),
-            expiresAt: new Date(Date.now() + SIGNUP_CODE_TTL_S * 1000),
-          });
+          const intent = await mintSignupIntent(ctx.context.internalAdapter, payload.name, email);
           return ctx.json({ status: true, intent });
         },
       ),
+      ...buildEvpEndpoints(verifyEvp),
     },
     rateLimit: [
       { pathMatcher: (path) => path === '/sign-up/request-code', window: 60, max: 5 },
       { pathMatcher: (path) => path === '/sign-up/verify-code', window: 60, max: 10 },
+      { pathMatcher: (path) => path === '/sign-up/evp-nonce', window: 60, max: 20 },
+      { pathMatcher: (path) => path === '/sign-up/verify-evp', window: 60, max: 10 },
     ],
   };
 }

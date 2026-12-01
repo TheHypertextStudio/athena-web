@@ -31,6 +31,16 @@ export interface ProductCapabilitySnapshotRow {
   readonly status: ProductEntitlementStatus | null;
   readonly source: ProductEntitlementSource | null;
   readonly graceEndsAt: Date | null;
+  readonly trialEndsAt?: Date | null;
+}
+
+function rowGrantsActiveAccess(row: ProductCapabilitySnapshotRow, now: Date): boolean {
+  if (!row.status || !row.source) return false;
+  if (row.status === 'trialing') {
+    return row.trialEndsAt == null || row.trialEndsAt > now;
+  }
+  if (ACCESS_STATUSES.has(row.status)) return true;
+  return row.status === 'past_due' && row.graceEndsAt !== null && row.graceEndsAt > now;
 }
 
 /**
@@ -63,8 +73,7 @@ export function resolveProductCapabilitySnapshot(
       productGrantsRequestedCapability &&
       row.status &&
       row.source &&
-      (ACCESS_STATUSES.has(row.status) ||
-        (row.status === 'past_due' && row.graceEndsAt !== null && row.graceEndsAt > now))
+      rowGrantsActiveAccess(row, now)
     ) {
       return { kind: 'entitled', productKey, source: row.source };
     }
@@ -97,6 +106,7 @@ export async function resolveProductCapability(
       status: organizationProductEntitlement.status,
       source: organizationProductEntitlement.source,
       graceEndsAt: organizationProductEntitlement.graceEndsAt,
+      trialEndsAt: organizationProductEntitlement.trialEndsAt,
     })
     .from(organization)
     .leftJoin(

@@ -29,11 +29,6 @@ import {
   organization,
   organizationProductEntitlement,
 } from '@docket/db';
-import {
-  PRODUCT_ENTITLEMENT_SOURCES,
-  PRODUCT_ENTITLEMENT_STATUSES,
-  PRODUCT_KEYS,
-} from '@docket/billing/contracts';
 import { resolveProductCapabilitySnapshot } from '@docket/billing/application/entitlement';
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -57,12 +52,20 @@ import {
   SubscriptionExistsError,
 } from '../error';
 import { collectWorkLayer } from '../lib/export-collect';
-import { ok } from '../lib/ok';
+import { created, ok } from '../lib/ok';
 import { apiDoc, describeRoute } from '../lib/openapi-route';
 import { zJson } from '../lib/validate';
 import { capabilityGuard } from '../permissions/capability-guard';
 import { customerBillingEnabled } from '../services/billing-rollout';
 import billingDiscounts from './billing-discounts';
+import {
+  BillingProductOut,
+  blocksCheckoutStart,
+  startOrganizationTrial,
+  toBillingProductOut,
+} from './billing-trial';
+
+export { BillingProductOut };
 
 /** Subscription status returned by `GET /` — `null` when the org has no subscription. */
 export const SubscriptionOut = z
@@ -93,22 +96,6 @@ export const SubscriptionOut = z
   .nullable();
 /** Subscription status response value. */
 export type SubscriptionOut = z.infer<typeof SubscriptionOut>;
-
-/** One paid product owned by an organization. */
-export const BillingProductOut = z.object({
-  productKey: z.enum(PRODUCT_KEYS),
-  name: z.literal('Docket Pro'),
-  status: z.enum(PRODUCT_ENTITLEMENT_STATUSES),
-  source: z.enum(PRODUCT_ENTITLEMENT_SOURCES),
-  trialEndsAt: z.string().nullable(),
-  renewalDate: z.string().nullable(),
-  cancelAtPeriodEnd: z.boolean(),
-  cancellationDate: z.string().nullable(),
-  graceEndsAt: z.string().nullable(),
-  providerObservedAt: z.string().nullable(),
-});
-/** Organization product response value. */
-export type BillingProductOut = z.infer<typeof BillingProductOut>;
 
 /** Organization billing summary. Baseline Docket is represented by an empty products array. */
 export const BillingSummaryOut = z.object({
@@ -351,21 +338,24 @@ const billing = new Hono<AppEnv>()
               issuedAt: credits[0].issuedAt.toISOString(),
             }
           : null,
-        products: products.map((product) => ({
-          productKey: BillingProductOut.shape.productKey.parse(product.productKey),
-          name: 'Docket Pro' as const,
-          status: product.status,
-          source: product.source,
-          trialEndsAt: product.trialEndsAt?.toISOString() ?? null,
-          renewalDate: product.currentPeriodEnd?.toISOString() ?? null,
-          cancelAtPeriodEnd: product.cancelAtPeriodEnd,
-          cancellationDate: product.cancelAtPeriodEnd
-            ? (product.currentPeriodEnd?.toISOString() ?? null)
-            : null,
-          graceEndsAt: product.graceEndsAt?.toISOString() ?? null,
-          providerObservedAt: product.providerObservedAt?.toISOString() ?? null,
-        })),
+        products: products.map(toBillingProductOut),
       });
+    },
+  )
+  .post(
+    '/trial',
+    capabilityGuard('manage', { sharedWorkMutation: false }),
+    apiDoc({
+      tag: 'Billing',
+      summary: 'Start a 14-day Docket Pro trial',
+      capability: 'manage',
+      status: 201,
+      response: BillingProductOut,
+      description: `Start a cardless 14-day Docket Pro trial for an eligible organization that has never consumed its trial. Writes a \`trialing\` / \`complimentary\` entitlement expiring in 14 days (\`cancelAtPeriodEnd: true\`) and stamps \`trial_consumed_at\` atomically so a workspace gets at most one trial. Returns **409** if the organization already holds an active subscription or has already used its trial.`,
+    }),
+    async (c) => {
+      const { orgId } = c.get('actorCtx');
+      return created(c, BillingProductOut, await startOrganizationTrial(orgId), null);
     },
   )
   .post(
@@ -394,25 +384,21 @@ Side effect: creates a checkout session. Docket Pro ownership changes only after
       const { orgId } = c.get('actorCtx');
       const input = c.req.valid('json');
       await loadOrg(orgId);
+      const now = new Date();
       const existing = await db
         .select({
           productKey: organizationProductEntitlement.productKey,
           status: organizationProductEntitlement.status,
+          source: organizationProductEntitlement.source,
+          trialEndsAt: organizationProductEntitlement.trialEndsAt,
         })
         .from(organizationProductEntitlement)
         .where(eq(organizationProductEntitlement.organizationId, orgId))
         .limit(1);
-      const entitlement = existing[0];
-      if (
-        entitlement &&
-        (entitlement.status === 'trialing' ||
-          entitlement.status === 'active' ||
-          entitlement.status === 'past_due')
-      ) {
+      if (blocksCheckoutStart(existing[0], now)) {
         throw new SubscriptionExistsError();
       }
 
-      const now = new Date();
       const gateway = getContainer().billing;
       const lease = await acquireCheckoutAttempt(
         db,

@@ -197,6 +197,7 @@ function ScheduleLoadingState({
   readonly onNew: () => void;
   readonly onRetry: () => void;
 }): JSX.Element {
+  // placeholder: the program's work schedules list — unknown until the schedules query resolves
   return (
     <>
       {failed ? (

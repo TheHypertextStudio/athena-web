@@ -111,6 +111,7 @@ function ReviewContent({
 }): JSX.Element {
   if (state.query.isPending)
     return (
+      // placeholder: the proposed work template outline, provenance, and review state — unknown until the review query resolves
       <div className="flex flex-col gap-4" role="status">
         <p className="text-body-medium text-on-surface-variant">Loading template review…</p>
         <Skeleton className="h-64" />

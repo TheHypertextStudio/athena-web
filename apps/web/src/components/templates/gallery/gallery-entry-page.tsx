@@ -37,6 +37,7 @@ function GalleryEntryContent({ slug }: { readonly slug: string }): JSX.Element {
         {query.isError ? (
           <QueryLoadFailure title="Work template" query={query} />
         ) : (
+          // placeholder: the gallery template detail, outline, and usage metadata — unknown until the entry query resolves
           <Skeleton className="h-64" />
         )}
       </div>

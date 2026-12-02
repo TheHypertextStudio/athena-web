@@ -18,6 +18,7 @@ import {
 export function MailChannelCard(): JSX.Element {
   const channelQ = useApiQuery(mailChannelDef());
   const workspacesQ = useApiQuery(mailWorkspacesDef());
+  // placeholder: Athena email channel enrollment, workspace, and reply settings
   if (channelQ.isPending) return <Skeleton className="h-52 w-full rounded-xl" />;
   if (!channelQ.data || channelQ.error)
     return (

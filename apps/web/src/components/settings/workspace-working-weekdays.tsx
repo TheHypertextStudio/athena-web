@@ -62,6 +62,7 @@ export function WorkspaceWorkingWeekdays({
   });
 
   if (settings.isError) return <QueryLoadFailure title="Working calendar" query={settings} />;
+  // placeholder: the workspace's configured working weekdays while settings load
   if (settings.isPending) return <Skeleton className="h-24" />;
   const days = draft ?? settings.data.workingWeekdays;
   return (

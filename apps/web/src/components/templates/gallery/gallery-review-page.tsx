@@ -81,6 +81,7 @@ function ReviewWaiting({
           </Button>
         </>
       ) : (
+        // placeholder: the template copy review preview and conflict checks — unknown until the selection review resolves
         <Skeleton className="h-64" />
       )}
     </div>

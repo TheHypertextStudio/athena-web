@@ -159,6 +159,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
           className="min-w-0 py-2 md:col-start-1 md:row-span-2 md:row-start-1 md:pr-4"
         >
           {timer.loading ? (
+            // placeholder: the active timer record and focused task context — unknown until the timer and task queries resolve
             <div className="flex max-w-2xl flex-col gap-4">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-20 w-full" />
@@ -186,6 +187,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
                 />
               </Link>
               {taskContext.isPending ? (
+                // placeholder: the focused task details, workflow state, and project — unknown until the task query resolves
                 <div data-testid="focus-task-loading" className="flex flex-col gap-3">
                   <Skeleton className="h-5 w-48" />
                   <Skeleton className="h-24 w-full" />

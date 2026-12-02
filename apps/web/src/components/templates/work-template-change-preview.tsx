@@ -148,6 +148,7 @@ function StartingChanges({
   readonly onToggle: (field: WorkTemplateChangeField) => void;
   readonly workTypeContext?: boolean | undefined;
 }): JSX.Element {
+  // placeholder: the starting field changes computed from the template definition — unknown until the preview query resolves
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {loading ? <p role="status">Loading starting changes…</p> : null}

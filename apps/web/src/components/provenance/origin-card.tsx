@@ -133,6 +133,7 @@ export function OriginCard({ rows }: OriginCardProps): JSX.Element {
 
 /** Two placeholder rows while the answer loads. */
 function OriginCardSkeleton(): JSX.Element {
+  // placeholder: provenance origin rows while the origin query resolves
   return (
     <div className="flex flex-col gap-3" aria-hidden="true">
       <Skeleton className="h-10 w-full rounded-md" />

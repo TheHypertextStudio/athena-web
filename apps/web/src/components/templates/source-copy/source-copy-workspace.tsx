@@ -91,6 +91,7 @@ export function SourceCopyWorkspace({
           </InlineBanner>
         ) : null}
         {state.pending ? (
+          // placeholder: the signed-in session owner and restored copy-attempt state — unknown until session and storage resolve
           <Skeleton className="h-64" />
         ) : state.memory && owner ? (
           <SourceCopyFlow

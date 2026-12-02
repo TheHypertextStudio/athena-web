@@ -135,6 +135,7 @@ function TailoringSetup({
         </Button>
       </InlineBanner>
     );
+  // placeholder: the saved sessions and imported tasks available for tailoring — unknown until the sources query resolves
   if (!parsed.success)
     return (
       <p role="status" className="text-body-medium">

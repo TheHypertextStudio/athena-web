@@ -110,6 +110,7 @@ function SuggestionSetup({
   const parsed = LabelTemplateSuggestionSources.safeParse(state.sources.data);
   if (state.sources.isError)
     return <QueryLoadFailure title="Available labels" query={state.sources} />;
+  // placeholder: the label groups and work candidates available for template suggestions — unknown until the sources query resolves
   if (!parsed.success) return <p role="status">Loading your labels…</p>;
   const sources = parsed.data;
   if (sources.availability !== 'available' || !sources.groups.length)

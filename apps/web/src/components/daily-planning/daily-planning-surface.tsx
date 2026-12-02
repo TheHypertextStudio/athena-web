@@ -40,6 +40,7 @@ function StageView({
 }
 
 function PlanningLoading({ exit }: { readonly exit: ReactNode }): JSX.Element {
+  // placeholder: the daily plan's active stage, scheduled items, and candidate tasks
   return (
     <ImmersiveShell header={exit}>
       <div

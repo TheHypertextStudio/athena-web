@@ -36,6 +36,7 @@ export function WeeklyFocusPanel({
   readonly weekStartDate: string;
 }): JSX.Element {
   const focus = useWeeklyFocus(weekStartDate);
+  // placeholder: the week's saved focus draft, accepted focus, and objective check-ins
   if (focus.isPending) return <Skeleton className="h-40 w-full" />;
   if (focus.isError) return <QueryLoadFailure title="Weekly focus" query={focus} size="panel" />;
   return <FocusContent weekStartDate={weekStartDate} data={focus.data} />;

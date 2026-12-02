@@ -199,6 +199,7 @@ export function TaskActivityFeed({
   const query = useInfiniteApiQuery(activityQuery);
   const entries = query.data?.pages.flatMap((page) => page.items) ?? [];
 
+  // placeholder: the task's chronological activity entries while the feed query loads
   return (
     <>
       <TaskDelegatedWork orgId={orgId} taskId={taskId} />

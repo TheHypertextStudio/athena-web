@@ -301,6 +301,7 @@ function BrowserStatus({
   readonly count: number;
   readonly allInPlan: boolean;
 }): JSX.Element | null {
+  // placeholder: existing tasks matching the search query while the task browser loads
   if (plan.searchQ.isPending)
     return (
       <div role="status" aria-label="Loading existing tasks" className="space-y-2">

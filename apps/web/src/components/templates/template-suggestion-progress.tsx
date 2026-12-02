@@ -43,6 +43,7 @@ export function TemplateSuggestionProgress({
         </Button>
       </InlineBanner>
     );
+  // placeholder: the tailoring request status and generated proposal links — unknown until the status query resolves
   if (!parsed.success)
     return (
       <p role="status" className="text-body-medium">

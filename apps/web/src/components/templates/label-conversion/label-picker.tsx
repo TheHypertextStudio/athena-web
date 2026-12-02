@@ -22,6 +22,7 @@ export function ConversionLabelPicker({
     labels = useApiQuery(labelsDef(orgId));
   if (groups.isError) return <QueryLoadFailure title="Label groups" query={groups} />;
   if (labels.isError) return <QueryLoadFailure title="Labels" query={labels} />;
+  // placeholder: the workspace label groups and labels — unknown until both label queries resolve
   if (!groups.data || !labels.data) return <p role="status">Loading your labels…</p>;
   return (
     <LabelChoices

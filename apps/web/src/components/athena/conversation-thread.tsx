@@ -407,6 +407,7 @@ function isWaitingForAthena(thread: AgentSessionDetailOut | null): boolean {
 
 /** Keep pending replies visible without inserting a second message-sized card. */
 function AthenaWorking(): JSX.Element {
+  // placeholder: Athena's pending reply while the assistant is generating a response
   return (
     <div
       role="status"

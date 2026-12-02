@@ -55,6 +55,7 @@ function ScopedGallery({
       return next;
     });
   }
+  // placeholder: the restored gallery selection and tab memory — unknown until client storage hydration finishes
   if (memory === null) return <Skeleton className="h-64" />;
   return (
     <Context.Provider value={{ scope, memory, change, browseReturn }}>{children}</Context.Provider>
@@ -104,6 +105,7 @@ export function GalleryWorkspace({
             {children}
           </ScopedGallery>
         ) : (
+          // placeholder: the signed-in user session and scoped gallery workspace — unknown until useSession resolves
           <Skeleton className="h-64" />
         )}
       </div>

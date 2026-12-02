@@ -67,6 +67,7 @@ export function TemplatePublicationReadiness({
   readonly readiness: ReturnType<typeof useTemplatePublicationReadiness>;
 }): JSX.Element | null {
   const parentContext = useTemplateParentContext();
+  // placeholder: the pending included-template prerequisites — unknown until the readiness query resolves
   if (readiness.loading)
     return (
       <p role="status" className="text-body-small">

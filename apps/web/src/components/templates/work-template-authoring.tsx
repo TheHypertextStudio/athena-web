@@ -141,6 +141,7 @@ export function WorkTemplateAuthoring({
       </div>
     </ImmersiveShell>
   );
+  // placeholder: the signed-in session and existing work template definition — unknown until session and template queries resolve
   if (loading) return renderActivity(<Skeleton className="h-64" />);
   if (failed) return renderActivity(<QueryLoadFailure title="Template" query={query} />);
   return (

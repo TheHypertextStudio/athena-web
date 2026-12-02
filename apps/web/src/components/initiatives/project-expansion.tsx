@@ -124,6 +124,7 @@ export function ProjectExpansion({
     enabled,
   });
 
+  // placeholder: the expanded project's description, timeframe, progress, and references
   if (detailQuery.isPending) {
     return (
       <div className="flex flex-col gap-2 pt-1 pb-2">

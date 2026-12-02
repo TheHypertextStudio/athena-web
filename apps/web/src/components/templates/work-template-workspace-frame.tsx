@@ -61,6 +61,7 @@ export function WorkTemplateWorkspaceFrame({
           </PageHeader>
         ) : null}
         {loading ? (
+          // placeholder: the template library, gallery catalog, or saved copy bundle body — unknown until the page query resolves
           <Stack gap={4} role="status" aria-label="Loading">
             <Skeleton className="rounded-corner-lg h-40" />
             <Skeleton className="rounded-corner-lg h-64" />

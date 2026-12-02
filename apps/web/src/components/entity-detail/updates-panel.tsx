@@ -286,6 +286,7 @@ function UpdateHistory({
   loadFailure,
   resolveActor,
 }: Pick<UpdatesPanelProps, 'updates' | 'loading' | 'loadFailure' | 'resolveActor'>): JSX.Element {
+  // placeholder: posted status updates and authors while the updates query resolves
   return (
     <>
       {' '}

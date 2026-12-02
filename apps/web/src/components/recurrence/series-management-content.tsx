@@ -87,6 +87,7 @@ export function SeriesManagementContent({
 }
 
 function SeriesLoading(): JSX.Element {
+  // placeholder: the recurring series title, schedule rule, and occurrences while loading
   return (
     <>
       <Skeleton className="h-8 w-72" />

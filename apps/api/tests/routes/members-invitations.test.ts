@@ -178,16 +178,14 @@ describe('members router — invitation flow', () => {
       .select()
       .from(schema.invitation)
       .where(eq(schema.invitation.personActorId, personId));
-    const accepting = appWithActor(
-      members,
-      orgId,
-      ['view'],
-      ownerActorId,
-      fakeSession(user.id, 'Sam account', user.email),
+    const app = await composedV1App();
+    getSession.mockResolvedValue(fakeSession(user.id, 'Sam account', user.email));
+    const accepted = await app.request(
+      `/v1/invitations/${assertDefined(invite).token}/acceptance`,
+      {
+        method: 'POST',
+      },
     );
-    const accepted = await accepting.request(`/invitations/${assertDefined(invite).token}/accept`, {
-      method: 'POST',
-    });
     expect(accepted.status).toBe(200);
     expect(await body(accepted)).toMatchObject({
       actorId: personId,

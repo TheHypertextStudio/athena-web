@@ -371,6 +371,7 @@ function ProposalTargetStatus({
 }: {
   readonly target: NonNullable<ProposalGroupCardProps['target']>;
 }): JSX.Element {
+  // placeholder: target task title and availability status while the task lookup resolves
   if (target.loading) return <Skeleton className="h-4 w-2/5" aria-hidden="true" />;
   if (target.unavailable) {
     return (

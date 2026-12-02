@@ -150,6 +150,7 @@ function DeliverableActions({
   readonly secondaryActions?: ReactNode;
 }): JSX.Element {
   const input = useRef<HTMLInputElement>(null);
+  // placeholder: live screen-reader upload status while deliverable attachments upload
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1">

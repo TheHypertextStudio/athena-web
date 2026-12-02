@@ -28,6 +28,7 @@ const RECOVERY_COPY: Partial<Readonly<Record<AthenaMailOutboxOut['status'], stri
 /** Outgoing email receipts with provider acceptance separate from recipient delivery. */
 export function MailOutbox(): JSX.Element | null {
   const outboxQ = useLiveApiQuery(mailOutboxDef(), 5_000);
+  // placeholder: outgoing email receipts and delivery statuses while the outbox loads
   if (outboxQ.isPending) return <Skeleton className="h-16 w-full rounded-xl" />;
   if (outboxQ.error)
     return (

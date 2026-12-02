@@ -72,6 +72,7 @@ export function ScheduleHistory({
     }
   };
   const runs = history.data?.pages.flatMap((page) => page.items) ?? [];
+  // placeholder: the schedule's run history and missed-occurrence records — unknown until the history query resolves
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent

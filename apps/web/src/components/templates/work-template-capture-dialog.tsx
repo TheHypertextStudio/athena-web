@@ -80,6 +80,7 @@ function CaptureOutline({
   loading,
   previewFailed,
 }: WorkTemplateCaptureDialogProps): JSX.Element {
+  // placeholder: the captured template blueprint, warnings, and step outline — unknown until the capture preview resolves
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {loading ? <p role="status">Reviewing current work…</p> : null}

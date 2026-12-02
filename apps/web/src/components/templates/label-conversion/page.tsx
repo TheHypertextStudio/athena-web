@@ -131,6 +131,7 @@ function sourceFailure(
     return <QueryLoadFailure title="Template" query={source.templateQuery} />;
   if (source.versionsQuery.isError)
     return <QueryLoadFailure title="Published template" query={source.versionsQuery} />;
+  // placeholder: the source template, published versions, and original label check — unknown until the queries resolve
   if (source.templateQuery.isPending || source.versionsQuery.isPending)
     return <p role="status">Loading the published template…</p>;
   if (checkingLabel) return <p role="status">Checking the original label…</p>;

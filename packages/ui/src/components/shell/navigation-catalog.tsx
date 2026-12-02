@@ -127,6 +127,15 @@ const DEFINITIONS: readonly NavigationDefinition[] = [
     label: label('Time'),
   },
   {
+    id: 'home:plan',
+    key: 'plan',
+    group: 'home',
+    moreGroup: 'workspace',
+    rail: false,
+    icon: GanttChart,
+    label: label('Plan'),
+  },
+  {
     id: 'home:inbox',
     key: 'inbox',
     group: 'home',

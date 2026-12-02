@@ -126,4 +126,25 @@ describe('PlanBar', () => {
     expect(screen.queryByRole('button', { name: /^Confirm/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
   });
+
+  it('calls onArchive when the archive action is clicked', () => {
+    const onArchive = vi.fn();
+    render(
+      <PlanBar
+        title="Spring giving campaign"
+        navigation={<button type="button">Back</button>}
+        onArchive={onArchive}
+        search=""
+        onSearchChange={vi.fn()}
+        counts={{ projects: 2, tasks: 0, draft: 2 }}
+        onAddProject={vi.fn()}
+        selection={selection([])}
+        onClearSelection={vi.fn()}
+        insetRight={0}
+        onHeightChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Archive plan' }));
+    expect(onArchive).toHaveBeenCalledTimes(1);
+  });
 });

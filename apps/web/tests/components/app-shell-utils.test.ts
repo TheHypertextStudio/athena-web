@@ -83,6 +83,7 @@ describe('workspace navigation', () => {
   it('highlights Time as a cross-workspace Home destination', () => {
     expect(homeKeyFromPath('/time')).toBe('time');
     expect(homeKeyFromPath('/time/review')).toBe('time');
+    expect(homeKeyFromPath('/plan')).toBe('plan');
     expect(homeKeyFromPath('/drafts')).toBe('drafts');
   });
 

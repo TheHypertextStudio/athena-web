@@ -835,6 +835,7 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/today');
     expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar');
     expect(screen.getByRole('link', { name: 'Time' })).toHaveAttribute('href', '/time');
+    expect(screen.getByRole('link', { name: 'Plan' })).toHaveAttribute('href', '/plan');
     expect(screen.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/portfolio');
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
 

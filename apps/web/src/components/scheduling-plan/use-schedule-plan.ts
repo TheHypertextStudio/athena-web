@@ -12,7 +12,14 @@
  * the week, the day's directive, its check-ins and its review are four views of the same day, and
  * a partial invalidation is exactly how one of them ends up disagreeing with the others.
  */
-import { apiQueryOptions, queryKeys, STALE, useApiMutation, useApiQuery } from '@/lib/query';
+import {
+  apiQueryOptions,
+  queryKeys,
+  STALE,
+  unwrap,
+  useApiMutation,
+  useApiQuery,
+} from '@/lib/query';
 import { api } from '@/lib/api';
 import type {
   CheckInResponse,
@@ -25,6 +32,7 @@ import type {
 } from '@docket/planning/scheduling-directive-contract';
 import type {
   SchedulingPreferencesOut,
+  SchedulingPreferencesUpdate,
   WeekPlanOut,
   WorkShapeProfile,
 } from '@docket/planning/scheduling-contract';
@@ -134,6 +142,18 @@ export function useWorkShapes(): UseQueryResult<{ shapes: WorkShapeProfile[] }> 
       { staleTime: STALE.static },
     ),
   );
+}
+
+/** Update the user's weekly auto-scheduling preferences (`PUT /v1/schedule-week/preferences`). */
+export function useUpdateSchedulingPreferences() {
+  return useApiMutation<SchedulingPreferencesOut, SchedulingPreferencesUpdate>({
+    mutationFn: (json) =>
+      unwrap(
+        () => api.v1['schedule-week'].preferences.$put({ json }),
+        'Could not save your weekly scheduling preferences.',
+      ),
+    invalidateKeys: [PLAN_PREFIX],
+  });
 }
 
 /** Generate a week. One call, no per-item prompts. */

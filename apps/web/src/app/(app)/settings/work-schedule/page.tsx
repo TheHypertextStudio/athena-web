@@ -31,6 +31,7 @@ import {
 } from '@docket/ui/primitives';
 import { type JSX, useMemo, useState } from 'react';
 
+import { SchedulingPreferencesSection } from '@/components/scheduling-plan/scheduling-preferences-section';
 import { SettingsGroup } from '@/components/settings/settings-group';
 import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
 import { LoadFailure } from '@/components/feedback';
@@ -413,6 +414,7 @@ function ScheduleGroups(props: {
         onEdit={props.onEditDate}
       />
       <IncomingChangesGroup changes={props.changes} onResolve={props.onResolve} />
+      <SchedulingPreferencesSection />
     </>
   );
 }
@@ -450,10 +452,6 @@ function WorkScheduleContent(props: {
       onResolve={props.onResolve}
     />
   );
-}
-
-function scheduleTimezone(plan: WorkSchedulePlanOut | null): string {
-  return plan?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
 /** The user-owned Work schedule settings destination. */
@@ -557,13 +555,12 @@ export default function WorkScheduleSettingsPage(): JSX.Element {
           void Promise.all([placesQ.refetch(), changesQ.refetch(), scheduleQ.refetch()]);
         }}
       />
-
       <WorkScheduleEditorDialog
         open={editorOpen}
         onOpenChange={setEditorOpen}
         plan={currentPlan}
         places={places}
-        fallbackTimezone={scheduleTimezone(currentPlan)}
+        fallbackTimezone={currentPlan?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
         pending={savePlan.isPending}
         onSave={(value) => {
           savePlan.mutate(value);

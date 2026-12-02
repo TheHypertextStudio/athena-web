@@ -34,6 +34,8 @@ export interface PlanChrome {
   readonly navigation: ReactNode;
   /** Optional contextual help, owned by the focused planning activity. */
   readonly assistance?: ReactNode;
+  /** Optional archive action shown when the viewer can archive the plan. */
+  readonly onArchive?: (() => void) | undefined;
 }
 
 /** Props for {@link PlanCanvasPanel}. */
@@ -126,6 +128,7 @@ export default function PlanCanvasPanel(props: PlanCanvasPanelProps): JSX.Elemen
             title={chrome.title}
             navigation={chrome.navigation}
             assistance={chrome.assistance}
+            onArchive={chrome.onArchive}
             search={m.search}
             onSearchChange={m.setSearch}
             counts={m.counts}

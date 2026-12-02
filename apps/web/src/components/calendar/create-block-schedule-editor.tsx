@@ -75,6 +75,21 @@ const SUMMARY_BUTTON_CLASS = cn(
   'hover:bg-surface-container-high focus-visible:ring-ring flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left focus-visible:ring-2 focus-visible:outline-none aria-invalid:ring-2',
 );
 
+function CreateBlockRepeatField(): JSX.Element {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-label-medium text-on-surface-variant">Repeat</span>
+      <Select aria-label="Repeat" value="none" disabled>
+        <option value="none">Does not repeat</option>
+      </Select>
+      <span className="text-body-small text-on-surface-variant">
+        Single blocks do not repeat; use recurring work on a project or task for repeating
+        schedules.
+      </span>
+    </label>
+  );
+}
+
 /** Collapsed schedule overview with progressive date, time, and all-day disclosure. */
 export function CreateBlockScheduleEditor({
   draft,
@@ -254,12 +269,7 @@ export function CreateBlockScheduleEditor({
         All day
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-label-medium text-on-surface-variant">Repeat</span>
-        <Select aria-label="Repeat" value="none" disabled>
-          <option value="none">Does not repeat</option>
-        </Select>
-      </label>
+      <CreateBlockRepeatField />
 
       <div className="flex items-center justify-between gap-2">
         {allDayDraft ? (

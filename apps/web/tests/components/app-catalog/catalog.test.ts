@@ -61,6 +61,7 @@ describe('capability catalog integrity', () => {
       'home:tasks',
       'home:calendar',
       'home:time',
+      'home:plan',
       'home:inbox',
       'home:drafts',
       'home:athena',

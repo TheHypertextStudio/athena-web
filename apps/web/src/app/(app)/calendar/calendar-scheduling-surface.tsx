@@ -55,6 +55,33 @@ const MINUTES_PER_DAY = 24 * 60;
  * a permanent side column: a 16rem column that usually rendered "No calendar layers yet." was
  * costing the schedule a fifth of its width at exactly the widths where it had least to spare.
  */
+function CalendarTimelineItemCell({
+  item,
+  source,
+  density,
+  onPrefetchItem,
+}: {
+  readonly item: ScheduleItem;
+  readonly source: ReturnType<CalendarSchedulingSurfaceProps['dateAxis']['itemById']['get']>;
+  readonly density: Parameters<typeof CalendarScheduleItemContent>[0]['density'];
+  readonly onPrefetchItem: CalendarSchedulingSurfaceProps['onPrefetchItem'];
+}): JSX.Element {
+  if (!source) return <>{item.title}</>;
+  return (
+    <span
+      className="contents"
+      onMouseEnter={() => {
+        onPrefetchItem?.(source.id);
+      }}
+      onFocus={() => {
+        onPrefetchItem?.(source.id);
+      }}
+    >
+      <CalendarScheduleItemContent item={source} density={density} />
+    </span>
+  );
+}
+
 export function CalendarSchedulingSurface({
   axis,
   visibleLaneCount,
@@ -73,6 +100,7 @@ export function CalendarSchedulingSurface({
   onSelectRegion,
   onOpenItem,
   onOpenSharedItem,
+  onPrefetchItem,
   onZoomGesture,
 }: CalendarSchedulingSurfaceProps): JSX.Element {
   const updateItem = useUpdateCalendarItemById();
@@ -253,14 +281,14 @@ export function CalendarSchedulingSurface({
                 },
               }
             : {})}
-          renderItem={({ item, density }) => {
-            const source = dateAxis.itemById.get(item.id);
-            return source ? (
-              <CalendarScheduleItemContent item={source} density={density} />
-            ) : (
-              item.title
-            );
-          }}
+          renderItem={({ item, density }) => (
+            <CalendarTimelineItemCell
+              item={item}
+              source={dateAxis.itemById.get(item.id)}
+              density={density}
+              onPrefetchItem={onPrefetchItem}
+            />
+          )}
           // The start-timer affordance that lets a timer be started for any task, directly from
           // that task, on the live calendar timeline. `CalendarItemCard`
           // (which already grows a `TaskTimerButton` for a task-shaped item) is never mounted by

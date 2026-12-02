@@ -8,7 +8,13 @@
  * only when requested, leaving the canvas available when the conversation closes.
  * Everything the route holds lives in `plan-route.ts`; this file says what renders in each state.
  */
-import { AppBar, EmptyState, ImmersiveShell, useOwnPageScroll } from '@docket/ui/components';
+import {
+  AppBar,
+  ConfirmDestructiveDialog,
+  EmptyState,
+  ImmersiveShell,
+  useOwnPageScroll,
+} from '@docket/ui/components';
 import { ChevronLeft, Workflow } from '@docket/ui/icons';
 import {
   Button,
@@ -19,13 +25,14 @@ import {
   TooltipTrigger,
 } from '@docket/ui/primitives';
 import type { PlanDraftOut } from '@docket/work/plan-draft-contract';
-import { type JSX, type ReactNode, useCallback } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 
 import Link from '@/components/docket-link';
 import PlanCanvasPanel from '@/components/plan-canvas/plan-canvas-panel';
 import { usePlanAthena } from '@/components/plan-canvas/plan-conversation';
 import { useAppLocation, useTypedRoute } from '@/lib/app-location';
 import { useAppRouter } from '@/lib/interactions/navigation';
+import { useArchivePlan } from '@/lib/plan-draft/defs';
 import { userErrorMessage } from '@/lib/problem';
 
 import { usePlanRouteData } from './plan-route';
@@ -89,6 +96,42 @@ function PlanRouteState({
   );
 }
 
+function PlanArchiveConfirm({
+  planId,
+  open,
+  onOpenChange,
+  onArchived,
+}: {
+  readonly planId: string;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onArchived: () => void;
+}): JSX.Element {
+  const archive = useArchivePlan(planId);
+  return (
+    <ConfirmDestructiveDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) archive.reset();
+        onOpenChange(next);
+      }}
+      title="Archive plan?"
+      description="This removes the draft plan from your active planning list. Items already confirmed in your workspace remain untouched."
+      confirmLabel="Archive plan"
+      pending={archive.isPending}
+      error={archive.error ? userErrorMessage(archive.error, 'Could not archive this plan.') : null}
+      onConfirm={() => {
+        archive.mutate(null, {
+          onSuccess: () => {
+            onOpenChange(false);
+            onArchived();
+          },
+        });
+      }}
+    />
+  );
+}
+
 /** The planning canvas for one plan. */
 export default function PlanClient(): JSX.Element {
   const {
@@ -109,13 +152,8 @@ function PlanWorkspace({ orgId, planId }: { orgId: string; planId: string }): JS
   const { searchParams } = useAppLocation();
   const startRequested = searchParams.get(START_QUERY) === START_VALUE;
   const data = usePlanRouteData(orgId, planId);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   usePlanAthena(orgId, planId, data.plan, startRequested);
-  const open = useCallback(
-    (href: string) => {
-      router.push(href);
-    },
-    [router],
-  );
   const back = backTarget(orgId, data.plan);
   const navigation = <BackNavigation href={back.href} label={back.label} />;
   if (data.pending) {
@@ -141,6 +179,12 @@ function PlanWorkspace({ orgId, planId }: { orgId: string; planId: string }): JS
       </PlanRouteState>
     );
   }
+  const onArchive =
+    data.canEdit && data.plan.status !== 'archived'
+      ? () => {
+          setArchiveOpen(true);
+        }
+      : undefined;
   return (
     <Surface tone="page" shape="none" className="flex h-full min-h-0 w-full flex-col">
       {data.plan.rootInitiativeId ? (
@@ -156,12 +200,25 @@ function PlanWorkspace({ orgId, planId }: { orgId: string; planId: string }): JS
         onUndoCommit={data.onUndoCommit}
         roster={data.roster}
         remoteDiff={data.remoteDiff}
-        onOpen={open}
+        onOpen={(href) => {
+          router.push(href);
+        }}
         memberOptions={data.memberOptions}
         resolveActor={data.resolveActor}
         initiativeOptions={data.initiativeOptions}
         className="min-h-0 flex-1"
-        chrome={{ title: data.plan.title, navigation, assistance: <PlanAthenaAction /> }}
+        chrome={{
+          title: data.plan.title,
+          navigation,
+          assistance: <PlanAthenaAction />,
+          onArchive,
+        }}
+      />
+      <PlanArchiveConfirm
+        planId={planId}
+        open={archiveOpen}
+        onOpenChange={setArchiveOpen}
+        onArchived={() => router.push(back.href)}
       />
     </Surface>
   );

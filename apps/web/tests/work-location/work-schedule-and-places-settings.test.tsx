@@ -176,12 +176,35 @@ vi.mock('../../src/components/work-location/use-place-reverse-geocode', () => ({
   usePlaceReverseGeocode: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
 
+const schedulePreferencesFixture = {
+  hubId: 'hub_1',
+  timezone: 'America/Los_Angeles',
+  windows: [],
+  commitments: [],
+  reflectionForMeetings: false,
+  backfillShapes: [],
+  checkInCadenceMinutes: 90,
+  autoReorganizeOnDrift: false,
+  maxUnplannedGapMinutes: 60,
+  minTransitGapMinutes: 15,
+  maxTransitGapMinutes: 60,
+  configured: false,
+};
+const workShapesFixture = { shapes: [] };
+const defaultLocationFixture = {
+  current: { place: null, source: 'unknown' },
+  expected: { place: null, source: 'unknown' },
+};
+
 vi.mock('../../src/lib/query', () => ({
+  STALE: { volatile: 0, standard: 30_000, static: 60_000 },
   queryKeys: {
     workLocation: () => ['work-location'],
     workLocationGeocoding: (query: string) => ['work-location', 'geocoding', query],
     workSchedule: () => ['work-schedule'],
     workScheduleChanges: () => ['work-schedule-changes'],
+    schedulePreferences: () => ['schedule-preferences'],
+    workShapes: () => ['work-shapes'],
   },
   useApiListQuery: (definition: { kind: string }) => ({
     data: definition.kind === 'places' ? places : changes,
@@ -189,14 +212,15 @@ vi.mock('../../src/lib/query', () => ({
     isPending: false,
     refetch,
   }),
-  useApiQuery: (definition: { kind: string }) => ({
+  useApiQuery: (definition: { kind?: string; queryKey?: readonly unknown[] }) => ({
     data:
       definition.kind === 'schedule'
         ? schedule
-        : {
-            current: { place: null, source: 'unknown' },
-            expected: { place: null, source: 'unknown' },
-          },
+        : definition.queryKey?.[0] === 'schedule-preferences'
+          ? schedulePreferencesFixture
+          : definition.queryKey?.[0] === 'work-shapes'
+            ? workShapesFixture
+            : defaultLocationFixture,
     error: queryState.error,
     isPending: false,
     refetch,

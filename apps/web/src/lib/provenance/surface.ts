@@ -10,6 +10,7 @@ import {
 /** The surface each personal navigation destination records. */
 const HOME_SURFACES: Readonly<Record<HomeNavKey, AppSurface | null>> = {
   today: 'home',
+  plan: 'plan',
   tasks: 'list',
   calendar: 'calendar',
   time: 'calendar',

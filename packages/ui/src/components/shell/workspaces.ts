@@ -42,6 +42,7 @@ export type HomeNavKey =
   | 'tasks'
   | 'calendar'
   | 'time'
+  | 'plan'
   | 'inbox'
   | 'drafts'
   | 'athena'

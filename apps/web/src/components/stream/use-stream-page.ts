@@ -11,6 +11,7 @@
  * half of {@link StreamViewProps}; the page supplies the view's own slots.
  */
 import type { StreamPageOut } from '../../lib/contracts/stream';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useActiveOrg } from '@/components/active-org';
@@ -38,6 +39,26 @@ export interface UseStreamPageArgs {
 
 /** The data half of {@link StreamViewProps} the page spreads into `<StreamView>`. */
 type StreamPageData = Omit<StreamViewProps, 'actions' | 'saveSlot' | 'now'>;
+
+function useStreamSseInvalidation(queryKey: readonly unknown[]): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return undefined;
+    const source = new EventSource('/v1/stream/sse', { withCredentials: true });
+    const onStreamEvent = (): void => {
+      void queryClient.invalidateQueries({ queryKey });
+    };
+    source.addEventListener('stream-event', onStreamEvent);
+    source.onerror = () => {
+      // Polling continues while the SSE connection reconnects or when unsupported.
+      source.close();
+    };
+    return () => {
+      source.removeEventListener('stream-event', onStreamEvent);
+      source.close();
+    };
+  }, [queryClient, queryKey]);
+}
 
 /** Wire the filter state + live cursor read for a stream scope. */
 export function useStreamPage(args: UseStreamPageArgs): StreamPageData {
@@ -87,6 +108,7 @@ export function useStreamPage(args: UseStreamPageArgs): StreamPageData {
   }, [args.scope, orgId, keyPart, params]);
 
   const q = useLiveInfiniteApiQuery(def, STREAM_POLL_MS);
+  useStreamSseInvalidation(def.queryKey);
   const fetchedEvents = useMemo(
     () => (q.data?.pages ?? []).flatMap((page) => page.items.map(toRow)),
     [q.data],

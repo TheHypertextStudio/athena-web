@@ -21,6 +21,7 @@ export function homeKeyFromPath(pathname: string): HomeNavKey | undefined {
   if (/^\/tasks(?:\/|$)/.test(pathname)) return 'tasks';
   if (/^\/calendar(?:\/|$)/.test(pathname)) return 'calendar';
   if (/^\/time(?:\/|$)/.test(pathname)) return 'time';
+  if (/^\/plan(?:\/|$)/.test(pathname)) return 'plan';
   if (/^\/inbox(?:\/|$)/.test(pathname)) return 'inbox';
   if (/^\/drafts(?:\/|$)/.test(pathname)) return 'drafts';
   if (/^\/athena(?:\/|$)/.test(pathname)) return 'athena';

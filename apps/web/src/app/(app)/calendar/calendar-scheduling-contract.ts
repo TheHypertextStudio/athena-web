@@ -37,6 +37,8 @@ export interface CalendarSchedulingSurfaceProps {
   readonly onSelectRegion: (selection: CalendarCanvasRegionSelection) => void;
   readonly onOpenItem: (itemId: string, anchor: HTMLElement | null) => void;
   readonly onOpenSharedItem: (detail: SharedCalendarItemDetail) => void;
+  /** Prefetch a calendar item's detail when the viewer hovers or focuses it. */
+  readonly onPrefetchItem?: ((itemId: string) => void) | undefined;
   /**
    * Receive a pinch / ctrl+wheel zoom intent as a multiplicative scale factor.
    * `> 1` zooms in (more pixels per hour), `< 1` zooms out. The canvas emits raw intent only;

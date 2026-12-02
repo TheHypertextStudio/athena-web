@@ -32,6 +32,7 @@ import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { type JSX, useCallback, useEffect, useRef, useState } from 'react';
 
 import { shiftISODate } from '@/components/agenda/agenda-context';
+import { usePrefetchCalendarItem } from '@/components/calendar/calendar-data';
 import CalendarItemDrawer from '@/components/calendar/calendar-item-drawer';
 import { CalendarItemPeekOverlay } from '@/components/calendar/item-peek/calendar-item-peek-overlay';
 import {
@@ -83,6 +84,17 @@ const ZOOM_GESTURE_COMMIT_MS = 300;
 interface CalendarClientProps {
   readonly initialNow?: string;
   readonly initialTimezone?: HubPreferences['timezone'];
+}
+
+function useHubPreferencesQuery() {
+  return useApiQuery(
+    apiQueryOptions(
+      queryKeys.hubPreferences(),
+      () => api.v1.hub.preferences.$get(),
+      'Could not load calendar preferences.',
+      { staleTime: STALE.standard },
+    ),
+  );
 }
 
 /** Dismiss only anchored peeks when a date or comparison change replaces their source lanes. */
@@ -151,14 +163,7 @@ export function CalendarClientWithInitialData({
   const visibleDateRangeRef = useRef(visibleDateRange);
   const now = useNow(30_000, { initialNow }).toISOString();
 
-  const preferencesQuery = useApiQuery(
-    apiQueryOptions(
-      queryKeys.hubPreferences(),
-      () => api.v1.hub.preferences.$get(),
-      'Could not load calendar preferences.',
-      { staleTime: STALE.standard },
-    ),
-  );
+  const preferencesQuery = useHubPreferencesQuery();
   const workPlacesQuery = useApiListQuery(workLocationPlacesDef());
   const hubPreferences = preferencesQuery.data;
   const preferences = hubPreferences?.calendar;
@@ -333,7 +338,6 @@ export function CalendarClientWithInitialData({
           const currentStart = visibleDateRangeRef.current?.startDate ?? anchorDate;
           visibleDateRangeRef.current = null;
           setVisibleDateRange(null);
-          // Recenter on the lanes already in view so overscan extends without dropping a drag source.
           setAnchorDate(currentStart);
         }}
         onZoomGesture={(scale) => {
@@ -348,13 +352,13 @@ export function CalendarClientWithInitialData({
           }, ZOOM_GESTURE_COMMIT_MS);
         }}
         onSelectRegion={(region) => {
-          // The same press that dismisses a peek also completes a region selection on the lane
-          // underneath, which would open the create form on top of the event you were closing.
+          // Dismissing a peek shares the pointer press with the grid beneath.
           if (openEvent.consumeDismissal()) return;
           setSelection(region);
         }}
         onOpenItem={openEvent.open}
         onOpenSharedItem={setOpenSharedItem}
+        onPrefetchItem={usePrefetchCalendarItem()}
       />
 
       <CalendarItemPeekOverlay

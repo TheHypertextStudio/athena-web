@@ -28,6 +28,7 @@ import { useProposedTaskChanges } from '@/lib/athena/proposed-changes';
 import { labelsDef, useCreateLabel } from '@/components/labels/queries';
 import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
 import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
+import { ProjectRepeatingWorkBacklink } from '@/components/recurrence/repeating-work-backlink';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
 import { EditableTitle } from '@/components/editor/editable-title';
 import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
@@ -159,11 +160,8 @@ export async function refreshRestoredProject<TData, TQueryKey extends QueryKey>(
 
 /** Convert an agent activity payload into its one-line project activity summary. */
 function activitySummary(activity: { body: Record<string, unknown>; type: string }): string {
-  const action = activity.body['action'];
-  if (action && typeof action === 'object' && 'summary' in action) {
-    const summary = (action as { summary?: unknown }).summary;
-    if (typeof summary === 'string') return summary;
-  }
+  const action = activity.body['action'] as { summary?: unknown } | null | undefined;
+  if (typeof action?.summary === 'string') return action.summary;
   const text = activity.body['text'];
   return typeof text === 'string' ? text : activity.type;
 }
@@ -753,6 +751,7 @@ export default function ProjectDetailPage(): JSX.Element {
                 }
               />
             </section>
+            <ProjectRepeatingWorkBacklink orgId={orgId} entityId={projectId} />
             <LatestUpdateSummary
               updates={updatesQ.data?.items ?? []}
               loading={updatesQ.isPending}

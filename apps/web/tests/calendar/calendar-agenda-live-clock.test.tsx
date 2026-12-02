@@ -99,6 +99,7 @@ vi.mock('@/lib/query', () => ({
   useApiMutation: () => ({ mutate: vi.fn() }),
   useApiListQuery: () => ({ data: { items: [], profile: { homePlaceId: null } } }),
   useApiQuery: () => ({ data: preferencesState.data }),
+  usePrefetchApi: () => vi.fn(),
 }));
 
 vi.mock('../../src/app/(app)/calendar/calendar-scheduling-surface', () => ({

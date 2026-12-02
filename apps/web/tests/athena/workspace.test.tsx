@@ -6,11 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { okResponse } from '../support/query';
 
-const { chatGet, personalPost, elicitationsGet, presencePost } = vi.hoisted(() => ({
+const { chatGet, personalPost, elicitationsGet, presencePost, mcpWidgetsGet } = vi.hoisted(() => ({
   chatGet: vi.fn(),
   personalPost: vi.fn(),
   elicitationsGet: vi.fn(),
   presencePost: vi.fn(),
+  mcpWidgetsGet: vi.fn(),
 }));
 
 vi.mock('../../src/lib/api', () => ({
@@ -29,6 +30,7 @@ vi.mock('../../src/lib/api', () => ({
               }),
             },
           },
+          'mcp-apps': { widgets: { $get: mcpWidgetsGet } },
         },
         elicitations: { $get: elicitationsGet, presence: { $post: presencePost } },
       },
@@ -201,6 +203,7 @@ describe('AthenaWorkspace', () => {
   it('shows only the ledger filters that have work, with no counts', async () => {
     chatGet.mockResolvedValue(okResponse(chatThread()));
     elicitationsGet.mockResolvedValue(okResponse({ items: [] }));
+    mcpWidgetsGet.mockResolvedValue(okResponse([]));
     renderWorkspace();
 
     await screen.findByRole('radio', { name: /running/i });
@@ -212,6 +215,7 @@ describe('AthenaWorkspace', () => {
   it('shows one selected work entry in the conversation and compact navigation', async () => {
     chatGet.mockResolvedValue(okResponse(chatThread()));
     elicitationsGet.mockResolvedValue(okResponse({ items: [] }));
+    mcpWidgetsGet.mockResolvedValue(okResponse([]));
     renderWorkspace();
 
     // The ledger opens on waiting work first.
@@ -226,6 +230,7 @@ describe('AthenaWorkspace', () => {
   it('keeps context and Talk with the composer, without a promotional header', async () => {
     chatGet.mockResolvedValue(okResponse(chatThread()));
     elicitationsGet.mockResolvedValue(okResponse({ items: [] }));
+    mcpWidgetsGet.mockResolvedValue(okResponse([]));
     renderWorkspace({
       invocationContext: {
         workspaceId: WORKSPACE_ID,
@@ -242,6 +247,7 @@ describe('AthenaWorkspace', () => {
   it('opens on a linked job: switches to its filter and scrolls to its entry', async () => {
     chatGet.mockResolvedValue(okResponse(chatThread()));
     elicitationsGet.mockResolvedValue(okResponse({ items: [] }));
+    mcpWidgetsGet.mockResolvedValue(okResponse([]));
     const scrollTargets: Element[] = [];
     Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
       scrollTargets.push(this);
@@ -260,6 +266,7 @@ describe('AthenaWorkspace', () => {
   it('switches the ledger when another filter is picked', async () => {
     chatGet.mockResolvedValue(okResponse(chatThread()));
     elicitationsGet.mockResolvedValue(okResponse({ items: [] }));
+    mcpWidgetsGet.mockResolvedValue(okResponse([]));
     renderWorkspace();
 
     fireEvent.click(await screen.findByRole('radio', { name: /done/i }));
@@ -273,6 +280,7 @@ describe('AthenaWorkspace', () => {
   it('owns the page’s questions, since no rail conversation sits beside it', async () => {
     chatGet.mockResolvedValue(okResponse(chatThread()));
     elicitationsGet.mockResolvedValue(okResponse({ items: [] }));
+    mcpWidgetsGet.mockResolvedValue(okResponse([]));
     renderWorkspace();
 
     await screen.findByRole('form', { name: /Message Athena/ });

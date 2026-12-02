@@ -117,6 +117,7 @@ export interface PlanBarProps {
   readonly navigation: ReactNode;
   /** Optional contextual help supplied by the activity owner. */
   readonly assistance?: ReactNode;
+  readonly onArchive?: (() => void) | undefined;
   readonly search: string;
   readonly onSearchChange: (value: string) => void;
   readonly counts: PlanCounts;
@@ -136,6 +137,7 @@ export default function PlanBar({
   title,
   navigation,
   assistance,
+  onArchive,
   search,
   onSearchChange,
   counts,
@@ -166,6 +168,18 @@ export default function PlanBar({
             >
               <Plus className="size-4" />
               <span className="hidden @2xl:inline">Project</span>
+            </Button>
+          ) : null}
+          {onArchive ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Archive plan"
+              onClick={onArchive}
+            >
+              <Trash2 className="size-4" />
+              <span className="hidden @2xl:inline">Archive</span>
             </Button>
           ) : null}
         </>

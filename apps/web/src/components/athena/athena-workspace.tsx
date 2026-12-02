@@ -12,6 +12,7 @@ import {
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
 import AthenaConversation from '@/components/athena/athena-conversation';
+import { McpAppWidgetsPanel } from '@/components/athena/mcp-app-widgets-panel';
 import {
   AthenaWorkLedger,
   type AthenaWorkLedgerFilter,
@@ -159,6 +160,7 @@ function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Ele
           />
         </CollapsibleContent>
       </Collapsible>
+      <McpAppWidgetsPanel />
     </Surface>
   );
 }

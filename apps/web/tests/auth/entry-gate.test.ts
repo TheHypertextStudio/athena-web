@@ -347,6 +347,7 @@ describe('protected-path matcher', () => {
     'portfolio',
     'tasks',
     'calendar',
+    'plan',
     'search',
     'settings',
     'athena',

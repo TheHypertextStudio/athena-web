@@ -82,6 +82,14 @@ export const HOME_NAVIGATION_DESCRIPTORS: readonly HomeNavigationDescriptor[] = 
     href: '/time',
   },
   {
+    key: 'plan',
+    label: 'Plan',
+    description: 'Lay out your week and steer daily check-ins.',
+    aliases: ['schedule', 'weekly plan', 'day start'],
+    icon: GanttChart,
+    href: '/plan',
+  },
+  {
     key: 'inbox',
     label: 'Inbox',
     description: 'Review notifications, approvals, and work that needs a decision.',

@@ -8,6 +8,7 @@ import { DayRecapEntry } from '@/components/today/day-recap-entry';
 import { DailyPlanningEntry } from '@/components/daily-planning/daily-planning-entry';
 import SuggestedTasks from '@/components/today/suggested-tasks';
 import NeedsAttention from '@/components/today/needs-attention';
+import { MorningReview } from '@/components/today/morning-review';
 import { TodayPrompt } from '@/components/today/today-prompt';
 import DayPlan from '@/components/today/day-plan';
 import ProjectStatus from '@/components/today/project-status';
@@ -187,6 +188,8 @@ export default function TodayPage(): JSX.Element {
           captureOnly={railVisible}
         />
       ) : null}
+
+      <MorningReview onChanged={refetch} />
 
       {error ? (
         <PartialLoadBanner title="Today did not load" onRetry={refetch}>

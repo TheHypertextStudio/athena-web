@@ -88,7 +88,59 @@ export interface CalendarItemCardProps {
    * Start a resize-to-extend gesture from the card's bottom-edge resize handle. Only rendered (and
    * only invoked) when `item.permissions.canEditCore` is true and `layout` is `block`.
    */
+  /** Called when the user interacts with the card to warm its detail query. */
+  onPrefetch?: (itemId: string) => void;
   onResizeHandlePointerDown?: (itemId: string, event: ReactPointerEvent<HTMLButtonElement>) => void;
+}
+
+function CalendarItemActionSlot({
+  itemId,
+  canEdit,
+  timeboxedTask,
+  readOnlyLabel,
+  onDragHandlePointerDown,
+}: {
+  readonly itemId: string;
+  readonly canEdit: boolean;
+  readonly timeboxedTask: ReturnType<typeof containedTaskLink>;
+  readonly readOnlyLabel: string | null;
+  readonly onDragHandlePointerDown: CalendarItemCardProps['onDragHandlePointerDown'];
+}): JSX.Element {
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      {timeboxedTask ? (
+        <TaskTimerButton
+          taskId={timeboxedTask.taskId}
+          title={timeboxedTask.title}
+          controlSize="sm"
+          withLabel={false}
+        />
+      ) : null}
+      {readOnlyLabel ? (
+        <span
+          role="img"
+          aria-label={readOnlyLabel}
+          title={readOnlyLabel}
+          className="text-on-surface-variant [&_svg]:size-4"
+        >
+          <Shield />
+        </span>
+      ) : null}
+      {canEdit && onDragHandlePointerDown ? (
+        <button
+          type="button"
+          aria-label="Move"
+          title="Drag to move"
+          onPointerDown={(event) => {
+            onDragHandlePointerDown(itemId, event);
+          }}
+          className="text-on-surface-variant hover:text-on-surface focus-visible:ring-ring cursor-grab touch-none rounded-sm focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing [&_svg]:size-4"
+        >
+          <MoreHorizontal />
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 /** The shared layered-calendar item card, reshaped by `layout`, gated by the item's permissions. */
@@ -97,6 +149,7 @@ export default function CalendarItemCard({
   layer,
   layout = 'row',
   onOpen,
+  onPrefetch,
   onDragHandlePointerDown,
   onResizeHandlePointerDown,
 }: CalendarItemCardProps): JSX.Element {
@@ -111,9 +164,6 @@ export default function CalendarItemCard({
 
   const metaLine = [KIND_LABEL[item.kind], layer?.title].filter(Boolean).join(' · ');
 
-  // A task-shaped block with a `'contained'` link is a scheduled block *of* a task, so the block
-  // itself is the natural place to start tracking it. Every other item has nothing here
-  // for the timer to attach to, so the control appears only once a contained task has arrived.
   const timeboxedTask = containedTaskLink(item);
   const object = {
     kind:
@@ -157,6 +207,12 @@ export default function CalendarItemCard({
           onClick={() => {
             onOpen(item.id);
           }}
+          onMouseEnter={() => {
+            onPrefetch?.(item.id);
+          }}
+          onFocus={() => {
+            onPrefetch?.(item.id);
+          }}
           className={cn(
             'focus-visible:ring-ring flex min-w-0 flex-1 rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none',
             block ? 'flex-col gap-0.5' : 'flex-row items-start gap-2',
@@ -190,39 +246,13 @@ export default function CalendarItemCard({
           )}
         </button>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {timeboxedTask ? (
-            <TaskTimerButton
-              taskId={timeboxedTask.taskId}
-              title={timeboxedTask.title}
-              controlSize="sm"
-              withLabel={false}
-            />
-          ) : null}
-          {readOnlyLabel ? (
-            <span
-              role="img"
-              aria-label={readOnlyLabel}
-              title={readOnlyLabel}
-              className="text-on-surface-variant [&_svg]:size-4"
-            >
-              <Shield />
-            </span>
-          ) : null}
-          {canEdit && onDragHandlePointerDown ? (
-            <button
-              type="button"
-              aria-label="Move"
-              title="Drag to move"
-              onPointerDown={(event) => {
-                onDragHandlePointerDown(item.id, event);
-              }}
-              className="text-on-surface-variant hover:text-on-surface focus-visible:ring-ring cursor-grab touch-none rounded-sm focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing [&_svg]:size-4"
-            >
-              <MoreHorizontal />
-            </button>
-          ) : null}
-        </div>
+        <CalendarItemActionSlot
+          itemId={item.id}
+          canEdit={canEdit}
+          timeboxedTask={timeboxedTask}
+          readOnlyLabel={readOnlyLabel}
+          onDragHandlePointerDown={onDragHandlePointerDown}
+        />
 
         {canEdit && block && onResizeHandlePointerDown ? (
           <button

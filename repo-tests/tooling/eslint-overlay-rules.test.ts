@@ -209,3 +209,26 @@ ruleTester.run('docket-ui/no-server-query-import', plugin.rules['no-server-query
     },
   ],
 });
+
+ruleTester.run('docket-ui/no-inline-param-type', plugin.rules['no-inline-param-type'], {
+  valid: [
+    {
+      code: 'interface FooProps { readonly a: string; } function Foo({ a }: FooProps) { return a; }',
+    },
+    { code: 'type Opts = { readonly flag: boolean }; const fn = (opts?: Opts) => opts;' },
+  ],
+  invalid: [
+    {
+      code: 'function Foo({ a }: { readonly a: string }) { return a; }',
+      errors: [{ messageId: 'noInlineParamType' }],
+    },
+    {
+      code: 'const fn = (opts: { readonly flag: boolean }) => opts;',
+      errors: [{ messageId: 'noInlineParamType' }],
+    },
+    {
+      code: 'function Bar({ a }: { readonly a: string } | null) { return a; }',
+      errors: [{ messageId: 'noInlineParamType' }],
+    },
+  ],
+});

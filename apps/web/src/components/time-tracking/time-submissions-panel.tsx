@@ -45,13 +45,47 @@ const MEASURES: readonly { readonly value: TimeSubmissionMeasure; readonly label
   { value: 'elapsed_delivery', label: 'Elapsed delivery' },
 ];
 
-function recentWindowBounds(): { readonly start: string; readonly end: string } {
+interface SubmissionWindowBounds {
+  readonly start: string;
+  readonly end: string;
+}
+
+interface SubmissionOrgOption {
+  readonly id: string;
+  readonly name: string;
+}
+
+interface SubmissionFormControlsProps {
+  readonly orgs: readonly SubmissionOrgOption[];
+  readonly targetOrgId: string;
+  readonly measure: TimeSubmissionMeasure;
+  readonly onOrgChange: (orgId: string) => void;
+  readonly onMeasureChange: (measure: TimeSubmissionMeasure) => void;
+}
+
+interface ReportableRecordPickerProps {
+  readonly records: readonly TimeRecordOut[];
+  readonly selectedIds: readonly string[];
+  readonly onToggle: (id: string) => void;
+}
+
+interface SubmissionHistoryListProps {
+  readonly submissions: readonly TimeSubmissionOut[];
+  readonly inspectedId: string | null;
+  readonly onInspect: (id: string) => void;
+}
+
+interface SubmissionSnapshotDetailProps {
+  readonly id: string;
+}
+
+function recentWindowBounds(): SubmissionWindowBounds {
   const end = Temporal.Now.instant();
   const start = end.subtract({ hours: 24 * 30 });
   return { start: start.toString(), end: end.toString() };
 }
 
-function useTimeSubmissionQueries(bounds: { readonly start: string; readonly end: string }) {
+function useTimeSubmissionQueries(bounds: SubmissionWindowBounds) {
   const orgsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.orgs(),
@@ -227,13 +261,7 @@ function SubmissionFormControls({
   measure,
   onOrgChange,
   onMeasureChange,
-}: {
-  readonly orgs: readonly { readonly id: string; readonly name: string }[];
-  readonly targetOrgId: string;
-  readonly measure: TimeSubmissionMeasure;
-  readonly onOrgChange: (orgId: string) => void;
-  readonly onMeasureChange: (measure: TimeSubmissionMeasure) => void;
-}): JSX.Element {
+}: SubmissionFormControlsProps): JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="Recipient workspace">
@@ -275,11 +303,7 @@ function ReportableRecordPicker({
   records,
   selectedIds,
   onToggle,
-}: {
-  readonly records: readonly TimeRecordOut[];
-  readonly selectedIds: readonly string[];
-  readonly onToggle: (id: string) => void;
-}): JSX.Element {
+}: ReportableRecordPickerProps): JSX.Element {
   if (records.length === 0) {
     return (
       <Text token="body-small" tone="muted">
@@ -317,11 +341,7 @@ function SubmissionHistoryList({
   submissions,
   inspectedId,
   onInspect,
-}: {
-  readonly submissions: readonly TimeSubmissionOut[];
-  readonly inspectedId: string | null;
-  readonly onInspect: (id: string) => void;
-}): JSX.Element {
+}: SubmissionHistoryListProps): JSX.Element {
   if (submissions.length === 0) {
     return (
       <Text token="body-small" tone="muted">
@@ -365,7 +385,7 @@ function SubmissionHistoryList({
   );
 }
 
-function SubmissionSnapshotDetail({ id }: { readonly id: string }): JSX.Element {
+function SubmissionSnapshotDetail({ id }: SubmissionSnapshotDetailProps): JSX.Element {
   const detailQ = useApiQuery(
     apiQueryOptions(
       queryKeys.timeSubmission(id),

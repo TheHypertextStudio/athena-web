@@ -256,6 +256,8 @@ consume billed minutes.
 - **Explicit return types** for public functions
 - **Prefer `unknown` over `any`** for truly unknown types
 - **Use branded types** for domain identifiers
+- **No inline parameter typedefs** - Never write inline `{ ... }` object type annotations in function, method, or component parameter lists; always extract a named `interface` or `type` declaration (`docket-ui/no-inline-param-type`)
+- **Simplify top-level components as you go** - Extract focused subcomponents and hooks rather than adding branches or inline blocks to bloated top-level components
 
 ### Hono Backend Patterns
 

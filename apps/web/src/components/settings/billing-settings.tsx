@@ -2,7 +2,7 @@
 
 import { InlineBanner } from '@docket/ui/components';
 import { Button, Skeleton } from '@docket/ui/primitives';
-import { type JSX, useEffect, useRef, useState } from 'react';
+import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 
 import Link from '@/components/docket-link';
 import { QueryLoadFailure } from '@/components/feedback';
@@ -63,6 +63,42 @@ export interface BillingSettingsProps {
   readonly isPersonal: boolean;
 }
 
+interface BillingUpgradeBannerProps {
+  readonly upgradePrompted: boolean;
+  readonly canManageBilling: boolean;
+  readonly complimentary: boolean;
+}
+
+interface SubmittedTimeReportsCardProps {
+  readonly orgId: string;
+  readonly isPersonal: boolean;
+}
+
+interface BillingStatusDetailsProps {
+  readonly product: BillingProduct | undefined;
+  readonly complimentary: boolean;
+  readonly isPersonal: boolean;
+  readonly effectiveDiscount: BillingSummary['effectiveDiscount'];
+}
+
+interface BillingPlanActionProps {
+  readonly summary: BillingSummary;
+  readonly product: BillingProduct | undefined;
+  readonly complimentary: boolean;
+  readonly canOpenPortal: boolean;
+  readonly pending: boolean;
+  readonly actionButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly onTrigger: () => void;
+}
+
+interface BillingPlanCardProps {
+  readonly summary: BillingSummary;
+  readonly isPersonal: boolean;
+  readonly pending: boolean;
+  readonly actionButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly onTrigger: () => void;
+}
+
 /** Format an ISO date for customer-facing billing copy. */
 function formatDate(value: string | null): string | null {
   if (!value) return null;
@@ -88,7 +124,7 @@ function checkoutReturnPath(): string {
 function statusLabel(
   product: BillingProduct | undefined,
   accessMode: BillingSummary['accessMode'],
-) {
+): string {
   if (!product) return accessMode === 'read_only' ? 'Read-only' : 'Free';
   if (product.source === 'complimentary' && product.status === 'active') return 'Complimentary';
   if (product.cancelAtPeriodEnd) return 'Cancellation scheduled';
@@ -163,11 +199,7 @@ function BillingUpgradeBanner({
   upgradePrompted,
   canManageBilling,
   complimentary,
-}: {
-  readonly upgradePrompted: boolean;
-  readonly canManageBilling: boolean;
-  readonly complimentary: boolean;
-}): JSX.Element | null {
+}: BillingUpgradeBannerProps): JSX.Element | null {
   if (!upgradePrompted || !canManageBilling || complimentary) return null;
   return (
     <InlineBanner tone="info" title="Upgrade this workspace to Docket Pro">
@@ -176,13 +208,165 @@ function BillingUpgradeBanner({
   );
 }
 
+function BillingStatusDetails({
+  product,
+  complimentary,
+  isPersonal,
+  effectiveDiscount,
+}: BillingStatusDetailsProps): JSX.Element {
+  return (
+    <>
+      <p className="text-on-surface-variant text-body-medium">
+        {product
+          ? 'Docket Pro includes shared work, integrations, MCP, Athena, and voice.'
+          : isPersonal
+            ? 'Personal planning, scheduling, and time tracking remain writable on free Docket.'
+            : 'Shared work is read-only until an administrator adds Docket Pro.'}
+      </p>
+      {complimentary ? (
+        <p className="text-on-surface-variant text-body-medium">
+          All current and future Docket Pro features are included. No payment method or renewal is
+          required.
+        </p>
+      ) : null}
+      {product?.status === 'trialing' && product.trialEndsAt ? (
+        <p className="text-on-surface-variant text-body-medium">
+          Your trial ends {formatDate(product.trialEndsAt)}.
+          {!product.cancelAtPeriodEnd ? ' Your first monthly charge follows on that date.' : null}
+        </p>
+      ) : null}
+      {product?.status === 'active' && !product.cancelAtPeriodEnd && product.renewalDate ? (
+        <p className="text-on-surface-variant text-body-medium">
+          Your next renewal is {formatDate(product.renewalDate)}.
+        </p>
+      ) : null}
+      {product?.cancelAtPeriodEnd && product.cancellationDate ? (
+        <p className="text-on-surface-variant text-body-medium">
+          Your Pro features remain available through {formatDate(product.cancellationDate)}. After
+          that, shared work becomes read-only. You can export or reactivate at any time. Docket does
+          not delete workspace data when Pro ends.
+        </p>
+      ) : null}
+      {product?.status === 'past_due' ? (
+        <InlineBanner tone="critical" title="We could not collect this payment.">
+          Update the payment method
+          {product.graceEndsAt ? ` by ${formatDate(product.graceEndsAt)}` : ''} to keep editing
+          shared work.
+        </InlineBanner>
+      ) : null}
+      {product?.status === 'canceled' ? (
+        <p className="text-on-surface-variant text-body-medium">
+          Shared work is read-only. Docket keeps it available for viewing and export, and an
+          administrator can reactivate Pro at any time.
+        </p>
+      ) : null}
+      {effectiveDiscount ? (
+        <p className="text-on-surface-variant text-body-medium">
+          Your {effectiveDiscount.percentOff}% discount is active through{' '}
+          {formatDate(effectiveDiscount.endsAt)}. Docket will review eligibility on{' '}
+          {formatDate(effectiveDiscount.reviewAt)}.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function actionLabelForProduct(
+  product: BillingProduct | undefined,
+  canOpenPortal: boolean,
+): string {
+  if (!canOpenPortal) return product ? 'Reactivate Docket Pro' : 'Start Docket Pro trial';
+  return product?.status === 'past_due' ? 'Update payment method' : 'Manage billing';
+}
+
+function BillingPlanAction({
+  summary,
+  product,
+  complimentary,
+  canOpenPortal,
+  pending,
+  actionButtonRef,
+  onTrigger,
+}: BillingPlanActionProps): JSX.Element | null {
+  if (!summary.canManageBilling) {
+    return (
+      <p className="text-on-surface-variant text-body-medium">
+        A workspace administrator can change billing. You can still see the plan and dates.
+      </p>
+    );
+  }
+  if (complimentary) return null;
+  if (!canOpenPortal && !summary.checkoutEnabled) {
+    return (
+      <p className="text-on-surface-variant text-body-medium">
+        Docket Pro checkout is not open yet. Existing subscriptions and billing management stay
+        available.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-nowrap items-center gap-2 overflow-hidden">
+      <Button ref={actionButtonRef} type="button" onClick={onTrigger} disabled={pending}>
+        {actionLabelForProduct(product, canOpenPortal)}
+      </Button>
+    </div>
+  );
+}
+
+function BillingPlanCard({
+  summary,
+  isPersonal,
+  pending,
+  actionButtonRef,
+  onTrigger,
+}: BillingPlanCardProps): JSX.Element {
+  const [product] = summary.products;
+  const complimentary = product?.source === 'complimentary' && product.status === 'active';
+  const canOpenPortal = product?.source === 'stripe' && product.status !== 'canceled';
+  const displayedPrice = `${formatPrice(summary.listPrice.amount, summary.listPrice.currency)} USD per organization each month, plus tax where required`;
+
+  return (
+    <section className="border-outline-variant flex max-w-2xl flex-col gap-5 rounded-lg border p-5">
+      <div className="flex flex-nowrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-on-surface text-title-medium">
+            {complimentary ? 'Complimentary Docket Pro' : product ? 'Docket Pro' : 'Docket'}
+          </h3>
+          {!complimentary ? (
+            <p className="text-on-surface-variant text-body-medium mt-1">
+              {product ? displayedPrice : 'Free'}
+            </p>
+          ) : null}
+        </div>
+        <span className="text-on-surface text-label-large shrink-0">
+          {statusLabel(product, summary.accessMode)}
+        </span>
+      </div>
+
+      <BillingStatusDetails
+        product={product}
+        complimentary={complimentary}
+        isPersonal={isPersonal}
+        effectiveDiscount={summary.effectiveDiscount}
+      />
+
+      <BillingPlanAction
+        summary={summary}
+        product={product}
+        complimentary={complimentary}
+        canOpenPortal={canOpenPortal}
+        pending={pending}
+        actionButtonRef={actionButtonRef}
+        onTrigger={onTrigger}
+      />
+    </section>
+  );
+}
+
 function SubmittedTimeReportsCard({
   orgId,
   isPersonal,
-}: {
-  readonly orgId: string;
-  readonly isPersonal: boolean;
-}): JSX.Element | null {
+}: SubmittedTimeReportsCardProps): JSX.Element | null {
   if (isPersonal) return null;
   return (
     <section className="flex flex-col gap-2">
@@ -213,16 +397,13 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
 
   // placeholder: this workspace's plan, seat count and renewal, all read from the provider.
   if (billingQ.isPending) return <Skeleton className="h-72 max-w-2xl rounded-lg" />;
-  if (billingQ.isError) {
-    return <QueryLoadFailure title="Billing" query={billingQ} />;
-  }
+  if (billingQ.isError) return <QueryLoadFailure title="Billing" query={billingQ} />;
 
   const summary = billingQ.data;
   const [product] = summary.products;
   const complimentary = product?.source === 'complimentary' && product.status === 'active';
   const canOpenPortal = product?.source === 'stripe' && product.status !== 'canceled';
   const mutation = canOpenPortal ? portal : checkout;
-  const displayedPrice = `${formatPrice(summary.listPrice.amount, summary.listPrice.currency)} USD per organization each month, plus tax where required`;
 
   return (
     <div className="flex flex-col gap-8">
@@ -230,117 +411,20 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
         title="Billing"
         description="See your current access, upcoming billing dates, and the action that Docket needs next."
       />
-
       <BillingUpgradeBanner
         upgradePrompted={upgradePrompted}
         canManageBilling={summary.canManageBilling}
         complimentary={complimentary}
       />
-
-      <section className="border-outline-variant flex max-w-2xl flex-col gap-5 rounded-lg border p-5">
-        <div className="flex flex-nowrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="text-on-surface text-title-medium">
-              {complimentary ? 'Complimentary Docket Pro' : product ? 'Docket Pro' : 'Docket'}
-            </h3>
-            {!complimentary ? (
-              <p className="text-on-surface-variant text-body-medium mt-1">
-                {product ? displayedPrice : 'Free'}
-              </p>
-            ) : null}
-          </div>
-          <span className="text-on-surface text-label-large shrink-0">
-            {statusLabel(product, summary.accessMode)}
-          </span>
-        </div>
-
-        <p className="text-on-surface-variant text-body-medium">
-          {product
-            ? 'Docket Pro includes shared work, integrations, MCP, Athena, and voice.'
-            : isPersonal
-              ? 'Personal planning, scheduling, and time tracking remain writable on free Docket.'
-              : 'Shared work is read-only until an administrator adds Docket Pro.'}
-        </p>
-
-        {complimentary ? (
-          <p className="text-on-surface-variant text-body-medium">
-            All current and future Docket Pro features are included. No payment method or renewal is
-            required.
-          </p>
-        ) : null}
-        {product?.status === 'trialing' && product.trialEndsAt ? (
-          <p className="text-on-surface-variant text-body-medium">
-            Your trial ends {formatDate(product.trialEndsAt)}.
-            {!product.cancelAtPeriodEnd ? ' Your first monthly charge follows on that date.' : null}
-          </p>
-        ) : null}
-        {product?.status === 'active' && !product.cancelAtPeriodEnd && product.renewalDate ? (
-          <p className="text-on-surface-variant text-body-medium">
-            Your next renewal is {formatDate(product.renewalDate)}.
-          </p>
-        ) : null}
-        {product?.cancelAtPeriodEnd && product.cancellationDate ? (
-          <p className="text-on-surface-variant text-body-medium">
-            Your Pro features remain available through {formatDate(product.cancellationDate)}. After
-            that, shared work becomes read-only. You can export or reactivate at any time. Docket
-            does not delete workspace data when Pro ends.
-          </p>
-        ) : null}
-        {product?.status === 'past_due' ? (
-          <InlineBanner tone="critical" title="We could not collect this payment.">
-            Update the payment method
-            {product.graceEndsAt ? ` by ${formatDate(product.graceEndsAt)}` : ''} to keep editing
-            shared work.
-          </InlineBanner>
-        ) : null}
-        {product?.status === 'canceled' ? (
-          <p className="text-on-surface-variant text-body-medium">
-            Shared work is read-only. Docket keeps it available for viewing and export, and an
-            administrator can reactivate Pro at any time.
-          </p>
-        ) : null}
-
-        {summary.effectiveDiscount ? (
-          <p className="text-on-surface-variant text-body-medium">
-            Your {summary.effectiveDiscount.percentOff}% discount is active through{' '}
-            {formatDate(summary.effectiveDiscount.endsAt)}. Docket will review eligibility on{' '}
-            {formatDate(summary.effectiveDiscount.reviewAt)}.
-          </p>
-        ) : null}
-
-        {summary.canManageBilling &&
-        !complimentary &&
-        (canOpenPortal || summary.checkoutEnabled) ? (
-          <div className="flex flex-nowrap items-center gap-2 overflow-hidden">
-            <Button
-              ref={actionButtonRef}
-              type="button"
-              onClick={() => {
-                mutation.mutate(undefined);
-              }}
-              disabled={mutation.isPending}
-            >
-              {canOpenPortal
-                ? product.status === 'past_due'
-                  ? 'Update payment method'
-                  : 'Manage billing'
-                : product
-                  ? 'Reactivate Docket Pro'
-                  : 'Start Docket Pro trial'}
-            </Button>
-          </div>
-        ) : summary.canManageBilling && !complimentary ? (
-          <p className="text-on-surface-variant text-body-medium">
-            Docket Pro checkout is not open yet. Existing subscriptions and billing management stay
-            available.
-          </p>
-        ) : summary.canManageBilling ? null : (
-          <p className="text-on-surface-variant text-body-medium">
-            A workspace administrator can change billing. You can still see the plan and dates.
-          </p>
-        )}
-      </section>
-
+      <BillingPlanCard
+        summary={summary}
+        isPersonal={isPersonal}
+        pending={mutation.isPending}
+        actionButtonRef={actionButtonRef}
+        onTrigger={() => {
+          mutation.mutate(undefined);
+        }}
+      />
       {!complimentary ? (
         <BillingDiscountsSection
           orgId={orgId}
@@ -348,7 +432,6 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
           canManageBilling={summary.canManageBilling}
         />
       ) : null}
-
       <SubmittedTimeReportsCard orgId={orgId} isPersonal={isPersonal} />
     </div>
   );

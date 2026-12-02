@@ -13,8 +13,18 @@ import { formatDuration } from '@/components/time-tracking/format-duration';
 import { api } from '@/lib/api';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 
+interface WorkspaceTimeReportsSectionProps {
+  readonly orgId: string;
+}
+
+interface RecipientReportCardProps {
+  readonly report: TimeSubmissionRecipientOut;
+}
+
 /** Render recipient-scoped submitted time report snapshots for an organization. */
-export function WorkspaceTimeReportsSection({ orgId }: { readonly orgId: string }): JSX.Element {
+export function WorkspaceTimeReportsSection({
+  orgId,
+}: WorkspaceTimeReportsSectionProps): JSX.Element {
   const reportsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.orgTimeSubmissions(orgId),
@@ -78,11 +88,7 @@ export function WorkspaceTimeReportsSection({ orgId }: { readonly orgId: string 
   );
 }
 
-function RecipientReportCard({
-  report,
-}: {
-  readonly report: TimeSubmissionRecipientOut;
-}): JSX.Element {
+function RecipientReportCard({ report }: RecipientReportCardProps): JSX.Element {
   const totalMs = report.items.reduce((sum, item) => sum + item.durationMs, 0);
   return (
     <Surface tone="card" shape="medium" pad="roomy" className="flex flex-col gap-3">

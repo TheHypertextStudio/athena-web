@@ -29,6 +29,49 @@ interface AllocationRowDraft {
   readonly basisPoints: number;
 }
 
+interface CategoryOption {
+  readonly id: string;
+  readonly name: string;
+}
+
+interface OrgOption {
+  readonly id: string;
+  readonly name: string;
+}
+
+interface TargetOption {
+  readonly id: string;
+}
+
+interface TimeRecordAllocationsPanelProps {
+  readonly record: TimeRecordOut;
+  readonly categories: readonly CategoryOption[];
+  readonly timezone: string;
+}
+
+interface AllocationsSectionProps {
+  readonly record: TimeRecordOut;
+  readonly categories: readonly CategoryOption[];
+  readonly locked: boolean;
+}
+
+interface AllocationTargetControlProps {
+  readonly row: AllocationRowDraft;
+  readonly orgs: readonly OrgOption[];
+  readonly categories: readonly CategoryOption[];
+  readonly locked: boolean;
+  readonly onChange: (next: AllocationRowDraft) => void;
+}
+
+interface AllocationDraftRowProps {
+  readonly row: AllocationRowDraft;
+  readonly orgs: readonly OrgOption[];
+  readonly categories: readonly CategoryOption[];
+  readonly locked: boolean;
+  readonly onChange: (next: AllocationRowDraft) => void;
+  readonly onRemove: () => void;
+}
+
 function draftsFromRecord(record: TimeRecordOut): AllocationRowDraft[] {
   return record.allocations.map((allocation) => ({
     targetKind: allocation.targetKind,
@@ -43,11 +86,7 @@ export function TimeRecordAllocationsPanel({
   record,
   categories,
   timezone,
-}: {
-  readonly record: TimeRecordOut;
-  readonly categories: readonly { readonly id: string; readonly name: string }[];
-  readonly timezone: string;
-}): JSX.Element {
+}: TimeRecordAllocationsPanelProps): JSX.Element {
   const locked = record.status === 'submitted' || record.status === 'superseded';
 
   return (
@@ -61,8 +100,8 @@ export function TimeRecordAllocationsPanel({
 
 function buildNextAllocationDraft(
   record: TimeRecordOut,
-  orgs: readonly { readonly id: string }[],
-  categories: readonly { readonly id: string }[],
+  orgs: readonly TargetOption[],
+  categories: readonly TargetOption[],
   totalBps: number,
   existingCount: number,
 ): AllocationRowDraft {
@@ -80,10 +119,7 @@ function buildNextAllocationDraft(
   };
 }
 
-function useAllocationsEditor(
-  record: TimeRecordOut,
-  categories: readonly { readonly id: string; readonly name: string }[],
-) {
+function useAllocationsEditor(record: TimeRecordOut, categories: readonly CategoryOption[]) {
   const [rows, setRows] = useState<AllocationRowDraft[]>(() => draftsFromRecord(record));
   const [validationError, setValidationError] = useState<string | null>(null);
   const orgsQ = useApiQuery(
@@ -158,15 +194,7 @@ function useAllocationsEditor(
   };
 }
 
-function AllocationsSection({
-  record,
-  categories,
-  locked,
-}: {
-  readonly record: TimeRecordOut;
-  readonly categories: readonly { readonly id: string; readonly name: string }[];
-  readonly locked: boolean;
-}): JSX.Element {
+function AllocationsSection({ record, categories, locked }: AllocationsSectionProps): JSX.Element {
   const editor = useAllocationsEditor(record, categories);
 
   return (
@@ -226,13 +254,7 @@ function AllocationTargetControl({
   categories,
   locked,
   onChange,
-}: {
-  readonly row: AllocationRowDraft;
-  readonly orgs: readonly { readonly id: string; readonly name: string }[];
-  readonly categories: readonly { readonly id: string; readonly name: string }[];
-  readonly locked: boolean;
-  readonly onChange: (next: AllocationRowDraft) => void;
-}): JSX.Element {
+}: AllocationTargetControlProps): JSX.Element {
   if (row.targetKind === 'workspace' && orgs.length > 0) {
     return (
       <Select
@@ -291,14 +313,7 @@ function AllocationDraftRow({
   locked,
   onChange,
   onRemove,
-}: {
-  readonly row: AllocationRowDraft;
-  readonly orgs: readonly { readonly id: string; readonly name: string }[];
-  readonly categories: readonly { readonly id: string; readonly name: string }[];
-  readonly locked: boolean;
-  readonly onChange: (next: AllocationRowDraft) => void;
-  readonly onRemove: () => void;
-}): JSX.Element {
+}: AllocationDraftRowProps): JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_7rem_auto]">
       <Select

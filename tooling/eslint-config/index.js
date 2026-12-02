@@ -6,6 +6,15 @@ import tseslint from 'typescript-eslint';
 
 import uiOwnershipPlugin from './plugin.js';
 
+/** Escape a literal path so minimatch reads it as a path and not as a pattern. */
+function escapeGlob(path) {
+  return path.replace(/[*?[\]{}!]/g, (character) => `\\${character}`);
+}
+
+const inlineParamTypeDebt = JSON.parse(
+  readFileSync(new URL('./inline-param-type-debt.json', import.meta.url), 'utf8'),
+);
+
 /**
  * Shared flat ESLint config for all Docket workspace members (ESLint 9).
  *
@@ -55,6 +64,19 @@ export const baseConfig = tseslint.config(
       '@typescript-eslint/dot-notation': ['error', { allowIndexSignaturePropertyAccess: true }],
     },
   },
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
+    plugins: { 'docket-ui': uiOwnershipPlugin },
+    rules: { 'docket-ui/no-inline-param-type': 'error' },
+  },
+  ...(inlineParamTypeDebt.length > 0
+    ? [
+        {
+          files: inlineParamTypeDebt.map(escapeGlob),
+          rules: { 'docket-ui/no-inline-param-type': 'off' },
+        },
+      ]
+    : []),
   {
     // Tests exercise `any`-typed fixture/driver values; keep the strict rules
     // everywhere else. Non-null assertions are NOT exempted here — use
@@ -484,10 +506,6 @@ export const complexityConfig = [
  * over-escaping, or widening the character class, makes a pattern match files that were never
  * ledgered, and lint stays green while the gate quietly stops applying to them.
  */
-function escapeGlob(path) {
-  return path.replace(/[*?[\]{}!]/g, (character) => `\\${character}`);
-}
-
 const complexityDebt = JSON.parse(
   readFileSync(new URL('./complexity-debt.json', import.meta.url), 'utf8'),
 );

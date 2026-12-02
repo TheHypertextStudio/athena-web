@@ -37,17 +37,46 @@ const CONTEXT_KINDS: readonly { readonly value: CanonicalEntityKind; readonly la
   { value: 'calendar_event', label: 'Calendar item' },
 ];
 
-function ContextList({
-  contexts,
-  locked,
-  removePending,
-  onRemove,
-}: {
+interface ContextListProps {
   readonly contexts: TimeRecordOut['contexts'];
   readonly locked: boolean;
   readonly removePending: boolean;
   readonly onRemove: (contextId: string) => void;
-}): JSX.Element {
+}
+
+interface ContextsSectionProps {
+  readonly record: TimeRecordOut;
+  readonly locked: boolean;
+}
+
+interface ContextAttachRowProps {
+  readonly role: TimeContextRole;
+  readonly kind: CanonicalEntityKind;
+  readonly externalId: string;
+  readonly pending: boolean;
+  readonly onRoleChange: (role: TimeContextRole) => void;
+  readonly onKindChange: (kind: CanonicalEntityKind) => void;
+  readonly onExternalIdChange: (id: string) => void;
+  readonly onAttach: () => void;
+}
+
+interface AddIntervalSectionProps {
+  readonly recordId: string;
+  readonly timezone: string;
+}
+
+interface AddIntervalFormProps {
+  readonly recordId: string;
+  readonly timezone: string;
+  readonly onClose: () => void;
+}
+
+interface IntervalCreateInput {
+  readonly startsAt: string;
+  readonly endsAt: string;
+}
+
+function ContextList({ contexts, locked, removePending, onRemove }: ContextListProps): JSX.Element {
   if (contexts.length === 0) {
     return (
       <Text token="body-small" tone="muted">
@@ -83,13 +112,7 @@ function ContextList({
 }
 
 /** Attach and remove non-counting context entities linked to a Time Record. */
-export function ContextsSection({
-  record,
-  locked,
-}: {
-  readonly record: TimeRecordOut;
-  readonly locked: boolean;
-}): JSX.Element {
+export function ContextsSection({ record, locked }: ContextsSectionProps): JSX.Element {
   const [role, setRole] = useState<TimeContextRole>('related');
   const [kind, setKind] = useState<CanonicalEntityKind>('work_item');
   const [externalId, setExternalId] = useState('');
@@ -176,16 +199,7 @@ function ContextAttachRow({
   onKindChange,
   onExternalIdChange,
   onAttach,
-}: {
-  readonly role: TimeContextRole;
-  readonly kind: CanonicalEntityKind;
-  readonly externalId: string;
-  readonly pending: boolean;
-  readonly onRoleChange: (role: TimeContextRole) => void;
-  readonly onKindChange: (kind: CanonicalEntityKind) => void;
-  readonly onExternalIdChange: (id: string) => void;
-  readonly onAttach: () => void;
-}): JSX.Element {
+}: ContextAttachRowProps): JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_8rem_minmax(0,1fr)_auto]">
       <Select
@@ -263,13 +277,7 @@ function useHistoricalIntervalDraft(recordId: string, timezone: string) {
 }
 
 /** Add a completed historical interval to an editable Time Record. */
-export function AddIntervalSection({
-  recordId,
-  timezone,
-}: {
-  readonly recordId: string;
-  readonly timezone: string;
-}): JSX.Element {
+export function AddIntervalSection({ recordId, timezone }: AddIntervalSectionProps): JSX.Element {
   const [open, setOpen] = useState(false);
 
   if (!open) {
@@ -324,20 +332,12 @@ function validateIntervalRange(
   return { ok: true, startsAt: start, endsAt: end };
 }
 
-function AddIntervalForm({
-  recordId,
-  timezone,
-  onClose,
-}: {
-  readonly recordId: string;
-  readonly timezone: string;
-  readonly onClose: () => void;
-}): JSX.Element {
+function AddIntervalForm({ recordId, timezone, onClose }: AddIntervalFormProps): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const draft = useHistoricalIntervalDraft(recordId, timezone);
 
   const addInterval = useApiMutation({
-    mutationFn: (input: { readonly startsAt: string; readonly endsAt: string }) =>
+    mutationFn: (input: IntervalCreateInput) =>
       unwrap(
         () =>
           api.v1.time.records[':id'].intervals.$post({

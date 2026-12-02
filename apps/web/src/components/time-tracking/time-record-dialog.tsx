@@ -44,6 +44,23 @@ export interface TimeRecordDialogProps {
   readonly onOpenChange: (open: boolean) => void;
 }
 
+interface RecordPatchInput {
+  readonly title: string;
+  readonly categoryId: string | null;
+}
+
+interface IntervalRepairInput {
+  readonly intervalId: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+}
+
+interface ConfirmRecordRemovalPanelProps {
+  readonly pending: boolean;
+  readonly onKeep: () => void;
+  readonly onConfirm: () => void;
+}
+
 function wallTime(instant: string, timezone: string): string {
   return Temporal.Instant.from(instant)
     .toZonedDateTimeISO(timezone)
@@ -80,7 +97,7 @@ export function TimeRecordDialog({
     setRepairError(null);
   }, [record?.id]);
   const updateRecord = useApiMutation({
-    mutationFn: async (input: { readonly title: string; readonly categoryId: string | null }) => {
+    mutationFn: async (input: RecordPatchInput) => {
       if (!record) throw new Error('Time record is unavailable.');
       return unwrap(
         () => api.v1.time.records[':id'].$patch({ param: { id: record.id }, json: input }),
@@ -90,11 +107,7 @@ export function TimeRecordDialog({
     invalidateKeys: [['me', 'time']],
   });
   const repair = useApiMutation({
-    mutationFn: async (input: {
-      readonly intervalId: string;
-      readonly startsAt: string;
-      readonly endsAt: string;
-    }) => {
+    mutationFn: async (input: IntervalRepairInput) => {
       if (!record) throw new Error('Time record is unavailable.');
       return unwrap(
         () =>
@@ -378,11 +391,7 @@ function ConfirmRecordRemovalPanel({
   pending,
   onKeep,
   onConfirm,
-}: {
-  readonly pending: boolean;
-  readonly onKeep: () => void;
-  readonly onConfirm: () => void;
-}): JSX.Element {
+}: ConfirmRecordRemovalPanelProps): JSX.Element {
   return (
     <Surface tone="floating" shape="medium" pad="roomy" className="flex flex-col gap-3">
       <Text token="body-medium">Remove this time from your personal history?</Text>

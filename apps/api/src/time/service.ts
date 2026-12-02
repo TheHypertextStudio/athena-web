@@ -34,6 +34,7 @@ export {
   createTimeSubmission,
   getTimeSubmission,
   listOrganizationTimeSubmissions,
+  listPersonalTimeSubmissions,
 } from './reporting';
 export {
   createTimeShareToken,

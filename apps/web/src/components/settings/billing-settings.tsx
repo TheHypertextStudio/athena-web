@@ -4,6 +4,7 @@ import { InlineBanner } from '@docket/ui/components';
 import { Button, Skeleton } from '@docket/ui/primitives';
 import { type JSX, useEffect, useRef, useState } from 'react';
 
+import Link from '@/components/docket-link';
 import { QueryLoadFailure } from '@/components/feedback';
 import { SectionHeader } from '@/components/settings/section-header';
 import { BillingDiscountsSection } from '@/components/settings/billing-discounts-section';
@@ -175,6 +176,29 @@ function BillingUpgradeBanner({
   );
 }
 
+function SubmittedTimeReportsCard({
+  orgId,
+  isPersonal,
+}: {
+  readonly orgId: string;
+  readonly isPersonal: boolean;
+}): JSX.Element | null {
+  if (isPersonal) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-title-medium text-on-surface">Submitted time reports</h2>
+      <p className="text-on-surface-variant text-body-medium">
+        Review immutable time allocation snapshots submitted by workspace contributors.
+      </p>
+      <div>
+        <Button variant="secondary" asChild>
+          <Link href={`/orgs/${orgId}/time-reports`}>View submitted time reports</Link>
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** Organization-product billing settings. */
 export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JSX.Element {
   const billingQ = useApiQuery(
@@ -324,6 +348,8 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
           canManageBilling={summary.canManageBilling}
         />
       ) : null}
+
+      <SubmittedTimeReportsCard orgId={orgId} isPersonal={isPersonal} />
     </div>
   );
 }

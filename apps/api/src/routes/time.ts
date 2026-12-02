@@ -25,6 +25,7 @@ import {
   TimeRecordOut,
   TimeRecordUpdate,
   TimeSubmissionCreate,
+  TimeSubmissionListOut,
   TimeSubmissionOut,
   TimeTimelineOut,
   TimeTimelineQuery,
@@ -59,6 +60,7 @@ import {
   getTimeTimeline,
   listTimeCategories,
   listPersonalTimeCycles,
+  listPersonalTimeSubmissions,
   listTimeShareTokens,
   pauseTimeRecord,
   removeTimeRecord,
@@ -202,6 +204,20 @@ const time = new Hono<AppEnv>()
         await createTimeCategory(user.id, c.req.valid('json')),
         null,
       );
+    },
+  )
+  .get(
+    '/submissions',
+    apiDoc({
+      tag: 'Time',
+      summary: 'List personal time report snapshots',
+      response: TimeSubmissionListOut,
+      description:
+        'List immutable Time Ledger report snapshots created by the caller, newest first.',
+    }),
+    async (c) => {
+      const { user } = requireSession(c);
+      return ok(c, TimeSubmissionListOut, { items: await listPersonalTimeSubmissions(user.id) });
     },
   )
   .post(

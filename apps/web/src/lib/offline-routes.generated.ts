@@ -403,6 +403,11 @@ export const OFFLINE_ROUTES = [
     load: async () => (await import('@/app/(app)/orgs/[orgId]/teams/teams-client')).default,
   },
   {
+    pattern: '/orgs/[orgId]/time-reports',
+    navigationContext: 'workspace',
+    load: async () => (await import('@/app/(app)/orgs/[orgId]/time-reports/page')).default,
+  },
+  {
     pattern: '/orgs/[orgId]/triage',
     navigationContext: 'workspace',
     load: async () => (await import('@/app/(app)/orgs/[orgId]/triage/page')).default,

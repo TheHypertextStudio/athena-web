@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type JSX } from 'react';
 
-import { TimeAnalytics, TimeSharePanel } from '@/components/time-tracking';
+import { TimeAnalytics, TimeSharePanel, TimeSubmissionsPanel } from '@/components/time-tracking';
 
 /**
  * The time-reports surface.
@@ -30,6 +30,7 @@ export default function TimeClient(): JSX.Element {
       {hydrated ? (
         <>
           <TimeAnalytics />
+          <TimeSubmissionsPanel />
           <TimeSharePanel />
         </>
       ) : (

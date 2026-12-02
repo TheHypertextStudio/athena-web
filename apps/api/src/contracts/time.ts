@@ -630,6 +630,13 @@ export const TimeSubmissionOut = z
 /** Time-submission-out value. */
 export type TimeSubmissionOut = z.infer<typeof TimeSubmissionOut>;
 
+/** List response for the caller's own submitted Time Ledger report snapshots. */
+export const TimeSubmissionListOut = z
+  .object({ items: z.array(TimeSubmissionOut) })
+  .meta({ id: 'TimeSubmissionListOut', description: 'Caller-owned Time Ledger report snapshots.' });
+/** Time-submission-list-out value. */
+export type TimeSubmissionListOut = z.infer<typeof TimeSubmissionListOut>;
+
 /** Recipient-safe submitted credit: a workspace never receives a private record identifier. */
 export const TimeSubmissionRecipientItemOut = z
   .object({

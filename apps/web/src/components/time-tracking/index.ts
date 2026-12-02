@@ -17,6 +17,7 @@ export {
 } from './task-timer-button';
 export { TimeAnalytics } from './time-analytics';
 export { TimeSharePanel } from './time-share-panel';
+export { TimeSubmissionsPanel } from './time-submissions-panel';
 export { formatClock, formatDuration, spokenDuration } from './format-duration';
 export {
   type TimerControls,

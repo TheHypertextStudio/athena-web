@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/components/time-tracking', () => ({
   TimeAnalytics: () => <p>Time analytics</p>,
   TimeSharePanel: () => <p>Time sharing</p>,
+  TimeSubmissionsPanel: () => <p>Time submissions</p>,
 }));
 
 import TimeClient from '@/app/(app)/time/time-client';
@@ -22,6 +23,7 @@ describe('TimeClient', () => {
     render(<TimeClient />);
 
     expect(await screen.findByText('Time analytics')).toBeInTheDocument();
+    expect(screen.getByText('Time submissions')).toBeInTheDocument();
     expect(screen.getByText('Time sharing')).toBeInTheDocument();
   });
 });

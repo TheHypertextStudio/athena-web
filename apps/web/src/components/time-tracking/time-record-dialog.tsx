@@ -34,6 +34,7 @@ import { api } from '@/lib/api';
 import { unwrap, useApiMutation } from '@/lib/query';
 
 import { formatDuration } from './format-duration';
+import { TimeRecordAllocationsPanel } from './time-record-allocations';
 
 /** Props for {@link TimeRecordDialog}. */
 export interface TimeRecordDialogProps {
@@ -333,27 +334,16 @@ export function TimeRecordDialog({
                 ) : null}
               </Surface>
             ))}
-          {confirmingRemoval ? (
-            <Surface tone="floating" shape="medium" pad="roomy" className="flex flex-col gap-3">
-              <Text token="body-medium">Remove this time from your personal history?</Text>
-              <Text token="body-small" tone="muted">
-                Athena keeps the audit record, but this entry will no longer appear in your ledger.
-              </Text>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setConfirmingRemoval(false);
-                  }}
-                >
-                  Keep time
-                </Button>
-                <Button variant="destructive" onClick={removeRecord} disabled={remove.isPending}>
-                  {remove.isPending ? 'Removing…' : 'Remove time'}
-                </Button>
-              </div>
-            </Surface>
-          ) : null}
+          <TimeRecordAllocationsPanel record={record} categories={categories} timezone={timezone} />
+          {confirmingRemoval && (
+            <ConfirmRecordRemovalPanel
+              pending={remove.isPending}
+              onKeep={() => {
+                setConfirmingRemoval(false);
+              }}
+              onConfirm={removeRecord}
+            />
+          )}
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={saveRecord} disabled={updateRecord.isPending}>
@@ -381,5 +371,32 @@ export function TimeRecordDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ConfirmRecordRemovalPanel({
+  pending,
+  onKeep,
+  onConfirm,
+}: {
+  readonly pending: boolean;
+  readonly onKeep: () => void;
+  readonly onConfirm: () => void;
+}): JSX.Element {
+  return (
+    <Surface tone="floating" shape="medium" pad="roomy" className="flex flex-col gap-3">
+      <Text token="body-medium">Remove this time from your personal history?</Text>
+      <Text token="body-small" tone="muted">
+        Athena keeps the audit record, but this entry will no longer appear in your ledger.
+      </Text>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" onClick={onKeep}>
+          Keep time
+        </Button>
+        <Button variant="destructive" onClick={onConfirm} disabled={pending}>
+          {pending ? 'Removing…' : 'Remove time'}
+        </Button>
+      </div>
+    </Surface>
   );
 }

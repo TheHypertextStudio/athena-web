@@ -13,7 +13,7 @@ import type {
   TimeSubmissionOut,
   TimeSubmissionRecipientOut,
 } from '../contracts/time';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { ConflictError, NotFoundError } from '../error';
@@ -207,4 +207,15 @@ export async function listOrganizationTimeSubmissions(
       };
     }),
   );
+}
+
+/** List all personal Time Ledger report snapshots created by the caller, newest first. */
+export async function listPersonalTimeSubmissions(userId: string): Promise<TimeSubmissionInput[]> {
+  const hubId = await resolveTimeHubId(userId);
+  const rows = await db
+    .select()
+    .from(timeSubmission)
+    .where(eq(timeSubmission.hubId, hubId))
+    .orderBy(desc(timeSubmission.createdAt));
+  return Promise.all(rows.map((row) => toTimeSubmissionOut(row)));
 }

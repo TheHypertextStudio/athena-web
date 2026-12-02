@@ -11,10 +11,6 @@ import {
 } from '@docket/db';
 import { isRealValue } from '@docket/env';
 import type { Mailer } from '@docket/mail';
-import {
-  dispatchNotificationIntent,
-  ensureAccountEmailContactPoint,
-} from '@docket/notifications/dispatch';
 import { OAUTH_ISSUABLE_SCOPES } from '@docket/identity-access/oauth-scope-contract';
 import { PREVIOUSLY_REGISTERED_CODE } from '@docket/identity-access/passkey-errors-contract';
 import { SESSION_OWNER_HEADER } from '@docket/identity-access/session-contract';
@@ -29,7 +25,7 @@ import { demoLink, type ResolveDemoSignIn } from './demo-link';
 import type { GoogleDirectoryPort } from './google-directory';
 import { syncStaffOnSignIn } from './staff-google-sync';
 import { getRecoveryCodeStatus } from './backup-codes';
-import { changeEmailConfirmationEmail, recoveryCodeUsedEmail } from './emails';
+import { changeEmailConfirmationEmail, passkeyAddedEmail, recoveryCodeUsedEmail } from './emails';
 import { derivePasskeyLabel } from './passkey-label';
 import {
   passkeyMigrationPlugin,
@@ -47,6 +43,7 @@ import { resolveRestResourceUrl } from './oauth-resource-contract';
 import { oauthTokenRateLimit } from './oauth-refresh-rate-limit';
 import { signupChallenge } from './signup-challenge';
 import { INTENT_IDENTIFIER_PREFIX, type SignupIntent } from './signup-intent';
+import { dispatchSecurityNotice, isReturnedObject } from './security-notices';
 
 const PASSKEY_USER_VERIFICATION_REQUIRED = 'passkey_user_verification_required';
 
@@ -508,13 +505,10 @@ export async function canRemovePasskey(
 
 /** Return the temporary old-RP plugin only while migration names a distinct source RP. */
 function configuredPasskeyMigration(e: AuthEnv, deps: AuthDeps): BetterAuthPlugin[] {
-  if (
-    !e.BETTER_AUTH_PASSKEY_LEGACY_RP_ID ||
+  return !e.BETTER_AUTH_PASSKEY_LEGACY_RP_ID ||
     e.BETTER_AUTH_PASSKEY_LEGACY_RP_ID === e.BETTER_AUTH_PASSKEY_RP_ID
-  ) {
-    return [];
-  }
-  return [passkeyMigrationPlugin(e, deps.migrationWebAuthn, deps.migrationDatabase)];
+    ? []
+    : [passkeyMigrationPlugin(e, deps.migrationWebAuthn, deps.migrationDatabase)];
 }
 
 /** Resolve the sole shared-cookie exception: the explicit local OAuth relay. */
@@ -901,15 +895,9 @@ export function buildAuthOptions(e: AuthEnv, deps: AuthDeps): BetterAuthOptions 
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/passkey/generate-authenticate-options') {
           const returned = ctx.context.returned;
-          if (
-            returned &&
-            typeof returned === 'object' &&
-            !(returned instanceof Response) &&
-            !(returned instanceof APIError)
-          ) {
-            return { ...returned, userVerification: 'required' };
-          }
-          return;
+          return isReturnedObject(returned)
+            ? { ...returned, userVerification: 'required' }
+            : undefined;
         }
         if (ctx.path === '/get-session' || ctx.path === '/sign-out') {
           // Browsers apply Set-Cookie before client code can inspect the response. A response that
@@ -926,6 +914,11 @@ export function buildAuthOptions(e: AuthEnv, deps: AuthDeps): BetterAuthOptions 
           // this hook has no error boundary, so a throw here would surface as a broken OAuth
           // callback rather than as a missing grant.
           await syncStaffOnGoogleCallback(e, deps, ctx.context.newSession);
+          return;
+        }
+        if (ctx.path === '/passkey/verify-registration' && isReturnedObject(ctx.context.returned)) {
+          const u = ctx.context.session?.user;
+          if (u) await dispatchSecurityNotice(u, passkeyAddedEmail({ name: u.name }));
           return;
         }
         if (ctx.path !== '/two-factor/verify-backup-code') return;
@@ -952,26 +945,13 @@ export function buildAuthOptions(e: AuthEnv, deps: AuthDeps): BetterAuthOptions 
           // Best-effort — see remark above.
         }
 
-        try {
-          // Notify the account holder a recovery code was used — the one gap regenerating codes
-          // already closed (that sends its own security notice) but actually USING one to sign in
-          // did not, so a stolen/leaked code got in silently.
-          await ensureAccountEmailContactPoint(db, userId, newSession.user.email);
-          const notice = recoveryCodeUsedEmail({ name: newSession.user.name });
-          await dispatchNotificationIntent(db, {
-            senderType: 'system',
-            category: 'security',
-            priority: 'high',
-            audience: { type: 'user', userId },
-            channels: ['web', 'email'],
-            subject: notice.subject,
-            body: { html: notice.html, text: notice.text },
-            replyPolicy: 'none',
-            createdBy: 'system',
-          });
-        } catch {
-          // Best-effort — see remark above.
-        }
+        // Notify the account holder a recovery code was used — the one gap regenerating codes
+        // already closed (that sends its own security notice) but actually USING one to sign in
+        // did not, so a stolen/leaked code got in silently.
+        await dispatchSecurityNotice(
+          newSession.user,
+          recoveryCodeUsedEmail({ name: newSession.user.name }),
+        );
         return;
       }),
     },

@@ -73,6 +73,7 @@ import {
   MapboxPlaceGeocoder,
   type PlaceGeocoder,
 } from './services/work-location/place-geocoder';
+import { configureDayBoundaryPort } from './container-day-boundary';
 
 /** Runtime configuration values used to choose local mocks or production services. */
 export interface AppRuntimeEnv {
@@ -139,6 +140,7 @@ export interface AppRuntimeEnv {
   readonly TWILIO_VERIFY_API_KEY_SECRET?: string;
   readonly TWILIO_VERIFY_SERVICE_SID?: string;
   readonly MAPBOX_ACCESS_TOKEN?: string;
+  readonly DAY_BOUNDARY_MCP_URL?: string;
 }
 
 /** Service dependencies shared by API route handlers and background execution paths. */
@@ -601,6 +603,7 @@ export function buildAppContainer(runtimeEnv: AppRuntimeEnv = toAppRuntimeEnv())
   // process (this app's routes, or `@docket/auth`'s recovery hooks) resolves the same transports
   // this container itself would, without forcing early construction of ones nothing uses yet.
   configureNotificationTransports({ mailer, sms, push });
+  configureDayBoundaryPort(runtimeEnv.DAY_BOUNDARY_MCP_URL);
 
   return built;
 }

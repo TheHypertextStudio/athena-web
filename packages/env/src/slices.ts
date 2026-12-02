@@ -272,6 +272,8 @@ export const mcpServer = {
   MCP_RESOURCE_URL: z.string().optional(),
   OIDC_LOGIN_PAGE_URL: z.string().optional(),
   MCP_TASKS_ENABLED: boolFromString(),
+  /** Optional remote MCP endpoint URL for the day-boundary extension adapter. */
+  DAY_BOUNDARY_MCP_URL: z.url().optional(),
 };
 
 /** Agent runtime for Athena's configured model backend. */

@@ -125,3 +125,26 @@ export function recoveryCodeUsedEmail(params: { name: string | null }): AuthEmai
     },
   ]);
 }
+
+/** Parameters for {@link passkeyAddedEmail}. */
+export interface PasskeyAddedEmailParams {
+  readonly name: string | null;
+}
+
+/**
+ * The security notice sent when a new passkey is registered on an existing signed-in account.
+ *
+ * @param params - The recipient's name (or null).
+ */
+export function passkeyAddedEmail(params: PasskeyAddedEmailParams): AuthEmail {
+  return buildEmail(params.name, 'A new passkey was added to your Docket account', [
+    {
+      text: 'A new passkey was just added to your Docket account.',
+      html: 'A new passkey was just added to your Docket account.',
+    },
+    {
+      text: "If this was you, you're all set. If this wasn't you, remove the unfamiliar passkey and review your active sessions in Settings → Security right away.",
+      html: "If this was you, you're all set. If this <strong>wasn't</strong> you, remove the unfamiliar passkey and review your active sessions in Settings &rarr; Security right away.",
+    },
+  ]);
+}

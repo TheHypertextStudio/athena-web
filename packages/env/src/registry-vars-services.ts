@@ -183,6 +183,15 @@ export const SERVICE_VARS: readonly VarSpec[] = [
     zod: mcpServer.MCP_TASKS_ENABLED,
     where: 'true|false — enable the MCP Tasks utility',
   },
+  {
+    name: 'DAY_BOUNDARY_MCP_URL',
+    slice: 'mcp',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: mcpServer.DAY_BOUNDARY_MCP_URL,
+    where: 'Optional remote MCP endpoint URL for day-boundary extension requests',
+  },
 
   // agent
   {

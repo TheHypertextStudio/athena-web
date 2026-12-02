@@ -142,5 +142,6 @@ export function toAppRuntimeEnv(): AppRuntimeEnv {
     ...(env.R2_SECRET_ACCESS_KEY ? { R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY } : {}),
     ...(env.WEB_URL ? { WEB_URL: env.WEB_URL } : {}),
     ...(env.MAPBOX_ACCESS_TOKEN ? { MAPBOX_ACCESS_TOKEN: env.MAPBOX_ACCESS_TOKEN } : {}),
+    ...(env.DAY_BOUNDARY_MCP_URL ? { DAY_BOUNDARY_MCP_URL: env.DAY_BOUNDARY_MCP_URL } : {}),
   };
 }

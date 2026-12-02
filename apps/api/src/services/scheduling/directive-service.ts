@@ -28,7 +28,7 @@ import type {
   ReviewStepKey,
 } from '@docket/planning/scheduling-directive-contract';
 import { REVIEW_PROMPT_KEYS } from '@docket/planning/scheduling-directive-contract';
-import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type { DayBlock } from './day-loop';
@@ -784,17 +784,9 @@ export async function readDayReview(
     timezone: context.timezone,
     steps,
     items: review.items.map((i) => ({
-      key: i.key,
-      calendarItemId: i.calendarItemId,
-      taskId: i.taskId,
-      organizationId: i.organizationId,
-      title: i.title,
+      ...i,
       shape: i.shape as z.input<typeof DayReviewOut>['items'][number]['shape'],
-      startsAt: i.startsAt,
-      endsAt: i.endsAt,
       disposition: i.disposition as ReconcileDisposition | null,
-      rescheduledTo: i.rescheduledTo,
-      reason: i.reason,
     })),
     answers: REVIEW_PROMPT_KEYS.map((key) => ({
       key,
@@ -804,13 +796,8 @@ export async function readDayReview(
     })),
     tomorrowDate,
     tomorrowProposals: proposals.map((p) => ({
-      key: p.key,
-      title: p.title,
+      ...p,
       shape: p.shape as z.input<typeof DayReviewOut>['tomorrowProposals'][number]['shape'],
-      startsAt: p.startsAt,
-      endsAt: p.endsAt,
-      organizationId: p.organizationId,
-      carriedFromKey: p.carriedFromKey,
     })),
     tomorrowConfirmedAt: review.tomorrowConfirmedAt?.toISOString() ?? null,
     complete: state.reconciled && state.reflected && state.tomorrowConfirmed,
@@ -1044,4 +1031,25 @@ export async function countAnsweredCheckIns(
       ),
     );
   return rows[0]?.count ?? 0;
+}
+
+/**
+ * List recorded directive acknowledgments for a Hub, newest updated first.
+ *
+ * @param db - The database client.
+ * @param hubId - The Hub whose acknowledgments to list.
+ * @param limit - Maximum rows to return.
+ * @returns the acknowledgment rows ordered newest first.
+ */
+export async function listDirectiveAcknowledgments(
+  db: Database,
+  hubId: string,
+  limit = 20,
+): Promise<(typeof directiveAcknowledgment.$inferSelect)[]> {
+  return await db
+    .select()
+    .from(directiveAcknowledgment)
+    .where(eq(directiveAcknowledgment.hubId, hubId))
+    .orderBy(desc(directiveAcknowledgment.updatedAt))
+    .limit(limit);
 }

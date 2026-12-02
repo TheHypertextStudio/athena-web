@@ -62,6 +62,7 @@ import {
 } from './notion-copy';
 import { NotionConnectAction } from './notion-connect-action';
 import { NotionSetupCard } from './notion-setup-card';
+import { NotionSyncConflictsCard } from './notion-sync-conflicts-card';
 import {
   type NotionMirrorModel,
   useNotionMirror,
@@ -172,6 +173,31 @@ function pageContentKeptAsIs(model: NotionMirrorModel): boolean {
   return model.databases.some((database) => database.content.state === 'truncated');
 }
 
+/** Props for {@link MappingsReviewCard}. */
+interface MappingsReviewCardProps {
+  readonly mappings: readonly { readonly dataSourceId: string; readonly property: string }[];
+}
+
+/** Render relation-mapping properties that require a human decision before syncing. */
+function MappingsReviewCard({ mappings }: MappingsReviewCardProps): JSX.Element | null {
+  if (mappings.length === 0) return null;
+  return (
+    <SettingsGroup capability={SETTINGS_NODES.connectionsNotionMappings}>
+      <ul className="flex flex-col gap-1">
+        {mappings.map((mapping) => (
+          <li key={`${mapping.dataSourceId}:${mapping.property}`} className="px-4 py-3">
+            <p className="text-on-surface text-body-medium">{mapping.property}</p>
+            <p className="text-on-surface-variant text-body-small mt-1">
+              {mapping.property} won’t be synced until you review it. Docket only resolves relations
+              that already map to a page in this connection.
+            </p>
+          </li>
+        ))}
+      </ul>
+    </SettingsGroup>
+  );
+}
+
 /** The Docket-in-Notion hub. */
 export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps): JSX.Element {
   const model = useNotionMirror(orgId);
@@ -217,7 +243,6 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
   const nothingProvisioned = model.provisionedCount === 0;
   const integrationId = model.integration.id;
   const containerPage = model.containerPage;
-  const containerName = containerPage?.title ?? CONTAINER_UNKNOWN;
   const health = model.health;
   const connectionBroken = health.connection === 'error';
   // A mirror that failed while the credential still works. Suppressed when the connection itself
@@ -332,21 +357,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
         </SettingsGroup>
       ) : null}
 
-      {mappingsNeedingReview.length > 0 ? (
-        <SettingsGroup capability={SETTINGS_NODES.connectionsNotionMappings}>
-          <ul className="flex flex-col gap-1">
-            {mappingsNeedingReview.map((mapping) => (
-              <li key={`${mapping.dataSourceId}:${mapping.property}`} className="px-4 py-3">
-                <p className="text-on-surface text-body-medium">{mapping.property}</p>
-                <p className="text-on-surface-variant text-body-small mt-1">
-                  {mapping.property} won’t be synced until you review it. Docket only resolves
-                  relations that already map to a page in this connection.
-                </p>
-              </li>
-            ))}
-          </ul>
-        </SettingsGroup>
-      ) : null}
+      <MappingsReviewCard mappings={mappingsNeedingReview} />
 
       {nothingProvisioned ? (
         <>
@@ -401,11 +412,13 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
                   rel="noreferrer"
                   className="text-primary text-label-large inline-flex items-center gap-1 self-start hover:underline"
                 >
-                  {containerName}
+                  {containerPage.title ?? CONTAINER_UNKNOWN}
                   <OpenInNew aria-hidden="true" className="size-3.5" />
                 </a>
               ) : (
-                <span className="text-on-surface text-label-large">{containerName}</span>
+                <span className="text-on-surface text-label-large">
+                  {containerPage.title ?? CONTAINER_UNKNOWN}
+                </span>
               )}
               <span className="text-on-surface-variant text-body-small">{CONTAINER_NOTE}</span>
             </div>
@@ -413,6 +426,8 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
           {tableList}
         </SettingsGroup>
       )}
+
+      <NotionSyncConflictsCard orgId={orgId} integrationId={integrationId} />
     </div>
   );
 }

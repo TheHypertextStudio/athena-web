@@ -43,6 +43,7 @@ import { productCapabilityGuard } from '../product-capability';
 import { resolveConnectorToken } from './integration-provider';
 import { toSyncRunOut } from './integration-sync';
 import { runNotionMirrorSync } from './notion-mirror-reconcile';
+import { listLinkedPageStates, listSyncConflicts } from './sync-notion';
 import {
   applyDesignPatch,
   buildDesignOut,
@@ -135,6 +136,38 @@ async function mirrorToken(
   if (!result.ok || result.token === 'mock') return undefined;
   return result.token;
 }
+
+const NotionSyncConflictRecordOut = z
+  .object({
+    kind: z.literal('sync_conflict'),
+    provider: z.string(),
+    integrationId: z.string(),
+    resolution: z.literal('docket_wins'),
+    externalId: z.string(),
+    remoteUpdatedAt: z.string(),
+    localUpdatedAt: z.string(),
+    remoteTitle: z.string(),
+    remoteBody: z.string().nullable(),
+    remoteDueDate: z.string().nullable(),
+    remoteCompleted: z.boolean().nullable(),
+  })
+  .meta({ id: 'NotionSyncConflictRecordOut' });
+
+const NotionSyncConflictRowOut = z
+  .object({
+    id: z.string(),
+    taskId: z.string(),
+    recordedAt: z.string(),
+    conflict: NotionSyncConflictRecordOut,
+  })
+  .meta({ id: 'NotionSyncConflictRowOut' });
+
+const NotionMirrorConflictsOut = z
+  .object({
+    items: z.array(NotionSyncConflictRowOut),
+    linkedPageCount: z.number().int().min(0),
+  })
+  .meta({ id: 'NotionMirrorConflictsOut' });
 
 /** The Notion mirror router. */
 export const notionMirrorApp = new Hono<AppEnv>()
@@ -481,6 +514,40 @@ Use this count to distinguish that provider limitation from a missing sync recor
       const matchedIds = new Set(matched.map((m) => m.actorId).filter((v): v is string => !!v));
       return ok(c, z.object({ docketOnly: z.number().int() }), {
         docketOnly: humans.filter((h) => !matchedIds.has(h.id)).length,
+      });
+    },
+  )
+  .get(
+    '/conflicts',
+    capabilityGuard('manage'),
+    apiDoc({
+      tag: 'Integrations',
+      summary: 'List recorded Notion sync conflicts and linked page count',
+      capability: 'manage',
+      response: NotionMirrorConflictsOut,
+      description:
+        'Return sync conflicts where Docket kept its own value over Notion, alongside how many linked task pages have stored reconciliation state for this integration.',
+    }),
+    zParam(mirrorParam),
+    async (c) => {
+      const { orgId } = c.get('actorCtx');
+      const { id } = c.req.valid('param');
+      await assertNotionIntegration(orgId, id);
+      const [conflicts, states] = await Promise.all([
+        listSyncConflicts(orgId, id),
+        listLinkedPageStates(orgId, id),
+      ]);
+      return ok(c, NotionMirrorConflictsOut, {
+        items: conflicts.map((row) => ({
+          ...row,
+          conflict: {
+            ...row.conflict,
+            remoteBody: row.conflict.remoteBody ?? null,
+            remoteDueDate: row.conflict.remoteDueDate ?? null,
+            remoteCompleted: row.conflict.remoteCompleted ?? null,
+          },
+        })),
+        linkedPageCount: states.length,
       });
     },
   );

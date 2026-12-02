@@ -16,6 +16,7 @@
 import type { JSX } from 'react';
 
 import { DayStartReview } from '@/components/scheduling-plan/day-start-review';
+import { DirectiveAcknowledgeButton } from '@/components/today/directive-acknowledge-button';
 import {
   useAcknowledgeAgenda,
   useDayStart,
@@ -74,6 +75,12 @@ export function MorningReview(props: MorningReviewProps = {}): JSX.Element | nul
         }}
         reorganizing={reorganize.isPending}
       />
+      <div className="mt-3 flex justify-end">
+        <DirectiveAcknowledgeButton
+          directive={directive.data}
+          {...(props.onChanged ? { onAcknowledged: props.onChanged } : {})}
+        />
+      </div>
     </section>
   );
 }

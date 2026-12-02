@@ -33,6 +33,7 @@ import {
   collectVisibilityFilteredPage,
   toStreamEventOut,
 } from './stream-helpers';
+import streamSubscriptions, { filterMutedStreamRows } from './stream-subscriptions';
 
 /**
  * Load a saved view's stored filters.
@@ -103,9 +104,10 @@ const stream = new Hono<AppEnv>()
       // same reason.
       const savedFilters = q.viewId ? await loadViewFilters(orgId, q.viewId) : [];
 
+      const callerUserId = c.get('session')?.user.id ?? null;
       const conds: SQL[] = [
         eq(event.organizationId, orgId),
-        visibleToCaller(c.get('session')?.user.id ?? null),
+        visibleToCaller(callerUserId),
         ...buildFilterConditions(decodeFilter(q.filter)),
         ...buildFilterConditions(savedFilters),
       ];
@@ -137,7 +139,8 @@ const stream = new Hono<AppEnv>()
             .where(and(...conds, ...(after ? [cursorCondition(after, q.order)] : [])))
             .orderBy(...orderBy)
             .limit(limit),
-        filter: (rows) => visibility.filterStreamEvents(rows),
+        filter: async (rows) =>
+          filterMutedStreamRows(callerUserId, await visibility.filterStreamEvents(rows)),
       });
       const last = page[page.length - 1];
       return ok(c, StreamPageOut, {
@@ -253,6 +256,7 @@ The event's own content is never altered. Any event already resolved answers 404
 
       return ok(c, StreamEventOut, toStreamEventOut(linked, null, new Set([actorId])));
     },
-  );
+  )
+  .route('/subscriptions', streamSubscriptions);
 
 export default stream;

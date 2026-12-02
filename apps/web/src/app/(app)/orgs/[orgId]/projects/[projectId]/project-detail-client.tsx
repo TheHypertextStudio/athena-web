@@ -44,6 +44,7 @@ import { AgentsStrip, type AgentHere } from '@/components/project-detail/agents-
 import { ProjectTasksTab } from '@/components/project-detail/project-tasks-tab';
 import { ProjectMilestonesPanel } from '@/components/project-detail/project-milestones';
 import { ProjectDependenciesPanel } from '@/components/project-detail/project-dependencies';
+import { ProjectMembersPanel } from '@/components/projects/project-members-panel';
 import { OverviewSummary } from '@/components/project-detail/overview-summary';
 import {
   type ProjectRestoreRefreshState,
@@ -771,6 +772,7 @@ export default function ProjectDetailPage(): JSX.Element {
             />
             <AgentsStrip agents={agentsHere} />
             <AgentActivityFeed activities={agentActivity} />
+            <ProjectMembersPanel orgId={orgId} projectId={projectId} canEdit={canEdit} />
             <ProjectDependenciesPanel orgId={orgId} projectId={projectId} canEdit={canEdit} />
           </>
         )}

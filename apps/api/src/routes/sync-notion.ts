@@ -17,7 +17,7 @@
  * opens. The `metadata.kind` discriminator (`sync_conflict`) is what separates these rows from
  * ordinary `updated` audit rows.
  */
-import { auditEvent, db } from '@docket/db';
+import { auditEvent, db, notionLinkedPageState } from '@docket/db';
 import { and, desc, eq, sql } from 'drizzle-orm';
 
 import { insertAuditEvents } from '../lib/provenance/audit-events';
@@ -183,4 +183,76 @@ export async function listSyncConflicts(
     });
   }
   return conflicts;
+}
+
+/** Input for {@link upsertLinkedPageState}. */
+export interface UpsertLinkedPageStateInput {
+  /** Organization owning the integration and task. */
+  readonly organizationId: string;
+  /** Notion integration id. */
+  readonly integrationId: string;
+  /** Linked or mirrored Docket task id. */
+  readonly taskId: string;
+  /** Notion page id. */
+  readonly externalPageId: string;
+  /** Per-field property hashes for field-level conflict merging. */
+  readonly propertyAnchors?: Record<string, string>;
+  /** Hash of the Notion page body. */
+  readonly bodyHash?: string | null;
+  /** Completeness state of the synced page body. */
+  readonly bodyState?: string;
+  /** Provider block ids omitted from a truncated body response. */
+  readonly bodyUnknownBlockIds?: string[];
+}
+
+/**
+ * Persist or update reconciliation anchors and body state for a linked or mirrored Notion task page.
+ *
+ * @param input - Task, page, and optional anchor/body state fields to persist.
+ */
+export async function upsertLinkedPageState(input: UpsertLinkedPageStateInput): Promise<void> {
+  const patch = {
+    externalPageId: input.externalPageId,
+    ...(input.propertyAnchors !== undefined ? { propertyAnchors: input.propertyAnchors } : {}),
+    ...(input.bodyHash !== undefined ? { bodyHash: input.bodyHash } : {}),
+    ...(input.bodyState !== undefined ? { bodyState: input.bodyState } : {}),
+    ...(input.bodyUnknownBlockIds !== undefined
+      ? { bodyUnknownBlockIds: input.bodyUnknownBlockIds }
+      : {}),
+  };
+  await db
+    .insert(notionLinkedPageState)
+    .values({
+      organizationId: input.organizationId,
+      integrationId: input.integrationId,
+      taskId: input.taskId,
+      ...patch,
+    })
+    .onConflictDoUpdate({
+      target: [notionLinkedPageState.integrationId, notionLinkedPageState.taskId],
+      set: { ...patch, updatedAt: new Date() },
+    });
+}
+
+/**
+ * List stored linked-page reconciliation states for one Notion integration, newest updated first.
+ *
+ * @param organizationId - Organization owning the integration.
+ * @param integrationId - Notion integration whose linked-page states to read.
+ * @returns the stored linked-page state rows.
+ */
+export async function listLinkedPageStates(
+  organizationId: string,
+  integrationId: string,
+): Promise<(typeof notionLinkedPageState.$inferSelect)[]> {
+  return await db
+    .select()
+    .from(notionLinkedPageState)
+    .where(
+      and(
+        eq(notionLinkedPageState.organizationId, organizationId),
+        eq(notionLinkedPageState.integrationId, integrationId),
+      ),
+    )
+    .orderBy(desc(notionLinkedPageState.updatedAt));
 }

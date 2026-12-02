@@ -53,6 +53,7 @@ import { runNotionMirrorSync } from './notion-mirror-reconcile';
 import { importItems, resolveImportTeam } from './integration-import';
 import { listIntegrationRows } from './integration-list-store';
 import { ImportBody, integrationIdParam } from './integration-route-contracts';
+import eventSubscriptions from './event-subscriptions';
 /** Path params for a single sync run nested under an integration. */
 const runParam = z.object({ id: z.string(), runId: z.string() });
 
@@ -875,6 +876,7 @@ For a configured Notion mirror, this operation also starts a separate \`notion_m
       }
       throw new ConflictError('A connect URL is only available for GitHub integrations');
     },
-  );
+  )
+  .route('/:id/event-subscriptions', eventSubscriptions);
 
 export default integrations;

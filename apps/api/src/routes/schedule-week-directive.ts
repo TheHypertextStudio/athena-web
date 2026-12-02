@@ -22,6 +22,7 @@ import {
   DayReviewOut,
   DayStartOut,
   DirectiveOut,
+  DirectivePosture,
   MorningDecisionInput,
   ReorganizeResultOut,
   ReviewAnswerInput,
@@ -29,7 +30,7 @@ import {
 } from '@docket/planning/scheduling-directive-contract';
 import { pageOf } from '../contracts/pagination';
 import { eq } from 'drizzle-orm';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 
 import type { AppEnv } from '../context';
@@ -45,6 +46,7 @@ import {
   decideMorningProposal,
   disposeReviewItem,
   ensureCheckIns,
+  listDirectiveAcknowledgments,
   loadDayContext,
   readCheckIns,
   readDayReview,
@@ -53,8 +55,16 @@ import {
   reorganizeRemainingDay,
   respondToCheckIn,
 } from '../services/scheduling/directive-service';
+import { readExtensionRequests } from '../services/boundary/extension-service';
 import { loadSchedulingPreferences } from '../services/scheduling/repository';
 import { localDateString } from '@docket/planning/zoned-time';
+
+/** Require an authenticated session user and return their id. */
+function requireUserId(c: Context<AppEnv>): string {
+  const session = c.get('session');
+  if (!session?.user) throw new AuthError();
+  return session.user.id;
+}
 
 /** Resolve (or 404) the caller's Hub. */
 async function resolveHub(userId: string): Promise<string> {
@@ -88,6 +98,35 @@ const DayStartAcknowledgeOut = z
   })
   .meta({ id: 'DayStartAcknowledgeOut' });
 
+const DirectiveAcknowledgmentOut = z
+  .object({
+    id: z.string(),
+    directiveId: z.string(),
+    clientId: z.string().nullable(),
+    appliedPosture: DirectivePosture,
+    enforced: z.boolean(),
+    note: z.string().nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ id: 'DirectiveAcknowledgmentOut' });
+
+const ExtensionRequestOut = z
+  .object({
+    id: z.string(),
+    date: z.string(),
+    deadlineKey: z.string(),
+    requestedMinutes: z.number().int(),
+    reason: z.string(),
+    state: z.string(),
+    externalRequestId: z.string().nullable(),
+    detail: z.string().nullable(),
+    submittedAt: z.string(),
+    resolvedAt: z.string().nullable(),
+    pollCount: z.number().int(),
+  })
+  .meta({ id: 'ExtensionRequestOut' });
+
 /** Directive-feed router. */
 const directive = new Hono<AppEnv>()
   .get(
@@ -102,10 +141,9 @@ Docket calculates posture from scheduled timeboxes and the current time. It does
     }),
     zQuery(dayQuery),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       const payload = await computeDirective(db, context, {});
       return ok(c, DirectiveOut, payload);
@@ -123,14 +161,13 @@ Docket calculates posture from scheduled timeboxes and the current time. It does
     }),
     zJson(AcknowledgeDirectiveInput),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
-      const hubId = await resolveHub(session.user.id);
+      const userId = requireUserId(c);
+      const hubId = await resolveHub(userId);
       const receipt = await recordAcknowledgment(db, {
         hubId,
         clientId: null,
         body: c.req.valid('json'),
-        userId: session.user.id,
+        userId: userId,
         now: new Date(),
       });
       if (receipt === null) throw new NotFoundError('Directive not found');
@@ -149,10 +186,9 @@ Reading this operation creates the day's directive when it does not exist. It do
     }),
     zQuery(dayQuery),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       const payload = await readDayStart(db, context, {});
       return ok(c, DayStartOut, payload);
@@ -171,11 +207,10 @@ Only blocks created by Docket's scheduler can be deferred. A hand-created or ext
     zQuery(dayQuery),
     zJson(MorningDecisionInput),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
       const body = c.req.valid('json');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       const result = await decideMorningProposal(db, context, {
         key: body.key,
@@ -212,10 +247,9 @@ Only blocks created by Docket's scheduler can be deferred. A hand-created or ext
     }),
     zQuery(dayQuery),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       const result = await acknowledgeAgenda(db, context, new Date());
       if (result.status === 'not_ready') {
@@ -244,10 +278,9 @@ Docket schedules check-ins at block boundaries and adds enough evenly spaced che
     }),
     zQuery(dayQuery),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       await ensureCheckIns(db, context);
       const items = await readCheckIns(db, context, new Date());
@@ -269,11 +302,10 @@ The answer is the person's, never inferred. A \`behind\` or \`switched\` answer 
     zParam(idParam),
     zJson(DayCheckInRespondInput),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
-      const scope = await resolveDay(session.user.id, undefined);
+      const scope = await resolveDay(userId, undefined);
       const answeredDate = await respondToCheckIn(db, {
         checkInId: id,
         hubId: scope.hubId,
@@ -300,10 +332,9 @@ Blocks that no longer fit are archived rather than deleted, so the evening revie
     }),
     zQuery(dayQuery),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       const outcome = await reorganizeRemainingDay(db, context, new Date());
       return ok(c, ReorganizeResultOut, {
@@ -329,10 +360,9 @@ The first read creates a stable review from the day's unfinished items. Items do
     }),
     zQuery(dayQuery),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       const payload = await readDayReview(db, context);
       return ok(c, DayReviewOut, payload);
@@ -353,11 +383,10 @@ The response contains the complete updated review, including its step counts and
     zQuery(dayQuery),
     zJson(ReviewDispositionInput),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
       const body = c.req.valid('json');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       await readDayReview(db, context);
       const updated = await disposeReviewItem(db, {
@@ -388,11 +417,10 @@ The questions are a closed set defined by Docket, so a review is comparable day 
     zQuery(dayQuery),
     zJson(ReviewAnswerInput),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
       const body = c.req.valid('json');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       await readDayReview(db, context);
       const updated = await answerReviewPrompt(db, {
@@ -421,11 +449,10 @@ The questions are a closed set defined by Docket, so a review is comparable day 
     zQuery(dayQuery),
     zJson(ConfirmTomorrowInput),
     async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
+      const userId = requireUserId(c);
       const { date } = c.req.valid('query');
       const body = c.req.valid('json');
-      const scope = await resolveDay(session.user.id, date);
+      const scope = await resolveDay(userId, date);
       const context = await loadDayContext(db, scope);
       await readDayReview(db, context);
       const result = await confirmTomorrow(db, context, {
@@ -442,6 +469,65 @@ The questions are a closed set defined by Docket, so a review is comparable day 
       }
       const payload = await readDayReview(db, context);
       return ok(c, DayReviewOut, payload);
+    },
+  )
+  .get(
+    '/acknowledgments',
+    apiDoc({
+      tag: 'Directive',
+      summary: 'List recorded directive acknowledgments',
+      response: pageOf(DirectiveAcknowledgmentOut),
+      description:
+        'Return the recent directive acknowledgments recorded for the caller Hub, ordered newest updated first.',
+    }),
+    async (c) => {
+      const userId = requireUserId(c);
+      const hubId = await resolveHub(userId);
+      const rows = await listDirectiveAcknowledgments(db, hubId);
+      return ok(c, pageOf(DirectiveAcknowledgmentOut), {
+        items: rows.map((row) => ({
+          id: row.id,
+          directiveId: row.directiveId,
+          clientId: row.clientId,
+          appliedPosture: row.appliedPosture as DirectivePosture,
+          enforced: row.enforced,
+          note: row.note,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        })),
+      });
+    },
+  )
+  .get(
+    '/extension-requests',
+    apiDoc({
+      tag: 'Directive',
+      summary: 'List boundary extension requests for a day',
+      response: pageOf(ExtensionRequestOut),
+      description:
+        'Return the evening boundary extension requests recorded for the caller Hub and local date.',
+    }),
+    zQuery(dayQuery),
+    async (c) => {
+      const userId = requireUserId(c);
+      const { date } = c.req.valid('query');
+      const scope = await resolveDay(userId, date);
+      const rows = await readExtensionRequests(db, scope.hubId, scope.date);
+      return ok(c, pageOf(ExtensionRequestOut), {
+        items: rows.map((row) => ({
+          id: row.id,
+          date: row.date,
+          deadlineKey: row.deadlineKey,
+          requestedMinutes: row.requestedMinutes,
+          reason: row.reason,
+          state: row.state,
+          externalRequestId: row.externalRequestId,
+          detail: row.detail,
+          submittedAt: row.submittedAt.toISOString(),
+          resolvedAt: row.resolvedAt?.toISOString() ?? null,
+          pollCount: row.pollCount,
+        })),
+      });
     },
   );
 

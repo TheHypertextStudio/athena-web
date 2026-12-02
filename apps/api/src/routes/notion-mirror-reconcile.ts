@@ -56,20 +56,26 @@ import {
   type MirrorValue,
   readMirrorProperties,
 } from '@docket/connections/notion/mirror-values';
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm';
 
 import { ConnectorConfig } from '@docket/connections/integration-contract';
 import { resolveProductCapability } from '@docket/billing/application/entitlement';
 
 import { buildNotionMirror } from '../container';
 import { externalActorReverseMap, syncExternalActors } from './integration-identity';
-import { recordSyncConflict } from './sync-notion';
+import {
+  recordSyncConflict,
+  upsertLinkedPageState,
+  type UpsertLinkedPageStateInput,
+} from './sync-notion';
 import { runLeasedSync, type RunSyncOptions, type SyncRunRow } from './integration-sync';
 import type { IntegrationRow } from './integration-provider';
 import { contentChanged, planMirrorRow, type MirrorLocalRow } from './notion-mirror-plan';
 import { loadEntityRows, type MirrorEntityRecord } from './notion-mirror-entities';
 import type { MirrorDatabaseRow } from './notion-mirror-design';
 import {
+  type BodyStateColumns,
+  type RecordSyncState,
   bodyStateColumns,
   pulledBodyStateColumns,
   readPageBody,
@@ -183,8 +189,8 @@ function mirrorText(
   values: Readonly<Record<string, MirrorValue>>,
   field: string,
 ): string | undefined {
-  const value = values[field];
-  return value?.kind === 'text' ? (value.value ?? '') : undefined;
+  const v = values[field];
+  return v?.kind === 'text' ? (v.value ?? '') : undefined;
 }
 
 /** Read Notion's date value in the format the conflict ledger already uses. */
@@ -192,8 +198,8 @@ function mirrorDate(
   values: Readonly<Record<string, MirrorValue>>,
   field: string,
 ): string | null | undefined {
-  const value = values[field];
-  return value?.kind === 'date' ? value.value : undefined;
+  const v = values[field];
+  return v?.kind === 'date' ? v.value : undefined;
 }
 
 /**
@@ -309,12 +315,7 @@ function toColumnSpecs(
   bindings: readonly NotionColumnBinding[],
   dataSourceByEntity: ReadonlyMap<NotionMirrorEntity, string>,
 ): MirrorColumnSpec[] {
-  const specs: MirrorColumnSpec[] = [];
-  for (const binding of bindings) {
-    const spec = toColumnSpec(entity, binding, dataSourceByEntity);
-    if (spec !== undefined) specs.push(spec);
-  }
-  return specs;
+  return bindings.flatMap((b) => toColumnSpec(entity, b, dataSourceByEntity) ?? []);
 }
 
 /**
@@ -333,22 +334,30 @@ function toColumnSpecs(
  * @param rebuildsLeft - Remaining rebuild rounds; exhausting it throws.
  * @returns how many databases were created.
  */
+/** Load enabled, unarchived mirror database designs for one integration. */
+async function loadEnabledDesigns(
+  orgId: string,
+  integrationId: string,
+): Promise<MirrorDatabaseRow[]> {
+  return await db
+    .select()
+    .from(notionMirrorDatabase)
+    .where(
+      and(
+        eq(notionMirrorDatabase.organizationId, orgId),
+        eq(notionMirrorDatabase.integrationId, integrationId),
+        eq(notionMirrorDatabase.enabled, true),
+        isNull(notionMirrorDatabase.archivedAt),
+      ),
+    );
+}
+
 export async function provisionMirror(
   ctx: MirrorContext,
   parentPageId: string,
   rebuildsLeft = MAX_REBUILD_PASSES,
 ): Promise<number> {
-  const designs = await db
-    .select()
-    .from(notionMirrorDatabase)
-    .where(
-      and(
-        eq(notionMirrorDatabase.organizationId, ctx.orgId),
-        eq(notionMirrorDatabase.integrationId, ctx.integrationId),
-        eq(notionMirrorDatabase.enabled, true),
-        isNull(notionMirrorDatabase.archivedAt),
-      ),
-    );
+  const designs = await loadEnabledDesigns(ctx.orgId, ctx.integrationId);
 
   const dataSourceByEntity = new Map<NotionMirrorEntity, string>();
   for (const design of designs) {
@@ -393,13 +402,8 @@ export async function provisionMirror(
           kind: 'ambiguous',
         });
       }
-      if (provisioned === undefined) {
-        await db
-          .update(notionMirrorDatabase)
-          .set({ provisioningStartedAt: ctx.now })
-          .where(eq(notionMirrorDatabase.id, design.id));
-      }
-    } else {
+    }
+    if (provisioned === undefined) {
       await db
         .update(notionMirrorDatabase)
         .set({ provisioningStartedAt: ctx.now })
@@ -436,12 +440,11 @@ export async function provisionMirror(
   let forgotten = 0;
   let settling = 0;
   for (const design of designs) {
-    const refreshed = await db
+    const [row] = await db
       .select()
       .from(notionMirrorDatabase)
       .where(eq(notionMirrorDatabase.id, design.id))
       .limit(1);
-    const row = refreshed[0];
     if (!row?.externalDataSourceId) continue;
     const columns = orderedColumns(row.propertyMap);
     const needsPatch =
@@ -537,12 +540,69 @@ function withPropertyIds(
   map: MirrorDatabaseRow['propertyMap'],
   ids: Readonly<Record<string, string>>,
 ): MirrorDatabaseRow['propertyMap'] {
-  const next: Record<string, NotionColumnBinding> = {};
-  for (const [field, binding] of Object.entries(map)) {
-    const id = ids[field];
-    next[field] = id === undefined ? binding : { ...binding, propertyId: id };
+  return Object.fromEntries(
+    Object.entries(map).map(([field, b]) => [
+      field,
+      ids[field] === undefined ? b : { ...b, propertyId: ids[field] },
+    ]),
+  );
+}
+
+type TaskPageStateInput = Omit<UpsertLinkedPageStateInput, 'organizationId' | 'integrationId'>;
+
+interface MirrorRowSaveInput {
+  readonly where: SQL | undefined;
+  readonly taskId: string;
+  readonly externalPageId: string;
+  readonly externalUpdatedAt?: Date;
+  readonly lastPushedAt?: Date;
+  readonly state?: RecordSyncState | undefined;
+  readonly body: BodyStateColumns;
+}
+
+/** Sync `notion_linked_page_state` when the mirrored entity is a task. */
+async function syncTaskPageState(
+  ctx: MirrorContext,
+  design: MirrorDatabaseRow,
+  state: TaskPageStateInput,
+): Promise<void> {
+  if (design.entityType === 'task') {
+    await upsertLinkedPageState({
+      organizationId: ctx.orgId,
+      integrationId: ctx.integrationId,
+      ...state,
+    });
   }
-  return next;
+}
+
+/** Persist updated mirror row state and sync task-level linked page state when applicable. */
+async function saveMirrorRowState(
+  ctx: MirrorContext,
+  design: MirrorDatabaseRow,
+  input: MirrorRowSaveInput,
+): Promise<void> {
+  const { state, body } = input;
+  const anchorPatch =
+    state !== undefined ? { propertyAnchors: state.anchors, bodyHash: state.bodyHash } : {};
+  await db
+    .update(notionMirrorRow)
+    .set({
+      externalPageId: input.externalPageId,
+      ...(input.externalUpdatedAt !== undefined
+        ? { externalUpdatedAt: input.externalUpdatedAt }
+        : {}),
+      ...(input.lastPushedAt !== undefined ? { lastPushedAt: input.lastPushedAt } : {}),
+      ...(state !== undefined ? { contentHash: state.contentHash } : {}),
+      ...anchorPatch,
+      ...body,
+    })
+    .where(input.where);
+  await syncTaskPageState(ctx, design, {
+    taskId: input.taskId,
+    externalPageId: input.externalPageId,
+    ...anchorPatch,
+    ...body,
+  });
 }
 
 /**
@@ -598,14 +658,8 @@ export async function projectEntity(
       break;
     }
     const existing = mirrors.get(record.entityId);
-    const {
-      resolved,
-      projected,
-      body,
-      bodyHash,
-      contentHash: currentHash,
-      anchors,
-    } = recordSyncState(design.entityType, bindings, record, refs);
+    const syncState = recordSyncState(design.entityType, bindings, record, refs);
+    const { resolved, projected, body, bodyHash, contentHash: currentHash, anchors } = syncState;
     for (const ref of resolved.unresolved) {
       if (ref.retryable) unresolvedPending += 1;
       else unresolvedPermanent += 1;
@@ -664,20 +718,16 @@ export async function projectEntity(
         body,
         null,
       );
-      const pushedAt = pageContent?.externalUpdatedAt ?? result.externalUpdatedAt;
-
-      await db
-        .update(notionMirrorRow)
-        .set({
-          externalPageId: result.externalPageId,
-          externalUpdatedAt: new Date(pushedAt),
-          lastPushedAt: new Date(pushedAt),
-          contentHash: currentHash,
-          propertyAnchors: anchors,
-          bodyHash,
-          ...bodyStateColumns(pageContent),
-        })
-        .where(eq(notionMirrorRow.id, intent.id));
+      const pushedAt = new Date(pageContent?.externalUpdatedAt ?? result.externalUpdatedAt);
+      await saveMirrorRowState(ctx, design, {
+        where: eq(notionMirrorRow.id, intent.id),
+        taskId: record.entityId,
+        externalPageId: result.externalPageId,
+        externalUpdatedAt: pushedAt,
+        lastPushedAt: pushedAt,
+        state: syncState,
+        body: bodyStateColumns(pageContent),
+      });
       pageByEntityId.set(record.entityId, result.externalPageId);
       creationIntents.delete(record.entityId);
       written += 1;
@@ -696,18 +746,16 @@ export async function projectEntity(
         body,
         existing,
       );
-      await db
-        .update(notionMirrorRow)
-        .set({
-          ...(pageContent?.externalUpdatedAt !== undefined
-            ? {
-                externalUpdatedAt: new Date(pageContent.externalUpdatedAt),
-                lastPushedAt: new Date(pageContent.externalUpdatedAt),
-              }
-            : {}),
-          ...bodyStateColumns(pageContent),
-        })
-        .where(eq(notionMirrorRow.id, existing.mirrorRowId));
+      const retriedAt = pageContent?.externalUpdatedAt;
+      await saveMirrorRowState(ctx, design, {
+        where: eq(notionMirrorRow.id, existing.mirrorRowId),
+        taskId: record.entityId,
+        externalPageId: existing.externalPageId,
+        ...(retriedAt !== undefined
+          ? { externalUpdatedAt: new Date(retriedAt), lastPushedAt: new Date(retriedAt) }
+          : {}),
+        body: bodyStateColumns(pageContent),
+      });
       written += 1;
       continue;
     }
@@ -726,24 +774,20 @@ export async function projectEntity(
         body,
         existing,
       );
-      const pushedAt = pageContent?.externalUpdatedAt ?? result.externalUpdatedAt;
-      await db
-        .update(notionMirrorRow)
-        .set({
-          externalUpdatedAt: new Date(pushedAt),
-          lastPushedAt: new Date(pushedAt),
-          contentHash: currentHash,
-          propertyAnchors: anchors,
-          bodyHash,
-          ...bodyStateColumns(pageContent),
-        })
-        .where(
-          and(
-            eq(notionMirrorRow.integrationId, ctx.integrationId),
-            eq(notionMirrorRow.entityType, design.entityType),
-            eq(notionMirrorRow.entityId, record.entityId),
-          ),
-        );
+      const pushedAt = new Date(pageContent?.externalUpdatedAt ?? result.externalUpdatedAt);
+      await saveMirrorRowState(ctx, design, {
+        where: and(
+          eq(notionMirrorRow.integrationId, ctx.integrationId),
+          eq(notionMirrorRow.entityType, design.entityType),
+          eq(notionMirrorRow.entityId, record.entityId),
+        ),
+        taskId: record.entityId,
+        externalPageId: result.externalPageId,
+        externalUpdatedAt: pushedAt,
+        lastPushedAt: pushedAt,
+        state: syncState,
+        body: bodyStateColumns(pageContent),
+      });
     }
     written += 1;
   }
@@ -902,20 +946,14 @@ export async function pullBackEntity(
         // against the rate limit. It IS counted against the pass's write budget: the budget's real
         // job is capping how long one sweep runs, and a pull that reads Notion's full property set
         // is not free either.
-        await db
-          .update(notionMirrorRow)
-          .set({
-            externalUpdatedAt: new Date(change.externalUpdatedAt),
-            ...(state !== undefined
-              ? {
-                  contentHash: state.contentHash,
-                  propertyAnchors: state.anchors,
-                  bodyHash: state.bodyHash,
-                }
-              : {}),
-            ...pulledBodyStateColumns(pageContent),
-          })
-          .where(eq(notionMirrorRow.id, local.mirrorRowId));
+        await saveMirrorRowState(ctx, design, {
+          where: eq(notionMirrorRow.id, local.mirrorRowId),
+          taskId: local.entityId,
+          externalPageId: local.externalPageId,
+          externalUpdatedAt: new Date(change.externalUpdatedAt),
+          state,
+          body: pulledBodyStateColumns(pageContent),
+        });
         written += 1;
       }
       continue;
@@ -988,20 +1026,15 @@ export async function pullBackEntity(
           if (record === undefined) continue;
         }
       }
-      const { projected, body, bodyHash, contentHash, anchors } = recordSyncState(
-        design.entityType,
-        bindings,
-        record,
-        refs,
-      );
+      const syncState = recordSyncState(design.entityType, bindings, record, refs);
       const result = await ctx.mirror.writeRow(
         action.kind === 'create'
-          ? { kind: 'create', dataSourceId, properties: projected.properties }
+          ? { kind: 'create', dataSourceId, properties: syncState.projected.properties }
           : {
               kind: 'update',
               dataSourceId,
               externalPageId: change.externalPageId,
-              properties: projected.properties,
+              properties: syncState.projected.properties,
             },
       );
       if (result !== undefined && local !== undefined) {
@@ -1009,22 +1042,19 @@ export async function pullBackEntity(
           ctx.mirror,
           design.entityType,
           result.externalPageId,
-          body,
+          syncState.body,
           local,
         );
-        const pushedAt = pageContent?.externalUpdatedAt ?? result.externalUpdatedAt;
-        await db
-          .update(notionMirrorRow)
-          .set({
-            externalPageId: result.externalPageId,
-            externalUpdatedAt: new Date(pushedAt),
-            lastPushedAt: new Date(pushedAt),
-            contentHash,
-            propertyAnchors: anchors,
-            bodyHash,
-            ...bodyStateColumns(pageContent),
-          })
-          .where(eq(notionMirrorRow.id, local.mirrorRowId));
+        const pushedAt = new Date(pageContent?.externalUpdatedAt ?? result.externalUpdatedAt);
+        await saveMirrorRowState(ctx, design, {
+          where: eq(notionMirrorRow.id, local.mirrorRowId),
+          taskId: local.entityId,
+          externalPageId: result.externalPageId,
+          externalUpdatedAt: pushedAt,
+          lastPushedAt: pushedAt,
+          state: syncState,
+          body: bodyStateColumns(pageContent),
+        });
         adoptedPages.set(local.entityId, result.externalPageId);
       }
       written += 1;
@@ -1104,6 +1134,9 @@ async function adoptPulledRow(
   const record = await records.get(entityId);
   const state =
     record === undefined ? undefined : recordSyncState(design.entityType, bindings, record, refs);
+  const anchorPatch =
+    state !== undefined ? { propertyAnchors: state.anchors, bodyHash: state.bodyHash } : {};
+  const bodyPatch = pulledBodyStateColumns(pulled.pageContent);
   await db.insert(notionMirrorRow).values({
     organizationId: ctx.orgId,
     integrationId: ctx.integrationId,
@@ -1114,8 +1147,14 @@ async function adoptPulledRow(
     // Docket's values were just read from this version of the page, so the row starts clean.
     lastPushedAt: new Date(change.externalUpdatedAt),
     contentHash: state?.contentHash ?? '',
-    ...(state !== undefined ? { propertyAnchors: state.anchors, bodyHash: state.bodyHash } : {}),
-    ...pulledBodyStateColumns(pulled.pageContent),
+    ...anchorPatch,
+    ...bodyPatch,
+  });
+  await syncTaskPageState(ctx, design, {
+    taskId: entityId,
+    externalPageId: change.externalPageId,
+    ...anchorPatch,
+    ...bodyPatch,
   });
   return entityId;
 }
@@ -1123,32 +1162,9 @@ async function adoptPulledRow(
 /** A mirror row plus the id needed to update it. */
 type LoadedMirrorRow = MirrorLocalRow & { readonly mirrorRowId: string };
 
-/** Load this entity's mirror rows, keyed by Docket entity id. */
-async function loadMirrorRows(
-  integrationId: string,
-  entityType: NotionMirrorEntity,
-): Promise<Map<string, LoadedMirrorRow>> {
-  const rows = await db
+async function queryPendingIntents(integrationId: string, entityType: NotionMirrorEntity) {
+  return await db
     .select()
-    .from(notionMirrorRow)
-    .where(
-      and(
-        eq(notionMirrorRow.integrationId, integrationId),
-        eq(notionMirrorRow.entityType, entityType),
-        isNull(notionMirrorRow.deletedAt),
-        isNotNull(notionMirrorRow.externalPageId),
-      ),
-    );
-  return new Map(rows.map((row) => [row.entityId, toLocalRow(row)]));
-}
-
-/** Load unfinished page creates, keyed by Docket entity id. */
-async function loadCreationIntents(
-  integrationId: string,
-  entityType: NotionMirrorEntity,
-): Promise<Map<string, string>> {
-  const rows = await db
-    .select({ id: notionMirrorRow.id, entityId: notionMirrorRow.entityId })
     .from(notionMirrorRow)
     .where(
       and(
@@ -1158,6 +1174,41 @@ async function loadCreationIntents(
         isNull(notionMirrorRow.deletedAt),
       ),
     );
+}
+
+async function queryMirrorRows(
+  integrationId: string,
+  entityType: NotionMirrorEntity,
+  activeOnly: boolean,
+) {
+  return await db
+    .select()
+    .from(notionMirrorRow)
+    .where(
+      and(
+        eq(notionMirrorRow.integrationId, integrationId),
+        eq(notionMirrorRow.entityType, entityType),
+        isNotNull(notionMirrorRow.externalPageId),
+        ...(activeOnly ? [isNull(notionMirrorRow.deletedAt)] : []),
+      ),
+    );
+}
+
+/** Load this entity's mirror rows, keyed by Docket entity id. */
+async function loadMirrorRows(
+  integrationId: string,
+  entityType: NotionMirrorEntity,
+): Promise<Map<string, LoadedMirrorRow>> {
+  const rows = await queryMirrorRows(integrationId, entityType, true);
+  return new Map(rows.map((row) => [row.entityId, toLocalRow(row)]));
+}
+
+/** Load unfinished page creates, keyed by Docket entity id. */
+async function loadCreationIntents(
+  integrationId: string,
+  entityType: NotionMirrorEntity,
+): Promise<Map<string, string>> {
+  const rows = await queryPendingIntents(integrationId, entityType);
   return new Map(rows.map((row) => [row.entityId, row.id]));
 }
 
@@ -1183,17 +1234,7 @@ export async function recoverCreationIntents(
   for (const design of designs) {
     const dataSourceId = design.externalDataSourceId;
     if (dataSourceId === null) continue;
-    const intents = await db
-      .select()
-      .from(notionMirrorRow)
-      .where(
-        and(
-          eq(notionMirrorRow.integrationId, ctx.integrationId),
-          eq(notionMirrorRow.entityType, design.entityType),
-          isNull(notionMirrorRow.externalPageId),
-          isNull(notionMirrorRow.deletedAt),
-        ),
-      );
+    const intents = await queryPendingIntents(ctx.integrationId, design.entityType);
     if (intents.length === 0) continue;
     if (intents.length > 1) {
       throw new Error(
@@ -1232,16 +1273,7 @@ async function loadMirrorRowsByPage(
   integrationId: string,
   entityType: NotionMirrorEntity,
 ): Promise<Map<string, LoadedMirrorRow>> {
-  const rows = await db
-    .select()
-    .from(notionMirrorRow)
-    .where(
-      and(
-        eq(notionMirrorRow.integrationId, integrationId),
-        eq(notionMirrorRow.entityType, entityType),
-        isNotNull(notionMirrorRow.externalPageId),
-      ),
-    );
+  const rows = await queryMirrorRows(integrationId, entityType, false);
   return new Map(
     rows.flatMap((row) =>
       row.externalPageId === null ? [] : [[row.externalPageId, toLocalRow(row)]],
@@ -1404,17 +1436,7 @@ export async function runNotionMirrorSync(
         return { processed: 0, total: 0, stampFullSync: false };
       }
 
-      const found = await db
-        .select()
-        .from(notionMirrorDatabase)
-        .where(
-          and(
-            eq(notionMirrorDatabase.organizationId, ctx.orgId),
-            eq(notionMirrorDatabase.integrationId, ctx.integrationId),
-            eq(notionMirrorDatabase.enabled, true),
-            isNull(notionMirrorDatabase.archivedAt),
-          ),
-        );
+      const found = await loadEnabledDesigns(ctx.orgId, ctx.integrationId);
 
       // Sorted, because the select's order is whatever Postgres returns. A relation can only carry
       // a page id that already exists, so an entity has to be written before anything pointing at
@@ -1550,38 +1572,17 @@ export async function sweepNotionMirror(now: Date): Promise<NotionMirrorSweepRes
     );
 
   const demandByIntegration = new Map<string, typeof notionMirrorState.$inferSelect>();
-  if (rows.length > 0) {
-    const states = await db
-      .select()
-      .from(notionMirrorState)
-      .where(
-        inArray(
-          notionMirrorState.integrationId,
-          rows.map((row) => row.id),
-        ),
-      );
-    for (const state of states) demandByIntegration.set(state.integrationId, state);
-  }
-
-  // When each integration last attempted a mirror pass, from the run history.
-  //
-  // `integration.lastSyncedAt` cannot answer this: it is a roll-up written by whichever purpose ran
-  // last, and a Notion connection runs two. A succeeding `task_sync` advances it every cadence, so
-  // reading it here holds the mirror permanently undue.
   const lastMirrorAttempt = new Map<string, Date>();
-  if (rows.length > 0) {
-    const attempts = await db
-      .select({ integrationId: syncRun.integrationId, startedAt: syncRun.startedAt })
-      .from(syncRun)
-      .where(
-        and(
-          eq(syncRun.purpose, 'notion_mirror'),
-          inArray(
-            syncRun.integrationId,
-            rows.map((row) => row.id),
-          ),
-        ),
-      );
+  const ids = rows.map((row) => row.id);
+  if (ids.length > 0) {
+    const [states, attempts] = await Promise.all([
+      db.select().from(notionMirrorState).where(inArray(notionMirrorState.integrationId, ids)),
+      db
+        .select({ integrationId: syncRun.integrationId, startedAt: syncRun.startedAt })
+        .from(syncRun)
+        .where(and(eq(syncRun.purpose, 'notion_mirror'), inArray(syncRun.integrationId, ids))),
+    ]);
+    for (const state of states) demandByIntegration.set(state.integrationId, state);
     for (const attempt of attempts) {
       const seen = lastMirrorAttempt.get(attempt.integrationId);
       if (seen === undefined || attempt.startedAt > seen) {

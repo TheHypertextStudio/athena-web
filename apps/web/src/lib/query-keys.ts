@@ -46,6 +46,8 @@ export const queryKeys = {
     ['org', orgId, 'projects', projectId, 'record'] as const,
   projectAggregate: (orgId: string, projectId: string) =>
     ['org', orgId, 'projects', projectId, 'aggregate-detail'] as const,
+  projectMembers: (orgId: string, projectId: string) =>
+    ['org', orgId, 'projects', projectId, 'members'] as const,
   tasks: (orgId: string) => ['org', orgId, 'tasks'] as const,
   task: (orgId: string, taskId: string) => ['org', orgId, 'tasks', taskId] as const,
   taskAggregate: (orgId: string, taskId: string) =>
@@ -150,6 +152,9 @@ export const queryKeys = {
    */
   notionParentPages: (orgId: string, integrationId: string, query: string) =>
     ['org', orgId, 'integrations', integrationId, 'notion', 'parent-pages', query] as const,
+  /** Recorded sync conflicts and linked-page count for one Notion integration. */
+  notionMirrorConflicts: (orgId: string, integrationId: string) =>
+    ['org', orgId, 'integrations', integrationId, 'notion', 'conflicts'] as const,
   mcpIntegrations: (orgId: string) => ['org', orgId, 'mcp-integrations'] as const,
   emailSuggestions: (orgId: string) => ['org', orgId, 'email-suggestions'] as const,
   emailSuggestionThread: (orgId: string, suggestionId: string) =>
@@ -335,6 +340,7 @@ export const queryKeys = {
   // coarse `['me','stream']` / `['org',orgId,'stream']` prefixes invalidate every variant.
   streamMe: (params: string) => ['me', 'stream', params] as const,
   streamOrg: (orgId: string, params: string) => ['org', orgId, 'stream', params] as const,
+  streamSubscriptions: (orgId: string) => ['org', orgId, 'stream', 'subscriptions'] as const,
   // The universal timer. `timeActive` is read by the shell on every authenticated surface, so the
   // whole family is nested under one `['me','time']` prefix: one invalidation after any timer
   // transition refreshes the running control, the analytics totals and the breakdown together,
@@ -361,4 +367,5 @@ export const queryKeys = {
   dayStart: (date: string) => ['me', 'plan', 'day', date, 'start'] as const,
   dayCheckIns: (date: string) => ['me', 'plan', 'day', date, 'check-ins'] as const,
   dayReview: (date: string) => ['me', 'plan', 'day', date, 'review'] as const,
+  directiveAcknowledgments: () => ['me', 'plan', 'acknowledgments'] as const,
 } as const;

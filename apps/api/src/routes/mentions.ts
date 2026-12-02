@@ -24,6 +24,7 @@ import type { AppEnv } from '../context';
 import { searchExternalMentions } from '../content/mention-external';
 import { hydrateMentions } from '../content/mention-hydrate';
 import { searchLocalMentions } from '../content/mention-search';
+import { recordMentionUsage } from '../content/mention-usage';
 import { AuthError } from '../error';
 import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
@@ -48,6 +49,31 @@ const MentionSearchQuery = z.object({
       'How many rows to return. The picker asks for few, because a long menu is a slow menu.',
     ),
 });
+
+/** Request body for recording mention picker usage. */
+const MentionUsageBody = z
+  .object({
+    canonicalKey: z
+      .string()
+      .min(1)
+      .max(512)
+      .describe('Canonical key of the mentioned entity or external resource.'),
+  })
+  .meta({ id: 'MentionUsageBody', description: 'Record usage of a canonical mention target.' });
+
+/** Response returned after recording mention usage. */
+const MentionUsageOut = z
+  .object({
+    canonicalKey: z
+      .string()
+      .describe('Canonical key of the mentioned entity or external resource.'),
+    useCount: z
+      .number()
+      .int()
+      .positive()
+      .describe('Updated cumulative count of times this user referenced the target.'),
+  })
+  .meta({ id: 'MentionUsageOut', description: 'Updated mention usage count.' });
 
 const mentions = new Hono<AppEnv>()
   .get(
@@ -121,6 +147,25 @@ const mentions = new Hono<AppEnv>()
         refs,
       });
       return ok(c, MentionHydrateOut, { items });
+    },
+  )
+  .post(
+    '/usage',
+    apiDoc({
+      tag: 'Mentions',
+      summary: 'Record mention usage',
+      response: MentionUsageOut,
+      description:
+        'Increment the caller usage counter and recency timestamp for one canonical mention target key inside the organization.',
+    }),
+    zJson(MentionUsageBody),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      const { orgId } = c.get('actorCtx');
+      const { canonicalKey } = c.req.valid('json');
+      const recorded = await recordMentionUsage(session.user.id, orgId, canonicalKey);
+      return ok(c, MentionUsageOut, recorded);
     },
   );
 

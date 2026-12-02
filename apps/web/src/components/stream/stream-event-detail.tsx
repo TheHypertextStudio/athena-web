@@ -28,6 +28,7 @@ import Link from '@/components/docket-link';
 
 import { ProviderBadge } from './provider-badge';
 import { StreamEventLinkControl } from './stream-event-link-control';
+import { StreamEventSubscriptionControl } from './stream-event-subscription-control';
 import {
   KIND_LABEL,
   streamDescription,
@@ -114,6 +115,12 @@ export function StreamEventDetail({ row, id, labelledBy }: StreamEventDetailProp
       {!row.entityDocketId ? (
         <StreamEventLinkControl orgId={row.organizationId} eventId={row.id} />
       ) : null}
+      <StreamEventSubscriptionControl
+        orgId={row.organizationId}
+        entityKind={row.entityKind}
+        source={row.system}
+        externalId={row.entityExternalId ?? row.entityDocketId}
+      />
     </Surface>
   );
 }

@@ -19,6 +19,7 @@ import type { Editor } from '@tiptap/core';
 import type { EditorView } from '@tiptap/pm/view';
 import type { MentionRef } from '../../lib/contracts/mention';
 import { mentionRefKey } from '../../lib/contracts/mention';
+import { api } from '@/lib/api';
 import { readStoredJson, writeStoredJson } from '@docket/ui/lib/browser-storage';
 
 import { MENTION_NODE, attributesFromRef } from './mention-extension';
@@ -192,9 +193,10 @@ export function useMentionController(input: MentionControllerOptions): MentionCo
       insertPersonMention(editor, { from, to }, ref, item.title, href);
 
       rememberMention(ref);
+      trackMentionUsage(input.orgId, ref);
       close();
     },
-    [close],
+    [close, input.orgId],
   );
 
   const handleKeyDown = useCallback(
@@ -322,9 +324,14 @@ function editorCaretAnchor(view: EditorView, start: number, end: number): CaretA
   };
 }
 
+interface MentionInsertRange {
+  readonly from: number;
+  readonly to: number;
+}
+
 function insertPersonMention(
   editor: Editor,
-  range: { from: number; to: number },
+  range: MentionInsertRange,
   ref: MentionRef,
   title: string,
   href: string,
@@ -339,4 +346,14 @@ function insertPersonMention(
       { type: 'text', text: ' ' },
     ])
     .run();
+}
+/** Fire-and-forget usage tracking so ranked mention suggestions reflect team/user recency. */
+function trackMentionUsage(orgId: string | undefined, ref: MentionRef): void {
+  if (orgId === undefined) return;
+  void api.v1.orgs[':orgId'].mentions.usage
+    .$post({
+      param: { orgId },
+      json: { canonicalKey: mentionRefKey(ref) },
+    })
+    .catch(() => undefined);
 }

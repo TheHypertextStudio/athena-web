@@ -79,6 +79,7 @@ import { enqueueSearchDelete, enqueueSearchUpsert } from '../search/write-throug
 import { emitEvent } from './event-emit';
 
 import milestones from './milestones';
+import projectMembers from './project-members';
 import { projectDependencyRoutes } from './project-dependency-routes';
 import { recordProjectLabels, recordProjectUpdate, recordRemoval } from './container-change-sets';
 import { replaceProjectLinks } from './project-link-writes';
@@ -811,6 +812,7 @@ const projects = new Hono<AppEnv>()
   )
   .route('/', projectDependencyRoutes)
   // A milestone is addressed through its Project; see the router's own header and §3.5.
-  .route('/', milestones);
+  .route('/', milestones)
+  .route('/:projectId/members', projectMembers);
 
 export default projects;

@@ -15,6 +15,7 @@ import { ExternalResourceType, ResourceProvider } from '@docket/connections/reso
 import { type SearchDocumentKind, type SearchOut } from '../contracts/search';
 
 import { loadRecentDocuments, searchWorkspace, type SearchCaller } from '../search/query';
+import { loadMentionUsageMap, type MentionUsageEntry } from './mention-usage';
 
 /**
  * The entity kinds worth offering in a mention picker.
@@ -131,6 +132,24 @@ export interface LocalMentionQuery {
   readonly limit: number;
 }
 
+function compareUsage(a: MentionUsageEntry | undefined, b: MentionUsageEntry | undefined): number {
+  if (!a && !b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  const recencyDiff = b.lastUsedAt.getTime() - a.lastUsedAt.getTime();
+  return recencyDiff !== 0 ? recencyDiff : b.useCount - a.useCount;
+}
+
+function sortItemsByUsage(
+  items: MentionItem[],
+  usageMap: ReadonlyMap<string, MentionUsageEntry>,
+): MentionItem[] {
+  if (usageMap.size === 0) return items;
+  return [...items].sort((left, right) =>
+    compareUsage(usageMap.get(left.id), usageMap.get(right.id)),
+  );
+}
+
 /**
  * Run the local wave: entity search, or recents when nothing has been typed yet.
  *
@@ -139,28 +158,30 @@ export interface LocalMentionQuery {
  */
 export async function searchLocalMentions(input: LocalMentionQuery): Promise<MentionItem[]> {
   const query = input.query.trim();
-  const results =
+  const [results, usageMap] = await Promise.all([
     query.length === 0
-      ? await loadRecentDocuments({
+      ? loadRecentDocuments({
           caller: input.caller,
           orgId: input.orgId,
           kinds: MENTIONABLE_KINDS,
           limit: input.limit,
         })
-      : (
-          await searchWorkspace({
-            scope: 'org',
-            caller: input.caller,
-            orgId: input.orgId,
-            activeOrgId: input.orgId,
-            params: {
-              q: query,
-              limit: input.limit,
-              surface: 'palette',
-              kinds: MENTIONABLE_KINDS,
-            },
-          })
-        ).items;
+      : searchWorkspace({
+          scope: 'org',
+          caller: input.caller,
+          orgId: input.orgId,
+          activeOrgId: input.orgId,
+          params: {
+            q: query,
+            limit: input.limit,
+            surface: 'palette',
+            kinds: MENTIONABLE_KINDS,
+          },
+        }).then((out) => out.items),
+    input.caller.kind === 'user'
+      ? loadMentionUsageMap(input.caller.userId, input.orgId)
+      : Promise.resolve(new Map<string, MentionUsageEntry>()),
+  ]);
 
   const seen = new Set<string>();
   const items: MentionItem[] = [];
@@ -170,5 +191,5 @@ export async function searchLocalMentions(input: LocalMentionQuery): Promise<Men
     seen.add(item.id);
     items.push(item);
   }
-  return items;
+  return sortItemsByUsage(items, usageMap);
 }

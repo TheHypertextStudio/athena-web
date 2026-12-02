@@ -42,7 +42,11 @@ const NAIVE_TIMESTAMP_DEBT: Readonly<Record<string, number>> = {
   'admin.ts': 12,
   // `agent_session_transcript.updated_at`, moved to `agent-transcript.ts` with its table.
   'agent-transcript.ts': 1,
-  'agents.ts': 50,
+  // Split from `agents.ts` (50 total across the four `agents/` submodules).
+  'agents/assignments.ts': 9,
+  'agents/execution.ts': 11,
+  'agents/lattice.ts': 16,
+  'agents/sessions.ts': 14,
   'athena-mail.ts': 3,
   // `audit_event.created_at`, moved here from `crosscutting.ts` with its table.
   'audit-event.ts': 1,
@@ -50,7 +54,11 @@ const NAIVE_TIMESTAMP_DEBT: Readonly<Record<string, number>> = {
   'billing.ts': 45,
   'calendar.ts': 37,
   'change-set.ts': 2,
-  'crosscutting.ts': 42,
+  // Split from `crosscutting.ts` (42 total across the four `crosscutting/` submodules).
+  'crosscutting/collaboration.ts': 4,
+  'crosscutting/integrations.ts': 11,
+  'crosscutting/notifications.ts': 16,
+  'crosscutting/permissions-and-views.ts': 11,
   'elicitation.ts': 7,
   'event.ts': 22,
   'identity.ts': 24,
@@ -78,11 +86,23 @@ function naiveTimestamps(source: string): number {
   return (source.match(/\btimestamp\(\s*'[^']+'\s*\)/g) ?? []).length;
 }
 
-/** Every schema island, by file name. */
+/** Recursively collect every schema file path relative to {@link SCHEMA_DIR}. */
+function collectSchemaFiles(dir: string, prefix = ''): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      files.push(...collectSchemaFiles(resolve(dir, entry.name), rel));
+    } else if (entry.isFile() && entry.name.endsWith('.ts') && rel !== 'index.ts') {
+      files.push(rel);
+    }
+  }
+  return files;
+}
+
+/** Every schema island, by relative path under `packages/db/src/schema`. */
 function schemaFiles(): string[] {
-  return readdirSync(SCHEMA_DIR)
-    .filter((name) => name.endsWith('.ts') && name !== 'index.ts')
-    .sort();
+  return collectSchemaFiles(SCHEMA_DIR).sort();
 }
 
 describe('timestamp columns store instants', () => {

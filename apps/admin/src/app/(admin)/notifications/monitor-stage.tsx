@@ -1,7 +1,22 @@
 'use client';
 
-import { Stack, Text } from '@docket/ui/primitives';
-import { type JSX } from 'react';
+import {
+  Badge,
+  Button,
+  Row,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  Stack,
+  Surface,
+  Text,
+} from '@docket/ui/primitives';
+import { type JSX, useState } from 'react';
+
+import type { AdminNotificationRecipient } from '@/lib/types';
 
 /** Minimal delivery row shown in the monitor stage. */
 export interface NotificationMonitorDelivery {
@@ -39,50 +54,130 @@ export interface MonitorStageProps {
   readonly inboundEvents: readonly NotificationMonitorInboundEvent[];
   /** What operators did to this announcement. */
   readonly auditEvents: readonly NotificationMonitorAuditEvent[];
+  /** Snapshotted recipient eligibility rows for the selected announcement. */
+  readonly recipients?: readonly AdminNotificationRecipient[] | undefined;
 }
 
 /**
- * The last stage: what actually happened after sending.
- *
- * @remarks
- * Three separate answers — what went out, what came back, and what operators did — so each keeps
- * its own heading rather than being flattened into one undifferentiated list.
- *
- * @param props - See {@link MonitorStageProps}.
- * @returns the monitor stage.
+ * The last stage: what actually happened after sending, plus recipient snapshot inspection.
  */
 export function MonitorStage({
   deliveries,
   inboundEvents,
   auditEvents,
+  recipients = [],
 }: MonitorStageProps): JSX.Element {
+  const [recipientsOpen, setRecipientsOpen] = useState(false);
+
   return (
-    <div className="grid gap-6 @2xl:grid-cols-3">
-      <EventColumn
-        title="Deliveries"
-        empty="Nothing delivered yet."
-        items={deliveries.map((delivery) => ({
-          id: delivery.id,
-          text: `${delivery.channel} · ${delivery.status}`,
-        }))}
+    <Stack gap={4}>
+      <Row align="center" justify="between" className="flex-wrap" gap={2}>
+        <Text as="p" token="body-small" tone="muted">
+          Snapshot covers {recipients.length} recipient{recipients.length === 1 ? '' : 's'}.
+        </Text>
+        <Button
+          variant="secondary"
+          controlSize="sm"
+          onClick={() => {
+            setRecipientsOpen(true);
+          }}
+        >
+          Inspect recipients ({recipients.length})
+        </Button>
+      </Row>
+
+      <div className="grid gap-6 @2xl:grid-cols-3">
+        <EventColumn
+          title="Deliveries"
+          empty="Nothing delivered yet."
+          items={deliveries.map((delivery) => ({
+            id: delivery.id,
+            text: `${delivery.channel} · ${delivery.status}`,
+          }))}
+        />
+        <EventColumn
+          title="Inbound"
+          empty="Nothing has come back."
+          items={inboundEvents.map((event) => ({
+            id: event.id,
+            text: `${event.channel} · ${event.kind}`,
+          }))}
+        />
+        <EventColumn
+          title="Operator actions"
+          empty="No operator action recorded."
+          items={auditEvents.map((event) => ({
+            id: event.id,
+            text: event.type.replaceAll('_', ' '),
+          }))}
+        />
+      </div>
+
+      <RecipientsSheet
+        open={recipientsOpen}
+        onOpenChange={setRecipientsOpen}
+        recipients={recipients}
       />
-      <EventColumn
-        title="Inbound"
-        empty="Nothing has come back."
-        items={inboundEvents.map((event) => ({
-          id: event.id,
-          text: `${event.channel} · ${event.kind}`,
-        }))}
-      />
-      <EventColumn
-        title="Operator actions"
-        empty="No operator action recorded."
-        items={auditEvents.map((event) => ({
-          id: event.id,
-          text: event.type.replaceAll('_', ' '),
-        }))}
-      />
-    </div>
+    </Stack>
+  );
+}
+
+/** Drawer showing the immutable per-recipient snapshot rows (`GET /admin/notifications/:id/recipients`). */
+function RecipientsSheet({
+  open,
+  onOpenChange,
+  recipients,
+}: {
+  readonly open: boolean;
+  readonly onOpenChange: (next: boolean) => void;
+  readonly recipients: readonly AdminNotificationRecipient[];
+}): JSX.Element {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" size="standard">
+        <SheetHeader>
+          <SheetTitle>Recipient snapshot</SheetTitle>
+          <SheetDescription>
+            Resolved targets and channel eligibility captured for this announcement.
+          </SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          {recipients.length === 0 ? (
+            <Text as="p" token="body-small" tone="muted">
+              No recipients snapshotted yet.
+            </Text>
+          ) : (
+            <Stack gap={2}>
+              {recipients.map((recipient) => {
+                const suppressed = recipient.suppressions.length > 0;
+                const suppressionText = recipient.suppressions
+                  .map((s) => s.reason.replaceAll('_', ' '))
+                  .join(', ');
+                return (
+                  <Surface key={recipient.id} tone="well" shape="small" pad="comfortable">
+                    <Stack gap={1}>
+                      <Row align="center" justify="between" gap={2} className="flex-wrap">
+                        <Text as="p" token="label-large">
+                          {recipient.userId}
+                        </Text>
+                        <Badge variant={suppressed ? 'outline' : 'secondary'}>
+                          {suppressed ? 'Suppressed' : 'Eligible'}
+                        </Badge>
+                      </Row>
+                      <Text as="p" token="body-small" tone="muted">
+                        Reason: {recipient.reason.replaceAll('_', ' ')}
+                        {recipient.organizationId ? ` · Org ${recipient.organizationId}` : ''}
+                        {suppressionText ? ` · ${suppressionText}` : ''}
+                      </Text>
+                    </Stack>
+                  </Surface>
+                );
+              })}
+            </Stack>
+          )}
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
   );
 }
 

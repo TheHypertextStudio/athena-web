@@ -62,6 +62,7 @@ import elicitations, { webPushRoutes } from './routes/elicitations';
 import meAthena from './routes/me-athena';
 import meCalendar from './routes/me-calendar';
 import meIdentities from './routes/me-identities';
+import meImpersonation from './routes/me-impersonation';
 import { createMeNotificationsRoutes } from './routes/me-notifications';
 import mePasskeys from './routes/me-passkeys';
 import meDrafts from './routes/me-drafts';
@@ -256,6 +257,7 @@ const routes = app
   .route('/me/calendar', meCalendar)
   .route('/me/work-location', workLocation)
   .route('/me/identities', meIdentities)
+  .route('/me/impersonation', meImpersonation)
   .route('/me/passkeys', mePasskeys)
   .route(
     '/me/notifications/preferences',

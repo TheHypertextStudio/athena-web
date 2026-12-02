@@ -7,9 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
   // Annotated rather than asserted: the queue depths widen to "a number or not yet known", which
   // is the distinction the badge tests turn on.
-  const queues: { discountReviews: number | undefined; pendingDeletion: number | undefined } = {
+  const queues: {
+    discountReviews: number | undefined;
+    pendingDeletion: number | undefined;
+    stuckApprovals: number | undefined;
+  } = {
     discountReviews: undefined,
     pendingDeletion: undefined,
+    stuckApprovals: undefined,
   };
   return {
     push: vi.fn(),
@@ -93,7 +98,11 @@ describe('AdminShell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.pathname = '/';
-    mocks.queues = { discountReviews: undefined, pendingDeletion: undefined };
+    mocks.queues = {
+      discountReviews: undefined,
+      pendingDeletion: undefined,
+      stuckApprovals: undefined,
+    };
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -124,6 +133,7 @@ describe('AdminShell', () => {
         '/users',
         '/orgs',
         '/discounts',
+        '/approvals',
         '/notifications',
         '/status',
         '/athena',
@@ -162,7 +172,7 @@ describe('AdminShell', () => {
     });
 
     it('folds a queue depth into the entry name so it is announced, not just drawn', async () => {
-      mocks.queues = { discountReviews: 3, pendingDeletion: 2 };
+      mocks.queues = { discountReviews: 3, pendingDeletion: 2, stuckApprovals: undefined };
       await render();
       const discounts = Array.from(container.querySelectorAll('nav a')).find(
         (a) => a.getAttribute('href') === '/discounts',

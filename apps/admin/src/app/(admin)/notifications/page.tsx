@@ -1,24 +1,16 @@
 'use client';
 
-import { type JSX, useCallback, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { type JSX, useState } from 'react';
 
-import {
-  NotificationAnnouncementConsole,
-  type NotificationMonitorAuditEvent,
-  type NotificationMonitorDelivery,
-  type NotificationMonitorInboundEvent,
-} from './notification-console';
+import { NotificationAnnouncementConsole } from './notification-console';
 import {
   notificationDraftToCreateInput,
   type NotificationAnnouncementDraft,
 } from './notification-console-model';
 import { api } from '@/lib/api';
-import { readProblemError, toUserFacingError, type UserFacingError } from '@/lib/problem';
-import type {
-  AdminNotificationEstimate,
-  AdminNotificationIntent,
-  AdminNotificationPreview,
-} from '@/lib/types';
+import { STALE, apiQueryOptions, queryKeys, useApiMutation, useApiQuery } from '@/lib/query';
+import type { AdminNotificationIntent } from '@/lib/types';
 
 const emptyDraft: NotificationAnnouncementDraft = {
   subject: '',
@@ -31,230 +23,289 @@ const emptyDraft: NotificationAnnouncementDraft = {
   scheduledAt: '',
 };
 
-/**
- * Staff service-announcement console.
- *
- * @remarks
- * The staff-gated `/admin/notifications` family owns announcement composition, delivery,
- * review, and monitoring.
- */
-export default function NotificationsPage(): JSX.Element {
-  const [intents, setIntents] = useState<readonly AdminNotificationIntent[]>([]);
-  const [selectedIntent, setSelectedIntent] = useState<AdminNotificationIntent | null>(null);
-  const [estimate, setEstimate] = useState<AdminNotificationEstimate | null>(null);
-  const [preview, setPreview] = useState<AdminNotificationPreview | null>(null);
-  const [deliveries, setDeliveries] = useState<readonly NotificationMonitorDelivery[]>([]);
-  const [inboundEvents, setInboundEvents] = useState<readonly NotificationMonitorInboundEvent[]>(
-    [],
+const intentsListDef = apiQueryOptions(
+  queryKeys.notifications(),
+  () => api.admin.notifications.$get({ query: { limit: '25', offset: '0' } }),
+  'Could not load notifications.',
+  { staleTime: STALE.volatile },
+);
+
+function intentDetailDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    queryKeys.notification(id),
+    () => api.admin.notifications[':id'].$get({ param: { id } }),
+    'Could not load intent.',
+    { staleTime: STALE.volatile, enabled },
   );
-  const [auditEvents, setAuditEvents] = useState<readonly NotificationMonitorAuditEvent[]>([]);
+}
+
+function intentEstimateDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    [...queryKeys.notification(id), 'estimate'] as const,
+    () => api.admin.notifications[':id'].estimate.$get({ param: { id } }),
+    'Could not estimate audience.',
+    { staleTime: STALE.volatile, enabled },
+  );
+}
+
+function intentPreviewDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    [...queryKeys.notification(id), 'preview'] as const,
+    () => api.admin.notifications[':id'].preview.$get({ param: { id } }),
+    'Could not render preview.',
+    { staleTime: STALE.volatile, enabled },
+  );
+}
+
+function intentDeliveriesDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    [...queryKeys.notification(id), 'deliveries'] as const,
+    () => api.admin.notifications[':id'].deliveries.$get({ param: { id } }),
+    'Could not load deliveries.',
+    { staleTime: STALE.volatile, enabled },
+  );
+}
+
+function intentInboundDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    [...queryKeys.notification(id), 'inbound-events'] as const,
+    () => api.admin.notifications[':id']['inbound-events'].$get({ param: { id } }),
+    'Could not load inbound events.',
+    { staleTime: STALE.volatile, enabled },
+  );
+}
+
+function intentAuditDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    [...queryKeys.notification(id), 'audit'] as const,
+    () => api.admin.notifications[':id'].audit.$get({ param: { id } }),
+    'Could not load notification audit.',
+    { staleTime: STALE.volatile, enabled },
+  );
+}
+
+function intentRecipientsDef(id: string, enabled: boolean) {
+  return apiQueryOptions(
+    queryKeys.notificationRecipients(id),
+    () => api.admin.notifications[':id'].recipients.$get({ param: { id } }),
+    'Could not load notification recipients.',
+    { staleTime: STALE.volatile, enabled },
+  );
+}
+
+/** Staff service-announcement console backed by TanStack Query. */
+export default function NotificationsPage(): JSX.Element {
+  const model = useNotificationsPageModel();
+  return <NotificationAnnouncementConsole {...model} />;
+}
+
+function useNotificationsPageModel() {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<NotificationAnnouncementDraft>(emptyDraft);
-  const [pendingAction, setPendingAction] = useState<string | null>('load');
-  const [error, setError] = useState<UserFacingError | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const loadIntent = useCallback(async (id: string): Promise<void> => {
-    const [intentRes, estimateRes, previewRes, deliveriesRes, inboundRes, auditRes] =
-      await Promise.all([
-        api.admin.notifications[':id'].$get({ param: { id } }),
-        api.admin.notifications[':id'].estimate.$get({ param: { id } }),
-        api.admin.notifications[':id'].preview.$get({ param: { id } }),
-        api.admin.notifications[':id'].deliveries.$get({ param: { id } }),
-        api.admin.notifications[':id']['inbound-events'].$get({ param: { id } }),
-        api.admin.notifications[':id'].audit.$get({ param: { id } }),
-      ]);
+  const listQuery = useApiQuery(intentsListDef);
+  const intents: readonly AdminNotificationIntent[] = listQuery.data?.items ?? [];
+  const activeId = selectedId ?? intents[0]?.id ?? '';
+  const hasSelected = activeId.length > 0;
 
-    if (!intentRes.ok) throw await readProblemError(intentRes, 'Could not load intent.');
-    if (!estimateRes.ok) {
-      throw await readProblemError(estimateRes, 'Could not estimate audience.');
-    }
-    if (!previewRes.ok) throw await readProblemError(previewRes, 'Could not render preview.');
-
-    const intent = await intentRes.json();
-    setSelectedIntent(intent);
-    setEstimate(await estimateRes.json());
-    setPreview(await previewRes.json());
-    setDeliveries(
-      deliveriesRes.ok
-        ? (await deliveriesRes.json()).items.map((delivery) => ({
-            id: delivery.id,
-            channel: delivery.channel,
-            status: delivery.status,
-          }))
-        : [],
-    );
-    setInboundEvents(
-      inboundRes.ok
-        ? (await inboundRes.json()).items.map((event) => ({
-            id: event.id,
-            channel: event.channel,
-            kind: event.kind,
-          }))
-        : [],
-    );
-    setAuditEvents(
-      auditRes.ok
-        ? (await auditRes.json()).items.map((event) => ({
-            id: event.id,
-            type: event.type,
-          }))
-        : [],
-    );
-  }, []);
-
-  const loadList = useCallback(
-    async (preferredIntentId?: string): Promise<void> => {
-      setPendingAction('load');
-      setError(null);
-      try {
-        const res = await api.admin.notifications.$get({
-          query: { limit: '25', offset: '0' },
-        });
-        if (!res.ok) {
-          throw await readProblemError(res, 'Could not load notifications.');
-        }
-        const page = await res.json();
-        setIntents(page.items);
-        const nextId = preferredIntentId ?? page.items[0]?.id;
-        if (nextId) await loadIntent(nextId);
-        if (!nextId) {
-          setSelectedIntent(null);
-          setEstimate(null);
-          setPreview(null);
-          setDeliveries([]);
-          setInboundEvents([]);
-          setAuditEvents([]);
-        }
-      } catch (caught) {
-        setError(toUserFacingError(caught, 'Something went wrong loading notifications.'));
-      } finally {
-        setPendingAction(null);
-      }
-    },
-    [loadIntent],
-  );
-
-  useEffect(() => {
-    void loadList();
-  }, [loadList]);
-
-  function updateDraft<K extends keyof NotificationAnnouncementDraft>(
-    key: K,
-    value: NotificationAnnouncementDraft[K],
-  ): void {
-    setDraft((current) => ({ ...current, [key]: value }));
-  }
-
-  async function createDraft(): Promise<void> {
-    await runAction('create', async () => {
-      const res = await api.admin.notifications.$post({
-        json: notificationDraftToCreateInput(draft),
-      });
-      if (!res.ok) throw await readProblemError(res, 'Could not create notification draft.');
-      const intent = await res.json();
+  const detail = useIntentQueries(activeId, hasSelected);
+  const actions = useIntentMutations({
+    onDraftCreated: (id) => {
       setDraft(emptyDraft);
-      await loadList(intent.id);
+      setSelectedId(id);
       setStatusMessage('Draft created');
-    });
-  }
+    },
+    onStatus: setStatusMessage,
+  });
 
-  async function selectIntent(id: string): Promise<void> {
-    await runAction('load', async () => {
-      await loadIntent(id);
-      setStatusMessage(null);
-    });
-  }
+  const loading = listQuery.isPending || detail.isFetching;
+  const pendingAction = actions.activeAction ?? (loading ? 'load' : null);
+  const error = firstError([listQuery.error, detail.error, actions.error]);
 
-  async function refreshReview(): Promise<void> {
-    if (!selectedIntent) return;
-    await runAction('refresh', async () => {
-      await loadIntent(selectedIntent.id);
+  return {
+    intents,
+    selectedIntent: detail.intent,
+    estimate: detail.estimate,
+    preview: detail.preview,
+    deliveries: detail.deliveries,
+    inboundEvents: detail.inboundEvents,
+    auditEvents: detail.auditEvents,
+    recipients: detail.recipients,
+    draft,
+    pendingAction,
+    error,
+    statusMessage,
+    onDraftChange: <K extends keyof NotificationAnnouncementDraft>(
+      key: K,
+      value: NotificationAnnouncementDraft[K],
+    ) => {
+      setDraft((current) => ({ ...current, [key]: value }));
+    },
+    onCreateDraft: () => {
+      actions.createDraft.mutate(draft);
+    },
+    onRefreshReview: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications() });
       setStatusMessage('Preview refreshed');
-    });
-  }
+    },
+    onTestSend: () => {
+      if (activeId) actions.testSend.mutate(activeId);
+    },
+    onApprove: () => {
+      if (activeId) actions.approve.mutate(activeId);
+    },
+    onSendNow: () => {
+      if (activeId) actions.sendNow.mutate(activeId);
+    },
+    onCancel: () => {
+      if (activeId) actions.cancel.mutate(activeId);
+    },
+    onSelectIntent: (id: string) => {
+      setSelectedId(id);
+      setStatusMessage(null);
+    },
+  };
+}
 
-  async function testSend(): Promise<void> {
-    if (!selectedIntent) return;
-    await runAction('test', async () => {
-      const res = await api.admin.notifications[':id'].test.$post({
-        param: { id: selectedIntent.id },
-      });
-      if (!res.ok) throw await readProblemError(res, 'Could not send test notification.');
-      await loadIntent(selectedIntent.id);
-      setStatusMessage('Test send queued');
-    });
-  }
+function useIntentMonitorQueries(activeId: string, enabled: boolean) {
+  const deliveriesQuery = useApiQuery(intentDeliveriesDef(activeId, enabled));
+  const inboundQuery = useApiQuery(intentInboundDef(activeId, enabled));
+  const auditQuery = useApiQuery(intentAuditDef(activeId, enabled));
+  const recipientsQuery = useApiQuery(intentRecipientsDef(activeId, enabled));
 
-  async function approve(): Promise<void> {
-    if (!selectedIntent) return;
-    await runAction('approve', async () => {
-      const res = await api.admin.notifications[':id'].decision.$put({
-        param: { id: selectedIntent.id },
-        json: { decision: 'approved' },
-      });
-      if (!res.ok) throw await readProblemError(res, 'Could not approve notification.');
-      await loadIntent(selectedIntent.id);
-      setStatusMessage('Notification approved');
-    });
-  }
+  return {
+    isFetching: enabled && deliveriesQuery.isFetching,
+    deliveries: (deliveriesQuery.data?.items ?? []).map((d) => ({
+      id: d.id,
+      channel: d.channel,
+      status: d.status,
+    })),
+    inboundEvents: (inboundQuery.data?.items ?? []).map((e) => ({
+      id: e.id,
+      channel: e.channel,
+      kind: e.kind,
+    })),
+    auditEvents: (auditQuery.data?.items ?? []).map((e) => ({
+      id: e.id,
+      type: e.type,
+    })),
+    recipients: recipientsQuery.data?.items ?? [],
+  };
+}
 
-  async function sendNow(): Promise<void> {
-    if (!selectedIntent) return;
-    await runAction('send', async () => {
-      const res = await api.admin.notifications[':id'].send.$post({
-        param: { id: selectedIntent.id },
-      });
-      if (!res.ok) throw await readProblemError(res, 'Could not send notification.');
-      await loadIntent(selectedIntent.id);
-      setStatusMessage('Notification sent');
-    });
-  }
+function useIntentQueries(activeId: string, enabled: boolean) {
+  const detailQuery = useApiQuery(intentDetailDef(activeId, enabled));
+  const estimateQuery = useApiQuery(intentEstimateDef(activeId, enabled));
+  const previewQuery = useApiQuery(intentPreviewDef(activeId, enabled));
+  const monitor = useIntentMonitorQueries(activeId, enabled);
 
-  async function cancel(): Promise<void> {
-    if (!selectedIntent) return;
-    await runAction('cancel', async () => {
-      const res = await api.admin.notifications[':id'].cancel.$post({
-        param: { id: selectedIntent.id },
-      });
-      if (!res.ok) throw await readProblemError(res, 'Could not cancel notification.');
-      await loadIntent(selectedIntent.id);
-      setStatusMessage('Notification canceled');
-    });
-  }
+  const isFetching =
+    monitor.isFetching ||
+    (enabled && [detailQuery, estimateQuery, previewQuery].some((q) => q.isFetching));
 
-  async function runAction(action: string, run: () => Promise<void>): Promise<void> {
-    setPendingAction(action);
-    setError(null);
-    try {
-      await run();
-    } catch (caught) {
-      setError(toUserFacingError(caught, 'Notification action failed.'));
-    } finally {
-      setPendingAction(null);
-    }
-  }
+  return {
+    isFetching,
+    error: firstError([detailQuery.error, estimateQuery.error, previewQuery.error]),
+    intent: detailQuery.data ?? null,
+    estimate: estimateQuery.data ?? null,
+    preview: previewQuery.data ?? null,
+    deliveries: monitor.deliveries,
+    inboundEvents: monitor.inboundEvents,
+    auditEvents: monitor.auditEvents,
+    recipients: monitor.recipients,
+  };
+}
 
-  return (
-    <NotificationAnnouncementConsole
-      intents={intents}
-      selectedIntent={selectedIntent}
-      estimate={estimate}
-      preview={preview}
-      deliveries={deliveries}
-      inboundEvents={inboundEvents}
-      auditEvents={auditEvents}
-      draft={draft}
-      pendingAction={pendingAction}
-      error={error}
-      statusMessage={statusMessage}
-      onDraftChange={updateDraft}
-      onCreateDraft={() => void createDraft()}
-      onRefreshReview={() => void refreshReview()}
-      onTestSend={() => void testSend()}
-      onApprove={() => void approve()}
-      onSendNow={() => void sendNow()}
-      onCancel={() => void cancel()}
-      onSelectIntent={(id) => void selectIntent(id)}
-    />
+function useIntentMutations({
+  onDraftCreated,
+  onStatus,
+}: {
+  readonly onDraftCreated: (id: string) => void;
+  readonly onStatus: (msg: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const refreshOpts = (message: string) => ({
+    invalidates: [queryKeys.notifications()],
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.notifications() });
+      onStatus(message);
+    },
+  });
+
+  const createDraft = useApiMutation(
+    (input: NotificationAnnouncementDraft) =>
+      api.admin.notifications.$post({ json: notificationDraftToCreateInput(input) }),
+    'Could not create notification draft.',
+    {
+      invalidates: [queryKeys.notifications()],
+      onSuccess: async (created) => {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.notifications() });
+        onDraftCreated(created.id);
+      },
+    },
   );
+  const testSend = useApiMutation(
+    (id: string) => api.admin.notifications[':id'].test.$post({ param: { id } }),
+    'Could not send test notification.',
+    refreshOpts('Test send queued'),
+  );
+  const approve = useApiMutation(
+    (id: string) =>
+      api.admin.notifications[':id'].decision.$put({
+        param: { id },
+        json: { decision: 'approved' },
+      }),
+    'Could not approve notification.',
+    refreshOpts('Notification approved'),
+  );
+  const sendNow = useApiMutation(
+    (id: string) => api.admin.notifications[':id'].send.$post({ param: { id } }),
+    'Could not send notification.',
+    refreshOpts('Notification sent'),
+  );
+  const cancel = useApiMutation(
+    (id: string) => api.admin.notifications[':id'].cancel.$post({ param: { id } }),
+    'Could not cancel notification.',
+    refreshOpts('Notification canceled'),
+  );
+
+  const activeAction = resolveActiveMutation({
+    create: createDraft.isPending,
+    test: testSend.isPending,
+    approve: approve.isPending,
+    send: sendNow.isPending,
+    cancel: cancel.isPending,
+  });
+
+  return {
+    createDraft,
+    testSend,
+    approve,
+    sendNow,
+    cancel,
+    activeAction,
+    error: firstError([
+      createDraft.error,
+      testSend.error,
+      approve.error,
+      sendNow.error,
+      cancel.error,
+    ]),
+  };
+}
+
+function resolveActiveMutation(flags: Readonly<Record<string, boolean>>): string | null {
+  for (const [name, active] of Object.entries(flags)) {
+    if (active) return name;
+  }
+  return null;
+}
+
+function firstError<T>(items: readonly (T | null | undefined)[]): T | null {
+  for (const item of items) {
+    if (item !== null && item !== undefined) return item;
+  }
+  return null;
 }

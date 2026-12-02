@@ -70,6 +70,7 @@ export function useAdminQueues(): AdminQueueCounts {
     pendingDeletion: metrics.data?.orgsByLifecycle.find(
       (bucket) => bucket.lifecycleState === 'pending_deletion',
     )?.count,
+    stuckApprovals: metrics.data?.queues.stuckApprovals,
   };
 }
 

@@ -9,9 +9,12 @@ import { AsyncContent, ListSkeleton, QueryErrorBanner } from '@/components/admin
 import { AdminPage, AdminPageHeader, AdminSection } from '@/components/admin-page';
 import { AdminList, AdminListRow } from '@/components/admin-table';
 import { api } from '@/lib/api';
+import { useSession } from '@/lib/auth-client';
 import { formatTimestamp } from '@/lib/lifecycle';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import type { AdminStaff } from '@/lib/types';
+import { useOperator } from '@/lib/use-operator';
+import { GrantOperatorForm, OperatorRowActions } from './operator-actions';
 
 /** Page size for the operator roster. Staff counts are small; one page is the whole list. */
 const PAGE_SIZE = 100;
@@ -39,7 +42,11 @@ const operatorsDef = apiQueryOptions(
  */
 export default function OperatorsPage(): JSX.Element {
   const operators = useApiQuery(operatorsDef);
+  const operatorIdentity = useOperator();
+  const session = useSession();
   const items = operators.data?.items ?? [];
+  const isSuperadmin = operatorIdentity.tier === 'superadmin';
+  const currentUserId = operatorIdentity.userId ?? session.data?.user.id ?? null;
 
   return (
     <AdminPage width="list">
@@ -54,6 +61,8 @@ export default function OperatorsPage(): JSX.Element {
       ) : null}
 
       <BreakGlassWarning operators={items} loaded={!operators.isPending && !operators.error} />
+
+      {isSuperadmin ? <GrantOperatorForm /> : null}
 
       <AdminSection title="Staff access" body="rows">
         <AsyncContent
@@ -83,6 +92,11 @@ export default function OperatorsPage(): JSX.Element {
                   <>
                     <Badge variant="secondary">{operator.role}</Badge>
                     <ProvenanceBadge operator={operator} />
+                    <OperatorRowActions
+                      operator={operator}
+                      canManage={isSuperadmin}
+                      currentUserId={currentUserId}
+                    />
                   </>
                 }
               />

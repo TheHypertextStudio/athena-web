@@ -20,7 +20,6 @@ import {
 } from '@docket/work/entity-display-contract';
 import { VocabularyProvider } from '@docket/ui/hooks';
 import { GanttChart, MessageSquare, RefreshCw, Search, TaskAlt } from '@docket/ui/icons';
-import { Stack } from '@docket/ui/primitives';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { useAppPathname } from '@/lib/app-location';
 import { AppShellAccountSkeleton, AppShellAgendaSkeleton } from '@/components/app-shell-skeletons';
@@ -29,6 +28,7 @@ import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useS
 
 import AccountMenu, { type AccountMenuIdentity } from '@/components/account-menu';
 import { ActiveOrgContext, useActiveOrg } from '@/components/active-org';
+import { useComposedShellBanner } from '@/components/impersonation-banner';
 import {
   CreateObjectProvider,
   CreationDestinationProvider,
@@ -875,6 +875,11 @@ function AthenaShellChrome({
 }: AthenaShellChromeProps): JSX.Element {
   const athena = useAthenaPanel();
   const pathname = useAppPathname();
+  const shellBanner = useComposedShellBanner({
+    enabled: !identityUnknown,
+    standingNotice,
+    offlineIndicator: hasQueuedWork ? <OfflineSyncIndicator /> : null,
+  });
   const athenaRail: RailPanel = {
     id: 'athena',
     label: 'Athena',
@@ -891,14 +896,7 @@ function AthenaShellChrome({
       mobileActions={mobileActions}
       mobileAsideTrigger={pathname !== '/athena'}
       contentOverlay={<NavigationProgress />}
-      banner={
-        standingNotice || hasQueuedWork ? (
-          <Stack gap={2}>
-            {standingNotice}
-            <OfflineSyncIndicator />
-          </Stack>
-        ) : undefined
-      }
+      banner={shellBanner}
       aside={
         athenaRailUnavailable(pathname, settingsSurface, calendarSurface)
           ? undefined

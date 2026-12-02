@@ -1,15 +1,10 @@
 'use client';
 
-import {
-  createContext,
-  type JSX,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, type JSX, type ReactNode, useCallback, useContext, useMemo } from 'react';
+
+import { api } from '@/lib/api';
+import { apiQueryOptions, queryKeys, STALE, useApiQuery } from '@/lib/query';
 
 /** A persisted record of the currently-active "viewing as" impersonation session. */
 export interface ActiveImpersonation {
@@ -33,22 +28,14 @@ export interface ImpersonationContextValue {
   clear: () => void;
 }
 
-/** The browser storage key under which the active impersonation is persisted. */
-const STORAGE_KEY = 'docket.admin.impersonation';
+const currentImpersonationDef = apiQueryOptions(
+  queryKeys.impersonation(),
+  () => api.admin.impersonations.current.$get(),
+  'Could not check active impersonation session.',
+  { staleTime: STALE.volatile },
+);
 
 const ImpersonationContext = createContext<ImpersonationContextValue | null>(null);
-
-/** Read the persisted impersonation from `localStorage`, tolerating absent/corrupt data. */
-function readStored(): ActiveImpersonation | null {
-  if (typeof window === 'undefined') return null;
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ActiveImpersonation;
-  } catch {
-    return null;
-  }
-}
 
 /** Props for {@link ImpersonationProvider}. */
 export interface ImpersonationProviderProps {
@@ -57,31 +44,36 @@ export interface ImpersonationProviderProps {
 }
 
 /**
- * Provider tracking the operator's active "viewing as" impersonation session.
+ * Provider tracking the operator's server-backed "viewing as" impersonation session.
  *
  * @remarks
- * The active session is persisted to `localStorage` so the persistent banner survives
- * navigation and reloads. It is hydrated lazily after mount (never during SSR) to avoid a
- * hydration mismatch. Screens call {@link ImpersonationContextValue.start} after a
- * successful `POST /admin/impersonations` and {@link ImpersonationContextValue.clear}
- * after ending the session.
+ * Reads `GET /admin/impersonations/current` (backed by the HTTP-only `docket.impersonation_id`
+ * cookie) so active impersonations survive reloads and apply across both `/admin` and `/v1`.
  */
 export function ImpersonationProvider({ children }: ImpersonationProviderProps): JSX.Element {
-  const [active, setActive] = useState<ActiveImpersonation | null>(null);
+  const queryClient = useQueryClient();
+  const { data } = useApiQuery(currentImpersonationDef);
+  const active: ActiveImpersonation | null = data?.active
+    ? {
+        id: data.active.id,
+        targetUserId: data.active.targetUserId,
+        targetLabel: data.active.targetLabel,
+        expiresAt: data.active.expiresAt,
+      }
+    : null;
 
-  useEffect(() => {
-    setActive(readStored());
-  }, []);
-
-  const start = useCallback((session: ActiveImpersonation) => {
-    setActive(session);
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-  }, []);
+  const start = useCallback(
+    (session: ActiveImpersonation) => {
+      queryClient.setQueryData(queryKeys.impersonation(), { active: session });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.impersonation() });
+    },
+    [queryClient],
+  );
 
   const clear = useCallback(() => {
-    setActive(null);
-    window.localStorage.removeItem(STORAGE_KEY);
-  }, []);
+    queryClient.setQueryData(queryKeys.impersonation(), { active: null });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.impersonation() });
+  }, [queryClient]);
 
   const value = useMemo<ImpersonationContextValue>(
     () => ({ active, start, clear }),

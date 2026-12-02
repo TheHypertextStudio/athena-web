@@ -2,6 +2,7 @@ import {
   Activity,
   Bell,
   Building,
+  CheckCircle2,
   Gauge,
   Home,
   type LucideIcon,
@@ -14,7 +15,7 @@ import {
 } from '@docket/ui/icons';
 
 /** Which live queue count, if any, a nav entry surfaces as its attention badge. */
-export type NavCounter = 'discountReviews' | 'pendingDeletion';
+export type NavCounter = 'discountReviews' | 'pendingDeletion' | 'stuckApprovals';
 
 /** A single navigation destination in the operator console. */
 export interface AdminNavItem {
@@ -84,6 +85,13 @@ export const ADMIN_NAV: readonly AdminNavSection[] = [
   {
     title: 'Operations',
     items: [
+      {
+        href: '/approvals',
+        label: 'Approvals',
+        icon: CheckCircle2,
+        counter: 'stuckApprovals',
+        badgeLabel: 'awaiting approval',
+      },
       { href: '/notifications', label: 'Announcements', icon: Bell },
       { href: '/status', label: 'Service status', icon: Activity },
       { href: '/athena', label: 'Athena usage', icon: Sparkles },

@@ -57,6 +57,25 @@ export type AdminAuditEvent = AdminAuditPage['items'][number];
 /** An impersonation session (`POST /admin/impersonations`). */
 export type AdminImpersonation = InferResponseType<typeof api.admin.impersonations.$post>;
 
+/** Active impersonation lookup (`GET /admin/impersonations/current`). */
+export type AdminCurrentImpersonation = InferResponseType<
+  typeof api.admin.impersonations.current.$get
+>;
+
+/** A page of retention holds on an org (`GET /admin/orgs/:id/holds`). */
+export type AdminHoldPage = InferResponseType<(typeof api.admin.orgs)[':id']['holds']['$get']>;
+
+/** Combined operator approvals queue (`GET /admin/approvals`). */
+export type AdminApprovals = InferResponseType<typeof api.admin.approvals.$get>;
+
+/** Staff notification recipient page (`GET /admin/notifications/:id/recipients`). */
+export type AdminNotificationRecipientPage = InferResponseType<
+  (typeof api.admin.notifications)[':id']['recipients']['$get']
+>;
+
+/** One recipient row in a notification snapshot. */
+export type AdminNotificationRecipient = AdminNotificationRecipientPage['items'][number];
+
 /** Staff notification-intent list (`GET /admin/notifications`). */
 export type AdminNotificationPage = InferResponseType<typeof api.admin.notifications.$get>;
 

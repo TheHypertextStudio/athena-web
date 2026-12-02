@@ -61,6 +61,16 @@ export interface ActorCtx {
   readonly isPersonal?: boolean;
 }
 
+/** Active support-impersonation context resolved on product requests. */
+export interface ActiveImpersonationCtx {
+  readonly id: string;
+  readonly staffUserId: string;
+  readonly operatorUserId: string;
+  readonly targetUserId: string;
+  readonly targetLabel: string;
+  readonly expiresAt: string;
+}
+
 /** The Hono generic for Docket routes: the session + (within org routes) the actor context. */
 export interface AppEnv {
   Variables: RequestIdVariables & {
@@ -68,6 +78,8 @@ export interface AppEnv {
     session: AuthSession;
     /** The selected cookie or OAuth caller, or null on anonymous/control requests. */
     principal: CallerPrincipal | null;
+    /** Active operator impersonation on `/v1/*` requests, or null. */
+    impersonation?: ActiveImpersonationCtx | null;
     /** The org-scoped actor context (set on `/orgs/:orgId/*`). */
     actorCtx: ActorCtx;
     /** The service-operator staff context (set on `/admin/*`). */

@@ -13,6 +13,7 @@ import type {
   AdminNotificationEstimate,
   AdminNotificationIntent,
   AdminNotificationPreview,
+  AdminNotificationRecipient,
 } from '@/lib/types';
 import { ComposeStage } from './compose-stage';
 import { MonitorStage } from './monitor-stage';
@@ -59,6 +60,8 @@ export interface NotificationAnnouncementConsoleProps {
   readonly inboundEvents: readonly NotificationMonitorInboundEvent[];
   /** Operator audit rows for the monitor panel. */
   readonly auditEvents: readonly NotificationMonitorAuditEvent[];
+  /** Immutable recipient snapshot rows for the monitor drawer. */
+  readonly recipients?: readonly AdminNotificationRecipient[] | undefined;
   /** Editable compose draft. */
   readonly draft: NotificationAnnouncementDraft;
   /** Action currently in flight, if any. */
@@ -122,6 +125,7 @@ function AnnouncementConsole({
   deliveries,
   inboundEvents,
   auditEvents,
+  recipients,
   draft,
   pendingAction,
   error,
@@ -166,19 +170,11 @@ function AnnouncementConsole({
         </AdminSection>
 
         <Stack gap={4}>
-          <Tabs
-            label="Announcement workflow"
-            value={stage}
-            onValueChange={(next) => {
-              setStage(next as Stage);
-            }}
-            items={STAGES.map((entry) => ({
-              value: entry.value,
-              label: entry.label,
-              disabled: entry.value !== 'compose' && !selectedIntent,
-            }))}
+          <StageWorkflowTabs
+            stage={stage}
+            hasSelected={Boolean(selectedIntent)}
+            onStageChange={setStage}
           />
-
           <StagePanel
             stage={stage}
             selectedIntent={selectedIntent}
@@ -187,6 +183,7 @@ function AnnouncementConsole({
             deliveries={deliveries}
             inboundEvents={inboundEvents}
             auditEvents={auditEvents}
+            recipients={recipients}
             draft={draft}
             pendingAction={pendingAction}
             onDraftChange={onDraftChange}
@@ -199,6 +196,31 @@ function AnnouncementConsole({
         </Stack>
       </div>
     </AdminPage>
+  );
+}
+
+function StageWorkflowTabs({
+  stage,
+  hasSelected,
+  onStageChange,
+}: {
+  readonly stage: Stage;
+  readonly hasSelected: boolean;
+  readonly onStageChange: (next: Stage) => void;
+}): JSX.Element {
+  return (
+    <Tabs
+      label="Announcement workflow"
+      value={stage}
+      onValueChange={(next) => {
+        onStageChange(next as Stage);
+      }}
+      items={STAGES.map((entry) => ({
+        value: entry.value,
+        label: entry.label,
+        disabled: entry.value !== 'compose' && !hasSelected,
+      }))}
+    />
   );
 }
 
@@ -219,6 +241,7 @@ function StageContent({
   deliveries,
   inboundEvents,
   auditEvents,
+  recipients,
   draft,
   pendingAction,
   onDraftChange,
@@ -275,7 +298,12 @@ function StageContent({
   }
 
   return (
-    <MonitorStage deliveries={deliveries} inboundEvents={inboundEvents} auditEvents={auditEvents} />
+    <MonitorStage
+      deliveries={deliveries}
+      inboundEvents={inboundEvents}
+      auditEvents={auditEvents}
+      recipients={recipients}
+    />
   );
 }
 

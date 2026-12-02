@@ -15,8 +15,14 @@ const TIER_LABEL: Readonly<Record<StaffTier, string>> = {
 
 /** The calling operator's identity. */
 export interface Operator {
+  /** The operator tier, or `null` while the read has not resolved. */
+  readonly tier: StaffTier | null;
   /** The tier's display name, or `null` while the read has not resolved. */
   readonly tierLabel: string | null;
+  /** The `staff_user` record id, or `null` while unresolved. */
+  readonly staffUserId: string | null;
+  /** The underlying `user` account id, or `null` while unresolved. */
+  readonly userId: string | null;
 }
 
 /** The calling operator's staff record. */
@@ -28,23 +34,18 @@ const operatorDef = apiQueryOptions(
 );
 
 /**
- * Read the signed-in operator's staff tier.
+ * Read the signed-in operator's staff identity and tier.
  *
- * @remarks
- * Every `/admin` route is gated on tier, and the console previously had no way to know the caller's
- * — so an operator learned what they were allowed to do only when an action failed. The shell now
- * states it in the identity footer.
- *
- * Only the label is exposed. A client-side rank predicate was written alongside it and never
- * called: every tier-gated screen reads the `permissions` block the API already returns with the
- * record it is about, which is the better answer because it accounts for that record's own state
- * as well as the caller's tier.
- *
- * @returns the operator's tier label.
+ * @returns the operator's tier, label, and account identifiers.
  */
 export function useOperator(): Operator {
   const { data } = useApiQuery(operatorDef);
   const tier = data?.role ?? null;
 
-  return { tierLabel: tier ? TIER_LABEL[tier] : null };
+  return {
+    tier,
+    tierLabel: tier ? TIER_LABEL[tier] : null,
+    staffUserId: data?.staffUserId ?? null,
+    userId: data?.userId ?? null,
+  };
 }

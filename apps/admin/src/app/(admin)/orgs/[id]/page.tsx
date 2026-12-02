@@ -13,6 +13,7 @@ import { formatTimestamp } from '@/lib/lifecycle';
 import { creditLine, money } from '@/lib/money';
 import type { AdminOrg, AdminOrgBillingState } from '@/lib/types';
 import { type OrgDetailData, type PartnerPreview, useOrgDetail } from './use-org-detail';
+import { OrgRetentionHoldsSection } from './org-holds-section';
 
 /** How far ahead a partner discount may be scheduled to end. */
 const PARTNER_DISCOUNT_MAX_MONTHS = 24;
@@ -92,6 +93,7 @@ function OrgDetail({
       <StripeCustomerSection detail={detail} canManage={billing} />
       <ComplimentarySection org={org} detail={detail} canManage={complimentary} />
       <DiscountSection detail={detail} canManage={billing} />
+      <OrgRetentionHoldsSection orgId={org.id} />
 
       {billing || complimentary ? null : <TierNote />}
     </>

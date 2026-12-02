@@ -3,10 +3,16 @@
  */
 import { auth } from '@docket/auth';
 import type { Context, MiddlewareHandler } from 'hono';
+import { getCookie } from 'hono/cookie';
 
 import type { AppEnv, AuthSession } from '../context';
 import { AuthError, CapabilityError } from '../error';
 import { isReplayOwnerRequest, REPLAY_OWNER_HEADER } from '../replay-owner-contract';
+import {
+  clearImpersonationCookie,
+  IMPERSONATION_COOKIE,
+  resolveActiveImpersonationForProduct,
+} from './impersonation';
 
 /**
  * Better Auth's own mount. Requests here resolve and re-issue their session cookies inside the
@@ -55,6 +61,7 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (c.req.path.startsWith(AUTH_ROUTE_PREFIX)) {
     c.set('session', null);
     c.set('principal', null);
+    c.set('impersonation', null);
     await next();
     return;
   }
@@ -62,6 +69,7 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (authorizationOwnsIdentity(c)) {
     c.set('session', null);
     c.set('principal', null);
+    c.set('impersonation', null);
     await next();
     return;
   }
@@ -71,6 +79,21 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
     returnHeaders: true,
   });
   for (const cookie of headers.getSetCookie()) c.header('set-cookie', cookie, { append: true });
+
+  const isProductPath = c.req.path === '/v1' || c.req.path.startsWith('/v1/');
+  const impersonationId = isProductPath ? getCookie(c, IMPERSONATION_COOKIE) : undefined;
+  if (response?.user.id && impersonationId) {
+    const resolved = await resolveActiveImpersonationForProduct(response.user.id, impersonationId);
+    if (resolved) {
+      c.set('impersonation', resolved.impersonation);
+      setSessionPrincipal(c, { ...response, user: resolved.targetUser });
+      await next();
+      return;
+    }
+    clearImpersonationCookie(c);
+  }
+
+  c.set('impersonation', null);
   setSessionPrincipal(c, response);
   await next();
 };

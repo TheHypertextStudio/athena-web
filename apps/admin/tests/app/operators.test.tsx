@@ -4,9 +4,34 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  sessionGet: vi.fn(),
+  usersGet: vi.fn(),
+  staffPost: vi.fn(),
+  staffDelete: vi.fn(),
+}));
 
-vi.mock('@/lib/api', () => ({ api: { admin: { staff: { $get: mocks.get } } } }));
+vi.mock('@/lib/api', () => ({
+  api: {
+    admin: {
+      session: { $get: mocks.sessionGet },
+      users: { $get: mocks.usersGet },
+      staff: {
+        $get: mocks.get,
+        $post: mocks.staffPost,
+        ':id': { $delete: mocks.staffDelete },
+      },
+    },
+  },
+}));
+
+vi.mock('@/lib/auth-client', () => ({
+  useSession: () => ({
+    data: { user: { id: 'user-self', email: 'self@example.com' } },
+    isPending: false,
+  }),
+}));
 
 // `QueryErrorBanner` offers a sign-in route when a read is refused, so the screen needs a
 // router mounted even though nothing here navigates.
@@ -49,6 +74,31 @@ describe('operator roster', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.sessionGet.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () =>
+        Promise.resolve({
+          userId: 'user-self',
+          staffUserId: 'staff-self',
+          role: 'superadmin',
+        }),
+    });
+    mocks.usersGet.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ items: [], total: 0 }),
+    });
+    mocks.staffPost.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: () => Promise.resolve(operator({ id: 'staff-new', userId: 'usr_9' })),
+    });
+    mocks.staffDelete.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(operator()),
+    });
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -143,5 +193,50 @@ describe('operator roster', () => {
 
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
     expect(container.textContent).not.toContain('provider detail that must stay private');
+  });
+
+  it('allows superadmins to grant operator access and shows revoke only for manual non-self rows', async () => {
+    mocks.get.mockResolvedValue(
+      rosterOk([
+        operator({ id: 'staff-self', userId: 'user-self', userEmail: 'self@example.com' }),
+        operator({ id: 'staff-manual', userId: 'user-2', userEmail: 'manual@example.com' }),
+        operator({
+          id: 'staff-group',
+          userId: 'user-3',
+          userEmail: 'group@example.com',
+          managedBy: 'google_group',
+        }),
+      ]),
+    );
+
+    await render();
+
+    const revokeButtons = Array.from(container.querySelectorAll('button')).filter(
+      (btn) => btn.textContent === 'Revoke',
+    );
+    expect(revokeButtons).toHaveLength(1);
+
+    const userIdInput = container.querySelector('#operator-user-id');
+    expect(userIdInput).not.toBeNull();
+    const form = userIdInput?.closest('form');
+    expect(form).not.toBeNull();
+
+    await act(async () => {
+      if (!(userIdInput instanceof HTMLInputElement)) return;
+      const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as
+        { readonly set?: (this: HTMLInputElement, v: string) => void } | undefined;
+      desc?.set?.call(userIdInput, 'usr_42');
+      userIdInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    await act(async () => {
+      form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    await vi.waitFor(() => {
+      expect(mocks.staffPost).toHaveBeenCalledWith({
+        json: { userId: 'usr_42', role: 'support' },
+      });
+    });
   });
 });

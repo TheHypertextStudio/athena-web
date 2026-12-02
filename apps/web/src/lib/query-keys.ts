@@ -339,6 +339,7 @@ export const queryKeys = {
   timeCycles: () => ['me', 'time', 'cycles'] as const,
   timeCategories: () => ['me', 'time', 'categories'] as const,
   timeShareTokens: () => ['me', 'time', 'share-tokens'] as const,
+  impersonation: () => ['me', 'impersonation'] as const,
   // Weekly auto-scheduling and the daily loop. Everything nests under one `['me','plan']` prefix
   // so a single invalidation after a planning run, a check-in answer or a review step refreshes
   // the week, the day's directive and the review together — the three surfaces that would

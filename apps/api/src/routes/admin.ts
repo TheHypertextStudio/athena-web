@@ -11,7 +11,6 @@ import {
   agentSession,
   billingDiscountApplication,
   db,
-  impersonationSession,
   lifecycleHold,
   operatorAuditEvent,
   organization,
@@ -23,7 +22,6 @@ import { Hono, type Schema } from 'hono';
 import {
   AdminAuditPage,
   AdminAuditQuery,
-  AdminImpersonationOut,
   AdminLifecycleBoard,
   AdminMetricsOut,
   AdminSessionOut,
@@ -33,30 +31,29 @@ import {
   AdminUserDetail,
   AdminUserListQuery,
   AdminUserPage,
-  StartImpersonationBody,
 } from '../admin-dto';
 import type { AppEnv } from '../context';
 import { NotFoundError } from '../error';
-import { created, ok } from '../lib/ok';
+import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
-import { zJson, zParam, zQuery } from '../lib/validate';
+import { zParam, zQuery } from '../lib/validate';
 import { requireStaffRole, staffMiddleware } from '../permissions/staff-guard';
 
 import {
   LIFECYCLE_STATES,
-  audit,
   countOf,
   idParam,
-  impersonationParam,
   loadActiveExemptOrgIds,
   loadOrg,
   toAuditOut,
-  toImpersonationOut,
   toOrgOut,
   toUserOut,
 } from './admin-serializers';
+import { adminApprovalsRoutes } from './admin-approvals';
 import { adminBillingRoutes } from './admin-billing-routes';
 import { adminDiscountRoutes } from './admin-discount-routes';
+import { adminHoldsRoutes } from './admin-holds';
+import { adminImpersonationRoutes } from './admin-impersonations';
 import { adminUsageRoutes } from './admin-usage-routes';
 import { adminStatusRoutes } from './admin-status-routes';
 import { adminSettingsRoutes } from './admin-settings-routes';
@@ -279,84 +276,12 @@ export function createAdminRoutes<
         },
       )
       // ---- Lifecycle holds + billing actions (sub-router) --------------------
+      .route('/orgs', adminHoldsRoutes)
       .route('/orgs', adminBillingRoutes)
       // ---- Impersonation (any staff) -----------------------------------------
-      .post(
-        '/impersonations',
-        apiDoc({
-          status: 201,
-          tag: 'Admin',
-          summary: 'Start an impersonation session',
-          response: AdminImpersonationOut,
-          description: `Opens a time-boxed, audited support-impersonation session so an operator can view the product as a specific end-user while debugging a ticket.
-
-**Behavior.** Validates that \`targetUserId\` resolves to a real account (else \`404 not_found\`), then inserts an \`impersonation_session\` row owned by the calling operator (\`staffUserId\` from \`staffCtx\`) with the supplied \`reason\` and an \`expiresAt = now + ttlMinutes\` (TTL 1..480 min, default 60). The returned record carries \`startedAt\`/\`expiresAt\` and a null \`endedAt\` (still active).
-
-**Side effects.** Creates the impersonation session **and** writes an \`impersonation.started\` operator audit event (subject = the target actor/user) capturing the impersonation id, reason, and TTL. The reason is mandatory precisely so every impersonation is justified in the immutable audit trail.
-
-**Access.** Behind \`staffMiddleware\`. Any staff tier may impersonate (support is the primary user) — there is no \`requireStaffRole\` gate here — but the action is always attributed and audited. Non-operator → \`403\`; anonymous → \`401\`.
-
-**Related.** \`POST /admin/impersonations/{id}/end\` to close the session early; \`GET /admin/audit\` (superadmin) to review impersonation history.`,
-        }),
-        zJson(StartImpersonationBody),
-        async (c) => {
-          const { targetUserId, reason, ttlMinutes } = c.req.valid('json');
-          const { staffUserId } = c.get('staffCtx');
-          const targetRows = await db
-            .select({ id: user.id })
-            .from(user)
-            .where(eq(user.id, targetUserId))
-            .limit(1);
-          if (!targetRows[0]) throw new NotFoundError('Target user not found');
-          const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
-          const inserted = await db
-            .insert(impersonationSession)
-            .values({ staffUserId, targetUserId, reason, expiresAt })
-            .returning();
-          const sess = inserted[0];
-          /* v8 ignore next -- @preserve defensive: insert always returns the inserted row */
-          if (!sess) throw new NotFoundError('Impersonation insert returned no row');
-          await audit(db, staffUserId, 'impersonation.started', 'actor', targetUserId, {
-            impersonationId: sess.id,
-            reason,
-            ttlMinutes,
-          });
-          return created(c, AdminImpersonationOut, toImpersonationOut(sess), null);
-        },
-      )
-      .post(
-        '/impersonations/:id/end',
-        apiDoc({
-          tag: 'Admin',
-          summary: 'End an impersonation session',
-          response: AdminImpersonationOut,
-          description: `Closes an active support-impersonation session before its TTL elapses, stamping \`endedAt\`.
-
-**Behavior.** Conditionally updates the session — matched by id AND still un-ended (\`endedAt IS NULL\`) — to set \`endedAt = now\`. Returns the ended record. Returns \`404 not_found\` when the id is unknown OR the session was already ended (the guard makes ending idempotent: a second call no longer matches). Note a naturally expired session (past \`expiresAt\`) may still be ended here to make the closure explicit and audited.
-
-**Side effects.** Writes an \`impersonation.ended\` operator audit event (subject = the target user) referencing the impersonation id, completing the start/end pair in the audit trail.
-
-**Access.** Behind \`staffMiddleware\` (any staff tier). Non-operator → \`403\`; anonymous → \`401\`.
-
-**Related.** \`POST /admin/impersonations\` to start a session.`,
-        }),
-        zParam(impersonationParam),
-        async (c) => {
-          const { id } = c.req.valid('param');
-          const { staffUserId } = c.get('staffCtx');
-          const ended = await db
-            .update(impersonationSession)
-            .set({ endedAt: new Date() })
-            .where(and(eq(impersonationSession.id, id), isNull(impersonationSession.endedAt)))
-            .returning();
-          const sess = ended[0];
-          if (!sess) throw new NotFoundError('Active impersonation session not found');
-          await audit(db, staffUserId, 'impersonation.ended', 'actor', sess.targetUserId, {
-            impersonationId: id,
-          });
-          return ok(c, AdminImpersonationOut, toImpersonationOut(sess));
-        },
-      )
+      .route('/impersonations', adminImpersonationRoutes)
+      // ---- Approvals queue (any staff) ---------------------------------------
+      .route('/approvals', adminApprovalsRoutes)
       // ---- Audit feed (superadmin-only) ---------------------------------------
       .get(
         '/audit',

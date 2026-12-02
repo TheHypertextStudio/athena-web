@@ -26,6 +26,10 @@ export const queryKeys = {
 
   /** The signed-in operator's staff identity and tier. */
   session: () => [...queryKeys.all, 'session'] as const,
+  /** The calling operator's active impersonation session. */
+  impersonation: () => [...queryKeys.all, 'impersonation'] as const,
+  /** Combined pending operator approvals queue. */
+  approvals: () => [...queryKeys.all, 'approvals'] as const,
 
   /** Headline platform metrics. */
   staff: () => [...queryKeys.all, 'staff'] as const,
@@ -59,6 +63,8 @@ export const queryKeys = {
   org: (id: string) => [...queryKeys.orgs(), 'detail', id] as const,
   /** One org's billing state. */
   orgBilling: (id: string) => [...queryKeys.orgs(), 'billing', id] as const,
+  /** One org's retention holds. */
+  orgHolds: (id: string) => [...queryKeys.orgs(), 'holds', id] as const,
 
   /** The finance discount-application queue. */
   discounts: () => [...queryKeys.all, 'discounts'] as const,
@@ -69,6 +75,8 @@ export const queryKeys = {
   notifications: () => [...queryKeys.all, 'notifications'] as const,
   /** One announcement intent and its review payloads. */
   notification: (id: string) => [...queryKeys.notifications(), 'detail', id] as const,
+  /** One announcement intent's immutable recipient snapshot. */
+  notificationRecipients: (id: string) => [...queryKeys.notification(id), 'recipients'] as const,
 
   /** The operator audit trail. */
   audit: () => [...queryKeys.all, 'audit'] as const,

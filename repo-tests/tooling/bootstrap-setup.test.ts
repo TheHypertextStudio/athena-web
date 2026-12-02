@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -346,10 +346,13 @@ describe('mandatory production provider catalog', () => {
       expect(steps.every((step) => step.note.length > 0)).toBe(true);
     }
 
-    const setupSource = readFileSync(
-      resolve(import.meta.dirname, '../../scripts/integrations-setup.ts'),
-      'utf8',
-    );
+    const setupDir = resolve(import.meta.dirname, '../../scripts/integrations-setup');
+    const setupSource = [
+      readFileSync(resolve(import.meta.dirname, '../../scripts/integrations-setup.ts'), 'utf8'),
+      ...readdirSync(setupDir)
+        .filter((file) => file.endsWith('.ts'))
+        .map((file) => readFileSync(resolve(setupDir, file), 'utf8')),
+    ].join('\n');
     expect(setupSource).toContain('splitInstructionSteps(group.instructions(env, urls))');
     expect(setupSource).not.toContain('runInstructionChecklist');
     expect(setupSource).toContain('if (current.var && shouldCollect && !generated)');

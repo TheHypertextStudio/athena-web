@@ -44,7 +44,7 @@ const SEARCH_INTEGRATIONS: Readonly<Record<string, SearchIntegration>> = {
   },
   'apps/web/src/components/work-views/work-list.tsx': {
     adapter: 'server-cursor',
-    evidenceFile: 'apps/web/src/components/work-views/use-work-view.ts',
+    evidenceFile: 'apps/web/src/components/work-views/use-work-view/query.ts',
     evidenceText: "api.v1.orgs[':orgId']['work-views'].query.$post",
     integrationFile: 'apps/web/src/components/work-views/work-view-page.tsx',
     primitive: 'EntityTable',

@@ -1,0 +1,298 @@
+/* Tablet and mobile responsive rules for header, hero, note, and FAQ. */
+@media (max-width: 1100px) {
+  .header-inner,
+  .header-primary {
+    gap: 28px;
+  }
+  .header-inner nav {
+    gap: 20px;
+  }
+
+  .outcome-hero {
+    grid-template-rows: 160px 1fr;
+  }
+  .outcome-hero > h1 {
+    grid-column: 1/-1;
+  }
+  .hero-description {
+    grid-column: 1/8;
+  }
+  .outcome-scene {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 720px;
+  }
+  .program-outline {
+    left: calc(9 * var(--cell));
+    right: 0;
+    padding: var(--grid-step);
+  }
+  .related-projects {
+    left: calc(4 * var(--cell));
+    top: 228px;
+  }
+  .outcome-brief {
+    left: calc(3 * var(--cell));
+    top: 336px;
+    padding: var(--grid-step);
+  }
+  .launch-workstreams {
+    gap: 16px;
+  }
+  .task-fragment {
+    top: 600px;
+    left: 0;
+    width: calc(12 * var(--cell));
+    padding: var(--grid-step);
+  }
+  .layer-front {
+    padding: var(--grid-step);
+    gap: 28px;
+  }
+  .footer-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px var(--cell);
+  }
+  .layer-back {
+    padding: var(--cell) calc(2 * var(--cell)) var(--grid-step) var(--grid-step);
+  }
+  .footer-invitation h2 {
+    font-size: 36px;
+    line-height: 44px;
+  }
+}
+@media (max-width: 700px) {
+  :root {
+    --gutter: 24px;
+    --cell: calc(var(--content) / 12);
+    scroll-padding-top: 88px;
+  }
+  h1 {
+    font-size: var(--md-sys-typescale-display-medium-size);
+    line-height: var(--md-sys-typescale-display-medium-line-height);
+  }
+  h2 {
+    font-size: var(--md-sys-typescale-display-small-size);
+    line-height: var(--md-sys-typescale-display-small-line-height);
+  }
+  .page-header,
+  .header-inner {
+    height: 72px;
+  }
+  .header-inner {
+    gap: 16px;
+  }
+  .header-primary {
+    position: static;
+  }
+  .header-primary:before {
+    display: none;
+  }
+  .brand {
+    position: relative;
+    isolation: isolate;
+    font-size: 32px;
+    line-height: 36px;
+  }
+  .brand:before {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
+    z-index: -1;
+    border-radius: 8px;
+  }
+  .page-header.is-scrolled .brand:before,
+  .page-header.is-scrolled .menu-button {
+    background: color-mix(in srgb, var(--page) 94%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  .header-actions {
+    gap: 8px;
+  }
+  .button-small {
+    padding-inline: 14px;
+  }
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .header-inner nav {
+    display: none;
+    position: absolute;
+    top: 64px;
+    right: 0;
+    min-width: 240px;
+    padding: 12px 20px;
+    background: var(--sheet);
+    box-shadow: 0 8px 24px #294a581c;
+    border-radius: 8px;
+    z-index: 2;
+  }
+  .page-header.menu-open nav {
+    display: grid;
+    gap: 4px;
+  }
+  .header-inner nav a {
+    font-size: 16px;
+    min-height: 48px;
+  }
+  .outcome-hero {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    padding-block: 32px 56px;
+  }
+  .outcome-hero > h1 {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .hero-description {
+    grid-column: 1/-1;
+    grid-row: 3;
+    margin-top: 28px;
+    max-width: none;
+  }
+  .hero-description .lead {
+    font-size: 16px;
+    line-height: 24px;
+    max-width: 34ch;
+  }
+  .hero-description .actions {
+    margin-top: 24px;
+    gap: 16px;
+  }
+  .outcome-scene {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px 0;
+    height: auto;
+    width: 100%;
+    justify-self: stretch;
+    margin-top: 28px;
+    transform: none;
+  }
+  .blueprint-lines {
+    inset: 0 -12px;
+    width: calc(100% + 24px);
+  }
+  .program-outline,
+  .related-projects,
+  .outcome-brief,
+  .task-fragment {
+    position: relative;
+    inset: auto;
+  }
+  .program-outline {
+    grid-column: 3/-1;
+    width: auto;
+    padding: var(--grid-step);
+  }
+  .program-outline h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .plan-source {
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .related-projects {
+    grid-column: 2/-1;
+    width: auto;
+    gap: 8px;
+    margin-block: 8px;
+  }
+  .related-projects span {
+    padding: 8px 12px;
+  }
+  .outcome-brief {
+    grid-column: 1/-1;
+    width: auto;
+    padding: 0;
+  }
+  .outcome-brief h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .launch-workstreams {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .launch-workstreams > div {
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+  }
+  .launch-workstreams dd {
+    margin: 0;
+  }
+  .plan-participants {
+    font-size: 16px;
+    line-height: 24px;
+    margin-top: 20px;
+  }
+  .task-fragment {
+    grid-column: 2/-1;
+    width: auto;
+    padding: var(--grid-step);
+    gap: 0;
+  }
+  .task-fragment h3 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .task-fragment p > span:last-child {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .athena-note {
+    padding-block: 48px;
+  }
+  .athena-note > .wrap {
+    display: block;
+  }
+  .athena-word {
+    font-size: 45px;
+    line-height: 52px;
+  }
+  .athena-note > .wrap > div {
+    margin-top: 24px;
+  }
+  .athena-note h2 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .athena-note p {
+    max-width: none;
+    margin-top: 20px;
+  }
+  .questions-section {
+    display: block;
+    padding-block: 56px 32px;
+  }
+  .questions-section > h2 {
+    font-size: 28px;
+    line-height: 36px;
+    margin-bottom: 32px;
+  }
+  .questions details {
+    margin-bottom: 24px;
+  }
+  .questions summary {
+    font-size: 22px;
+    line-height: 28px;
+  }
+}

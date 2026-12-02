@@ -44,7 +44,7 @@
  * "zero violations found in the repo" passes just as happily when its regexes match nothing.
  */
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -480,11 +480,41 @@ describe('design token policy', () => {
    * is what keeps the *choice* next to the role names. The theme blocks that define the ramp are
    * exempt, because defining `--surface-container: …` is what they are for.
    */
+  interface CssSourceLine {
+    readonly file: string;
+    readonly line: string;
+    readonly number: number;
+  }
+
+  const LOCAL_CSS_IMPORT_PATTERN = /^\s*@import\s+['"](\.[^'"]+)['"]\s*;\s*$/;
+
+  function readCssSourceLines(
+    filePath: string,
+    stylesRoot: string,
+    visited = new Set<string>(),
+  ): CssSourceLine[] {
+    const canonicalPath = resolve(filePath);
+    if (visited.has(canonicalPath)) return [];
+    visited.add(canonicalPath);
+
+    const fileLabel = relative(stylesRoot, canonicalPath);
+    const lines = readFileSync(canonicalPath, 'utf8').split('\n');
+    return lines.flatMap((rawLine, index) => {
+      const importMatch = LOCAL_CSS_IMPORT_PATTERN.exec(rawLine);
+      if (importMatch?.[1]) {
+        return readCssSourceLines(
+          resolve(dirname(canonicalPath), importMatch[1]),
+          stylesRoot,
+          visited,
+        );
+      }
+      return [{ file: fileLabel, line: rawLine.trim(), number: index + 1 }];
+    });
+  }
+
   it('keeps tonal choices out of the stylesheet, where no component owns them', () => {
-    const css = readFileSync(resolve(WORKSPACE_ROOT, 'packages/ui/src/styles/globals.css'), 'utf8');
-    const offenders = css
-      .split('\n')
-      .map((line, index) => ({ line: line.trim(), number: index + 1 }))
+    const stylesRoot = resolve(WORKSPACE_ROOT, 'packages/ui/src/styles');
+    const offenders = readCssSourceLines(resolve(stylesRoot, 'globals.css'), stylesRoot)
       // A *definition* (`--surface-container: oklch(…)`) declares the ramp; a *use* as a paint
       // value is the decision this bans.
       .filter(({ line }) =>
@@ -492,7 +522,7 @@ describe('design token policy', () => {
           line,
         ),
       )
-      .map(({ line, number }) => `globals.css:${number} — ${line}`);
+      .map(({ file, line, number }) => `${file}:${number} — ${line}`);
 
     expect(
       offenders,

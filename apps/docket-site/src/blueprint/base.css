@@ -1,0 +1,173 @@
+/* Fonts, palette tokens, reset, typography, and button primitives. */
+@font-face {
+  font-family: Onest;
+  src: url('/assets/onest.woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Draft;
+  src: url('/assets/docket-draft-regular.woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Commissioner;
+  src: url('/assets/commissioner.woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --page: #f0f5f6;
+  --ink: #234858;
+  --muted: #466573;
+  --sheet: #fbfcf8;
+  --blue: #d5e5eb;
+  --footer-rear: #bfd6e1;
+  --edge: #93b2bf;
+  --plane: #e2ecf0;
+  --accent: #255e7a;
+  --gutter: 32px;
+  --content: min(1280px, calc(100cqw - 2 * var(--gutter)));
+  --cell: calc(var(--content) / 20);
+  --grid-step: calc(var(--cell) / 2);
+  --grid-line: #496f7c0a;
+  --drawing-origin: max(var(--gutter), calc((100cqw - 1280px) / 2));
+  --blueprint-grid:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  --grid-pattern-size: var(--grid-step) var(--grid-step);
+  --md-ref-typeface-brand: Onest;
+  --md-ref-typeface-plain: Onest;
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+html {
+  container-type: inline-size;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  /* The drawing foundation belongs beneath the entire page, never over its surfaces. */
+  background-color: var(--page);
+  background-image: var(--blueprint-grid);
+  background-size: var(--grid-pattern-size);
+  background-position: var(--drawing-origin) 0;
+  color: var(--ink);
+  font:
+    400 var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) Onest,
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-weight: 530;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--md-sys-typescale-display-large-size);
+  line-height: var(--md-sys-typescale-display-large-line-height);
+}
+h2 {
+  font-size: var(--md-sys-typescale-display-medium-size);
+  line-height: var(--md-sys-typescale-display-medium-line-height);
+}
+h3 {
+  font-size: var(--md-sys-typescale-headline-small-size);
+  line-height: var(--md-sys-typescale-headline-small-line-height);
+}
+h4 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 550;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-underline-offset: 5px;
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #386d87;
+  outline-offset: 5px;
+}
+button,
+summary {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+.wrap {
+  width: var(--content);
+  margin-inline: auto;
+}
+.text-link {
+  font-weight: 500;
+  text-decoration-thickness: 1px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  background: var(--ink);
+  color: var(--sheet);
+  border-radius: 6px;
+  text-decoration: none;
+  font:
+    550 14px/20px Onest,
+    sans-serif;
+  transition: background 160ms;
+}
+.button:hover {
+  background: #41616c;
+}
+.button-small {
+  min-height: 44px;
+  padding: 12px 18px;
+}
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  background: var(--sheet);
+  padding: 12px 20px;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+#top {
+  height: 1px;
+}
+.actions {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}

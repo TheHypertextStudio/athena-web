@@ -1,0 +1,260 @@
+/* Athena note, questions section, and desktop footer grid coordinates. */
+/* Athena is a separate material on the same structural coordinates. */
+.athena-note {
+  padding-block: 96px;
+}
+.athena-note > .wrap {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.athena-introduction {
+  grid-area: auto;
+}
+.athena-note .athena-word {
+  font-size: 72px;
+  line-height: 72px;
+}
+.athena-note h2 {
+  font-size: 45px;
+  line-height: 48px;
+  margin-top: 24px;
+}
+.athena-note .athena-introduction p {
+  max-width: none;
+  margin-top: 24px;
+  line-height: 24px;
+}
+.athena-explore {
+  margin-top: 24px;
+  min-height: 48px;
+  line-height: 24px;
+  padding: 12px 24px;
+}
+.athena-briefing {
+  grid-area: auto;
+  padding: 0;
+  margin: 48px 0 0;
+}
+.athena-source-notes {
+  padding: 0;
+  gap: 24px;
+  margin: 0 0 24px;
+}
+.athena-source-notes > span {
+  padding: 0;
+  line-height: 24px;
+}
+.athena-briefing-paper {
+  padding: 24px;
+}
+.athena-briefing-paper h3 {
+  font-size: 28px;
+  line-height: 48px;
+  margin: 0;
+}
+.athena-briefing-paper > p {
+  margin-top: 24px;
+  line-height: 24px;
+}
+.athena-briefing-paper header {
+  margin: 0 0 24px;
+}
+.athena-briefing-paper header p {
+  line-height: 24px;
+}
+.athena-briefing-paper section {
+  margin-top: 24px;
+}
+.athena-briefing-paper section h4 {
+  line-height: 24px;
+}
+.athena-briefing-paper section p {
+  line-height: 24px;
+  margin-top: 24px;
+}
+.athena-recommendation {
+  padding: 24px;
+  margin-top: 24px;
+}
+.athena-recommendation p {
+  line-height: 24px;
+  margin-top: 24px;
+}
+.athena-follow-up {
+  padding: 24px;
+  gap: 0;
+  margin: 24px 0 0 24px;
+  width: calc(100% - 24px);
+}
+.athena-follow-up span,
+.athena-follow-up strong {
+  line-height: 24px;
+}
+.athena-follow-up strong {
+  margin-top: 24px;
+}
+.questions-section {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 48px;
+  padding-block: 96px;
+}
+.questions-section > h2,
+.questions-section > .questions {
+  grid-area: auto;
+}
+.questions-section > h2 {
+  font-size: 32px;
+  line-height: 48px;
+  margin: 0;
+}
+.questions details {
+  margin: 0;
+}
+.questions summary {
+  font-size: 22px;
+  line-height: 24px;
+  padding-block: 24px;
+  min-height: 72px;
+}
+.questions summary::after {
+  font-size: 24px;
+  line-height: 24px;
+}
+.questions details > p {
+  margin: 0 0 24px;
+  line-height: 24px;
+}
+.page-footer {
+  /* Expand beyond the reading measure in equal whole-cell steps. The footer
+     stays on the document grid while its gutters follow the available canvas. */
+  --footer-extension: round(
+    down,
+    max(0px, calc(var(--drawing-origin) - clamp(48px, 4cqw, 144px))),
+    24px
+  );
+  --footer-width: calc(var(--content) + 2 * var(--footer-extension));
+  --footer-origin: calc(var(--drawing-origin) - var(--footer-extension));
+  --footer-left: round(down, calc((var(--footer-width) - 48px) / 2), 24px);
+  --footer-panel-measure: var(--footer-left);
+  --footer-panel-padding-inline: round(
+    nearest,
+    clamp(24px, calc(var(--footer-panel-measure) / 12), 96px),
+    24px
+  );
+  --footer-panel-padding-block: round(down, clamp(24px, calc((100svh - 600px) / 6), 96px), 24px);
+  --footer-directory-column-gap: round(
+    nearest,
+    clamp(24px, calc(var(--footer-panel-measure) / 16), 72px),
+    24px
+  );
+  --footer-mark-width: calc(var(--footer-left) - 2 * var(--footer-panel-padding-inline));
+  --footer-mark-height: round(up, calc(var(--footer-mark-width) * 0.248851), 24px);
+  --footer-copy-gap: 8px;
+  --footer-action-gap: 40px;
+  --footer-brand-gap: round(down, clamp(48px, 8svh, 96px), 24px);
+  --footer-outer-clearance: round(down, clamp(24px, 6svh, 72px), 24px);
+  --footer-viewport-remainder: calc(100svh - round(down, 100svh, 24px));
+  display: grid;
+  grid-template-columns: var(--footer-left) minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr);
+  gap: 48px;
+  min-height: 100svh;
+  padding: var(--footer-outer-clearance) var(--footer-origin)
+    calc(24px + var(--footer-viewport-remainder));
+  overflow: clip;
+  scroll-margin-top: 0;
+}
+/* Two columns share the viewport: mark and invitation on the rear plane,
+   directory on the foreground sheet. The planes overlap by two grid cells. */
+.layer-back {
+  display: block;
+  margin: 0 -96px 48px 0;
+  padding: var(--footer-panel-padding-block) calc(96px + var(--footer-panel-padding-inline))
+    var(--footer-panel-padding-block) var(--footer-panel-padding-inline);
+  min-height: 0;
+}
+.footer-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--footer-brand-gap);
+  /* Center the whole group, snapping both offsets to the document's drawing cells. */
+  position: relative;
+  top: round(down, 50%, 24px);
+  translate: 0 round(up, -50%, 24px);
+}
+.wordmark-stage {
+  display: contents;
+}
+.constructed-word {
+  width: 100%;
+  height: var(--footer-mark-height);
+  margin: 0;
+}
+.constructed-word svg {
+  width: 100%;
+  height: auto;
+}
+.layer-front {
+  margin: 48px 0 0;
+  padding: var(--footer-panel-padding-block) var(--footer-panel-padding-inline);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  align-content: start;
+}
+.footer-invitation {
+  align-self: end;
+  display: grid;
+  gap: var(--footer-action-gap);
+}
+.footer-copy {
+  display: grid;
+  gap: var(--footer-copy-gap);
+}
+.footer-invitation h2 {
+  /* One scale across phone, tablet and desktop; no replacement tablet type size. */
+  font-size: clamp(28px, 4.2vw, 60px);
+  line-height: 72px;
+  max-width: none;
+}
+.footer-copy > p {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  max-width: 34ch;
+  line-height: 24px;
+}
+.footer-invitation .button {
+  margin: 0;
+  width: 144px;
+  max-width: 100%;
+}
+.footer-directory {
+  width: min(100%, 768px);
+  grid-template-columns:
+    round(down, calc((100% - var(--footer-directory-column-gap)) / 2), 24px)
+    minmax(0, 1fr);
+  column-gap: var(--footer-directory-column-gap);
+  row-gap: min(var(--footer-brand-gap), var(--footer-directory-column-gap));
+  align-content: start;
+}
+.footer-directory h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.footer-directory a {
+  line-height: 24px;
+  min-height: 48px;
+  padding: 12px 0;
+}
+.footer-credit {
+  margin: 0;
+  height: 24px;
+  line-height: 24px;
+  align-self: end;
+}

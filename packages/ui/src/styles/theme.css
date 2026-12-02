@@ -1,0 +1,242 @@
+/* Tailwind v4 @theme inline mappings: color roles, radii, elevation, typography, and motion. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /*
+   * MD3 tonal roles. These are the canonical names — the shadcn-era utilities above resolve
+   * through `:root` aliases onto exactly these values, so `bg-card` and `bg-surface-container-low`
+   * are the same pixel and there is only one palette in the product.
+   */
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-inverse-primary: var(--inverse-primary);
+  --color-scrim: var(--scrim);
+  --color-shadow: var(--shadow);
+
+  --color-state-backlog: var(--state-backlog);
+  --color-state-unstarted: var(--state-unstarted);
+  --color-state-started: var(--state-started);
+  --color-state-completed: var(--state-completed);
+  --color-state-canceled: var(--state-canceled);
+  --color-health-at-risk: var(--health-at-risk);
+
+  /*
+   * MD3 tonal surface utilities. These expose `bg-surface`, `bg-surface-container`,
+   * `bg-surface-container-{lowest,low,high,highest}`, `bg-surface-variant`,
+   * `text-on-surface`, `text-on-surface-variant`, and `border-outline` /
+   * `border-outline-variant` for the floating-panel-on-tinted-canvas composition.
+   */
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-surface-variant: var(--surface-variant);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-surface-tint: var(--surface-tint);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+
+  /*
+   * Docket's product radius scale. Controls, cards, and panels step from `--radius` (10px).
+   * This is NOT the MD3 corner scale — see `--radius-corner-*` below — and the two are kept
+   * apart on purpose: MD3 publishes exact corner sizes per component, and forcing the whole
+   * product onto them would restyle every card and dialog to satisfy a menu spec.
+   */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /*
+   * MD3 shape scale (`md.sys.shape.corner.*`), exact values, for components whose spec names a
+   * corner token. Backs `rounded-corner-xs` through `rounded-corner-full`. Menus are the first
+   * consumer: container `corner-large`, rows `corner-xs`, selected and edge rows `corner-md`.
+   * See docs/design/references/md3-menus.md.
+   */
+  --radius-corner-xs: 4px;
+  --radius-corner-sm: 8px;
+  --radius-corner-md: 12px;
+  --radius-corner-lg: 16px;
+  --radius-corner-xl: 28px;
+  --radius-corner-full: 9999px;
+
+  /*
+   * MD3 elevation (`md.sys.elevation.level*`). Six levels, each a dp height expressed as the
+   * MD3 two-part shadow (a tight key shadow plus a wider ambient one) tinted with `--shadow`.
+   * Backs `shadow-level0` through `shadow-level5`.
+   *
+   * Overlay surfaces take these rather than Tailwind's `shadow-sm/md/lg/xl/2xl`, which map to no
+   * spec. `design-token-scan.ts` fails a raw `shadow-*` on an overlay file.
+   */
+  --shadow-level0: none;
+  --shadow-level1:
+    0 1px 2px 0 color-mix(in oklab, var(--shadow) 30%, transparent),
+    0 1px 3px 1px color-mix(in oklab, var(--shadow) 15%, transparent);
+  --shadow-level2:
+    0 1px 2px 0 color-mix(in oklab, var(--shadow) 30%, transparent),
+    0 2px 6px 2px color-mix(in oklab, var(--shadow) 15%, transparent);
+  --shadow-level3:
+    0 4px 8px 3px color-mix(in oklab, var(--shadow) 15%, transparent),
+    0 1px 3px 0 color-mix(in oklab, var(--shadow) 30%, transparent);
+  --shadow-level4:
+    0 6px 10px 4px color-mix(in oklab, var(--shadow) 15%, transparent),
+    0 2px 3px 0 color-mix(in oklab, var(--shadow) 30%, transparent);
+  --shadow-level5:
+    0 8px 12px 6px color-mix(in oklab, var(--shadow) 15%, transparent),
+    0 4px 4px 0 color-mix(in oklab, var(--shadow) 30%, transparent);
+
+  /*
+   * Typography: IBM Plex is Docket's sole brand typeface. Each consuming app loads it via
+   * `next/font` in its root layout and publishes the families under `--font-ibm-plex-sans`
+   * / `--font-ibm-plex-mono`; these `inline` theme tokens point Tailwind's `font-sans` (the
+   * default body family) and `font-mono` utilities at those variables. The trailing stacks
+   * are metric-matched system fallbacks used while the webfont loads (`display: swap`) or if
+   * it is unavailable.
+   */
+  --font-sans:
+    var(--font-ibm-plex-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    var(--font-ibm-plex-mono), ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+
+  /* Material Design 3 type scale. Semantic roles, sizes, line heights, weights, and tracking
+   * follow the canonical MD3 tokens so product surfaces share one vocabulary. */
+  --text-display-large: 3.5625rem;
+  --text-display-large--line-height: 4rem;
+  --text-display-large--font-weight: 400;
+  --text-display-large--letter-spacing: -0.015625rem;
+  --text-display-medium: 2.8125rem;
+  --text-display-medium--line-height: 3.25rem;
+  --text-display-medium--font-weight: 400;
+  --text-display-medium--letter-spacing: 0;
+  --text-display-small: 2.25rem;
+  --text-display-small--line-height: 2.75rem;
+  --text-display-small--font-weight: 400;
+  --text-display-small--letter-spacing: 0;
+  --text-headline-large: 2rem;
+  --text-headline-large--line-height: 2.5rem;
+  --text-headline-large--font-weight: 400;
+  --text-headline-large--letter-spacing: 0;
+  --text-headline-medium: 1.75rem;
+  --text-headline-medium--line-height: 2.25rem;
+  --text-headline-medium--font-weight: 400;
+  --text-headline-medium--letter-spacing: 0;
+  --text-headline-small: 1.5rem;
+  --text-headline-small--line-height: 2rem;
+  --text-headline-small--font-weight: 400;
+  --text-headline-small--letter-spacing: 0;
+  --text-title-large: 1.375rem;
+  --text-title-large--line-height: 1.75rem;
+  --text-title-large--font-weight: 400;
+  --text-title-large--letter-spacing: 0;
+  --text-title-medium: 1rem;
+  --text-title-medium--line-height: 1.5rem;
+  --text-title-medium--font-weight: 500;
+  --text-title-medium--letter-spacing: 0.009375rem;
+  --text-title-small: 0.875rem;
+  --text-title-small--line-height: 1.25rem;
+  --text-title-small--font-weight: 500;
+  --text-title-small--letter-spacing: 0.00625rem;
+  --text-body-large: 1rem;
+  --text-body-large--line-height: 1.5rem;
+  --text-body-large--font-weight: 400;
+  --text-body-large--letter-spacing: 0.03125rem;
+  --text-body-medium: 0.875rem;
+  --text-body-medium--line-height: 1.25rem;
+  --text-body-medium--font-weight: 400;
+  --text-body-medium--letter-spacing: 0.015625rem;
+  --text-body-small: 0.75rem;
+  --text-body-small--line-height: 1rem;
+  --text-body-small--font-weight: 400;
+  --text-body-small--letter-spacing: 0.025rem;
+  --text-label-large: 0.875rem;
+  --text-label-large--line-height: 1.25rem;
+  --text-label-large--font-weight: 500;
+  --text-label-large--letter-spacing: 0.00625rem;
+  --text-label-medium: 0.75rem;
+  --text-label-medium--line-height: 1rem;
+  --text-label-medium--font-weight: 500;
+  --text-label-medium--letter-spacing: 0.03125rem;
+  --text-label-small: 0.6875rem;
+  --text-label-small--line-height: 1rem;
+  --text-label-small--font-weight: 500;
+  --text-label-small--letter-spacing: 0.03125rem;
+
+  /*
+   * Motion defaults. Every bare `transition-*` utility runs at --dur-fast with the
+   * standard decelerate curve; slower interactions opt in via `duration-(--dur-base)` /
+   * `duration-(--dur-slow)`. The named eases override Tailwind's stock `ease-out` /
+   * `ease-in-out` with MD3-standard curves so all easing in the product matches.
+   */
+  --default-transition-duration: var(--dur-fast);
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /*
+   * MD3 Expressive's *emphasized* pair (`md.sys.motion.easing.emphasized.{decelerate,accelerate}`).
+   * These are what makes an expressive transition read as sprung rather than linear-ish: an
+   * element entering overshoots its ease-out and settles, an element leaving pulls away slowly
+   * then goes. The standard `--ease-out` above stays the default for micro-feedback; reach for
+   * these only when something changes *size or position* enough that the arrival is the point —
+   * a disclosure unfolding, a pane docking.
+   *
+   * The pair exists as tokens rather than as call-site cubic-beziers for the reason §9 of
+   * design-system.md gives: a curve spelled inline is a second, unnamed motion system, and there
+   * is no way to change it later without finding every copy.
+   */
+  --ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /*
+   * Org-rebind cross-fade (design-system.md §"Motion"): switching the bound org fades the
+   * main panel back in over --dur-slow, making the context switch legible without layout
+   * motion. Applied transiently by AppShell when `activeOrgId` changes.
+   */
+  --animate-org-rebind: org-rebind var(--dur-slow) cubic-bezier(0.2, 0, 0, 1);
+
+  @keyframes org-rebind {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { readCssWithImports } from './read-css-with-imports';
 
 import { Button } from '../../src/primitives/button';
 import { Chip } from '../../src/primitives/chip';
@@ -37,9 +38,8 @@ import {
 } from '../../src/primitives/menu-styles';
 import { TYPE_TOKENS, Text, typeClass } from '../../src/primitives/text';
 
-const GLOBALS_CSS = readFileSync(
+const GLOBALS_CSS = readCssWithImports(
   resolve(import.meta.dirname, '../../src/styles/globals.css'),
-  'utf8',
 );
 
 describe('control-height scale', () => {

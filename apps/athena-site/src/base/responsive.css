@@ -1,0 +1,317 @@
+/* Responsive breakpoints and reduced-motion overrides for the base layout. */
+@media (min-width: 1600px) {
+  .hero {
+    min-height: 870px;
+  }
+  .room-world {
+    background-position: center 57%;
+  }
+}
+@media (max-width: 1150px) {
+  h1 {
+    font-size: 60px;
+  }
+  .hero {
+    padding-top: 185px;
+    min-height: 770px;
+  }
+  .hero-copy > p {
+    max-width: 340px;
+    font-size: 15px;
+  }
+  .tradeoff {
+    gap: 50px;
+  }
+  .tradeoff h3 {
+    font-size: 110px;
+  }
+  .monday {
+    padding-left: 40px;
+  }
+  .monday h3 {
+    font-size: 82px;
+  }
+  .people {
+    padding-left: 170px;
+    gap: 45px;
+  }
+  .day {
+    font-size: 63px;
+  }
+  .foundation-copy {
+    padding-right: 40px;
+  }
+  .foundation h2 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 900px) {
+  .tradeoff {
+    gap: 30px;
+  }
+  .tradeoff h3 {
+    font-size: 95px;
+    letter-spacing: -5px;
+  }
+  .monday {
+    padding-left: 30px;
+  }
+  .monday h3 {
+    font-size: 72px;
+    letter-spacing: -4px;
+  }
+  .tradeoff > div > p:last-child {
+    font-size: 15px;
+  }
+  .monday > p:last-child {
+    font-size: var(--md-sys-typescale-label-large-size) !important;
+  }
+  .people {
+    padding-left: 0;
+    gap: 50px;
+  }
+  .day {
+    font-size: 54px;
+    letter-spacing: -2.5px;
+  }
+  .foundation h2 {
+    font-size: 29px;
+  }
+  .foundation-copy {
+    padding-left: 48px;
+    padding-right: 35px;
+  }
+  .foundation p {
+    font-size: var(--md-sys-typescale-label-large-size);
+  }
+}
+@media (max-width: 800px) {
+  .shell {
+    width: calc(100% - 40px);
+  }
+  h1 {
+    font-size: 46px;
+    letter-spacing: -1.8px;
+  }
+  h2 {
+    font-size: 31px;
+    letter-spacing: -1px;
+  }
+  .site-header {
+    height: 80px;
+    gap: 20px;
+  }
+  .brand img {
+    width: 98px;
+  }
+  .site-header nav {
+    display: none;
+  }
+  .site-header > .button {
+    padding: 9px 12px;
+    gap: 15px;
+    font-size: var(--md-sys-typescale-label-large-size);
+  }
+  .room-world {
+    background-image: linear-gradient(90deg, #153c2c66, #153c2c14), url('/assets/room.webp');
+    background-size: cover;
+    background-position: 44% center;
+  }
+  .hero {
+    min-height: 640px;
+    padding: 150px 0 90px;
+  }
+  .hero h1 {
+    max-width: 350px;
+    text-shadow: 0 2px 12px #193d30;
+  }
+  .hero-copy > p {
+    font-size: 14px;
+    max-width: 310px;
+    margin-top: 25px;
+    text-shadow: 0 2px 10px #193d30;
+  }
+  .hero-actions {
+    margin-top: 28px;
+    gap: 22px;
+    flex-wrap: wrap;
+  }
+  .hero-actions .button {
+    font-size: var(--md-sys-typescale-label-large-size);
+    padding: 12px 14px;
+    gap: 18px;
+  }
+  .quiet-link {
+    font-size: var(--md-sys-typescale-label-large-size);
+    gap: 10px;
+  }
+  .connection-line {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 25px;
+    margin-top: 32px;
+    font-size: var(--md-sys-typescale-label-large-size);
+  }
+  .connection-line > span:after {
+    display: none;
+  }
+  .connection-line > span {
+    border-top: 1px solid #cbd8c1;
+    padding-top: 9px;
+    white-space: normal;
+  }
+  .tradeoff {
+    display: block;
+    margin-top: 38px;
+  }
+  .condition {
+    font-size: var(--md-sys-typescale-label-large-size);
+  }
+  .tradeoff h3 {
+    font-size: 92px;
+    letter-spacing: -5px;
+    line-height: 1.1;
+    margin: 10px 0 17px;
+  }
+  .tradeoff > div > p:last-child {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .monday {
+    padding: 25px 0 0 33px;
+    margin: 30px 0 0 22px;
+    border-left: 1px solid #6b865b;
+  }
+  .monday h3 {
+    font-size: 71px;
+    letter-spacing: -3.5px;
+    line-height: 1.1;
+    margin: 13px 0 17px;
+  }
+  .monday > p:last-child {
+    font-size: 14px !important;
+  }
+  .people {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px 30px;
+    margin: 35px 0 38px;
+    padding: 0;
+  }
+  .person h3 {
+    font-size: 27px;
+    margin-bottom: 12px;
+  }
+  .person p {
+    font-size: var(--md-sys-typescale-label-large-size);
+    line-height: 1.8;
+  }
+  .robin {
+    padding-top: 27px;
+  }
+  .ari {
+    padding-top: 0;
+    grid-column: 2;
+    margin-top: 0;
+  }
+  .day {
+    font-size: 49px;
+    letter-spacing: -2.3px;
+    display: block;
+  }
+  .foundation {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .foundation-copy {
+    padding: 43px 20px 45px;
+  }
+  .foundation-copy > img {
+    width: 90px;
+    margin-bottom: 24px;
+  }
+  .foundation h2 {
+    font-size: 31px;
+    max-width: 500px;
+  }
+  .foundation h2 br {
+    display: none;
+  }
+  .foundation p {
+    font-size: 14px;
+    max-width: 550px;
+    margin-top: 22px;
+  }
+  .foundation .button {
+    font-size: var(--md-sys-typescale-label-large-size);
+    margin-top: 25px;
+  }
+  .foundation-room {
+    min-height: 220px;
+    background-size: cover;
+    background-position: right 65%;
+    order: -1;
+  }
+}
+@media (max-width: 360px) {
+  .shell {
+    width: calc(100% - 32px);
+  }
+  h1 {
+    font-size: 42px;
+  }
+  .hero-copy > p {
+    font-size: var(--md-sys-typescale-label-large-size);
+  }
+  .hero-actions {
+    gap: 18px;
+  }
+  .hero-actions .button {
+    gap: 14px;
+  }
+  .quiet-link {
+    font-size: var(--md-sys-typescale-label-large-size);
+  }
+  .tradeoff h3 {
+    font-size: 82px;
+  }
+  .monday {
+    padding-left: 25px;
+    margin-left: 15px;
+  }
+  .monday h3 {
+    font-size: 66px;
+  }
+  .day {
+    font-size: 43px;
+  }
+  .foundation-copy {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition: none !important;
+  }
+}
+/* Temporary art slots: briefs are explicitly separate from the marketing copy. */
+@media (max-width: 800px) {
+  .hero-copy > p {
+    max-width: min(245px, 78%);
+  }
+  .hero-actions {
+    max-width: 265px;
+    gap: 16px 20px;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 800px) {
+  .hero-actions .quiet-link {
+    flex-basis: 100%;
+    min-height: 28px;
+  }
+}

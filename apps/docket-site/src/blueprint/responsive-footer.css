@@ -1,0 +1,143 @@
+/* Responsive footer breakpoints, narrow viewports, and reduced-motion rules. */
+@media (max-width: 900px) {
+  .page-footer {
+    --footer-inset: var(--gutter);
+    --footer-top-inset: clamp(80px, 10svh, 144px);
+    --footer-mark-clearance: clamp(40px, 5svh, 72px);
+    --footer-padding: var(--grid-step);
+    --footer-gap: clamp(20px, 3svh, 32px);
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: var(--footer-top-inset) var(--footer-inset) var(--footer-inset);
+    background: var(--blue);
+    background-image: var(--blueprint-grid);
+    background-size: var(--grid-pattern-size);
+    scroll-margin-top: 0;
+  }
+  .layer-back {
+    margin: 0;
+    padding: 0 var(--footer-padding) var(--footer-mark-clearance);
+    display: block;
+    min-height: 0;
+  }
+  .constructed-word {
+    width: 100%;
+    max-width: none;
+  }
+  .layer-purpose {
+    display: none;
+  }
+  .layer-front {
+    flex: 1;
+    align-content: start;
+    min-height: 0;
+    margin: 0 0 4px;
+    padding: var(--footer-padding);
+    grid-template-rows: auto 1fr auto;
+    gap: var(--footer-gap);
+    box-shadow: -4px 4px 0 var(--edge);
+  }
+  .footer-invitation h2 {
+    font-size: 28px;
+    line-height: 36px;
+    max-width: 16ch;
+  }
+  .footer-invitation > p {
+    display: none;
+  }
+  .footer-invitation .button {
+    margin-top: 16px;
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+  .footer-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--footer-gap) var(--cell);
+    align-content: start;
+  }
+  .footer-directory h3 {
+    font:
+      500 16px/24px Draft,
+      monospace;
+    margin-bottom: 8px;
+  }
+  .footer-directory a {
+    font:
+      400 16px/24px Onest,
+      sans-serif;
+    min-height: clamp(32px, 4.7svh, 44px);
+    padding-block: 4px;
+    overflow-wrap: normal;
+  }
+  .footer-credit {
+    margin-top: 0;
+    align-self: end;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .footer-credit hypertext-studio-credit {
+    display: block;
+  }
+  .footer-fallback {
+    font-size: clamp(60px, 22vw, 180px);
+  }
+}
+@media (max-width: 479px) {
+  h1 {
+    font-size: var(--md-sys-typescale-display-small-size);
+    line-height: var(--md-sys-typescale-display-small-line-height);
+  }
+}
+@media (max-width: 370px) {
+  :root {
+    --gutter: 16px;
+  }
+  h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .brand {
+    font-size: 28px;
+  }
+  .header-inner {
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .outcome-hero {
+    padding-top: 32px;
+  }
+  .page-footer {
+    --footer-gap: 16px;
+  }
+  .footer-invitation h2 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+@media (max-width: 900px) and (max-height: 740px) {
+  .page-footer {
+    --footer-gap: 16px;
+  }
+  .footer-directory a {
+    min-height: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .footer-directory {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

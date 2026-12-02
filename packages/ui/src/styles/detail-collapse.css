@@ -1,0 +1,201 @@
+/*
+ * The room the artwork gets above the identity, as a row of the header rather than padding on
+ * anything. Its only job is to be that height and then stop being it, so neither the eyebrow row
+ * above nor the identity below has to know the backdrop exists.
+ */
+.detail-backdrop-space {
+  height: 5.5rem;
+}
+
+@container (min-width: 42rem) {
+  .detail-backdrop-space {
+    height: 8rem;
+  }
+}
+
+.detail-backdrop-space,
+.detail-header,
+.detail-masthead,
+.detail-primary,
+.detail-glyph,
+.detail-title,
+.detail-secondary {
+  animation-delay: var(--detail-collapse-delay);
+  animation-duration: 1s;
+  animation-fill-mode: both;
+  animation-play-state: paused;
+  animation-timing-function: linear;
+}
+
+.detail-backdrop-space {
+  animation-name: detail-backdrop-collapse;
+}
+
+.detail-title {
+  animation-name: detail-title-collapse;
+}
+
+/* `grid-template-rows: 1fr → 0fr` collapses to the content's real height with no guessed cap. */
+.detail-secondary {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation-name: detail-secondary-collapse;
+}
+
+.detail-secondary > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/*
+ * The indeterminate sweep of the navigation progress bar. Indeterminate because a route payload
+ * reports no progress, so a bar that filled to a percentage would be inventing one. The global
+ * reduced-motion rule caps iteration count, which parks the sweep rather than removing the mark.
+ */
+@keyframes navigation-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+
+@keyframes detail-backdrop-collapse {
+  to {
+    height: 0.5rem;
+  }
+}
+
+@keyframes detail-masthead-collapse {
+  to {
+    row-gap: 0;
+  }
+}
+
+@keyframes detail-primary-collapse {
+  to {
+    grid-template-rows:
+      [identity] 2.5rem
+      [title] minmax(0, 0fr)
+      [meta] minmax(0, 0fr)
+      [content] minmax(0, 0fr);
+  }
+}
+
+@keyframes detail-glyph-collapse {
+  to {
+    transform: scale(0.833333);
+  }
+}
+
+@keyframes detail-title-collapse {
+  from {
+    transform: translateY(0);
+    padding-block-start: 0.75rem;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    font-size: var(--text-headline-medium);
+    line-height: var(--text-headline-medium--line-height);
+    text-overflow: clip;
+    white-space: normal;
+  }
+  99% {
+    white-space: normal;
+  }
+  to {
+    /* The compact title shares the identity row with actions. Its expanded grid area spans
+     * both columns; end at the action column so transformed text cannot paint underneath it. */
+    grid-column-end: 2;
+    transform: translateY(-2.5rem);
+    padding-block-start: 0.5rem;
+    padding-block-end: 0.5rem;
+    padding-inline-start: var(--detail-compact-identity-inset);
+    font-size: var(--text-title-medium);
+    line-height: var(--text-title-medium--line-height);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@keyframes detail-secondary-collapse {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* Narrow panes keep identity and actions in separate lanes. A transformed, full-width compact title
+ * otherwise paints underneath the timer controls. Keep the narrow-pane title readable at one size;
+ * the existing secondary-row collapse still removes supporting metadata when scrolling. */
+@container (max-width: 55.999rem) {
+  .detail-primary {
+    grid-template-columns: var(--detail-expanded-glyph-size) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'glyph title'
+      'actions actions';
+    row-gap: 0.5rem;
+    animation-name: none;
+  }
+
+  .detail-title {
+    align-self: center;
+    padding: 0;
+    transform: none;
+    font-size: var(--text-title-large);
+    line-height: var(--text-title-large--line-height);
+    animation-name: none;
+  }
+
+  .detail-actions {
+    justify-self: end;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/*
+ * The generated document contents rail. One step per heading level, declared once here rather than
+ * multiplied out into an inline `padding-left` on every row.
+ */
+.entity-contents [data-contents-level='2'] {
+  padding-inline-start: 0.75rem;
+}
+
+.entity-contents [data-contents-level='3'] {
+  padding-inline-start: 1.5rem;
+}
+
+.detail-print-summary {
+  display: none;
+}
+
+@media print {
+  [data-detail-print] {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  [data-detail-print] .detail-print-hidden,
+  [data-detail-print] .detail-tabs,
+  [data-detail-print] .no-print,
+  [data-detail-print] [role='tabpanel'] {
+    display: none !important;
+  }
+
+  [data-detail-print] .detail-body {
+    display: block !important;
+    padding-block-end: 0 !important;
+  }
+
+  [data-detail-print] .detail-print-summary {
+    display: block !important;
+  }
+
+  [data-detail-print] .detail-print-properties {
+    break-inside: avoid;
+  }
+}

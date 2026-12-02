@@ -1,0 +1,189 @@
+/* Constructed wordmark contour animation and stacked responsive footer. */
+/* Solid planes assemble inside static letter silhouettes. Contour weight and
+   opacity never change; orthogonal sections interleave through the word. */
+.word-contours path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  vector-effect: none;
+}
+.word-contours path,
+.letter-sections {
+  --letter: 0;
+}
+.word-contours path:nth-child(2),
+.letter-sections:nth-child(2) {
+  --letter: 1;
+}
+.word-contours path:nth-child(3),
+.letter-sections:nth-child(3) {
+  --letter: 2;
+}
+.word-contours path:nth-child(4),
+.letter-sections:nth-child(4) {
+  --letter: 3;
+}
+.word-contours path:nth-child(5),
+.letter-sections:nth-child(5) {
+  --letter: 4;
+}
+.word-contours path:nth-child(6),
+.letter-sections:nth-child(6) {
+  --letter: 5;
+}
+.fill-section {
+  --section: 0;
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: 0 0;
+}
+.fill-section:nth-child(2) {
+  --section: 1;
+}
+.fill-section:nth-child(3) {
+  --section: 2;
+}
+.fill-section:nth-child(4) {
+  --section: 3;
+}
+.fill-section.from-right {
+  transform-origin: 100% 0;
+}
+.motion-pending .word-contours path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.motion-pending .build-x {
+  transform: scaleX(0);
+}
+.motion-pending .build-y {
+  transform: scaleY(0);
+}
+.is-drawing .word-contours path {
+  stroke-dasharray: 1;
+  animation: registered-contour 440ms linear calc(var(--letter) * 130ms) both;
+}
+.is-drawing .fill-section {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  animation-delay: calc(var(--letter) * 130ms + var(--section) * 80ms + 440ms);
+  animation-fill-mode: both;
+}
+.is-drawing .build-x {
+  animation-name: section-x;
+}
+.is-drawing .build-y {
+  animation-name: section-y;
+}
+@keyframes registered-contour {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes section-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes section-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-pending .word-contours path {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  :is(.motion-pending, .is-drawing) .fill-section {
+    transform: none;
+    animation: none;
+  }
+}
+
+/* A split needs room for both the invitation and two readable directory columns.
+   Phone and tablet share this composition, including across the page's 700px breakpoint. */
+@media (max-width: 1100px) {
+  .page-footer {
+    --footer-panel-measure: var(--footer-width);
+    --footer-panel-padding-inline: round(
+      nearest,
+      clamp(24px, calc(var(--footer-panel-measure) / 16), 72px),
+      24px
+    );
+    /* Stacked planes share the screen's height; grow vertical insets after the compact layout fits. */
+    --footer-panel-padding-block: round(down, clamp(24px, calc((100svh - 720px) / 6), 72px), 24px);
+    --footer-mark-width: min(
+      calc(var(--footer-width) + 24px - 2 * var(--footer-panel-padding-inline)),
+      528px
+    );
+    /* The headline's own leading supplies the small-screen copy separation. */
+    --footer-copy-gap: 0px;
+    --footer-action-gap: 24px;
+    --footer-logo-clearance: round(down, clamp(48px, 7svh, 96px), 24px);
+    --footer-brand-gap: round(down, clamp(24px, 5svh, 48px), 24px);
+    --footer-cta-clearance: calc(var(--footer-brand-gap) + 24px);
+    --footer-link-height: round(down, clamp(32px, calc(3svh + 4px), 40px), 4px);
+    grid-template-columns: minmax(0, 1fr);
+    /* Size the directory from its readable content; spare height belongs to the identity plane. */
+    grid-template-rows: minmax(min-content, 1fr) auto minmax(0, var(--footer-viewport-remainder));
+    min-height: 100svh;
+    gap: 0;
+    padding-block: 0;
+  }
+  .layer-back {
+    display: block;
+    margin: 0 -24px;
+    padding: var(--footer-logo-clearance) calc(24px + var(--footer-panel-padding-inline))
+      calc(48px + var(--footer-cta-clearance)) var(--footer-panel-padding-inline);
+  }
+  .layer-front {
+    margin: -48px 0 0 -24px;
+    gap: 24px;
+  }
+  .constructed-word {
+    width: var(--footer-mark-width);
+  }
+  .footer-invitation {
+    align-self: stretch;
+  }
+  .footer-invitation h2 {
+    line-height: 48px;
+    max-width: none;
+  }
+  .footer-directory {
+    align-content: start;
+  }
+  .footer-directory nav {
+    /* Shared control-row frames keep each directory group on the drawing module. */
+    min-height: calc(6 * var(--footer-link-height));
+  }
+  .footer-directory nav:nth-child(n + 3) {
+    min-height: round(up, calc(5 * var(--footer-link-height)), 24px);
+  }
+  .footer-directory a {
+    min-height: var(--footer-link-height);
+    padding-block: calc((var(--footer-link-height) - 24px) / 2);
+    padding-inline: 0;
+  }
+}
+@media (max-width: 380px) {
+  .footer-directory nav:nth-child(-n + 2) {
+    /* A wrapped link needs a complete extra drawing row after tightening the heading gap. */
+    min-height: round(up, calc(6 * var(--footer-link-height) + 24px), 24px);
+  }
+  .footer-directory nav:nth-child(n + 3) {
+    /* Reserve a further line where narrower columns wrap the directory labels. */
+    min-height: round(up, calc(5 * var(--footer-link-height) + 24px), 24px);
+  }
+}

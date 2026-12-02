@@ -1,0 +1,64 @@
+/*
+ * `scrollbar-gutter: stable` reserves the scrollbar's space whether or not it is showing, so a
+ * vertical scrollbar appearing on load (or as content grows) never shifts the layout. Applied to
+ * the app's primary scroll container(s) via this utility class.
+ */
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
+}
+
+/*
+ * A schedule can retain native scrolling without spending narrow-panel width on persistent
+ * scrollbar chrome. Apply this only to components that expose another clear scroll affordance.
+ */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * The page bleed grid: one declaration of the measure, for every section that sits on it.
+ *
+ * Sections used to each re-derive `mx-auto max-w-7xl px-3 …`, which meant four copies of the same
+ * decision and four chances for them to drift. Here the container states it once and children say
+ * only which track they occupy — `measure` by default, `full` to bleed. A section cannot be
+ * misaligned, because a section no longer decides its own alignment.
+ *
+ * The gutter steps with the shell's container queries rather than the viewport, because the pane
+ * is what actually narrows when the sidebar or rail opens.
+ */
+.page-grid {
+  --page-gutter: 0.75rem;
+  --page-measure: 80rem;
+  display: grid;
+  align-content: start;
+  grid-template-columns:
+    [full-start] minmax(var(--page-gutter), 1fr)
+    [measure-start] min(var(--page-measure), 100% - 2 * var(--page-gutter)) [measure-end]
+    minmax(var(--page-gutter), 1fr) [full-end];
+}
+
+@container (min-width: 42rem) {
+  .page-grid {
+    --page-gutter: 1.5rem;
+  }
+}
+
+@container (min-width: 56rem) {
+  .page-grid {
+    --page-gutter: 2rem;
+  }
+}
+
+/* `min-width: 0` so a long title truncates inside its track instead of widening it. */
+.page-grid > * {
+  grid-column: measure;
+  min-width: 0;
+}
+
+.page-grid > .page-bleed {
+  grid-column: full;
+}

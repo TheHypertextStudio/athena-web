@@ -1,0 +1,155 @@
+/* Athena's physical cues: inset green frames and light from the upper right. */
+:root {
+  --athena-frame: #cad7bf;
+  --athena-frame-dark: #68845b;
+  --athena-control-radius: 6px;
+  --athena-surface-radius: 10px;
+  --athena-art-radius: 16px;
+  --athena-contact: 0 1px 2px rgba(35, 61, 42, 0.06);
+  --athena-raised: -3px 6px 18px rgba(35, 61, 42, 0.1);
+  --athena-highlight: rgba(255, 255, 255, 0.85);
+  --athena-amber: #d5b46d;
+}
+.button {
+  border: 1px solid rgba(202, 215, 191, 0.85);
+  border-radius: var(--athena-control-radius);
+  background: linear-gradient(180deg, #f8faef, #e9efdc);
+  color: #263f30;
+  box-shadow:
+    inset 0 1px 0 var(--athena-highlight),
+    inset -1px 0 0 rgba(255, 255, 255, 0.55),
+    var(--athena-contact),
+    -2px 4px 9px rgba(20, 45, 27, 0.16);
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+.button.pale {
+  background: linear-gradient(180deg, #f8faef, #e9efdc);
+}
+.button:hover,
+.button.pale:hover {
+  background: linear-gradient(180deg, #fffef7, #f0f5e5);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset -1px 0 0 rgba(255, 255, 255, 0.65),
+    0 1px 2px rgba(35, 61, 42, 0.07),
+    -3px 6px 12px rgba(20, 45, 27, 0.18);
+  transform: translateY(-1px);
+}
+.button:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 2px rgba(35, 61, 42, 0.1),
+    0 1px 2px rgba(35, 61, 42, 0.08);
+}
+.site-header nav a,
+.quiet-link {
+  transition: opacity 180ms ease;
+}
+.site-header nav a:hover,
+.quiet-link:hover {
+  opacity: 0.85;
+}
+
+/* These frames contain art briefs, not interactive or simulated product components. */
+
+/* The same commitment is emphasized at the request and at the scope decision. */
+.commitment {
+  position: relative;
+  background: none;
+}
+
+/* Connect the case's source to its illustration, then its handoffs to the open answer. */
+
+/* The room's closing crop sits inside the same construction as the art frames. */
+.foundation {
+  width: min(1296px, calc(100% - 64px));
+  margin: 0 auto 30px;
+  padding: 8px;
+  gap: 8px;
+  min-height: 0;
+  border: 1px solid #b6c8a6;
+  border-radius: var(--athena-art-radius);
+  background: #dce6d1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1px 0 0 rgba(255, 255, 255, 0.65),
+    var(--athena-contact),
+    var(--athena-raised);
+}
+.foundation-copy {
+  padding: 47px 40px;
+  background: #edf2e4;
+  border-radius: 10px 0 0 10px;
+}
+.foundation-room {
+  border: 1px solid rgba(53, 82, 39, 0.16);
+  border-radius: 0 10px 10px 0;
+  box-shadow: inset 1px -1px 7px rgba(28, 52, 30, 0.1);
+  min-height: 445px;
+}
+.foundation .button {
+  border-color: #24432e;
+  background: linear-gradient(180deg, #35543d, #284531);
+  box-shadow:
+    inset 0 1px 0 rgba(229, 242, 216, 0.22),
+    inset -1px 0 0 rgba(229, 242, 216, 0.1),
+    var(--athena-contact),
+    -2px 4px 9px rgba(20, 45, 27, 0.16);
+}
+.foundation .button:hover {
+  background: linear-gradient(180deg, #3b5c44, #2d4b36);
+}
+.foundation .button:active {
+  box-shadow:
+    inset 0 1px 2px rgba(8, 26, 14, 0.25),
+    0 1px 2px rgba(35, 61, 42, 0.08);
+}
+@media (max-width: 1150px) {
+  .foundation-copy {
+    padding: 42px 32px;
+  }
+}
+@media (max-width: 900px) {
+  .foundation-copy {
+    padding: 40px 27px;
+  }
+}
+@media (max-width: 800px) {
+  .foundation {
+    width: calc(100% - 24px);
+    padding: 6px;
+    gap: 6px;
+    margin-bottom: 20px;
+    border-radius: 16px;
+  }
+  .foundation-copy {
+    padding: 35px 22px 36px;
+    border-radius: 0 0 10px 10px;
+  }
+  .foundation-room {
+    min-height: 220px;
+    border-radius: 10px 10px 0 0;
+  }
+}
+@media (max-width: 360px) {
+  .foundation-copy {
+    padding-inline: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:hover,
+  .button:active {
+    transform: none;
+  }
+}
+/* Leave breathing room where the handoff connector reaches the follow-up copy. */
+@media (prefers-reduced-motion: reduce) {
+  .button:hover,
+  .button.pale:hover,
+  .button:active {
+    transform: none;
+  }
+}

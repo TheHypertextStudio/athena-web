@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles/globals.css": "./src/styles/globals.css",
+    "./styles/*": "./src/styles/*",
     "./lib/utils": "./src/lib/utils.ts",
     "./lib/org-accent": "./src/lib/org-accent.ts",
     "./lib/stretched-link": "./src/lib/stretched-link.ts",

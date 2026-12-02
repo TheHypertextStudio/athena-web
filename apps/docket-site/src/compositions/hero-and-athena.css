@@ -1,0 +1,275 @@
+/* Opening hero composition and Athena companion-product chapter. */
+
+/* The opening screen gives the promise and primary action the full drawing
+   field. The detailed launch illustration begins in the product story below. */
+.outcome-hero {
+  background-color: var(--page);
+  min-height: min(760px, calc(100svh - 88px));
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  align-content: center;
+  row-gap: 32px;
+  padding-block: 80px 112px;
+}
+.outcome-hero > h1 {
+  grid-column: 1/-1;
+  grid-row: 1;
+  align-self: auto;
+  max-width: 24ch;
+  font-size: clamp(57px, 6.8vw, 96px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+}
+.hero-description {
+  grid-column: 1/13;
+  grid-row: 2;
+  max-width: 52ch;
+  margin: 0;
+}
+.hero-description .lead {
+  max-width: 46ch;
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line-height);
+}
+.hero-description .actions {
+  margin-top: 32px;
+  gap: 20px 28px;
+}
+@media (max-width: 800px) {
+  .outcome-hero > h1 {
+    font-size: var(--md-sys-typescale-display-medium-size);
+    line-height: var(--md-sys-typescale-display-medium-line-height);
+    letter-spacing: -0.04em;
+  }
+  .outcome-hero {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    min-height: 0;
+    align-content: start;
+    padding-block: 64px 80px;
+  }
+  .hero-description {
+    grid-column: 1/-1;
+  }
+  .hero-description .lead {
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
+    max-width: 42ch;
+  }
+  .hero-description .actions {
+    margin-top: 28px;
+  }
+}
+
+/* Athena occupies a complete companion-product chapter. The shared offset
+   underlay remains, while its curved material and Commissioner voice are its own. */
+.athena-note {
+  --athena-ink: #294d3a;
+  --athena-muted: #48634e;
+  --athena-paper: #f8f8ec;
+  padding-block: clamp(80px, 10vw, 144px);
+  background: #e5e9d2;
+  color: var(--athena-ink);
+  font-family: Commissioner, Arial, sans-serif;
+}
+.athena-note > .wrap {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 0;
+  align-items: center;
+}
+.athena-introduction {
+  grid-column: 1/9;
+}
+.athena-note .athena-word {
+  display: inline-block;
+  font-size: 72px;
+  line-height: 80px;
+  color: var(--athena-ink);
+}
+.athena-note h2 {
+  margin-top: 32px;
+  font:
+    530 45px/52px Commissioner,
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--athena-ink);
+}
+.athena-note .athena-introduction p {
+  max-width: 38ch;
+  color: var(--athena-muted);
+  margin-top: 24px;
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+}
+.athena-explore {
+  margin-top: 32px;
+  background: #294d3a;
+  color: #f8f8ec;
+}
+.athena-note .athena-explore:hover {
+  background: #3d6048;
+  color: #fff;
+}
+.athena-briefing {
+  grid-column: 11/-1;
+  position: relative;
+  isolation: isolate;
+  padding-top: 36px;
+}
+.athena-source-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 0 24px 32px;
+  margin-left: var(--cell);
+  color: var(--athena-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.athena-briefing-paper {
+  position: relative;
+  background: var(--athena-paper);
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 4px 72px 4px 4px;
+  box-shadow: -8px 8px 0 #bdc9aa;
+}
+.athena-briefing-paper::before {
+  content: '';
+  position: absolute;
+  inset: -24px 24px 24px;
+  border: 1px solid #8da08270;
+  border-radius: 4px 64px 4px 4px;
+  z-index: -1;
+}
+.athena-briefing h3 {
+  font:
+    530 28px/36px Commissioner,
+    sans-serif;
+  letter-spacing: -0.025em;
+  max-width: 15ch;
+  color: var(--athena-ink);
+}
+.athena-note .athena-briefing p {
+  margin-top: 20px;
+  color: var(--athena-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+.athena-recommendation {
+  margin-top: 28px;
+  padding: 24px;
+  background: #e8ecd9;
+  border-radius: 4px 28px 4px 4px;
+}
+.athena-recommendation h4 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.athena-note .athena-recommendation p {
+  margin-top: 8px;
+  color: var(--athena-ink);
+}
+.athena-follow-up {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 24px 32px;
+  margin: -8px 0 0 var(--cell);
+  width: fit-content;
+  background: #d3ddbd;
+  border-radius: 4px 4px 32px 4px;
+  box-shadow: -4px 4px 0 #b8c5a0;
+}
+.athena-follow-up span {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--athena-muted);
+}
+.athena-follow-up strong {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 530;
+}
+@media (max-width: 1100px) {
+  .athena-introduction {
+    grid-column: 1/10;
+  }
+  .athena-note h2 {
+    font-size: 36px;
+    line-height: 44px;
+  }
+}
+@media (max-width: 800px) {
+  .athena-note {
+    padding-block: 72px 88px;
+  }
+  .athena-note > .wrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    row-gap: 48px;
+  }
+  .athena-introduction {
+    grid-column: 1/-1;
+  }
+  .athena-note .athena-word {
+    font-size: 64px;
+    line-height: 72px;
+  }
+  .athena-note h2 {
+    font-size: 36px;
+    line-height: 44px;
+    margin-top: 24px;
+  }
+  .athena-note .athena-introduction p {
+    max-width: 44ch;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .athena-briefing {
+    grid-column: 1/-1;
+  }
+  .athena-note > .wrap > div {
+    margin-top: 0;
+  }
+  .athena-source-notes {
+    padding-inline: 0;
+  }
+  .athena-briefing-paper {
+    padding: 28px 24px;
+    border-top-right-radius: 56px;
+  }
+  .athena-follow-up {
+    padding: 24px;
+  }
+  .athena-recommendation {
+    padding: 20px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .athena-note {
+    --athena-ink: #e4ebd4;
+    --athena-muted: #c2cdb4;
+    --athena-paper: #2c4434;
+    background: #21392d;
+  }
+  .athena-briefing-paper {
+    box-shadow: -8px 8px 0 #43573e;
+  }
+  .athena-recommendation {
+    background: #3b5139;
+  }
+  .athena-follow-up {
+    background: #3d5539;
+    box-shadow: -4px 4px 0 #293f2b;
+  }
+  .athena-explore {
+    background: #e4ebd4;
+    color: #294d3a;
+  }
+  .athena-note .athena-explore:hover {
+    background: #f8f8ec;
+    color: #294d3a;
+  }
+}

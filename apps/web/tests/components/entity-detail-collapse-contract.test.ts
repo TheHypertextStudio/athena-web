@@ -1,7 +1,21 @@
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+const LOCAL_CSS_IMPORT_PATTERN = /^\s*@import\s+['"](\.[^'"]+)['"]\s*;\s*$/gm;
+
+function readCssWithImports(filePath: string, visited = new Set<string>()): string {
+  const canonicalPath = resolve(filePath);
+  if (visited.has(canonicalPath)) return '';
+  visited.add(canonicalPath);
+
+  return readFileSync(canonicalPath, 'utf8').replace(
+    LOCAL_CSS_IMPORT_PATTERN,
+    (_match, specifier: string) =>
+      readCssWithImports(resolve(dirname(canonicalPath), specifier), visited),
+  );
+}
 
 const root = resolve(import.meta.dirname, '../../../../');
 const layout = ['entity-detail-layout.tsx', 'entity-detail-header-content.tsx']
@@ -11,7 +25,7 @@ const collapseBehavior = readFileSync(
   join(root, 'apps/web/src/components/views/entity-detail-collapse.ts'),
   'utf8',
 );
-const css = readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8');
+const css = readCssWithImports(join(root, 'packages/ui/src/styles/globals.css'));
 
 function classToken(token: string): RegExp {
   // Shared identity markup selects inline or stacked classes at runtime.

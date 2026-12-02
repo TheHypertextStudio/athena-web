@@ -1,0 +1,238 @@
+/*
+ * The collapsing entity-detail header.
+ *
+ * The backdrop is a *layer of this header*, not a section above it: absolutely positioned inside an
+ * `isolate` stacking context, behind the content. That is what makes the overlap structural rather
+ * than negotiated — a background cannot paint over foreground in the same box, so there is no
+ * z-index to get wrong, no negative margin to clip, and the artwork has no height of its own. It is
+ * whatever the header is, so collapsing the header collapses the artwork with it for free.
+ *
+ * Scroll-driven, not state-driven: one passive listener samples the scroller's absolute pixel
+ * offset into a CSS custom property without causing a React render. Native CSS scroll timelines
+ * cannot be the progress source here because changing header height also changes their total
+ * scroll range; the resulting circular percentage can stop before its endpoint. Paused keyframes
+ * preserve CSS interpolation while an absolute offset keeps progress invariant.
+ *
+ * Detail content owns the scroll range only when it is longer than its pane. Scroll anchoring stays
+ * disabled because the header's intentional height change is not content drift.
+ */
+[data-detail-cover] {
+  --detail-collapse-range: 4rem;
+  --detail-collapse-progress: 0;
+  --detail-collapse-delay: 0s;
+  --detail-expanded-glyph-size: 3rem;
+  --detail-compact-identity-inset: 3rem;
+  container-type: inline-size;
+  overflow-anchor: none;
+}
+
+[data-detail-cover='absent'] {
+  --detail-collapse-range: 4rem;
+}
+
+[data-detail-cover='present'] {
+  --detail-collapse-range: 6rem;
+}
+
+/*
+ * One identity tree serves both states. The named rows keep the action lane anchored to identity
+ * while the title moves from its own expanded row into that row at the compact endpoint.
+ */
+.detail-masthead {
+  display: grid;
+  row-gap: 0.75rem;
+  animation-name: detail-masthead-collapse;
+}
+
+/*
+ * `padding-block-start` used to live on `.detail-header` itself. That worked only while the cover
+ * was the header's own direct absolutely-positioned child — an out-of-flow element ignores its
+ * containing block's padding, so `inset: 0` reached the header's true top edge regardless. Once
+ * the cover moved to live inside `.masthead-band` (so `.detail-tabs` could be its sibling instead
+ * of its sibling-behind-a-paint-order-trick), it became an ordinary in-flow box again, and the
+ * same padding started pushing the cover down with everything else — a plain strip of the
+ * header's own background above it that had no reason to exist. Moving the padding to this wrapper
+ * (a sibling of the cover, not an ancestor of it) keeps the identity content indented exactly as
+ * before while letting the cover fill `.masthead-band` all the way to its actual top.
+ */
+.masthead-content {
+  /*
+   * The page's top inset, and the same measurement as its left and right ones. `--page-gutter` is
+   * the grid track that insets every section horizontally, and it steps 12 → 24 → 32px with the
+   * pane; reading it here is what keeps the four edges one decision rather than four.
+   *
+   * It used to be a flat 1.5rem that a keyframe drove down to 0.25rem as the header collapsed, so
+   * a scrolled page sat 4px from its top edge and 32px from its sides. The collapse does not need
+   * that room: `detail-primary-collapse` (48px → 40px identity row), `detail-title-collapse`,
+   * `detail-secondary-collapse`, and `detail-masthead-collapse` (12px → 0 row gap) already carry
+   * the full `--detail-collapse-range` between them. Paying for header height out of the page's
+   * top margin only ever bought the collapse a few pixels it already had.
+   */
+  padding-block-start: var(--page-gutter);
+  /*
+   * Constant, not animated: `.detail-identity`'s compact height (2.5rem) is tuned to exactly match
+   * the collapsed glyph's scaled size, so at full collapse the glyph fills that row edge to edge —
+   * and since `.masthead-band` (and the cover with it) ends exactly where this content does, the
+   * glyph landed flush against the cover's own boundary with nothing between them. This is the
+   * buffer that boundary needs, in every collapse state.
+   *
+   * Fixed, and deliberately *not* derived from `--page-gutter`. This is the gap between two rows
+   * of one header band, not an inset from the pane's edge, and the two are different measurements
+   * that happen to be adjacent. Tying it to the gutter put a full 32px between the title row and
+   * its own tab bar at a normal width, which reads as the header having come apart.
+   *
+   * `.detail-tabs`'s `margin-block-start` is the matching half: the cover/white boundary sits
+   * between them, and the two gaps that straddle it read as one visual rhythm — the moment they're
+   * different amounts, the boundary looks like it landed in the wrong place instead of like a
+   * deliberate line.
+   */
+  padding-block-end: 0.5rem;
+}
+
+.detail-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows:
+    [identity] var(--detail-expanded-glyph-size)
+    [title] minmax(0, auto)
+    [meta] minmax(0, 0fr)
+    [content] minmax(0, 0fr);
+  grid-template-areas:
+    'glyph actions'
+    'title title'
+    'meta .'
+    'content .';
+  align-items: start;
+  column-gap: 0.75rem;
+  min-width: 0;
+  animation-name: detail-primary-collapse;
+}
+
+.detail-identity {
+  display: contents;
+}
+
+.detail-glyph {
+  grid-area: glyph;
+  width: var(--detail-expanded-glyph-size);
+  height: var(--detail-expanded-glyph-size);
+  /*
+   * `left top`, not `left center`: the glyph's *layout* box stays a fixed 48px (its scale
+   * transform never changes that), pinned to `.detail-identity`'s top edge — but the row's actual
+   * rendered height shrinks well below 48px as the title's collapsing padding shrinks it (down to
+   * 2.5rem at full collapse). Scaling around the box's own center meant the shrunk glyph's visual
+   * bottom edge stayed anchored 24px down from a center that no longer matched the row's real
+   * center, so it poked a few px past the row — and once the cover started ending exactly at that
+   * row's edge, past the cover too. Anchoring the scale at the top-left corner instead keeps the
+   * glyph's top pinned where its layout box already is, so it only ever shrinks inward from the
+   * bottom/right — never past a boundary its own row has already shrunk to.
+   */
+  transform-origin: left top;
+  animation-name: detail-glyph-collapse;
+}
+
+.detail-title {
+  grid-area: title;
+  /*
+   * The 12px between the expanded glyph and the title below it, so the two read as a stacked
+   * identity instead of the title touching the glyph. `detail-title-collapse` owns this value from
+   * here to the compact row's own inset, where the title moves up beside the glyph.
+   */
+  padding-block-start: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.detail-actions {
+  grid-area: actions;
+  align-self: start;
+}
+
+.detail-title textarea {
+  text-overflow: inherit;
+  white-space: inherit;
+}
+
+/*
+ * The other half of the band above the tab bar; `.masthead-content`'s `padding-block-end` is the
+ * first half. Equal in every collapse state so the boundary they straddle stays centred.
+ */
+.detail-tabs {
+  margin-block-start: 0.5rem;
+}
+
+/* A narrow work masthead already ends with an interactive property row. Keep its tabs adjacent. */
+@container (max-width: 35.999rem) {
+  [data-detail-identity='inline'] .masthead-content {
+    padding-block-end: 0;
+  }
+  [data-detail-identity='inline'] .detail-tabs {
+    margin-block-start: 0;
+  }
+}
+
+/*
+ * The scrolled top app bar, M3's on-scroll behaviour.
+ *
+ * The header is sticky and opaque, so body content passes behind it and terminates at its bottom
+ * edge. At rest that edge has nothing behind it and needs no expression at all — the header is
+ * flush with the page and shares its colour. Once content is underneath, the bar lifts one step,
+ * and the tone step *is* the boundary. That is how M3 separates an app bar from the content
+ * scrolling under it: tonal elevation, not a rule and not a shadow.
+ *
+ * Neither endpoint is named here. Both arrive as custom properties that `EntityDetailLayout` sets
+ * from `surfaceToneVariable`, so the roles — `page` at rest, `floating` lifted — are chosen in the
+ * component against the documented ramp rather than picked out of the token list by eye in a
+ * stylesheet nothing lints. Why `floating` and not the `card` `AppBar` takes is recorded there,
+ * next to the roles: it is a property of what this particular bar covers.
+ *
+ * Driven by the same paused-keyframe progress as the collapse, so the bar lifting and the masthead
+ * compacting are one motion rather than two effects that happen to fire together.
+ */
+.detail-header {
+  background-color: var(--detail-bar-resting);
+  animation-name: detail-header-lift;
+}
+
+@keyframes detail-header-lift {
+  to {
+    background-color: var(--detail-bar-lifted);
+  }
+}
+
+/*
+ * An anchor target has to clear the sticky header, which is opaque and paints over the top of the
+ * scrollport. Without this every in-page jump — the contents rail's own links included — lands its
+ * heading underneath the tab bar, so the one thing you asked to read is the one thing hidden.
+ * `--detail-header-height` is published by `useDetailHeaderCollapse` alongside the collapse
+ * progress; the fallback keeps this inert before the first measurement.
+ */
+[data-detail-panel-scroll] {
+  scroll-padding-block-start: calc(var(--detail-header-height, 0px) + 1rem);
+}
+
+/*
+ * The page's bottom inset, matching the side ones. It lives on the body rather than on the scroller
+ * because the scroller cannot resolve its own `--page-gutter`: it declares `container-type:
+ * inline-size`, and an element is never its own query container, so the two `@container` steps that
+ * take the gutter to 24 and 32px only ever match on its descendants. `.detail-body` is one of them.
+ */
+.detail-body {
+  /* Prevent positioned content from escaping above the sibling sticky header. */
+  position: relative;
+  z-index: 0;
+  padding-block-end: max(var(--page-gutter), env(safe-area-inset-bottom));
+}
+
+/* Writing is the work surface, not a compact metadata field. It grows beyond this viewport floor. */
+.entity-document[data-document-presentation='writing'] {
+  min-block-size: max(12rem, 20svh);
+}
+
+[data-entity-metadata-overflow] [data-entity-metadata-item] {
+  width: 100%;
+  max-width: none;
+}

@@ -1,0 +1,329 @@
+/* Execution, scope-change, and delivery product story chapters. */
+/* Pull an agent result out of the assignment plane. Overlap is confined to its
+   empty material margin, so the two task descriptions remain readable. */
+.execution-chapter {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 40px 0;
+}
+.execution-chapter .chapter-heading {
+  display: block;
+  grid-column: 12/-1;
+  grid-row: 1/3;
+}
+.execution-chapter .chapter-heading > p {
+  margin-top: 24px;
+}
+.execution-scene {
+  grid-column: 1/10;
+  grid-row: 1/3;
+  position: relative;
+  padding: var(--grid-step) var(--grid-step) var(--cell);
+  background: var(--sheet);
+}
+.execution-scene::before {
+  inset: var(--grid-step) calc(-1 * var(--grid-step)) calc(-1 * var(--grid-step)) var(--grid-step);
+}
+.scene-title {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.scene-title strong {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+.scene-title > span {
+  color: var(--muted);
+}
+.assignment-head {
+  display: none;
+}
+.assignment-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  padding-block: 24px;
+  border-top: 1px solid var(--edge);
+}
+.assignment-row > div {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.assignment-row h3 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+.assignment-row > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.assignment-row .result-text,
+.assignment-row .status {
+  align-self: center;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: normal;
+}
+.result-text {
+  color: var(--muted);
+}
+.agent-result {
+  grid-column: 7/19;
+  grid-row: 3;
+  z-index: 2;
+  margin-top: -40px;
+  padding: var(--grid-step);
+  background: var(--sheet);
+  border-top: 1px solid var(--ink);
+  box-shadow: -8px 8px 0 var(--edge);
+}
+.agent-result figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+}
+.agent-result figcaption > span:last-child {
+  margin-left: auto;
+}
+.agent-result h3 {
+  font-size: 28px;
+  line-height: 36px;
+  margin-top: 24px;
+}
+.result-summary {
+  color: var(--muted);
+  margin-top: 12px;
+}
+.agent-result ul {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  display: grid;
+  gap: 16px;
+}
+.agent-result li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.result-reviewer {
+  color: var(--muted);
+}
+.execution-note {
+  grid-column: 12/-1;
+  grid-row: 4;
+  color: var(--muted);
+}
+.execution-note .text-link {
+  margin-top: 16px;
+}
+/* A scope decision separates this release from the next on one revision drawing. */
+.change-chapter {
+  --reading-surface: #234858;
+  background: #234858;
+  color: #eff5f6;
+}
+.change-chapter > .wrap {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 40px 0;
+}
+.change-chapter h2 {
+  grid-column: 1/9;
+  grid-row: 1;
+}
+.change-chapter .chapter-heading > p {
+  grid-column: 1/8;
+  grid-row: 2;
+  color: #c7d7da;
+}
+.change-scene {
+  display: contents;
+}
+.change-scene blockquote {
+  grid-column: 12/-1;
+  grid-row: 1;
+  align-self: end;
+  padding-left: var(--grid-step);
+  border-left: 1px solid #91b4c3;
+}
+.change-scene blockquote > p {
+  font-size: 28px;
+  line-height: 36px;
+}
+.change-scene blockquote footer {
+  font:
+    400 14px/20px Draft,
+    monospace;
+  color: #c7d7da;
+  margin-top: 20px;
+}
+.scope-response {
+  grid-column: 5/-1;
+  grid-row: 3;
+}
+.scope-response > h3 {
+  font-size: 28px;
+  line-height: 36px;
+  max-width: 28ch;
+}
+.scope-response > p {
+  margin-top: 12px;
+  color: #c7d7da;
+}
+.scope-drawing {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 0;
+  align-items: start;
+  margin-top: 32px;
+  padding: var(--grid-step);
+  color: var(--ink);
+}
+.scope-impact,
+.follow-up {
+  background: var(--sheet);
+  box-shadow: -6px 6px 0 var(--edge);
+  padding: var(--grid-step);
+  border-top: 1px solid var(--ink);
+}
+.scope-drawing h4 {
+  font-size: 22px;
+  line-height: 28px;
+  margin-bottom: 24px;
+  font-weight: 500;
+}
+.scope-impact {
+  grid-column: 1/9;
+}
+.follow-up {
+  grid-column: 10/-1;
+}
+.scope-impact ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+.follow-up {
+  margin-top: 64px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.follow-up p > span {
+  display: block;
+  color: var(--muted);
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.follow-up strong {
+  font-weight: 500;
+}
+/* The last drawing assembles the outcome and its three reviewed deliverables. */
+.delivery-chapter {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 48px 0;
+}
+.delivery-chapter h2 {
+  grid-column: 1/11;
+}
+.delivery-chapter .chapter-heading > p {
+  grid-column: 13/-1;
+}
+.delivery-scene {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+}
+.delivery-result {
+  grid-column: 1/-1;
+  grid-row: 1;
+  padding: var(--grid-step) var(--grid-step) calc(2 * var(--cell));
+}
+.delivery-result > .status {
+  padding: 0;
+  background: none;
+}
+.delivery-result h3 {
+  margin-top: 24px;
+  font-size: 45px;
+  line-height: 52px;
+}
+.delivery-result > p {
+  margin-top: 24px;
+  color: var(--ink);
+}
+.delivery-evidence {
+  grid-column: 7/-1;
+  grid-row: 2;
+  margin-top: -96px;
+  padding-right: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cell);
+  align-items: start;
+}
+.delivery-evidence h4 {
+  grid-column: 1/-1;
+  font-size: 16px;
+  line-height: 24px;
+}
+.delivery-evidence > div {
+  padding: var(--grid-step);
+  background: var(--sheet);
+  border-top: 1px solid var(--ink);
+  box-shadow: -6px 6px 0 var(--edge);
+}
+.delivery-evidence > div:nth-of-type(2) {
+  margin-top: 24px;
+}
+.delivery-evidence > div:nth-of-type(3) {
+  margin-top: 48px;
+}
+.delivery-evidence .task-state {
+  margin-bottom: 20px;
+}
+.delivery-evidence strong {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.delivery-evidence p > span {
+  display: block;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.delivery-scene figcaption {
+  grid-column: 7/-1;
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+  margin-top: 48px;
+  border-left: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.delivery-scene figcaption strong {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--ink);
+}

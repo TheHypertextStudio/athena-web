@@ -1,0 +1,234 @@
+/*
+ * Docket design tokens (OKLCH). The neutral base is contrast-tuned. Work-state tokens are
+ * keyed by WorkflowState.type
+ * (backlog/unstarted/started/completed/canceled), NOT the free-form state key.
+ */
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  /*
+   * MD3 accent tonal families (light). Hue 264 indigo is the source; secondary is the same hue
+   * at roughly a third of primary's chroma, and tertiary sits ~+60° away at hue 330. Container
+   * roles are the low-chroma tonal fills used for selection and emphasis. Color stays "earned":
+   * accents are for actions, focus, selection, and links — never broad surfaces.
+   */
+  --primary: oklch(0.52 0.21 264);
+  --on-primary: oklch(0.985 0 0);
+  --primary-container: oklch(0.92 0.05 264);
+  --on-primary-container: oklch(0.32 0.13 264);
+  --secondary: oklch(0.52 0.07 264);
+  --on-secondary: oklch(0.985 0 0);
+  --secondary-container: oklch(0.9 0.045 264);
+  --on-secondary-container: oklch(0.3 0.07 264);
+  --tertiary: oklch(0.55 0.15 330);
+  --on-tertiary: oklch(0.99 0.005 330);
+  --tertiary-container: oklch(0.92 0.06 330);
+  --on-tertiary-container: oklch(0.37 0.13 330);
+  --error: oklch(0.45 0.2 27);
+  --on-error: oklch(0.985 0 0);
+  --error-container: oklch(0.93 0.06 27);
+  --on-error-container: oklch(0.35 0.14 27);
+
+  --inverse-surface: oklch(0.27 0.005 264);
+  --inverse-on-surface: oklch(0.97 0.004 264);
+  --inverse-primary: oklch(0.8 0.1 264);
+  --scrim: oklch(0 0 0);
+  --shadow: oklch(0 0 0);
+
+  /*
+   * shadcn-era role names, kept as aliases onto the MD3 roles above so the utilities they back
+   * (`bg-card`, `text-muted-foreground`, `border-border`, …) resolve to MD3 values. New code uses
+   * the MD3 name; `design-token-scan.ts` fails on a shadcn-name utility and holds the existing
+   * ones in a ratchet ledger.
+   *
+   * `--ring` is MD3's focus-indicator role, which every component spec gives as `secondary`.
+   */
+  --background: var(--surface);
+  --foreground: var(--on-surface);
+  --card: var(--surface-container-low);
+  --card-foreground: var(--on-surface);
+  --popover: var(--surface-container-low);
+  --popover-foreground: var(--on-surface);
+  --primary-foreground: var(--on-primary);
+  --secondary-foreground: var(--on-secondary);
+  --muted: var(--surface-container-high);
+  --muted-foreground: var(--on-surface-variant);
+  --accent: var(--surface-container-high);
+  --accent-foreground: var(--on-surface);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --border: var(--outline-variant);
+  --input: var(--outline);
+  --ring: var(--secondary);
+
+  --state-backlog: oklch(0.5 0 0);
+  --state-unstarted: oklch(0.5 0.06 250);
+  --state-started: oklch(0.52 0.15 250);
+  --state-completed: oklch(0.52 0.15 150);
+  --state-canceled: oklch(0.5 0.03 25);
+
+  /*
+   * Health's middle value.
+   *
+   * `at_risk` used to borrow `--state-canceled`, which is a near-grey (chroma 0.03) because
+   * cancelled work should recede. That is the opposite of what "at risk" needs to do: it is the
+   * one health value worth catching early, and it was the hardest of the three to see, sitting
+   * between a chroma-0.15 green and a chroma-0.2 red. This is its own token so cancelled work can
+   * stay grey. Lightness matches `--state-completed` so it clears AA on the light surface ramp.
+   */
+  --health-at-risk: oklch(0.52 0.14 62);
+
+  /*
+   * Label palette (light). Ten hues, each in three roles.
+   *
+   * A label's stored `color` is one of these keys, never a hex — a single fixed value cannot
+   * read against both themes, since surfaces run L 0.98-0.90 here and L 0.175-0.36 in dark.
+   * Resolving a key to a per-theme triple is what lets the same label look right in both.
+   *
+   * - `dot`   the saturated swatch, the chip's required leading mark (CRAFT-13: no bare pills)
+   * - `container`    a low-chroma tint for the chip's own background
+   * - `on-container` text on that tint, held above 4.5:1
+   *
+   * Chips are tint + dot, never a saturated fill: a filled chip at ten hues cannot keep
+   * readable text in both themes, and it would shout louder than the work it annotates.
+   * Hues extend `ORG_ACCENT_PALETTE` so org accents and labels read as one family; `slate` is
+   * the near-neutral you opt into and is never auto-assigned.
+   */
+  --label-blue-dot: oklch(0.55 0.18 250);
+  --label-blue-container: oklch(0.94 0.035 250);
+  --label-blue-on-container: oklch(0.38 0.13 250);
+  --label-indigo-dot: oklch(0.5 0.13 280);
+  --label-indigo-container: oklch(0.94 0.03 280);
+  --label-indigo-on-container: oklch(0.36 0.11 280);
+  --label-violet-dot: oklch(0.55 0.17 300);
+  --label-violet-container: oklch(0.94 0.035 300);
+  --label-violet-on-container: oklch(0.38 0.13 300);
+  --label-plum-dot: oklch(0.53 0.15 325);
+  --label-plum-container: oklch(0.94 0.033 325);
+  --label-plum-on-container: oklch(0.37 0.12 325);
+  --label-pink-dot: oklch(0.55 0.18 350);
+  --label-pink-container: oklch(0.94 0.035 350);
+  --label-pink-on-container: oklch(0.38 0.13 350);
+  --label-coral-dot: oklch(0.62 0.13 25);
+  --label-coral-container: oklch(0.94 0.035 25);
+  --label-coral-on-container: oklch(0.4 0.12 25);
+  --label-amber-dot: oklch(0.55 0.15 75);
+  --label-amber-container: oklch(0.94 0.04 75);
+  --label-amber-on-container: oklch(0.38 0.1 75);
+  --label-green-dot: oklch(0.52 0.16 150);
+  --label-green-container: oklch(0.93 0.04 150);
+  --label-green-on-container: oklch(0.36 0.11 150);
+  --label-teal-dot: oklch(0.55 0.12 195);
+  --label-teal-container: oklch(0.93 0.035 195);
+  --label-teal-on-container: oklch(0.37 0.09 195);
+  --label-slate-dot: oklch(0.55 0.02 264);
+  --label-slate-container: oklch(0.93 0.008 264);
+  --label-slate-on-container: oklch(0.38 0.015 264);
+
+  /*
+   * Provider brand dots (light), keyed off the `data-provider` attribute `ProviderBadge` emits.
+   *
+   * Source attribution is one of the few places the rubric lets colour be *earned*: telling
+   * Linear from GitHub from Docket at a glance is the badge's whole job, and a neutral dot
+   * cannot do it. What is not earned is a hex literal inside the component — see the note on
+   * the `[data-provider]` block below for why that was a live bug rather than a style
+   * preference.
+   *
+   * Values are the brands' own colours converted to oklch and pulled toward the palette's
+   * lightness band so they sit on the surface ramp instead of punching through it.
+   */
+  --provider-docket-dot: oklch(0.55 0.2 288);
+  --provider-linear-dot: oklch(0.53 0.16 274);
+  --provider-github-dot: oklch(0.4 0.01 264);
+  --provider-google-calendar-dot: oklch(0.55 0.02 80);
+  --provider-gmail-dot: oklch(0.55 0.02 80);
+  --provider-neutral-dot: oklch(0.55 0.02 264);
+
+  /*
+   * MD3 tonal surface system (light).
+   *
+   * The canvas is `--surface-container` — a subtly cool-tinted neutral just off pure white,
+   * NOT plain white. Floating rounded panels (sidebar + main content) use `--surface`, the
+   * brightest tone, so they read as lifted above the tinted canvas. Higher container tones
+   * step progressively DARKER (more recessed), giving MD3's tonal elevation in light mode.
+   * An indigo tint (hue 264, matching --primary) gives MD3 elevation-tint: chroma rises with
+   * elevation so higher containers read progressively more colored, NOT just gray. Lightness is
+   * unchanged from the prior neutral ramp, so the contrast + elevation tests still hold.
+   */
+  --surface: oklch(0.995 0.004 264);
+  --surface-dim: oklch(0.89 0.012 264);
+  --surface-bright: oklch(0.995 0.004 264);
+  --surface-container-lowest: oklch(0.99 0.005 264);
+  --surface-container-low: oklch(0.98 0.007 264);
+  --surface-container: oklch(0.97 0.009 264);
+  --surface-container-high: oklch(0.95 0.013 264);
+  --surface-container-highest: oklch(0.93 0.017 264);
+  --surface-variant: oklch(0.93 0.017 264);
+  --on-surface: oklch(0.205 0.006 264);
+  --on-surface-variant: oklch(0.44 0.008 264);
+  --surface-tint: var(--primary);
+  --outline: oklch(0.6 0.01 264);
+  --outline-variant: oklch(0.9 0.008 264);
+
+  /*
+   * Motion durations (design-system.md §"Motion"). Referenced via the arbitrary-value
+   * syntax `duration-(--dur-base)` / `delay-(--dur-fast)` etc. `--dur-fast` is also the
+   * default transition duration for every `transition-*` utility (see @theme inline).
+   * No decorative motion: fast = hovers/micro-feedback, base = popovers/dropdowns,
+   * slow = dialogs/sheets/org-rebind cross-fade.
+   */
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+
+  /*
+   * Layering scale (design-system.md §"Layering"). Referenced via `z-(--z-dialog)` etc.; a
+   * literal `z-[n]` is a policy violation. The in-page band (canvas chrome, a covering pane) is
+   * contained by `isolate` on the shell's `<main>`, so it can never reach the portaled overlay
+   * band above it no matter what value it carries.
+   */
+  --z-canvas-chrome: 20;
+  --z-canvas-cover: 30;
+  --z-sheet: 100;
+  --z-shell-overlay: 109;
+  --z-dialog: 110;
+  --z-popover: 120;
+  --z-toast: 130;
+
+  /*
+   * Control-height scale (design-system.md §"Control heights"). Five steps, 4px apart, and the
+   * single answer to "how tall is this thing". `--control-h-md` (32px) is MD3's chip container
+   * height and the product default; everything else steps from it.
+   *
+   * These custom properties are the CSS-side mirror of the `CONTROL` table in
+   * `packages/ui/src/primitives/control.tsx`. TypeScript consumers read the table (and get the
+   * Tailwind class); anything that has to compute a height in CSS or in a virtualizer reads these.
+   * `packages/ui/tests/primitives/design-contract.test.tsx` asserts the two agree, so they cannot
+   * drift silently the way `--row-h` and `DENSITY_ROW_HEIGHT` once could.
+   */
+  --control-h-xs: 1.5rem;
+  --control-h-sm: 1.75rem;
+  --control-h-md: 2rem;
+  --control-h-lg: 2.25rem;
+  --control-h-xl: 2.5rem;
+
+  /*
+   * MD3 state-layer opacities (`md.sys.state.*.state-layer-opacity`) and the disabled opacity
+   * every MD3 component token carries as a literal. A state layer is the component's "on" role
+   * laid over its own container at one of these three opacities — hover and pressed are NOT the
+   * same value, and pressed is not optional.
+   *
+   * Tailwind class strings stay literal for the static extractor, so the utilities read `/8`,
+   * `/10`, and `opacity-38` directly. These properties are the source those literals answer to,
+   * and `design-contract.test.tsx` asserts the two agree.
+   */
+  --state-hover-opacity: 0.08;
+  --state-focus-opacity: 0.1;
+  --state-pressed-opacity: 0.1;
+  --state-disabled-opacity: 0.38;
+
+  /* MD3 focus indicator (`md.sys.state.focus-indicator.*`). Colour is `--ring`, i.e. secondary. */
+  --focus-indicator-thickness: 3px;
+  --focus-indicator-inner-offset: -3px;
+}

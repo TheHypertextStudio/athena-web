@@ -1,0 +1,278 @@
+/* Shared story framing plus planning and launch-gate review chapters. */
+/* All drawing planes use the page datum. Only artwork carries construction marks;
+   headlines and reading copy sit in clear openings, with no rotated reading surfaces. */
+.product-story {
+  overflow: clip;
+  scroll-margin-top: 0;
+}
+.chapter {
+  position: relative;
+  isolation: isolate;
+  padding-block: 96px;
+  scroll-margin-top: 0;
+}
+.chapter-heading h2 {
+  max-width: 19ch;
+}
+.chapter-heading > p {
+  color: var(--muted);
+  max-width: 40ch;
+}
+.chapter-heading {
+  display: contents;
+}
+.chapter-heading h2,
+.chapter-heading > p {
+  position: relative;
+  z-index: 2;
+  align-self: start;
+  background: var(--reading-surface, var(--page));
+  box-shadow: 0 0 0 calc(var(--grid-step) / 2) var(--reading-surface, var(--page));
+}
+.plan-lanes::before,
+.execution-scene::before,
+.scope-drawing,
+.delivery-result {
+  background-color: var(--blue);
+  background-image: var(--blueprint-grid);
+  background-size: var(--grid-pattern-size);
+}
+.plan-lanes::before,
+.execution-scene::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+.plan-source,
+.plan-scene figcaption > span,
+.plan-assignment > p > span:last-child,
+.gate-header,
+.scene-title > span,
+.agent-result figcaption,
+.result-reviewer,
+.delivery-evidence h4 {
+  font:
+    400 14px/20px Draft,
+    monospace;
+  letter-spacing: 0;
+}
+/* Clear reading planes interrupt the drafting field without adding card chrome. */
+.scope-drawing,
+.delivery-result {
+  background-image: none;
+}
+.execution-note,
+.scene-title,
+.delivery-scene > figcaption {
+  background-color: var(--page);
+}
+.delivery-evidence h4 {
+  background-color: var(--blue);
+}
+
+/* The outcome expands into three separately aligned workstream planes. */
+.planning-chapter {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  row-gap: 40px;
+}
+.planning-chapter h2 {
+  grid-column: 1/9;
+  grid-row: 1;
+}
+.planning-chapter .chapter-heading > p {
+  grid-column: 1/6;
+  grid-row: 2;
+}
+.plan-scene {
+  position: relative;
+  grid-column: 7/-1;
+  grid-row: 1/3;
+  padding-top: 144px;
+}
+.plan-lanes::before {
+  inset: -20px calc(-1 * var(--cell)) -16px 0;
+}
+.plan-scene figcaption {
+  background: var(--page);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 32px;
+}
+.plan-scene figcaption strong {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+.plan-scene figcaption > span {
+  color: var(--muted);
+}
+.plan-lanes {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cell);
+  align-items: start;
+}
+.plan-lane {
+  position: relative;
+  padding: var(--grid-step);
+  background: var(--sheet);
+  border-top: 1px solid var(--ink);
+  box-shadow: -6px 6px 0 var(--edge);
+}
+.plan-lane:nth-child(2) {
+  margin-top: var(--cell);
+}
+.plan-lane:nth-child(3) {
+  margin-top: calc(2 * var(--cell));
+}
+.plan-lane::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--page);
+  border: 1px solid var(--ink);
+  user-select: none;
+  pointer-events: none;
+}
+.plan-lane h3 {
+  font-size: 24px;
+  line-height: 32px;
+  min-height: 64px;
+  margin-bottom: 20px;
+}
+.plan-assignment,
+.plan-assignment.sheet {
+  background: none;
+  box-shadow: none;
+  padding: 16px 0;
+}
+.plan-assignment + .plan-assignment {
+  border-top: 1px solid var(--edge);
+}
+.plan-assignment h4 {
+  min-height: 48px;
+  font-weight: 500;
+}
+.plan-assignment > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.plan-assignment > p > span:last-child {
+  flex-basis: 100%;
+  padding-left: 36px;
+}
+.plan-condition {
+  position: relative;
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 24px 0 0 var(--cell);
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+.plan-condition > .task-state {
+  margin-top: 3px;
+}
+/* The prerequisite drawing ends at one release target, rather than a second card. */
+.review-plan-chapter > .wrap {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 56px 0;
+}
+.review-plan-chapter h2 {
+  grid-column: 1/10;
+}
+.review-plan-chapter .chapter-heading > p {
+  grid-column: 13/-1;
+}
+.review-plan-scene {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  grid-column: 1/-1;
+  align-items: end;
+}
+.plan-review {
+  grid-column: 1/6;
+  padding-bottom: 8px;
+}
+.plan-review h3 {
+  font-size: 22px;
+  line-height: 28px;
+  margin-bottom: 16px;
+}
+.plan-review > p {
+  color: var(--muted);
+  max-width: 30ch;
+}
+.launch-gate {
+  grid-column: 7/-1;
+  padding: var(--grid-step);
+  background: var(--sheet);
+  box-shadow: -4px 4px 0 var(--blue);
+}
+.gate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  color: var(--muted);
+}
+.launch-gate h4 {
+  margin-top: 32px;
+}
+.gate-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px var(--cell);
+  list-style: none;
+  padding: 24px 0;
+  margin: 0;
+}
+.gate-checks li {
+  display: grid;
+  position: relative;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.gate-checks li > span:last-child {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.release-target {
+  padding: 16px 0 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.release-target h3 {
+  font-size: 32px;
+  line-height: 40px;
+}
+.release-target > p {
+  margin-top: 12px;
+  color: var(--muted);
+}

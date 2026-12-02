@@ -1,0 +1,361 @@
+/* Document 24px grid system, header/hero, planning, and review-plan geometry. */
+/* The document owns one drafting coordinate system. This layer owns geometry;
+   component layers below it supply materials, color and vector artwork. */
+/* Resolve wordmark geometry from the document's shared drawing width. */
+@property --footer-mark-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+:root {
+  --grid-step: 24px;
+  --cell: 48px;
+  --gutter: 24px;
+  --content: round(down, min(1200px, calc(100cqw - 2 * var(--gutter))), var(--grid-step));
+  --drawing-origin: calc((100cqw - var(--content)) / 2);
+  --grid-pattern-size: var(--grid-step) var(--grid-step);
+  scroll-padding-top: 96px;
+}
+body {
+  line-height: 24px;
+  background-size: var(--grid-pattern-size);
+  background-position: var(--drawing-origin) 0;
+  background-attachment: scroll;
+}
+#top {
+  height: 0;
+}
+.wrap {
+  width: var(--content);
+  margin-inline: auto;
+}
+h1 {
+  line-height: 96px;
+}
+h2 {
+  font-size: 45px;
+  line-height: 48px;
+}
+h3 {
+  font-size: 24px;
+  line-height: 24px;
+}
+h4,
+p,
+li,
+figcaption,
+summary {
+  line-height: 24px;
+}
+:where(
+  .plan-source,
+  .gate-header,
+  .scene-title > span,
+  .agent-result figcaption,
+  .result-reviewer,
+  .delivery-evidence h4
+) {
+  line-height: 24px;
+}
+/* No surface gets a second grid. Tinted foundations expose the original grid;
+   opaque sheets and reading planes occlude it in the ordinary paint order. */
+.draft-field,
+.plan-lanes::before,
+.execution-scene::before,
+.scope-drawing,
+.delivery-result,
+.page-footer,
+.layer-back {
+  background-image: none;
+}
+.plan-lanes::before,
+.execution-scene::before,
+.page-footer {
+  background-color: color-mix(in srgb, var(--blue) 24%, transparent);
+}
+.page-header,
+.header-inner {
+  height: 96px;
+}
+.header-inner {
+  gap: 24px;
+}
+.header-primary {
+  gap: 48px;
+}
+.brand {
+  width: 120px;
+  font-size: 36px;
+  line-height: 48px;
+}
+.header-inner nav {
+  gap: 24px;
+}
+.header-inner nav a {
+  line-height: 24px;
+  min-height: 48px;
+  width: 72px;
+}
+.header-inner nav a:nth-child(2) {
+  width: 96px;
+}
+.header-actions {
+  gap: 24px;
+}
+.button {
+  min-height: 48px;
+  padding: 12px 24px;
+  line-height: 24px;
+}
+.button-small {
+  width: 144px;
+  min-height: 48px;
+  padding: 12px;
+}
+.text-link {
+  min-height: 48px;
+  line-height: 24px;
+}
+.actions {
+  gap: 24px;
+}
+.actions > .button {
+  width: 192px;
+}
+.actions > .text-link {
+  width: 120px;
+}
+.chapter,
+.athena-note {
+  padding-block: 96px;
+}
+.chapter,
+.product-story {
+  scroll-margin-top: 0;
+}
+.chapter-heading {
+  display: block;
+  grid-area: auto;
+}
+.chapter-heading h2,
+.chapter-heading > p {
+  grid-area: auto;
+  max-width: none;
+  margin: 0;
+  background: var(--reading-surface, var(--page));
+  box-shadow: none;
+}
+.chapter-heading > p {
+  margin-top: 24px;
+}
+.outcome-hero {
+  display: block;
+  padding: 96px 0;
+  min-height: 0;
+  justify-content: flex-start;
+}
+.outcome-hero > h1 {
+  font-size: clamp(57px, 6.8vw, 96px);
+  line-height: 96px;
+  max-width: none;
+  margin: 0;
+}
+.hero-description {
+  margin: 24px 0 0;
+  width: min(624px, 100%);
+  max-width: none;
+}
+.hero-description .lead {
+  font-size: 22px;
+  line-height: 24px;
+  max-width: none;
+}
+.hero-description .actions {
+  margin-top: 24px;
+  gap: 24px;
+}
+/* Column widths are rounded, not their contents. The remaining track is also
+   a whole number of cells because the wrapper and gap are whole-cell values. */
+.planning-chapter,
+.execution-chapter {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  grid-template-rows: auto;
+  gap: 48px;
+}
+.planning-chapter .chapter-heading {
+  grid-column: 1;
+  grid-row: 1;
+}
+.plan-scene {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0;
+  margin: 96px 0 0;
+}
+.plan-scene figcaption {
+  display: block;
+  margin: 0 0 24px;
+  padding: 0;
+  gap: 0;
+  background: var(--page);
+}
+.plan-scene figcaption strong {
+  display: block;
+  font-size: 22px;
+  line-height: 24px;
+}
+.plan-scene figcaption > span {
+  display: block;
+  margin-top: 24px;
+  line-height: 24px;
+}
+.plan-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, round(down, calc((100% - 48px) / 3), 24px));
+  gap: 24px;
+  align-items: start;
+}
+.plan-lanes::before {
+  inset: 0;
+}
+.plan-lane {
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  box-shadow: inset 0 1px var(--ink);
+}
+.plan-lane:nth-child(2) {
+  margin-top: 48px;
+}
+.plan-lane:nth-child(3) {
+  margin-top: 96px;
+}
+.plan-lane h3 {
+  font-size: 22px;
+  line-height: 24px;
+  min-height: 48px;
+  margin: 0 0 24px;
+}
+.plan-assignment,
+.plan-assignment.sheet {
+  padding: 24px 0 0;
+  border: 0;
+}
+.plan-assignment + .plan-assignment {
+  box-shadow: inset 0 1px var(--edge);
+}
+.plan-assignment h4 {
+  min-height: 24px;
+  line-height: 24px;
+}
+.plan-assignment > p {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 24px;
+  margin-top: 0;
+  line-height: 24px;
+}
+.plan-assignment > p > span:last-child {
+  grid-column: 2;
+  padding-left: 0;
+  line-height: 24px;
+}
+/* Inline markers occupy one baseline cell. */
+.agent-marker {
+  width: 24px;
+  height: 24px;
+}
+.agent-marker::before {
+  top: 6px;
+  left: 6px;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  flex: none;
+}
+.plan-condition {
+  padding: 24px 0 0;
+  gap: 24px;
+  max-width: none;
+  line-height: 24px;
+}
+.review-plan-chapter > .wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+}
+.review-plan-chapter .chapter-heading,
+.delivery-chapter .chapter-heading {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+.review-plan-chapter .chapter-heading > p,
+.delivery-chapter .chapter-heading > p {
+  margin: 0;
+}
+.review-plan-scene {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.3), 24px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: end;
+}
+.plan-review {
+  grid-area: auto;
+  padding: 0;
+}
+.plan-review h3 {
+  font-size: 22px;
+  line-height: 24px;
+  margin: 0 0 24px;
+}
+.plan-review > p {
+  max-width: none;
+}
+.launch-gate {
+  grid-area: auto;
+  padding: 24px;
+}
+.gate-header {
+  display: block;
+  line-height: 24px;
+}
+.gate-header .status {
+  display: block;
+  width: fit-content;
+  margin-top: 24px;
+}
+.status {
+  line-height: 24px;
+  min-height: 24px;
+  padding: 0 12px;
+}
+.launch-gate h4 {
+  margin-top: 24px;
+}
+.gate-checks {
+  grid-template-columns: round(down, calc((100% - 24px) / 2), 24px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px 0;
+}
+.gate-checks li {
+  gap: 0;
+  line-height: 24px;
+}
+.gate-checks li > span:last-child {
+  line-height: 24px;
+  margin-top: 24px;
+}
+.release-target {
+  padding: 24px 0 0;
+}
+.release-target h3 {
+  font-size: 32px;
+  line-height: 48px;
+}
+.release-target > p {
+  margin-top: 24px;
+}

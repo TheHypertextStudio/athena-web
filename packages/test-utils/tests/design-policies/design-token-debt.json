@@ -497,9 +497,6 @@
   "apps/web/src/components/work-location/work-location-calendar-components.tsx": {
     "ad-hoc-border": 2
   },
-  "apps/web/src/components/work-views/filter-builder.tsx": {
-    "ad-hoc-border": 2
-  },
   "apps/web/src/components/work-views/work-board.tsx": {
     "ad-hoc-border": 4,
     "raw-radius-utility": 1

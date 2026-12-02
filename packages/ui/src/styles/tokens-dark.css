@@ -1,0 +1,136 @@
+/* Dark theme overrides for Docket design tokens (prefers-color-scheme: dark). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    /*
+     * MD3 accent tonal families (dark). Every accent lightens and its container darkens, which
+     * is what inverts an MD3 scheme between themes. Hues are unchanged from light so the
+     * standard and vibrant menu mappings stay recognisably the same colour in both themes.
+     */
+    --primary: oklch(0.8 0.11 264);
+    --on-primary: oklch(0.25 0.07 264);
+    --primary-container: oklch(0.34 0.07 264);
+    --on-primary-container: oklch(0.9 0.05 264);
+    --secondary: oklch(0.8 0.04 264);
+    --on-secondary: oklch(0.28 0.03 264);
+    --secondary-container: oklch(0.33 0.05 264);
+    --on-secondary-container: oklch(0.9 0.04 264);
+    --tertiary: oklch(0.82 0.11 330);
+    --on-tertiary: oklch(0.28 0.08 330);
+    --tertiary-container: oklch(0.38 0.09 330);
+    --on-tertiary-container: oklch(0.91 0.06 330);
+    --error: oklch(0.7 0.19 22);
+    --on-error: oklch(0.145 0 0);
+    --error-container: oklch(0.33 0.08 27);
+    --on-error-container: oklch(0.92 0.05 27);
+
+    --inverse-surface: oklch(0.92 0.004 264);
+    --inverse-on-surface: oklch(0.25 0.005 264);
+    --inverse-primary: oklch(0.5 0.21 264);
+    --scrim: oklch(0 0 0);
+    --shadow: oklch(0 0 0);
+
+    /* shadcn-era aliases. See the light block for why these exist and where they are going. */
+    --background: var(--surface);
+    --foreground: var(--on-surface);
+    --card: var(--surface-container-low);
+    --card-foreground: var(--on-surface);
+    --popover: var(--surface-container-low);
+    --popover-foreground: var(--on-surface);
+    --primary-foreground: var(--on-primary);
+    --secondary-foreground: var(--on-secondary);
+    --muted: var(--surface-container-high);
+    --muted-foreground: var(--on-surface-variant);
+    --accent: var(--surface-container-high);
+    --accent-foreground: var(--on-surface);
+    --destructive: var(--error);
+    --destructive-foreground: var(--on-error);
+    --border: var(--outline-variant);
+    --input: var(--outline);
+    --ring: var(--secondary);
+
+    --state-backlog: oklch(0.72 0 0);
+    --state-unstarted: oklch(0.75 0.06 250);
+    --state-started: oklch(0.78 0.13 250);
+    --state-completed: oklch(0.78 0.14 150);
+    --state-canceled: oklch(0.72 0.03 25);
+    --health-at-risk: oklch(0.79 0.14 75);
+
+    /*
+     * Label palette (dark). Same ten keys, re-tuned rather than re-derived: dots brighten to
+     * carry against a dark canvas, containers become dim low-chroma tints just above the
+     * surface, and the text role flips to a light tone. See the light block for the roles.
+     */
+    --label-blue-dot: oklch(0.74 0.15 250);
+    --label-blue-container: oklch(0.32 0.055 250);
+    --label-blue-on-container: oklch(0.88 0.06 250);
+    --label-indigo-dot: oklch(0.72 0.13 280);
+    --label-indigo-container: oklch(0.32 0.05 280);
+    --label-indigo-on-container: oklch(0.88 0.055 280);
+    --label-violet-dot: oklch(0.74 0.14 300);
+    --label-violet-container: oklch(0.32 0.055 300);
+    --label-violet-on-container: oklch(0.89 0.06 300);
+    --label-plum-dot: oklch(0.73 0.13 325);
+    --label-plum-container: oklch(0.32 0.05 325);
+    --label-plum-on-container: oklch(0.89 0.055 325);
+    --label-pink-dot: oklch(0.75 0.15 350);
+    --label-pink-container: oklch(0.33 0.055 350);
+    --label-pink-on-container: oklch(0.89 0.06 350);
+    --label-coral-dot: oklch(0.76 0.13 25);
+    --label-coral-container: oklch(0.33 0.05 25);
+    --label-coral-on-container: oklch(0.89 0.055 25);
+    --label-amber-dot: oklch(0.79 0.13 75);
+    --label-amber-container: oklch(0.33 0.045 75);
+    --label-amber-on-container: oklch(0.9 0.06 75);
+    --label-green-dot: oklch(0.76 0.14 150);
+    --label-green-container: oklch(0.31 0.05 150);
+    --label-green-on-container: oklch(0.89 0.06 150);
+    --label-teal-dot: oklch(0.76 0.11 195);
+    --label-teal-container: oklch(0.31 0.04 195);
+    --label-teal-on-container: oklch(0.89 0.05 195);
+    --label-slate-dot: oklch(0.72 0.015 264);
+    --label-slate-container: oklch(0.32 0.01 264);
+    --label-slate-on-container: oklch(0.88 0.012 264);
+
+    /*
+     * Provider brand dots (dark). Every value lifts in lightness, exactly like the label dots
+     * above. GitHub is the reason this block has to exist at all: its brand ink is near-black,
+     * and the component that used to paint it inline rendered an invisible dot on every dark
+     * surface in the product. A brand colour still has to clear its own background.
+     */
+    --provider-docket-dot: oklch(0.76 0.15 288);
+    --provider-linear-dot: oklch(0.74 0.13 274);
+    --provider-github-dot: oklch(0.8 0.01 264);
+    --provider-google-calendar-dot: oklch(0.74 0.02 80);
+    --provider-gmail-dot: oklch(0.74 0.02 80);
+    --provider-neutral-dot: oklch(0.72 0.015 264);
+
+    /*
+     * MD3 tonal surface system (dark).
+     *
+     * The canvas is `--surface-container` — a dark cool-tinted neutral. Following MD3, elevation
+     * in dark mode reads as LIGHTER, so the floating rounded panels (sidebar + main content +
+     * active tab) take `--surface` which is set ABOVE the canvas tone: the canvas sits at 0.23 and
+     * the panels brighten to 0.265, so the lifted layers read as elevated rather than recessed.
+     * The container ramp is monotonic by lightness — lowest/low step DOWN below the canvas
+     * (recessed wells) and high/highest step UP above the panels (hover states, popovers, nested
+     * cards): 0.175 → 0.205 → 0.23 (canvas) → 0.265 (panels) → 0.305 → 0.34. An indigo tint (hue
+     * 264, matching --primary) rises in chroma with elevation for MD3 elevation-tint; lightness is
+     * unchanged so the monotonic-ramp + elevation tests still hold.
+     */
+    --surface: oklch(0.265 0.012 264);
+    --surface-dim: oklch(0.155 0.008 264);
+    --surface-bright: oklch(0.35 0.016 264);
+    --surface-container-lowest: oklch(0.175 0.008 264);
+    --surface-container-low: oklch(0.205 0.01 264);
+    --surface-container: oklch(0.23 0.012 264);
+    --surface-container-high: oklch(0.305 0.018 264);
+    --surface-container-highest: oklch(0.34 0.022 264);
+    --surface-variant: oklch(0.36 0.024 264);
+    --on-surface: oklch(0.945 0.006 264);
+    --on-surface-variant: oklch(0.78 0.01 264);
+    --surface-tint: var(--primary);
+    --outline: oklch(0.6 0.012 264);
+    --outline-variant: oklch(0.36 0.014 264);
+  }
+}

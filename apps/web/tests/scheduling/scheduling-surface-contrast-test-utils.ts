@@ -35,8 +35,22 @@ function tokenValue(css: string, name: string): string {
   return value.trim();
 }
 
+const LOCAL_CSS_IMPORT_PATTERN = /^\s*@import\s+['"](\.[^'"]+)['"]\s*;\s*$/gm;
+
+function readCssWithImports(filePath: string, visited = new Set<string>()): string {
+  const canonicalPath = resolve(filePath);
+  if (visited.has(canonicalPath)) return '';
+  visited.add(canonicalPath);
+
+  return readFileSync(canonicalPath, 'utf8').replace(
+    LOCAL_CSS_IMPORT_PATTERN,
+    (_match, specifier: string) =>
+      readCssWithImports(resolve(dirname(canonicalPath), specifier), visited),
+  );
+}
+
 function themeSlices(): Readonly<Record<ScheduleTestTheme, string>> {
-  const css = readFileSync(GLOBALS_CSS, 'utf8');
+  const css = readCssWithImports(GLOBALS_CSS);
   const darkAt = css.indexOf('prefers-color-scheme: dark');
   if (darkAt < 0) throw new Error('dark theme block not found');
   return { light: css.slice(0, darkAt), dark: css.slice(darkAt) };

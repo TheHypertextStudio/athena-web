@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 import { Target } from '@docket/ui/icons';
 import { describe, expect, it } from 'vitest';
@@ -34,8 +34,22 @@ const loadedIconPickerPath = join(
 const pageLayoutPath = join(root, 'apps/web/src/components/views/page-layout.tsx');
 const entityDetailLayoutPath = join(root, 'apps/web/src/components/views/entity-detail-layout.tsx');
 
+const LOCAL_CSS_IMPORT_PATTERN = /^\s*@import\s+['"](\.[^'"]+)['"]\s*;\s*$/gm;
+
 function source(path: string): string {
   return readFileSync(path, 'utf8');
+}
+
+function readCssWithImports(filePath: string, visited = new Set<string>()): string {
+  const canonicalPath = resolve(filePath);
+  if (visited.has(canonicalPath)) return '';
+  visited.add(canonicalPath);
+
+  return readFileSync(canonicalPath, 'utf8').replace(
+    LOCAL_CSS_IMPORT_PATTERN,
+    (_match, specifier: string) =>
+      readCssWithImports(resolve(dirname(canonicalPath), specifier), visited),
+  );
 }
 
 function productionTsxFiles(directory: string): string[] {
@@ -62,7 +76,7 @@ function productionTypeSources(directory: string): string[] {
 
 describe('Initiative visual contract', () => {
   it('uses the canonical MD3 headline for detail titles and keeps status in the properties rail', () => {
-    const typography = source(typographyPath);
+    const typography = readCssWithImports(typographyPath);
     const detail = source(detailPath);
     const layout = source(entityDetailLayoutPath);
     const masthead = source(mastheadPath);
@@ -96,7 +110,7 @@ describe('Initiative visual contract', () => {
   });
 
   it('gives the Initiative overview a restrained canonical MD3 headline scale', () => {
-    const typography = source(typographyPath);
+    const typography = readCssWithImports(typographyPath);
     const overview = source(overviewPath);
     const workPage = source(workPagePath);
     // The canonical title token now lives once in the shared layout; the overview adopts it by
@@ -108,7 +122,7 @@ describe('Initiative visual contract', () => {
   });
 
   it('defines the complete MD3 type scale and removes the ad hoc application scale', () => {
-    const typography = source(typographyPath);
+    const typography = readCssWithImports(typographyPath);
     const required = [
       'display-large',
       'display-medium',

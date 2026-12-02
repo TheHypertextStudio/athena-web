@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -164,9 +164,24 @@ describe('layout', () => {
   });
 });
 
+const LOCAL_CSS_IMPORT_PATTERN = /^\s*@import\s+['"](\.[^'"]+)['"]\s*;\s*$/gm;
+
+/** Recursively inline local relative `@import` directives so split CSS partials read as one sheet. */
+function readCssWithImports(filePath: string, visited = new Set<string>()): string {
+  const canonicalPath = resolve(filePath);
+  if (visited.has(canonicalPath)) return '';
+  visited.add(canonicalPath);
+
+  return readFileSync(canonicalPath, 'utf8').replace(
+    LOCAL_CSS_IMPORT_PATTERN,
+    (_match, specifier: string) =>
+      readCssWithImports(resolve(dirname(canonicalPath), specifier), visited),
+  );
+}
+
 describe('the plate colour', () => {
   it('equals the --primary design token, converted rather than pasted', () => {
-    const css = readFileSync(join(REPO_ROOT, 'packages/ui/src/styles/globals.css'), 'utf8');
+    const css = readCssWithImports(join(REPO_ROOT, 'packages/ui/src/styles/globals.css'));
     // The first `--primary:` declaration is the light-scheme one; the dark override comes later
     // inside a media query.
     const declared = /--primary:\s*(oklch\([^)]*\))/.exec(css)?.[1];

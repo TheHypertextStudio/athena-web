@@ -1,0 +1,239 @@
+/* Athena's closing invitation is a room with a window, distinct from Docket's title block. */
+:root {
+  --a-footer: #e8ebd6;
+  --a-footer-ink: #294633;
+  --a-footer-line: #acbea0;
+}
+:root[data-theme='dark'] {
+  --a-footer: #253b2c;
+  --a-footer-ink: #ecedda;
+  --a-footer-line: #627b55;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --a-footer: #253b2c;
+    --a-footer-ink: #ecedda;
+    --a-footer-line: #627b55;
+  }
+}
+html {
+  scroll-padding-top: 110px;
+}
+/* Separate navigation surfaces leave the room visible through unoccupied header space. */
+.site-header.shell {
+  --header-surface: #f5f7efed;
+  --header-ink: #263f30;
+  position: sticky;
+  top: 0;
+  height: 96px;
+  margin-bottom: 0;
+  width: 100%;
+  padding: 16px 24px;
+  gap: 24px;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+.header-navigation {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 12px 20px;
+  min-height: 64px;
+  border-radius: 20px;
+  background: transparent;
+  color: #f5f7ef;
+  pointer-events: auto;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+.is-scrolled .header-navigation {
+  background: var(--header-surface);
+  color: var(--header-ink);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 6px 24px #102b2410;
+}
+.header-navigation .brand {
+  color: inherit;
+}
+.site-header nav {
+  gap: 8px;
+}
+.site-header nav a {
+  padding: 12px;
+  border-radius: 12px;
+  transition: background 160ms ease;
+}
+.site-header nav a:hover {
+  background: #79957d18;
+  text-decoration: none;
+  opacity: 1;
+}
+.site-header.shell .header-actions > .button {
+  min-height: 56px;
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 20px;
+  background: #eff3e5;
+  color: #263f30;
+  box-shadow: none;
+  pointer-events: auto;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+.site-header.shell.is-scrolled > .button {
+  background: #193d30ed;
+  color: #f5f7ef;
+  box-shadow: 0 6px 24px #102b2410;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.site-header.shell .header-actions > .button:hover {
+  background: #ffffff;
+  transform: none;
+}
+.site-header.shell.is-scrolled > .button:hover {
+  background: #294d3c;
+}
+@media (prefers-color-scheme: dark) {
+  .site-header.shell {
+    --header-surface: #263e31ed;
+    --header-ink: #f0f2df;
+  }
+  .site-header.shell.is-scrolled > .button {
+    background: #e7ecd7ed;
+    color: #263f30;
+  }
+  .site-header.shell.is-scrolled > .button:hover {
+    background: #f5f7ef;
+  }
+}
+@media (max-width: 800px) {
+  .header-navigation {
+    padding: 12px 16px;
+    min-height: 56px;
+  }
+}
+@media (max-width: 600px) {
+  html {
+    scroll-padding-top: 100px;
+  }
+  .site-header.shell {
+    height: 88px;
+    margin-bottom: 0;
+    padding: 16px;
+    gap: 12px;
+  }
+  .site-header.shell .header-actions > .button {
+    padding-inline: 18px;
+  }
+}
+/* The sticky header belongs to the product story and ends before the closing section. */
+.site-body {
+  position: relative;
+}
+.site-body > main {
+  margin-top: -96px;
+}
+@media (max-width: 600px) {
+  .site-body > main {
+    margin-top: -88px;
+  }
+}
+/* Public typography roles, with a 16px reading size and 14px supporting labels. */
+:root {
+  --md-ref-typeface-plain: Commissioner, Arial, sans-serif;
+  --md-ref-typeface-brand: Commissioner, Arial, sans-serif;
+}
+body.type-commissioner {
+  --md-sys-color-surface: var(--pale);
+  --md-sys-color-on-surface: var(--text);
+}
+body.type-commissioner {
+  font: var(--md-sys-typescale-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+body.type-commissioner :is(main, footer) p {
+  font: var(--md-sys-typescale-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+body.type-commissioner main h1 {
+  font: var(--md-sys-typescale-display-large);
+  letter-spacing: var(--md-sys-typescale-display-large-tracking);
+}
+body.type-commissioner main h2 {
+  font: var(--md-sys-typescale-display-small);
+  letter-spacing: var(--md-sys-typescale-display-small-tracking);
+}
+body.type-commissioner main h3 {
+  font: var(--md-sys-typescale-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+}
+body.type-commissioner :is(.button, .action, .text-link, .quiet-link, header nav a) {
+  font: var(--md-sys-typescale-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  min-height: 44px;
+}
+body.type-commissioner
+  :is(
+    figcaption,
+    .plan-kind,
+    .plan-caption,
+    .plan-dependent,
+    .structure-title,
+    .structure-example,
+    .example-detail,
+    .trace-outcome > div,
+    .decision-trace > div > span
+  ) {
+  font: var(--md-sys-typescale-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+body.type-commissioner :is(.plan-project h2, .plan-request blockquote, .trace-source blockquote) {
+  font: var(--md-sys-typescale-title-large);
+}
+@media (max-width: 600px) {
+  body.type-commissioner main h1 {
+    font: var(--md-sys-typescale-display-medium);
+    letter-spacing: var(--md-sys-typescale-display-medium-tracking);
+  }
+  body.type-commissioner main h2 {
+    font: var(--md-sys-typescale-headline-large);
+  }
+  body.type-commissioner .plan-pair {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  body.type-commissioner .plan-branch {
+    height: 24px;
+    border-right: 0;
+    border-top: 0;
+    margin: 0 auto;
+    width: 1px;
+    border-left: 1px solid var(--plan-line);
+    border-radius: 0;
+  }
+  body.type-commissioner .plan-branch i {
+    display: none;
+  }
+  body.type-commissioner .plan-follow-line {
+    margin-left: 50%;
+    width: 1px;
+    border-bottom: 0;
+    border-radius: 0;
+    height: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-navigation,
+  .site-header.shell .header-actions > .button {
+    transition: none;
+  }
+}

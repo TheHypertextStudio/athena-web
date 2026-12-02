@@ -1,0 +1,308 @@
+/*
+ * Scrollbars — a subtle, token-colored, thin treatment applied to every overflow region so
+ * scrolling looks intentional and consistent cross-platform. macOS draws overlay scrollbars
+ * (mostly invisible) but Windows/Linux render chunky default scrollbars that would clash with
+ * the calm aesthetic; these rules normalize both. The thumb uses the `outline` token (a quiet
+ * mid-tone present in both light and dark) over a transparent track, and brightens on hover.
+ * Firefox gets the equivalent via `scrollbar-width`/`scrollbar-color`.
+ */
+@layer base {
+  /*
+   * Density system: list-row metrics keyed off the `data-density` attribute the AppShell
+   * emits from user preference. Row components consume `min-h-(--row-h)` / `py-(--row-py)`
+   * so one attribute swap retunes every list in the product. The :root fallback matches
+   * `comfortable` (40px rows), keeping rows correct outside the shell (auth, tests).
+   *
+   * `comfortable` is 40px on purpose: it is the row height a Linear-style object list reads
+   * correctly at. The previous 36px default made a row feel like a line of text rather than a
+   * thing you can point at — too tight for a row that carries a status glyph, an editable
+   * title, an avatar, and trailing metadata, and noticeably shorter than the products this
+   * list is measured against. The ladder around it moved with it (compact 36, spacious 48) so
+   * the three steps stay evenly spaced and compact remains genuinely denser than the default.
+   *
+   * NOTE: `DENSITY_ROW_HEIGHT` in flatten-groups.ts mirrors these values for the virtualizer's
+   * row-height estimate — the two MUST change together or virtualized scrolling jitters.
+   */
+  :root {
+    --row-h: 2.5rem;
+    --row-py: 0.5rem;
+  }
+
+  [data-density='compact'] {
+    --row-h: 2.25rem;
+    --row-py: 0.375rem;
+  }
+
+  [data-density='comfortable'] {
+    --row-h: 2.5rem;
+    --row-py: 0.5rem;
+  }
+
+  [data-density='spacious'] {
+    --row-h: 3rem;
+    --row-py: 0.75rem;
+  }
+
+  /*
+   * Label colors, keyed off the `data-label-color` attribute `LabelChip` emits.
+   *
+   * Same shape as the density system above and for the same reason: the component names a key,
+   * the stylesheet owns what that key means, and both themes come along for free. The
+   * alternative — the inline `style={{ background: label.color }}` this replaces — cannot
+   * respond to a theme change at all.
+   *
+   * The `:root` fallback is `slate`, so a label carrying a legacy hex from a mirrored provider
+   * renders as the quiet neutral instead of as nothing.
+   */
+  :root {
+    --label-dot: var(--label-slate-dot);
+    --label-container: var(--label-slate-container);
+    --label-on-container: var(--label-slate-on-container);
+  }
+
+  /*
+   * Provider dots, keyed off the `data-provider` attribute `ProviderBadge` emits — the same
+   * shape as the label colours above, for the same reason.
+   *
+   * The `:root` fallback is the quiet neutral, so a source system nobody has assigned a brand
+   * colour to renders a grey dot rather than nothing.
+   */
+  :root {
+    --provider-dot: var(--provider-neutral-dot);
+  }
+
+  [data-provider='docket'] {
+    --provider-dot: var(--provider-docket-dot);
+  }
+
+  [data-provider='linear'] {
+    --provider-dot: var(--provider-linear-dot);
+  }
+
+  [data-provider='github'] {
+    --provider-dot: var(--provider-github-dot);
+  }
+
+  [data-provider='google_calendar'] {
+    --provider-dot: var(--provider-google-calendar-dot);
+  }
+
+  [data-provider='gmail'] {
+    --provider-dot: var(--provider-gmail-dot);
+  }
+
+  [data-label-color='blue'] {
+    --label-dot: var(--label-blue-dot);
+    --label-container: var(--label-blue-container);
+    --label-on-container: var(--label-blue-on-container);
+  }
+
+  [data-label-color='indigo'] {
+    --label-dot: var(--label-indigo-dot);
+    --label-container: var(--label-indigo-container);
+    --label-on-container: var(--label-indigo-on-container);
+  }
+
+  [data-label-color='violet'] {
+    --label-dot: var(--label-violet-dot);
+    --label-container: var(--label-violet-container);
+    --label-on-container: var(--label-violet-on-container);
+  }
+
+  [data-label-color='plum'] {
+    --label-dot: var(--label-plum-dot);
+    --label-container: var(--label-plum-container);
+    --label-on-container: var(--label-plum-on-container);
+  }
+
+  [data-label-color='pink'] {
+    --label-dot: var(--label-pink-dot);
+    --label-container: var(--label-pink-container);
+    --label-on-container: var(--label-pink-on-container);
+  }
+
+  [data-label-color='coral'] {
+    --label-dot: var(--label-coral-dot);
+    --label-container: var(--label-coral-container);
+    --label-on-container: var(--label-coral-on-container);
+  }
+
+  [data-label-color='amber'] {
+    --label-dot: var(--label-amber-dot);
+    --label-container: var(--label-amber-container);
+    --label-on-container: var(--label-amber-on-container);
+  }
+
+  [data-label-color='green'] {
+    --label-dot: var(--label-green-dot);
+    --label-container: var(--label-green-container);
+    --label-on-container: var(--label-green-on-container);
+  }
+
+  [data-label-color='teal'] {
+    --label-dot: var(--label-teal-dot);
+    --label-container: var(--label-teal-container);
+    --label-on-container: var(--label-teal-on-container);
+  }
+
+  [data-label-color='slate'] {
+    --label-dot: var(--label-slate-dot);
+    --label-container: var(--label-slate-container);
+    --label-on-container: var(--label-slate-on-container);
+  }
+
+  /*
+   * Reduced motion: the product must be 100% usable with motion off. Collapsing durations
+   * to near-zero (rather than `none`) keeps `animationend`/`transitionend` handlers firing
+   * so Radix/tw-animate exit animations still unmount. Spinners freeze too — acceptable,
+   * since loading states also carry text/aria-busy.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /*
+     * The universal selector never reaches the View Transition pseudo-tree, so a snapshot morph
+     * would still play at full length. Collapse it the same way.
+     */
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
+  /*
+   * Sidebar collapse swaps two presentation trees. Only elements with a stable navigation name
+   * participate in the View Transition, so route labels and the workspace identity move to their
+   * matching rail controls instead of the entire shell cross-fading as one bitmap.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-shell-navigation-transition='true'] {
+      view-transition-name: none;
+    }
+
+    :root[data-shell-navigation-transition='true']::view-transition-group(*) {
+      animation-duration: 200ms;
+      animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /*
+     * A named-scope transition (`startViewTransition(update, { scope: 'named' })`) animates only
+     * elements with a stable `view-transition-name`; the root's own snapshot is withheld so the
+     * rest of the page keeps rendering and taking input while, say, canvas cards move.
+     */
+    :root[data-view-transition-scope='named'] {
+      view-transition-name: none;
+    }
+
+    :root[data-view-transition-scope='named']::view-transition-group(*) {
+      animation-duration: var(--dur-slow);
+      animation-timing-function: var(--ease-emphasized-decel);
+    }
+
+    /*
+     * The shell names its sidebar items so its own collapse can morph them. A page that asks the
+     * sidebar for its icon rail while a named transition runs would otherwise stretch every label
+     * from the wide sidebar into the narrow rail, so under this scope those names step aside and
+     * the rail settles at once while the page's own elements morph.
+     */
+    :root[data-view-transition-scope='named'] [style*='view-transition-name:navigation-'],
+    :root[data-view-transition-scope='named'] [style*='view-transition-name: navigation-'] {
+      view-transition-name: none !important;
+    }
+  }
+
+  /*
+   * Native cursor affordance for every plain `<button>` (and any `role="button"` element that
+   * isn't one). Unlike `<a href>`, browsers do not give `<button>` a pointer cursor by default —
+   * and Tailwind's preflight doesn't add one either — so every button in this product rendered
+   * the platform's default arrow cursor until a caller remembered to add `cursor-pointer` by
+   * hand. That is exactly the ad hoc, easy-to-forget state this rule exists to end: one base-layer
+   * declaration reaches every button `@docket/ui` or an app renders, including ones that don't
+   * exist yet.
+   *
+   * The fuller cursor contract — pointer for a single action, grab/grabbing for a draggable
+   * object, no-drop/not-allowed for a refusing target — lives in
+   * `apps/web/src/lib/actions/cursor.ts`; this is the one piece of it that has to be a global
+   * rule rather than a Tailwind literal, because it has to reach `packages/ui`'s own primitives
+   * too. A component that deliberately wants a different resting cursor (a menu row's
+   * `cursor-default`, a drag handle's `cursor-grab`) still wins: Tailwind's `utilities` layer is
+   * declared after `base` (`@layer theme, base, components, utilities`), so any `cursor-*`
+   * utility class on the element overrides this rule regardless of selector specificity.
+   */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /*
+   * MD3 menu leading-icon column.
+   *
+   * MD3 reserves a leading slot on every row of a menu in which *any* row has a leading icon, so
+   * the labels share one left axis instead of stair-stepping around whichever rows happen to carry
+   * a glyph. Doing that in React means every row would have to know what its siblings render —
+   * cross-child coordination through context, threaded through DropdownMenu, ContextMenu, and
+   * every picker built on them.
+   *
+   * `:has()` does it structurally instead, with zero component churn: when a menu contains a row
+   * whose first child is an icon, every row in that menu that does NOT lead with an icon is
+   * indented by exactly the icon column's width. The selectors key off the ARIA roles Radix
+   * already emits (`role="menu"` on the content, `role="menuitem"` on plain rows), so nothing has
+   * to opt in.
+   *
+   * Checkbox and radio rows are excluded on purpose — they carry their own leading indicator and
+   * are already on the axis. The width is the spec's leading space (16dp) plus the leading icon
+   * (20dp) plus the between-space (12dp) — 48px, the same figure `MENU_INDICATOR_GUTTER` in
+   * `primitives/menu-styles.ts` reserves for a checkbox or radio indicator, so a menu mixing
+   * icon rows, bare rows, and checkable rows puts all three labels on one axis.
+   *
+   * The selectors are descendant rather than direct-child because a `DropdownMenuGroup` sits
+   * between the menu and its rows in the spec's grouped layout.
+   */
+  [role='menu']:has([role='menuitem'] > svg:first-child)
+    [role='menuitem']:not(:has(> svg:first-child)) {
+    padding-inline-start: calc(1rem + 1.25rem + 0.75rem);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--outline);
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--on-surface-variant);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}

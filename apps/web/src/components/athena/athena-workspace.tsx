@@ -1,6 +1,7 @@
 'use client';
 
 /** One ongoing conversation with compact navigation to delegated work. */
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Collapsible,
@@ -21,6 +22,7 @@ import {
 } from '@/components/athena/athena-work-ledger';
 import { usePageContext } from '@/components/athena/page-context';
 import { VoiceLaunch } from '@/components/athena/voice-launch';
+import { api } from '@/lib/api';
 import { jobsFromQueue } from '@/lib/athena/job-presentation';
 import type {
   PersonalAthenaContext,
@@ -31,7 +33,7 @@ import {
   personalAthenaTransport,
   type PersonalAthenaTransport,
 } from '@/lib/athena/query-defs';
-import { useLiveApiQuery } from '@/lib/query';
+import { queryKeys, unwrap, useApiMutation, useLiveApiQuery } from '@/lib/query';
 
 /** Props for {@link AthenaWorkspace}. */
 export interface AthenaWorkspaceProps {
@@ -229,6 +231,9 @@ function ThreadColumn({
   return (
     <section aria-label="Conversation" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <h1 className="sr-only">Athena conversation</h1>
+      <div className="flex shrink-0 justify-end px-4 pt-2 xl:px-8">
+        <StartFreshThreadButton workspaceId={workspaceId} transport={transport} />
+      </div>
       <AthenaConversation
         orgId={workspaceId}
         layout="page"
@@ -255,6 +260,65 @@ function ThreadColumn({
   );
 }
 
+const AGENT_STREAM_EVENTS = ['milestone', 'progress', 'status', 'completed', 'failed'] as const;
+
+function usePersonalAgentsStream(): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+    const source = new EventSource('/v1/me/athena/agents/stream');
+    const refresh = (): void => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.athena() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.athenaPulse() });
+    };
+    for (const eventName of AGENT_STREAM_EVENTS) {
+      source.addEventListener(eventName, refresh);
+    }
+    source.onerror = () => {
+      source.close();
+    };
+    return () => {
+      source.close();
+    };
+  }, [queryClient]);
+}
+
+interface StartFreshThreadButtonProps {
+  readonly workspaceId: string;
+  readonly transport: PersonalAthenaTransport;
+}
+
+function StartFreshThreadButton({
+  workspaceId,
+  transport,
+}: StartFreshThreadButtonProps): JSX.Element {
+  const freshThread = useApiMutation<unknown, undefined>({
+    mutationFn: () => {
+      const start = transport.startNewChat;
+      if (start) return unwrap(() => start(), 'Could not start a fresh chat thread.');
+      return unwrap(
+        () => api.v1.me.athena.chat.new.$post({ json: {} }),
+        'Could not start a fresh chat thread.',
+      );
+    },
+    invalidateKeys: [queryKeys.athena(), queryKeys.chatThread(workspaceId)],
+  });
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={freshThread.isPending}
+      onClick={() => {
+        freshThread.mutate(undefined);
+      }}
+    >
+      New thread
+    </Button>
+  );
+}
+
 /** The wide Athena view keeps the conversation primary and shows delegated work when relevant. */
 export function AthenaWorkspace({
   initialSessionId = null,
@@ -265,6 +329,7 @@ export function AthenaWorkspace({
   startNewWork: _startNewWork = false,
   transport = personalAthenaTransport,
 }: AthenaWorkspaceProps): JSX.Element {
+  usePersonalAgentsStream();
   const pageContext = usePageContext();
   const workspaceId = workspaceFilter ?? pageContext?.workspaceId ?? null;
   const queue = useLiveApiQuery(

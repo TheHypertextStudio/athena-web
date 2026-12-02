@@ -56,6 +56,68 @@ function namedFailure(fallbackTitle: string, titleFor: (error: unknown) => strin
   };
 }
 
+interface DecideOptionInput {
+  readonly id: string;
+  readonly option: string;
+  readonly kind?: 'approval' | 'question' | undefined;
+}
+
+interface DecideGroupInput {
+  readonly groupId: string;
+  readonly decision: 'approve' | 'reject';
+  readonly activityIds?: readonly string[] | undefined;
+}
+
+interface EditProposalInput {
+  readonly activityId: string;
+  readonly input: Record<string, unknown>;
+}
+
+interface CreateWorkInput {
+  readonly prompt: string;
+  readonly context?: PersonalAthenaContext;
+}
+
+function useAthenaProposalMutations(
+  selectedId: string,
+  transport: PersonalAthenaTransport,
+  onSelected: (next: PersonalAthenaSessionDetail) => void,
+) {
+  const decideGroup = useApiMutation<PersonalAthenaSessionDetail, DecideGroupInput>({
+    mutationFn: ({ groupId, decision, activityIds }) =>
+      unwrap(
+        () =>
+          transport.decideProposalGroup
+            ? transport.decideProposalGroup(selectedId, groupId, decision, activityIds)
+            : transport.detail(selectedId),
+        'Could not record your decision.',
+      ),
+    invalidateKeys: [
+      queryKeys.athena(),
+      queryKeys.athenaSession(selectedId),
+      queryKeys.athenaSessionProposals(selectedId),
+    ],
+    failureTitle: 'Could not record your decision.',
+    onSuccess: onSelected,
+  });
+  const editProposal = useApiMutation<unknown, EditProposalInput>({
+    mutationFn: ({ activityId, input }) =>
+      unwrap(
+        () =>
+          transport.editProposal
+            ? transport.editProposal(selectedId, activityId, input)
+            : transport.detail(selectedId),
+        'Could not update the proposed change.',
+      ),
+    invalidateKeys: [
+      queryKeys.athenaSession(selectedId),
+      queryKeys.athenaSessionProposals(selectedId),
+    ],
+    failureTitle: 'Could not update the proposed change.',
+  });
+  return { decideGroup, editProposal };
+}
+
 /**
  * Shared personal-Athena mutations.
  *
@@ -89,14 +151,7 @@ export function useAthenaActions({
       unwrap(() => transport.lifecycle(selectedId, action), 'Could not change this Athena work.'),
     ...common('Could not change this Athena work.', onSelected),
   });
-  const decide = useApiMutation<
-    PersonalAthenaSessionDetail,
-    {
-      readonly id: string;
-      readonly option: string;
-      readonly kind?: 'approval' | 'question' | undefined;
-    }
-  >({
+  const decide = useApiMutation<PersonalAthenaSessionDetail, DecideOptionInput>({
     mutationFn: ({ id, option, kind }) => {
       if (kind === 'question') {
         return unwrap(
@@ -112,10 +167,12 @@ export function useAthenaActions({
     ...common('Could not record your decision.', onSelected),
     ...namedFailure('Could not record your decision.', decideFailureTitle),
   });
-  const create = useApiMutation<
-    PersonalAthenaSessionDetail,
-    { readonly prompt: string; readonly context?: PersonalAthenaContext }
-  >({
+  const { decideGroup, editProposal } = useAthenaProposalMutations(
+    selectedId,
+    transport,
+    onSelected,
+  );
+  const create = useApiMutation<PersonalAthenaSessionDetail, CreateWorkInput>({
     mutationFn: (input) =>
       unwrap(() => transport.create(input), 'Athena could not start this work.'),
     ...common('Athena could not start this work.', onCreated),
@@ -128,10 +185,14 @@ export function useAthenaActions({
   });
 
   return {
-    pending: [sendMessage, lifecycle, decide, create, undo].some((m) => m.isPending),
+    pending: [sendMessage, lifecycle, decide, decideGroup, editProposal, create, undo].some(
+      (m) => m.isPending,
+    ),
     sendMessage: sendMessage.mutate,
     lifecycle: lifecycle.mutate,
     decide: decide.mutate,
+    decideGroup: decideGroup.mutate,
+    editProposal: editProposal.mutate,
     create: create.mutate,
     createPending: create.isPending,
     undo: undo.mutate,

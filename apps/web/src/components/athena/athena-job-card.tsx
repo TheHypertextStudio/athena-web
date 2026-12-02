@@ -20,8 +20,9 @@ import { relativeTime } from '@docket/ui';
 import { RelativeTime } from '@docket/ui/components';
 import { cn } from '@docket/ui/lib/utils';
 import { focusRing } from '@docket/ui/primitives';
-import { type JSX, useId, useState } from 'react';
+import { type JSX, useEffect, useId, useState } from 'react';
 
+import { ProposalGroupCard } from '@/components/agents/proposal-group-card';
 import { useMentionOrgId } from '@/components/mentions/use-mention-org';
 import {
   athenaQueueState,
@@ -33,6 +34,7 @@ import {
 import { jobStatusLine, jobTone, type JobTone } from '@/lib/athena/job-presentation';
 import {
   personalAthenaDetailDef,
+  personalAthenaProposalsDef,
   personalAthenaTransport,
   type PersonalAthenaTransport,
 } from '@/lib/athena/query-defs';
@@ -155,6 +157,33 @@ interface JobEntryState {
  * job from `awaiting_approval` to `running` — so the dot, the menu, and the poll cadence all follow
  * the loaded detail's status once it exists.
  */
+const SESSION_STREAM_EVENTS = ['thought', 'action', 'response', 'elicitation', 'error'] as const;
+
+function usePersonalSessionStream(sessionId: string, status: PersonalAthenaStatus): void {
+  const queryClient = useQueryClient();
+  const active = !TERMINAL_STATUSES.has(status);
+  useEffect(() => {
+    if (!active || typeof EventSource === 'undefined') return;
+    const source = new EventSource(
+      `/v1/me/athena/sessions/${encodeURIComponent(sessionId)}/stream`,
+    );
+    const refresh = (): void => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.athenaSession(sessionId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.athenaSessionProposals(sessionId) });
+    };
+    for (const eventName of SESSION_STREAM_EVENTS) {
+      source.addEventListener(eventName, refresh);
+    }
+    source.onerror = () => {
+      source.close();
+      refresh();
+    };
+    return () => {
+      source.close();
+    };
+  }, [active, queryClient, sessionId]);
+}
+
 function useJobEntry(
   job: PersonalAthenaSessionSummary,
   transport: PersonalAthenaTransport,
@@ -165,6 +194,8 @@ function useJobEntry(
     refetchInterval: (query) =>
       jobTone(query.state.data?.status ?? job.status) === 'active' ? 3_000 : false,
   });
+  const liveStatus: PersonalAthenaStatus = detail.data?.status ?? job.status;
+  usePersonalSessionStream(job.id, liveStatus);
   const actions = useAthenaActions({
     selectedId: job.id,
     transport,
@@ -172,7 +203,6 @@ function useJobEntry(
       queryClient.setQueryData(queryKeys.athenaSession(next.id), next);
     },
   });
-  const liveStatus: PersonalAthenaStatus = detail.data?.status ?? job.status;
   const liveQueueState: AthenaQueueState =
     detail.data?.queueState ?? job.queueState ?? athenaQueueState(liveStatus);
   return {
@@ -181,6 +211,115 @@ function useJobEntry(
     tone: jobTone(liveStatus),
     permissions: jobPermissions(liveStatus, liveQueueState),
   };
+}
+
+interface JobProposalGroupsProps {
+  readonly sessionId: string;
+  readonly transport: PersonalAthenaTransport;
+  readonly enabled: boolean;
+  readonly pending: boolean;
+  readonly onDecideGroup: (
+    groupId: string,
+    decision: 'approve' | 'reject',
+    activityIds?: readonly string[],
+  ) => void;
+  readonly onEditProposal: (activityId: string, input: Record<string, unknown>) => void;
+}
+
+interface JobCardSectionsProps {
+  readonly job: PersonalAthenaSessionSummary;
+  readonly detail: PersonalAthenaSessionDetail | undefined;
+  readonly actions: ReturnType<typeof useAthenaActions>;
+  readonly tone: JobTone;
+  readonly permissions: JobPermissions;
+  readonly mentionOrgId: string | undefined;
+  readonly replyOpen: boolean;
+  readonly transport: PersonalAthenaTransport;
+  readonly onCloseReply: () => void;
+}
+
+function JobProposalGroups({
+  sessionId,
+  transport,
+  enabled,
+  pending,
+  onDecideGroup,
+  onEditProposal,
+}: JobProposalGroupsProps): JSX.Element | null {
+  const baseDef = personalAthenaProposalsDef(sessionId, transport);
+  const proposalsQ = useApiQuery({ ...baseDef, enabled });
+  const groups = proposalsQ.data ?? [];
+  if (groups.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      {groups.map((group) => (
+        <ProposalGroupCard
+          key={group.proposalGroupId}
+          group={group}
+          canAct
+          pending={pending}
+          onDecide={onDecideGroup}
+          onEdit={onEditProposal}
+        />
+      ))}
+    </div>
+  );
+}
+
+function JobCardSections({
+  job,
+  detail,
+  actions,
+  tone,
+  permissions,
+  mentionOrgId,
+  replyOpen,
+  transport,
+  onCloseReply,
+}: JobCardSectionsProps): JSX.Element {
+  return (
+    <>
+      {replyOpen && !permissions.isFinished ? (
+        <JobReplyForm
+          pending={actions.pending}
+          mentionOrgId={mentionOrgId}
+          onSend={(body) => {
+            actions.sendMessage(body);
+            onCloseReply();
+          }}
+        />
+      ) : null}
+      <JobProposalGroups
+        sessionId={job.id}
+        transport={transport}
+        enabled={tone === 'attention' && transport.decideProposalGroup !== undefined}
+        pending={actions.pending}
+        onDecideGroup={(groupId, decision, activityIds) => {
+          actions.decideGroup({ groupId, decision, activityIds });
+        }}
+        onEditProposal={(activityId, input) => {
+          actions.editProposal({ activityId, input });
+        }}
+      />
+      <JobCardBody
+        detail={detail}
+        isFinished={permissions.isFinished}
+        showReceipt={tone === 'done'}
+        mentionOrgId={mentionOrgId}
+        pending={actions.pending}
+        undoPending={actions.undoPending}
+        onChoose={(decision, optionId) => {
+          actions.decide({ id: decision.id, option: optionId, kind: decision.kind });
+        }}
+        onAnswer={(decision, body) => {
+          actions.decide({ id: decision.id, option: body, kind: decision.kind });
+        }}
+        onUndo={(changeSetId, onReverted) => {
+          actions.undo(changeSetId, { onSuccess: onReverted });
+        }}
+      />
+    </>
+  );
 }
 
 /**
@@ -234,31 +373,17 @@ export function AthenaJobCard({
       <p data-slot="athena-job-state" className="text-on-surface-variant text-body-small -mt-1">
         {jobStatusLine(detail ?? null, job)}
       </p>
-      {replyOpen && !permissions.isFinished ? (
-        <JobReplyForm
-          pending={actions.pending}
-          mentionOrgId={mentionOrgId}
-          onSend={(body) => {
-            actions.sendMessage(body);
-            setReplyOpen(false);
-          }}
-        />
-      ) : null}
-      <JobCardBody
+      <JobCardSections
+        job={job}
         detail={detail}
-        isFinished={permissions.isFinished}
-        showReceipt={tone === 'done'}
+        actions={actions}
+        tone={tone}
+        permissions={permissions}
         mentionOrgId={mentionOrgId}
-        pending={actions.pending}
-        undoPending={actions.undoPending}
-        onChoose={(decision, optionId) => {
-          actions.decide({ id: decision.id, option: optionId, kind: decision.kind });
-        }}
-        onAnswer={(decision, body) => {
-          actions.decide({ id: decision.id, option: body, kind: decision.kind });
-        }}
-        onUndo={(changeSetId, onReverted) => {
-          actions.undo(changeSetId, { onSuccess: onReverted });
+        replyOpen={replyOpen}
+        transport={transport}
+        onCloseReply={() => {
+          setReplyOpen(false);
         }}
       />
       {pendingCommentReview(detail) ? <ReviewRequest objective={job.objective} /> : null}

@@ -42,6 +42,22 @@ export interface PersonalAthenaActivityPage {
   readonly nextCursor?: string;
 }
 
+/** Input to create one personal Athena session. */
+export interface PersonalAthenaCreateInput {
+  readonly prompt: string;
+  readonly context?: PersonalAthenaContext;
+}
+
+/** Input to send a steering message or reply to an elicitation. */
+export interface PersonalAthenaMessageBody {
+  readonly body: string;
+}
+
+/** Optional reply payload when answering an elicitation. */
+export interface PersonalAthenaReplyBody {
+  readonly body?: string;
+}
+
 /** The isolated transport seam for the personal Athena API. */
 export interface PersonalAthenaTransport {
   readonly pulse: () => Promise<RpcResponse<AthenaPulseOut>>;
@@ -53,19 +69,18 @@ export interface PersonalAthenaTransport {
     sessionId: string,
     cursor: string,
   ) => Promise<RpcResponse<PersonalAthenaActivityPage>>;
-  readonly create: (input: {
-    readonly prompt: string;
-    readonly context?: PersonalAthenaContext;
-  }) => Promise<RpcResponse<PersonalAthenaSessionDetail>>;
+  readonly create: (
+    input: PersonalAthenaCreateInput,
+  ) => Promise<RpcResponse<PersonalAthenaSessionDetail>>;
   readonly sendMessage: (
     sessionId: string,
-    input: { readonly body: string },
+    input: PersonalAthenaMessageBody,
   ) => Promise<RpcResponse<PersonalAthenaSessionDetail>>;
   readonly decide: (
     sessionId: string,
     activityId: string,
     decision: 'approve' | 'reject' | 'reply',
-    input?: { readonly body?: string },
+    input?: PersonalAthenaReplyBody,
   ) => Promise<RpcResponse<PersonalAthenaSessionDetail>>;
   readonly lifecycle: (
     sessionId: string,
@@ -74,6 +89,21 @@ export interface PersonalAthenaTransport {
   readonly undoChange: (changeSetId: string) => Promise<RpcResponse<AthenaUndoOut>>;
   /** Still-pending proposal groups for one caller-owned session (a `needs_you` job's ghosts). */
   readonly proposals: (sessionId: string) => Promise<RpcResponse<readonly ProposalGroupOut[]>>;
+  /** Decide all or part of one personal proposal group via batch decision. */
+  readonly decideProposalGroup?: (
+    sessionId: string,
+    groupId: string,
+    decision: 'approve' | 'reject',
+    activityIds?: readonly string[],
+  ) => Promise<RpcResponse<PersonalAthenaSessionDetail>>;
+  /** Edit the stored tool input of one pending personal proposal before deciding it. */
+  readonly editProposal?: (
+    sessionId: string,
+    activityId: string,
+    input: Record<string, unknown>,
+  ) => Promise<RpcResponse<unknown>>;
+  /** Start a fresh personal chat thread while keeping older chats archived for session reads. */
+  readonly startNewChat?: () => Promise<RpcResponse<PersonalAthenaSessionDetail>>;
 }
 
 /** Adapt only successful JSON; retain an error body for the shared Problem reader. */
@@ -184,6 +214,24 @@ export const personalAthenaTransport: PersonalAthenaTransport = {
       }),
       (page) => page.items,
     ),
+  decideProposalGroup: (sessionId, groupId, decision, activityIds) =>
+    adaptedResponse(
+      api.v1.me.athena.sessions[':id'].proposals[':groupId'].decision.$put({
+        param: { id: sessionId, groupId },
+        json: {
+          decision: decision === 'reject' ? 'rejected' : 'approved',
+          ...(activityIds && activityIds.length > 0 ? { activityIds: [...activityIds] } : {}),
+        },
+      }),
+      adaptAthenaDetail,
+    ),
+  editProposal: (sessionId, activityId, input) =>
+    api.v1.me.athena.sessions[':id'].activity[':activityId'].proposal.$patch({
+      param: { id: sessionId, activityId },
+      json: { input },
+    }),
+  startNewChat: () =>
+    adaptedResponse(api.v1.me.athena.chat.new.$post({ json: {} }), adaptAthenaDetail),
 };
 
 /** Compact live-count definition for the closed ambient pulse. */

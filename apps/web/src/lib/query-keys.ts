@@ -284,6 +284,10 @@ export const queryKeys = {
   drafts: () => ['me', 'drafts'] as const,
   draft: (draftId: string) => ['me', 'drafts', draftId] as const,
   athena: () => ['me', 'athena'] as const,
+  athenaConnections: () => ['me', 'athena', 'connections'] as const,
+  athenaAssignments: () => ['me', 'athena', 'assignments'] as const,
+  athenaAssignmentTriggers: (assignmentId: string) =>
+    ['me', 'athena', 'assignments', assignmentId, 'triggers'] as const,
   /** The personal Athena queue read for one workspace; sits under {@link athena} for invalidation. */
   athenaWorkspaceQueue: (workspaceId: string) =>
     ['me', 'athena', 'workspace', workspaceId] as const,

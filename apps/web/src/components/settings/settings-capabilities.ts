@@ -103,6 +103,20 @@ export const SETTINGS_NODES = {
     'Use local models for Athena by connecting Lattice.',
     ['lattice', 'local', 'backend'],
   ),
+  athenaPersonalConnections: personalNode(
+    'athena-personal-connections',
+    'athena',
+    'Personal MCP tools',
+    'Connect remote MCP servers only your personal Athena can call.',
+    ['mcp', 'tools', 'personal connections'],
+  ),
+  athenaAssignments: personalNode(
+    'athena-assignments',
+    'athena',
+    'Delegated assignments',
+    'Track your personal Athena assignments and automated triggers.',
+    ['assignments', 'triggers', 'automation'],
+  ),
   connectionsTools: personalNode(
     'connections-tools',
     'connections',

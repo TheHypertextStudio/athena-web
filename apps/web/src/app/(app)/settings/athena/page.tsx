@@ -4,25 +4,90 @@ import type { AthenaApprovalMode, HubPreferences } from '@docket/planning/hub-pr
 import { Field, Select, Textarea } from '@docket/ui/primitives';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
+import { PersonalAthenaAssignmentsSection } from '@/components/athena/personal-athena-assignments-section';
+import { PersonalMcpConnectionsSection } from '@/components/athena/personal-mcp-connections-section';
+import { VoicePhoneNumbers } from '@/components/athena/voice-phone-numbers';
+import { QueryLoadFailure } from '@/components/feedback';
 import { McpConnectorsSection } from '@/components/settings/mcp-connectors-section';
+import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
+import { SettingsGroup } from '@/components/settings/settings-group';
+import { SettingRowStatus } from '@/components/settings/setting-row-status';
+import { SettingsSectionPage } from '@/components/settings/settings-section-page';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { usePersonalWorkspaceId } from '@/components/settings/use-personal-workspace-id';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useLiveApiQuery } from '@/lib/query';
 
-import { VoicePhoneNumbers } from '@/components/athena/voice-phone-numbers';
-
 import { LatticeSection } from './lattice-section';
-import { QueryLoadFailure } from '@/components/feedback';
-import { SettingsGroup } from '@/components/settings/settings-group';
-import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
-import { SettingRowStatus } from '@/components/settings/setting-row-status';
-import { SettingsSectionPage } from '@/components/settings/settings-section-page';
 
-/** The user-owned Athena preferences destination. */
-export default function GlobalAthenaSettingsPage(): JSX.Element {
-  const orgId = usePersonalWorkspaceId();
-  const { canManage } = useCanManageOrg(orgId ?? '');
+interface PreferencesDraftInput {
+  readonly instructions: string;
+  readonly approvalMode: AthenaApprovalMode;
+}
+
+interface WorkingPreferencesFieldsProps {
+  readonly instructions: string;
+  readonly persistedInstructions: string;
+  readonly approvalMode: AthenaApprovalMode;
+  readonly persistedApproval: AthenaApprovalMode;
+  readonly pending: boolean;
+  readonly saved: boolean;
+  readonly onInstructionsChange: (value: string) => void;
+  readonly onApprovalChange: (value: AthenaApprovalMode) => void;
+  readonly onPersist: (next: PreferencesDraftInput) => void;
+}
+
+function WorkingPreferencesFields({
+  instructions,
+  persistedInstructions,
+  approvalMode,
+  persistedApproval,
+  pending,
+  saved,
+  onInstructionsChange,
+  onApprovalChange,
+  onPersist,
+}: WorkingPreferencesFieldsProps): JSX.Element {
+  return (
+    <SettingsGroup capability={SETTINGS_NODES.athenaWorkingPreferences}>
+      <Field label="Instructions for Athena">
+        <Textarea
+          value={instructions}
+          onChange={(event) => {
+            onInstructionsChange(event.target.value);
+          }}
+          onBlur={() => {
+            if (instructions.trim() !== persistedInstructions) {
+              onPersist({ instructions, approvalMode });
+            }
+          }}
+          rows={5}
+          placeholder="For example: keep updates concise and flag anything that needs my approval."
+          className="w-full resize-y"
+        />
+      </Field>
+      <Field label="Approval behavior">
+        <Select
+          value={approvalMode}
+          onChange={(event) => {
+            const next = event.target.value as AthenaApprovalMode;
+            onApprovalChange(next);
+            if (next !== persistedApproval) {
+              onPersist({ instructions, approvalMode: next });
+            }
+          }}
+        >
+          <option value="ask_before_acting">Ask before acting</option>
+          <option value="routine_autonomy">Act on routine work</option>
+          <option value="suggest_only">Suggest only</option>
+        </Select>
+      </Field>
+      <SettingRowStatus pending={pending} saved={saved} />
+    </SettingsGroup>
+  );
+}
+
+function useWorkingPreferences() {
   const [instructions, setInstructions] = useState('');
   const [approvalMode, setApprovalMode] = useState<AthenaApprovalMode>('ask_before_acting');
   const preferencesQ = useLiveApiQuery(
@@ -33,7 +98,6 @@ export default function GlobalAthenaSettingsPage(): JSX.Element {
     ),
     15_000,
   );
-
   const persistedInstructions = preferencesQ.data?.athena?.instructions ?? '';
   const persistedApproval = preferencesQ.data?.athena?.approvalMode ?? 'ask_before_acting';
 
@@ -43,22 +107,13 @@ export default function GlobalAthenaSettingsPage(): JSX.Element {
     invalidateKeys: [queryKeys.hubPreferences()],
   });
 
-  // Read the live drafts at reconcile time without making the effect re-run on every keystroke.
   const instructionsRef = useRef(instructions);
   instructionsRef.current = instructions;
   const approvalRef = useRef(approvalMode);
   approvalRef.current = approvalMode;
-  // The server values we last mirrored into each field; `null` until the first load seeds them.
   const syncedInstructionsRef = useRef<string | null>(null);
   const syncedApprovalRef = useRef<AthenaApprovalMode | null>(null);
 
-  // Mirror persisted values into the editable fields on the initial load and whenever the server
-  // value genuinely changes — but only while the field still holds what we last showed from the
-  // server. A local edit that diverged (a save in flight, or one that just failed) is preserved
-  // rather than clobbered with the stale persisted value. This also removes the old→new flicker on
-  // the success path: the typed value already differs from the pre-refetch persisted value, so we
-  // skip re-seeding it. Keyed on server data only — never on `save.isPending`, whose true→false
-  // flip on a failed save was what discarded the user's text.
   useEffect(() => {
     if (!preferencesQ.data) return;
     if (
@@ -74,12 +129,30 @@ export default function GlobalAthenaSettingsPage(): JSX.Element {
     syncedApprovalRef.current = persistedApproval;
   }, [persistedApproval, persistedInstructions, preferencesQ.data]);
 
-  /** Persist the whole Athena preference slice — the same PATCH the Save button used to fire. */
-  function persist(next: { instructions: string; approvalMode: AthenaApprovalMode }): void {
+  function persist(next: PreferencesDraftInput): void {
     save.mutate({
       athena: { instructions: next.instructions.trim(), approvalMode: next.approvalMode },
     });
   }
+
+  return {
+    preferencesQ,
+    instructions,
+    setInstructions,
+    persistedInstructions,
+    approvalMode,
+    setApprovalMode,
+    persistedApproval,
+    save,
+    persist,
+  };
+}
+
+/** The user-owned Athena preferences destination. */
+export default function GlobalAthenaSettingsPage(): JSX.Element {
+  const orgId = usePersonalWorkspaceId();
+  const { canManage } = useCanManageOrg(orgId ?? '');
+  const state = useWorkingPreferences();
 
   return (
     <SettingsSectionPage
@@ -87,49 +160,27 @@ export default function GlobalAthenaSettingsPage(): JSX.Element {
       // placeholder: the caller's saved Athena preferences — their standing instructions and the
       // approval mode. Both are free-form values only the stored record knows; the section heading
       // and description render immediately.
-      loading={preferencesQ.isPending}
+      loading={state.preferencesQ.isPending}
     >
-      {preferencesQ.isError ? (
-        <QueryLoadFailure title="Athena preferences" query={preferencesQ} />
+      {state.preferencesQ.isError ? (
+        <QueryLoadFailure title="Athena preferences" query={state.preferencesQ} />
       ) : (
-        <SettingsGroup capability={SETTINGS_NODES.athenaWorkingPreferences}>
-          <Field label="Instructions for Athena">
-            <Textarea
-              value={instructions}
-              onChange={(event) => {
-                setInstructions(event.target.value);
-              }}
-              onBlur={() => {
-                if (instructions.trim() !== persistedInstructions) {
-                  persist({ instructions, approvalMode });
-                }
-              }}
-              rows={5}
-              placeholder="For example: keep updates concise and flag anything that needs my approval."
-              className="w-full resize-y"
-            />
-          </Field>
-          <Field label="Approval behavior">
-            <Select
-              value={approvalMode}
-              onChange={(event) => {
-                const next = event.target.value as AthenaApprovalMode;
-                setApprovalMode(next);
-                if (next !== persistedApproval) {
-                  persist({ instructions, approvalMode: next });
-                }
-              }}
-            >
-              <option value="ask_before_acting">Ask before acting</option>
-              <option value="routine_autonomy">Act on routine work</option>
-              <option value="suggest_only">Suggest only</option>
-            </Select>
-          </Field>
-          <SettingRowStatus pending={save.isPending} saved={save.isSuccess} />
-        </SettingsGroup>
+        <WorkingPreferencesFields
+          instructions={state.instructions}
+          persistedInstructions={state.persistedInstructions}
+          approvalMode={state.approvalMode}
+          persistedApproval={state.persistedApproval}
+          pending={state.save.isPending}
+          saved={state.save.isSuccess}
+          onInstructionsChange={state.setInstructions}
+          onApprovalChange={state.setApprovalMode}
+          onPersist={state.persist}
+        />
       )}
       <VoicePhoneNumbers />
       <LatticeSection />
+      <PersonalMcpConnectionsSection />
+      <PersonalAthenaAssignmentsSection />
       {orgId ? <McpConnectorsSection orgId={orgId} canManage={canManage} /> : null}
     </SettingsSectionPage>
   );

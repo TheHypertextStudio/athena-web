@@ -44,12 +44,9 @@ export const OrgCreate = z
     slug: PublicSlug.optional().describe(
       "The organization's unique identifier and the default path segment for published briefs when no custom domain is set. Reserved system names are not allowed. When omitted, Docket derives it from the organization name or personal-space owner and adds a numeric suffix when needed. An explicitly supplied value returns 409 when unavailable.",
     ),
-    vocabulary: z
-      .enum(['startup', 'nonprofit', 'agency'])
-      .default('startup')
-      .describe(
-        "The terminology preset used throughout the organization. `startup` uses Docket's standard work labels, while `nonprofit` and `agency` use labels suited to those organizations. Defaults to `startup`.",
-      ),
+    vocabulary: VocabularyPreset.default('startup').describe(
+      "The terminology skin applied across the org's UI — relabels entities while preserving the underlying work hierarchy. Stored as the `preset` of the org's vocabulary skin. Defaults to 'startup'.",
+    ),
     isPersonal: z
       .boolean()
       .default(false)

@@ -111,12 +111,15 @@ export const queryKeys = {
   entityDisplay: (orgId: string, subjectType: string, subjectId: string) =>
     ['org', orgId, 'display', subjectType, subjectId] as const,
   members: (orgId: string) => ['org', orgId, 'members'] as const,
+  grants: (orgId: string) => ['org', orgId, 'grants'] as const,
   roles: (orgId: string) => ['org', orgId, 'roles'] as const,
   invitations: (orgId: string) => ['org', orgId, 'invitations'] as const,
   invitationPreview: (token: string) => ['invitations', token] as const,
   integrations: (orgId: string) => ['org', orgId, 'integrations'] as const,
   integrationLists: (orgId: string, integrationId: string) =>
     ['org', orgId, 'integrations', integrationId, 'lists'] as const,
+  externalActors: (orgId: string, integrationId: string) =>
+    ['org', orgId, 'integrations', integrationId, 'external-actors'] as const,
   integrationsDirectory: (orgId: string) => ['org', orgId, 'integrations-directory'] as const,
   /**
    * One integration's recent sync runs.

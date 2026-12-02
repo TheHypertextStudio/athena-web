@@ -42,7 +42,13 @@ export const GrantUpsert = z
     capabilities: z
       .array(GrantCapability)
       .describe(
-        "The capabilities to confer at this resource, each one of 'view' < 'comment' < 'contribute' < 'assign' < 'manage' (ascending; higher implies all lower, resolved by max rank). Cannot exceed the writer's own max held capability (no self-escalation — a violation is rejected).",
+        "The capabilities to confer or deny at this resource, each one of 'view' < 'comment' < 'contribute' < 'assign' < 'manage' (ascending; higher implies all lower, resolved by max rank).",
+      ),
+    effect: z
+      .enum(['allow', 'deny'])
+      .default('allow')
+      .describe(
+        "Whether the grant adds ('allow') or subtracts ('deny') capabilities at this resource. Defaults to 'allow'.",
       ),
     cascades: z
       .boolean()

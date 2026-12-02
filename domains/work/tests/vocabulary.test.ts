@@ -14,11 +14,28 @@ describe('Work vocabulary contract', () => {
   });
 
   it('accepts every supported vocabulary preset', () => {
-    for (const preset of ['startup', 'nonprofit', 'agency'] as const) {
+    for (const preset of [
+      'startup',
+      'nonprofit',
+      'agency',
+      'marketing',
+      'media_production',
+    ] as const) {
       expect(VocabularyPreset.parse(preset)).toBe(preset);
     }
 
     expect(VocabularyPreset.safeParse('enterprise').success).toBe(false);
+  });
+
+  it('resolves marketing and media production preset terms', () => {
+    expect(resolveVocabularyTerm({ preset: 'marketing' }, 'project')).toEqual({
+      singular: 'Launch',
+      plural: 'Launches',
+    });
+    expect(resolveVocabularyTerm({ preset: 'media_production' }, 'task')).toEqual({
+      singular: 'Deliverable',
+      plural: 'Deliverables',
+    });
   });
 
   it('parses complete singular and plural terms', () => {

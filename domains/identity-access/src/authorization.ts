@@ -6,8 +6,8 @@ import {
   type GrantResourceChain,
 } from './grants';
 
-/** A stable explanation for an explicit-allow authorization result. */
-export type ExplicitAuthorizationReason = 'allow' | 'no_grant' | 'insufficient';
+/** A stable explanation for an explicit-grant authorization result. */
+export type ExplicitAuthorizationReason = 'allow' | 'no_grant' | 'insufficient' | 'explicit_deny';
 
 /** The pure facts needed to evaluate explicit allow grants. */
 export interface ExplicitAuthorizationInput {
@@ -34,25 +34,32 @@ export interface ExplicitAuthorizationResult {
 }
 
 /**
- * Evaluates the maximum applicable explicit allow capability.
+ * Evaluates explicit allow and deny grants across the principal and resource chain.
  *
  * @remarks
- * This is deliberately only explicit-grant policy: it has no visibility baseline, persistence
- * access, deny precedence, or resource-topology traversal.
+ * Applicable `deny` grants override any matching or higher `allow` grants (`explicit_deny`).
  *
  * @param input - Normalized principal, chain, grant, and required-capability facts.
- * @returns The effective allow decision and its stable reason.
+ * @returns The effective decision and its stable reason.
  */
 export function evaluateExplicitAllow(
   input: ExplicitAuthorizationInput,
 ): ExplicitAuthorizationResult {
   const applicableCapabilities: Capability[] = [];
+  const deniedCapabilities: Capability[] = [];
   const now = input.now ?? new Date();
 
   for (const grant of input.grants) {
-    if (grant.effect !== 'allow') continue;
     if (!grantAppliesToChain(grant, input.principal, input.resourceChain, now)) continue;
-    applicableCapabilities.push(...grant.capabilities);
+    if (grant.effect === 'deny') {
+      deniedCapabilities.push(...grant.capabilities);
+    } else {
+      applicableCapabilities.push(...grant.capabilities);
+    }
+  }
+
+  if (deniedCapabilities.some((denied) => satisfies(input.required, denied))) {
+    return { allow: false, effectiveCapability: null, reason: 'explicit_deny' };
   }
 
   const effectiveCapability = strongestCapability(applicableCapabilities);

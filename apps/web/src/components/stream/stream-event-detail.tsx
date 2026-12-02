@@ -27,6 +27,7 @@ import type { JSX } from 'react';
 import Link from '@/components/docket-link';
 
 import { ProviderBadge } from './provider-badge';
+import { StreamEventLinkControl } from './stream-event-link-control';
 import {
   KIND_LABEL,
   streamDescription,
@@ -108,6 +109,10 @@ export function StreamEventDetail({ row, id, labelledBy }: StreamEventDetailProp
             <OpenInNew className="size-4 shrink-0" aria-hidden="true" />
           ) : null}
         </Link>
+      ) : null}
+
+      {!row.entityDocketId ? (
+        <StreamEventLinkControl orgId={row.organizationId} eventId={row.id} />
       ) : null}
     </Surface>
   );

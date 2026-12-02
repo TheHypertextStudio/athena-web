@@ -46,6 +46,7 @@ import {
 } from '@/lib/query';
 
 import { connectorCopy } from './integrations-config';
+import { ExternalActorsMappingSection } from './external-actors-mapping-section';
 import TeamMappingPicker, { NOT_SYNCED } from './team-mapping-picker';
 
 /** Props for {@link IntegrationConfigPanel}. */
@@ -419,11 +420,23 @@ export function IntegrationConfigPanel({
       >
         {save.isPending ? 'Saving…' : saved ? 'Saved' : null}
       </div>
+
+      <ExternalActorsMappingSection orgId={orgId} integrationId={integration.id} />
     </div>
   );
 }
 
 /** Choose flat task sources without offering arbitrary Notion databases as tasks by default. */
+interface TaskDatabaseSelectionProps {
+  readonly copy: ReturnType<typeof connectorCopy>;
+  readonly lists: readonly { readonly id: string; readonly title: string }[];
+  readonly allMode: boolean;
+  readonly listIds: readonly string[];
+  readonly requiresSelection: boolean;
+  readonly onToggleAll: (value: boolean) => void;
+  readonly onToggleList: (id: string) => void;
+}
+
 function TaskDatabaseSelection({
   copy,
   lists,
@@ -432,15 +445,7 @@ function TaskDatabaseSelection({
   requiresSelection,
   onToggleAll,
   onToggleList,
-}: {
-  copy: ReturnType<typeof connectorCopy>;
-  lists: readonly { id: string; title: string }[];
-  allMode: boolean;
-  listIds: readonly string[];
-  requiresSelection: boolean;
-  onToggleAll: (value: boolean) => void;
-  onToggleList: (id: string) => void;
-}): React.JSX.Element {
+}: TaskDatabaseSelectionProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-1">
       {requiresSelection ? (

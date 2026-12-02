@@ -833,29 +833,21 @@ describe('canActor', () => {
     expect(r.effectiveCapability).toBe('view');
   });
 
-  it('ignores a deny-effect grant (DENY deferred)', async () => {
-    // A deny on the org for a fresh actor must be a no-op: it never reduces the allow set.
-    const lonerRoleId = assertDefined(
-      (
-        await db
-          .insert(role)
-          .values({ organizationId: orgId, key: 'loner', name: 'Loner', capabilities: ['view'] })
-          .returning()
-      )[0],
-    ).id;
-    const lonerId = assertDefined(
-      (
-        await db
-          .insert(actor)
-          .values({
-            organizationId: orgId,
-            kind: 'human',
-            displayName: 'Loner',
-            roleId: lonerRoleId,
-          })
-          .returning()
-      )[0],
-    ).id;
+  it('enforces deny grants while sparing lower capabilities', async () => {
+    const [rRow] = await db
+      .insert(role)
+      .values({ organizationId: orgId, key: 'loner', name: 'Loner', capabilities: ['view'] })
+      .returning();
+    const [aRow] = await db
+      .insert(actor)
+      .values({
+        organizationId: orgId,
+        kind: 'human',
+        displayName: 'Loner',
+        roleId: assertDefined(rRow).id,
+      })
+      .returning();
+    const lonerId = assertDefined(aRow).id;
     await db.insert(grant).values([
       {
         organizationId: orgId,
@@ -863,7 +855,7 @@ describe('canActor', () => {
         subjectId: lonerId,
         resourceKind: 'organization',
         resourceId: orgId,
-        capabilities: ['view'],
+        capabilities: ['manage'],
         effect: 'allow',
       },
       {
@@ -876,10 +868,8 @@ describe('canActor', () => {
         effect: 'deny',
       },
     ]);
-    const r = await canActor(lonerId, 'view', orgTarget(), db);
-    // The deny row is skipped; only the allow('view') counts.
-    expect(r.allow).toBe(true);
-    expect(r.effectiveCapability).toBe('view');
+    expect((await canActor(lonerId, 'view', orgTarget(), db)).allow).toBe(true);
+    expect((await canActor(lonerId, 'manage', orgTarget(), db)).reason).toBe('explicit_deny');
   });
 
   it('skips a grant whose resourceId is in the chain but whose kind differs', async () => {

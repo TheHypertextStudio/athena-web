@@ -123,4 +123,32 @@ describe('explicit allow evaluation', () => {
       }),
     ).toEqual({ allow: false, effectiveCapability: 'comment', reason: 'insufficient' });
   });
+
+  it('denies access with explicit_deny when an applicable deny covers the required capability', () => {
+    expect(
+      evaluateExplicitAllow({
+        grants: [
+          grant({ capabilities: ['manage'], effect: 'allow' }),
+          grant({ capabilities: ['contribute'], effect: 'deny' }),
+        ],
+        principal,
+        required: 'contribute',
+        resourceChain,
+        now: NOW,
+      }),
+    ).toEqual({ allow: false, effectiveCapability: null, reason: 'explicit_deny' });
+
+    expect(
+      evaluateExplicitAllow({
+        grants: [
+          grant({ capabilities: ['manage'], effect: 'allow' }),
+          grant({ capabilities: ['view'], effect: 'deny' }),
+        ],
+        principal,
+        required: 'assign',
+        resourceChain,
+        now: NOW,
+      }),
+    ).toEqual({ allow: false, effectiveCapability: null, reason: 'explicit_deny' });
+  });
 });

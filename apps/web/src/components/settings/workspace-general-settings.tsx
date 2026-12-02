@@ -31,6 +31,19 @@ interface WorkspaceDraft {
   readonly vocabulary: VocabularyPreset;
 }
 
+interface TerminologyPresetOption {
+  readonly value: VocabularyPreset;
+  readonly label: string;
+}
+
+const TERMINOLOGY_PRESETS: readonly TerminologyPresetOption[] = [
+  { value: 'startup', label: 'Product and startup' },
+  { value: 'nonprofit', label: 'Nonprofit and programs' },
+  { value: 'agency', label: 'Agency and client work' },
+  { value: 'marketing', label: 'Marketing and campaigns' },
+  { value: 'media_production', label: 'Media and production' },
+];
+
 /** Convert a workspace response into controlled form values. */
 function draftFromWorkspace(workspace: OrgOut): WorkspaceDraft {
   return {
@@ -41,18 +54,20 @@ function draftFromWorkspace(workspace: OrgOut): WorkspaceDraft {
   };
 }
 
+interface WorkspaceIdentityAutosaveInput {
+  readonly draft: WorkspaceDraft | null;
+  readonly current: WorkspaceDraft | null;
+  readonly canEdit: boolean;
+  readonly save: (patch: OrgUpdate) => void;
+}
+
 /** Keep the existing independent identity-field autosaves separate from the page layout. */
 function useWorkspaceIdentityAutosave({
   draft,
   current,
   canEdit,
   save,
-}: {
-  readonly draft: WorkspaceDraft | null;
-  readonly current: WorkspaceDraft | null;
-  readonly canEdit: boolean;
-  readonly save: (patch: OrgUpdate) => void;
-}): void {
+}: WorkspaceIdentityAutosaveInput): void {
   useDebouncedAutosave({
     value: draft?.name.trim() ?? '',
     baseline: current?.name,
@@ -78,6 +93,102 @@ function useWorkspaceIdentityAutosave({
       if (vocabulary) save({ vocabulary });
     },
   });
+}
+
+interface WorkspaceIdentityFieldsProps {
+  readonly orgId: string;
+  readonly draft: WorkspaceDraft;
+  readonly readOnly: boolean;
+  readonly nameInvalid: boolean;
+  readonly savedAvatar: string;
+  readonly canEdit: boolean;
+  readonly savePending: boolean;
+  readonly saveSuccess: boolean;
+  readonly onUpdate: <K extends keyof WorkspaceDraft>(keyName: K, value: WorkspaceDraft[K]) => void;
+  readonly onSaveAvatar: (avatar: string | null) => void;
+}
+
+function WorkspaceIdentityFields({
+  orgId,
+  draft,
+  readOnly,
+  nameInvalid,
+  savedAvatar,
+  canEdit,
+  savePending,
+  saveSuccess,
+  onUpdate,
+  onSaveAvatar,
+}: WorkspaceIdentityFieldsProps): JSX.Element {
+  return (
+    <>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          label="Workspace name"
+          className="sm:col-span-2"
+          {...(nameInvalid ? { error: 'Workspace name is required.' } : {})}
+        >
+          <Input
+            value={draft.name}
+            disabled={readOnly}
+            maxLength={120}
+            aria-invalid={nameInvalid || undefined}
+            onChange={(event) => {
+              onUpdate('name', event.target.value);
+            }}
+          />
+        </Field>
+        <Field label="Purpose" className="sm:col-span-2">
+          <Textarea
+            value={draft.purpose}
+            disabled={readOnly}
+            maxLength={500}
+            rows={3}
+            placeholder="What is this workspace responsible for?"
+            onChange={(event) => {
+              onUpdate('purpose', event.target.value);
+            }}
+            className="w-full resize-y"
+          />
+        </Field>
+        <Field label="Terminology">
+          <Select
+            value={draft.vocabulary}
+            disabled={readOnly}
+            onChange={(event) => {
+              onUpdate('vocabulary', event.target.value as VocabularyPreset);
+            }}
+          >
+            {TERMINOLOGY_PRESETS.map((preset) => (
+              <option key={preset.value} value={preset.value}>
+                {preset.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div className="sm:col-span-2">
+          <WorkspaceWorkingWeekdays orgId={orgId} canEdit={canEdit} />
+        </div>
+        <div className="sm:col-span-2">
+          <SettingsImagePicker
+            label="Workspace logo"
+            value={draft.avatar}
+            fallback={(draft.name.trim()[0] ?? 'W').toUpperCase()}
+            disabled={readOnly}
+            onChange={(value) => {
+              onUpdate('avatar', value);
+              if (canEdit && value.trim() !== savedAvatar) {
+                onSaveAvatar(value.trim() || null);
+              }
+            }}
+          />
+        </div>
+      </div>
+      <p role="status" aria-live="polite" className="text-on-surface-variant text-body-small h-4">
+        {savePending ? 'Saving…' : saveSuccess ? 'Saved' : ''}
+      </p>
+    </>
+  );
 }
 
 /**
@@ -161,78 +272,20 @@ export function WorkspaceGeneralSettings({ orgId }: WorkspaceGeneralSettingsProp
             ? { description: 'Only workspace owners and admins can change this.' }
             : {})}
         >
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field
-              label="Workspace name"
-              className="sm:col-span-2"
-              {...(nameInvalid ? { error: 'Workspace name is required.' } : {})}
-            >
-              <Input
-                value={draft.name}
-                disabled={readOnly}
-                maxLength={120}
-                aria-invalid={nameInvalid || undefined}
-                onChange={(event) => {
-                  update('name', event.target.value);
-                }}
-              />
-            </Field>
-
-            <Field label="Purpose" className="sm:col-span-2">
-              <Textarea
-                value={draft.purpose}
-                disabled={readOnly}
-                maxLength={500}
-                rows={3}
-                placeholder="What is this workspace responsible for?"
-                onChange={(event) => {
-                  update('purpose', event.target.value);
-                }}
-                className="w-full resize-y"
-              />
-            </Field>
-
-            <Field label="Terminology">
-              <Select
-                value={draft.vocabulary}
-                disabled={readOnly}
-                onChange={(event) => {
-                  update('vocabulary', event.target.value as VocabularyPreset);
-                }}
-              >
-                <option value="startup">Product and startup</option>
-                <option value="nonprofit">Nonprofit and programs</option>
-                <option value="agency">Agency and client work</option>
-              </Select>
-            </Field>
-
-            <div className="sm:col-span-2">
-              <WorkspaceWorkingWeekdays orgId={orgId} canEdit={canEdit} />
-            </div>
-
-            <div className="sm:col-span-2">
-              <SettingsImagePicker
-                label="Workspace logo"
-                value={draft.avatar}
-                fallback={(draft.name.trim()[0] ?? 'W').toUpperCase()}
-                disabled={readOnly}
-                onChange={(value) => {
-                  update('avatar', value);
-                  if (canEdit && value.trim() !== (current?.avatar ?? '')) {
-                    save.mutate({ avatar: value.trim() || null });
-                  }
-                }}
-              />
-            </div>
-          </div>
-
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-on-surface-variant text-body-small h-4"
-          >
-            {save.isPending ? 'Saving…' : save.isSuccess ? 'Saved' : ''}
-          </p>
+          <WorkspaceIdentityFields
+            orgId={orgId}
+            draft={draft}
+            readOnly={readOnly}
+            nameInvalid={nameInvalid}
+            savedAvatar={current?.avatar ?? ''}
+            canEdit={canEdit}
+            savePending={save.isPending}
+            saveSuccess={save.isSuccess}
+            onUpdate={update}
+            onSaveAvatar={(avatar) => {
+              save.mutate({ avatar });
+            }}
+          />
         </SettingsGroup>
       )}
     </SettingsSectionPage>

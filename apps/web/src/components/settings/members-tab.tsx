@@ -35,6 +35,7 @@ import { fetchAllInvitations, fetchAllMembers, fetchAllRoles } from '@/lib/org-c
 import { STALE, apiQueryOptions, queryKeys, useApiListQuery, useLiveApiQuery } from '@/lib/query';
 
 import { QueryLoadFailure } from '@/components/feedback';
+import { AddPersonCard } from './add-person-card';
 import { SettingsGroup } from './settings-group';
 import { SETTINGS_NODES } from './settings-capabilities';
 import { InviteForm } from './invite-form';
@@ -43,6 +44,7 @@ import { MemberRow } from './member-row';
 import type { RoleOption } from './role-control';
 import { asRoleKey, ROLE_KEY_ORDER, ROLE_PLAIN_LANGUAGE } from './roles';
 import { useMembersMutations } from './use-members-mutations';
+import { WorkspaceGrantsSection } from './workspace-grants-section';
 
 /** Props for {@link MembersTab}. */
 export interface MembersTabProps {
@@ -60,13 +62,12 @@ const MANAGER_ROLE_KEYS = new Set(['owner', 'admin']);
  * @returns the rendered tab panel body.
  */
 /** Banner displaying a newly created workspace invitation URL with copy feedback. */
-function InviteLinkBanner({
-  invite,
-  onDismiss,
-}: {
+interface InviteLinkBannerProps {
   readonly invite: { readonly email: string; readonly inviteUrl: string } | null;
   readonly onDismiss: () => void;
-}): JSX.Element | null {
+}
+
+function InviteLinkBanner({ invite, onDismiss }: InviteLinkBannerProps): JSX.Element | null {
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   if (!invite) return null;
   const copied = copiedUrl === invite.inviteUrl;
@@ -301,6 +302,15 @@ export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
           }}
         />
       </SettingsGroup>
+
+      <AddPersonCard
+        orgId={orgId}
+        canManage={canManage}
+        roleOptions={roleOptions}
+        defaultRoleId={memberRoleId}
+      />
+
+      <WorkspaceGrantsSection orgId={orgId} members={members} canManage={canManage} />
     </div>
   );
 }

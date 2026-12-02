@@ -5,6 +5,7 @@ import Link from '@/components/docket-link';
 import { type JSX } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { RepeatTaskControl } from './repeat-task-control';
+import { MaterializeSeriesButton } from './process-definition-card';
 import { OccurrenceRows } from './series-occurrence-rows';
 import { formatDate, triggerSummary } from './series-management-values';
 import type { SeriesManagementState } from './use-series-management';
@@ -277,6 +278,11 @@ function SeriesLifecycleActions({ state, locked }: RegionProps): JSX.Element | n
           <Play className="size-4" /> Resume
         </Button>
       ) : null}
+      <MaterializeSeriesButton
+        orgId={state.orgId}
+        seriesId={detail.id}
+        seriesStatus={detail.status}
+      />
       {detail.status !== 'ended' ? (
         <Button
           variant="ghost"

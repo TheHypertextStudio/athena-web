@@ -59,6 +59,23 @@ function maxCapability(caps: readonly Capability[]): Capability {
   return best;
 }
 
+/** Enforce no self-escalation on allow grants while permitting explicit deny writes by managers. */
+function assertGrantWriteAllowed(
+  effect: 'allow' | 'deny',
+  writerCapabilities: readonly Capability[],
+  grantedCapabilities: readonly Capability[],
+): void {
+  if (effect !== 'allow') return;
+  try {
+    noSelfEscalation(maxCapability(writerCapabilities), maxCapability(grantedCapabilities));
+    /* v8 ignore start -- @preserve unreachable: capabilityGuard('manage') caps the writer at top rank */
+  } catch (err) {
+    if (err instanceof SelfEscalationError) throw new CapabilityError(err.message);
+    throw err;
+  }
+  /* v8 ignore stop */
+}
+
 const grantIdParam = z.object({ grantId: z.string() });
 
 /** Grants router: list + upsert (allow-only, self-escalation-guarded) + delete. */
@@ -106,16 +123,8 @@ Docket returns 201 with \`Location\` when it creates a grant and 200 when it rep
       const { orgId, actorId, capabilities } = c.get('actorCtx');
       const body = c.req.valid('json');
 
-      const writerCapability = maxCapability(capabilities as Capability[]);
-      const grantedCapability = maxCapability(body.capabilities);
-      try {
-        noSelfEscalation(writerCapability, grantedCapability);
-        /* v8 ignore start -- @preserve unreachable: capabilityGuard('manage') caps the writer at the top rank, so no grant can exceed it */
-      } catch (err) {
-        if (err instanceof SelfEscalationError) throw new CapabilityError(err.message);
-        throw err;
-      }
-      /* v8 ignore stop */
+      const effect = body.effect;
+      assertGrantWriteAllowed(effect, capabilities as Capability[], body.capabilities);
 
       // Read before writing so the answer can tell the truth about what happened: `201` only
       // when this tuple was new. The table carries no `updatedAt`, so the upsert's own return
@@ -131,7 +140,7 @@ Docket returns 201 with \`Location\` when it creates a grant and 200 when it rep
             eq(grant.subjectId, body.subjectId),
             eq(grant.resourceKind, body.resourceKind),
             eq(grant.resourceId, body.resourceId),
-            eq(grant.effect, 'allow'),
+            eq(grant.effect, effect),
           ),
         )
         .limit(1);
@@ -146,7 +155,7 @@ Docket returns 201 with \`Location\` when it creates a grant and 200 when it rep
           resourceKind: body.resourceKind,
           resourceId: body.resourceId,
           capabilities: body.capabilities,
-          effect: 'allow',
+          effect,
           cascades: body.cascades ?? true,
           visibilityOverride: body.visibilityOverride ?? null,
           ...(body.visibility !== undefined ? { visibility: body.visibility } : {}),
@@ -200,9 +209,7 @@ Removing a cascading organization-level role grant removes that role's workspace
       const { grantId } = c.req.valid('param');
       const deleted = await db
         .delete(grant)
-        .where(
-          and(eq(grant.id, grantId), eq(grant.organizationId, orgId), eq(grant.effect, 'allow')),
-        )
+        .where(and(eq(grant.id, grantId), eq(grant.organizationId, orgId)))
         .returning();
       const row = deleted[0];
       if (!row) throw new NotFoundError('Grant not found');

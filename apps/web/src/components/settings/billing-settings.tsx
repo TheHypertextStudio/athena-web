@@ -8,6 +8,7 @@ import Link from '@/components/docket-link';
 import { QueryLoadFailure } from '@/components/feedback';
 import { SectionHeader } from '@/components/settings/section-header';
 import { BillingDiscountsSection } from '@/components/settings/billing-discounts-section';
+import { WorkspaceDataExportCard } from '@/components/settings/workspace-data-export-card';
 import { useAppLocation } from '@/lib/app-location';
 import { useAppRouter } from '@/lib/interactions/navigation';
 import { safeSameOriginPath } from '@/lib/auth-navigation';
@@ -433,6 +434,11 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
         />
       ) : null}
       <SubmittedTimeReportsCard orgId={orgId} isPersonal={isPersonal} />
+      <WorkspaceDataExportCard
+        orgId={orgId}
+        isPersonal={isPersonal}
+        canManageBilling={summary.canManageBilling}
+      />
     </div>
   );
 }

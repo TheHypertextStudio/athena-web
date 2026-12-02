@@ -77,6 +77,30 @@ export function fetchAllMembers(client: typeof ApiClient, organizationId: string
   );
 }
 
+/** Fetch every explicit capability grant in one organization. */
+export function fetchAllGrants(client: typeof ApiClient, organizationId: string) {
+  return fetchAllCursorPages((cursor) =>
+    client.v1.orgs[':orgId'].grants.$get({
+      param: { orgId: organizationId },
+      query: cursorQuery(cursor),
+    }),
+  );
+}
+
+/** Fetch every provider-side external actor mapping for one integration. */
+export function fetchAllExternalActors(
+  client: typeof ApiClient,
+  organizationId: string,
+  integrationId: string,
+) {
+  return fetchAllCursorPages((cursor) =>
+    client.v1.orgs[':orgId'].integrations[':id']['external-actors'].$get({
+      param: { orgId: organizationId, id: integrationId },
+      query: cursorQuery(cursor),
+    }),
+  );
+}
+
 /** Fetch every pending invitation in one organization. */
 export function fetchAllInvitations(client: typeof ApiClient, organizationId: string) {
   return fetchAllCursorPages((cursor) =>

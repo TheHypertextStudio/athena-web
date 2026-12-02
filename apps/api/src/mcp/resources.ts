@@ -312,9 +312,34 @@ export async function readEntity(
  * @param type - The entity type.
  * @param orgId - The owning organization id.
  * @param id - The entity id.
+ * @param canViewTask - Visibility filter for task-scoped hydrators.
+ * @param actorId - The authenticated actor executing the read.
  * @returns the hydrated DTO.
  * @throws {NotFoundError} When the entity does not exist in the org.
  */
+interface HydrateContext {
+  readonly orgId: string;
+  readonly id: string;
+  readonly canViewTask: TaskViewFilter;
+  readonly actorId: string;
+  readonly sink: ReadSink | undefined;
+}
+
+const HYDRATORS: Readonly<Record<ReadableType, (ctx: HydrateContext) => Promise<unknown>>> = {
+  org: (ctx) => hydrateOrg(ctx.orgId, ctx.id),
+  task: (ctx) => hydrateTask(ctx.orgId, ctx.id, ctx.canViewTask),
+  project: (ctx) => hydrateProject(ctx.orgId, ctx.id, ctx.canViewTask, ctx.sink),
+  program: (ctx) => hydrateProgram(ctx.orgId, ctx.id, ctx.canViewTask),
+  initiative: (ctx) => hydrateInitiative(ctx.orgId, ctx.id),
+  cycle: (ctx) => hydrateCycle(ctx.orgId, ctx.id, ctx.canViewTask),
+  team: (ctx) => hydrateTeam(ctx.orgId, ctx.id),
+  update: (ctx) => hydrateUpdate(ctx.orgId, ctx.id, ctx.actorId),
+  comment: (ctx) => hydrateComment(ctx.orgId, ctx.id, ctx.canViewTask, ctx.actorId),
+  session: (ctx) => hydrateSession(ctx.orgId, ctx.id, ctx.canViewTask),
+  agent: (ctx) => hydrateAgent(ctx.orgId, ctx.id),
+  view: (ctx) => hydrateView(ctx.orgId, ctx.id, ctx.actorId),
+};
+
 async function hydrate(
   type: ReadableType,
   orgId: string,
@@ -322,34 +347,7 @@ async function hydrate(
   access: { canViewTask: TaskViewFilter; actorId: string },
   sink?: ReadSink,
 ): Promise<unknown> {
-  const { canViewTask, actorId } = access;
-  switch (type) {
-    case 'org':
-      return hydrateOrg(orgId, id);
-    case 'task':
-      return hydrateTask(orgId, id, canViewTask);
-    case 'project':
-      return hydrateProject(orgId, id, canViewTask, sink);
-    case 'program':
-      return hydrateProgram(orgId, id, canViewTask);
-    case 'initiative':
-      return hydrateInitiative(orgId, id);
-    case 'cycle':
-      return hydrateCycle(orgId, id, canViewTask);
-    case 'team':
-      return hydrateTeam(orgId, id);
-    case 'update':
-      return hydrateUpdate(orgId, id, actorId);
-    case 'comment':
-      return hydrateComment(orgId, id, canViewTask, actorId);
-    case 'session':
-      return hydrateSession(orgId, id, canViewTask);
-    case 'agent':
-      return hydrateAgent(orgId, id);
-    /* v8 ignore next 2 -- @preserve exhaustive: the only remaining case is `view` */
-    case 'view':
-      return hydrateView(orgId, id);
-  }
+  return HYDRATORS[type]({ orgId, id, ...access, sink });
 }
 
 /**

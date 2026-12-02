@@ -1,3 +1,4 @@
+import { WorkViewQueryRequest } from '@docket/work/work-view-contract';
 import { withPostDeliverables } from '../content/deliverables';
 import {
   actor,
@@ -18,6 +19,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../error';
 import { contentOrigin } from '../lib/provenance/authored-content';
+import { queryWorkView } from '../lib/work-views/query';
 import { subjectRefOf } from './hydrated-refs';
 import type { TaskViewFilter } from './resource-work-hydrators';
 
@@ -153,6 +155,44 @@ export async function hydrateComment(
   });
 }
 
+async function loadSessionAgent(
+  orgId: string,
+  agentId: string | null,
+): Promise<{ readonly id: string; readonly displayName: string } | null> {
+  if (!agentId) return null;
+  const rows = await db
+    .select({ id: agent.id, displayName: actor.displayName })
+    .from(agent)
+    .innerJoin(actor, eq(agent.actorId, actor.id))
+    .where(and(eq(agent.id, agentId), eq(agent.organizationId, orgId)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+async function loadSessionTask(
+  orgId: string,
+  taskId: string | null,
+  canViewTask: TaskViewFilter,
+): Promise<{ readonly id: string; readonly title: string; readonly state: string } | null> {
+  if (!taskId) return null;
+  const rows = await db
+    .select({
+      id: task.id,
+      title: task.title,
+      state: task.state,
+      teamId: task.teamId,
+      projectId: task.projectId,
+      programId: task.programId,
+      visibility: task.visibility,
+    })
+    .from(task)
+    .where(and(eq(task.id, taskId), eq(task.organizationId, orgId), isNull(task.archivedAt)))
+    .limit(1);
+  const row = rows[0];
+  if (!row || !canViewTask(row)) return null;
+  return { id: row.id, title: row.title, state: row.state };
+}
+
 /** Agent Session: status, agent, task ref, trigger, accountability, activity stream. */
 export async function hydrateSession(
   orgId: string,
@@ -167,39 +207,15 @@ export async function hydrateSession(
   const s = rows[0];
   if (!s) throw new NotFoundError();
 
-  const [activities, agentRows, taskRows] = await Promise.all([
+  const [activities, sessionAgent, visibleTask] = await Promise.all([
     db
       .select()
       .from(sessionActivity)
       .where(eq(sessionActivity.sessionId, id))
       .orderBy(asc(sessionActivity.createdAt)),
-    s.agentId
-      ? db
-          .select({ id: agent.id, displayName: actor.displayName })
-          .from(agent)
-          .innerJoin(actor, eq(agent.actorId, actor.id))
-          .where(and(eq(agent.id, s.agentId), eq(agent.organizationId, orgId)))
-          .limit(1)
-      : Promise.resolve([]),
-    s.taskId
-      ? db
-          .select({
-            id: task.id,
-            title: task.title,
-            state: task.state,
-            teamId: task.teamId,
-            projectId: task.projectId,
-            programId: task.programId,
-            visibility: task.visibility,
-          })
-          .from(task)
-          .where(
-            and(eq(task.id, s.taskId), eq(task.organizationId, orgId), isNull(task.archivedAt)),
-          )
-          .limit(1)
-      : Promise.resolve([]),
+    loadSessionAgent(orgId, s.agentId),
+    loadSessionTask(orgId, s.taskId, canViewTask),
   ]);
-  const visibleTask = taskRows[0] && canViewTask(taskRows[0]) ? taskRows[0] : null;
   // Session activities often quote the task title or a tool summary. Once the task reference is
   // hidden, retaining its transcript would recreate the same disclosure through a side channel.
   const visibleActivities = s.taskId && !visibleTask ? [] : activities;
@@ -208,10 +224,8 @@ export async function hydrateSession(
     id: s.id,
     agentId: s.agentId,
     taskId: visibleTask?.id ?? null,
-    agent: agentRows[0] ?? null,
-    task: visibleTask
-      ? { id: visibleTask.id, title: visibleTask.title, state: visibleTask.state }
-      : null,
+    agent: sessionAgent,
+    task: visibleTask,
     trigger: s.trigger,
     status: s.status,
     accountability: { initiatorId: s.initiatorId },
@@ -258,8 +272,43 @@ export async function hydrateAgent(orgId: string, id: string): Promise<unknown> 
   };
 }
 
-/** Saved View: the stored definition only. Executing a saved view is not yet supported; `list_work` takes its filters as arguments instead. */
-export async function hydrateView(orgId: string, id: string): Promise<unknown> {
+interface ViewExecutionResult {
+  readonly items: unknown[];
+  readonly totalCount: number;
+  readonly hasMore: boolean;
+}
+
+interface SavedViewExecutionRow {
+  readonly target: unknown;
+  readonly definition: unknown;
+  readonly context: unknown;
+}
+
+/** Execute a saved work view for `actorId`, returning an empty slice when unauthenticated or invalid. */
+async function executeSavedView(
+  orgId: string,
+  actorId: string | undefined,
+  row: SavedViewExecutionRow,
+): Promise<ViewExecutionResult> {
+  if (!actorId) return { items: [], totalCount: 0, hasMore: false };
+  const parsed = WorkViewQueryRequest.safeParse({
+    target: row.target,
+    definition: row.definition,
+    context: row.context,
+    limit: 25,
+  });
+  if (!parsed.success) return { items: [], totalCount: 0, hasMore: false };
+  const page = await queryWorkView({
+    database: db,
+    organizationId: orgId,
+    actorId,
+    request: parsed.data,
+  });
+  return { items: page.rows, totalCount: page.totalCount, hasMore: page.nextCursor !== null };
+}
+
+/** Saved View: returns the stored definition plus bounded live execution results when an actor is supplied. */
+export async function hydrateView(orgId: string, id: string, actorId?: string): Promise<unknown> {
   const rows = await db
     .select()
     .from(savedView)
@@ -267,14 +316,19 @@ export async function hydrateView(orgId: string, id: string): Promise<unknown> {
     .limit(1);
   const v = rows[0];
   if (!v) throw new NotFoundError();
+  const { items, totalCount, hasMore } = await executeSavedView(orgId, actorId, v);
   return {
     id: v.id,
     name: v.name,
     scope: v.scope,
     ownerActorId: v.ownerActorId,
     teamId: v.teamId,
+    target: v.target,
     filters: v.filters,
     grouping: v.grouping ?? null,
     sort: v.sort,
+    items,
+    totalCount,
+    hasMore,
   };
 }

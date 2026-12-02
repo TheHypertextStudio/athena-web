@@ -4,6 +4,7 @@ import { Button, DialogBody, DialogFooter, Skeleton } from '@docket/ui/primitive
 import { RefreshCw } from '@docket/ui/icons';
 import { type JSX } from 'react';
 import { QueryLoadFailure } from '@/components/feedback';
+import { ProcessDefinitionCard } from './process-definition-card';
 import {
   SeriesManagementAttention,
   SeriesManagementHeader,
@@ -64,6 +65,12 @@ export function SeriesManagementContent({
             </div>
             <SeriesManagementHistory state={state} />
             <SeriesManagementRevisions state={state} />
+            {state.detail ? (
+              <ProcessDefinitionCard
+                orgId={state.orgId}
+                definitionId={state.detail.processDefinitionId}
+              />
+            ) : null}
           </>
         )}
       </DialogBody>

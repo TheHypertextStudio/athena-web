@@ -10,9 +10,9 @@ import { z } from 'zod';
 
 /** The selectable vocabulary preset bundles. */
 export const VocabularyPreset = z
-  .enum(['startup', 'nonprofit', 'agency'])
+  .enum(['startup', 'nonprofit', 'agency', 'marketing', 'media_production'])
   .describe(
-    'A vocabulary skin that relabels Docket\'s work hierarchy to a domain\'s native terms (the underlying data model is identical; only display labels change). `startup`: the default product language — Initiatives, Programs, Projects, Tasks. `nonprofit`: reframes work as mission/program delivery (e.g. Initiatives → "Campaigns"/programs of work). `agency`: reframes work as client delivery (e.g. Projects → client engagements). Consumers resolve labels via `useVocabulary`.',
+    "A vocabulary skin that relabels Docket's work hierarchy to a domain's native terms (the underlying data model is identical; only display labels change). `startup`: Initiatives, Programs, Projects, Tasks. `nonprofit`: mission/program delivery. `agency`: client delivery. `marketing`: Campaigns, Channels, Launches, Tasks. `media_production`: Slates, Series, Productions, Deliverables. Consumers resolve labels via `useVocabulary`.",
   );
 /** Vocabulary preset value. */
 export type VocabularyPreset = z.infer<typeof VocabularyPreset>;
@@ -83,11 +83,33 @@ export const presetAgency: VocabularyPresetMap = {
   team: { singular: 'Pod', plural: 'Pods' },
 };
 
+/** Marketing vocabulary — campaign, channel, and launch delivery labels. */
+export const presetMarketing: VocabularyPresetMap = {
+  initiative: { singular: 'Campaign', plural: 'Campaigns' },
+  program: { singular: 'Channel', plural: 'Channels' },
+  project: { singular: 'Launch', plural: 'Launches' },
+  task: { singular: 'Task', plural: 'Tasks' },
+  cycle: { singular: 'Quarter', plural: 'Quarters' },
+  team: { singular: 'Squad', plural: 'Squads' },
+};
+
+/** Media production vocabulary — slates, series, productions, and deliverables. */
+export const presetMediaProduction: VocabularyPresetMap = {
+  initiative: { singular: 'Slate', plural: 'Slates' },
+  program: { singular: 'Series', plural: 'Series' },
+  project: { singular: 'Production', plural: 'Productions' },
+  task: { singular: 'Deliverable', plural: 'Deliverables' },
+  cycle: { singular: 'Shoot Window', plural: 'Shoot Windows' },
+  team: { singular: 'Crew', plural: 'Crews' },
+};
+
 /** Lookup table from a {@link VocabularyPreset} name to its full {@link VocabularyPresetMap}. */
 export const VOCABULARY_PRESETS: Record<VocabularyPreset, VocabularyPresetMap> = {
   startup: presetStartup,
   nonprofit: presetNonprofit,
   agency: presetAgency,
+  marketing: presetMarketing,
+  media_production: presetMediaProduction,
 };
 
 /**

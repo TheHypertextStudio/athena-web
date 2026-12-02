@@ -44,12 +44,9 @@ export const OrgCreate = z
     slug: PublicSlug.optional().describe(
       "The org's one identifier: its internal key and, unless a custom domain is set, the path segment its published briefs answer on by default. Must be unique across all orgs (the `organization_slug_uq` index) and not one of the reserved system names. When omitted it is auto-derived — from the name for team orgs, or `personal-<userId>` for personal spaces — and disambiguated with a numeric suffix on collision. When supplied explicitly, a collision is rejected with 409 instead of being disambiguated.",
     ),
-    vocabulary: z
-      .enum(['startup', 'nonprofit', 'agency'])
-      .default('startup')
-      .describe(
-        "The terminology skin applied across the org's UI — 'startup' | 'nonprofit' | 'agency' — which relabels entities (e.g. the nonprofit skin renames Projects to Programs-of-work). Stored as the `preset` of the org's vocabulary skin. Defaults to 'startup'.",
-      ),
+    vocabulary: VocabularyPreset.default('startup').describe(
+      "The terminology skin applied across the org's UI — relabels entities while preserving the underlying work hierarchy. Stored as the `preset` of the org's vocabulary skin. Defaults to 'startup'.",
+    ),
     isPersonal: z
       .boolean()
       .default(false)

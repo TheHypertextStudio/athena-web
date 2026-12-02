@@ -38,7 +38,7 @@ import { EntityIconPicker } from '@/components/entity-display/entity-icon-picker
 import { useEntityDisplay } from '@/components/entity-display/use-entity-display';
 import { CapacityChart } from '@/components/team-detail/capacity-chart';
 import { ThroughputChart } from '@/components/team-detail/throughput-chart';
-import { TeamPeople, TeamPeopleSkeleton } from '@/components/team-detail/team-people';
+import { TeamPeopleSection } from '@/components/team-detail/team-people';
 import { TeamCover } from '@/components/teams/team-cover';
 import { TeamCycleSettings } from '@/components/team-detail/team-cycle-settings';
 import { teamDetailTabs } from '@/components/team-detail/team-detail-tabs';
@@ -90,7 +90,21 @@ function teamSettingsContent(
   return tab === 'settings' && canManage ? <TeamCycleSettings orgId={orgId} team={team} /> : null;
 }
 
-function TeamDisplayError({ error }: { readonly error: unknown }): JSX.Element | null {
+function useTeamActivityQuery(orgId: string, teamId: string) {
+  return useApiQuery(
+    apiQueryOptions(
+      queryKeys.teamActivity(orgId, teamId),
+      () => api.v1.orgs[':orgId'].teams[':teamId'].activity.$get({ param: { orgId, teamId } }),
+      'Could not load this team’s activity.',
+    ),
+  );
+}
+
+interface TeamDisplayErrorProps {
+  readonly error: unknown;
+}
+
+function TeamDisplayError({ error }: TeamDisplayErrorProps): JSX.Element | null {
   return error ? (
     <InlineBanner
       tone="critical"
@@ -100,24 +114,7 @@ function TeamDisplayError({ error }: { readonly error: unknown }): JSX.Element |
   ) : null;
 }
 
-/**
- * The team detail page.
- *
- * @returns the rendered page.
- */
-export default function TeamDetailClient(): JSX.Element {
-  const { orgId, teamId } = useTypedRoute('/orgs/[orgId]/teams/[teamId]').params;
-  const [lens, setLens] = useState<ActivityLens>('capacity');
-  const [weightByEstimate, setWeightByEstimate] = useState(false);
-
-  const taskNounPlural = useVocabulary('task', { plural: true }).toLowerCase();
-
-  // The entity-display PUT route is gated at `contribute`, a lower bar than the `manage`
-  // capability team CRUD itself requires — mirrors how program-detail-client.tsx resolves its
-  // own `canEdit` from the org-wide roster rather than a team-scoped one.
-  const [canEdit, canManage] = useTeamCapabilities(orgId);
-  const { tab, setTab } = useTeamDetailTab(canManage);
-
+function useTeamDetailData(orgId: string, teamId: string) {
   const teamQ = useApiQuery(
     apiQueryOptions(
       queryKeys.team(orgId, teamId),
@@ -139,18 +136,7 @@ export default function TeamDetailClient(): JSX.Element {
       'Could not load this team’s people.',
     ),
   );
-  const activityQ = useApiQuery(
-    apiQueryOptions(
-      queryKeys.teamActivity(orgId, teamId),
-      () => api.v1.orgs[':orgId'].teams[':teamId'].activity.$get({ param: { orgId, teamId } }),
-      'Could not load this team’s activity.',
-    ),
-  );
-
-  const team = teamQ.data;
-  const members = useMemo(() => membersQ.data?.items ?? [], [membersQ.data]);
-  const display = entityDisplay.display;
-
+  const activityQ = useTeamActivityQuery(orgId, teamId);
   const saveDescription = useApiMutation({
     mutationFn: (value: string | null) =>
       unwrap(
@@ -168,11 +154,34 @@ export default function TeamDetailClient(): JSX.Element {
       queryKeys.entityMentions(orgId, 'team', teamId),
     ],
   });
-
   const mentions = useEntityMentions(orgId, {
     subjectType: 'team',
     subjectId: TeamId.parse(teamId),
   });
+  return { teamQ, entityDisplay, membersQ, activityQ, saveDescription, mentions };
+}
+
+/**
+ * The team detail page.
+ *
+ * @returns the rendered page.
+ */
+export default function TeamDetailClient(): JSX.Element {
+  const { orgId, teamId } = useTypedRoute('/orgs/[orgId]/teams/[teamId]').params;
+
+  const taskNounPlural = useVocabulary('task', { plural: true }).toLowerCase();
+
+  // The entity-display PUT route is gated at `contribute`, a lower bar than the `manage`
+  // capability team CRUD itself requires — mirrors how program-detail-client.tsx resolves its
+  // own `canEdit` from the org-wide roster rather than a team-scoped one.
+  const [canEdit, canManage] = useTeamCapabilities(orgId);
+  const { tab, setTab } = useTeamDetailTab(canManage);
+  const { teamQ, entityDisplay, membersQ, activityQ, saveDescription, mentions } =
+    useTeamDetailData(orgId, teamId);
+
+  const team = teamQ.data;
+  const members = useMemo(() => membersQ.data?.items ?? [], [membersQ.data]);
+  const display = entityDisplay.display;
   const hasProse = Boolean(team?.description);
 
   if (teamQ.isPending) return <TeamDetailSkeleton />;
@@ -251,97 +260,27 @@ export default function TeamDetailClient(): JSX.Element {
           </section>
         ) : null}
 
-        {tab === 'activity' ? (
-          <section className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="bg-surface-container-low flex items-center gap-1 rounded-lg p-1">
-                <LensButton
-                  active={lens === 'capacity'}
-                  onClick={() => {
-                    setLens('capacity');
-                  }}
-                >
-                  Capacity
-                </LensButton>
-                <LensButton
-                  active={lens === 'throughput'}
-                  onClick={() => {
-                    setLens('throughput');
-                  }}
-                >
-                  Throughput
-                </LensButton>
-              </div>
-              {lens === 'capacity' ? (
-                <LensButton
-                  active={weightByEstimate}
-                  onClick={() => {
-                    setWeightByEstimate(!weightByEstimate);
-                  }}
-                >
-                  By points
-                </LensButton>
-              ) : null}
-            </div>
+        <TeamActivityTab tab={tab} activityQ={activityQ} />
 
-            {activityQ.isPending ? (
-              // placeholder: the team's open work by state, and its 30-day open/completed trend.
-              <Skeleton aria-hidden="true" className="h-40 w-full rounded-xl" />
-            ) : activityQ.isError ? (
-              <QueryLoadFailure size="panel" title="Team activity" query={activityQ} />
-            ) : lens === 'capacity' ? (
-              <CapacityChart
-                capacity={activityQ.data.capacity}
-                weightByEstimate={weightByEstimate}
-              />
-            ) : (
-              <ThroughputChart
-                throughput={activityQ.data.throughput}
-                windowDays={activityQ.data.windowDays}
-              />
-            )}
-          </section>
-        ) : null}
+        <TeamLibraryTab
+          tab={tab}
+          mentions={mentions}
+          hasProse={hasProse}
+          referenceCount={referenceCount}
+          onWriteDescription={() => {
+            setTab('overview');
+          }}
+        />
 
-        {tab === 'library' ? (
-          <section className="flex flex-col gap-6">
-            <MentionedResources
-              heading="Resources"
-              mentions={mentions.external}
-              pending={mentions.isPending}
-              hasProse={hasProse}
-            />
-            <MentionedResources
-              heading="Work referenced here"
-              mentions={mentions.entities}
-              pending={mentions.isPending}
-              hasProse={hasProse}
-            />
-            {referenceCount === 0 && !mentions.isPending ? (
-              <EmptyState
-                icon={Folder}
-                title="Nothing in the library yet"
-                body="Mention a document or a project in the team description and it appears here — nobody has to attach it separately."
-                cta={{
-                  label: 'Write the description',
-                  onClick: () => {
-                    setTab('overview');
-                  },
-                }}
-              />
-            ) : null}
-          </section>
-        ) : null}
-
-        {tab === 'people' ? (
-          <section className="flex flex-col gap-4">
-            {membersQ.isPending ? (
-              <TeamPeopleSkeleton />
-            ) : (
-              <TeamPeople members={members} taskNounPlural={taskNounPlural} />
-            )}
-          </section>
-        ) : null}
+        <TeamPeopleTab
+          tab={tab}
+          orgId={orgId}
+          teamId={teamId}
+          canManage={canManage}
+          pending={membersQ.isPending}
+          members={members}
+          taskNounPlural={taskNounPlural}
+        />
         {teamSettingsContent(tab, canManage, orgId, team)}
 
         <TeamDisplayError error={entityDisplay.mutation.error} />
@@ -350,8 +289,162 @@ export default function TeamDetailClient(): JSX.Element {
   );
 }
 
+interface TeamActivityTabProps {
+  readonly tab: TabId;
+  readonly activityQ: ReturnType<typeof useTeamActivityQuery>;
+}
+
+function renderTeamActivityBody(
+  activityQ: ReturnType<typeof useTeamActivityQuery>,
+  lens: ActivityLens,
+  weightByEstimate: boolean,
+): JSX.Element {
+  if (activityQ.isPending) {
+    // placeholder: the team's open work by state, and its 30-day open/completed trend.
+    return <Skeleton aria-hidden="true" className="h-40 w-full rounded-xl" />;
+  }
+  if (activityQ.isError) {
+    return <QueryLoadFailure size="panel" title="Team activity" query={activityQ} />;
+  }
+  if (lens === 'capacity') {
+    return <CapacityChart capacity={activityQ.data.capacity} weightByEstimate={weightByEstimate} />;
+  }
+  return (
+    <ThroughputChart
+      throughput={activityQ.data.throughput}
+      windowDays={activityQ.data.windowDays}
+    />
+  );
+}
+
+function TeamActivityTab({ tab, activityQ }: TeamActivityTabProps): JSX.Element | null {
+  const [lens, setLens] = useState<ActivityLens>('capacity');
+  const [weightByEstimate, setWeightByEstimate] = useState(false);
+  if (tab !== 'activity') return null;
+
+  return (
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-surface-container-low flex items-center gap-1 rounded-lg p-1">
+          <LensButton
+            active={lens === 'capacity'}
+            onClick={() => {
+              setLens('capacity');
+            }}
+          >
+            Capacity
+          </LensButton>
+          <LensButton
+            active={lens === 'throughput'}
+            onClick={() => {
+              setLens('throughput');
+            }}
+          >
+            Throughput
+          </LensButton>
+        </div>
+        {lens === 'capacity' ? (
+          <LensButton
+            active={weightByEstimate}
+            onClick={() => {
+              setWeightByEstimate(!weightByEstimate);
+            }}
+          >
+            By points
+          </LensButton>
+        ) : null}
+      </div>
+      {renderTeamActivityBody(activityQ, lens, weightByEstimate)}
+    </section>
+  );
+}
+
+interface TeamLibraryTabProps {
+  readonly tab: TabId;
+  readonly mentions: ReturnType<typeof useEntityMentions>;
+  readonly hasProse: boolean;
+  readonly referenceCount: number;
+  readonly onWriteDescription: () => void;
+}
+
+function TeamLibraryTab({
+  tab,
+  mentions,
+  hasProse,
+  referenceCount,
+  onWriteDescription,
+}: TeamLibraryTabProps): JSX.Element | null {
+  if (tab !== 'library') return null;
+
+  return (
+    <section className="flex flex-col gap-6">
+      <MentionedResources
+        heading="Resources"
+        mentions={mentions.external}
+        pending={mentions.isPending}
+        hasProse={hasProse}
+      />
+      <MentionedResources
+        heading="Work referenced here"
+        mentions={mentions.entities}
+        pending={mentions.isPending}
+        hasProse={hasProse}
+      />
+      {referenceCount === 0 && !mentions.isPending ? (
+        <EmptyState
+          icon={Folder}
+          title="Nothing in the library yet"
+          body="Mention a document or a project in the team description and it appears here — nobody has to attach it separately."
+          cta={{
+            label: 'Write the description',
+            onClick: onWriteDescription,
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+interface TeamPeopleTabProps {
+  readonly tab: TabId;
+  readonly orgId: string;
+  readonly teamId: string;
+  readonly canManage: boolean;
+  readonly pending: boolean;
+  readonly members: React.ComponentProps<typeof TeamPeopleSection>['members'];
+  readonly taskNounPlural: string;
+}
+
+function TeamPeopleTab({
+  tab,
+  orgId,
+  teamId,
+  canManage,
+  pending,
+  members,
+  taskNounPlural,
+}: TeamPeopleTabProps): JSX.Element | null {
+  if (tab !== 'people') return null;
+  return (
+    <section className="flex flex-col gap-4">
+      <TeamPeopleSection
+        orgId={orgId}
+        teamId={teamId}
+        canManage={canManage}
+        pending={pending}
+        members={members}
+        taskNounPlural={taskNounPlural}
+      />
+    </section>
+  );
+}
+
 /** The breadcrumb back to the hub. */
-function BackToTeams({ orgId }: { orgId: string }): JSX.Element {
+interface BackToTeamsProps {
+  readonly orgId: string;
+}
+
+function BackToTeams({ orgId }: BackToTeamsProps): JSX.Element {
   return (
     <Link
       href={`/orgs/${orgId}/teams`}
@@ -364,15 +457,13 @@ function BackToTeams({ orgId }: { orgId: string }): JSX.Element {
 }
 
 /** One segmented-control button in the activity lens switcher. */
-function LensButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}): JSX.Element {
+interface LensButtonProps {
+  readonly active: boolean;
+  readonly onClick: () => void;
+  readonly children: React.ReactNode;
+}
+
+function LensButton({ active, onClick, children }: LensButtonProps): JSX.Element {
   return (
     <Button
       type="button"

@@ -25,6 +25,8 @@ import { cn } from '@docket/ui/lib/utils';
 import { Badge, Skeleton } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
+import { TeamMemberManager } from './team-member-manager';
+
 /** How each team role is labelled. Only a manager is worth calling out on the row. */
 const ROLE_LABEL: Record<TeamMemberRole, string | null> = {
   manager: 'Manager',
@@ -120,6 +122,34 @@ export function TeamPeopleSkeleton(): JSX.Element {
       {[0, 1, 2, 3].map((i) => (
         <Skeleton key={i} className="h-14 w-full rounded-lg" />
       ))}
+    </div>
+  );
+}
+
+/** Props for {@link TeamPeopleSection}. */
+export interface TeamPeopleSectionProps {
+  readonly orgId: string;
+  readonly teamId: string;
+  readonly canManage: boolean;
+  readonly pending: boolean;
+  readonly members: readonly TeamMemberOut[];
+  readonly taskNounPlural: string;
+}
+
+/** Full team-people tab content including roster list and manager controls. */
+export function TeamPeopleSection({
+  orgId,
+  teamId,
+  canManage,
+  pending,
+  members,
+  taskNounPlural,
+}: TeamPeopleSectionProps): JSX.Element {
+  if (pending) return <TeamPeopleSkeleton />;
+  return (
+    <div className="flex flex-col gap-4">
+      <TeamPeople members={members} taskNounPlural={taskNounPlural} />
+      <TeamMemberManager orgId={orgId} teamId={teamId} canManage={canManage} members={members} />
     </div>
   );
 }

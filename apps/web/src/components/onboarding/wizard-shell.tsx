@@ -99,7 +99,6 @@ export function WizardShell({
   children,
   leftFooter,
   footer,
-  notice,
   onBack,
 }: WizardShellProps): JSX.Element {
   const progressLabel = totalKnown
@@ -169,67 +168,5 @@ export function WizardShell({
         </div>
       </Surface>
     </Surface>
-  );
-}
-
-function WizardHeader({
-  stepNumber,
-  totalSteps,
-  totalKnown,
-}: {
-  readonly stepNumber: number;
-  readonly totalSteps: number;
-  readonly totalKnown: boolean;
-}): JSX.Element {
-  return (
-    <header className="mb-6 flex flex-col gap-4 sm:mb-10 sm:gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <span
-          className="text-on-surface wonk text-xl leading-none font-semibold tracking-tight"
-          style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-        >
-          Docket
-        </span>
-        <span className="text-on-surface-variant text-xs font-medium tabular-nums">
-          {totalKnown ? `Step ${stepNumber} of ${totalSteps}` : 'Getting started'}
-        </span>
-      </div>
-
-      {totalKnown ? (
-        <div
-          className="flex gap-1.5"
-          role="progressbar"
-          aria-valuemin={1}
-          aria-valuemax={totalSteps}
-          aria-valuenow={stepNumber}
-          aria-label={`Onboarding progress: step ${stepNumber} of ${totalSteps}`}
-        >
-          {Array.from({ length: totalSteps }, (_, i) => (
-            <span
-              key={i}
-              aria-hidden
-              className={cn(
-                'h-1.5 flex-1 rounded-full transition-colors duration-(--dur-base) motion-reduce:transition-none',
-                i < stepNumber ? 'bg-primary' : 'bg-surface-container-high',
-              )}
-            />
-          ))}
-        </div>
-      ) : (
-        <div
-          className="flex gap-1.5"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={0}
-          aria-label="Onboarding progress: getting started"
-        >
-          {/* Total unknown until the wizard forks: a single, un-committed lead segment
-                  so the bar doesn't claim a step count it will immediately have to change. */}
-          <span aria-hidden className="bg-primary h-1.5 w-10 rounded-full" />
-          <span aria-hidden className="bg-surface-container-high h-1.5 flex-1 rounded-full" />
-        </div>
-      )}
-    </header>
   );
 }

@@ -63,12 +63,20 @@ function TodayWork({
   displayTimezone,
   attention,
   actions,
+  firstName,
+  orgId,
+  onTaskAdded,
+  onPlan,
 }: Pick<
   ReturnType<typeof useTodayData>,
   'data' | 'loading' | 'orgName' | 'date' | 'displayTimezone'
 > & {
   readonly attention: TodayAttention;
   readonly actions: ReturnType<typeof useTodayActions>;
+  readonly firstName: string | undefined;
+  readonly orgId: string | null;
+  readonly onTaskAdded: () => void;
+  readonly onPlan: () => void;
 }): JSX.Element {
   const plan = (
     <DayPlan
@@ -77,6 +85,10 @@ function TodayWork({
       orgName={orgName}
       loading={loading}
       unplanned={data?.planState === 'unplanned'}
+      onPlan={onPlan}
+      firstName={firstName}
+      orgId={orgId}
+      onTaskAdded={onTaskAdded}
       completing={actions.completing}
       onComplete={actions.complete}
       onDefer={actions.defer}
@@ -150,7 +162,7 @@ export default function TodayPage(): JSX.Element {
     useTodayData();
   const firstName = useViewerFirstName();
   const actions = useTodayActions(date);
-  const { railVisible } = useAthenaPanel();
+  const { openAthena, railVisible } = useAthenaPanel();
   const attention = useTodayAttention(data);
 
   return (
@@ -185,24 +197,21 @@ export default function TodayPage(): JSX.Element {
       <TodayWork
         data={data}
         loading={loading}
-        unplanned={data?.planState === 'unplanned'}
-        onPlan={() => {
-          openTodayAthena('Plan today');
-        }}
-        firstName={firstName}
-        orgId={activeOrgId}
-        onTaskAdded={refetch}
-        completing={actions.completing}
-        onComplete={actions.complete}
-        onDefer={actions.defer}
-        onPromote={actions.promote}
-        onTimebox={(item, startsAt, endsAt) => {
-          void actions.timebox(item, startsAt, endsAt);
-        }}
+        orgName={orgName}
         date={date}
         displayTimezone={displayTimezone}
         attention={attention}
         actions={actions}
+        firstName={firstName}
+        orgId={activeOrgId}
+        onTaskAdded={refetch}
+        onPlan={() => {
+          if (!activeOrgId) return;
+          openAthena(
+            { workspaceId: activeOrgId, workspaceName: orgName(activeOrgId) },
+            'Plan today',
+          );
+        }}
       />
 
       <ProjectStatus cards={data?.statusCards ?? []} orgName={orgName} />

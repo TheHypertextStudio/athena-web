@@ -263,8 +263,11 @@ describe('DayPlan', () => {
   it('keeps the empty state factual while the daily planning entry owns the action', () => {
     render(<DayPlan plan={[]} orgName={orgName} loading={false} unplanned />);
 
-    expect(screen.getByText('No plan for today yet')).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/tasks');
+    expect(screen.getByText('Your day is wide open.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Browse all tasks/i })).toHaveAttribute(
+      'href',
+      '/tasks',
+    );
   });
 
   it('still shows the current task when no action handlers are supplied', () => {

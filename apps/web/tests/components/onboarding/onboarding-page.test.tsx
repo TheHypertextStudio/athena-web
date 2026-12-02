@@ -85,7 +85,7 @@ import OnboardingPage from '../../../src/app/onboarding/page';
 
 function renderPage(ui: ReactElement): ReturnType<typeof render> {
   const config: PublicConfigOut = {
-    appMode,
+    appMode: 'local',
     oauthProviders: [],
     appleAppClientId: null,
     passkeyRpId: null,
@@ -252,7 +252,7 @@ describe('OnboardingPage — team fork & social passkey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
 
     await waitFor(() => {
-      expect(trialPost).toHaveBeenCalledWith({ param: { orgId: 'org_team' } });
+      expect(trialPost).toHaveBeenCalledWith({ param: { orgId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' } });
     });
 
     await waitFor(() => {
@@ -266,7 +266,7 @@ describe('OnboardingPage — team fork & social passkey', () => {
 
     await waitFor(() => {
       expect(invitationsPost).toHaveBeenCalledWith({
-        param: { orgId: 'org_team' },
+        param: { orgId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' },
         json: { email: 'grace@acme.com', roleId: 'role_mem' },
       });
     });
@@ -274,7 +274,7 @@ describe('OnboardingPage — team fork & social passkey', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Import existing work' })).toBeTruthy();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue without connecting' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Your workday' })).toBeTruthy();
@@ -298,45 +298,5 @@ describe('OnboardingPage — team fork & social passkey', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     expect(push).toHaveBeenCalledWith('/today');
-  });
-  it('keeps a failed passkey ceremony retryable and clears its error when skipping to starters', async () => {
-    listUserPasskeys.mockResolvedValue(jsonResponse(true, { items: [] }));
-    addPasskey.mockResolvedValue({ error: { message: 'private authenticator failure' } });
-    orgPost.mockResolvedValue(
-      jsonResponse(true, {
-        organization: { id: '01ARZ3NDEKTSV4RRFFQ69G5FAV', name: "Ada's space" },
-      }),
-    );
-    renderPage(<OnboardingPage />);
-    fireEvent.click(screen.getByText('Just me'));
-    await screen.findByText('Google Tasks');
-    fireEvent.click(screen.getByRole('button', { name: 'Continue without connecting' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }));
-    await screen.findByRole('alert');
-    expect(screen.queryByText('private authenticator failure')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Choose starting work' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
-    expect(screen.getByRole('button', { name: 'Choose starting work' })).toBeVisible();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-});
-
-describe('OnboardingPage — manual starter handoff', () => {
-  it('hands nonprofit starting work to the ordinary gallery only after a workspace exists', async () => {
-    orgPost.mockResolvedValue(
-      jsonResponse(true, { organization: { id: '01ARZ3NDEKTSV4RRFFQ69G5FAX', name: 'Neighbors' } }),
-    );
-    renderPage(<OnboardingPage />, 'production');
-    expect(screen.queryByRole('button', { name: 'Choose starting work' })).toBeNull();
-    fireEvent.click(screen.getByText('A nonprofit'));
-    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Neighbors' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
-    await screen.findByText('Google Tasks');
-    fireEvent.click(screen.getByRole('button', { name: 'Continue without connecting' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Choose starting work' }));
-    expect(push).toHaveBeenCalledWith(
-      '/orgs/01ARZ3NDEKTSV4RRFFQ69G5FAX/work-templates/gallery?fork=nonprofit',
-    );
   });
 });

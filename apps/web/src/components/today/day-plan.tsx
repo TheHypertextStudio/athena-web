@@ -27,7 +27,22 @@
 import type { HubTodayPlanItem } from '../../lib/contracts/hub';
 import { EntityList } from '@docket/ui/components';
 import { Check } from '@docket/ui/icons';
-import { Button, ControlGroup, Row, Skeleton, Stack } from '@docket/ui/primitives';
+import {
+  Button,
+  Card,
+  CardContent,
+  ControlGroup,
+  Row,
+  Skeleton,
+  Stack,
+} from '@docket/ui/primitives';
+import {
+  type DailyExecutionEvent,
+  selectDailyExecution,
+} from '@docket/planning/daily-plan-execution';
+import type { CalendarEventOut } from '@docket/planning/calendar-contract';
+import { addDays, instantAt } from '@docket/planning/zoned-time';
+import Link from '@/components/docket-link';
 import type { JSX } from 'react';
 import { useMemo } from 'react';
 
@@ -120,17 +135,56 @@ function acceptedCalendarEvent(
 function AcceptedEvent({
   day,
   plan,
-  now = null,
-  orgName,
-  loading,
-  unplanned = false,
-  onPlan,
-  firstName,
-  orgId = null,
-  onTaskAdded,
-  completing = false,
-  onComplete,
-  onDefer,
+  displayTimezone,
+}: {
+  readonly day: ReturnType<typeof useDailyPlanningDay>;
+  readonly plan: readonly HubTodayPlanItem[];
+  readonly displayTimezone: string;
+}): JSX.Element | null {
+  const data = day.data;
+  const snapshot = data?.accepted?.current.snapshot;
+  if (!snapshot) return null;
+  const events = data.agenda.entries.flatMap((entry) => {
+    if (entry.kind !== 'google_calendar_event') return [];
+    const event = acceptedCalendarEvent(entry.event, data);
+    return event ? [event] : [];
+  });
+  const execution = selectDailyExecution({
+    sessions: snapshot.sessions,
+    taskBudgets: snapshot.tasks,
+    now: Date.now(),
+    actionableTaskIds: plan
+      .filter((item) => item.planStatus === 'planned' && !item.blocked)
+      .map((item) => item.id),
+    actual: data.actual,
+    activeTaskId: activeTaskFromEvidence(day, plan),
+    events,
+  });
+  const event = execution.event;
+  if (!event) return null;
+  const time = new Intl.DateTimeFormat(undefined, {
+    timeZone: displayTimezone,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(event.startsAt));
+  return (
+    <Card role="article" aria-label={`Next event: ${event.title}`}>
+      <CardContent className="space-y-1 py-5">
+        <p className="text-primary text-label-large">
+          {Date.parse(event.startsAt) <= Date.now() ? 'Now' : 'Next'}
+        </p>
+        <p className="text-on-surface text-title-medium">{event.title}</p>
+        <p className="text-on-surface-variant text-body-small">{time}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PlanRowActions({
+  item,
+  now,
+  planningHref,
+  completing,
   onPromote,
   onComplete,
 }: {
@@ -195,6 +249,10 @@ export default function DayPlan({
   orgName,
   loading,
   unplanned = false,
+  onPlan,
+  firstName,
+  orgId = null,
+  onTaskAdded,
   completing = false,
   onComplete,
   onDefer,
@@ -231,63 +289,73 @@ export default function DayPlan({
 
   // placeholder: the tasks planned for today, across every workspace.
   return (
-    <TodaySection
-      id="today-work-heading"
-      heading="Plan"
-      count={plan.length > 0 ? plan.length : undefined}
-    >
-      {loading ? (
-        <Stack gap={1} aria-hidden="true">
-          {[0, 1, 2].map((row) => (
-            <Skeleton key={row} className="h-9 w-full rounded-lg" />
-          ))}
-        </Stack>
-      ) : plan.length === 0 ? (
-        <TodayEmptyState
-          unplanned={unplanned}
-          firstName={firstName}
-          orgId={orgId}
-          date={date}
-          onPlan={onPlan}
-          onTaskAdded={onTaskAdded}
-        />
-      ) : (
-        <Stack gap={2}>
-          {promoted && onComplete && onDefer && onTimebox ? (
-            <FocusCard
-              item={promoted}
-              orgName={orgName}
-              completing={completing}
-              onComplete={onComplete}
-              onDefer={onDefer}
-              onTimebox={onTimebox}
-              date={date}
-              displayTimezone={displayTimezone}
-            />
-          ) : null}
-          {groups.map((group) => (
-            <Stack key={group.orgId} gap={1}>
-              {/* Only worth a workspace heading when the plan spans more than one. */}
-              {groups.length > 1 ? (
-                <h3 className="text-on-surface-variant text-label-large">{group.orgLabel}</h3>
-              ) : null}
-              <EntityList aria-label={group.orgLabel} tone="tonal">
-                {group.tasks.map((item) => (
-                  <Row key={item.planItemId} className="group/planrow relative rounded-lg">
-                    <HubTaskRow
-                      task={item}
-                      orgLabel={group.orgLabel}
-                      className="min-w-0 flex-1"
-                      displayTimezone={displayTimezone}
-                    />
-                    {rowActions(item)}
-                  </Row>
-                ))}
-              </EntityList>
-            </Stack>
-          ))}
-        </Stack>
-      )}
-    </TodaySection>
+    <Stack gap={3}>
+      <AcceptedEvent day={day} plan={plan} displayTimezone={displayTimezone} />
+      <TodaySection
+        id="today-work-heading"
+        heading="Plan"
+        count={plan.length > 0 ? plan.length : undefined}
+      >
+        {loading ? (
+          <Stack gap={1} aria-hidden="true">
+            {[0, 1, 2].map((row) => (
+              <Skeleton key={row} className="h-9 w-full rounded-lg" />
+            ))}
+          </Stack>
+        ) : plan.length === 0 ? (
+          <TodayEmptyState
+            unplanned={unplanned}
+            firstName={firstName}
+            orgId={orgId}
+            date={date}
+            onPlan={onPlan}
+            onTaskAdded={onTaskAdded}
+          />
+        ) : (
+          <Stack gap={2}>
+            {promoted && onComplete && onDefer && onTimebox ? (
+              <FocusCard
+                item={promoted}
+                orgName={orgName}
+                completing={completing}
+                onComplete={onComplete}
+                onDefer={onDefer}
+                onTimebox={onTimebox}
+                date={date}
+                displayTimezone={displayTimezone}
+              />
+            ) : null}
+            {groups.map((group) => (
+              <Stack key={group.orgId} gap={1}>
+                {/* Only worth a workspace heading when the plan spans more than one. */}
+                {groups.length > 1 ? (
+                  <h3 className="text-on-surface-variant text-label-large">{group.orgLabel}</h3>
+                ) : null}
+                <EntityList aria-label={group.orgLabel} tone="tonal">
+                  {group.tasks.map((item) => (
+                    <Row key={item.planItemId} className="group/planrow relative rounded-lg">
+                      <HubTaskRow
+                        task={item}
+                        orgLabel={group.orgLabel}
+                        className="min-w-0 flex-1"
+                        displayTimezone={displayTimezone}
+                      />
+                      <PlanRowActions
+                        item={item}
+                        now={now}
+                        planningHref={planningHref}
+                        completing={completing}
+                        onPromote={onPromote}
+                        onComplete={onComplete}
+                      />
+                    </Row>
+                  ))}
+                </EntityList>
+              </Stack>
+            ))}
+          </Stack>
+        )}
+      </TodaySection>
+    </Stack>
   );
 }

@@ -204,6 +204,31 @@ function WorkspaceSection({
   );
 }
 
+function useActiveSidebarRegion(
+  activeOrgId: string | null,
+  loading: boolean,
+  catalog: readonly ResolvedNavigationDestination[],
+): React.RefObject<HTMLDivElement | null> {
+  const region = React.useRef<HTMLDivElement>(null);
+  const activeKey = `${activeOrgId}:${loading}:${catalog
+    .filter((destination) => destination.active)
+    .map((destination) => destination.id)
+    .join('|')}`;
+  useSidebarActiveVisibility(region, activeKey);
+  return region;
+}
+
+function useNavigationDismiss(
+  dismissDrawer: ReturnType<typeof useShellDrawer>,
+): (event: React.MouseEvent<HTMLElement>) => void {
+  return React.useCallback(
+    (event: React.MouseEvent<HTMLElement>): void => {
+      if (dismissDrawer && (event.target as HTMLElement).closest('a,button')) dismissDrawer();
+    },
+    [dismissDrawer],
+  );
+}
+
 /** The browse-oriented sidebar shown on desktop and inside the mobile drawer. */
 export function ExpandedSidebar({
   workspaces,

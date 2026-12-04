@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as DbModule from '@docket/db';
 import { eq, sql } from 'drizzle-orm';
 import { ConflictError, NotFoundError } from '../../src/error';
@@ -27,7 +27,15 @@ let schema: typeof DbModule;
 beforeAll(async () => {
   schema = await getDb();
 });
-afterEach(() => vi.restoreAllMocks());
+// A revision may only begin on or after the schedule's civil today, so the November and December
+// dates below need a fixed clock. Only `Date` is faked so PGlite's timers keep running.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-05T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const UNKNOWN_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 type RuntimeFixture = Awaited<ReturnType<typeof nativeRuntimeFixture>>;

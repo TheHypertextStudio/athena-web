@@ -220,6 +220,7 @@ async function onboardJustMe(page: Page): Promise<string> {
   await page.getByText('Free forever', { exact: false }).first().click({ force: true });
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: TIMEOUTS.sweep });
 
+  const orgId = await orgIdFromResponse;
   expect(orgId, 'onboarding did not return a personal org id').toBeTruthy();
 
   await page.getByRole('button', { name: 'Looks good' }).waitFor({

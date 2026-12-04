@@ -5,8 +5,25 @@ set -euo pipefail
 database_name="docket_oauth_task2_${PPID}_${RANDOM}_$(date +%s)"
 created_database=false
 
+# The CI runners have no psql, so statements go through the workspace's own PostgreSQL driver.
+run_sql() {
+  node --input-type=module -e '
+    import postgres from "postgres";
+    const [url, statement] = process.argv.slice(1);
+    const sql = postgres(url, { max: 1, connect_timeout: 5, onnotice: () => {} });
+    try {
+      await sql.unsafe(statement);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error);
+      process.exitCode = 1;
+    } finally {
+      await sql.end({ timeout: 5 });
+    }
+  ' "$1" "$2"
+}
+
 connects() {
-  psql "$1" --no-psqlrc --tuples-only --no-align --command 'select 1' >/dev/null 2>&1
+  run_sql "$1" 'select 1' > /dev/null 2>&1
 }
 
 resolve_control_url() {
@@ -39,8 +56,8 @@ cleanup() {
   local status=$?
   trap - EXIT INT TERM
   if [[ "${created_database}" == true ]]; then
-    psql "${control_url}" --no-psqlrc --set ON_ERROR_STOP=1 \
-      --command "drop database if exists \"${database_name}\" with (force)" >/dev/null 2>&1 || true
+    run_sql "${control_url}" "drop database if exists \"${database_name}\" with (force)" \
+      > /dev/null 2>&1 || true
   fi
   exit "${status}"
 }
@@ -49,8 +66,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-psql "${control_url}" --no-psqlrc --set ON_ERROR_STOP=1 \
-  --command "create database \"${database_name}\"" >/dev/null
+run_sql "${control_url}" "create database \"${database_name}\""
 created_database=true
 
 database_url="$(node -e '

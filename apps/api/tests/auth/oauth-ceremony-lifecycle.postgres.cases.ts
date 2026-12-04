@@ -49,6 +49,7 @@ async function issueRestCeremony(): Promise<RestCeremony> {
   expect(storedClient?.scopes).toEqual([
     'work:read',
     'work:write',
+    'time:progress',
     'agents:run',
     'connectors:link',
     'offline_access',

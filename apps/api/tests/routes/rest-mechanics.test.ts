@@ -38,7 +38,7 @@ beforeEach(() => {
   });
 });
 
-/** Create a time category, the smallest session-only create on the surface. */
+/** Create a time category, the smallest create on the surface. */
 async function createCategory(name: string, headers: Record<string, string> = {}) {
   const { app } = await setup();
   return app.request('/v1/time/categories', {
@@ -319,7 +319,7 @@ describe('authentication challenges', () => {
     const { app } = await setup();
     getSession.mockResolvedValue(null);
 
-    const res = await app.request('/v1/time/categories');
+    const res = await app.request('/v1/time/share-tokens');
     expect(res.status).toBe(401);
     expect(res.headers.get('www-authenticate')).toBe('DocketSession realm="docket"');
   });

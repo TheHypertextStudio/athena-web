@@ -124,7 +124,7 @@ function resolveContractFromDeliveryApp(app: 'admin' | 'web'): string | undefine
 // while the shared auth mock keeps the heavy ESM chain out of the test graph.
 import { authHandler, fakeAsMetadata } from '../support/auth-mock';
 
-const serve = vi.fn();
+const serve = vi.fn(() => ({ on: vi.fn() }));
 vi.mock('@hono/node-server', () => ({ serve }));
 
 describe('env + RPC transport contract', () => {
@@ -561,7 +561,7 @@ describe('server CORS trusted-origins parsing', () => {
     // Re-import in a fresh module registry with the env set so the split branch runs.
     vi.resetModules();
     vi.stubEnv('BETTER_AUTH_TRUSTED_ORIGINS', 'https://a.com, https://b.com ,');
-    const freshServe = vi.fn();
+    const freshServe = vi.fn(() => ({ on: vi.fn() }));
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.doMock('@hono/node-server', () => ({ serve: freshServe }));
     try {

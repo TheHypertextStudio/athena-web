@@ -6,7 +6,7 @@ import { API_REVISION, API_VERSION } from '../../src/api-version';
 
 const container = vi.hoisted(() => vi.fn(() => ({})));
 vi.mock('../../src/container', () => ({ getContainer: container }));
-vi.mock('@hono/node-server', () => ({ serve: vi.fn(() => ({ close: vi.fn() })) }));
+vi.mock('@hono/node-server', () => ({ serve: vi.fn(() => ({ close: vi.fn(), on: vi.fn() })) }));
 
 describe('production root server version ordering', () => {
   let server: typeof RootServer;

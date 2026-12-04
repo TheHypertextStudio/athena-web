@@ -542,6 +542,13 @@ export async function interruptSessionTree(
   return outcome;
 }
 
+/**
+ * Stop a person's root Athena session and every agent session working beneath it.
+ *
+ * @param rootSessionId - The root session of the tree to interrupt.
+ * @param ownerUserId - The person who must own the session.
+ * @returns What the interruption reached.
+ */
 export async function interruptAthenaWork(
   rootSessionId: string,
   ownerUserId: string,

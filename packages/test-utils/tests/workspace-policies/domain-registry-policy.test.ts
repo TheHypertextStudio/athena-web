@@ -378,7 +378,6 @@ describe('domain registry policy', () => {
   it('declares Planning contracts and portable time rules', () => {
     const planning = readDomainRegistry().domains.find(({ id }) => id === 'planning');
     expect(planning).toMatchObject({
-      id: 'planning',
       packageName: '@docket/planning',
       productOwner: 'Planning',
     });
@@ -400,6 +399,7 @@ describe('domain registry policy', () => {
       './work-location-resolution',
       './hub-preferences-contract',
       './daily-plan-contract',
+      './weekly-focus-contract',
       './calendar-contract',
       './work-location-contract',
       './agenda-contract',

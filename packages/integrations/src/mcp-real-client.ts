@@ -74,6 +74,13 @@ function decodeUiContentItem(
   return isRenderableUiResource(candidate) ? candidate : null;
 }
 
+/**
+ * Read a UI resource from a connected MCP server.
+ *
+ * @param client - The connected MCP client.
+ * @param uri - The resource to read.
+ * @returns The first renderable item the server returned, or `null` when it returned none.
+ */
 export async function readUiResourceFromClient(
   client: Client,
   uri: string,

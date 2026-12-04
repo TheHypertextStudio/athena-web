@@ -182,6 +182,7 @@
         "./work-location-resolution",
         "./hub-preferences-contract",
         "./daily-plan-contract",
+        "./weekly-focus-contract",
         "./calendar-contract",
         "./work-location-contract",
         "./agenda-contract",

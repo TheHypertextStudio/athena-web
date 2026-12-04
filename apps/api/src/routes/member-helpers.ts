@@ -237,6 +237,16 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+/**
+ * Create a workspace invitation, optionally bound to a person record that has no account yet.
+ *
+ * @param orgId - The workspace the invitation admits someone to.
+ * @param actorId - The member sending the invitation.
+ * @param body - The invited address, the role, and the optional person to attach the account to.
+ * @returns The stored invitation.
+ * @throws NotFoundError when the workspace, role, or accountless person does not exist.
+ * @throws ConflictError when the workspace is personal and cannot take members.
+ */
 export async function createInvitation(
   orgId: string,
   actorId: string,

@@ -272,7 +272,7 @@ function PersonalMcpConnectionRow({ conn }: PersonalMcpConnectionRowProps): JSX.
       />
       {conn.status === 'error' ? (
         <InlineBanner tone="critical" density="compact" title="Connection check failed.">
-          {conn.lastError ?? 'Reconnect or re-verify the server URL.'}
+          Reconnect or re-verify the server URL.
         </InlineBanner>
       ) : null}
       <ConnectionRowControls
@@ -396,7 +396,7 @@ function usePersonalMcpConnectForm(onConnected: () => void) {
         return auth.authorizationUrl;
       }
       if (created.status !== 'connected') {
-        throw new UserFacingError(created.lastError ?? 'Personal MCP health check failed.');
+        throw new UserFacingError('Personal MCP health check failed.');
       }
       return null;
     },

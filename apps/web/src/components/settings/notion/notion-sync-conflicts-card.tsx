@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 
 import { relativeTime } from '../format-time';
+import { SETTINGS_NODES } from '../settings-capabilities';
 import { SettingsGroup } from '../settings-group';
 
 /** Props for {@link NotionSyncConflictsCard}. */
@@ -100,8 +101,8 @@ export function NotionSyncConflictsCard({
 
   return (
     <SettingsGroup
-      title="Sync conflicts"
-      description={linkedSummary}
+      capability={SETTINGS_NODES.connectionsNotionConflicts}
+      action={<span className="text-on-surface-variant text-body-small">{linkedSummary}</span>}
       body={items.length > 0 ? 'rows' : 'padded'}
     >
       {items.length === 0 ? (

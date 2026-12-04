@@ -17,6 +17,7 @@ import { Button, ControlGroup, Skeleton, Stack, Text, Toolbar } from '@docket/ui
 import { ImmersiveShell } from '@docket/ui/components';
 import { ChevronLeft } from '@docket/ui/icons';
 import Link from '@/components/docket-link';
+import { formatDay } from '@/components/date-picker';
 import { QueryLoadFailure, type QueryFailureSource } from '@/components/feedback';
 import { useAppSearchParams } from '@/lib/app-location';
 import type { JSX } from 'react';
@@ -250,12 +251,7 @@ function PlanHeading(props: {
   const label =
     props.lens === 'week'
       ? weekRange(props.weekStartDate)
-      : new Date(`${props.date}T12:00:00Z`).toLocaleDateString('en-US', {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric',
-          timeZone: 'UTC',
-        });
+      : formatDay(props.date, { weekday: 'long', month: 'long', day: 'numeric' });
   return (
     <Stack gap={1} className="px-3 sm:px-0">
       <Text as="h1" token="headline-medium">

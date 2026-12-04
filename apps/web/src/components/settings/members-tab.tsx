@@ -164,6 +164,7 @@ function useMemberRolesSummary(
   return { roleOptions, guestRoleId, memberRoleId, roleLabel, myActorId, canManage };
 }
 
+/** The workspace members settings: the roster, its roles, and the invitations still pending. */
 export function MembersTab({ orgId }: MembersTabProps): JSX.Element {
   const { data: authSession } = useSession();
   const userId = authSession?.user.id ?? null;

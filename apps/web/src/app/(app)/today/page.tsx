@@ -124,6 +124,12 @@ function TodayWork({
   );
 }
 
+function useViewerFirstName(): string | undefined {
+  const { data: session } = useSession();
+  const first = session?.user.name.trim().split(/\s+/)[0];
+  return first ?? undefined;
+}
+
 /**
  * TodayPage — the daily operating surface, with a distinct planning entry.
  *
@@ -152,12 +158,6 @@ function TodayWork({
  * the same day on every route, and the remaining two read better stacked in one column than split
  * into panes that each get a third of the width.
  */
-function useViewerFirstName(): string | undefined {
-  const { data: session } = useSession();
-  const first = session?.user.name.trim().split(/\s+/)[0];
-  return first ?? undefined;
-}
-
 export default function TodayPage(): JSX.Element {
   const { data, loading, error, refetch, orgName, heading, activeOrgId, date, displayTimezone } =
     useTodayData();

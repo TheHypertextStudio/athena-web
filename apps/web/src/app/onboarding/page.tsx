@@ -19,7 +19,11 @@ import { WorkspaceNameField } from '@/components/workspace-creation/workspace-na
 
 type Flow = ReturnType<typeof useOnboardingFlow>;
 
-function OnboardingStepBody({ flow }: { readonly flow: Flow }): JSX.Element | null {
+interface OnboardingStepBodyProps {
+  readonly flow: Flow;
+}
+
+function OnboardingStepBody({ flow }: OnboardingStepBodyProps): JSX.Element | null {
   switch (flow.step) {
     case 'recovery':
       return (

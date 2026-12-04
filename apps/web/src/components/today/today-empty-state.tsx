@@ -27,13 +27,12 @@ export interface TodayEmptyStateProps {
   readonly onTaskAdded?: (() => void) | undefined;
 }
 
-function EmptyStarterCards({
-  orgId,
-  onPlan,
-}: {
+interface EmptyStarterCardsProps {
   readonly orgId: string | null;
   readonly onPlan?: (() => void) | undefined;
-}): JSX.Element {
+}
+
+function EmptyStarterCards({ orgId, onPlan }: EmptyStarterCardsProps): JSX.Element {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {onPlan ? (

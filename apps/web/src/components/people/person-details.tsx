@@ -156,6 +156,7 @@ function DetailsView({ profile }: { readonly profile: PersonProfile }): JSX.Elem
             <Phone aria-hidden="true" className="text-on-surface-variant size-4" />
           )}
           <a
+            data-native-navigation
             href={`${contact.kind === 'email' ? 'mailto' : 'tel'}:${contact.value}`}
             className="text-primary text-body-medium focus-visible:ring-ring min-w-0 truncate rounded-md outline-none focus-visible:ring-2"
           >

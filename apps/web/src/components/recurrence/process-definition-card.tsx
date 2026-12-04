@@ -237,6 +237,7 @@ function useProcessDefinitionState(orgId: string, definitionId: string) {
   return { definitionQ, updateMeta, publishRevision };
 }
 
+/** Show a recurring process's details, with controls to edit them and publish a new revision. */
 export function ProcessDefinitionCard({
   orgId,
   definitionId,

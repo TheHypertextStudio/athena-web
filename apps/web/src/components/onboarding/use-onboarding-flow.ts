@@ -4,7 +4,6 @@
  * State machine and mutation orchestration hook for {@link OnboardingPage}.
  */
 import type { AthenaApprovalMode } from '@docket/planning/hub-preferences-contract';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuthenticationRecovery } from '@/components/authentication-interlock';
@@ -33,6 +32,7 @@ import {
 import { api } from '@/lib/api';
 import type { OrgCreate } from '@/lib/contracts/organization';
 import { passkey, useSession } from '@/lib/auth-client';
+import { useAppRouter } from '@/lib/interactions/navigation';
 import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { createWorkspace } from '@/lib/workspace-creation';
@@ -184,7 +184,7 @@ function buildDraftListHandlers(s: ReturnType<typeof useOnboardingDraftState>) {
   };
 }
 
-function buildOnboardingReturn(params: {
+interface BuildOnboardingReturnInput {
   s: ReturnType<typeof useOnboardingDraftState>;
   firstName: string | undefined;
   stepNumber: number;
@@ -196,7 +196,9 @@ function buildOnboardingReturn(params: {
   advanceToNext: (fromStep: OnboardingStep) => void;
   onPrimary: () => Promise<void>;
   onFinish: () => void;
-}) {
+}
+
+function buildOnboardingReturn(params: BuildOnboardingReturnInput) {
   const {
     s,
     firstName,
@@ -256,14 +258,16 @@ function buildOnboardingReturn(params: {
   };
 }
 
-function useProvisioningHelpers(params: {
+interface UseProvisioningHelpersInput {
   s: ReturnType<typeof useOnboardingDraftState>;
   steps: readonly OnboardingStep[];
   pending: boolean;
   setPending: (value: boolean) => void;
   setError: (value: string | null) => void;
   onFinish: () => void;
-}) {
+}
+
+function useProvisioningHelpers(params: UseProvisioningHelpersInput) {
   const { s, steps, pending, setPending, setError, onFinish } = params;
   const recoverAuthentication = useAuthenticationRecovery();
   const isPersonal = s.intent === 'personal';
@@ -324,7 +328,7 @@ function useProvisioningHelpers(params: {
 
 /** Encapsulates onboarding step state, workspace provisioning, and step persistence. */
 export function useOnboardingFlow() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { data: session } = useSession();
   const s = useOnboardingDraftState();
   const [stepOffset, setStepOffset] = useState(0);

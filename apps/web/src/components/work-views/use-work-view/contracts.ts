@@ -203,6 +203,7 @@ export function parseQueryResponse<TTarget extends ViewTarget>(
   target: TTarget,
   value: unknown,
 ): QueryResponseFor<TTarget>;
+/** Reject a query response whose target differs from the requested one. */
 export function parseQueryResponse(target: ViewTarget, value: unknown): WorkViewQueryResponseValue {
   const parsed = WorkViewQueryResponse.parse(value);
   if (parsed.target !== target) {
@@ -216,6 +217,7 @@ export function parseQueryRequest<TTarget extends ViewTarget>(
   target: TTarget,
   value: unknown,
 ): QueryRequestFor<TTarget>;
+/** Reject a query request whose target differs from the requested one. */
 export function parseQueryRequest(target: ViewTarget, value: unknown): WorkViewQueryRequestValue {
   const parsed = WorkViewQueryRequest.parse(value);
   if (parsed.target !== target) {
@@ -229,6 +231,7 @@ export function parseFacetResponse<TTarget extends ViewTarget>(
   target: TTarget,
   value: unknown,
 ): FacetResponseFor<TTarget>;
+/** Reject a facet response whose target differs from the requested one. */
 export function parseFacetResponse(target: ViewTarget, value: unknown): WorkViewFacetResponseValue {
   const parsed = WorkViewFacetResponse.parse(value);
   if (parsed.target !== target) {
@@ -242,6 +245,7 @@ export function parseFacetRequest<TTarget extends ViewTarget>(
   target: TTarget,
   value: unknown,
 ): FacetRequestFor<TTarget>;
+/** Reject a facet request whose target differs from the requested one. */
 export function parseFacetRequest(target: ViewTarget, value: unknown): WorkViewFacetRequestValue {
   const parsed = WorkViewFacetRequest.parse(value);
   if (parsed.target !== target) {
@@ -255,6 +259,7 @@ export function parseSavedViewResponse<TTarget extends ViewTarget>(
   target: TTarget,
   value: unknown,
 ): SavedViewFor<TTarget>;
+/** Reject a saved view whose target differs from the requested one. */
 export function parseSavedViewResponse(target: ViewTarget, value: unknown): SavedWorkViewOut {
   const parsed = SavedWorkViewOutSchema.parse(value);
   if (parsed.target !== target) {
@@ -268,6 +273,7 @@ export function parseDefaultResponse<TTarget extends ViewTarget>(
   target: TTarget,
   value: unknown,
 ): DefaultWorkViewFor<TTarget>;
+/** Reject a workspace default whose target differs from the requested one. */
 export function parseDefaultResponse(target: ViewTarget, value: unknown): DefaultWorkViewRecord {
   const parsed = OrganizationWorkViewDefault.parse(value);
   if (parsed.target !== target) {

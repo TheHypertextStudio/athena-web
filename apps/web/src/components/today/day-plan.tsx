@@ -242,6 +242,17 @@ function PlanRowActions({
   );
 }
 
+// placeholder: the tasks planned for today, across every workspace.
+function DayPlanSkeleton(): JSX.Element {
+  return (
+    <Stack gap={1} aria-hidden="true">
+      {[0, 1, 2].map((row) => (
+        <Skeleton key={row} className="h-9 w-full rounded-lg" />
+      ))}
+    </Stack>
+  );
+}
+
 /** The accepted plan: the current task promoted, the rest as rows grouped by workspace. */
 export default function DayPlan({
   plan,
@@ -287,7 +298,6 @@ export default function DayPlan({
     return [...byOrg.values()];
   }, [plan, promoted, orgName]);
 
-  // placeholder: the tasks planned for today, across every workspace.
   return (
     <Stack gap={3}>
       <AcceptedEvent day={day} plan={plan} displayTimezone={displayTimezone} />
@@ -297,11 +307,7 @@ export default function DayPlan({
         count={plan.length > 0 ? plan.length : undefined}
       >
         {loading ? (
-          <Stack gap={1} aria-hidden="true">
-            {[0, 1, 2].map((row) => (
-              <Skeleton key={row} className="h-9 w-full rounded-lg" />
-            ))}
-          </Stack>
+          <DayPlanSkeleton />
         ) : plan.length === 0 ? (
           <TodayEmptyState
             unplanned={unplanned}

@@ -61,7 +61,11 @@ function timezoneOptionsFor(
   return [{ id: current, label: current }, ...COMMON_TIMEZONES];
 }
 
-function WeekOverviewStrip({ draft }: { readonly draft: ScheduleDraft }): JSX.Element {
+interface WeekOverviewStripProps {
+  readonly draft: ScheduleDraft;
+}
+
+function WeekOverviewStrip({ draft }: WeekOverviewStripProps): JSX.Element {
   return (
     <div className="grid max-w-xl grid-cols-7 gap-2.5">
       {DAYS_ORDER.map((day) => {
@@ -104,13 +108,12 @@ function WeekOverviewStrip({ draft }: { readonly draft: ScheduleDraft }): JSX.El
   );
 }
 
-function UniformHoursEditor({
-  draft,
-  onChange,
-}: {
+interface UniformHoursEditorProps {
   readonly draft: ScheduleDraft;
   readonly onChange: (next: ScheduleDraft) => void;
-}): JSX.Element {
+}
+
+function UniformHoursEditor({ draft, onChange }: UniformHoursEditorProps): JSX.Element {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
@@ -171,15 +174,13 @@ function UniformHoursEditor({
   );
 }
 
-function PerDayRow({
-  day,
-  slot,
-  onChange,
-}: {
+interface PerDayRowProps {
   readonly day: { readonly key: DayKey; readonly label: string };
   readonly slot: { readonly startMinute: number; readonly endMinute: number };
   readonly onChange: (startMinute: number, endMinute: number) => void;
-}): JSX.Element {
+}
+
+function PerDayRow({ day, slot, onChange }: PerDayRowProps): JSX.Element {
   return (
     <Surface
       tone="card"
@@ -231,13 +232,12 @@ function PerDayRow({
   );
 }
 
-function PerDayHoursEditor({
-  draft,
-  onChange,
-}: {
+interface PerDayHoursEditorProps {
   readonly draft: ScheduleDraft;
   readonly onChange: (next: ScheduleDraft) => void;
-}): JSX.Element {
+}
+
+function PerDayHoursEditor({ draft, onChange }: PerDayHoursEditorProps): JSX.Element {
   const activeDays = DAYS_ORDER.filter((d) => draft.workDays[d.key]);
 
   return (
@@ -283,13 +283,12 @@ function PerDayHoursEditor({
   );
 }
 
-function WorkingDaysPicker({
-  workDays,
-  onToggleDay,
-}: {
+interface WorkingDaysPickerProps {
   readonly workDays: Record<DayKey, boolean>;
   readonly onToggleDay: (day: DayKey) => void;
-}): JSX.Element {
+}
+
+function WorkingDaysPicker({ workDays, onToggleDay }: WorkingDaysPickerProps): JSX.Element {
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
@@ -322,17 +321,19 @@ function WorkingDaysPicker({
   );
 }
 
+interface ScheduleCustomizePanelProps {
+  readonly value: ScheduleDraft;
+  readonly onChange: (next: ScheduleDraft) => void;
+  readonly onApplyPreset: (preset: SchedulePreset) => void;
+  readonly onToggleDay: (day: DayKey) => void;
+}
+
 function ScheduleCustomizePanel({
   value,
   onChange,
   onApplyPreset,
   onToggleDay,
-}: {
-  readonly value: ScheduleDraft;
-  readonly onChange: (next: ScheduleDraft) => void;
-  readonly onApplyPreset: (preset: SchedulePreset) => void;
-  readonly onToggleDay: (day: DayKey) => void;
-}): JSX.Element {
+}: ScheduleCustomizePanelProps): JSX.Element {
   const tzOptions = timezoneOptionsFor(value.timezone);
   return (
     <div className="max-w-xl space-y-6 pt-2">

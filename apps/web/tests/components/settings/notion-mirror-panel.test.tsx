@@ -20,16 +20,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeQueryWrapper, okResponse } from '../../support/query';
 
 // Hoisted so the mock factory (lifted above imports) can reference them.
-const { integrationsGet, databasesGet, peopleGet, unmatchedGet, runsGet, syncPost, linkSocial } =
-  vi.hoisted(() => ({
-    integrationsGet: vi.fn(),
-    databasesGet: vi.fn(),
-    peopleGet: vi.fn(),
-    unmatchedGet: vi.fn(),
-    runsGet: vi.fn(),
-    syncPost: vi.fn(),
-    linkSocial: vi.fn(),
-  }));
+const {
+  integrationsGet,
+  databasesGet,
+  peopleGet,
+  unmatchedGet,
+  conflictsGet,
+  runsGet,
+  syncPost,
+  linkSocial,
+} = vi.hoisted(() => ({
+  conflictsGet: vi.fn(),
+  integrationsGet: vi.fn(),
+  databasesGet: vi.fn(),
+  peopleGet: vi.fn(),
+  unmatchedGet: vi.fn(),
+  runsGet: vi.fn(),
+  syncPost: vi.fn(),
+  linkSocial: vi.fn(),
+}));
 
 vi.mock('../../../src/lib/api', () => ({
   api: {
@@ -44,6 +53,7 @@ vi.mock('../../../src/lib/api', () => ({
                 databases: { $get: databasesGet },
                 people: { $get: peopleGet },
                 'unmatched-people': { $get: unmatchedGet },
+                conflicts: { $get: conflictsGet },
                 'parent-pages': { $get: vi.fn() },
                 provision: { $post: vi.fn() },
                 sync: { $post: syncPost },
@@ -146,6 +156,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   peopleGet.mockResolvedValue(okResponse({ items: [] }));
   unmatchedGet.mockResolvedValue(okResponse({ docketOnly: 0 }));
+  conflictsGet.mockResolvedValue(okResponse({ items: [], linkedPageCount: 0 }));
   runsGet.mockResolvedValue(okResponse({ items: [] }));
   syncPost.mockResolvedValue(okResponse(syncRun()));
 });

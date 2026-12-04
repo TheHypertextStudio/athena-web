@@ -59,13 +59,12 @@ function downloadCodesFile(codes: readonly string[]): void {
   URL.revokeObjectURL(url);
 }
 
-function RecoveryStatusCard({
-  title,
-  body,
-}: {
+interface RecoveryStatusCardProps {
   readonly title: string;
   readonly body: string;
-}): JSX.Element {
+}
+
+function RecoveryStatusCard({ title, body }: RecoveryStatusCardProps): JSX.Element {
   return (
     <Surface tone="card" shape="large" pad="roomy" className="max-w-lg space-y-2">
       <Text as="p" token="title-small">
@@ -78,19 +77,21 @@ function RecoveryStatusCard({
   );
 }
 
+interface RecoveryCodeGridProps {
+  readonly codes: readonly string[];
+  readonly downloaded: boolean;
+  readonly copied: boolean;
+  readonly onDownload: () => void;
+  readonly onCopy: () => void;
+}
+
 function RecoveryCodeGrid({
   codes,
   downloaded,
   copied,
   onDownload,
   onCopy,
-}: {
-  readonly codes: readonly string[];
-  readonly downloaded: boolean;
-  readonly copied: boolean;
-  readonly onDownload: () => void;
-  readonly onCopy: () => void;
-}): JSX.Element {
+}: RecoveryCodeGridProps): JSX.Element {
   return (
     <div className="max-w-lg space-y-4">
       <Surface tone="card" shape="large" pad="roomy">

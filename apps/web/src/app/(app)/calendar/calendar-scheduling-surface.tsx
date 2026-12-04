@@ -82,6 +82,7 @@ function CalendarTimelineItemCell({
   );
 }
 
+/** Lay out the calendar's scheduled items, drafts, and lanes on the shared scheduling canvas. */
 export function CalendarSchedulingSurface({
   axis,
   visibleLaneCount,

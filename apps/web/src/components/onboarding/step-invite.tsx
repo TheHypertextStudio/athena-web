@@ -17,13 +17,12 @@ export interface StepInviteProps {
   readonly onRemove: (index: number) => void;
 }
 
-function QueuedInviteList({
-  emails,
-  onRemove,
-}: {
+interface QueuedInviteListProps {
   readonly emails: readonly string[];
   readonly onRemove: (index: number) => void;
-}): JSX.Element {
+}
+
+function QueuedInviteList({ emails, onRemove }: QueuedInviteListProps): JSX.Element {
   if (emails.length === 0) {
     return (
       <Text as="p" token="body-small" tone="muted">

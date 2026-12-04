@@ -196,6 +196,16 @@ export const SETTINGS_NODES = {
     ),
     nestedPath: 'connections/notion',
   },
+  connectionsNotionConflicts: {
+    ...workspaceNode(
+      'connections-notion-conflicts',
+      'connections',
+      'Sync conflicts',
+      'Edits made in Notion while the same task changed in Docket. Docket kept its own version of each.',
+      ['Notion sync', 'conflicting edits'],
+    ),
+    nestedPath: 'connections/notion',
+  },
   connectedAppsClient: personalNode(
     'connected-apps-client',
     'connected-apps',

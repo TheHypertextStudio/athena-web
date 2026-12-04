@@ -25,9 +25,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Hoisted so the mock factory (lifted above imports) can reference them.
-const { listsGet, integrationPatch } = vi.hoisted(() => ({
+const { listsGet, integrationPatch, externalActorsGet, membersGet } = vi.hoisted(() => ({
   listsGet: vi.fn(),
   integrationPatch: vi.fn(),
+  externalActorsGet: vi.fn(),
+  membersGet: vi.fn(),
 }));
 
 vi.mock('../../../src/lib/api', () => ({
@@ -39,8 +41,10 @@ vi.mock('../../../src/lib/api', () => ({
             ':id': {
               lists: { $get: listsGet },
               $patch: integrationPatch,
+              'external-actors': { $get: externalActorsGet },
             },
           },
+          members: { $get: membersGet },
         },
       },
     },
@@ -121,6 +125,8 @@ function linearIntegration(overrides: Partial<IntegrationOut> = {}): Integration
 beforeEach(() => {
   listsGet.mockReset().mockResolvedValue(jsonResponse(true, { resources: LINEAR_TEAMS }));
   integrationPatch.mockReset();
+  externalActorsGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
+  membersGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
 });
 
 afterEach(() => {

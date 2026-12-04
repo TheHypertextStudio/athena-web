@@ -1366,6 +1366,20 @@
       "when": 1793106700006,
       "tag": "0194_private_product_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1793106700007,
+      "tag": "0195_copy_integrity_receipt_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1793106700008,
+      "tag": "0196_template_author_deny",
+      "breakpoints": true
     }
   ]
 }

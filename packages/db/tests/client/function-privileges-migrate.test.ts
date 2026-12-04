@@ -73,6 +73,25 @@ it('preserves canonical copy installation through its definer-owned triggers', a
   expect(result.rows).toEqual([{ state: 'installed' }]);
 });
 
+it('lets the integrity role evaluate the row policies of every table it reads', async () => {
+  const blocked = await client.query<{ policy: string; routine: string }>(`
+    SELECT pol.polname AS policy, d.refobjid::regprocedure::text AS routine
+    FROM pg_policy pol
+    JOIN pg_class c ON c.oid=pol.polrelid
+    JOIN pg_depend d ON d.classid='pg_policy'::regclass AND d.objid=pol.oid
+      AND d.refclassid='pg_proc'::regclass
+    WHERE c.relnamespace='public'::regnamespace
+      AND pol.polcmd IN ('r','*')
+      AND (pol.polroles @> ARRAY[0::oid]
+        OR pol.polroles @> ARRAY['docket_template_copy_integrity'::regrole::oid])
+      AND has_any_column_privilege('docket_template_copy_integrity',c.oid,'SELECT')
+      AND NOT has_function_privilege('docket_template_copy_integrity',d.refobjid,'EXECUTE')`);
+  expect(blocked.rows).toEqual([]);
+  await client.exec(`GRANT docket_template_copy_integrity TO CURRENT_USER GRANTED BY CURRENT_USER;
+    SET LOCAL ROLE docket_template_copy_integrity;
+    SELECT id,organization_id,actor_id FROM public.change_set`);
+});
+
 it('makes new functions private for the migration and integrity creators', async () => {
   await client.exec(
     `CREATE FUNCTION public.docket_future_private() RETURNS integer LANGUAGE sql AS 'SELECT 42'`,

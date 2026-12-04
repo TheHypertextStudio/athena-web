@@ -18,6 +18,9 @@ beforeAll(async () => {
   await schema.db.execute(
     sql`grant select,update,delete,insert on template,work_type_version,work_type_team to template_body_reader`,
   );
+  await schema.db.execute(
+    sql`grant execute on function docket_template_draft_access(text,text,text,text,text),docket_template_author(text,text),docket_template_publication_visible(text,text),docket_copy_definition_view(text,text,text) to template_body_reader`,
+  );
 });
 async function fixture() {
   const f = await seedMcpUpdateOrg(schema.db, schema, ['view', 'contribute']);
@@ -171,12 +174,21 @@ describe('canonical template raw-body privacy', () => {
       ),
     ).toHaveLength(1);
   });
-  it('matches explicit allow capability semantics for assign and deferred deny facts', async () => {
+  it('matches the evaluator for an assign grant and for a deny that overrides it', async () => {
     const f = await fixture();
     await schema.db
       .update(schema.grant)
       .set({ capabilities: ['assign'] })
       .where(eq(schema.grant.subjectId, f.sarahId));
+    const mayRead = async () =>
+      (
+        await asReader(f, f.sarahId, (tx) =>
+          tx.select().from(schema.template).where(eq(schema.template.id, f.published.id)),
+        )
+      ).length === 1;
+    expect(await mayAuthorTemplates({ orgId: f.orgId, actorId: f.sarahId })).toBe(true);
+    expect(await mayRead()).toBe(true);
+
     await schema.db.insert(schema.grant).values({
       organizationId: f.orgId,
       subjectKind: 'actor',
@@ -186,12 +198,7 @@ describe('canonical template raw-body privacy', () => {
       capabilities: ['contribute'],
       effect: 'deny',
     });
-    // Deny precedence is explicitly deferred in the canonical evaluator; do not invent a second policy.
-    expect(await mayAuthorTemplates({ orgId: f.orgId, actorId: f.sarahId })).toBe(true);
-    expect(
-      await asReader(f, f.sarahId, (tx) =>
-        tx.select().from(schema.template).where(eq(schema.template.id, f.published.id)),
-      ),
-    ).toHaveLength(1);
+    expect(await mayAuthorTemplates({ orgId: f.orgId, actorId: f.sarahId })).toBe(false);
+    expect(await mayRead()).toBe(false);
   });
 });

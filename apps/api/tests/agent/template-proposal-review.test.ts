@@ -457,6 +457,9 @@ describe('template proposal review', () => {
     await schema.db.execute(
       sql`grant select on session_template_proposal, actor, agent, agent_session, agent_session_transcript, change_set, change_set_entry to proposal_test_reader`,
     );
+    await schema.db.execute(
+      sql`grant execute on function docket_template_proposal_access(text,text,text), docket_session_transcript_access(text), docket_template_review_receipt_access(text,text) to proposal_test_reader`,
+    );
     await schema.db.transaction(async (tx) => {
       await tx.execute(sql`set local role proposal_test_reader`);
       await tx.execute(

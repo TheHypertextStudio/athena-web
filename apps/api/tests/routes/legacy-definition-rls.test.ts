@@ -50,6 +50,9 @@ it('denies stale old creator fallback for a null-owner converted head hidden by 
   await schema.db.execute(
     sql`grant select on actor,organization,role,"grant",work_template_invocation_head,process_definition to legacy_definition_reader`,
   );
+  await schema.db.execute(
+    sql`grant execute on function docket_schedule_private_scope(text,text,text),docket_schedule_scope_capability(text,text,text) to legacy_definition_reader`,
+  );
   await schema.db.transaction(async (tx) => {
     await tx.execute(
       sql`select set_config('docket.organization_id',${f.orgId},true),set_config('docket.actor_id',${f.actorId},true)`,

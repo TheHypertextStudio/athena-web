@@ -19,6 +19,10 @@ on:
 env:
   REGION: ${{ vars.GCP_REGION }}
   REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/docket
+  # Artifact Registry refuses every request while billing is off for its Google Cloud project.
+  # The images are still built, so a broken Dockerfile fails here. Set the repository variable
+  # PUSH_DEPLOY_IMAGES to `true` to push them again; `Deploy main` refuses to run until then.
+  PUSH_DEPLOY_IMAGES: ${{ vars.PUSH_DEPLOY_IMAGES == 'true' }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
@@ -57,15 +61,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: google-github-actions/auth@v3
+      - id: google-auth
+        if: ${{ env.PUSH_DEPLOY_IMAGES == 'true' }}
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
 
       - uses: docker/setup-buildx-action@v4.4.1
 
-      - name: Configure Docker for Artifact Registry
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+      # The runner image has no gcloud, so sign in to the registry with the token directly.
+      - name: Sign in to Artifact Registry
+        if: ${{ env.PUSH_DEPLOY_IMAGES == 'true' }}
+        env:
+          ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+        run: |
+          printf '%s' "$ACCESS_TOKEN" |
+            docker login --username oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
 
       - id: node-ver
         run: echo "value=$(cat .node-version)" >> "$GITHUB_OUTPUT"
@@ -79,12 +92,12 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
-          push: true
+          push: ${{ env.PUSH_DEPLOY_IMAGES == 'true' }}
           secrets: |
             github_token=${{ github.token }}
           tags: ${{ env.REGISTRY }}/${{ matrix.image }}:${{ github.sha }}
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ matrix.image }}:buildcache
-          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ matrix.image }}:buildcache,mode=max
+          cache-from: ${{ env.PUSH_DEPLOY_IMAGES == 'true' && format('type=registry,ref={0}/{1}:buildcache', env.REGISTRY, matrix.image) || '' }}
+          cache-to: ${{ env.PUSH_DEPLOY_IMAGES == 'true' && format('type=registry,ref={0}/{1}:buildcache,mode=max', env.REGISTRY, matrix.image) || '' }}
           build-args: |
             NODE_VERSION=${{ steps.node-ver.outputs.value }}
             ${{ matrix.extra_build_args }}

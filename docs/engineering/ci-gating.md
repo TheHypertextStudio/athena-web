@@ -24,6 +24,11 @@ runs but not the job id — `needs` still names one id per row.
 | `build-images`      | Calls `build-images.yml`; starts at t=0 with no `needs` of its own                                                               | Release data dependency |
 | `release-ready`     | Depends on every check and the exact-SHA images                                                                                  | The release gate        |
 
+`build-images` always builds both images, and pushes them to Artifact Registry only when the
+repository variable `PUSH_DEPLOY_IMAGES` is `true`. Artifact Registry refuses every request while
+billing is off for its Google Cloud project, and an unpushed build still proves that the Dockerfiles
+work. `Deploy main` ships the pushed images, so it refuses to run until the variable is set.
+
 There is no separate `coverage` job: `test` runs the instrumented task, so the thresholds in
 `tooling/vitest/preset.ts` are what the `test` job enforces. Root `pnpm test` runs the same task,
 so a local green means the same thing CI's does.

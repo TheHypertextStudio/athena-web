@@ -39,10 +39,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ inputs.release_sha }}
+          PUSH_DEPLOY_IMAGES: ${{ vars.PUSH_DEPLOY_IMAGES }}
           STAGING_ACCEPTANCE: ${{ inputs.staging_acceptance }}
           STAGING_EVIDENCE: ${{ inputs.staging_evidence }}
         run: |
           set -euo pipefail
+          if [[ "$PUSH_DEPLOY_IMAGES" != 'true' ]]; then
+            echo '::error::CI did not push release images. Set PUSH_DEPLOY_IMAGES to true, then rerun CI.'
+            exit 1
+          fi
           if [[ "$STAGING_ACCEPTANCE" != 'yes' || -z "${STAGING_EVIDENCE//[[:space:]]/}" ]]; then
             echo '::error::Staging acceptance and its evidence reference are required.'
             exit 1

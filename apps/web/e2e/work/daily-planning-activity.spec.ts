@@ -2,7 +2,7 @@
 import { captureDailyPlanningEvidence, setupPlan } from '../helpers/daily-planning';
 import { expect, test } from '../helpers/fixtures';
 
-test('an empty day opens Plan today before the separate available-work browser', async ({
+test('an empty day opens Plan today with existing tasks beside the agenda', async ({
   page,
 }, testInfo) => {
   const context = await setupPlan(page, 'daily-empty', []);
@@ -25,15 +25,14 @@ test('an empty day opens Plan today before the separate available-work browser',
   await expect(page.getByRole('heading', { name: 'Plan today' })).toBeVisible();
   await page.unrouteAll({ behavior: 'wait' });
   await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Add work', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Add work', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'New task' }).click();
+  const existing = page.getByRole('region', { name: 'Existing tasks', exact: true });
+  await expect(existing.getByRole('searchbox', { name: 'Search existing tasks' })).toBeVisible();
+  await existing.getByRole('button', { name: 'More task actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'New task', exact: true }).click();
   const composer = page.getByRole('dialog', { name: 'New task', exact: true });
   await expect(composer).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(composer).toBeHidden();
-  await captureDailyPlanningEvidence(page, testInfo, 'add-work');
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Plan today' })).toBeVisible();
   await page.locator('#main-content').evaluate((element) => {
     element.scrollTop = 300;

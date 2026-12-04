@@ -147,3 +147,40 @@ describe('reviewing the current day', () => {
     );
   });
 });
+
+describe('reviewing yesterday', () => {
+  it('asks about unfinished work that the proposal already placed in the new day', async () => {
+    const base = reviewController();
+    const plan = {
+      ...base,
+      dayReview: false,
+      reviewChoices: {},
+      draft: {
+        ...base.draft,
+        tasks: base.draft.tasks.map((task) => ({
+          ...task,
+          selectionSource: task.taskId === 'kept' ? ('suggested' as const) : ('explicit' as const),
+        })),
+      },
+    };
+    render(<YesterdayStage plan={plan} />);
+    expect(screen.getAllByRole('combobox', { name: /^Decision for/ })).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Decision for Keep tomorrow work' })).toHaveValue(
+      'today',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => {
+      expect(plan.go).toHaveBeenCalled();
+    });
+    expect(plan.applyReview.mutateAsync).toHaveBeenCalledWith([
+      { planItemId: 'kept-item', action: 'today' },
+    ]);
+    expect(plan.editDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tasks: expect.arrayContaining([
+          expect.objectContaining({ taskId: 'kept', selectionSource: 'explicit' }),
+        ]),
+      }),
+    );
+  });
+});

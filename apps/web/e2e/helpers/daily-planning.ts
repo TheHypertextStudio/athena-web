@@ -29,6 +29,67 @@ export interface DayRead {
   } | null;
   actual: { taskId: string | null; recordedMinutes: number }[];
 }
+/** Every weekday, so a fixture has work hours on whatever day the suite runs. */
+const FIXTURE_WEEK = [0, 1, 2, 3, 4, 5, 6];
+const FIXTURE_HOURS = { startMinute: 9 * 60, endMinute: 17 * 60 };
+
+/**
+ * Onboard a person who works 9 to 5 every day in the fixture's timezone.
+ *
+ * @remarks
+ * Onboarding saves the browser's timezone and a Monday to Friday week. A schedule version cannot be
+ * replaced on the day it starts, so the fixture changes what onboarding submits instead of editing
+ * the saved version afterwards. The browser keeps its own timezone, which these journeys need to
+ * show that planning follows the saved one.
+ */
+async function onboardEveryDayWorker(
+  page: Page,
+  label: string,
+  timezone: string,
+): Promise<{ orgId: string }> {
+  const schedulePath = '**/v1/me/work-location/schedule';
+  await page.route(schedulePath, async (route) => {
+    if (route.request().method() !== 'PUT') {
+      await route.continue();
+      return;
+    }
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: timezone });
+    await route.continue({
+      postData: JSON.stringify({
+        anchorDate: '2026-01-04',
+        timezone,
+        effectiveFrom: addDays(today, -1),
+        effectiveUntil: null,
+        cycleDays: FIXTURE_WEEK.map(() => ({
+          segments: [
+            {
+              startMinute: FIXTURE_HOURS.startMinute,
+              durationMinutes: FIXTURE_HOURS.endMinute - FIXTURE_HOURS.startMinute,
+              location: { type: 'undecided' },
+            },
+          ],
+        })),
+      }),
+    });
+  });
+  const { orgId } = await signUpAndOnboard(page, label);
+  await page.unroute(schedulePath);
+  await apiJson(page, '/v1/hub/preferences', { method: 'PATCH', body: { timezone } });
+  await apiJson(page, '/v1/schedule-week/preferences', {
+    method: 'PUT',
+    body: {
+      timezone,
+      windows: FIXTURE_WEEK.map((weekday) => ({
+        weekday,
+        ...FIXTURE_HOURS,
+        kind: 'desk',
+        label: null,
+      })),
+    },
+  });
+  return { orgId };
+}
+
 /** Create an authenticated day with explicitly selected tasks. */
 export async function setupPlan(
   page: Page,
@@ -37,8 +98,7 @@ export async function setupPlan(
   offset = 0,
   timezone = planningTimezone(),
 ): Promise<PlanningContext> {
-  const { orgId } = await signUpAndOnboard(page, label);
-  await apiJson(page, '/v1/hub/preferences', { method: 'PATCH', body: { timezone } });
+  const { orgId } = await onboardEveryDayWorker(page, label, timezone);
   const date = addDays(new Date().toLocaleDateString('en-CA', { timeZone: timezone }), offset);
   const teams = await apiJson<{ items: { id: string }[] }>(page, `/v1/orgs/${orgId}/teams`);
   const taskIds: string[] = [];
@@ -218,7 +278,6 @@ async function assertPlanningEvidenceStage(page: Page, stage: string): Promise<v
     review: 'Review plan',
     confirmation: 'Your plan is set',
     today: 'Today',
-    'add-work': 'Add work',
     yesterday: 'Review yesterday',
     revision: 'Plan updated',
     'plan-tomorrow': 'Plan tomorrow',

@@ -77,6 +77,11 @@ function ReviewRow({
   );
 }
 
+/** The proposal fills a new day from unfinished work, so only the person's own choice settles it. */
+function chosenForDay(draft: DailyPlanSnapshot, taskId: string): boolean {
+  return draft.tasks.some((task) => task.taskId === taskId && task.selectionSource !== 'suggested');
+}
+
 function reviewedDraft(
   plan: ReadyPlanningController,
   unfinished: DayData['carryover'],
@@ -103,7 +108,11 @@ function reviewedDraft(
       ].filter((id) => !retainedIds.has(id)),
     },
     tasks: [
-      ...kept,
+      ...kept.map((task) =>
+        retainedIds.has(task.taskId) && task.selectionSource === 'suggested'
+          ? { ...task, selectionSource: 'explicit' as const }
+          : task,
+      ),
       ...additions.map((task) => ({
         taskId: task.taskId,
         organizationId: task.organizationId,
@@ -205,8 +214,7 @@ export function YesterdayStage({ plan }: { readonly plan: ReadyPlanningControlle
   const previous = plan.previousQ.data;
   const unfinished =
     plan.dayQ.data?.carryover.filter(
-      (task) =>
-        plan.dayReview || !plan.draft.tasks.some((selected) => selected.taskId === task.taskId),
+      (task) => plan.dayReview || !chosenForDay(plan.draft, task.taskId),
     ) ?? [];
   const recorded =
     previous?.actual.reduce((sum, interval) => sum + interval.recordedMinutes, 0) ?? 0;

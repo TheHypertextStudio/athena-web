@@ -329,6 +329,7 @@ export default function DayPlan({
                 onTimebox={onTimebox}
                 date={date}
                 displayTimezone={displayTimezone}
+                planningHref={planningHref}
               />
             ) : null}
             {groups.map((group) => (

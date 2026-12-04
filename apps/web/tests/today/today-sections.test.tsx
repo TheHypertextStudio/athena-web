@@ -6,6 +6,7 @@ import { TaskId } from '@docket/work/ids';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   cleanup,
+  fireEvent,
   render as renderWithTestingLibrary,
   screen,
   within,
@@ -119,6 +120,33 @@ it('routes changes to an accepted plan through the planner rather than legacy ro
   expect(screen.getAllByRole('link', { name: 'Adjust plan' })).toHaveLength(2);
   expect(screen.queryByRole('button', { name: 'Make next' })).not.toBeInTheDocument();
   expect(promote).not.toHaveBeenCalled();
+});
+
+it('offers Adjust plan from the current task once the day is accepted', async () => {
+  planningDay.data = {
+    accepted: { current: { snapshot: { sessions: [] } } },
+    actual: [],
+    agenda: { entries: [] },
+  };
+  const current = planItem({ id: 'c1', title: 'Current', sort: 0 });
+  render(
+    <DayPlan
+      date="2026-10-06"
+      plan={[current]}
+      now={current}
+      orgName={orgName}
+      loading={false}
+      onComplete={vi.fn()}
+      onDefer={vi.fn()}
+      onTimebox={vi.fn()}
+    />,
+  );
+  fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'Enter' });
+  expect(await screen.findByRole('menuitem', { name: 'Adjust plan' })).toHaveAttribute(
+    'href',
+    `/plan/day?date=2026-10-06&task=${current.id}`,
+  );
+  expect(screen.queryByRole('menuitem', { name: 'Defer' })).not.toBeInTheDocument();
 });
 
 describe('NeedsAttention', () => {

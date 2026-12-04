@@ -104,13 +104,17 @@ export interface SignUpFlowState {
   readonly handleFormSubmit: () => void;
 }
 
-async function submitCollectStep(params: {
+interface SubmitCollectStepInput {
   name: string;
   email: string;
   evpToken: string;
   evpNonce: string | null;
-}): Promise<
-  { kind: 'evp'; intent: string } | { kind: 'verify' } | { kind: 'error'; message: string }
+}
+
+async function submitCollectStep(
+  params: SubmitCollectStepInput,
+): Promise<
+  { kind: 'evp'; intent: string } | { kind: 'verify' } | { kind: 'error'; notice: string }
 > {
   const { name, email, evpToken, evpNonce } = params;
   if (evpToken.length > 0 && evpNonce) {
@@ -121,8 +125,7 @@ async function submitCollectStep(params: {
   if (result.kind !== 'sent') {
     return {
       kind: 'error',
-      message:
-        result.kind === 'rate-limited' ? RATE_LIMIT_MESSAGE : SIGNUP_CODE_UNAVAILABLE_MESSAGE,
+      notice: result.kind === 'rate-limited' ? RATE_LIMIT_MESSAGE : SIGNUP_CODE_UNAVAILABLE_MESSAGE,
     };
   }
   return { kind: 'verify' };
@@ -143,7 +146,7 @@ async function enrollSignUpPasskey(email: string, verifiedIntent: string): Promi
   return signInError ? passkeyErrorMessage(signInError, SIGNUP_SESSION_ERROR) : null;
 }
 
-function computeCanSubmit(p: {
+interface ComputeCanSubmitInput {
   hydrated: boolean;
   passkeySupported: boolean;
   pending: boolean;
@@ -152,7 +155,9 @@ function computeCanSubmit(p: {
   email: string;
   code: string;
   verifiedIntent: string | null;
-}): boolean {
+}
+
+function computeCanSubmit(p: ComputeCanSubmitInput): boolean {
   if (!p.hydrated || !p.passkeySupported || p.pending) return false;
   if (p.step === 'collect') return p.name.trim().length > 0 && p.email.trim().length > 0;
   if (p.step === 'verify') return p.code.trim().length > 0;
@@ -206,7 +211,7 @@ function dispatchSignUpSubmit(ctx: SignUpSubmitContext): void {
         evpNonce: ctx.evpNonce,
       });
       if (res.kind === 'error') {
-        ctx.setError(res.message);
+        ctx.setError(res.notice);
         return;
       }
       if (res.kind === 'evp') {

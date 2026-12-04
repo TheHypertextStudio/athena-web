@@ -100,15 +100,17 @@ export interface SignupChallengeDeps {
   readonly verifyEvp?: EvpVerifier;
 }
 
+interface MintSignupIntentInput {
+  createVerificationValue: (data: {
+    identifier: string;
+    value: string;
+    expiresAt: Date;
+  }) => Promise<unknown>;
+}
+
 /** Mint and persist a single-use verified-intent token proving the given email and name. */
 async function mintSignupIntent(
-  internalAdapter: {
-    createVerificationValue: (data: {
-      identifier: string;
-      value: string;
-      expiresAt: Date;
-    }) => Promise<unknown>;
-  },
+  internalAdapter: MintSignupIntentInput,
   name: string,
   email: string,
 ): Promise<string> {

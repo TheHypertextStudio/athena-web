@@ -47,7 +47,11 @@ function submitLabel(step: SignUpStep, pending: boolean): string {
   return pending ? 'Creating passkey…' : 'Create passkey';
 }
 
-function SignUpStepFields({ flow }: { readonly flow: SignUpFlowState }): JSX.Element {
+interface SignUpStepFieldsProps {
+  readonly flow: SignUpFlowState;
+}
+
+function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
   if (flow.step === 'collect') {
     return (
       <>
@@ -111,7 +115,7 @@ function SignUpStepFields({ flow }: { readonly flow: SignUpFlowState }): JSX.Ele
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="lg"
           className="self-start"
           onClick={flow.resetEmail}
         >

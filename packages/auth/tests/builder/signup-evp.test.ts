@@ -53,6 +53,10 @@ function makeMemoryCtx(secret = 'test-secret') {
   };
 }
 
+interface VerifyEvpInput {
+  expectedEmail: string;
+}
+
 describe('Chrome Email Verification Protocol (EVP)', () => {
   const noopMailer = { send: vi.fn(async () => undefined) };
 
@@ -123,7 +127,7 @@ describe('Chrome Email Verification Protocol (EVP)', () => {
     const { signupChallenge } = await import('../../src/signup-challenge');
     const { INTENT_IDENTIFIER_PREFIX } = await import('../../src/signup-intent');
     const mem = makeMemoryCtx();
-    const verifyEvp = vi.fn(async ({ expectedEmail }: { expectedEmail: string }) => ({
+    const verifyEvp = vi.fn(async ({ expectedEmail }: VerifyEvpInput) => ({
       ok: true as const,
       email: expectedEmail,
     }));

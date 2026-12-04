@@ -16,6 +16,7 @@ import '@testing-library/jest-dom/vitest';
 
 import type { DayStartOut } from '@docket/planning/scheduling-directive-contract';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { useDayStart, useDirective, acknowledgeMutate, decideMutate, reorganizeMutate } = vi.hoisted(
@@ -37,6 +38,12 @@ vi.mock('@/components/scheduling-plan/use-schedule-plan', () => ({
 }));
 
 import { MorningReview } from '../../src/components/today/morning-review';
+import { makeQueryWrapper } from '../support/query';
+
+/** Render under a query client, which the directive acknowledgment control needs. */
+function renderWithQuery(ui: ReactElement): ReturnType<typeof render> {
+  return render(ui, { wrapper: makeQueryWrapper().wrapper });
+}
 
 /** A ready day-start payload with one unanswered proposal. */
 function dayStart(overrides: Partial<DayStartOut> = {}): DayStartOut {
@@ -85,7 +92,7 @@ describe('MorningReview', () => {
     // Pending and error are the same `data: undefined` here on purpose: a skeleton or an alert for
     // one panel among several must not become the page.
     useDayStart.mockReturnValue({ data: undefined });
-    const { container } = render(<MorningReview />);
+    const { container } = renderWithQuery(<MorningReview />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -93,7 +100,7 @@ describe('MorningReview', () => {
     useDayStart.mockReturnValue({
       data: dayStart({ ready: false, readiness: 'not_generated', proposals: [] }),
     });
-    const { container } = render(<MorningReview />);
+    const { container } = renderWithQuery(<MorningReview />);
     // Today's own empty states cover an unplanned day; "Today is not planned yet" here would be a
     // second, contradictory empty state on the same screen.
     expect(container).toBeEmptyDOMElement();
@@ -106,13 +113,13 @@ describe('MorningReview', () => {
         confirm: { available: true, outstanding: 0, confirmedAt: '2026-08-09T15:30:00.000Z' },
       }),
     });
-    const { container } = render(<MorningReview />);
+    const { container } = renderWithQuery(<MorningReview />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it('renders the walk-through on a planned day that still needs answering', () => {
     useDayStart.mockReturnValue({ data: dayStart() });
-    render(<MorningReview />);
+    renderWithQuery(<MorningReview />);
 
     expect(screen.getByTestId('today-morning-review')).toBeInTheDocument();
     expect(screen.getByText('Write the donor letter')).toBeInTheDocument();
@@ -126,7 +133,7 @@ describe('MorningReview', () => {
       },
     );
     const onChanged = vi.fn();
-    render(<MorningReview onChanged={onChanged} />);
+    renderWithQuery(<MorningReview onChanged={onChanged} />);
 
     fireEvent.click(
       within(screen.getByTestId('morning-agenda-item')).getByRole('button', { name: 'Move out' }),

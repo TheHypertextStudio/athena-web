@@ -19,7 +19,7 @@ import '@testing-library/jest-dom/vitest';
  * my plate anywhere" vs "what work exists in this workspace"), exactly as Stream is. A personal
  * workspace has only the one altitude, so it shows Tasks and Stream once, in Home.
  */
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -117,6 +117,8 @@ describe('the two Tasks altitudes', () => {
 
   it('keeps People in the workspace and Tasks and Stream in Home for personal workspaces', () => {
     renderSidebar({ personalWorkspace: true });
+    // Personal accounts fold the workspace tools behind a disclosure.
+    fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
 
     const labels = workspaceRowLabels();
     expect(labels).not.toContain('Teams');

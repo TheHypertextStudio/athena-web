@@ -1028,6 +1028,12 @@ describe('Sidebar', () => {
         />
       </ContextProvider>,
     );
+    // Personal accounts start with the workspace tools folded away.
+    const moreTools = screen.getByRole('button', { name: 'More tools' });
+    expect(moreTools).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
+    fireEvent.click(moreTools);
+    expect(moreTools).toHaveAttribute('aria-expanded', 'true');
     // A personal space is the user's own space, not an org with members — no Teams row.
     expect(screen.queryByRole('link', { name: 'Teams' })).not.toBeInTheDocument();
     // Every other workspace-owned row stays — personal Athena lives in the global pulse.
@@ -1066,25 +1072,6 @@ describe('Sidebar', () => {
     expect(
       within(screen.getByRole('navigation', { name: 'Home' })).getByRole('link', { name: 'Tasks' }),
     ).toHaveAttribute('href', '/tasks');
-  });
-
-  it('lists Tasks once, in Home, in a personal workspace', () => {
-    render(
-      <ContextProvider initialContext={PERSONAL.id}>
-        <Sidebar
-          workspaces={WORKSPACES}
-          personalWorkspace
-          {...sidebarHrefs()}
-          onSelectWorkspace={() => undefined}
-          onOpenSearch={() => undefined}
-        />
-      </ContextProvider>,
-    );
-
-    const workspaceNav = screen.getByRole('navigation', { name: 'Workspace' });
-    expect(within(workspaceNav).queryByRole('link', { name: 'Tasks' })).toBeNull();
-    const homeNav = screen.getByRole('navigation', { name: 'Home' });
-    expect(within(homeNav).getByRole('link', { name: 'Tasks' })).toBeInTheDocument();
   });
 
   it('never produces an /orgs/null href when no org is bound yet', () => {

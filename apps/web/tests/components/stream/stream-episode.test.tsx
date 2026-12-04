@@ -1,13 +1,29 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StreamEpisodeView } from '@/components/stream/stream-episode';
 import type { StreamEpisode } from '@/components/stream/stream-grouping';
 import type { StreamEventRow } from '@/components/stream/stream-meta';
 
+import { makeQueryWrapper, okResponse } from '../../support/query';
+
+const { subscriptionsGet } = vi.hoisted(() => ({ subscriptionsGet: vi.fn() }));
+vi.mock('@/lib/api', () => ({
+  api: { v1: { orgs: { ':orgId': { stream: { subscriptions: { $get: subscriptionsGet } } } } } },
+}));
+
+beforeEach(() => {
+  subscriptionsGet.mockResolvedValue(okResponse({ items: [] }));
+});
 afterEach(cleanup);
+
+/** Render under a query client, which an expanded event needs for its follow and mute control. */
+function renderWithQuery(ui: ReactElement): void {
+  render(ui, { wrapper: makeQueryWrapper().wrapper });
+}
 
 function event(id: string, overrides: Partial<StreamEventRow> = {}): StreamEventRow {
   return {
@@ -66,7 +82,7 @@ function episode(overrides: Partial<StreamEpisode> = {}): StreamEpisode {
 
 describe('StreamEpisodeView', () => {
   it('renders the subject once and keeps substantive changes as separate lines', () => {
-    render(<StreamEpisodeView episode={episode()} scope="org" />);
+    renderWithQuery(<StreamEpisodeView episode={episode()} scope="org" />);
     expect(screen.getAllByText('Ship the beta')).toHaveLength(1);
     expect(screen.getByText('You completed the task')).toBeInTheDocument();
     expect(screen.getByText('In progress → Done')).toBeInTheDocument();
@@ -83,7 +99,7 @@ describe('StreamEpisodeView', () => {
       externalUrl: 'https://linear.app/acme/issue/ENG-482',
       permalink: 'https://linear.app/acme/issue/ENG-482',
     });
-    render(
+    renderWithQuery(
       <StreamEpisodeView
         episode={episode({ allEvents: [linear], visibleEvents: [linear] })}
         scope="me"
@@ -101,7 +117,7 @@ describe('StreamEpisodeView', () => {
       occurredAt: '2026-06-29T11:59:00.000Z',
       detail: null,
     });
-    render(
+    renderWithQuery(
       <StreamEpisodeView
         episode={episode({
           allEvents: [completed, reaction],
@@ -120,7 +136,7 @@ describe('StreamEpisodeView', () => {
   });
 
   it('expands one event inline and closes the previously expanded one', () => {
-    render(<StreamEpisodeView episode={episode()} scope="org" />);
+    renderWithQuery(<StreamEpisodeView episode={episode()} scope="org" />);
     const [first, second] = screen.getAllByRole('button', { expanded: false });
     if (!first || !second) throw new Error('The episode must render one disclosure per event.');
 
@@ -143,7 +159,7 @@ describe('StreamEpisodeView', () => {
       occurredAt: '2026-06-29T11:59:00.000Z',
       detail: null,
     });
-    render(
+    renderWithQuery(
       <StreamEpisodeView
         episode={episode({
           allEvents: [completed, reaction],
@@ -169,7 +185,7 @@ describe('StreamEpisodeView', () => {
   });
 
   it('inspects an event without mounting any overlay', () => {
-    render(<StreamEpisodeView episode={episode()} scope="org" />);
+    renderWithQuery(<StreamEpisodeView episode={episode()} scope="org" />);
     const [first] = screen.getAllByRole('button', { expanded: false });
     if (!first) throw new Error('The episode must render a disclosure.');
     fireEvent.click(first);

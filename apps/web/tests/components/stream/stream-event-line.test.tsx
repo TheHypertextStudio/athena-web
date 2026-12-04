@@ -1,12 +1,28 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StreamEventLine } from '@/components/stream/stream-event-line';
 import { streamHref, type StreamEventRow } from '@/components/stream/stream-meta';
 
+import { makeQueryWrapper, okResponse } from '../../support/query';
+
+const { subscriptionsGet } = vi.hoisted(() => ({ subscriptionsGet: vi.fn() }));
+vi.mock('@/lib/api', () => ({
+  api: { v1: { orgs: { ':orgId': { stream: { subscriptions: { $get: subscriptionsGet } } } } } },
+}));
+
+beforeEach(() => {
+  subscriptionsGet.mockResolvedValue(okResponse({ items: [] }));
+});
 afterEach(cleanup);
+
+/** Render under a query client, which an expanded event needs for its follow and mute control. */
+function renderWithQuery(ui: ReactElement): void {
+  render(ui, { wrapper: makeQueryWrapper().wrapper });
+}
 
 function event(overrides: Partial<StreamEventRow> = {}): StreamEventRow {
   return {
@@ -40,8 +56,8 @@ function event(overrides: Partial<StreamEventRow> = {}): StreamEventRow {
 
 /** Render one line and hand back its disclosure button. */
 function renderLine(row: StreamEventRow, expanded: boolean): HTMLElement {
-  render(<StreamEventLine row={row} expanded={expanded} onToggle={vi.fn()} />);
-  return screen.getByRole('button');
+  renderWithQuery(<StreamEventLine row={row} expanded={expanded} onToggle={vi.fn()} />);
+  return screen.getByRole('button', { expanded });
 }
 
 describe('StreamEventLine', () => {
@@ -101,7 +117,7 @@ describe('StreamEventLine', () => {
   it('toggles through the handler the episode owns', () => {
     const onToggle = vi.fn();
     const row = event();
-    render(<StreamEventLine row={row} expanded={false} onToggle={onToggle} />);
+    renderWithQuery(<StreamEventLine row={row} expanded={false} onToggle={onToggle} />);
     fireEvent.click(screen.getByRole('button'));
     expect(onToggle).toHaveBeenCalledWith(row.id);
   });

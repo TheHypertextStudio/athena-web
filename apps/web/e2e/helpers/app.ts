@@ -203,6 +203,13 @@ export async function signUp(page: Page, { name, email }: TestUser): Promise<voi
   throw new Error('sign-up never reached onboarding after retries');
 }
 
+/** Choose one onboarding card and confirm that the page registered the choice. */
+async function chooseOnboardingCard(page: Page, name: RegExp): Promise<void> {
+  const card = page.getByRole('button', { name });
+  await card.click({ timeout: TIMEOUTS.sweep });
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+}
+
 /** Take the "Just me" (Free) onboarding fork; returns the personal org id it mints. */
 async function onboardJustMe(page: Page): Promise<string> {
   // Recovery step: skip quickly during automated test onboarding.
@@ -211,13 +218,13 @@ async function onboardJustMe(page: Page): Promise<string> {
     await skipRecovery.click({ timeout: TIMEOUTS.sweep });
   }
 
-  await page.getByText('Just me', { exact: false }).first().click({ force: true });
+  await chooseOnboardingCard(page, /Just me/);
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: TIMEOUTS.sweep });
 
   const orgIdFromResponse = waitForApiResponse(page, /\/v1\/orgs(\?|$)/, { method: 'POST' }).then(
     async (r) => ((await r.json()) as { organization?: { id?: string } }).organization?.id,
   );
-  await page.getByText('Free forever', { exact: false }).first().click({ force: true });
+  await chooseOnboardingCard(page, /Free forever/);
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: TIMEOUTS.sweep });
 
   const orgId = await orgIdFromResponse;

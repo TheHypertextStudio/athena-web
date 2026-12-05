@@ -212,11 +212,13 @@ async function chooseOnboardingCard(page: Page, name: RegExp): Promise<void> {
 
 /** Take the "Just me" (Free) onboarding fork; returns the personal org id it mints. */
 async function onboardJustMe(page: Page): Promise<string> {
-  // Recovery step: skip quickly during automated test onboarding.
+  // The recovery step is served before its button responds, so one early click can be lost.
+  const justMe = page.getByRole('button', { name: /Just me/ });
   const skipRecovery = page.getByRole('button', { name: 'Skip for now' });
-  if (await skipRecovery.isVisible().catch(() => false)) {
-    await skipRecovery.click({ timeout: TIMEOUTS.sweep });
-  }
+  await expect(async () => {
+    if (await skipRecovery.isVisible()) await skipRecovery.click({ timeout: 2_000 });
+    await expect(justMe).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: TIMEOUTS.pageReady });
 
   await chooseOnboardingCard(page, /Just me/);
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: TIMEOUTS.sweep });

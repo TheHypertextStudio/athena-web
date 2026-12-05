@@ -1,0 +1,131 @@
+/**
+ * `@docket/api` — agents working right now (`GET /v1/hub/working`).
+ *
+ * @remarks
+ * The live half of the Hub's agent picture, beside the decision queue: every session that is
+ * pending, running, or waiting on a question, across the caller's personal Athena and their
+ * workspaces. Visibility follows session delivery, not deciding: an Athena session only for its
+ * owner, a registered agent's session for any member of its workspace, and a task-bound one only
+ * while its Task is visible. Mobile Home and the Working widget read it.
+ */
+import { agentSession, db } from '@docket/db';
+import { and, eq, inArray, or } from 'drizzle-orm';
+import type { z } from 'zod';
+
+import type { HubAgentWorkOut, HubWorkingOut } from '../contracts/hub-decisions';
+import {
+  agentCard,
+  loadAgentNames,
+  loadCallerScope,
+  loadVisibleTasks,
+  withinTaskVisibility,
+  type NamedActor,
+  type SessionRow,
+  type TaskRef,
+} from './hub-decisions';
+
+/** Statuses that count as working. */
+const WORKING = ['pending', 'running', 'awaiting_input'] as const;
+
+type WorkingRow = SessionRow & {
+  readonly status: (typeof WORKING)[number];
+  readonly currentStepAt: Date | null;
+  readonly startedAt: Date | null;
+  readonly createdAt: Date;
+};
+
+/** Working sessions the caller may see, before task visibility. */
+async function loadWorkingSessions(
+  userId: string,
+  orgIds: readonly string[],
+): Promise<WorkingRow[]> {
+  const registered =
+    orgIds.length > 0
+      ? and(
+          eq(agentSession.executorKind, 'registered_agent'),
+          inArray(agentSession.organizationId, [...orgIds]),
+        )
+      : undefined;
+  const rows = await db
+    .select({
+      id: agentSession.id,
+      executorKind: agentSession.executorKind,
+      organizationId: agentSession.organizationId,
+      contextOrganizationId: agentSession.contextOrganizationId,
+      agentId: agentSession.agentId,
+      taskId: agentSession.taskId,
+      initiatorId: agentSession.initiatorId,
+      spawnLabel: agentSession.spawnLabel,
+      currentStep: agentSession.currentStep,
+      status: agentSession.status,
+      currentStepAt: agentSession.currentStepAt,
+      startedAt: agentSession.startedAt,
+      createdAt: agentSession.createdAt,
+    })
+    .from(agentSession)
+    .where(
+      and(
+        inArray(agentSession.status, [...WORKING]),
+        or(
+          and(eq(agentSession.executorKind, 'athena'), eq(agentSession.ownerUserId, userId)),
+          registered,
+        ),
+      ),
+    );
+  return rows.flatMap((row) => {
+    const status = WORKING.find((value) => value === row.status);
+    return status ? [{ ...row, status }] : [];
+  });
+}
+
+/** The instant a session last showed signs of life, for ordering. */
+function lastActive(row: WorkingRow): number {
+  return (row.currentStepAt ?? row.startedAt ?? row.createdAt).getTime();
+}
+
+/** Project one working session into its card. */
+function toWork(
+  row: WorkingRow,
+  tasks: ReadonlyMap<string, TaskRef>,
+  agents: ReadonlyMap<string, NamedActor>,
+): z.input<typeof HubAgentWorkOut> {
+  return {
+    sessionId: row.id,
+    executorKind: row.executorKind,
+    organizationId: row.executorKind === 'athena' ? row.contextOrganizationId : row.organizationId,
+    status: row.status,
+    agent: agentCard(row, agents),
+    task: (row.taskId ? tasks.get(row.taskId) : undefined) ?? null,
+    currentStep: row.currentStep,
+    currentStepAt: row.currentStepAt?.toISOString() ?? null,
+    startedAt: row.startedAt?.toISOString() ?? null,
+  };
+}
+
+/**
+ * Build the list of agents working for the caller right now.
+ *
+ * @param userId - The authenticated user.
+ * @param limit - The most sessions to return; `total` still counts all of them.
+ * @returns working sessions, most recently active first.
+ */
+export async function buildHubWorking(
+  userId: string,
+  limit: number,
+): Promise<z.input<typeof HubWorkingOut>> {
+  const scope = await loadCallerScope(userId);
+  const orgIds = [...new Set(scope.callers.map((caller) => caller.organizationId))];
+  const candidates = await loadWorkingSessions(userId, orgIds);
+  if (candidates.length === 0) return { items: [], total: 0 };
+
+  const tasks = await loadVisibleTasks(candidates, scope.callers);
+  const visible = new Set(withinTaskVisibility(candidates, tasks).map((row) => row.id));
+  const sessions = candidates
+    .filter((row) => visible.has(row.id))
+    .sort((a, b) => lastActive(b) - lastActive(a) || a.id.localeCompare(b.id));
+  const shown = sessions.slice(0, limit);
+  const agents = await loadAgentNames([
+    ...new Set(shown.flatMap((row) => (row.agentId ? [row.agentId] : []))),
+  ]);
+  return { items: shown.map((row) => toWork(row, tasks, agents)), total: sessions.length };
+}

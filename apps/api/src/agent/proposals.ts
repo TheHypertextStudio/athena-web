@@ -232,22 +232,73 @@ export async function listProposalGroups(
       asc(sessionActivity.id),
     );
 
+  return groupProposalRows(rows);
+}
+
+/**
+ * Fold ordered proposed-action rows into ghost-projected groups.
+ *
+ * @remarks
+ * Groups are keyed by session as well as group id, so a batch read across several sessions can
+ * never merge two sessions' turns. Rows must arrive in group order and, within a group, oldest
+ * first; the output keeps the first-seen group order.
+ *
+ * @param rows - Still-`proposed` action rows, already ordered.
+ * @returns one group per `(sessionId, proposalGroupId)`, members oldest-first.
+ */
+function groupProposalRows(rows: readonly ActivityRow[]): z.input<typeof ProposalGroupOut>[] {
   const groups = new Map<string, z.input<typeof ProposalGroupOut>>();
   for (const row of rows) {
     const item = toProposalItem(row);
     if (!item) continue;
-    const existing = groups.get(item.proposalGroupId);
+    const key = `${item.sessionId}\u0000${item.proposalGroupId}`;
+    const existing = groups.get(key);
     if (existing) {
-      groups.set(item.proposalGroupId, { ...existing, items: [...existing.items, item] });
+      groups.set(key, { ...existing, items: [...existing.items, item] });
     } else {
-      groups.set(item.proposalGroupId, {
+      groups.set(key, {
         proposalGroupId: item.proposalGroupId,
-        sessionId,
+        sessionId: item.sessionId,
         items: [item],
       });
     }
   }
   return [...groups.values()];
+}
+
+/**
+ * List every pending proposal group across a set of sessions in one read.
+ *
+ * @remarks
+ * The cross-session counterpart of {@link listProposalGroups}, for surfaces that gather
+ * decisions from many sessions at once (the Hub decision queue). It applies no authorization:
+ * callers pass only session ids the viewer may already decide on.
+ *
+ * @param sessionIds - Sessions the caller has already authorized.
+ * @returns pending groups ordered by session, then group id; members oldest-first.
+ */
+export async function listPendingProposalGroupsForSessions(
+  sessionIds: readonly string[],
+): Promise<z.input<typeof ProposalGroupOut>[]> {
+  if (sessionIds.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(sessionActivity)
+    .where(
+      and(
+        inArray(sessionActivity.sessionId, [...sessionIds]),
+        eq(sessionActivity.type, 'action'),
+        eq(sessionActivity.approvalStatus, 'proposed'),
+        isNotNull(sessionActivity.proposalGroupId),
+      ),
+    )
+    .orderBy(
+      asc(sessionActivity.sessionId),
+      asc(sessionActivity.proposalGroupId),
+      asc(sessionActivity.createdAt),
+      asc(sessionActivity.id),
+    );
+  return groupProposalRows(rows);
 }
 
 /**

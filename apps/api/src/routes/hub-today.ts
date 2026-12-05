@@ -1,5 +1,4 @@
 import {
-  agentSession,
   dailyPlanItem,
   db,
   hub,
@@ -42,6 +41,7 @@ import {
   type TaskRow,
 } from './hub-helpers';
 import type { WorkStatusCategory } from '@docket/work/work-status-contract';
+import { decidableSessionTaskIds } from './hub-decisions';
 import {
   loadAcceptedToday,
   acceptedTodayRows,
@@ -149,7 +149,7 @@ export async function buildHubTodayPayload(
     gte(task.dueDate, dayStart),
     lt(task.dueDate, dayEnd),
   );
-  const [plannedRows, dueRows, awaitingSessions, blockedRows, momentumRows, inboxRows] =
+  const [plannedRows, dueRows, approvalTaskIds, blockedRows, momentumRows, inboxRows] =
     await Promise.all([
       plannedTaskIds.length > 0
         ? db
@@ -158,15 +158,7 @@ export async function buildHubTodayPayload(
             .where(and(inArray(task.organizationId, orgIds), inArray(task.id, plannedTaskIds)))
         : Promise.resolve([]),
       db.select().from(task).where(duePredicate).limit(60),
-      db
-        .select({ taskId: agentSession.taskId })
-        .from(agentSession)
-        .where(
-          and(
-            inArray(agentSession.organizationId, orgIds),
-            eq(agentSession.status, 'awaiting_approval'),
-          ),
-        ),
+      decidableSessionTaskIds(userId),
       actorIds.length > 0 ? selectBlockedTasks(orgIds, actorIds) : Promise.resolve([]),
       actorIds.length > 0
         ? db
@@ -191,11 +183,6 @@ export async function buildHubTodayPayload(
         .where(and(eq(notification.userId, userId), isNull(notification.readAt))),
     ]);
 
-  const approvalTaskIds = [
-    ...new Set(
-      awaitingSessions.map((session) => session.taskId).filter((id): id is string => id !== null),
-    ),
-  ];
   const approvalRows =
     approvalTaskIds.length > 0
       ? await db

@@ -300,19 +300,7 @@ describe('hub /today (daily operating projection)', () => {
       createdBy: org.humanActorId,
     });
 
-    // An agent session awaiting approval, tied to a task → approvals.
-    const [agentActor] = await db
-      .insert(schema.actor)
-      .values({ organizationId: org.orgId, kind: 'agent', displayName: 'Athena' })
-      .returning({ id: schema.actor.id });
-    const [ag] = await db
-      .insert(schema.agent)
-      .values({
-        organizationId: org.orgId,
-        actorId: assertDefined(agentActor).id,
-        createdBy: org.humanActorId,
-      })
-      .returning({ id: schema.agent.id });
+    // The caller's own Athena session awaiting approval, tied to a task → approvals.
     const [approvalTask] = await db
       .insert(schema.task)
       .values({
@@ -325,12 +313,11 @@ describe('hub /today (daily operating projection)', () => {
       })
       .returning({ id: schema.task.id });
     await db.insert(schema.agentSession).values({
-      organizationId: org.orgId,
-      agentId: assertDefined(ag).id,
+      executorKind: 'athena',
+      ownerUserId: userId,
       taskId: assertDefined(approvalTask).id,
       trigger: 'assignment',
       status: 'awaiting_approval',
-      initiatorId: org.humanActorId,
     });
 
     // A blocked task assigned to the caller (blocking task is incomplete).

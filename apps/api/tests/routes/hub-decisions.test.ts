@@ -1,0 +1,394 @@
+/**
+ * `@docket/api` — Hub decision queue tests (`GET /v1/hub/decisions`).
+ *
+ * @remarks
+ * The queue must list exactly the decisions the caller's Approve button would be allowed to make:
+ * their own Athena, and registered agents in workspaces where they hold `assign` and can see the
+ * bound Task. Each case seeds its own user and workspaces so the assertions read the whole queue.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import type * as DbModule from '@docket/db';
+import type { HubDecisionsOut, HubWorkingOut } from '../../src/contracts/hub-decisions';
+import type hubRouter from '../../src/routes/hub';
+import type { boundRationale as BoundRationale } from '../../src/routes/hub-decisions';
+
+import {
+  appWithSession,
+  fakeSession,
+  getDb,
+  one,
+  seedBaseOrg,
+  seedTask,
+  seedUserWithHub,
+} from '../support/routes-harness';
+
+let schema!: typeof DbModule;
+let db!: typeof DbModule.db;
+let hub!: typeof hubRouter;
+let boundRationale!: typeof BoundRationale;
+
+beforeAll(async () => {
+  schema = await getDb();
+  db = schema.db;
+  hub = (await import('../../src/routes/hub')).default;
+  boundRationale = (await import('../../src/routes/hub-decisions')).boundRationale;
+});
+
+let seq = 0;
+
+type Org = Awaited<ReturnType<typeof seedBaseOrg>>;
+
+/** The slice of the Today payload these tests read. */
+interface TodayApprovals {
+  readonly needsAttention: { readonly approvals: readonly { readonly id: string }[] };
+}
+
+/** Read the caller's queue. */
+async function queue(userId: string, query = ''): Promise<HubDecisionsOut> {
+  const res = await appWithSession(hub, fakeSession(userId)).request(`/decisions${query}`);
+  expect(res.status).toBe(200);
+  return (await res.json()) as HubDecisionsOut;
+}
+
+/** A fresh user with a Hub. */
+async function seedUser(): Promise<string> {
+  return seedUserWithHub(db, schema, `Decider${String(++seq)}`);
+}
+
+/** Make the user a member with a role holding `capabilities`; returns the actor id. */
+async function join(
+  org: Org,
+  userId: string,
+  capabilities: DbModule.GrantCapability[],
+  defaultVisibility: 'public' | 'private' = 'public',
+): Promise<string> {
+  const roleId = one(
+    await db
+      .insert(schema.role)
+      .values({
+        organizationId: org.orgId,
+        key: `r${String(++seq)}`,
+        name: `Role ${String(seq)}`,
+        capabilities,
+        defaultVisibility,
+      })
+      .returning({ id: schema.role.id }),
+  ).id;
+  return one(
+    await db
+      .insert(schema.actor)
+      .values({ organizationId: org.orgId, kind: 'human', displayName: 'Dee', userId, roleId })
+      .returning({ id: schema.actor.id }),
+  ).id;
+}
+
+/** A registered agent named `name` in the org; returns the agent id. */
+async function seedAgent(org: Org, name: string): Promise<string> {
+  const actorId = one(
+    await db
+      .insert(schema.actor)
+      .values({ organizationId: org.orgId, kind: 'agent', displayName: name })
+      .returning({ id: schema.actor.id }),
+  ).id;
+  return one(
+    await db
+      .insert(schema.agent)
+      .values({ organizationId: org.orgId, actorId })
+      .returning({ id: schema.agent.id }),
+  ).id;
+}
+
+/** A registered-agent session paused for approval. */
+async function seedRegisteredSession(
+  org: Org,
+  agentId: string,
+  over: Partial<typeof DbModule.agentSession.$inferInsert> = {},
+): Promise<string> {
+  return one(
+    await db
+      .insert(schema.agentSession)
+      .values({
+        organizationId: org.orgId,
+        agentId,
+        trigger: 'delegation',
+        status: 'awaiting_approval',
+        ...over,
+      })
+      .returning({ id: schema.agentSession.id }),
+  ).id;
+}
+
+/** A personal Athena session owned by `userId`. */
+async function seedAthenaSession(
+  userId: string,
+  contextOrganizationId: string | null,
+  status: 'awaiting_approval' | 'running' = 'awaiting_approval',
+): Promise<string> {
+  return one(
+    await db
+      .insert(schema.agentSession)
+      .values({
+        executorKind: 'athena',
+        ownerUserId: userId,
+        contextOrganizationId,
+        kind: 'job',
+        trigger: 'delegation',
+        status,
+      })
+      .returning({ id: schema.agentSession.id }),
+  ).id;
+}
+
+/** Record one proposed action in `group`, at `at`. */
+async function propose(
+  sessionId: string,
+  group: string,
+  summary: string,
+  at: Date,
+  organizationId: string | null = null,
+): Promise<void> {
+  await db.insert(schema.sessionActivity).values({
+    sessionId,
+    organizationId,
+    type: 'action',
+    approvalStatus: 'proposed',
+    proposalGroupId: group,
+    createdAt: at,
+    body: {
+      action: {
+        kind: 'custom',
+        summary,
+        toolCall: {
+          connection: 'docket',
+          tool: 'update',
+          input: { set: { state: 'done' } },
+          toolUseId: `toolu_${String(++seq)}`,
+        },
+      },
+    },
+  });
+}
+
+/** Record a thought or response row. */
+async function say(
+  sessionId: string,
+  type: 'thought' | 'response',
+  text: string,
+  at: Date,
+  author?: 'user' | 'athena',
+): Promise<void> {
+  await db.insert(schema.sessionActivity).values({
+    sessionId,
+    type,
+    createdAt: at,
+    body: { text, ...(author ? { author } : {}) },
+  });
+}
+
+const T0 = new Date('2026-12-01T09:00:00.000Z');
+/** `minutes` after {@link T0}. */
+function at(minutes: number): Date {
+  return new Date(T0.getTime() + minutes * 60_000);
+}
+
+describe('GET /hub/decisions', () => {
+  it('lists the caller’s own Athena decisions with the agent’s last words', async () => {
+    const userId = await seedUser();
+    const org = await seedBaseOrg(db, schema);
+    await join(org, userId, []);
+    const sessionId = await seedAthenaSession(userId, org.orgId);
+    await say(sessionId, 'thought', 'The launch checklist is done except QA sign-off.', at(1));
+    await say(sessionId, 'response', 'please hurry', at(2), 'user');
+    await propose(sessionId, 'g1', 'Mark “Launch checklist” done', at(3));
+    await propose(sessionId, 'g1', 'Post the launch update', at(4));
+
+    const out = await queue(userId);
+
+    expect(out.total).toBe(1);
+    const card = out.items[0];
+    expect(card).toMatchObject({
+      proposalGroupId: 'g1',
+      sessionId,
+      executorKind: 'athena',
+      organizationId: org.orgId,
+      agent: { actorId: null, name: 'Athena', spawnLabel: null },
+      task: null,
+      requestedBy: null,
+      rationale: 'The launch checklist is done except QA sign-off.',
+      requestedAt: at(3).toISOString(),
+    });
+    expect(card?.items.map((item) => item.summary)).toEqual([
+      'Mark “Launch checklist” done',
+      'Post the launch update',
+    ]);
+  });
+
+  it('never shows another person’s Athena or a session that is not paused', async () => {
+    const userId = await seedUser();
+    const stranger = await seedUser();
+    const theirs = await seedAthenaSession(stranger, null);
+    await propose(theirs, 'g-theirs', 'Not yours', at(1));
+    const running = await seedAthenaSession(userId, null, 'running');
+    await propose(running, 'g-running', 'Still running', at(2));
+
+    expect(await queue(userId)).toEqual({ items: [], total: 0 });
+  });
+
+  it('includes registered agents only where the caller holds assign', async () => {
+    const userId = await seedUser();
+    const deciding = await seedBaseOrg(db, schema);
+    const watching = await seedBaseOrg(db, schema);
+    const requester = deciding.humanActorId;
+    await join(deciding, userId, ['assign']);
+    await join(watching, userId, ['contribute']);
+
+    const scout = await seedAgent(deciding, 'Scout');
+    const task = await seedTask(db, schema, deciding.statusId, {
+      organizationId: deciding.orgId,
+      teamId: deciding.teamId,
+      title: 'Rotate the API keys',
+      state: 'todo',
+    });
+    const allowed = await seedRegisteredSession(deciding, scout, {
+      taskId: task.id,
+      initiatorId: requester,
+      currentStep: 'Waiting to rotate keys',
+    });
+    await propose(allowed, 'g-allowed', 'Rotate production keys', at(1), deciding.orgId);
+
+    const other = await seedAgent(watching, 'Other');
+    const watchedTask = await seedTask(db, schema, watching.statusId, {
+      organizationId: watching.orgId,
+      teamId: watching.teamId,
+      title: 'Visible but not mine to approve',
+      state: 'todo',
+    });
+    const refused = await seedRegisteredSession(watching, other, { taskId: watchedTask.id });
+    await propose(refused, 'g-refused', 'Needs assign', at(2), watching.orgId);
+
+    const out = await queue(userId);
+
+    expect(out.items.map((item) => item.proposalGroupId)).toEqual(['g-allowed']);
+    // Today's approvals apply the same rule, so the two surfaces never disagree.
+    const today = await appWithSession(hub, fakeSession(userId)).request('/today?date=2026-12-07');
+    const approvals = ((await today.json()) as TodayApprovals).needsAttention.approvals;
+    expect(approvals.map((item) => item.id)).toEqual([task.id]);
+    expect(out.items[0]).toMatchObject({
+      executorKind: 'registered_agent',
+      organizationId: deciding.orgId,
+      agent: { name: 'Scout' },
+      task: { id: task.id, organizationId: deciding.orgId, title: 'Rotate the API keys' },
+      requestedBy: { actorId: requester, displayName: 'Ada' },
+      currentStep: 'Waiting to rotate keys',
+      rationale: null,
+    });
+  });
+
+  it('hides a registered session bound to a Task the caller cannot see', async () => {
+    const userId = await seedUser();
+    const org = await seedBaseOrg(db, schema);
+    await join(org, userId, ['assign'], 'private');
+    const agentId = await seedAgent(org, 'Quiet');
+    const hidden = await seedTask(db, schema, org.statusId, {
+      organizationId: org.orgId,
+      teamId: org.teamId,
+      title: 'Secret',
+      state: 'todo',
+    });
+    const bound = await seedRegisteredSession(org, agentId, { taskId: hidden.id });
+    await propose(bound, 'g-hidden', 'Touch the secret', at(1), org.orgId);
+    const loose = await seedRegisteredSession(org, agentId);
+    await propose(loose, 'g-loose', 'No task', at(2), org.orgId);
+
+    const out = await queue(userId);
+
+    expect(out.items.map((item) => item.proposalGroupId)).toEqual(['g-loose']);
+  });
+
+  it('orders by longest waiting and caps at limit while counting every decision', async () => {
+    const userId = await seedUser();
+    const late = await seedAthenaSession(userId, null);
+    await propose(late, 'g-late', 'Late', at(30));
+    const early = await seedAthenaSession(userId, null);
+    await propose(early, 'g-early', 'Early', at(5));
+    await propose(early, 'g-mid', 'Middle', at(10));
+
+    const all = await queue(userId);
+    expect(all.items.map((item) => item.proposalGroupId)).toEqual(['g-early', 'g-mid', 'g-late']);
+
+    const capped = await queue(userId, '?limit=2');
+    expect(capped.total).toBe(3);
+    expect(capped.items.map((item) => item.proposalGroupId)).toEqual(['g-early', 'g-mid']);
+  });
+
+  it('rejects an out-of-range limit', async () => {
+    const userId = await seedUser();
+    const res = await appWithSession(hub, fakeSession(userId)).request('/decisions?limit=0');
+    expect(res.status).toBe(422);
+  });
+});
+
+describe('GET /hub/working', () => {
+  /** Read the caller's working agents. */
+  async function working(userId: string, query = ''): Promise<HubWorkingOut> {
+    const res = await appWithSession(hub, fakeSession(userId)).request(`/working${query}`);
+    expect(res.status).toBe(200);
+    return (await res.json()) as HubWorkingOut;
+  }
+
+  it('lists running agents the caller can see, most recently active first', async () => {
+    const userId = await seedUser();
+    const stranger = await seedUser();
+    const member = await seedBaseOrg(db, schema);
+    const outsider = await seedBaseOrg(db, schema);
+    await join(member, userId, ['contribute']);
+    const builder = await seedAgent(member, 'Builder');
+    const task = await seedTask(db, schema, member.statusId, {
+      organizationId: member.orgId,
+      teamId: member.teamId,
+      title: 'Ship the build',
+      state: 'todo',
+    });
+    const mine = await seedRegisteredSession(member, builder, {
+      status: 'running',
+      taskId: task.id,
+      currentStep: 'Running the tests',
+      currentStepAt: at(20),
+      startedAt: at(1),
+    });
+    const athena = await seedAthenaSession(userId, null, 'running');
+    await seedAthenaSession(stranger, null, 'running');
+    await seedRegisteredSession(outsider, await seedAgent(outsider, 'Elsewhere'), {
+      status: 'running',
+    });
+    await seedRegisteredSession(member, builder, { status: 'completed' });
+
+    const out = await working(userId);
+
+    expect(out.total).toBe(2);
+    // Athena's session was created now; the builder last reported at T0+20m, years earlier.
+    expect(out.items.map((item) => item.sessionId)).toEqual([athena, mine]);
+    expect(out.items[1]).toMatchObject({
+      executorKind: 'registered_agent',
+      organizationId: member.orgId,
+      status: 'running',
+      agent: { name: 'Builder' },
+      task: { id: task.id, title: 'Ship the build' },
+      currentStep: 'Running the tests',
+      currentStepAt: at(20).toISOString(),
+      startedAt: at(1).toISOString(),
+    });
+    expect((await working(userId, '?limit=1')).items).toHaveLength(1);
+  });
+});
+
+describe('boundRationale', () => {
+  it('keeps short text and trims long text on a word boundary', () => {
+    expect(boundRationale('  short  ')).toBe('short');
+    const long = `${'word '.repeat(200)}end`;
+    const bounded = boundRationale(long);
+    expect(bounded.length).toBeLessThanOrEqual(600);
+    expect(bounded.endsWith('word…')).toBe(true);
+  });
+});

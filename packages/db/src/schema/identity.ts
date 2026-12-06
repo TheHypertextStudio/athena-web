@@ -86,6 +86,11 @@ export const hub = pgTable(
     name: text('name'),
     preferences: jsonb('preferences').$type<HubPreferences>().notNull().default({}),
     /**
+     * How far the person has read "what changed for you" (`/v1/hub/since`), across every device.
+     * Only ever moves forward; null until they first read it, when Since covers the last day.
+     */
+    sinceSeenThrough: timestamp('since_seen_through'),
+    /**
      * Account end-of-life state. `pending_deletion` is a recoverable 14-day grace window
      * (mirrors the org lifecycle on the user/account layer); the account-deletion cron
      * sweep hard-deletes the user once {@link hub.deleteAfterAt} elapses.

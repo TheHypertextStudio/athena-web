@@ -1,15 +1,20 @@
 /**
- * `@docket/api` — Hub decision queue tests (`GET /v1/hub/decisions`).
+ * `@docket/api` — Hub Needs you and Working now tests (`GET /v1/hub/needs-you`, `/hub/working`).
  *
  * @remarks
- * The queue must list exactly the decisions the caller's Approve button would be allowed to make:
- * their own Athena, and registered agents in workspaces where they hold `assign` and can see the
- * bound Task. Each case seeds its own user and workspaces so the assertions read the whole queue.
+ * Needs you must list exactly what the caller's buttons would be allowed to act on: decisions in
+ * their own Athena and in registered agents where they hold `assign` and can see the bound Task,
+ * and the questions addressed to them. Each case seeds its own user and workspaces so the
+ * assertions read the whole queue.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
-import type { HubDecisionsOut, HubWorkingOut } from '../../src/contracts/hub-decisions';
+import type {
+  HubNeedsYouItem,
+  HubNeedsYouOut,
+  HubWorkingOut,
+} from '../../src/contracts/hub-decisions';
 import type hubRouter from '../../src/routes/hub';
 import type { boundRationale as BoundRationale } from '../../src/routes/hub-decisions';
 
@@ -19,6 +24,7 @@ import {
   getDb,
   one,
   seedBaseOrg,
+  seedPendingProposal,
   seedTask,
   seedUserWithHub,
 } from '../support/routes-harness';
@@ -44,11 +50,62 @@ interface TodayApprovals {
   readonly needsAttention: { readonly approvals: readonly { readonly id: string }[] };
 }
 
-/** Read the caller's queue. */
-async function queue(userId: string, query = ''): Promise<HubDecisionsOut> {
-  const res = await appWithSession(hub, fakeSession(userId)).request(`/decisions${query}`);
+/** The decision cards in a queue, in order. */
+type DecisionItem = Extract<HubNeedsYouItem, { kind: 'decision' }>;
+
+/** Read the caller's whole Needs you queue. */
+async function needsYou(userId: string, query = ''): Promise<HubNeedsYouOut> {
+  const res = await appWithSession(hub, fakeSession(userId)).request(`/needs-you${query}`);
   expect(res.status).toBe(200);
-  return (await res.json()) as HubDecisionsOut;
+  return (await res.json()) as HubNeedsYouOut;
+}
+
+/** Read the caller's queue, keeping only decisions (these cases seed no questions). */
+async function queue(
+  userId: string,
+  query = '',
+): Promise<{ items: DecisionItem[]; total: number }> {
+  const out = await needsYou(userId, query);
+  const items = out.items.filter((item): item is DecisionItem => item.kind === 'decision');
+  expect(items).toHaveLength(out.items.length);
+  return { items, total: out.total };
+}
+
+/** One question for {@link ask}. */
+interface QuestionSeed {
+  readonly sessionId: string;
+  readonly userId: string;
+  readonly taskId: string;
+  readonly question: string;
+  readonly createdAt: Date;
+  readonly over?: Partial<typeof DbModule.agentElicitation.$inferInsert>;
+}
+
+/** Ask a confirm question from a session about a Task; returns its id. */
+async function ask(seed: QuestionSeed): Promise<string> {
+  const activityId = one(
+    await db
+      .insert(schema.sessionActivity)
+      .values({ sessionId: seed.sessionId, type: 'elicitation', body: {} })
+      .returning({ id: schema.sessionActivity.id }),
+  ).id;
+  return one(
+    await db
+      .insert(schema.agentElicitation)
+      .values({
+        sessionId: seed.sessionId,
+        activityId,
+        askedUserId: seed.userId,
+        taskId: seed.taskId,
+        question: seed.question,
+        actionSummary: `Act on: ${seed.question}`,
+        spec: { kind: 'confirm', confirmLabel: 'Yes', declineLabel: 'No' },
+        expiresAt: new Date(seed.createdAt.getTime() + 86_400_000),
+        createdAt: seed.createdAt,
+        ...seed.over,
+      })
+      .returning({ id: schema.agentElicitation.id }),
+  ).id;
 }
 
 /** A fresh user with a Hub. */
@@ -148,26 +205,7 @@ async function propose(
   at: Date,
   organizationId: string | null = null,
 ): Promise<void> {
-  await db.insert(schema.sessionActivity).values({
-    sessionId,
-    organizationId,
-    type: 'action',
-    approvalStatus: 'proposed',
-    proposalGroupId: group,
-    createdAt: at,
-    body: {
-      action: {
-        kind: 'custom',
-        summary,
-        toolCall: {
-          connection: 'docket',
-          tool: 'update',
-          input: { set: { state: 'done' } },
-          toolUseId: `toolu_${String(++seq)}`,
-        },
-      },
-    },
-  });
+  await seedPendingProposal(db, schema, { sessionId, group, summary, at, organizationId });
 }
 
 /** Record a thought or response row. */
@@ -192,7 +230,7 @@ function at(minutes: number): Date {
   return new Date(T0.getTime() + minutes * 60_000);
 }
 
-describe('GET /hub/decisions', () => {
+describe('GET /hub/needs-you decisions', () => {
   it('lists the caller’s own Athena decisions with the agent’s last words', async () => {
     const userId = await seedUser();
     const org = await seedBaseOrg(db, schema);
@@ -324,8 +362,68 @@ describe('GET /hub/decisions', () => {
 
   it('rejects an out-of-range limit', async () => {
     const userId = await seedUser();
-    const res = await appWithSession(hub, fakeSession(userId)).request('/decisions?limit=0');
+    const res = await appWithSession(hub, fakeSession(userId)).request('/needs-you?limit=0');
     expect(res.status).toBe(422);
+  });
+});
+
+describe('GET /hub/needs-you questions', () => {
+  it('lists questions asked of the caller beside decisions, time-sensitive first', async () => {
+    const userId = await seedUser();
+    const stranger = await seedUser();
+    const org = await seedBaseOrg(db, schema);
+    await join(org, userId, ['assign']);
+    const ledger = await seedAgent(org, 'Ledger');
+    const task = await seedTask(db, schema, org.statusId, {
+      organizationId: org.orgId,
+      teamId: org.teamId,
+      title: 'Renew Figma',
+      state: 'todo',
+    });
+    const asking = await seedRegisteredSession(org, ledger, {
+      status: 'awaiting_input',
+      taskId: task.id,
+    });
+    const base = { sessionId: asking, userId, taskId: task.id };
+    const calm = await ask({
+      ...base,
+      question: 'Which card?',
+      createdAt: at(1),
+      over: { organizationId: org.orgId },
+    });
+    const urgent = await ask({
+      ...base,
+      question: 'Ship tonight?',
+      createdAt: at(40),
+      over: { organizationId: org.orgId, timeSensitive: true },
+    });
+    await ask({ ...base, userId: stranger, question: 'Not yours', createdAt: at(2) });
+    await ask({
+      ...base,
+      question: 'Already answered',
+      createdAt: at(3),
+      over: { status: 'answered', resolver: 'user', settledAt: at(4) },
+    });
+    const athena = await seedAthenaSession(userId, null);
+    await propose(athena, 'g1', 'Mark done', at(20));
+
+    const out = await needsYou(userId);
+
+    expect(out.total).toBe(3);
+    expect(
+      out.items.map((item) => (item.kind === 'decision' ? item.proposalGroupId : item.question.id)),
+    ).toEqual([urgent, calm, 'g1']);
+    expect(out.items[1]).toMatchObject({
+      kind: 'question',
+      organizationId: org.orgId,
+      agent: { name: 'Ledger' },
+      requestedAt: at(1).toISOString(),
+      question: { question: 'Which card?', task: { id: task.id, title: 'Renew Figma' } },
+    });
+
+    const res = await appWithSession(hub, fakeSession(userId)).request('/working');
+    const work = (await res.json()) as HubWorkingOut;
+    expect(work.items.find((item) => item.sessionId === asking)?.questionId).toBe(calm);
   });
 });
 

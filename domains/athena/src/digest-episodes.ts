@@ -167,6 +167,24 @@ export function groupSubjectDayEpisodes<T extends EpisodeEvent>(
   events: readonly T[],
   localDate: string,
 ): Episode<T>[] {
+  return groupSubjectEpisodes(events, (subjectKey) => subjectDayEpisodeKey(subjectKey, localDate));
+}
+
+/**
+ * Group one episode per subject over any window, with the same noise rules as a narrated day.
+ *
+ * @remarks
+ * The narrated day ("what did I do") and Hub Since ("what changed for you") answer different
+ * questions over different events, but one story about one subject must mean the same thing in
+ * both, so they share this grouping rather than each inventing one.
+ *
+ * @param events - The window's events, in any order.
+ * @param keyOf - Builds the episode's stable key from its subject key.
+ */
+export function groupSubjectEpisodes<T extends EpisodeEvent>(
+  events: readonly T[],
+  keyOf: (subjectKey: string) => string,
+): Episode<T>[] {
   const bySubject = new Map<string, T[]>();
   for (const event of [...events].sort(chronological)) {
     const subjectKey = episodeSubjectKey(event);
@@ -175,6 +193,6 @@ export function groupSubjectDayEpisodes<T extends EpisodeEvent>(
     else bySubject.set(subjectKey, [event]);
   }
   return [...bySubject].map(([subjectKey, subjectEvents]) =>
-    finalizeEpisode(subjectDayEpisodeKey(subjectKey, localDate), subjectKey, subjectEvents),
+    finalizeEpisode(keyOf(subjectKey), subjectKey, subjectEvents),
   );
 }

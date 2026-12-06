@@ -821,10 +821,9 @@ describe('brief', () => {
         inbox: number;
       };
     };
-    expect(out.date).toBe(DATE);
+    expect(out).toMatchObject({ date: DATE, needsYou: [], changed: [] });
     expect(out.plan).toHaveLength(1);
-    // All four attention channels are present even when empty, so the caller never has to
-    // guess whether a missing key means "none" or "not checked".
+    // Every attention channel is present even when empty: a missing key never means "none".
     expect(Object.keys(out.needsAttention).sort()).toEqual([
       'approvals',
       'blocked',

@@ -13,6 +13,7 @@ import { and, eq, inArray, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type { HubAgentWorkOut, HubWorkingOut } from '../contracts/hub-decisions';
+import { pendingElicitationsFor } from '../services/elicitation-service';
 import {
   agentCard,
   loadAgentNames,
@@ -88,6 +89,7 @@ function toWork(
   row: WorkingRow,
   tasks: ReadonlyMap<string, TaskRef>,
   agents: ReadonlyMap<string, NamedActor>,
+  questions: ReadonlyMap<string, string>,
 ): z.input<typeof HubAgentWorkOut> {
   return {
     sessionId: row.id,
@@ -99,6 +101,7 @@ function toWork(
     currentStep: row.currentStep,
     currentStepAt: row.currentStepAt?.toISOString() ?? null,
     startedAt: row.startedAt?.toISOString() ?? null,
+    questionId: questions.get(row.id) ?? null,
   };
 }
 
@@ -124,8 +127,17 @@ export async function buildHubWorking(
     .filter((row) => visible.has(row.id))
     .sort((a, b) => lastActive(b) - lastActive(a) || a.id.localeCompare(b.id));
   const shown = sessions.slice(0, limit);
-  const agents = await loadAgentNames([
-    ...new Set(shown.flatMap((row) => (row.agentId ? [row.agentId] : []))),
+  const [agents, pending] = await Promise.all([
+    loadAgentNames([...new Set(shown.flatMap((row) => (row.agentId ? [row.agentId] : [])))]),
+    pendingElicitationsFor(userId),
   ]);
-  return { items: shown.map((row) => toWork(row, tasks, agents)), total: sessions.length };
+  // The oldest open question per session: the one the agent is waiting on first.
+  const questions = new Map<string, string>();
+  for (const { row } of pending) {
+    if (!questions.has(row.sessionId)) questions.set(row.sessionId, row.id);
+  }
+  return {
+    items: shown.map((row) => toWork(row, tasks, agents, questions)),
+    total: sessions.length,
+  };
 }

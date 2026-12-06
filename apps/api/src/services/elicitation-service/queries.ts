@@ -64,6 +64,27 @@ export async function listElicitationsFor(
 }
 
 /**
+ * Load the questions still waiting on a person, oldest first.
+ *
+ * @remarks
+ * Hub Needs you lists these beside pending decisions, and Working now points at them from the
+ * asking session, so both read this one query rather than filtering {@link listElicitationsFor}.
+ *
+ * @param userId - The person being asked.
+ * @returns Pending elicitations with their task titles, oldest first.
+ */
+export async function pendingElicitationsFor(
+  userId: string,
+): Promise<readonly ElicitationWithTask[]> {
+  return db
+    .select({ row: agentElicitation, taskTitle: task.title })
+    .from(agentElicitation)
+    .innerJoin(task, eq(task.id, agentElicitation.taskId))
+    .where(and(eq(agentElicitation.askedUserId, userId), eq(agentElicitation.status, 'pending')))
+    .orderBy(asc(agentElicitation.createdAt), asc(agentElicitation.id));
+}
+
+/**
  * Load the questions attached to a set of sessions, for transcript rendering.
  *
  * @param sessionIds - Session identifiers to fetch questions for.

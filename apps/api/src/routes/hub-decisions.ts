@@ -21,7 +21,7 @@ import type { ProposalGroupOut } from '@docket/athena/agent-contract';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 
-import type { HubDecisionOut, HubDecisionsOut } from '../contracts/hub-decisions';
+import type { HubDecisionOut } from '../contracts/hub-decisions';
 import { listPendingProposalGroupsForSessions } from '../agent/proposals';
 import { buildHubTaskViewFilters, type ActiveCallerActor } from './hub-helpers';
 
@@ -130,21 +130,6 @@ async function loadDecidableSessions(userId: string, scope: CallerScope): Promis
         ),
       ),
     );
-}
-
-/**
- * Task ids bound to sessions awaiting the caller's decision.
- *
- * @remarks
- * Today's `needsAttention.approvals` reads this so its list and the decision queue apply one
- * rule; Today still runs each Task through its own visibility filter.
- *
- * @param userId - The authenticated user.
- * @returns distinct Task ids, unordered.
- */
-export async function decidableSessionTaskIds(userId: string): Promise<string[]> {
-  const sessions = await loadDecidableSessions(userId, await loadCallerScope(userId));
-  return [...new Set(sessions.flatMap((s) => (s.taskId ? [s.taskId] : [])))];
 }
 
 /** Load the bound Tasks the caller can see, keyed by id. */
@@ -318,19 +303,19 @@ function toDecision(
 }
 
 /**
- * Build the caller's cross-workspace decision queue.
+ * Build every proposal group the caller can decide, across their workspaces and Athena.
+ *
+ * @remarks
+ * Needs you ({@link buildHubNeedsYou}) is the only reader; it merges these with the caller's
+ * questions so a client never assembles the queue from two endpoints.
  *
  * @param userId - The authenticated user.
- * @param limit - The most cards to return; `total` still counts all of them.
  * @returns pending decisions, longest-waiting first.
  */
-export async function buildHubDecisions(
-  userId: string,
-  limit: number,
-): Promise<z.input<typeof HubDecisionsOut>> {
+export async function buildHubDecisions(userId: string): Promise<z.input<typeof HubDecisionOut>[]> {
   const scope = await loadCallerScope(userId);
   const candidates = await loadDecidableSessions(userId, scope);
-  if (candidates.length === 0) return { items: [], total: 0 };
+  if (candidates.length === 0) return [];
 
   const tasks = await loadVisibleTasks(candidates, scope.callers);
   const sessions = withinTaskVisibility(candidates, tasks);
@@ -339,7 +324,7 @@ export async function buildHubDecisions(
     loadDecisionContext(sessions, tasks),
   ]);
   const byId = new Map(sessions.map((s) => [s.id, s]));
-  const cards = groups
+  return groups
     .flatMap((group) => {
       const session = byId.get(group.sessionId);
       return session && group.items.length > 0 ? [toDecision(group, session, context)] : [];
@@ -349,5 +334,4 @@ export async function buildHubDecisions(
         a.requestedAt.localeCompare(b.requestedAt) ||
         a.proposalGroupId.localeCompare(b.proposalGroupId),
     );
-  return { items: cards.slice(0, limit), total: cards.length };
 }

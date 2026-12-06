@@ -113,11 +113,11 @@ export type HubProjectItem = z.infer<typeof HubProjectItem>;
 /** The "needs attention" trio + inbox count surfaced at the top of the Hub Today cockpit. */
 export const HubNeedsAttention = z
   .object({
-    /** Agent sessions across the caller's orgs that are awaiting the caller's approval. */
+    /** The Tasks behind the caller's Needs you queue (`/hub/needs-you`). */
     approvals: z
       .array(HubTaskItem)
       .describe(
-        "Tasks (from agent sessions, across the caller's orgs) awaiting the caller's approval — the most urgent pane.",
+        "The Tasks an agent decision or question in the caller's Needs you queue (`GET /v1/hub/needs-you`) is about — the most urgent pane. Needs you is the source; act on the items there.",
       ),
     /** Tasks the caller is involved in that are blocked by an incomplete dependency. */
     blocked: z

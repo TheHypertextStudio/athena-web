@@ -20,7 +20,6 @@ import { HubPreferences } from '@docket/planning/hub-preferences-contract';
 import { PersonalWorkViewState } from '@docket/work/work-view-contract';
 import { ListQuery } from '../contracts/pagination';
 import { StreamPageOut, StreamQuery } from '../contracts/stream';
-import { HubDecisionsOut, HubDecisionsQuery, HubWorkingOut } from '../contracts/hub-decisions';
 import type { HubPreferences as HubPreferencesValue } from '@docket/planning/hub-preferences-contract';
 import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -54,8 +53,7 @@ import {
   toStreamEventOut,
 } from './stream-helpers';
 import { buildHubTodayPayload } from './hub-today';
-import { buildHubDecisions } from './hub-decisions';
-import { buildHubWorking } from './hub-working';
+import { hubAttentionRoutes } from './hub-attention';
 import { completeTodayItem } from './hub-today-actions';
 import { buildHubPortfolioPayload } from './hub-portfolio';
 
@@ -240,9 +238,13 @@ const hubPreferenceRoutes: Hono<AppEnv, HubPreferenceRoutes> = new Hono<AppEnv>(
     },
   );
 
-/** Hub router: cross-org `today`, `inbox`, `activity`, `portfolio`, and `search` surfaces. */
+/**
+ * Hub router: cross-org `today`, `inbox`, `activity`, `portfolio`, and `search` surfaces, plus
+ * the attention reads (`needs-you`, `working`, `since`) from {@link hubAttentionRoutes}.
+ */
 const hubRouter = new Hono<AppEnv>()
   .route('/', hubPreferenceRoutes)
+  .route('/', hubAttentionRoutes)
   .post(
     '/today/items/:planItemId/complete',
     apiDoc({
@@ -276,42 +278,6 @@ Every returned task, project, and initiative is filtered through the caller's cu
       if (!session?.user) throw new AuthError();
       const { date } = c.req.valid('query');
       return ok(c, HubTodayOut, await buildHubTodayPayload(session.user.id, date));
-    },
-  )
-  .get(
-    '/decisions',
-    apiDoc({
-      tag: 'Hub',
-      summary: 'Get the cross-org decision queue',
-      response: HubDecisionsOut,
-      description: `Return every pending agent proposal group the caller can decide, across their personal Athena and every workspace they belong to, longest-waiting first. Each decision carries the literal proposed actions plus the context to decide without opening the session: the asking agent, the Task it is bound to when the caller can see it, who started the work, the agent's most recent words, and what it was doing when it paused.
-
-The queue applies the same rules as the decision routes, so it never lists a decision the caller cannot make: Athena sessions appear only to their owner, and registered-agent sessions appear only to members holding \`assign\` in the owning workspace who can also see the bound Task. Decide through the route named by \`executorKind\`. \`limit\` caps the returned decisions; \`total\` counts all of them. This operation requires a Docket session.`,
-    }),
-    zQuery(HubDecisionsQuery),
-    async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
-      const { limit } = c.req.valid('query');
-      return ok(c, HubDecisionsOut, await buildHubDecisions(session.user.id, limit));
-    },
-  )
-  .get(
-    '/working',
-    apiDoc({
-      tag: 'Hub',
-      summary: 'Get the agents working across workspaces',
-      response: HubWorkingOut,
-      description: `Return every agent session that is pending, running, or waiting on a question, across the caller's personal Athena and every workspace they belong to, most recently active first. Each item names the agent, the Task it works on when the caller can see it, and the one-line step it last reported.
-
-Visibility matches session delivery: Athena sessions appear only to their owner, registered-agent sessions to members of the owning workspace, and a task-bound session only while its Task is visible. \`limit\` caps the returned sessions; \`total\` counts all of them. This operation requires a Docket session.`,
-    }),
-    zQuery(HubDecisionsQuery),
-    async (c) => {
-      const session = c.get('session');
-      if (!session?.user) throw new AuthError();
-      const { limit } = c.req.valid('query');
-      return ok(c, HubWorkingOut, await buildHubWorking(session.user.id, limit));
     },
   )
   .get(

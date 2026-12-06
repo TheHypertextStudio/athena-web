@@ -1,16 +1,18 @@
 /**
- * `domain packages` — Hub decision queue DTOs.
+ * `domain packages` — Hub "Needs you" and "Working now" DTOs.
  *
  * @remarks
- * Every pending agent proposal group the caller can decide, across all of their workspaces and
- * their personal Athena, with the context a person needs to decide without opening the session:
- * who asked, for which task, what the agent last said, and the literal proposed actions. Mobile
- * Home, widgets, and the web queue read the same projection. Deciding stays on the existing
- * session routes so approval keeps a single code path.
+ * Needs you is the one answer to "what is waiting on my decision": every pending agent proposal
+ * group the caller can decide, and every agent question addressed to them, across all of their
+ * workspaces and their personal Athena. Each item carries the context a person needs to act
+ * without opening the session. Mobile Home, widgets, web Today, and the MCP brief read the same
+ * projection. Acting stays on the existing routes (the proposal decision routes and
+ * `POST /v1/me/elicitations/{id}/answer`) so each action keeps a single code path.
  */
 import { z } from 'zod';
 
 import { ProposalItemOut } from '@docket/athena/agent-contract';
+import { ElicitationOut } from '@docket/athena/elicitation-api';
 import { AgentSessionId } from '@docket/athena/ids';
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
 import { TaskId } from '@docket/work/ids';
@@ -88,31 +90,60 @@ export const HubDecisionOut = z
 /** Hub decision value. */
 export type HubDecisionOut = z.infer<typeof HubDecisionOut>;
 
-/** The caller's decision queue. */
-export const HubDecisionsOut = z
+/** A proposal group waiting for Approve or Reject. */
+export const HubNeedsYouDecision = HubDecisionOut.extend({
+  kind: z.literal('decision').describe('An agent proposal to approve or reject.'),
+}).meta({ id: 'HubNeedsYouDecision', description: 'A pending agent decision in Needs you.' });
+
+/** An agent question addressed to the caller. */
+export const HubNeedsYouQuestion = z
+  .object({
+    kind: z.literal('question').describe('An agent question to answer.'),
+    organizationId: OrganizationId.nullable().describe(
+      'The workspace the question belongs to, or null for purely personal work.',
+    ),
+    agent: HubDecisionAgent,
+    requestedAt: z.string().describe('ISO-8601 instant the question was asked.'),
+    question: ElicitationOut.describe(
+      'The question with its declared answer shape; answer through `POST /v1/me/elicitations/{id}/answer`.',
+    ),
+  })
+  .meta({ id: 'HubNeedsYouQuestion', description: 'A pending agent question in Needs you.' });
+
+/** One thing waiting on the caller. */
+export const HubNeedsYouItem = z
+  .discriminatedUnion('kind', [HubNeedsYouDecision, HubNeedsYouQuestion])
+  .meta({ id: 'HubNeedsYouItem', description: 'A decision or question waiting on the caller.' });
+/** Needs you item value. */
+export type HubNeedsYouItem = z.infer<typeof HubNeedsYouItem>;
+
+/** Everything waiting on the caller's decision or answer. */
+export const HubNeedsYouOut = z
   .object({
     items: z
-      .array(HubDecisionOut)
-      .describe('Pending decisions, longest-waiting first, at most `limit` of them.'),
+      .array(HubNeedsYouItem)
+      .describe(
+        'Time-sensitive questions first, then everything else longest-waiting first, at most `limit` of them.',
+      ),
     total: z
       .number()
       .int()
       .nonnegative()
-      .describe('How many decisions are pending in all, including any beyond `limit`.'),
+      .describe('How many items are waiting in all, including any beyond `limit`.'),
   })
-  .meta({ id: 'HubDecisionsOut', description: "The caller's cross-workspace decision queue." });
-/** Hub decision queue value. */
-export type HubDecisionsOut = z.infer<typeof HubDecisionsOut>;
+  .meta({ id: 'HubNeedsYouOut', description: "What is waiting on the caller's decision." });
+/** Needs you value. */
+export type HubNeedsYouOut = z.infer<typeof HubNeedsYouOut>;
 
-/** Query for the decision queue. */
-export const HubDecisionsQuery = z.object({
+/** Query for the Hub queues. */
+export const HubQueueQuery = z.object({
   limit: z.coerce
     .number()
     .int()
     .min(1)
     .max(100)
     .default(50)
-    .describe('The most decisions to return; `total` still counts every pending one.'),
+    .describe('The most items to return; `total` still counts every one.'),
 });
 
 /** One agent session that is working right now. */
@@ -146,6 +177,12 @@ export const HubAgentWorkOut = z
       .string()
       .nullable()
       .describe('ISO-8601 instant the session started running, or null while pending.'),
+    questionId: z
+      .string()
+      .nullable()
+      .describe(
+        'For an agent waiting on the caller, the id of its question in Needs you; otherwise null. The question itself is listed only there.',
+      ),
   })
   .meta({ id: 'HubAgentWorkOut', description: 'An agent session working right now.' });
 /** Working agent value. */

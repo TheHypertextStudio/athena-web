@@ -41,7 +41,7 @@ import {
   type TaskRow,
 } from './hub-helpers';
 import type { WorkStatusCategory } from '@docket/work/work-status-contract';
-import { decidableSessionTaskIds } from './hub-decisions';
+import { needsYouTaskIds } from './hub-needs-you';
 import {
   loadAcceptedToday,
   acceptedTodayRows,
@@ -158,7 +158,7 @@ export async function buildHubTodayPayload(
             .where(and(inArray(task.organizationId, orgIds), inArray(task.id, plannedTaskIds)))
         : Promise.resolve([]),
       db.select().from(task).where(duePredicate).limit(60),
-      decidableSessionTaskIds(userId),
+      needsYouTaskIds(userId),
       actorIds.length > 0 ? selectBlockedTasks(orgIds, actorIds) : Promise.resolve([]),
       actorIds.length > 0
         ? db

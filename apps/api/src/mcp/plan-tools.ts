@@ -29,10 +29,12 @@ import { z } from 'zod';
 
 import { NotFoundError, ValidationError } from '../error';
 import { resourceAccessKey, resolveResourceAccess } from '../permissions/resource-access';
+import { buildHubNeedsYou } from '../routes/hub-needs-you';
 import { buildHubTodayPayload } from '../routes/hub-today';
 import { buildTaskViewFilter, type ViewableTaskParts } from '../routes/task-helpers';
 import { loadDayCandidates, loadDependencyEdges } from '../services/scheduling/day-plan-repository';
 import { planDay } from '../services/scheduling/day-planner';
+import { buildHubSince } from '../services/hub-since';
 import { loadDayBlocks, loadSchedulingPreferences } from '../services/scheduling/repository';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
@@ -99,6 +101,52 @@ export async function callerHub(ctx: McpContext): Promise<{ hubId: string; userI
   return { hubId: row.id, userId: ctx.principal.userId };
 }
 
+/** The most Needs you items the brief carries; the app's queue has the rest. */
+const BRIEF_NEEDS_YOU = 20;
+/** The most Since stories the brief carries. */
+const BRIEF_CHANGED = 5;
+
+/** What `brief` returns: the day, plus the app's own Needs you and Since reads. */
+const BriefOutput = {
+  date: z.string(),
+  plan: z.array(z.unknown()).describe('What the caller committed to for the day.'),
+  calendar: z.array(z.unknown()).describe('Meetings and events on the day.'),
+  needsAttention: z
+    .object({
+      approvals: z
+        .array(z.unknown())
+        .describe('The Tasks behind `needsYou`; act on the items in `needsYou`.'),
+      blocked: z.array(z.unknown()).describe('Their work that something else is holding up.'),
+      dueToday: z.array(z.unknown()).describe('Their work due on the day.'),
+      inbox: z.number().int().describe('How many unread inbox items.'),
+    })
+    .describe('The four things that can be waiting on a person.'),
+  needsYou: z
+    .array(z.unknown())
+    .describe(
+      'Agent decisions (`kind: decision`) and questions (`kind: question`) waiting on the caller, in the same order as the app; act on either with manage_session.',
+    ),
+  changed: z
+    .array(z.unknown())
+    .describe(
+      'What changed for the caller since they last looked, one story per subject, most consequential first, at most five.',
+    ),
+};
+
+/**
+ * The brief: the day plan, plus the same Needs you and Since reads the app shows, so an assistant
+ * and a person never get two answers to "what is waiting" or "what changed". Reading marks
+ * nothing read.
+ */
+async function readBrief(userId: string, date: string): Promise<Record<string, unknown>> {
+  const [today, needsYou, since] = await Promise.all([
+    buildHubTodayPayload(userId, date),
+    buildHubNeedsYou(userId, BRIEF_NEEDS_YOU),
+    buildHubSince(userId, BRIEF_CHANGED, new Date()),
+  ]);
+  return { ...today, needsYou: needsYou.items, changed: since.items };
+}
+
 /** Register `brief` and `plan_day` on `server`. */
 export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
   server.registerTool(
@@ -106,25 +154,13 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Brief',
       description:
-        "Read day plans, blockers, approvals, due work and Inbox across workspaces. Start here to choose work.\n\nRead the caller's day plan, blockers, pending approvals, due work and unread Inbox across all their workspaces. Start here when asked what to work on.",
+        "Read the day plan, what needs the caller's decision, what changed for them, blockers, due work and Inbox across workspaces. Start here to choose work.\n\nRead the caller's day plan, the decisions and agent questions waiting on them (the same Needs you queue as the app), the stories that changed for them since they last looked, blockers, due work and unread Inbox across all their workspaces. Start here when asked what to work on or what is going on. Reading does not mark anything read.",
       inputSchema: {
         date: z.iso
           .date()
           .describe('The day to brief on, as `YYYY-MM-DD`. Ask the caller rather than guessing.'),
       },
-      outputSchema: {
-        date: z.string(),
-        plan: z.array(z.unknown()).describe('What the caller committed to for the day.'),
-        calendar: z.array(z.unknown()).describe('Meetings and events on the day.'),
-        needsAttention: z
-          .object({
-            approvals: z.array(z.unknown()).describe('Agent actions awaiting a decision.'),
-            blocked: z.array(z.unknown()).describe('Their work that something else is holding up.'),
-            dueToday: z.array(z.unknown()).describe('Their work due on the day.'),
-            inbox: z.number().int().describe('How many unread inbox items.'),
-          })
-          .describe('The four things that can be waiting on a person.'),
-      },
+      outputSchema: BriefOutput,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -138,7 +174,7 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
         // authorization here is identity, and `buildHubTodayPayload` filters to the orgs the
         // caller actually belongs to.
         if (ctx.principal.kind === 'agent') throw new NotFoundError('Hub not found');
-        return jsonResult(await buildHubTodayPayload(ctx.principal.userId, input.date));
+        return jsonResult(await readBrief(ctx.principal.userId, input.date));
       }),
   );
 

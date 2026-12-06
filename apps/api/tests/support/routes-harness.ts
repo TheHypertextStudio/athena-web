@@ -641,3 +641,46 @@ export async function captureOutbox(): Promise<CaptureMailer['outbox']> {
   if (!(mailer instanceof CaptureMailer)) throw new Error('expected the capture mailer in tests');
   return mailer.outbox;
 }
+
+/** One proposed agent action for {@link seedPendingProposal}. */
+export interface PendingProposalSeed {
+  readonly sessionId: string;
+  /** Proposal group id; defaults to `g1`. */
+  readonly group?: string;
+  /** What the action proposes; defaults to "Mark it done". */
+  readonly summary?: string;
+  readonly at?: Date;
+  readonly organizationId?: string | null;
+}
+
+/**
+ * Record one proposed action on a session in a proposal group, so the session has something
+ * waiting in Needs you.
+ */
+export async function seedPendingProposal(
+  db: Db,
+  schema: typeof DbModule,
+  seed: PendingProposalSeed,
+): Promise<void> {
+  const proposal = { group: 'g1', summary: 'Mark it done', ...seed };
+  await db.insert(schema.sessionActivity).values({
+    sessionId: proposal.sessionId,
+    organizationId: proposal.organizationId ?? null,
+    type: 'action',
+    approvalStatus: 'proposed',
+    proposalGroupId: proposal.group,
+    ...(proposal.at ? { createdAt: proposal.at } : {}),
+    body: {
+      action: {
+        kind: 'custom',
+        summary: proposal.summary,
+        toolCall: {
+          connection: 'docket',
+          tool: 'update',
+          input: { set: { state: 'done' } },
+          toolUseId: `toolu_${proposal.group}_${String(proposal.at?.getTime() ?? Date.now())}`,
+        },
+      },
+    },
+  });
+}

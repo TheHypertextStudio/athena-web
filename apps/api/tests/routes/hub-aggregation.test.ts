@@ -15,7 +15,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type * as DbModule from '@docket/db';
 import { eq } from 'drizzle-orm';
 
-import { appWithSession, fakeSession, getDb, seedBaseOrg } from '../support/routes-harness';
+import {
+  appWithSession,
+  fakeSession,
+  getDb,
+  seedBaseOrg,
+  seedPendingProposal,
+} from '../support/routes-harness';
 import type hubRouter from '../../src/routes/hub';
 import { assertDefined } from '@docket/test-utils';
 
@@ -300,7 +306,7 @@ describe('hub /today (daily operating projection)', () => {
       createdBy: org.humanActorId,
     });
 
-    // The caller's own Athena session awaiting approval, tied to a task → approvals.
+    // The caller's own Athena session with a pending proposal, tied to a task → approvals.
     const [approvalTask] = await db
       .insert(schema.task)
       .values({
@@ -312,13 +318,17 @@ describe('hub /today (daily operating projection)', () => {
         createdBy: org.humanActorId,
       })
       .returning({ id: schema.task.id });
-    await db.insert(schema.agentSession).values({
-      executorKind: 'athena',
-      ownerUserId: userId,
-      taskId: assertDefined(approvalTask).id,
-      trigger: 'assignment',
-      status: 'awaiting_approval',
-    });
+    const [approvalSession] = await db
+      .insert(schema.agentSession)
+      .values({
+        executorKind: 'athena',
+        ownerUserId: userId,
+        taskId: assertDefined(approvalTask).id,
+        trigger: 'assignment',
+        status: 'awaiting_approval',
+      })
+      .returning({ id: schema.agentSession.id });
+    await seedPendingProposal(db, schema, { sessionId: assertDefined(approvalSession).id });
 
     // A blocked task assigned to the caller (blocking task is incomplete).
     const [blockingTask] = await db

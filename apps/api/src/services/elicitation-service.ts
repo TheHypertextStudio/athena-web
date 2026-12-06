@@ -39,5 +39,6 @@ export {
   elicitationsForSessions,
   listElicitationsFor,
   loadElicitation,
+  pendingElicitationsFor,
   toElicitationOut,
 } from './elicitation-service/queries';

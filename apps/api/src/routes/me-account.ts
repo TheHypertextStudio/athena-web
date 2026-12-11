@@ -218,6 +218,23 @@ async function getExportRow(
   );
 }
 
+/** The identity columns the profile endpoints read or return. */
+interface ProfileRow {
+  name: string;
+  email: string;
+  image: string | null;
+  createdAt: Date;
+}
+
+function toProfileOut(row: ProfileRow): ProfileSettingsOut {
+  return {
+    name: row.name,
+    email: row.email,
+    image: row.image,
+    memberSince: row.createdAt.toISOString(),
+  };
+}
+
 const meAccount = new Hono<AppEnv>()
   .get(
     '/profile',
@@ -230,14 +247,19 @@ const meAccount = new Hono<AppEnv>()
     async (c) => {
       const { user } = requireSession(c);
       const rows = await db
-        .select({ name: userTable.name, email: userTable.email, image: userTable.image })
+        .select({
+          name: userTable.name,
+          email: userTable.email,
+          image: userTable.image,
+          createdAt: userTable.createdAt,
+        })
         .from(userTable)
         .where(eq(userTable.id, user.id))
         .limit(1);
       const profile = rows[0];
       /* v8 ignore next -- @preserve authenticated users always have an identity row */
       if (!profile) throw new NotFoundError('Profile not found.');
-      return ok(c, ProfileSettingsOut, profile);
+      return ok(c, ProfileSettingsOut, toProfileOut(profile));
     },
   )
   .patch(
@@ -267,11 +289,16 @@ const meAccount = new Hono<AppEnv>()
           ...(image !== undefined ? { image } : {}),
         })
         .where(eq(userTable.id, user.id))
-        .returning({ name: userTable.name, email: userTable.email, image: userTable.image });
+        .returning({
+          name: userTable.name,
+          email: userTable.email,
+          image: userTable.image,
+          createdAt: userTable.createdAt,
+        });
       const updated = rows[0];
       /* v8 ignore next -- @preserve the authenticated user row exists */
       if (!updated) throw new NotFoundError('Profile not found.');
-      return ok(c, ProfileSettingsOut, updated);
+      return ok(c, ProfileSettingsOut, toProfileOut(updated));
     },
   )
   // The account resource: read its end-of-life status (deletion state, blockers, latest export).

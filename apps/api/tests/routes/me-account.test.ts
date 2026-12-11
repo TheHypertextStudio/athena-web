@@ -62,7 +62,12 @@ describe('GET and PATCH /me/account/profile', () => {
       body: JSON.stringify({ name: 'Ada Lovelace', image: selected }),
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ name: 'Ada Lovelace' });
+    const [created] = await db
+      .select({ createdAt: schema.user.createdAt })
+      .from(schema.user)
+      .where(eq(schema.user.id, userId));
+    const memberSince = assertDefined(created).createdAt.toISOString();
+    expect(await response.json()).toMatchObject({ name: 'Ada Lovelace', memberSince });
     const stored = await (
       await import('../../src/container')
     )
@@ -72,7 +77,7 @@ describe('GET and PATCH /me/account/profile', () => {
 
     const read = await app.request('/profile');
     expect(read.status).toBe(200);
-    expect(await read.json()).toMatchObject({ name: 'Ada Lovelace' });
+    expect(await read.json()).toMatchObject({ name: 'Ada Lovelace', memberSince });
 
     const removed = await app.request('/profile', {
       method: 'PATCH',

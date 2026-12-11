@@ -29,6 +29,8 @@ export const ProfileSettingsOut = z
     name: z.string(),
     email: z.email(),
     image: z.string().nullable(),
+    /** ISO-8601 instant the account was created. */
+    memberSince: z.string().describe('ISO-8601 instant the account was created.'),
   })
   .meta({ id: 'ProfileSettingsOut', description: 'The caller-owned profile.' });
 /** Profile-settings response value. */

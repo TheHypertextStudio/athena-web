@@ -35,7 +35,11 @@
  */
 import { actor, auditEvent, cycle, db, genId, milestone, program, project, task } from '@docket/db';
 import { defaultCycleName } from '@docket/work/cycle-contract';
-import { type TaskActivityChange } from '@docket/connections/activity-contract';
+import {
+  type TaskActivityChange,
+  TaskActivityValueKind,
+  type TaskActivityValueRef,
+} from '@docket/connections/activity-contract';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { emitFieldChange } from '../routes/event-emit';
@@ -314,6 +318,58 @@ function displayValue(
   }
 }
 
+/** One entity named for display: a {@link TaskActivityValueRef} with the name it has now. */
+export interface NamedReference extends TaskActivityValueRef {
+  readonly name: string;
+}
+
+/**
+ * Name the entities a Task page shows, in one batched query per kind it needs.
+ *
+ * @param orgId - The organization every reference belongs to; scopes every lookup.
+ * @param refs - The entities to name; duplicates are named once.
+ * @returns the references that still resolve, each with its current name, in input order.
+ */
+export async function nameReferences(
+  orgId: string,
+  refs: readonly TaskActivityValueRef[],
+  database: Pick<typeof db, 'select'> = db,
+): Promise<NamedReference[]> {
+  const names = new Map<string, string>();
+  for (const kind of TaskActivityValueKind.options) {
+    const ids = [...new Set(refs.filter((ref) => ref.kind === kind).map((ref) => ref.id))];
+    for (const [id, name] of await loadNames(orgId, ids, kind, database))
+      names.set(`${kind}:${id}`, name);
+  }
+  const seen = new Set<string>();
+  return refs.flatMap((ref) => {
+    const key = `${ref.kind}:${ref.id}`;
+    const name = names.get(key);
+    if (name === undefined || seen.has(key)) return [];
+    seen.add(key);
+    return [{ ...ref, name }];
+  });
+}
+
+/** Reference kinds whose values name an entity a client can open. */
+const REFERENCE_KINDS: ReadonlySet<string> = new Set(TaskActivityValueKind.options);
+
+/**
+ * The entity a reference value names, recorded beside its display string so clients can link it.
+ *
+ * @returns null for scalar kinds, cleared values, and ids that no longer resolve.
+ */
+function valueRef(
+  kind: TaskAuditFieldKind,
+  raw: unknown,
+  names: ReadonlyMap<string, string>,
+): TaskActivityValueRef | null {
+  if (!REFERENCE_KINDS.has(kind)) return null;
+  const id = scalarText(raw);
+  if (id === null || !names.has(id)) return null;
+  return { kind: kind as TaskActivityValueRef['kind'], id };
+}
+
 /**
  * Resolve raw field diffs into display-ready {@link TaskActivityChange} entries.
  *
@@ -372,11 +428,15 @@ export async function resolveTaskChangeLabelGroups(
   return groups.map((group) =>
     group.map((diff) => {
       const kind = kindOf.get(diff.field) ?? 'text';
+      const fromRef = valueRef(kind, diff.fromRaw, names);
+      const toRef = valueRef(kind, diff.toRaw, names);
       return {
         field: diff.field,
         label: diff.label,
         from: displayValue(kind, diff.fromRaw, names),
         to: displayValue(kind, diff.toRaw, names),
+        ...(fromRef && { fromRef }),
+        ...(toRef && { toRef }),
       };
     }),
   );

@@ -169,6 +169,26 @@ describe('Hub preferences', () => {
     expect(invalidResponse.status).toBe(422);
   });
 
+  it('stores Task page property choices and merges hidden with order', async () => {
+    const schema = await getDb();
+    const userId = await seedUserWithHub(schema.db, schema, 'HubTaskProperties');
+    const app = appWithSession(hubRouter, fakeSession(userId));
+
+    for (const taskProperties of [{ hidden: ['estimate', 'delegate'] }, { order: ['dueDate'] }]) {
+      const response = await app.request('/preferences', {
+        method: 'PATCH',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ taskProperties }),
+      });
+      expect(response.status).toBe(200);
+    }
+    const read = await app.request('/preferences', { method: 'GET' });
+    expect((await body<HubPreferences>(read)).taskProperties).toEqual({
+      hidden: ['estimate', 'delegate'],
+      order: ['dueDate'],
+    });
+  });
+
   it('keeps preferences readable and writable when one stored view override went stale', async () => {
     const schema = await getDb();
     const userId = await seedUserWithHub(schema.db, schema, 'HubStaleViewState');

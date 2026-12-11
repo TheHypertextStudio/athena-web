@@ -23,6 +23,7 @@ import { InitiativeId } from '@docket/work/ids';
 import { TaskDetail } from '@docket/work/task-model';
 import { TeamOut } from './team';
 import { WorkflowState } from '@docket/work/workflow';
+import { TaskActivityValueKind } from '@docket/connections/activity-contract';
 
 /** The permitted operations the initial detail view may render without loading an org roster. */
 export const DetailCapabilities = z
@@ -85,6 +86,17 @@ export const InitiativeDirectParentReference = z
 /** The visible direct parent named by an Initiative detail aggregate. */
 export type InitiativeDirectParentReference = z.infer<typeof InitiativeDirectParentReference>;
 
+/** One entity a Task page names, such as its delegate or milestone, with the name it has now. */
+export const DetailNamedReference = z
+  .object({ kind: TaskActivityValueKind, id: z.string(), name: z.string() })
+  .strict()
+  .meta({
+    id: 'DetailNamedReference',
+    description: 'An entity a Task detail aggregate names, so clients can show and open it.',
+  });
+/** One named entity in a Task detail aggregate. */
+export type DetailNamedReference = z.infer<typeof DetailNamedReference>;
+
 /** One aggregate Task detail response. */
 export const TaskDetailAggregate = z
   .object({
@@ -92,7 +104,16 @@ export const TaskDetailAggregate = z
     snapshot: TaskNavigationSnapshot,
     viewer: DetailViewer,
     capabilities: DetailCapabilities,
-    references: z.object({ workflowStates: z.array(WorkflowState) }).strict(),
+    references: z
+      .object({
+        workflowStates: z.array(WorkflowState),
+        named: z
+          .array(DetailNamedReference)
+          .describe(
+            'The people, project, program, milestone, cycle and parent task the Task refers to.',
+          ),
+      })
+      .strict(),
     defaultView: z.object({ task: TaskDetail }).strict(),
   })
   .strict()

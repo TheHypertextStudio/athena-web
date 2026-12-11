@@ -101,6 +101,35 @@ export const NavigationPreferences = z
 /** Navigation preferences value. */
 export type NavigationPreferences = z.infer<typeof NavigationPreferences>;
 
+/**
+ * A property an entity page can show beside its body, such as `assignee` or `estimate`. Clients
+ * ignore keys they do not know, so a property can be added without migrating stored preferences.
+ */
+export const DetailPropertyKey = z
+  .string()
+  .regex(/^[a-z][a-zA-Z]*$/)
+  .describe('A detail-page property key such as `assignee`, `milestone` or `estimate`.');
+
+/** Which properties the person chose to see on Task pages, on every client. */
+export const TaskPropertyPreferences = z
+  .object({
+    hidden: z
+      .array(DetailPropertyKey)
+      .max(32)
+      .optional()
+      .describe('Properties the person hid from Task pages. Status always shows.'),
+    order: z
+      .array(DetailPropertyKey)
+      .max(32)
+      .optional()
+      .describe(
+        'Preferred property order; listed properties come first, the rest keep product order.',
+      ),
+  })
+  .describe('Task-page property choices shared by web, mobile and every other client.');
+/** Task property preferences value. */
+export type TaskPropertyPreferences = z.infer<typeof TaskPropertyPreferences>;
+
 /** Personal Hub preferences. */
 export const HubPreferences = z
   .object({
@@ -125,6 +154,9 @@ export const HubPreferences = z
     ),
     navigation: NavigationPreferences.optional().describe(
       'Which destinations the sidebar shows and in what order, on every client.',
+    ),
+    taskProperties: TaskPropertyPreferences.optional().describe(
+      'Which properties Task pages show and in what order, on every client.',
     ),
     viewState: z
       .array(PersonalWorkViewState)

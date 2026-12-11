@@ -92,6 +92,9 @@ Decisions worth stating once, because each is easy to get wrong independently:
   assignments keep their own kinds (`status_change`, `completed`, `assignment`) and are never
   also reported as field changes. The durable per-entity history still lives in `audit_event`;
   both write the same `TaskActivityChange` shape, so the log and the feed cannot diverge.
+  A value that names an entity (owner, delegate, project, program, milestone, cycle, parent)
+  also carries `fromRef`/`toRef` (`{ kind, id }`), so clients can open it; entries recorded
+  before refs simply lack them and render as plain text.
 - **Every agent reports through the same five verbs**, whether it is Athena, a registered
   third-party agent, or a subagent Athena spawned — which is what makes a consumer written today
   render an agent nobody has built yet.

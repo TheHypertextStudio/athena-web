@@ -100,6 +100,24 @@ export const AuditEventOut = z
 /** Audit-event representation value. */
 export type AuditEventOut = z.infer<typeof AuditEventOut>;
 
+/** The kinds of entity a Task change value can name. */
+export const TaskActivityValueKind = z
+  .enum(['actor', 'project', 'program', 'milestone', 'cycle', 'task'])
+  .meta({ id: 'TaskActivityValueKind', description: 'The kind of entity a change value names.' });
+
+/** The entity behind one display-ready change value, so clients can open it. */
+export const TaskActivityValueRef = z
+  .object({
+    kind: TaskActivityValueKind,
+    id: z.string().describe('The id of the named entity.'),
+  })
+  .meta({
+    id: 'TaskActivityValueRef',
+    description: 'The entity a Task change value names, such as the person an owner change set.',
+  });
+/** Task-activity value reference. */
+export type TaskActivityValueRef = z.infer<typeof TaskActivityValueRef>;
+
 /** One field-level metadata change recorded on a task's activity log. */
 export const TaskActivityChange = z
   .object({
@@ -123,6 +141,12 @@ export const TaskActivityChange = z
       .describe(
         'Display-ready new value, resolved at write time; null when the field was cleared.',
       ),
+    fromRef: TaskActivityValueRef.nullish().describe(
+      'The entity the previous value names, when it names one; absent on entries recorded before refs.',
+    ),
+    toRef: TaskActivityValueRef.nullish().describe(
+      'The entity the new value names, when it names one; absent on entries recorded before refs.',
+    ),
   })
   .meta({
     id: 'TaskActivityChange',

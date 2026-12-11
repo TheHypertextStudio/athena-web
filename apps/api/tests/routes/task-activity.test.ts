@@ -608,7 +608,7 @@ describe('task activity log — what is written', () => {
 
     const items = await activity(app, id);
     expect(items[0]?.type).toBe('created');
-    expect(items.slice(1).map((entry) => entry.change)).toEqual([
+    expect(items.slice(1).map((entry) => entry.change)).toMatchObject([
       { field: 'state', label: 'Status', from: 'Backlog', to: 'In progress' },
       { field: 'assigneeId', label: 'Assignee', from: null, to: 'Grace' },
       { field: 'priority', label: 'Priority', from: 'None', to: 'Urgent' },
@@ -662,7 +662,7 @@ describe('task activity log — what is written', () => {
     const changes = (await activity(app, id))
       .filter((entry) => entry.type === 'updated')
       .map((entry) => entry.change);
-    expect(changes).toEqual([
+    expect(changes).toMatchObject([
       { field: 'programId', label: 'Program', from: null, to: 'Platform' },
       // An unnamed cycle is named by its window — its stored `number` means nothing to a reader.
       { field: 'cycleId', label: 'Cycle', from: null, to: 'Jul 27 – Aug 2' },

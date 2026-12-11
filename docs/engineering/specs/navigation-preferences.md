@@ -30,3 +30,25 @@ state (`viewState`) that already travels with the person.
 
 Per-view arrangement (grouping, sort, layout, favorite saved views) stays in `viewState`; a list
 on any client that mirrors a web view reads its instance there.
+
+## Task page properties
+
+The `taskProperties` group decides which properties a Task page shows beside its body, with the
+same `{ hidden, order }` shape and merge rule as `navigation`:
+
+```json
+{ "taskProperties": { "hidden": ["estimate", "program"], "order": ["labels"] } }
+```
+
+- Keys: `priority`, `assignee`, `delegate`, `project`, `parent`, `milestone`, `cycle`,
+  `program`, `labels`, `due`, `start`, `estimate`. Status is not listed; it always shows.
+- Clients ignore keys they do not know and keep them when they write, so a property one client
+  adds never erases another client's choice.
+- A kept property with no value shows only where the client can set it, so a page never lists
+  rows that read "None" and do nothing.
+- Android chooses them in a bottom sheet on phones and a dialog from 600dp. A choice made offline
+  is saved on the device and sent with the next read. Web reads the group as a follow-up.
+
+The Task aggregate (`GET /v1/orgs/:orgId/tasks/:taskId/aggregate-detail`) names every entity
+these properties refer to in `references.named` (`{ kind, id, name }`), so a client shows owner,
+delegate, project, program, milestone, cycle and parent names from one read.

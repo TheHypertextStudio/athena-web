@@ -15,6 +15,7 @@ import { pageOf } from '../../contracts/pagination';
 import { detailCapabilities } from '../../lib/detail-capabilities';
 import { encodeListCursor, pageResult, seekAfter } from '../../lib/list-cursor';
 import { ok } from '../../lib/ok';
+import { nameReferences, type NamedReference } from '../../lib/task-audit';
 import { apiDoc } from '../../lib/openapi-route';
 import { zParam, zQuery } from '../../lib/validate';
 import { buildTaskViewFilter, idParam, type TaskRow } from '../task-helpers';
@@ -171,7 +172,7 @@ export const taskReadRoutes = new Hono<AppEnv>()
         },
         viewer: { actorId },
         capabilities: detailCapabilities(capabilities),
-        references: { workflowStates },
+        references: { workflowStates, named: await nameReferences(orgId, taskReferences(detail)) },
         defaultView: { task: detail },
       });
     },
@@ -193,3 +194,28 @@ A cross-org or unknown id 404s (existence-hiding: another tenant's task is indis
       return ok(c, TaskDetail, await loadTaskDetail(orgId, actorId, id));
     },
   );
+
+/** The reference ids a Task page names, as the detail loader returns them. */
+interface TaskReferenceIds {
+  readonly assigneeId?: string | null | undefined;
+  readonly delegateId?: string | null | undefined;
+  readonly projectId?: string | null | undefined;
+  readonly programId?: string | null | undefined;
+  readonly milestoneId?: string | null | undefined;
+  readonly cycleId?: string | null | undefined;
+  readonly parentTaskId?: string | null | undefined;
+}
+
+/** The entities a Task page names beside its body, for the aggregate to resolve in one pass. */
+function taskReferences(detail: TaskReferenceIds): Omit<NamedReference, 'name'>[] {
+  const refs: [NamedReference['kind'], string | null | undefined][] = [
+    ['actor', detail.assigneeId],
+    ['actor', detail.delegateId],
+    ['project', detail.projectId],
+    ['program', detail.programId],
+    ['milestone', detail.milestoneId],
+    ['cycle', detail.cycleId],
+    ['task', detail.parentTaskId],
+  ];
+  return refs.flatMap(([kind, id]) => (id ? [{ kind, id }] : []));
+}

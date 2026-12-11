@@ -142,6 +142,7 @@ export function mergeHubPreferences(
     ...(patch.calendar ? { calendar: { ...current.calendar, ...patch.calendar } } : {}),
     ...(patch.athena ? { athena: { ...current.athena, ...patch.athena } } : {}),
     ...(patch.composer ? { composer: { ...current.composer, ...patch.composer } } : {}),
+    ...(patch.navigation ? { navigation: { ...current.navigation, ...patch.navigation } } : {}),
   };
 }
 /** Resolve Hub activity's public raw-ID cursor to its internal `(createdAt, id)` keyset position. */

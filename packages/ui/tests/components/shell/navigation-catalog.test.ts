@@ -94,6 +94,35 @@ describe('navigation catalog', () => {
     expect(hidden.map(({ id }) => id)).toContain('workspace:projects');
   });
 
+  it("follows the person's sidebar customization but keeps required destinations", () => {
+    const catalog = resolveNavigationCatalog({
+      activeOrgId: 'ORG00000000000000000000001',
+      personalWorkspace: false,
+      vocabulary: {
+        initiatives: 'Initiatives',
+        programs: 'Programs',
+        projects: 'Projects',
+        cycles: 'Cycles',
+        teams: 'Teams',
+      },
+      customization: {
+        hidden: ['workspace:graph', 'workspace:settings', 'home:today', 'workspace:unknown'],
+        order: ['workspace:projects', 'workspace:initiatives', 'workspace:retired'],
+      },
+    });
+    const ids = catalog.map(({ id }) => id);
+    const workspace = catalog.filter(({ group }) => group === 'workspace').map(({ id }) => id);
+
+    expect(ids).not.toContain('workspace:graph');
+    expect(ids).toContain('workspace:settings');
+    expect(ids).toContain('home:today');
+    expect(workspace.slice(0, 2)).toEqual(['workspace:projects', 'workspace:initiatives']);
+    // Unlisted destinations keep product order after the person's picks.
+    expect(workspace.indexOf('workspace:my-work')).toBeLessThan(
+      workspace.indexOf('workspace:triage'),
+    );
+  });
+
   it('selects rail destinations in the product order rather than sidebar order', () => {
     const catalog = resolveNavigationCatalog({
       activeOrgId: 'ORG00000000000000000000001',

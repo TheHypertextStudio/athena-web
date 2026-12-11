@@ -15,6 +15,7 @@ import { useShellSidebar } from './ShellSidebarContext';
 import { ExpandedSidebar } from './ExpandedSidebar';
 import { NavigationRail } from './NavigationRail';
 import type { OpenTab } from './tab-types';
+import type { NavigationCustomization } from './navigation-catalog';
 import { useNavigationCatalog } from './use-navigation-catalog';
 import type { HomeNavKey, Workspace, WorkspaceNavKey } from './workspaces';
 
@@ -29,6 +30,8 @@ export interface SidebarProps {
    * while this is above zero, and carries the count as its badge.
    */
   readonly draftCount?: number | undefined;
+  /** The person's sidebar arrangement (Hub preferences `navigation`), shared with every client. */
+  readonly navigationCustomization?: NavigationCustomization | undefined;
   readonly recentDocuments?: readonly OpenTab[] | undefined;
   readonly activeDocumentKey?: string | undefined;
   /** Render a document's product-owned identity in the collapsed rail. */
@@ -51,6 +54,7 @@ export function Sidebar({
   activeWorkspaceKey,
   unreadCount,
   draftCount = 0,
+  navigationCustomization,
   recentDocuments = [],
   activeDocumentKey,
   renderRecentDocumentIcon,
@@ -74,6 +78,7 @@ export function Sidebar({
     activeOrgId,
     personalWorkspace,
     draftCount,
+    customization: navigationCustomization,
   });
 
   return (

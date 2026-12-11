@@ -49,7 +49,30 @@ export interface ResolveNavigationCatalogOptions {
    * person has something to return to (`drafts`) is hidden by the host when that is not so.
    */
   readonly hiddenHomeKeys?: readonly HomeNavKey[] | undefined;
+  /** The person's sidebar arrangement from Hub preferences; unknown ids are ignored. */
+  readonly customization?: NavigationCustomization | undefined;
 }
+
+/**
+ * How the person arranged the sidebar, as stored in Hub preferences (`navigation`). Web, Android
+ * and any other client read the same value, so a destination hidden on one is hidden on all.
+ */
+export interface NavigationCustomization {
+  /** Destinations removed from navigation. Required destinations ignore this. */
+  readonly hidden?: readonly string[] | undefined;
+  /** Preferred order; listed destinations lead their group, the rest keep product order. */
+  readonly order?: readonly string[] | undefined;
+}
+
+/**
+ * Destinations a person cannot hide: the daily home, search, and workspace settings, which is
+ * also where the sidebar is customized and so must stay reachable.
+ */
+export const REQUIRED_DESTINATION_IDS: ReadonlySet<NavigationDestinationId> = new Set([
+  'home:today',
+  'home:search',
+  'workspace:settings',
+]);
 
 /** One display-ready destination for the expanded sidebar, rail, or More menu. */
 export interface ResolvedNavigationDestination {
@@ -329,16 +352,48 @@ const DEFINITIONS: readonly NavigationDefinition[] = [
   },
 ];
 
+/** Every destination id in product order, for settings surfaces that list them all. */
+export const NAVIGATION_DESTINATION_IDS: readonly NavigationDestinationId[] = DEFINITIONS.map(
+  (definition) => definition.id,
+);
+
+/** Whether the person's customization removes this destination. */
+function hiddenByPerson(
+  id: NavigationDestinationId,
+  customization: NavigationCustomization | undefined,
+): boolean {
+  return !REQUIRED_DESTINATION_IDS.has(id) && (customization?.hidden?.includes(id) ?? false);
+}
+
+/** Stable sort that puts the person's ordered destinations first, keeping product order after. */
+function arrange(
+  definitions: readonly NavigationDefinition[],
+  order: readonly string[] | undefined,
+): readonly NavigationDefinition[] {
+  if (!order || order.length === 0) return definitions;
+  const rank = new Map(order.map((id, index) => [id, index] as const));
+  return definitions
+    .map((definition, index) => ({ definition, index }))
+    .sort((a, b) => {
+      const ra = rank.get(a.definition.id) ?? order.length + a.index;
+      const rb = rank.get(b.definition.id) ?? order.length + b.index;
+      return ra - rb;
+    })
+    .map(({ definition }) => definition);
+}
+
 /** Resolve every destination once so every navigation presentation receives the same model. */
 export function resolveNavigationCatalog(
   options: ResolveNavigationCatalogOptions,
 ): readonly ResolvedNavigationDestination[] {
   const hidden = new Set<HomeNavKey | WorkspaceNavKey>(options.hiddenHomeKeys ?? []);
-  return DEFINITIONS.filter(
+  const visible = DEFINITIONS.filter(
     (definition) =>
       !(options.personalWorkspace && definition.sharedWorkspaceOnly) &&
-      !(definition.group === 'home' && hidden.has(definition.key)),
-  ).map((definition) => ({
+      !(definition.group === 'home' && hidden.has(definition.key)) &&
+      !hiddenByPerson(definition.id, options.customization),
+  );
+  return arrange(visible, options.customization?.order).map((definition) => ({
     id: definition.id,
     key: definition.key,
     group: definition.group,

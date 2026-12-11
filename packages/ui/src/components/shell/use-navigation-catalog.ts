@@ -1,7 +1,11 @@
 import * as React from 'react';
 
 import { useVocabulary } from '../../hooks/useVocabulary';
-import { type ResolvedNavigationDestination, resolveNavigationCatalog } from './navigation-catalog';
+import {
+  type NavigationCustomization,
+  type ResolvedNavigationDestination,
+  resolveNavigationCatalog,
+} from './navigation-catalog';
 import type { HomeNavKey, WorkspaceNavKey } from './workspaces';
 
 /** What the shell knows that decides which destinations the sidebar lists. */
@@ -12,6 +16,8 @@ export interface NavigationCatalogInputs {
   readonly personalWorkspace: boolean;
   /** Composer drafts the person can return to; the Drafts destination is listed only above zero. */
   readonly draftCount: number;
+  /** The person's sidebar arrangement from Hub preferences. */
+  readonly customization?: NavigationCustomization | undefined;
 }
 
 /**
@@ -26,6 +32,7 @@ export function useNavigationCatalog({
   activeOrgId,
   personalWorkspace,
   draftCount,
+  customization,
 }: NavigationCatalogInputs): readonly ResolvedNavigationDestination[] {
   const initiatives = useVocabulary('initiative', { plural: true });
   const programs = useVocabulary('program', { plural: true });
@@ -42,8 +49,10 @@ export function useNavigationCatalog({
         personalWorkspace,
         vocabulary: { initiatives, programs, projects, cycles, teams },
         hiddenHomeKeys: hasDrafts ? [] : ['drafts'],
+        customization,
       }),
     [
+      customization,
       hasDrafts,
       activeHomeKey,
       activeWorkspaceKey,

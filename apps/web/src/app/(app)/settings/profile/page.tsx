@@ -7,7 +7,7 @@ import type {
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/auth-client';
-import { ComposerPreferencesSection } from '@/components/settings/composer-preferences-section';
+import { PersonalPreferenceSections } from '@/components/settings/personal-preference-sections';
 import { SettingsImagePicker } from '@/components/settings/settings-image-picker';
 import { api } from '@/lib/api';
 import { unwrap, useApiMutation } from '@/lib/query';
@@ -104,7 +104,7 @@ export default function GlobalProfileSettingsPage(): JSX.Element {
           </p>
         </div>
       </SettingsGroup>
-      <ComposerPreferencesSection />
+      <PersonalPreferenceSections />
     </SettingsSectionPage>
   );
 }

@@ -69,6 +69,38 @@ export const AthenaPreferences = z
 /** Athena preferences value. */
 export type AthenaPreferences = z.infer<typeof AthenaPreferences>;
 
+/**
+ * A navigation destination id, `home:<key>` or `workspace:<key>`. The shell owns the list of
+ * destinations (`NAVIGATION_DESTINATION_IDS` in `@docket/ui`); clients ignore ids they do not know,
+ * so a destination can be added or retired without migrating stored preferences.
+ */
+export const NavigationDestinationRef = z
+  .string()
+  .regex(/^(home|workspace):[a-z][a-z-]*$/)
+  .describe('A navigation destination id such as `workspace:projects` or `home:calendar`.');
+
+/** How the signed-in person arranged the sidebar; every client's navigation follows it. */
+export const NavigationPreferences = z
+  .object({
+    hidden: z
+      .array(NavigationDestinationRef)
+      .max(64)
+      .optional()
+      .describe(
+        'Destinations the person removed from the sidebar. Required destinations ignore it.',
+      ),
+    order: z
+      .array(NavigationDestinationRef)
+      .max(64)
+      .optional()
+      .describe(
+        'Preferred destination order. Listed destinations come first within their group, in this order; the rest keep the product order.',
+      ),
+  })
+  .describe('Sidebar customization shared by web, mobile and every other navigation surface.');
+/** Navigation preferences value. */
+export type NavigationPreferences = z.infer<typeof NavigationPreferences>;
+
 /** Personal Hub preferences. */
 export const HubPreferences = z
   .object({
@@ -90,6 +122,9 @@ export const HubPreferences = z
     calendar: CalendarPreferences.optional().describe('Continuous calendar-canvas preferences.'),
     athena: AthenaPreferences.optional().describe(
       'Personal instructions and approval policy that follow the user across workspaces.',
+    ),
+    navigation: NavigationPreferences.optional().describe(
+      'Which destinations the sidebar shows and in what order, on every client.',
     ),
     viewState: z
       .array(PersonalWorkViewState)

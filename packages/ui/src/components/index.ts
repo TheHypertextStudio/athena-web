@@ -251,6 +251,14 @@ export {
 } from './shell/ShellDrawerContext';
 export { Sidebar, type SidebarProps } from './shell/Sidebar';
 export {
+  NAVIGATION_DESTINATION_IDS,
+  REQUIRED_DESTINATION_IDS,
+  resolveNavigationCatalog,
+  type NavigationCustomization,
+  type NavigationDestinationId,
+  type ResolvedNavigationDestination,
+} from './shell/navigation-catalog';
+export {
   HOME_NAVIGATION_DESCRIPTORS,
   type HomeNavigationDescriptor,
   type NavigationVocabularyKey,

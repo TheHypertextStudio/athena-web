@@ -136,6 +136,39 @@ describe('Hub preferences', () => {
     expect(disabled.digest).toMatchObject({ enabled: true, sendAtLocalTime: '18:30' });
   });
 
+  it('stores sidebar customization, merges its parts, and rejects malformed destinations', async () => {
+    const schema = await getDb();
+    const userId = await seedUserWithHub(schema.db, schema, 'HubNavigationPreferences');
+    const app = appWithSession(hubRouter, fakeSession(userId));
+
+    const hiddenResponse = await app.request('/preferences', {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ navigation: { hidden: ['workspace:graph', 'home:time'] } }),
+    });
+    expect(hiddenResponse.status).toBe(200);
+
+    const orderResponse = await app.request('/preferences', {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({
+        navigation: { order: ['workspace:projects', 'workspace:initiatives'] },
+      }),
+    });
+    expect(orderResponse.status).toBe(200);
+    expect((await body<HubPreferences>(orderResponse)).navigation).toEqual({
+      hidden: ['workspace:graph', 'home:time'],
+      order: ['workspace:projects', 'workspace:initiatives'],
+    });
+
+    const invalidResponse = await app.request('/preferences', {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ navigation: { hidden: ['projects'] } }),
+    });
+    expect(invalidResponse.status).toBe(422);
+  });
+
   it('keeps preferences readable and writable when one stored view override went stale', async () => {
     const schema = await getDb();
     const userId = await seedUserWithHub(schema.db, schema, 'HubStaleViewState');

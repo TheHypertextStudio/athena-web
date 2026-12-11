@@ -69,7 +69,7 @@ import { UpdateCard, useServiceWorkerUpdate } from '@/components/service-worker-
 import { OpenDocumentsProvider, useOpenDocuments } from '@/components/tabs';
 import { type TimerStatus, useTimerStatus } from '@/components/time-tracking';
 import { api } from '@/lib/api';
-import { useDraftCount } from '@/lib/drafts/defs';
+import { useSidebarPersonalization } from '@/components/navigation-preferences/use-navigation-customization';
 import { userErrorMessage } from '@/lib/problem';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery, useLiveApiQuery } from '@/lib/query';
 // Type-only: `server-session.ts` reaches for `next/headers`, so a value import would drag a
@@ -591,9 +591,7 @@ function AppShellInner({
     60_000,
   );
   const unreadCount = unreadCountQ.data?.unread ?? 0;
-  // The Drafts entry exists only while there is a draft to return to; the composers keep the
-  // same list current as they save, so the sidebar never has to poll for it.
-  const draftCount = useDraftCount(!identityUnknown);
+  const sidebarPersonalization = useSidebarPersonalization(!identityUnknown);
 
   useEffect(() => {
     // The first client pass must restore before it writes. Writing the default value here used to
@@ -671,7 +669,7 @@ function AppShellInner({
       activeHomeKey={homeKey}
       activeWorkspaceKey={workspaceKey}
       unreadCount={unreadCount}
-      draftCount={draftCount}
+      {...sidebarPersonalization}
       recentDocuments={recentDocuments}
       activeDocumentKey={activeKey}
       renderRecentDocumentIcon={(document) => <RecentDocumentIdentity document={document} />}

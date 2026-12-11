@@ -1,0 +1,32 @@
+# Navigation preferences
+
+A person arranges their sidebar once and every client follows it. The arrangement is the
+`navigation` group of Hub preferences (`GET`/`PATCH /v1/hub/preferences`), next to the per-view
+state (`viewState`) that already travels with the person.
+
+## Shape
+
+```json
+{ "navigation": { "hidden": ["workspace:graph"], "order": ["workspace:projects"] } }
+```
+
+- `hidden` lists destination ids the person removed. `home:today`, `home:search` and
+  `workspace:settings` ignore it: Settings is where the arrangement is undone, so it stays
+  reachable.
+- `order` lists destination ids in the person's order. Listed ids lead their bucket (Home or
+  Workspace); unlisted ids keep the product order after them.
+- Ids are `home:<key>` or `workspace:<key>`. The shell owns the list
+  (`NAVIGATION_DESTINATION_IDS` in `@docket/ui`). Clients ignore ids they do not know, so
+  destinations can be added or retired without migrating stored preferences.
+- `PATCH` merges the group's two fields independently, so hiding never erases an order.
+
+## Readers
+
+- Web: `resolveNavigationCatalog` applies it to the expanded sidebar, the rail and the More
+  menu. Settings › Profile › Sidebar writes it (switch to show or hide, grip to reorder, keyboard
+  included).
+- Android: the Work screen reads the same group and shows the workspace destinations it supports
+  (My Work, Triage, Cycles, Programs, Projects, Initiatives) in this order, minus hidden ones.
+
+Per-view arrangement (grouping, sort, layout, favorite saved views) stays in `viewState`; a list
+on any client that mirrors a web view reads its instance there.

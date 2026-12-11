@@ -25,35 +25,25 @@ export interface SettingsNodeDefinition {
   readonly nestedPath?: string;
 }
 
-const personalNode = (
-  id: string,
-  sectionKey: string,
-  label: string,
-  description: string,
-  aliases?: readonly string[],
-): SettingsNodeDefinition => ({
-  id,
-  sectionKey,
-  label,
-  description,
-  scope: 'personal',
-  ...(aliases ? { aliases } : {}),
-});
+const nodeIn =
+  (scope: SettingsNodeDefinition['scope']) =>
+  (
+    id: string,
+    sectionKey: string,
+    label: string,
+    description: string,
+    aliases?: readonly string[],
+  ): SettingsNodeDefinition => ({
+    id,
+    sectionKey,
+    label,
+    description,
+    scope,
+    ...(aliases ? { aliases } : {}),
+  });
 
-const workspaceNode = (
-  id: string,
-  sectionKey: string,
-  label: string,
-  description: string,
-  aliases?: readonly string[],
-): SettingsNodeDefinition => ({
-  id,
-  sectionKey,
-  label,
-  description,
-  scope: 'workspace',
-  ...(aliases ? { aliases } : {}),
-});
+const personalNode = nodeIn('personal');
+const workspaceNode = nodeIn('workspace');
 
 /** Every stable Settings group and subsection that Cmd+K can open directly. */
 export const SETTINGS_NODES = {
@@ -82,6 +72,13 @@ export const SETTINGS_NODES = {
     'Creating',
     'Choose how a create composer behaves when you open it.',
     ['drafts', 'composer', 'resume drafts'],
+  ),
+  profileSidebar: personalNode(
+    'profile-sidebar',
+    'profile',
+    'Sidebar',
+    'Choose which destinations your sidebar shows and their order, on web and mobile.',
+    ['navigation', 'customize sidebar', 'hide', 'reorder', 'menu'],
   ),
   athenaWorkingPreferences: personalNode(
     'athena-working-preferences',

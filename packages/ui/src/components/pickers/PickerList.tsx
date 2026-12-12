@@ -210,6 +210,9 @@ interface PickerOptionRowProps<TValue extends string> {
   readonly setActiveRow: (row: PickerRow<TValue>, source: NavigationSource) => void;
 }
 
+/** The label above each group of options. */
+const GROUP_HEADING_CLASS = 'text-on-surface-variant text-label-medium px-3 pt-2 pb-1';
+
 /** Render one ordinary option and its optional group heading. */
 function PickerOptionRow<TValue extends string>({
   row,
@@ -235,10 +238,7 @@ function PickerOptionRow<TValue extends string>({
   return (
     <>
       {option.group && option.group !== previousGroup ? (
-        <li
-          role="presentation"
-          className="text-on-surface-variant text-label-medium px-3 pt-2 pb-1"
-        >
+        <li role="presentation" className={GROUP_HEADING_CLASS}>
           {option.group}
         </li>
       ) : null}

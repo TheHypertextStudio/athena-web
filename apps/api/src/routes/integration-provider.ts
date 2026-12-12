@@ -1,4 +1,3 @@
-import { ATPROTO_PROVIDER_ID } from '@docket/atproto-auth';
 import { account, actor, db, integration } from '@docket/db';
 import type { task } from '@docket/db';
 import { auth } from '@docket/auth';
@@ -26,7 +25,6 @@ import type { z } from 'zod';
 
 import { buildConnector } from '../container';
 import { env } from '../env';
-import { handlesForDids } from '../lib/identity/atproto-handles';
 import { decodeIdTokenClaims } from '../lib/id-token';
 import { toOut as serializeTask } from './task-helpers';
 
@@ -346,17 +344,8 @@ export async function linkedIdentities(
     connectionCounts.set(key, (connectionCounts.get(key) ?? 0) + 1);
   }
 
-  // ATProto identities store only the DID. Handles can change at any time, so the current one is
-  // verified both ways and cached briefly (lib/identity/atproto-handles.ts).
-  const handles = await handlesForDids(
-    rows.filter((row) => row.providerId === ATPROTO_PROVIDER_ID).map((row) => row.accountId),
-  );
-
   return rows.map((row) => {
-    const atproto = row.providerId === ATPROTO_PROVIDER_ID;
-    const claims = atproto
-      ? { email: null, name: handles.get(row.accountId) ?? null, picture: null }
-      : decodeIdTokenClaims(row.idToken);
+    const claims = decodeIdTokenClaims(row.idToken);
     const key = `${row.providerId}:${row.accountId}`;
     const scopes = parseOAuthScopes(row.scope);
     return {
@@ -366,11 +355,9 @@ export async function linkedIdentities(
       name: claims.name,
       picture: claims.picture,
       scopes,
-      // An ATProto identity is sign-in only: it keeps no token, so there is nothing to reconnect.
       reauthorizationRequired:
-        !atproto &&
-        ((row.accessToken === null && row.refreshToken === null) ||
-          (row.providerId === 'linear' && !scopes.includes('write'))),
+        (row.accessToken === null && row.refreshToken === null) ||
+        (row.providerId === 'linear' && !scopes.includes('write')),
       linkedAt: row.createdAt.toISOString(),
       connectionCount: connectionCounts.get(key) ?? 0,
     };

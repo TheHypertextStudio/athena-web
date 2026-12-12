@@ -28,3 +28,36 @@ export interface SignupIntent {
   /** The email whose ownership the code round-trip proved. */
   readonly email: string;
 }
+
+/** The verification storage {@link consumeSignupIntent} reads and deletes from. */
+export interface SignupIntentStore {
+  findVerificationValue(identifier: string): Promise<{ value: string; expiresAt: Date } | null>;
+  deleteVerificationByIdentifier(identifier: string): Promise<void>;
+}
+
+/** Why {@link consumeSignupIntent} found no usable intent. */
+export type SignupIntentFailure = 'malformed' | 'invalid';
+
+/**
+ * Consume a verified-intent exactly once and return the email it proves.
+ *
+ * @remarks
+ * Shared by both ways a Docket account is created: a passkey (`resolvePasskeyUser`) and an ATProto
+ * DID (`configuredAtprotoPlugin`). The intent is deleted whatever the outcome, so it cannot be
+ * replayed, and only identifiers with {@link INTENT_IDENTIFIER_PREFIX} are read, so no other kind of
+ * verification row can stand in for one.
+ *
+ * @param store - Better Auth's verification storage.
+ * @param identifier - The intent the client was given by `/sign-up/verify-code`.
+ * @returns The intent, or why there is none.
+ */
+export async function consumeSignupIntent(
+  store: SignupIntentStore,
+  identifier: string,
+): Promise<SignupIntent | SignupIntentFailure> {
+  if (!identifier.startsWith(INTENT_IDENTIFIER_PREFIX)) return 'malformed';
+  const row = await store.findVerificationValue(identifier);
+  if (row) await store.deleteVerificationByIdentifier(identifier);
+  if (!row || row.expiresAt < new Date()) return 'invalid';
+  return JSON.parse(row.value) as SignupIntent;
+}

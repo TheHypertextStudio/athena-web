@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildClientMetadata, importClientKey } from '../src/client';
-import { readIdentity, resolveVerifiedHandle } from '../src/identity';
+import {
+  readIdentity,
+  resolveVerifiedAccount,
+  resolveVerifiedHandle,
+  serverHost,
+  signInHost,
+} from '../src/identity';
 import {
   consumeParkedIdentity,
   isPendingToken,
@@ -9,7 +15,7 @@ import {
   peekParkedIdentity,
 } from '../src/pending';
 import { normalizeAccountInput, serverAddressFallback, withErrorCode } from '../src/plugin';
-import { resolveHandles } from '../src/resolver';
+import { resolveAccounts } from '../src/resolver';
 import { createEncryptedStore, STATE_PREFIX } from '../src/stores';
 import { fakeResolver, fakeSession, memoryVerification } from './helpers';
 
@@ -146,12 +152,59 @@ describe('identity', () => {
     expect(await resolveVerifiedHandle(resolver, 'did:plc:alice')).toBeNull();
   });
 
-  it('maps DIDs to handles and skips unverifiable ones', async () => {
-    const map = await resolveHandles(
+  it('maps DIDs to their handle and server, and leaves out what does not verify', async () => {
+    const offline = () => Promise.reject(new Error('offline'));
+    const map = await resolveAccounts(
       ['did:plc:alice', 'did:plc:alice', 'did:plc:nobody'],
       fakeResolver([ALICE]),
+      offline,
     );
-    expect([...map]).toEqual([['did:plc:alice', 'alice.test']]);
+    expect([...map]).toEqual([
+      ['did:plc:alice', { handle: 'alice.test', server: 'pds.example' }],
+      ['did:plc:nobody', { handle: null, server: null }],
+    ]);
+  });
+
+  it('names the server people sign in at, falling back to the repository server', async () => {
+    const pds = new URL('https://morel.us-east.host.bsky.network');
+    const answer =
+      (body: unknown, status = 200) =>
+      () =>
+        Promise.resolve(new Response(JSON.stringify(body), { status }));
+    expect(await signInHost(pds, answer({ authorization_servers: ['https://bsky.social'] }))).toBe(
+      'bsky.social',
+    );
+    expect(await signInHost(pds, answer({}))).toBeNull();
+    expect(await signInHost(pds, answer({ authorization_servers: [42] }))).toBeNull();
+    expect(await signInHost(pds, answer({}, 404))).toBeNull();
+    expect(await signInHost(pds, () => Promise.reject(new Error('offline')))).toBeNull();
+
+    const resolver = fakeResolver([ALICE]);
+    const viaEntryway = await resolveVerifiedAccount(
+      resolver,
+      ALICE.did,
+      answer({ authorization_servers: ['https://entryway.example'] }),
+    );
+    expect(viaEntryway).toEqual({ handle: 'alice.test', server: 'entryway.example' });
+    expect(await resolveVerifiedAccount(resolver, ALICE.did, answer({}, 500))).toEqual({
+      handle: 'alice.test',
+      server: 'pds.example',
+    });
+  });
+
+  it('reads the server host from the DID document', () => {
+    const service = (id: string, serviceEndpoint: unknown) => ({
+      service: [{ id, serviceEndpoint }],
+    });
+    expect(serverHost(service('#atproto_pds', 'https://pds.example.org'))).toBe('pds.example.org');
+    expect(serverHost(service('did:plc:x#atproto_pds', 'https://a.test:8443/'))).toBe(
+      'a.test:8443',
+    );
+    expect(serverHost(service('#other', 'https://pds.example.org'))).toBeNull();
+    expect(serverHost(service('#atproto_pds', 'not a url'))).toBeNull();
+    expect(serverHost(service('#atproto_pds', 42))).toBeNull();
+    expect(serverHost({ service: 'nope' })).toBeNull();
+    expect(serverHost(null)).toBeNull();
   });
 });
 

@@ -1,18 +1,19 @@
 /**
- * Usernames: the verified handle of each person's linked ATProto account.
+ * Usernames: the verified handle of each person's ATProto DID, and the server that holds it.
  *
  * @remarks
- * Docket stores only the DID. The handle belongs to the person's own server and can change at
- * any time, so it is looked up, verified both ways, and cached per DID in `atproto_handle`.
+ * Docket stores only the DID, on the account itself (`user.did`). The handle and the server belong
+ * to the person and can change at any time, so they are looked up, the handle verified both ways,
+ * and cached per DID in `atproto_handle`.
  * A verified handle is trusted for a day. A DID with no verifiable handle is retried after an
  * hour, so a brief outage at someone's server does not hide their username for long, while a
  * handle that stops verifying disappears at the next refresh instead of lingering.
  *
  * See docs/engineering/specs/atproto-sign-in.md ("Usernames").
  */
-import { ATPROTO_PROVIDER_ID, resolveHandles } from '@docket/atproto-auth';
-import { account, actor, atprotoHandle, db } from '@docket/db';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { resolveAccounts, type ResolvedAccount } from '@docket/atproto-auth';
+import { actor, atprotoHandle, db, user } from '@docket/db';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 import { enqueueSearchUpsert } from '../../search/write-through';
 
@@ -21,12 +22,23 @@ export const HANDLE_TTL_MS = 24 * 60 * 60 * 1000;
 /** How long "no verifiable handle" is believed before it is checked again. */
 export const MISSING_HANDLE_TTL_MS = 60 * 60 * 1000;
 
-/** Resolves DIDs to verified handles; DIDs without one are absent from the result. */
-export type HandleResolver = (dids: readonly string[]) => Promise<Map<string, string>>;
+/** Resolves DIDs to what their own documents confirm; a DID left out has neither part. */
+export type HandleResolver = (dids: readonly string[]) => Promise<Map<string, ResolvedAccount>>;
+
+/** A person's ATProto identity as their own profile shows it. */
+export interface OwnAtprotoAccount {
+  /** The account's DID. */
+  readonly did: string;
+  /** The verified handle, or null when it no longer resolves back to the DID. */
+  readonly handle: string | null;
+  /** The host of the server holding their repository, or null when it cannot be read. */
+  readonly server: string | null;
+}
 
 /** A cached lookup, as stored. */
 interface CachedHandle {
   readonly handle: string | null;
+  readonly server?: string | null;
   readonly verifiedAt: Date;
 }
 
@@ -35,6 +47,57 @@ export function isStale(cached: CachedHandle | undefined, now: Date): boolean {
   if (!cached) return true;
   const ttl = cached.handle === null ? MISSING_HANDLE_TTL_MS : HANDLE_TTL_MS;
   return now.getTime() - cached.verifiedAt.getTime() >= ttl;
+}
+
+/**
+ * Return the current, verified handle and server for each DID, refreshing stale cache rows.
+ *
+ * @param dids - ATProto DIDs.
+ * @param resolve - The resolver; defaults to the shared network resolver.
+ * @param now - The current time (tests pin it).
+ * @returns A map from every requested DID to its cached handle and server, either possibly null.
+ */
+export async function accountsForDids(
+  dids: readonly string[],
+  resolve: HandleResolver = resolveAccounts,
+  now: Date = new Date(),
+): Promise<Map<string, ResolvedAccount>> {
+  const unique = [...new Set(dids)];
+  if (unique.length === 0) return new Map();
+  const rows = await db.select().from(atprotoHandle).where(inArray(atprotoHandle.did, unique));
+  const cache = new Map<string, CachedHandle>(rows.map((row) => [row.did, row] as const));
+  const stale = unique.filter((did) => isStale(cache.get(did), now));
+  if (stale.length > 0) {
+    const fresh = await resolve(stale);
+    const values = stale.map((did) => ({
+      did,
+      handle: fresh.get(did)?.handle ?? null,
+      server: fresh.get(did)?.server ?? null,
+      verifiedAt: now,
+    }));
+    const changed = values
+      .filter((value) => (cache.get(value.did)?.handle ?? null) !== value.handle)
+      .map((value) => value.did);
+    await db
+      .insert(atprotoHandle)
+      .values(values)
+      .onConflictDoUpdate({
+        target: atprotoHandle.did,
+        set: {
+          handle: sql`excluded.handle`,
+          server: sql`excluded.server`,
+          verifiedAt: sql`excluded.verified_at`,
+        },
+      });
+    for (const value of values) cache.set(value.did, value);
+    if (changed.length > 0) await onHandlesChanged(changed);
+  }
+  return new Map(
+    unique.map((did) => {
+      const cached = cache.get(did);
+      return [did, { handle: cached?.handle ?? null, server: cached?.server ?? null }] as const;
+    }),
+  );
 }
 
 /**
@@ -47,36 +110,44 @@ export function isStale(cached: CachedHandle | undefined, now: Date): boolean {
  */
 export async function handlesForDids(
   dids: readonly string[],
-  resolve: HandleResolver = resolveHandles,
-  now: Date = new Date(),
+  resolve?: HandleResolver,
+  now?: Date,
 ): Promise<Map<string, string>> {
-  const unique = [...new Set(dids)];
-  if (unique.length === 0) return new Map();
-  const rows = await db.select().from(atprotoHandle).where(inArray(atprotoHandle.did, unique));
-  const cache = new Map(rows.map((row) => [row.did, row] as const));
-  const stale = unique.filter((did) => isStale(cache.get(did), now));
-  if (stale.length > 0) {
-    const fresh = await resolve(stale);
-    const values = stale.map((did) => ({ did, handle: fresh.get(did) ?? null, verifiedAt: now }));
-    const changed = values
-      .filter((value) => (cache.get(value.did)?.handle ?? null) !== value.handle)
-      .map((value) => value.did);
-    await db
-      .insert(atprotoHandle)
-      .values(values)
-      .onConflictDoUpdate({
-        target: atprotoHandle.did,
-        set: { handle: sql`excluded.handle`, verifiedAt: sql`excluded.verified_at` },
-      });
-    for (const value of values) cache.set(value.did, value);
-    if (changed.length > 0) await onHandlesChanged(changed);
-  }
   const handles = new Map<string, string>();
-  for (const did of unique) {
-    const handle = cache.get(did)?.handle;
-    if (handle) handles.set(did, handle);
+  for (const [did, found] of await accountsForDids(dids, resolve, now)) {
+    if (found.handle) handles.set(did, found.handle);
   }
   return handles;
+}
+
+/** The DID of each listed person who has one. */
+async function didsForUsers(
+  userIds: readonly (string | null | undefined)[],
+): Promise<{ readonly userId: string; readonly did: string }[]> {
+  const ids = [...new Set(userIds.filter((id): id is string => typeof id === 'string'))];
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ userId: user.id, did: user.did })
+    .from(user)
+    .where(inArray(user.id, ids));
+  return rows.flatMap((row) => (row.did ? [{ userId: row.userId, did: row.did }] : []));
+}
+
+/**
+ * The signed-in person's ATProto identity, for their own profile.
+ *
+ * @param userId - The person's user id.
+ * @param resolve - The resolver; defaults to the shared network resolver.
+ * @returns Their DID with its current handle and server, or null when the account has no DID.
+ */
+export async function ownAtprotoAccount(
+  userId: string,
+  resolve?: HandleResolver,
+): Promise<OwnAtprotoAccount | null> {
+  const [link] = await didsForUsers([userId]);
+  if (!link) return null;
+  const found = (await accountsForDids([link.did], resolve)).get(link.did);
+  return { did: link.did, handle: found?.handle ?? null, server: found?.server ?? null };
 }
 
 /**
@@ -90,12 +161,7 @@ export async function handlesForUsers(
   userIds: readonly (string | null | undefined)[],
   resolve?: HandleResolver,
 ): Promise<Map<string, string>> {
-  const ids = [...new Set(userIds.filter((id): id is string => typeof id === 'string'))];
-  if (ids.length === 0) return new Map();
-  const links = await db
-    .select({ userId: account.userId, did: account.accountId })
-    .from(account)
-    .where(and(eq(account.providerId, ATPROTO_PROVIDER_ID), inArray(account.userId, ids)));
+  const links = await didsForUsers(userIds);
   if (links.length === 0) return new Map();
   const byDid = await handlesForDids(
     links.map((link) => link.did),
@@ -126,10 +192,10 @@ export async function cachedHandlesForUsers(
   const ids = [...new Set(userIds.filter((id): id is string => typeof id === 'string'))];
   if (ids.length === 0) return new Map();
   const rows = await db
-    .select({ userId: account.userId, handle: atprotoHandle.handle })
-    .from(account)
-    .innerJoin(atprotoHandle, eq(atprotoHandle.did, account.accountId))
-    .where(and(eq(account.providerId, ATPROTO_PROVIDER_ID), inArray(account.userId, ids)));
+    .select({ userId: user.id, handle: atprotoHandle.handle })
+    .from(user)
+    .innerJoin(atprotoHandle, eq(atprotoHandle.did, user.did))
+    .where(inArray(user.id, ids));
   const handles = new Map<string, string>();
   for (const row of rows) if (row.handle) handles.set(row.userId, row.handle);
   return handles;
@@ -147,8 +213,8 @@ export async function cachedHandlesForUsers(
 async function onHandlesChanged(dids: readonly string[]): Promise<void> {
   const rows = await db
     .select({ organizationId: actor.organizationId, actorId: actor.id })
-    .from(account)
-    .innerJoin(actor, eq(actor.userId, account.userId))
-    .where(and(eq(account.providerId, ATPROTO_PROVIDER_ID), inArray(account.accountId, [...dids])));
+    .from(user)
+    .innerJoin(actor, eq(actor.userId, user.id))
+    .where(inArray(user.did, [...dids]));
   for (const row of rows) await enqueueSearchUpsert(row.organizationId, 'actor', row.actorId);
 }

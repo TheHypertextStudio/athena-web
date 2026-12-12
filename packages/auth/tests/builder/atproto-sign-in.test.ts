@@ -77,3 +77,58 @@ describe('buildAuthOptions with ATProto', () => {
     });
   });
 });
+
+describe('verifyAtprotoSignUp', () => {
+  const ADDRESS = 'ada@docket.test';
+
+  /** A context whose verification storage holds the given rows. */
+  function ctxWith(rows: Record<string, { value: string; expiresAt: Date }>) {
+    const store = new Map(Object.entries(rows));
+    return {
+      store,
+      ctx: {
+        context: {
+          internalAdapter: {
+            findVerificationValue: async (id: string) => store.get(id) ?? null,
+            deleteVerificationByIdentifier: async (id: string) => {
+              store.delete(id);
+            },
+          },
+        },
+      } as never,
+    };
+  }
+
+  it('accepts a verified intent once, keeping the name the person typed', async () => {
+    const { verifyAtprotoSignUp } = await import('../../src/atproto-sign-in');
+    const { ctx, store } = ctxWith({
+      'signup-intent:ok': {
+        value: JSON.stringify({ name: 'Old', email: ADDRESS }),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    expect(await verifyAtprotoSignUp(ctx, { name: 'Ada', proof: 'signup-intent:ok' })).toEqual({
+      name: 'Ada',
+      email: ADDRESS,
+    });
+    expect(store.size).toBe(0);
+    expect(await verifyAtprotoSignUp(ctx, { name: 'Ada', proof: 'signup-intent:ok' })).toBeNull();
+  });
+
+  it('refuses expired intents and any other kind of verification row', async () => {
+    const { verifyAtprotoSignUp } = await import('../../src/atproto-sign-in');
+    const { ctx, store } = ctxWith({
+      'signup-intent:old': {
+        value: JSON.stringify({ name: 'Ada', email: ADDRESS }),
+        expiresAt: new Date(Date.now() - 1000),
+      },
+      [`signup-code:${ADDRESS}`]: { value: '{}', expiresAt: new Date(Date.now() + 60_000) },
+    });
+    expect(await verifyAtprotoSignUp(ctx, { name: 'A', proof: 'signup-intent:old' })).toBeNull();
+    expect(store.has('signup-intent:old')).toBe(false);
+    expect(
+      await verifyAtprotoSignUp(ctx, { name: 'A', proof: `signup-code:${ADDRESS}` }),
+    ).toBeNull();
+    expect(store.has(`signup-code:${ADDRESS}`)).toBe(true);
+  });
+});

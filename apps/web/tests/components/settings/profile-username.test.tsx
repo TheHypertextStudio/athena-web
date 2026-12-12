@@ -5,9 +5,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getProfile, getIdentities, getConfig } = vi.hoisted(() => ({
+const { getProfile, getConfig } = vi.hoisted(() => ({
   getProfile: vi.fn(),
-  getIdentities: vi.fn(),
   getConfig: vi.fn(),
 }));
 
@@ -15,7 +14,7 @@ vi.mock('../../../src/lib/api', () => ({
   api: {
     v1: {
       config: { $get: getConfig },
-      me: { account: { profile: { $get: getProfile } }, identities: { $get: getIdentities } },
+      me: { account: { profile: { $get: getProfile } } },
     },
   },
 }));
@@ -28,38 +27,22 @@ function json(body: unknown): Response {
 }
 
 interface Setup {
+  readonly did: string | null;
   readonly handle: string | null;
-  readonly linked: boolean;
+  readonly server: string | null;
   readonly atprotoOn: boolean;
 }
 
-function setup({ handle, linked, atprotoOn }: Setup): void {
+function setup({ did, handle, server, atprotoOn }: Setup): void {
   getProfile.mockResolvedValue(
     json({
       name: 'Ada',
-      email: 'ada@example.com',
+      email: 'ada@docket.test',
       image: null,
       memberSince: '2026-01-01T00:00:00Z',
       handle,
-    }),
-  );
-  getIdentities.mockResolvedValue(
-    json({
-      items: linked
-        ? [
-            {
-              accountId: 'did:plc:ada',
-              provider: 'atproto',
-              email: null,
-              name: handle,
-              picture: null,
-              scopes: [],
-              reauthorizationRequired: false,
-              linkedAt: '2026-01-01T00:00:00Z',
-              connectionCount: 0,
-            },
-          ]
-        : [],
+      did,
+      server,
     }),
   );
   getConfig.mockResolvedValue(json({ oauthProviders: atprotoOn ? ['atproto'] : [] }));
@@ -72,7 +55,6 @@ function wrapper(): ({ children }: { children: ReactNode }) => JSX.Element {
 
 beforeEach(() => {
   getProfile.mockReset();
-  getIdentities.mockReset();
   getConfig.mockReset();
 });
 
@@ -81,49 +63,74 @@ afterEach(() => {
 });
 
 describe('ProfileUsername', () => {
-  it('shows the verified handle with its @, and Change edits the row in place', async () => {
-    setup({ handle: 'ada.example.com', linked: true, atprotoOn: true });
+  it('shows the handle with its @ and the server that signs the person in, and nothing to change', async () => {
+    setup({
+      did: 'did:plc:ada',
+      handle: 'ada.example.com',
+      server: 'pds.example.org',
+      atprotoOn: true,
+    });
     render(<ProfileUsername />, { wrapper: wrapper() });
 
     expect(
       await screen.findByRole('button', { name: 'Copy username @ada.example.com' }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
-    // The field takes the handle's place under the same label: no second label, note, or hint.
-    expect(screen.getByRole('form', { name: 'Link an ATProto account' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Username')).toBeInTheDocument();
-    expect(screen.queryByText('@ada.example.com')).not.toBeInTheDocument();
-    expect(screen.queryByText(/This replaces|Handle or server|Like you/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('form', { name: 'Link an ATProto account' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'pds.example.org' })).toHaveAttribute(
+      'href',
+      'https://pds.example.org',
+    );
+    // The DID is the account itself: it is never swapped from here and never shown.
+    expect(
+      screen.queryByRole('button', { name: /Change|Use your ATProto/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/did:plc/)).not.toBeInTheDocument();
   });
 
-  it('offers to add a username when nothing is linked', async () => {
-    setup({ handle: null, linked: false, atprotoOn: true });
-    render(<ProfileUsername />, { wrapper: wrapper() });
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Add a username' }));
-    expect(screen.queryByText(/This replaces/)).not.toBeInTheDocument();
-  });
-
-  it('says when a linked handle stops verifying, and offers to link again', async () => {
-    setup({ handle: null, linked: true, atprotoOn: true });
+  it('says when the handle stops verifying and points to the server to fix it', async () => {
+    setup({ did: 'did:plc:ada', handle: null, server: 'pds.example.org', atprotoOn: true });
     render(<ProfileUsername />, { wrapper: wrapper() });
 
     expect(
-      await screen.findByText('Your ATProto handle no longer points to this account.'),
+      await screen.findByText(
+        'Your handle no longer points to this account. Fix it on your server.',
+      ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Link again' }));
-    expect(screen.getByLabelText('Username')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'pds.example.org' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('is absent when ATProto sign-in is off and nothing is linked', async () => {
-    setup({ handle: null, linked: false, atprotoOn: false });
+  it('shows the identity even where ATProto sign-in is off', async () => {
+    setup({ did: 'did:plc:ada', handle: 'ada.example.com', server: null, atprotoOn: false });
+    render(<ProfileUsername />, { wrapper: wrapper() });
+
+    expect(
+      await screen.findByRole('button', { name: 'Copy username @ada.example.com' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Signs in through/)).not.toBeInTheDocument();
+  });
+
+  it('lets an account without a DID use its ATProto account, in place, after saying it is permanent', async () => {
+    setup({ did: null, handle: null, server: null, atprotoOn: true });
+    render(<ProfileUsername />, { wrapper: wrapper() });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Use your ATProto account' }));
+    expect(screen.getByRole('form', { name: 'Use your ATProto account' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toBeInTheDocument();
+    expect(screen.getByText(/can’t be changed later/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(
+      screen.queryByRole('form', { name: 'Use your ATProto account' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is absent when ATProto sign-in is off and the account has no DID', async () => {
+    setup({ did: null, handle: null, server: null, atprotoOn: false });
     const { container } = render(<ProfileUsername />, { wrapper: wrapper() });
 
     await vi.waitFor(() => {
-      expect(getIdentities).toHaveBeenCalled();
+      expect(getProfile).toHaveBeenCalled();
+      expect(getConfig).toHaveBeenCalled();
       expect(container.querySelector('[data-testid="profile-username"]')).toBeNull();
       expect(container.querySelector('.animate-pulse, [data-slot="skeleton"]')).toBeNull();
     });

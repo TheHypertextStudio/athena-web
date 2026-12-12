@@ -50,19 +50,36 @@ describe('GET /me/account', () => {
 });
 
 describe('GET and PATCH /me/account/profile', () => {
-  it("shows the person's verified ATProto handle as their username", async () => {
+  it("shows the account's DID, its verified handle as the username, and its server", async () => {
     const { db, schema, meAccount } = await setup();
     const userId = await seedUserWithHub(db, schema, 'HandleOwner');
     await db
-      .insert(schema.account)
-      .values({ userId, providerId: 'atproto', accountId: 'did:plc:profile-handle' });
+      .update(schema.user)
+      .set({ did: 'did:plc:profile-handle' })
+      .where(eq(schema.user.id, userId));
     // A fresh cache row: the handle was verified moments ago, so no network lookup happens.
-    await db
-      .insert(schema.atprotoHandle)
-      .values({ did: 'did:plc:profile-handle', handle: 'ada.example.com', verifiedAt: new Date() });
+    await db.insert(schema.atprotoHandle).values({
+      did: 'did:plc:profile-handle',
+      handle: 'ada.example.com',
+      server: 'pds.example.org',
+      verifiedAt: new Date(),
+    });
     const app = appWithSession(meAccount, fakeSession(userId));
     expect(await (await app.request('/profile')).json()).toMatchObject({
       handle: 'ada.example.com',
+      did: 'did:plc:profile-handle',
+      server: 'pds.example.org',
+    });
+  });
+
+  it('shows no ATProto identity for an account without a DID', async () => {
+    const { db, schema, meAccount } = await setup();
+    const userId = await seedUserWithHub(db, schema, 'NoDidOwner');
+    const app = appWithSession(meAccount, fakeSession(userId));
+    expect(await (await app.request('/profile')).json()).toMatchObject({
+      handle: null,
+      did: null,
+      server: null,
     });
   });
 

@@ -24,7 +24,7 @@ function headerCopy(
       eyebrow: 'Get started',
       title: 'Create your account',
       subtitle: atprotoHandle
-        ? `Confirm your email and create a passkey. Next time, you can also sign in as @${atprotoHandle}.`
+        ? `You’ll sign in as @${atprotoHandle}. Add the email Docket should write to.`
         : 'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
     };
   }
@@ -43,8 +43,10 @@ function headerCopy(
   };
 }
 
-function submitLabel(step: SignUpStep, pending: boolean): string {
+function submitLabel(step: SignUpStep, pending: boolean, atproto: boolean): string {
   if (step === 'collect') return pending ? 'Continuing…' : 'Continue with email';
+  // An ATProto sign-up has no passkey step: verifying the code creates the account.
+  if (step === 'verify' && atproto) return pending ? 'Creating account…' : 'Create account';
   if (step === 'verify') return pending ? 'Verifying…' : 'Verify code';
   return pending ? 'Creating passkey…' : 'Create passkey';
 }
@@ -188,10 +190,10 @@ export function SignUpClient(): JSX.Element {
           {flow.pending ? (
             <>
               <Spinner />
-              {submitLabel(flow.step, true)}
+              {submitLabel(flow.step, true, flow.atproto !== null)}
             </>
           ) : (
-            submitLabel(flow.step, false)
+            submitLabel(flow.step, false, flow.atproto !== null)
           )}
         </Button>
       }
@@ -209,8 +211,8 @@ export function SignUpClient(): JSX.Element {
         <input ref={flow.evpTokenRef} type="hidden" name="evpToken" />
         {flow.evpNonce ? <input type="hidden" name="evpNonce" value={flow.evpNonce} /> : null}
         <SignUpStepFields flow={flow} />
-        <AuthError message={flow.error} />
-        {!flow.passkeySupported && flow.hydrated ? (
+        <AuthError message={flow.error} action={flow.errorAction} />
+        {!flow.passkeySupported && flow.hydrated && !flow.atproto ? (
           <p className="text-on-surface-variant text-body-medium" role="status">
             This browser does not support passkeys. Try a different browser or device to create an
             account.

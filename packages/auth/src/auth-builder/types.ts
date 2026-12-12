@@ -101,7 +101,7 @@ export interface FindUserByEmailOptions {
 
 /** Account lookup result returned by {@link PasskeyUserAdapter.findUserByEmail}. */
 export interface PasskeyUserLookupResult {
-  user: { id: string; name: string };
+  user: { id: string; name: string; did?: string | null };
   accounts?: readonly { providerId: string }[];
 }
 

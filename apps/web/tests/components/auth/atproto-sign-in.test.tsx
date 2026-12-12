@@ -1,5 +1,5 @@
 /**
- * Behavior tests for signing in with, and linking, an ATProto account.
+ * Behavior tests for signing in with an ATProto account, signing up as one, and adopting one.
  *
  * @remarks
  * ATProto accounts live on many servers, so the person names theirs by handle or by server
@@ -19,8 +19,8 @@ import { AtprotoLinkForm } from '../../../src/components/settings/atproto-link-f
 import {
   atprotoReturnError,
   atprotoSignInHref,
-  claimAtprotoPending,
   fetchAtprotoPending,
+  signUpWithAtproto,
 } from '../../../src/lib/atproto-sign-in';
 
 let assign = vi.fn();
@@ -122,7 +122,7 @@ describe('AtprotoSignInStep', () => {
     setLocation('/sign-in/atproto?error=atproto_account_in_use');
     render(<AtprotoSignInStep />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That account is already linked to another Docket account.',
+      'That ATProto account already has its own Docket account.',
     );
   });
 
@@ -140,7 +140,7 @@ describe('AtprotoSignInStep', () => {
 
 describe('AtprotoLinkForm', () => {
   it('starts a link that returns to the current page either way', async () => {
-    setLocation('/settings/connected-accounts');
+    setLocation('/settings/profile');
     authFetch.mockResolvedValue({ data: { url: 'https://pds.example/authorize' } });
     render(<AtprotoLinkForm initialError={null} onCancel={vi.fn()} />);
 
@@ -153,8 +153,8 @@ describe('AtprotoLinkForm', () => {
       method: 'POST',
       body: {
         handle: 'ada.example',
-        callbackURL: '/settings/connected-accounts',
-        errorCallbackURL: '/settings/connected-accounts',
+        callbackURL: '/settings/profile',
+        errorCallbackURL: '/settings/profile',
       },
     });
   });
@@ -194,13 +194,22 @@ describe('atproto sign-in helpers', () => {
     expect(await fetchAtprotoPending()).toBeNull();
   });
 
-  it('claims the pending identity and reports whether it linked', async () => {
-    authFetch.mockResolvedValueOnce({ data: { status: true } });
-    expect(await claimAtprotoPending()).toBe(true);
-    expect(authFetch).toHaveBeenLastCalledWith('/atproto/claim', { method: 'POST', body: {} });
+  it('creates the account with the verified intent and maps each failure to an action', async () => {
+    authFetch.mockResolvedValueOnce({ data: { handle: 'ada.bsky.social' } });
+    expect(await signUpWithAtproto('Ada', 'signup-intent:tok')).toEqual({ kind: 'created' });
+    expect(authFetch).toHaveBeenLastCalledWith('/atproto/sign-up', {
+      method: 'POST',
+      body: { name: 'Ada', proof: 'signup-intent:tok' },
+    });
+    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_EMAIL_IN_USE' } });
+    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'email-in-use' });
+    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_PENDING_NOT_FOUND' } });
+    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'restart' });
     authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_ACCOUNT_IN_USE' } });
-    expect(await claimAtprotoPending()).toBe(false);
+    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'restart' });
+    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_SIGN_UP_UNVERIFIED' } });
+    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'error' });
     authFetch.mockRejectedValueOnce(new Error('offline'));
-    expect(await claimAtprotoPending()).toBe(false);
+    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'error' });
   });
 });

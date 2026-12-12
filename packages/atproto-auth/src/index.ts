@@ -16,7 +16,16 @@ export {
   JWKS_PATH,
   type AtprotoClientIdentity,
 } from './client';
-export { readIdentity, resolveVerifiedHandle, type AtprotoIdentity } from './identity';
+export {
+  readIdentity,
+  resolveVerifiedAccount,
+  resolveVerifiedHandle,
+  serverHost,
+  signInHost,
+  type AtprotoIdentity,
+  type FetchLike,
+  type ResolvedAccount,
+} from './identity';
 export {
   consumeParkedIdentity,
   isPendingToken,
@@ -26,16 +35,20 @@ export {
   PENDING_TTL_MS,
   type ConsumingVerificationAdapter,
 } from './pending';
+export { adoptDid, findUserByDid, type AdoptResult, type DidUser } from './accounts';
 export {
   ATPROTO_ERROR_CODES,
-  ATPROTO_PROVIDER_ID,
   atprotoAuth,
+  DID_FIELD,
   normalizeAccountInput,
   PENDING_COOKIE,
   serverAddressFallback,
   withErrorCode,
   type AtprotoAuthOptions,
   type AtprotoOAuthClientLike,
+  type SignUpInput,
+  type SignUpVerifier,
+  type VerifiedSignUp,
 } from './plugin';
-export { atprotoIdentityResolver, resolveHandles } from './resolver';
+export { atprotoIdentityResolver, resolveAccounts } from './resolver';
 export type { VerificationAdapter } from './stores';

@@ -35,7 +35,19 @@ export const ProfileSettingsOut = z
       .string()
       .nullable()
       .describe(
-        "The person's username: the handle of their linked ATProto account when it currently resolves back to that account, else null. The person's own server owns it, so it is changed there, not here.",
+        "The person's username: the handle of their account's ATProto DID when it currently resolves back to that DID, else null. The person's own server owns it, so it is changed there, not here.",
+      ),
+    did: z
+      .string()
+      .nullable()
+      .describe(
+        "The account's ATProto DID: its permanent identity, set once when the account was created with it or adopted it, else null. Never derived from a handle or an email.",
+      ),
+    server: z
+      .string()
+      .nullable()
+      .describe(
+        "The host of the server that holds the DID's repository and signs the person in, such as `pds.example.org`. Null without a DID or when the DID document names none. It changes when the person moves servers; the DID does not.",
       ),
   })
   .meta({ id: 'ProfileSettingsOut', description: 'The caller-owned profile.' });

@@ -2,6 +2,7 @@
  * Usernames on the People surfaces: the roster and a person's profile carry the verified handle of
  * the person's ATProto account, and nothing for anyone without one.
  */
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
@@ -41,8 +42,9 @@ describe('people — usernames', () => {
     const ada = await seedMember(orgId, 'Ada Handle');
     const bo = await seedMember(orgId, 'Bo Plain');
     await schema.db
-      .insert(schema.account)
-      .values({ userId: ada.userId, providerId: 'atproto', accountId: 'did:plc:roster-ada' });
+      .update(schema.user)
+      .set({ did: 'did:plc:roster-ada' })
+      .where(eq(schema.user.id, ada.userId));
     // Verified moments ago, so the routes read the cache instead of the network.
     await schema.db
       .insert(schema.atprotoHandle)

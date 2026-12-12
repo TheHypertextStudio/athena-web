@@ -4,15 +4,16 @@
  * @remarks
  * Three ways a callback can end:
  *
- * 1. **Link.** A signed-in person started the flow from their settings. The DID is attached to that
- *    same person, provided the session that returns is the session that left and the DID belongs to
- *    nobody else.
- * 2. **Sign in.** The DID is already linked, so the person gets a normal Better Auth session.
+ * 1. **Adopt.** A signed-in person whose account has no DID started the flow from their settings.
+ *    The DID becomes their account's identity (`user.did`), provided the session that returns is
+ *    the session that left and no other account has the DID. A DID is set once and never swapped.
+ * 2. **Sign in.** An account has this DID, so the person gets a normal Better Auth session. A move
+ *    to another server changes nothing, because the DID stays the same.
  * 3. **Unknown DID.** The identity is parked and the browser goes to the app's sign-up page
- *    ({@link AtprotoAuthOptions.signUpURL}). The plugin never creates a user on its own and never
- *    matches an existing user by email, because the email comes from a server the app does not
- *    trust. Once sign-up has produced a session, the app calls `POST /atproto/claim` to link the
- *    parked DID to the new account.
+ *    ({@link AtprotoAuthOptions.signUpURL}). The plugin never creates a user from the callback and
+ *    never matches an existing user by email, because the email comes from a server the app does
+ *    not trust. The page proves what the app needs (Docket: an email) and calls
+ *    `POST /atproto/sign-up`, which creates the account with the DID as its identity.
  *
  * The parked identity is bound to the browser that completed the ATProto consent by a signed,
  * HttpOnly cookie, never by a URL. A link someone else sends cannot attach their DID to your new
@@ -25,6 +26,7 @@
  */
 import type { BetterAuthPlugin } from 'better-auth';
 
+import { DID_FIELD } from './accounts';
 import { CALLBACK_PATH } from './client';
 import { callbackEndpoint } from './endpoints/callback';
 import { metadataEndpoints } from './endpoints/metadata';
@@ -32,15 +34,18 @@ import { pendingEndpoints } from './endpoints/pending';
 import { startEndpoints } from './endpoints/start';
 import { type AtprotoAuthOptions, createRuntime } from './flow';
 
+export { DID_FIELD } from './accounts';
 export { PENDING_COOKIE } from './cookies';
 export {
   ATPROTO_ERROR_CODES,
-  ATPROTO_PROVIDER_ID,
   normalizeAccountInput,
   serverAddressFallback,
   withErrorCode,
   type AtprotoAuthOptions,
   type AtprotoOAuthClientLike,
+  type SignUpInput,
+  type SignUpVerifier,
+  type VerifiedSignUp,
 } from './flow';
 
 /**
@@ -53,9 +58,17 @@ export function atprotoAuth(options: AtprotoAuthOptions): BetterAuthPlugin {
   const rt = createRuntime(options);
   return {
     id: 'atproto-auth',
+    schema: {
+      user: {
+        fields: {
+          // The account's DID: its identity, set by the plugin only, never by a client.
+          [DID_FIELD]: { type: 'string', required: false, unique: true, input: false },
+        },
+      },
+    },
     endpoints: {
       ...metadataEndpoints(rt),
-      ...pendingEndpoints(),
+      ...pendingEndpoints(options.verifySignUp),
       ...startEndpoints(rt),
       ...callbackEndpoint(rt),
     },
@@ -67,7 +80,7 @@ export function atprotoAuth(options: AtprotoAuthOptions): BetterAuthPlugin {
       },
       { pathMatcher: (path) => path === CALLBACK_PATH, window: 60, max: 20 },
       { pathMatcher: (path) => path.startsWith('/atproto/pending'), window: 60, max: 20 },
-      { pathMatcher: (path) => path === '/atproto/claim', window: 60, max: 10 },
+      { pathMatcher: (path) => path === '/atproto/sign-up', window: 60, max: 10 },
     ],
   };
 }

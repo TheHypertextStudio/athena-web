@@ -3,22 +3,21 @@
  *
  * @remarks
  * The callback exchanges the code, reads the identity, revokes the token session at once, and then
- * ends one of three ways: link to the signed-in person, sign in a linked person, or park an unknown
- * DID for the app's sign-up page. Every ending is a redirect.
+ * ends one of three ways: give the signed-in person's account this DID, sign in the account whose
+ * DID it is, or park an unknown DID for the app's sign-up page. Every ending is a redirect.
  */
 import { OAuthCallbackError } from '@atproto/oauth-client-node';
 import type { GenericEndpointContext } from 'better-auth';
 import { createAuthEndpoint, getSessionFromCtx } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 
+import { adoptDid, type DidUser, findUserByDid } from '../accounts';
 import { CALLBACK_PATH } from '../client';
 import { writePendingCookie } from '../cookies';
 import {
   ATPROTO_ERROR_CODES,
-  ATPROTO_PROVIDER_ID,
   type AtprotoOAuthClientLike,
   type FlowState,
-  linkDid,
   parseFlowState,
   type PluginRuntime,
   withErrorCode,
@@ -78,34 +77,38 @@ async function exchange(
   return { state, identity };
 }
 
-/** Attach the DID to the person who started the link, if they are still the one signed in. */
+/** Give the DID to the person who started the link, if they are still the one signed in. */
 async function finishLink(
   ctx: GenericEndpointContext,
   { state, identity }: Exchanged,
-  linkedUserId: string | null,
 ): Promise<never> {
   const current = await getSessionFromCtx(ctx);
   if (!current || current.user.id !== state.userId) {
     throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.sessionChanged));
   }
-  if (linkedUserId !== null && linkedUserId !== current.user.id) {
+  // Read the row itself: the session's copy of the user can predate a DID set moments ago.
+  const user = (await ctx.context.internalAdapter.findUserById(current.user.id)) as DidUser | null;
+  if (!user) throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.failed));
+  const result = await adoptDid(ctx, user, identity.did);
+  if (result === 'taken') {
     throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.accountInUse));
   }
-  if (linkedUserId === null) await linkDid(ctx.context.internalAdapter, current.user.id, identity);
+  if (result === 'different') {
+    throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.identitySet));
+  }
   throw ctx.redirect(state.callbackURL);
 }
 
-/** Give the linked person a normal session. */
+/** Give the account whose identity this DID is a normal session. */
 async function finishSignIn(
   ctx: GenericEndpointContext,
   state: FlowState,
-  userId: string,
+  user: DidUser,
 ): Promise<never> {
-  const adapter = ctx.context.internalAdapter;
-  const user = await adapter.findUserById(userId);
-  if (!user) throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.failed));
-  const session = await adapter.createSession(user.id);
-  await setSessionCookie(ctx, { session, user });
+  const found = await ctx.context.internalAdapter.findUserById(user.id);
+  if (!found) throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.failed));
+  const session = await ctx.context.internalAdapter.createSession(found.id);
+  await setSessionCookie(ctx, { session, user: found });
   throw ctx.redirect(state.callbackURL);
 }
 
@@ -128,9 +131,9 @@ async function runCallback(rt: PluginRuntime, ctx: GenericEndpointContext): Prom
   const adapter = ctx.context.internalAdapter;
   const client = await rt.clientFor(adapter, ctx.context.secret);
   const exchanged = await exchange(rt, ctx, client);
-  const linked = await adapter.findAccountByProviderId(exchanged.identity.did, ATPROTO_PROVIDER_ID);
-  if (exchanged.state.intent === 'link') return finishLink(ctx, exchanged, linked?.userId ?? null);
-  if (linked) return finishSignIn(ctx, exchanged.state, linked.userId);
+  if (exchanged.state.intent === 'link') return finishLink(ctx, exchanged);
+  const owner = await findUserByDid(ctx, exchanged.identity.did);
+  if (owner) return finishSignIn(ctx, exchanged.state, owner);
   return parkForSignUp(rt, ctx, exchanged);
 }
 

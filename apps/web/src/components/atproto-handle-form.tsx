@@ -35,10 +35,13 @@ export interface AtprotoHandleFormProps {
   readonly fieldLabel?: string;
   /** Whether to explain what the field takes. Off where the context already says it. */
   readonly describe?: boolean;
+  /** The explanation under the field, when the context needs a different one. */
+  readonly description?: string;
 }
 
 /** What the field takes, under it. */
-const DESCRIPTION = 'Like you.bsky.social, or the address of the server you use.';
+export const ATPROTO_FIELD_DESCRIPTION =
+  'Like you.bsky.social, or the address of the server you use.';
 
 /** The form's state and its submit action. */
 interface AccountFormState {
@@ -87,6 +90,7 @@ export function AtprotoHandleForm({
   fillSubmit = false,
   fieldLabel = 'Handle or server',
   describe = true,
+  description = ATPROTO_FIELD_DESCRIPTION,
 }: AtprotoHandleFormProps): JSX.Element {
   const form = useAccountForm(start, initialError);
 
@@ -101,7 +105,7 @@ export function AtprotoHandleForm({
     >
       <Field
         label={fieldLabel}
-        {...(form.error ? { error: form.error } : describe ? { description: DESCRIPTION } : {})}
+        {...(form.error ? { error: form.error } : describe ? { description } : {})}
       >
         <Input
           type="text"

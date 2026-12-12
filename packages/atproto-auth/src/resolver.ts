@@ -2,13 +2,14 @@
  * `@docket/atproto-auth` — a standalone identity resolver for showing handles outside sign-in.
  *
  * @remarks
- * Handles can change at any time, so apps store the DID and look the handle up when they show it.
+ * Handles and servers can change at any time, so apps store the DID and look the rest up when they
+ * show it.
  * This resolver needs no client key and no stores, so a read-only route can use it.
  */
 import { createIdentityResolver, type IdentityResolver } from '@atproto-labs/identity-resolver';
 import { AtprotoHandleResolverNode } from '@atproto/oauth-client-node';
 
-import { resolveVerifiedHandle } from './identity';
+import { type FetchLike, type ResolvedAccount, resolveVerifiedAccount } from './identity';
 
 let shared: IdentityResolver | undefined;
 
@@ -19,20 +20,22 @@ export function atprotoIdentityResolver(): IdentityResolver {
 }
 
 /**
- * Look up the current, verified handle for each DID.
+ * Look up the current, verified handle and server for each DID.
  *
  * @param dids - Account DIDs.
  * @param resolver - Defaults to {@link atprotoIdentityResolver}.
- * @returns A map from DID to handle; DIDs whose handle does not verify are absent.
+ * @param fetchImpl - The fetch for each server's metadata; defaults to the global one.
+ * @returns A map from every DID to what could be confirmed about it.
  */
-export async function resolveHandles(
+export async function resolveAccounts(
   dids: readonly string[],
   resolver: IdentityResolver = atprotoIdentityResolver(),
-): Promise<Map<string, string>> {
+  fetchImpl: FetchLike = fetch,
+): Promise<Map<string, ResolvedAccount>> {
   const entries = await Promise.all(
     [...new Set(dids)].map(
-      async (did) => [did, await resolveVerifiedHandle(resolver, did)] as const,
+      async (did) => [did, await resolveVerifiedAccount(resolver, did, fetchImpl)] as const,
     ),
   );
-  return new Map(entries.filter((entry): entry is readonly [string, string] => entry[1] !== null));
+  return new Map(entries);
 }

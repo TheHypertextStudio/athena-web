@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type * as DbModule from '@docket/db';
@@ -17,11 +18,15 @@ beforeAll(async () => {
 const NOW = new Date('2026-12-12T12:00:00Z');
 const HOUR = 60 * 60 * 1000;
 
-/** A resolver that knows a fixed set of DIDs and records what it was asked. */
+/** A resolver that knows a fixed set of DIDs, each on one server, and records what it was asked. */
 function resolver(known: Record<string, string>) {
   return vi.fn((dids: readonly string[]) =>
     Promise.resolve(
-      new Map(dids.filter((did) => did in known).map((did) => [did, assertDefined(known[did])])),
+      new Map(
+        dids
+          .filter((did) => did in known)
+          .map((did) => [did, { handle: assertDefined(known[did]), server: 'pds.example.org' }]),
+      ),
     ),
   );
 }
@@ -32,11 +37,7 @@ async function seedPerson(email: string, did?: string): Promise<string> {
     .values({ name: email, email })
     .returning({ id: schema.user.id });
   const userId = assertDefined(u).id;
-  if (did) {
-    await schema.db
-      .insert(schema.account)
-      .values({ userId, providerId: 'atproto', accountId: did });
-  }
+  if (did) await schema.db.update(schema.user).set({ did }).where(eq(schema.user.id, userId));
   return userId;
 }
 
@@ -102,6 +103,31 @@ describe('handlesForUsers', () => {
     expect(await handles.handlesForUsers([bo], resolve)).toEqual(new Map());
     expect(await handles.handlesForUsers([null], resolve)).toEqual(new Map());
     expect(resolve).not.toHaveBeenCalled();
+  });
+});
+
+describe('ownAtprotoAccount', () => {
+  it("returns the account's DID with its handle and server, or null without a DID", async () => {
+    const userId = await seedPerson('own-did@example.test', 'did:plc:own-did');
+    expect(
+      await handles.ownAtprotoAccount(userId, resolver({ 'did:plc:own-did': 'own.example.com' })),
+    ).toEqual({ did: 'did:plc:own-did', handle: 'own.example.com', server: 'pds.example.org' });
+    const plain = await seedPerson('own-none@example.test');
+    expect(await handles.ownAtprotoAccount(plain, resolver({}))).toBeNull();
+  });
+
+  it('keeps the server when the handle stops verifying', async () => {
+    const userId = await seedPerson('own-broken@example.test', 'did:plc:own-broken');
+    const broken = vi.fn(() =>
+      Promise.resolve(
+        new Map([['did:plc:own-broken', { handle: null, server: 'pds.example.org' }]]),
+      ),
+    );
+    expect(await handles.ownAtprotoAccount(userId, broken)).toEqual({
+      did: 'did:plc:own-broken',
+      handle: null,
+      server: 'pds.example.org',
+    });
   });
 });
 

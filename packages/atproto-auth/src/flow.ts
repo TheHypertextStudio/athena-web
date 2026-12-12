@@ -9,11 +9,7 @@ import { APIError } from 'better-auth/api';
 import * as z from 'zod';
 
 import { type AtprotoClientIdentity, createAtprotoClient, DEFAULT_SCOPE } from './client';
-import type { AtprotoIdentity } from './identity';
 import { type AtprotoClientStores, createClientStores, type VerificationAdapter } from './stores';
-
-/** The Better Auth `account.providerId` for ATProto identities. The `accountId` is the DID. */
-export const ATPROTO_PROVIDER_ID = 'atproto';
 
 /** Error codes the plugin appends to an error redirect as `?error=`. */
 export const ATPROTO_ERROR_CODES = {
@@ -21,11 +17,13 @@ export const ATPROTO_ERROR_CODES = {
   denied: 'atproto_denied',
   /** The round trip failed: expired state, network failure or an invalid response. */
   failed: 'atproto_failed',
-  /** The DID is linked to a different account. */
+  /** The DID is another account's identity. */
   accountInUse: 'atproto_account_in_use',
+  /** The account already has a different DID, which is never replaced. */
+  identitySet: 'atproto_identity_set',
   /** The signed-in person changed between starting and finishing a link. */
   sessionChanged: 'atproto_session_changed',
-  /** No account is linked to this DID and the app has no sign-up page. */
+  /** No account has this DID and the app has no sign-up page. */
   notLinked: 'atproto_account_not_linked',
 } as const;
 
@@ -60,15 +58,39 @@ export interface AtprotoAuthOptions {
   /** Where failures land when the caller names none. Defaults to `/sign-in`. */
   readonly defaultErrorCallbackURL?: string;
   /**
-   * The app's sign-up page, where a DID that no account is linked to is sent. The page reads
-   * `GET /atproto/pending` to prefill its form and calls `POST /atproto/claim` once the new
-   * account has a session. Without it, an unknown DID fails with
-   * {@link ATPROTO_ERROR_CODES.notLinked}.
+   * The app's sign-up page, where a DID that no account has is sent. The page reads
+   * `GET /atproto/pending` to prefill its form and finishes with `POST /atproto/sign-up`. Without
+   * it, an unknown DID fails with {@link ATPROTO_ERROR_CODES.notLinked}.
    */
   readonly signUpURL?: string;
+  /**
+   * Check the app's own proof for a new DID account, such as a verified email, and return the
+   * name and email to create it with. `POST /atproto/sign-up` is mounted only with this option.
+   * Return `null` when the proof is missing, expired or already used.
+   */
+  readonly verifySignUp?: SignUpVerifier;
   /** Replace the real client. For tests only. */
   readonly createClient?: (stores: AtprotoClientStores) => Promise<AtprotoOAuthClientLike>;
 }
+
+/** What a sign-up form sends: the name the person chose and the app's opaque proof. */
+export interface SignUpInput {
+  readonly name: string;
+  readonly proof: string;
+}
+
+/** The verified details a new DID account is created with. */
+export interface VerifiedSignUp {
+  readonly name: string;
+  /** An email the app has proven the person controls. */
+  readonly email: string;
+}
+
+/** Checks the app's proof for a new DID account. See {@link AtprotoAuthOptions.verifySignUp}. */
+export type SignUpVerifier = (
+  ctx: GenericEndpointContext,
+  input: SignUpInput,
+) => Promise<VerifiedSignUp | null>;
 
 /** The return-to data carried through the authorization round trip. */
 export const FlowState = z.object({
@@ -201,31 +223,4 @@ export function safeTarget(
   if (!candidate) return fallback;
   if (candidate.startsWith('//')) return fallback;
   return isTrusted(candidate, { allowRelativePaths: true }) ? candidate : fallback;
-}
-
-/**
- * Attach a DID to a person, recording the scopes their server granted.
- *
- * @remarks
- * A person has at most one ATProto account, because its handle becomes their username across
- * Docket. Linking a different DID replaces the one they had; the web asks them to confirm first.
- * The database enforces the same rule with a partial unique index on `account.user_id`.
- */
-export async function linkDid(
-  adapter: InternalAdapter,
-  userId: string,
-  identity: AtprotoIdentity,
-): Promise<void> {
-  // Callers only link a DID nobody holds yet, so any ATProto row this person has is a different one.
-  for (const row of await adapter.findAccounts(userId)) {
-    if (row.providerId === ATPROTO_PROVIDER_ID) {
-      await adapter.deleteAccount(row.id);
-    }
-  }
-  await adapter.linkAccount({
-    userId,
-    providerId: ATPROTO_PROVIDER_ID,
-    accountId: identity.did,
-    scope: identity.scopes.join(' '),
-  });
 }

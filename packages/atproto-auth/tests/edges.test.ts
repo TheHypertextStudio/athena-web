@@ -1,6 +1,6 @@
 /**
  * Edges the main flow tests do not reach: building the real client, the shared resolver, the
- * plugin's rate limits, and callbacks or claims that arrive in unusual states.
+ * plugin's rate limits, and callbacks or sign-ups that arrive in unusual states.
  */
 import { generateKeyPairSync } from 'node:crypto';
 import { betterAuth } from 'better-auth';
@@ -8,7 +8,7 @@ import { memoryAdapter } from 'better-auth/adapters/memory';
 import { describe, expect, it } from 'vitest';
 
 import { createAtprotoClient } from '../src/client';
-import { ATPROTO_PROVIDER_ID, atprotoAuth } from '../src/plugin';
+import { atprotoAuth } from '../src/plugin';
 import { atprotoIdentityResolver } from '../src/resolver';
 import { createClientStores } from '../src/stores';
 import { fakeClient, memoryVerification, type FakeAccount } from './helpers';
@@ -45,7 +45,7 @@ describe('atprotoIdentityResolver', () => {
 });
 
 describe('plugin rate limits', () => {
-  it('covers starting, the callback, pending identities and claims, and nothing else', () => {
+  it('covers starting, the callback, pending identities and sign-up, and nothing else', () => {
     const plugin = atprotoAuth({
       client: { authBaseURL: `${BASE}/api/auth`, clientName: 'Example', clientUri: BASE },
       privateJwk: '{}',
@@ -58,7 +58,7 @@ describe('plugin rate limits', () => {
       '/atproto/callback',
       '/atproto/pending',
       '/atproto/pending/discard',
-      '/atproto/claim',
+      '/atproto/sign-up',
     ]) {
       expect(limited(path)).toBe(true);
     }
@@ -121,19 +121,6 @@ describe('callback edges', () => {
     expect(response.headers.get('location')).toBe('/sign-in?error=atproto_account_not_linked');
   });
 
-  it('reports a failure when the linked user no longer exists', async () => {
-    const { auth } = setup();
-    const ctx = await auth.$context;
-    await ctx.internalAdapter.linkAccount({
-      userId: 'missing-user',
-      providerId: ATPROTO_PROVIDER_ID,
-      accountId: ALICE.did,
-    });
-    const callback = await callbackFor(auth, { handle: 'alice.test', errorCallbackURL: '/oops' });
-    const response = await auth.handler(new Request(callback));
-    expect(response.headers.get('location')).toBe('/oops?error=atproto_failed');
-  });
-
   it('treats a callback the server rejects without state as a plain failure', async () => {
     const { auth } = setup();
     const response = await auth.handler(
@@ -151,16 +138,30 @@ describe('callback edges', () => {
   });
 });
 
-describe('claim edges', () => {
-  it('needs a session', async () => {
-    const { auth } = setup({ signUpURL: '/sign-up' });
-    const response = await auth.handler(
-      new Request(`${BASE}/api/auth/atproto/claim`, {
+describe('sign-up edges', () => {
+  /** POST to the sign-up endpoint with no cookies. */
+  async function signUp(auth: Auth): Promise<Response> {
+    return auth.handler(
+      new Request(`${BASE}/api/auth/atproto/sign-up`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', origin: BASE },
-        body: '{}',
+        body: JSON.stringify({ name: 'Alice', proof: 'proof' }),
       }),
     );
-    expect(response.status).toBe(401);
+  }
+
+  it('is not mounted unless the app can verify a sign-up', async () => {
+    const { auth } = setup({ signUpURL: '/sign-up' });
+    expect((await signUp(auth)).status).toBe(404);
+  });
+
+  it('needs a parked identity in this browser', async () => {
+    const { auth } = setup({
+      signUpURL: '/sign-up',
+      verifySignUp: () => Promise.resolve({ name: 'Alice', email: 'alice@example.com' }),
+    });
+    const response = await signUp(auth);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ code: 'ATPROTO_PENDING_NOT_FOUND' });
   });
 });

@@ -36,7 +36,9 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_PASSKEY_RP_ID=$NEXT_PUBLIC_PASSKEY_RP_ID
 ENV NODE_ENV=production
 ENV APP_MODE=production
-RUN NODE_OPTIONS=--max-old-space-size=3072 pnpm --filter=@docket/admin build
+# `next build` type-checks the whole admin graph, which needs more than 3 GiB of heap since
+# the shared packages grew. The Build job in CI passes with Node's ~4 GiB default; 6 GiB leaves room.
+RUN NODE_OPTIONS=--max-old-space-size=6144 pnpm --filter=@docket/admin build
 
 FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app

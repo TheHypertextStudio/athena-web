@@ -28,7 +28,10 @@ describe('real transports', () => {
 
   it('RealMailer skips an undeliverable recipient without calling the provider', async () => {
     const http = vi.fn();
-    const mailer = new RealMailer({ endpoint: 'https://mail.test/send', apiKey: 'k', from: 'a@b.test' }, http);
+    const mailer = new RealMailer(
+      { endpoint: 'https://mail.test/send', apiKey: 'k', from: 'a@b.test' },
+      http,
+    );
     await expect(mailer.send(message)).resolves.toBeUndefined();
     expect(http).not.toHaveBeenCalled();
   });

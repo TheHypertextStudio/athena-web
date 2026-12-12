@@ -46,7 +46,7 @@ export const ProfileSettingsOut = z
       .string()
       .nullable()
       .describe(
-        "The handle the DID document names, verified or not, so the person always sees their username. Equals `handle` when it verifies; null without a DID or when the document names none.",
+        'The handle the DID document names, verified or not, so the person always sees their username. Equals `handle` when it verifies; null without a DID or when the document names none.',
       ),
     did: z
       .string()
@@ -58,7 +58,7 @@ export const ProfileSettingsOut = z
       .string()
       .nullable()
       .describe(
-        "The host the person signs in at, such as `bsky.social`. Null without a DID or when the DID document names none. It changes when the person moves servers; the DID does not.",
+        'The host the person signs in at, such as `bsky.social`. Null without a DID or when the DID document names none. It changes when the person moves servers; the DID does not.',
       ),
   })
   .meta({ id: 'ProfileSettingsOut', description: 'The caller-owned profile.' });

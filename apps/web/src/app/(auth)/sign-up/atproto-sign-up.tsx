@@ -113,7 +113,9 @@ export function AtprotoSignUp(): JSX.Element {
       totalKnown={false}
       eyebrow="Get started"
       title="Create your account"
-      subtitle={handle ? `You’ll sign in as @${handle}.` : 'You’ll sign in with your ATProto account.'}
+      subtitle={
+        handle ? `You’ll sign in as @${handle}.` : 'You’ll sign in with your ATProto account.'
+      }
       leftFooter={
         <Text as="p" token="body-medium" tone="muted">
           Already have a Docket account?{' '}

@@ -238,11 +238,7 @@ export {
   toneClass,
   typeClass,
 } from './text';
-export {
-  RichTooltip,
-  type RichTooltipAction,
-  type RichTooltipProps,
-} from './rich-tooltip';
+export { RichTooltip, type RichTooltipAction, type RichTooltipProps } from './rich-tooltip';
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip';
 
 export {

@@ -24,4 +24,3 @@ export function isUndeliverableAddress(address: string): boolean {
     .replace(/\.$/, '');
   return domain === 'invalid' || domain.endsWith('.invalid');
 }
-

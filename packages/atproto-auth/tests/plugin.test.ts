@@ -230,6 +230,13 @@ describe('atprotoAuth plugin', () => {
     expect(await response.json()).toMatchObject({ code: 'ATPROTO_ACCOUNT_NOT_FOUND' });
   });
 
+  it('treats a bare host that is no handle as a server address', async () => {
+    const response = await post(env.auth, '/sign-in/atproto', { handle: 'pds.example' });
+    expect(response.status).toBe(200);
+    const { url } = (await response.json()) as { url: string };
+    expect(new URL(url).searchParams.get('did')).toBe(ALICE.did);
+  });
+
   it('sends a declined consent back to the error page', async () => {
     const response = await roundTrip(
       env.auth,

@@ -32,6 +32,7 @@ export {
   atprotoAuth,
   normalizeAccountInput,
   PENDING_COOKIE,
+  serverAddressFallback,
   withErrorCode,
   type AtprotoAuthOptions,
   type AtprotoOAuthClientLike,

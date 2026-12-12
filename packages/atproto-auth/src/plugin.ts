@@ -37,6 +37,7 @@ export {
   ATPROTO_ERROR_CODES,
   ATPROTO_PROVIDER_ID,
   normalizeAccountInput,
+  serverAddressFallback,
   withErrorCode,
   type AtprotoAuthOptions,
   type AtprotoOAuthClientLike,

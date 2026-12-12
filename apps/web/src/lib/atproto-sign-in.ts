@@ -3,7 +3,7 @@
  *
  * @remarks
  * Bluesky and other ATProto apps share accounts that can live on any server, so the person names
- * theirs by handle or by server address rather than by a provider button alone. Every call here goes to the `@docket/atproto-auth` plugin under
+ * theirs by handle or by server address, in one field, rather than by a provider button alone. Every call here goes to the `@docket/atproto-auth` plugin under
  * `/api/auth`, the same origin as the rest of auth, so the session cookie flows as usual.
  *
  * Copy is owned here, never taken from the server: callers branch on the stable error codes the
@@ -23,20 +23,11 @@ export interface AtprotoPendingIdentity {
 /** The result of starting an authorization: a URL to leave for, or copy to show. */
 export type AtprotoStartResult = { readonly url: string } | { readonly error: string };
 
-/**
- * How the person names their account: by handle (`alice.bsky.social`), or by the server that hosts
- * it (`bsky.social`, a self-hosted PDS), which then shows its own account picker.
- */
-export type AtprotoAccountInput = 'handle' | 'server';
-
 /** The dedicated sign-in step. */
 export const ATPROTO_SIGN_IN_PATH = '/sign-in/atproto';
 
-/** Copy when the handle or server cannot be found, by input kind. */
-const NOT_FOUND: Readonly<Record<AtprotoAccountInput, string>> = {
-  handle: 'We couldn’t find that handle. Check the spelling and try again.',
-  server: 'We couldn’t reach that server. Check the address and try again.',
-};
+/** Copy when the value is neither a handle nor a reachable server. */
+const NOT_FOUND = 'We couldn’t find that handle or server. Check it and try again.';
 const START_FAILED = 'We couldn’t reach your account’s server. Please try again.';
 
 /** Messages for the `?error=` codes a failed round trip returns with. */
@@ -47,28 +38,6 @@ const RETURN_ERRORS: Readonly<Record<string, string>> = {
   atproto_session_changed: 'You signed in as someone else before linking finished. Try again.',
   atproto_account_not_linked: 'No Docket account uses that account yet.',
 };
-
-/**
- * The `https` origin for a server address the person typed, or `null` when it is not one.
- *
- * @remarks
- * People type `bsky.social` or paste `https://pds.example.com/`. A bare host gets `https://`.
- * Plain `http` is refused: ATProto servers are only reachable over TLS.
- *
- * @param input - What the person typed.
- */
-export function normalizeServerAddress(input: string): string | null {
-  const trimmed = input.trim();
-  if (trimmed === '') return null;
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const url = new URL(withScheme);
-    if (url.protocol !== 'https:' || !url.hostname.includes('.')) return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The sign-in step's address, carrying the page to return to.
@@ -90,7 +59,7 @@ export function atprotoReturnError(code: string | null): string | null {
   return code ? (RETURN_ERRORS[code] ?? null) : null;
 }
 
-/** The body both start endpoints take. `handle` also accepts a server origin. */
+/** The body both start endpoints take. `handle` also accepts a server address. */
 interface AtprotoStartBody {
   readonly handle: string;
   readonly callbackURL: string;
@@ -101,13 +70,12 @@ interface AtprotoStartBody {
 async function start(
   path: '/sign-in/atproto' | '/atproto/link',
   body: AtprotoStartBody,
-  kind: AtprotoAccountInput,
 ): Promise<AtprotoStartResult> {
   try {
     const res = await authClient.$fetch<{ url: string }>(path, { method: 'POST', body });
     if (res.error) {
       const code = (res.error as { code?: unknown }).code;
-      return { error: code === 'ATPROTO_ACCOUNT_NOT_FOUND' ? NOT_FOUND[kind] : START_FAILED };
+      return { error: code === 'ATPROTO_ACCOUNT_NOT_FOUND' ? NOT_FOUND : START_FAILED };
     }
     return { url: res.data.url };
   } catch {
@@ -118,33 +86,26 @@ async function start(
 /**
  * Start signing in with an ATProto account. Failures return to the sign-in step.
  *
- * @param account - A handle, or a server origin from {@link normalizeServerAddress}.
- * @param kind - Which of the two `account` is, for the error copy.
+ * @param account - A handle or a server address, as typed.
  * @param callbackURL - Where to land after signing in.
  */
 export function startAtprotoSignIn(
   account: string,
-  kind: AtprotoAccountInput,
   callbackURL: string,
 ): Promise<AtprotoStartResult> {
   const errorCallbackURL = atprotoSignInHref(callbackURL);
-  return start('/sign-in/atproto', { handle: account, callbackURL, errorCallbackURL }, kind);
+  return start('/sign-in/atproto', { handle: account, callbackURL, errorCallbackURL });
 }
 
 /**
  * Start linking an ATProto account to the signed-in person.
  *
- * @param account - A handle, or a server origin from {@link normalizeServerAddress}.
- * @param kind - Which of the two `account` is, for the error copy.
+ * @param account - A handle or a server address, as typed.
  * @param returnPath - The page to come back to, with or without an error.
  */
-export function startAtprotoLink(
-  account: string,
-  kind: AtprotoAccountInput,
-  returnPath: string,
-): Promise<AtprotoStartResult> {
+export function startAtprotoLink(account: string, returnPath: string): Promise<AtprotoStartResult> {
   const body = { handle: account, callbackURL: returnPath, errorCallbackURL: returnPath };
-  return start('/atproto/link', body, kind);
+  return start('/atproto/link', body);
 }
 
 /** Read the ATProto account this browser is signing up with, or `null` when there is none. */

@@ -114,6 +114,22 @@ export function normalizeAccountInput(input: string): string {
   return trimmed.replace(/^@/, '').toLowerCase();
 }
 
+/**
+ * The server origin a bare host could also mean, tried when it does not resolve as a handle.
+ *
+ * @remarks
+ * People type `bsky.social` or `pds.example.org` into the same field as their handle. A value that
+ * names an account unambiguously (a DID, an `https://` URL, or an `@handle`) has no fallback.
+ *
+ * @param input - What the person typed.
+ * @returns `https://<host>`, or `null` when the input is not a bare host name.
+ */
+export function serverAddressFallback(input: string): string | null {
+  const trimmed = input.trim().toLowerCase();
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(trimmed)) return null;
+  return `https://${trimmed}`;
+}
+
 /** The Better Auth database adapter the endpoints use. */
 export type InternalAdapter = GenericEndpointContext['context']['internalAdapter'];
 
@@ -151,13 +167,19 @@ export function createRuntime(options: AtprotoAuthOptions): PluginRuntime {
         : createAtprotoClient({ identity: options.client, privateJwk: options.privateJwk, stores });
     },
     async startAuthorization(client, handle, state) {
+      const options = { state: JSON.stringify(state), scope };
+      const fallback = serverAddressFallback(handle);
       try {
-        const url = await client.authorize(normalizeAccountInput(handle), {
-          state: JSON.stringify(state),
-          scope,
-        });
-        return url.toString();
+        return (await client.authorize(normalizeAccountInput(handle), options)).toString();
       } catch {
+        // One field takes a handle or a server: `bsky.social` that is no handle is a server.
+        if (fallback) {
+          try {
+            return (await client.authorize(fallback, options)).toString();
+          } catch {
+            // Fall through to the not-found error below.
+          }
+        }
         throw new APIError('BAD_REQUEST', {
           code: 'ATPROTO_ACCOUNT_NOT_FOUND',
           message: 'That handle could not be reached.',

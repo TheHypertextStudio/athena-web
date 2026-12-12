@@ -116,7 +116,11 @@ export function fakeClient(accounts: readonly FakeAccount[]): AtprotoOAuthClient
     jwks: { keys: [{ kty: 'EC', kid: 'test' }] },
     identityResolver: fakeResolver(accounts),
     authorize(input, options) {
-      const account = accounts.find((a) => a.handle === input || a.did === input);
+      // `https://pds.example` stands for a server: its account picker chooses the first account.
+      const account =
+        input === 'https://pds.example'
+          ? accounts[0]
+          : accounts.find((a) => a.handle === input || a.did === input);
       if (!account) return Promise.reject(new Error('unresolvable'));
       const url = new URL('https://pds.example/oauth/authorize');
       url.searchParams.set('did', account.did);

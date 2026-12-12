@@ -11,6 +11,9 @@
  * this exactly as before.
  */
 import { AuthLayout } from '@docket/ui/components';
+import { ChevronLeft } from '@docket/ui/icons';
+import { Button } from '@docket/ui/primitives';
+import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 
 import Wordmark from '@/components/wordmark';
@@ -25,10 +28,12 @@ export interface AuthShellProps {
   description?: string;
   /** The screen body (form + actions). */
   children: ReactNode;
-  /** The footer row (the cross-link to the other auth screen). */
-  footer: ReactNode;
+  /** The footer row (the cross-link to the other auth screen), if any. */
+  footer?: ReactNode;
   /** The glyph above the title. Defaults to the passkey mark. */
   mark?: ReactNode;
+  /** Where Back goes, for a step inside a flow. Screens that start a flow have none. */
+  backHref?: string;
 }
 
 /**
@@ -43,12 +48,21 @@ export function AuthShell({
   children,
   footer,
   mark,
+  backHref,
 }: AuthShellProps): JSX.Element {
   return (
     <AuthLayout
       brand={<Wordmark />}
       intro={
         <>
+          {backHref ? (
+            <Button asChild variant="ghost" size="lg" className="-ml-3 gap-1.5 self-start">
+              <Link href={backHref}>
+                <ChevronLeft aria-hidden="true" className="size-4" />
+                Back
+              </Link>
+            </Button>
+          ) : null}
           <span
             className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-full"
             aria-hidden="true"
@@ -63,7 +77,7 @@ export function AuthShell({
       }
     >
       {children}
-      <div className="text-on-surface-variant text-body-medium">{footer}</div>
+      {footer ? <div className="text-on-surface-variant text-body-medium">{footer}</div> : null}
     </AuthLayout>
   );
 }

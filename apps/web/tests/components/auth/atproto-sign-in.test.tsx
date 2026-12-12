@@ -21,7 +21,6 @@ import {
   atprotoSignInHref,
   claimAtprotoPending,
   fetchAtprotoPending,
-  normalizeServerAddress,
 } from '../../../src/lib/atproto-sign-in';
 
 let assign = vi.fn();
@@ -51,8 +50,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** Fill the visible field and submit. */
-function submit(label: 'Handle' | 'Server address', value: string): void {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+function submit(value: string): void {
+  fireEvent.change(screen.getByLabelText('Handle or server'), { target: { value } });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
 
@@ -62,7 +61,7 @@ describe('AtprotoSignInStep', () => {
     authFetch.mockResolvedValue({ data: { url: 'https://bsky.social/oauth/authorize?x=1' } });
     render(<AtprotoSignInStep />);
 
-    submit('Handle', '@Ada.bsky.social');
+    submit('@Ada.bsky.social');
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://bsky.social/oauth/authorize?x=1');
@@ -77,12 +76,13 @@ describe('AtprotoSignInStep', () => {
     });
   });
 
-  it('signs in through a server address, adding https', async () => {
+  it('takes a server address in the same field, unchanged', async () => {
     authFetch.mockResolvedValue({ data: { url: 'https://pds.example.com/oauth/authorize' } });
     render(<AtprotoSignInStep />);
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'Server' }));
-    submit('Server address', 'pds.example.com/');
+    await screen.findByLabelText('Handle or server');
+    expect(screen.queryByRole('radio')).toBeNull();
+    submit(' pds.example.com ');
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://pds.example.com/oauth/authorize');
@@ -90,40 +90,29 @@ describe('AtprotoSignInStep', () => {
     expect(authFetch).toHaveBeenCalledWith(
       '/sign-in/atproto',
       expect.objectContaining({
-        body: expect.objectContaining({ handle: 'https://pds.example.com', callbackURL: '/open' }),
+        body: expect.objectContaining({ handle: 'pds.example.com', callbackURL: '/open' }),
       }),
     );
   });
 
-  it('refuses an address that is not a server without a request', async () => {
-    render(<AtprotoSignInStep />);
-    fireEvent.click(await screen.findByRole('radio', { name: 'Server' }));
-    submit('Server address', 'http://insecure.example');
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a server address');
-    expect(authFetch).not.toHaveBeenCalled();
-  });
-
-  it('says which input could not be found, without echoing the server', async () => {
+  it('says the value could not be found, without echoing the server', async () => {
     authFetch.mockResolvedValue({
       error: { code: 'ATPROTO_ACCOUNT_NOT_FOUND', message: 'resolver said no' },
     });
     render(<AtprotoSignInStep />);
 
-    submit('Handle', 'nobody.example');
-    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t find that handle');
+    submit('nobody.example');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We couldn’t find that handle or server.',
+    );
     expect(screen.queryByText('resolver said no')).toBeNull();
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Server' }));
-    submit('Server address', 'nowhere.example');
-    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t reach that server');
     expect(assign).not.toHaveBeenCalled();
   });
 
   it('treats any other failure as unreachable', async () => {
     authFetch.mockRejectedValue(new Error('offline'));
     render(<AtprotoSignInStep />);
-    submit('Handle', 'ada.bsky.social');
+    submit('ada.bsky.social');
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'couldn’t reach your account’s server',
     );
@@ -137,11 +126,11 @@ describe('AtprotoSignInStep', () => {
     );
   });
 
-  it('links back to the other sign-in methods, keeping the return path', async () => {
+  it('goes Back to the other sign-in methods, keeping the return path', async () => {
     setLocation('/sign-in/atproto?callbackURL=%2Ftasks');
     render(<AtprotoSignInStep />);
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Other ways to sign in' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
         'href',
         '/sign-in?callbackURL=%2Ftasks',
       );
@@ -155,7 +144,7 @@ describe('AtprotoLinkForm', () => {
     authFetch.mockResolvedValue({ data: { url: 'https://pds.example/authorize' } });
     render(<AtprotoLinkForm initialError={null} onCancel={vi.fn()} />);
 
-    submit('Handle', 'ada.example');
+    submit('ada.example');
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://pds.example/authorize');
@@ -184,17 +173,6 @@ describe('AtprotoLinkForm', () => {
 });
 
 describe('atproto sign-in helpers', () => {
-  it('normalizes server addresses to https origins', () => {
-    expect(normalizeServerAddress('bsky.social')).toBe('https://bsky.social');
-    expect(normalizeServerAddress(' https://pds.example.com/xrpc ')).toBe(
-      'https://pds.example.com',
-    );
-    expect(normalizeServerAddress('http://pds.example.com')).toBeNull();
-    expect(normalizeServerAddress('localhost')).toBeNull();
-    expect(normalizeServerAddress('')).toBeNull();
-    expect(normalizeServerAddress('https://')).toBeNull();
-  });
-
   it('builds the step address with or without a return path', () => {
     expect(atprotoSignInHref(null)).toBe('/sign-in/atproto');
     expect(atprotoSignInHref('/tasks?x=1')).toBe('/sign-in/atproto?callbackURL=%2Ftasks%3Fx%3D1');

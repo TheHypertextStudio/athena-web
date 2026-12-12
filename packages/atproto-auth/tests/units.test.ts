@@ -8,7 +8,7 @@ import {
   parkIdentity,
   peekParkedIdentity,
 } from '../src/pending';
-import { normalizeAccountInput, withErrorCode } from '../src/plugin';
+import { normalizeAccountInput, serverAddressFallback, withErrorCode } from '../src/plugin';
 import { resolveHandles } from '../src/resolver';
 import { createEncryptedStore, STATE_PREFIX } from '../src/stores';
 import { fakeResolver, fakeSession, memoryVerification } from './helpers';
@@ -62,6 +62,15 @@ describe('input helpers', () => {
     expect(normalizeAccountInput('  @Alice.Bsky.Social ')).toBe('alice.bsky.social');
     expect(normalizeAccountInput('did:plc:AbC')).toBe('did:plc:AbC');
     expect(normalizeAccountInput('https://Bsky.Social')).toBe('https://Bsky.Social');
+  });
+
+  it('reads a bare host as a possible server address, and nothing else', () => {
+    expect(serverAddressFallback(' Bsky.Social ')).toBe('https://bsky.social');
+    expect(serverAddressFallback('pds.example.org')).toBe('https://pds.example.org');
+    expect(serverAddressFallback('@ada.bsky.social')).toBeNull();
+    expect(serverAddressFallback('did:plc:abc')).toBeNull();
+    expect(serverAddressFallback('https://pds.example.org')).toBeNull();
+    expect(serverAddressFallback('localhost')).toBeNull();
   });
 
   it('adds an error code to relative and absolute targets', () => {

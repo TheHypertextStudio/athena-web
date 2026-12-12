@@ -11,15 +11,15 @@ the ATProto session at once. It keeps no token that can read or write the person
 
 ## 1. What a person sees
 
-| Where                  | What happens                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in`, `/sign-up` | **Continue with ATProto** opens its own step, `/sign-in/atproto`, carrying `callbackURL`.                                                                     |
-| `/sign-in/atproto`     | The person names their account by **handle** (`ada.bsky.social`, or a domain they own) or by **server address** (their server then shows its account picker). |
-| Returning, linked      | A normal Docket session starts and the browser lands on the requested page (default `/open`).                                                                 |
-| Returning, not linked  | The browser goes to `/sign-up?with=atproto`. Name and email are prefilled. The person still verifies the email and creates a passkey.                         |
-| After sign-up          | The new account is linked to the ATProto account. Next time, either the passkey or the ATProto account signs them in.                                         |
-| Connected accounts     | **ATProto → Add account** opens the same handle-or-server form. When one is linked, the form says which username it replaces.                                 |
-| Profile → Username     | The handle (press to copy) and **Change**; **Add a username** when none is linked; **Link again** when the linked handle no longer verifies.                  |
+| Where                  | What happens                                                                                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`, `/sign-up` | **Continue with ATProto** opens its own step, `/sign-in/atproto`, carrying `callbackURL`.                                                                                                                      |
+| `/sign-in/atproto`     | One field takes a **handle** (`ada.bsky.social`, or a domain they own) or a **server address**. The server tries it as a handle, then as a server, whose picker asks who they are. Back returns to `/sign-in`. |
+| Returning, linked      | A normal Docket session starts and the browser lands on the requested page (default `/open`).                                                                                                                  |
+| Returning, not linked  | The browser goes to `/sign-up?with=atproto`. Name and email are prefilled. The person still verifies the email and creates a passkey.                                                                          |
+| After sign-up          | The new account is linked to the ATProto account. Next time, either the passkey or the ATProto account signs them in.                                                                                          |
+| Connected accounts     | **ATProto → Add account** opens the same handle-or-server field. When one is linked, the form says which username it replaces.                                                                                 |
+| Profile → Username     | The handle (press to copy) and **Change**; **Add a username** when none is linked; **Link again** when the linked handle no longer verifies.                                                                   |
 
 Failed round trips come back as `?error=atproto_*` and show application-owned copy next to the
 control that started them (`apps/web/src/lib/atproto-sign-in.ts`). A failed sign-in returns to

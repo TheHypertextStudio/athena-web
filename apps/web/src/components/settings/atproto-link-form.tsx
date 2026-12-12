@@ -58,7 +58,7 @@ export function AtprotoLinkForm({
       ) : null}
       <AtprotoHandleForm
         label="Link an ATProto account"
-        start={(account, kind) => startAtprotoLink(account, kind, window.location.pathname)}
+        start={(account) => startAtprotoLink(account, window.location.pathname)}
         initialError={initialError}
         controlSize="md"
         actionsClassName="flex justify-end gap-2"

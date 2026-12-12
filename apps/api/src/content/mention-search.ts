@@ -114,10 +114,24 @@ export function toMentionItem(result: SearchOut['items'][number]): MentionItem |
     // Markdown, which reads as source code in a one-line row and takes the space the title needs
     // to stay legible. What the row owes the reader is which of two similarly named things this
     // is; the rest belongs to the hovercard.
-    subtitle: result.subject?.title ?? null,
+    subtitle: localSubtitle(entityKind, result),
     href: route.href,
     score: result.score,
   };
+}
+
+/**
+ * The one line under a local mention: the parent's title, or for a person their `@handle`, which
+ * is what tells two Graces apart.
+ */
+function localSubtitle(entityKind: string, result: SearchOut['items'][number]): string | null {
+  return entityKind === 'actor' ? personSubtitle(result.facets) : (result.subject?.title ?? null);
+}
+
+/** A person's `@handle` from the member document's facets, or null for people without one. */
+function personSubtitle(facets: Readonly<Record<string, unknown>>): string | null {
+  const handle = facets['handle'];
+  return typeof handle === 'string' && handle.length > 0 ? `@${handle}` : null;
 }
 
 /** What the local picker wave needs to answer a keystroke. */

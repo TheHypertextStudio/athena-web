@@ -86,3 +86,24 @@ describe('people discovery before search indexing', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('people discovery by username', () => {
+  const grace = { ...sam, displayName: 'Grace Hopper', handle: 'grace.bsky.social' };
+
+  it('finds a person by @handle, by part of a handle, and still by name', () => {
+    for (const query of ['@grace', '@GRACE.bsky', 'bsky.social', 'Hopper']) {
+      expect(
+        cachedPersonResults([grace], [orgId], query).map((p) => p.title),
+        query,
+      ).toEqual(['Grace Hopper']);
+    }
+  });
+
+  it('never matches a name against the @ sigil, and shows the handle as the summary', () => {
+    expect(cachedPersonResults([sam], [orgId], '@sam')).toEqual([]);
+    const [result] = cachedPersonResults([grace], [orgId], 'grace');
+    expect(result?.summary).toBe('@grace.bsky.social');
+    const [mention] = mergeCachedPersonMentions([], result ? [result] : []);
+    expect(mention?.subtitle).toBe('@grace.bsky.social');
+  });
+});

@@ -53,9 +53,21 @@ export function cachedPersonResults(
       (person) =>
         allowed.has(person.organizationId) &&
         person.status === 'active' &&
-        person.displayName.toLocaleLowerCase().includes(term),
+        personMatches(person, term),
     )
     .map(personSearchResult);
+}
+
+/**
+ * Whether a roster entry matches a lowercased search term by name or by username.
+ *
+ * @remarks
+ * A leading `@` is the username sigil, so `@grace` matches `grace.bsky.social` and never a name.
+ */
+function personMatches(person: MemberOut, term: string): boolean {
+  const handle = person.handle?.toLocaleLowerCase();
+  if (term.startsWith('@')) return handle?.startsWith(term.slice(1)) ?? false;
+  return person.displayName.toLocaleLowerCase().includes(term) || (handle?.includes(term) ?? false);
 }
 
 function personSearchResult(person: MemberOut): SearchResult {
@@ -67,7 +79,7 @@ function personSearchResult(person: MemberOut): SearchResult {
     kind: 'member',
     family: 'people',
     title: person.displayName,
-    summary: null,
+    summary: person.handle ? `@${person.handle}` : null,
     snippet: null,
     matchedFields: ['title'],
     route: {
@@ -123,7 +135,7 @@ export function mergeCachedPersonMentions(
       entityKind: 'actor',
       ref: { kind: 'entity', entityKind: 'actor', entityId: person.entityId },
       title: person.title,
-      subtitle: null,
+      subtitle: person.summary,
       href: person.route.type === 'entity' ? person.route.href : '',
       score: person.score,
     }));

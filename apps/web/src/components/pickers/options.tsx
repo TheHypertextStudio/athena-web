@@ -192,6 +192,7 @@ export function actorOptions(
   const options: PickerOption[] = activeMembers.map((member) => ({
     value: member.actorId,
     label: member.displayName,
+    keywords: memberKeywords(member),
     icon: (
       <ActorAvatar
         kind={agentActorIds.has(member.actorId) ? 'agent' : 'human'}
@@ -215,6 +216,16 @@ export function actorOptions(
 }
 
 /**
+ * Extra picker search terms for a person: their `@handle`, so typing a username finds them.
+ *
+ * @param member - The roster entry.
+ * @returns The username with its sigil, or nothing for people without one.
+ */
+export function memberKeywords(member: Pick<MemberOut, 'handle'>): readonly string[] {
+  return member.handle ? [`@${member.handle}`] : [];
+}
+
+/**
  * Build actor options (assignee / lead / owner) from the org's members only.
  *
  * @remarks
@@ -226,6 +237,7 @@ export function memberActorOptions(members: readonly MemberOut[]): readonly Pick
   return members.map((member) => ({
     value: member.actorId,
     label: member.displayName,
+    keywords: memberKeywords(member),
     icon: (
       <ActorAvatar kind="human" name={member.displayName} avatarUrl={member.avatar} size={20} />
     ),

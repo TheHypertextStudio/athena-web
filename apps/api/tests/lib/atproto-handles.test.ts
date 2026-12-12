@@ -104,3 +104,79 @@ describe('handlesForUsers', () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 });
+
+describe('usernames in search', () => {
+  async function seedMember(
+    email: string,
+    did: string,
+  ): Promise<{ actorId: string; orgId: string; userId: string }> {
+    const userId = await seedPerson(email, did);
+    const [org] = await schema.db
+      .insert(schema.organization)
+      .values({ name: `Org ${email}`, slug: `org-${Math.random().toString(36).slice(2, 10)}` })
+      .returning({ id: schema.organization.id });
+    const orgId = assertDefined(org).id;
+    const [row] = await schema.db
+      .insert(schema.actor)
+      .values({ organizationId: orgId, kind: 'human', displayName: 'Grace Hopper', userId })
+      .returning({ id: schema.actor.id });
+    return { actorId: assertDefined(row).id, orgId, userId };
+  }
+
+  it('reads a cached handle without asking the network', async () => {
+    const { userId } = await seedMember('grace-cache@example.test', 'did:plc:grace-cache');
+    expect(await handles.cachedHandlesForUsers([userId])).toEqual(new Map());
+    await handles.handlesForDids(
+      ['did:plc:grace-cache'],
+      resolver({ 'did:plc:grace-cache': 'grace.bsky.social' }),
+      NOW,
+    );
+    expect(await handles.cachedHandlesForUsers([userId, null])).toEqual(
+      new Map([[userId, 'grace.bsky.social']]),
+    );
+  });
+
+  it("re-indexes a person's member documents when their handle changes, and only then", async () => {
+    const { actorId, orgId } = await seedMember(
+      'grace-reindex@example.test',
+      'did:plc:grace-reindex',
+    );
+    const { getEntityWriteBus } = await import('../../src/events/entity-write-registry');
+    const publish = vi.spyOn(getEntityWriteBus(), 'publish').mockResolvedValue(undefined);
+    const known = resolver({ 'did:plc:grace-reindex': 'grace.bsky.social' });
+    await handles.handlesForDids(['did:plc:grace-reindex'], known, NOW);
+    expect(publish).toHaveBeenCalledWith({
+      organizationId: orgId,
+      sourceTable: 'actor',
+      entityId: actorId,
+      operation: 'upsert',
+    });
+    publish.mockClear();
+    // A refresh that finds the same handle leaves the index alone.
+    await handles.handlesForDids(
+      ['did:plc:grace-reindex'],
+      known,
+      new Date(NOW.getTime() + 25 * HOUR),
+    );
+    expect(publish).not.toHaveBeenCalled();
+    publish.mockRestore();
+  });
+
+  it('puts the @handle on the member search document', async () => {
+    const { actorId, orgId, userId } = await seedMember(
+      'grace-doc@example.test',
+      'did:plc:grace-doc',
+    );
+    await handles.handlesForDids(
+      ['did:plc:grace-doc'],
+      resolver({ 'did:plc:grace-doc': 'grace.bsky.social' }),
+      NOW,
+    );
+    const { projectSearchDocumentFromSource } = await import('../../src/search/registry');
+    const doc = await projectSearchDocumentFromSource('actor', actorId);
+    expect(doc?.organizationId).toBe(orgId);
+    expect(doc?.userId).toBe(userId);
+    expect(doc?.summary).toBe('@grace.bsky.social');
+    expect(doc?.facet).toMatchObject({ handle: 'grace.bsky.social' });
+  });
+});

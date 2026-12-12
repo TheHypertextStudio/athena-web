@@ -105,8 +105,14 @@ person controls, and their server proves it.
   and `CopyableHandle` (press to copy) in `apps/web/src/components/people/person-handle.tsx`.
 - **Where.** Profile → Username, the account menu (under the name, in place of the email), People
   rows (under the name), and a person's page (under the name, copyable).
-- **Not yet.** Mentions and pickers do not match handles. Their search runs on the search index,
-  which would need the handle in the member document and a re-index when a cached handle changes.
+- **Finding people by username.** Mentions, search and people pickers match `@grace`, part of a
+  handle (`grace.bsky`) or the whole handle, and show `@handle` as the person's second line. The
+  member search document carries `@handle` as its summary and `handle` in its facets; the search
+  registry joins it from the cache only, so projection never calls anyone's server. When a cached
+  handle changes (first resolution after linking, a rename, or a handle that stops verifying),
+  `handlesForDids` re-projects that person's member documents. Pickers match through each option's
+  `keywords` (`memberKeywords` in `components/pickers/options.tsx`); the roster overlay that covers
+  the index lag matches the same way. A leading `@` matches usernames only, never names.
 
 ## 7. Toward Docket data on any PDS
 

@@ -93,13 +93,24 @@ export const memberSearchProjector = preloadedProjector<
     userId?: string | null | undefined;
     roleId?: string | null | undefined;
     status: string;
+    /** The person's cached ATProto username, joined in by the search registry's row loader. */
+    handle?: string | null | undefined;
   }
 >('actor', (row) => {
   if (row.kind !== 'human') return null;
+  // The username rides in the summary so `@grace`, `grace.bsky` and the full handle all match,
+  // and the result reads as "Grace Hopper · @grace.bsky.social" wherever a summary is shown.
+  const handle = row.handle ?? null;
   return {
     ...peopleDocument(row, 'member', row.displayName, {
-      summary: row.status,
-      facet: { actorKind: row.kind, userId: row.userId, roleId: row.roleId, status: row.status },
+      summary: handle ? `@${handle}` : row.status,
+      facet: {
+        actorKind: row.kind,
+        userId: row.userId,
+        roleId: row.roleId,
+        status: row.status,
+        handle,
+      },
     }),
     sourceTable: 'actor',
     userId: row.userId ?? null,

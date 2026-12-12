@@ -24,6 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { formatWindow } from '../../src/components/cycles/format-window';
 import {
   actorOptions,
+  memberActorOptions,
   cycleOptions,
   enumOptions,
   HEALTH_OPTIONS,
@@ -92,6 +93,15 @@ describe('picker option mappers', () => {
     const [option] = options;
     expect(option).toMatchObject({ value: IDS.ada, label: 'Ada Lovelace' });
     expect(option?.icon).toBeDefined();
+  });
+
+  it('lets a picker find a person by their @handle', () => {
+    const [option] = actorOptions([
+      { ...member(IDS.ada, 'Ada Lovelace'), handle: 'ada.bsky.social' },
+    ]);
+    expect(option?.keywords).toEqual(['@ada.bsky.social']);
+    const [plain] = memberActorOptions([member(IDS.ada, 'Ada Lovelace')]);
+    expect(plain?.keywords).toEqual([]);
   });
 
   it('omits suspended people from assignable actor options', () => {

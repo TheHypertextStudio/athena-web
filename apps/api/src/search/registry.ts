@@ -1,5 +1,6 @@
 import { asc, eq, gt } from 'drizzle-orm';
 
+import { cachedHandlesForUsers } from '../lib/identity/atproto-handles';
 import { activitySearchProjectors } from './projectors/activity';
 import { calendarSearchProjectors } from './projectors/calendar';
 import { contentSearchProjectors } from './projectors/content';
@@ -56,10 +57,33 @@ export async function listSearchSourceRows(
 ): Promise<readonly unknown[]> {
   const { db, table } = await resolveSourceTable(sourceTable);
   const query = db.select().from(table);
-  if (afterId) {
-    return query.where(gt(table.id, afterId)).orderBy(asc(table.id)).limit(limit);
-  }
-  return query.orderBy(asc(table.id)).limit(limit);
+  const rows = afterId
+    ? await query.where(gt(table.id, afterId)).orderBy(asc(table.id)).limit(limit)
+    : await query.orderBy(asc(table.id)).limit(limit);
+  return sourceTable === 'actor' ? withActorHandles(rows) : rows;
+}
+
+/**
+ * Join each human actor's cached ATProto username onto its row, for the member projector.
+ *
+ * @remarks
+ * Reads the cache only. Projection runs in the background and must not call people's servers;
+ * the cache is refreshed by the surfaces that show usernames, and a change there re-projects the
+ * person (see `lib/identity/atproto-handles.ts`).
+ */
+async function withActorHandles(rows: readonly unknown[]): Promise<readonly unknown[]> {
+  const userIds = rows.map((row) =>
+    typeof row === 'object' && row && 'userId' in row && typeof row.userId === 'string'
+      ? row.userId
+      : null,
+  );
+  const handles = await cachedHandlesForUsers(userIds);
+  return rows.map((row, index) => {
+    const userId = userIds[index];
+    return userId && typeof row === 'object' && row
+      ? { ...row, handle: handles.get(userId) ?? null }
+      : row;
+  });
 }
 
 async function fetchSearchSourceRow(sourceTable: string, entityId: string) {
@@ -68,6 +92,7 @@ async function fetchSearchSourceRow(sourceTable: string, entityId: string) {
   const rows = await db.select().from(table).where(eq(table.id, entityId)).limit(1);
   const row = rows[0] ?? null;
   if (!row) return null;
+  if (sourceTable === 'actor') return (await withActorHandles([row]))[0] ?? null;
   if (sourceTable !== 'task') return row;
   const labelRows = await db
     .select({ labelId: schema.taskLabel.labelId })

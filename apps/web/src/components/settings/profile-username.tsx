@@ -8,10 +8,10 @@
  * The handle is the username and the server signs the person in; both belong to the person and
  * change on their server, so the row shows them in a read-only field they can copy from. The
  * person always sees their username: when the handle stops verifying, the field still shows the
- * one their DID claims, marked **Not verified** with a link to the server where they fix it.
+ * one their DID claims, with a line saying it no longer points to their account and a link to the server where they fix it.
  *
  * States:
- * - DID: the username (verified or claimed) with Copy, and the server they sign in through;
+ * - DID: the username (pointing back or only claimed) with Copy, and the server they sign in through;
  * - DID with no handle at all: an empty field and a link to their server to choose one;
  * - no DID: an empty field and **Use your ATProto account**, which opens the field in place;
  * - no DID and ATProto sign-in off: nothing, because there would be nothing to show or do.
@@ -84,11 +84,7 @@ function UsernameNote({ profile }: UsernameNoteProps): JSX.Element | null {
     </>
   ) : null;
   if (claimedHandle) {
-    return (
-      <>
-        <span className="font-emphasis">Not verified.</span> Fix it{where}.
-      </>
-    );
+    return <>This username no longer points to your account. Fix it{where}.</>;
   }
   return <>Choose a username{where}.</>;
 }

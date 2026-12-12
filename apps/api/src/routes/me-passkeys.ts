@@ -1,5 +1,5 @@
 /** `@docket/api` — authenticated passkey management mounted at `/v1/me/passkeys`. */
-import { LAST_PASSKEY_MESSAGE, canRemovePasskey } from '@docket/auth';
+import { LAST_PASSKEY_MESSAGE, canRemovePasskey, identifyPasskeyProvider } from '@docket/auth';
 import { db, passkey, user as userTable } from '@docket/db';
 import {
   PasskeyDeleteOut,
@@ -54,6 +54,13 @@ function toSummary(row: PasskeyRow): z.input<typeof PasskeySummary> {
     backedUp: row.backedUp,
     transports: row.transports?.split(',').filter(Boolean) ?? [],
     aaguid: row.aaguid ?? null,
+    provider: identifyPasskeyProvider({
+      aaguid: row.aaguid,
+      storedName: row.name,
+      deviceType: row.deviceType,
+      backedUp: row.backedUp,
+      transports: row.transports,
+    }),
     createdAt: row.createdAt?.toISOString() ?? null,
     lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
   };

@@ -34,6 +34,7 @@
     "@docket/mail": "workspace:*",
     "@docket/notifications": "workspace:*",
     "@simplewebauthn/server": "catalog:",
+    "aaguids": "^0.0.75",
     "better-auth": "catalog:",
     "bowser": "^2.14.1",
     "drizzle-orm": "catalog:",

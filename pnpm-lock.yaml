@@ -1168,6 +1168,9 @@ importers:
       '@simplewebauthn/server':
         specifier: 'catalog:'
         version: 13.3.1
+      aaguids:
+        specifier: ^0.0.75
+        version: 0.0.75
       better-auth:
         specifier: 'catalog:'
         version: 1.6.19(@opentelemetry/api@1.9.0)(@prisma/client@5.22.0)(better-sqlite3@12.10.0)(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(@electric-sql/pglite@0.5.1)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.9.0)(@prisma/client@5.22.0)(@types/pg@8.20.0)(better-sqlite3@12.10.0)(kysely@0.29.2)(pg@8.21.0)(postgres@3.4.9))(next@16.3.8(@babel/core@7.29.7)(@opentelemetry/api@1.9.0)(@playwright/test@1.62.1)(@types/node@26.1.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(pg@8.21.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(vitest@4.1.11)(vue@3.5.43(typescript@7.0.2))
@@ -7296,6 +7299,9 @@ packages:
 
   '@xyflow/system@0.0.81':
     resolution: {integrity: sha512-hfbafW4i7uLq7ILok8QWFFm4KMFw22lbZNJHKfHOMSOOoCk5e5m8yfr84UV9NaJajmogWaLVnp2XFU9JQejlqg==}
+
+  aaguids@0.0.75:
+    resolution: {integrity: sha512-luVFhsukrizIzclzYFdCDp81TCbGQ1jS50tWnXmZjhFSOTwl3IzLSs4d0WlJHQBjmmA0WILNsq5Dbs4qPgr5fg==}
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -19031,6 +19037,8 @@ snapshots:
       d3-interpolate: 3.0.1
       d3-selection: 3.0.0
       d3-zoom: 3.0.0
+
+  aaguids@0.0.75: {}
 
   abort-controller@3.0.0:
     dependencies:

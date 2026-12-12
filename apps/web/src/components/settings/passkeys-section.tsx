@@ -4,37 +4,19 @@
  * `settings` — turnkey passkey enrollment and post-creation management for the Security tab.
  *
  * @remarks
- * A person starts the platform passkey ceremony with one click. Better Auth assigns the initial
- * label after verification, while this surface classifies the stored WebAuthn facts into a synced,
- * device, security-key, or nearby-device treatment. Rename and remove stay available from each
- * row's overflow menu without turning every resting name into a form field.
+ * A person starts the platform passkey ceremony with one click. The server names the new passkey
+ * after the provider that saved it (its AAGUID, else the registering platform), and the naming
+ * dialog opens with that name so the person can keep or change it. Rows show the provider when
+ * Docket can tell, else how the authenticator works. Rename and remove stay in each row's menu.
  */
-import {
-  passkeyAuthenticatorKind,
-  passkeyAuthenticatorKindLabel,
-  type PasskeyAuthenticatorKind,
-} from '@docket/identity-access/passkey';
 import type { PasskeySummary } from '@docket/identity-access/passkey-management-contract';
 import { cn } from '@docket/ui';
 import { EmptyState } from '@docket/ui/components';
-import {
-  CloudSync,
-  Edit,
-  Ellipsis,
-  Fingerprint,
-  Key,
-  PhonePasskey,
-  Plus,
-  Shield,
-  Trash2,
-  Usb,
-  type LucideIcon,
-} from '@docket/ui/icons';
+import { Edit, Ellipsis, Plus, Shield, Trash2 } from '@docket/ui/icons';
 import {
   Button,
   DecorativeIcon,
   Dialog,
-  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -45,10 +27,10 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Input,
   Skeleton,
 } from '@docket/ui/primitives';
-import { type JSX, useId, useState } from 'react';
+import type { DefaultError, UseMutationResult } from '@tanstack/react-query';
+import { type JSX, useState } from 'react';
 
 import { ROW_BASE, ROW_INTERACTIVE } from '@/components/settings/setting-row';
 import { api } from '@/lib/api';
@@ -58,47 +40,82 @@ import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from 
 import { toUserFacingError } from '@/lib/problem';
 import { QueryLoadFailure } from '@/components/feedback';
 import { SETTINGS_NODES } from './settings-capabilities';
+import { passkeyPresentation } from './passkey-presentation';
+import { passkeyLabel, RenamePasskeyDialog } from './rename-passkey-dialog';
 import { SettingsGroup } from './settings-group';
 
-/** Return the stored label or a neutral fallback for an old unnamed passkey. */
-function passkeyLabel(record: PasskeySummary): string {
-  const name = record.name?.trim();
-  return name && name.length > 0 ? name : 'Passkey';
-}
-
-/** Prefix a wire date with its meaning, or say nothing when the credential has no such date. */
+/** Prefix a wire date with its meaning; this year's dates drop the year. */
 function dateLine(prefix: string, value: string | null): string | null {
-  const formatted = formatCalendarDate(value);
+  const thisYear = value?.startsWith(String(new Date().getFullYear())) ?? false;
+  const formatted = formatCalendarDate(
+    value,
+    thisYear ? { month: 'short', day: 'numeric' } : undefined,
+  );
   return formatted ? `${prefix} ${formatted}` : null;
-}
-
-/** The icon, label, and MD3 tone assigned to one inferred authenticator kind. */
-interface AuthenticatorPresentation {
-  readonly icon: LucideIcon;
-  readonly label: string;
-  readonly tone: string;
-}
-
-/** The icon and tone for each authenticator kind; the label comes from the shared vocabulary. */
-const PRESENTATIONS: Record<PasskeyAuthenticatorKind, Omit<AuthenticatorPresentation, 'label'>> = {
-  synced: { icon: CloudSync, tone: 'bg-primary-container text-on-primary-container' },
-  device: { icon: Fingerprint, tone: 'bg-tertiary-container text-on-tertiary-container' },
-  'security-key': { icon: Usb, tone: 'bg-secondary-container text-on-secondary-container' },
-  'nearby-device': {
-    icon: PhonePasskey,
-    tone: 'bg-secondary-container text-on-secondary-container',
-  },
-  unknown: { icon: Key, tone: 'bg-surface-container-high text-on-surface-variant' },
-};
-
-/** Map stored WebAuthn facts to an authenticator-kind presentation. */
-function authenticatorPresentation(record: PasskeySummary): AuthenticatorPresentation {
-  const kind = passkeyAuthenticatorKind(record);
-  return { ...PRESENTATIONS[kind], label: passkeyAuthenticatorKindLabel(kind) };
 }
 
 /** What the notice says when enrollment fails without a more specific reason. */
 const ADD_FAILED = 'Could not add the passkey.';
+
+/** The passkey a list holds that an earlier list did not: the one just created. */
+function newestAddition(
+  before: readonly PasskeySummary[],
+  after: readonly PasskeySummary[],
+): PasskeySummary | null {
+  const known = new Set(before.map((record) => record.id));
+  return after.find((record) => !known.has(record.id)) ?? null;
+}
+
+/** The passkey enrollment ceremony; resolves to the new passkey so it can be named. */
+function usePasskeyEnrollment(
+  current: readonly PasskeySummary[],
+  onCreated: (record: PasskeySummary) => void,
+): UseMutationResult<PasskeySummary | null, DefaultError, void> {
+  return useApiMutation({
+    mutationFn: async (): Promise<PasskeySummary | null> => {
+      const result = await passkey.addPasskey();
+      if (result.error) throw toUserFacingError(result.error, ADD_FAILED);
+      const fresh = await unwrap(
+        () => api.v1.me.passkeys.$get({ query: {} }),
+        'Could not load your passkeys.',
+      );
+      return newestAddition(current, fresh.items);
+    },
+    invalidateKeys: [queryKeys.passkeys()],
+    failureTitle: ADD_FAILED,
+    onSuccess: (created) => {
+      if (created) onCreated(created);
+    },
+  });
+}
+
+/** Props for {@link PasskeyNamingDialog}. */
+interface PasskeyNamingDialogProps {
+  readonly renaming: PasskeySummary | null;
+  readonly naming: PasskeySummary | null;
+  readonly onClose: () => void;
+}
+
+/** The name dialog for a row's Rename, or for the passkey just created. */
+function PasskeyNamingDialog({
+  renaming,
+  naming,
+  onClose,
+}: PasskeyNamingDialogProps): JSX.Element | null {
+  const record = renaming ?? naming;
+  if (!record) return null;
+  return (
+    <RenamePasskeyDialog
+      key={record.id}
+      record={record}
+      isNew={renaming === null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onRenamed={onClose}
+    />
+  );
+}
 
 /** The Security-tab card that lists and manages the user's passkeys. */
 export function PasskeysSection(): JSX.Element {
@@ -111,14 +128,8 @@ export function PasskeysSection(): JSX.Element {
   );
   const [removing, setRemoving] = useState<PasskeySummary | null>(null);
   const [renaming, setRenaming] = useState<PasskeySummary | null>(null);
-  const add = useApiMutation({
-    mutationFn: async () => {
-      const result = await passkey.addPasskey();
-      if (result.error) throw toUserFacingError(result.error, ADD_FAILED);
-    },
-    invalidateKeys: [queryKeys.passkeys()],
-    failureTitle: ADD_FAILED,
-  });
+  const [naming, setNaming] = useState<PasskeySummary | null>(null);
+  const add = usePasskeyEnrollment(listQ.data?.items ?? [], setNaming);
 
   if (listQ.isPending) {
     // placeholder: the passkeys enrolled on this account, and when each was last used.
@@ -132,6 +143,10 @@ export function PasskeysSection(): JSX.Element {
   const addLabel = add.isPending ? 'Waiting for your device…' : 'Add passkey';
   const startEnrollment = (): void => {
     if (!add.isPending) add.mutate(undefined);
+  };
+  const closeNaming = (): void => {
+    setRenaming(null);
+    setNaming(null);
   };
 
   return (
@@ -179,18 +194,7 @@ export function PasskeysSection(): JSX.Element {
         )}
       </SettingsGroup>
 
-      {renaming ? (
-        <RenamePasskeyDialog
-          key={renaming.id}
-          record={renaming}
-          onOpenChange={(open) => {
-            if (!open) setRenaming(null);
-          }}
-          onRenamed={() => {
-            setRenaming(null);
-          }}
-        />
-      ) : null}
+      <PasskeyNamingDialog renaming={renaming} naming={naming} onClose={closeNaming} />
 
       <RemovePasskeyDialog
         record={removing}
@@ -203,98 +207,6 @@ export function PasskeysSection(): JSX.Element {
   );
 }
 
-/** Props for the optional post-creation passkey rename dialog. */
-interface RenamePasskeyDialogProps {
-  readonly record: PasskeySummary;
-  readonly onOpenChange: (open: boolean) => void;
-  readonly onRenamed: () => void;
-}
-
-/** Rename a passkey after registration without putting an input in every resting row. */
-function RenamePasskeyDialog({
-  record,
-  onOpenChange,
-  onRenamed,
-}: RenamePasskeyDialogProps): JSX.Element {
-  const nameId = useId();
-  const persistedName = passkeyLabel(record);
-  const [name, setName] = useState(persistedName);
-  const rename = useApiMutation({
-    mutationFn: (nextName: string) =>
-      unwrap(
-        () =>
-          api.v1.me.passkeys[':id'].$patch({
-            param: { id: record.id },
-            json: { name: nextName },
-          }),
-        'Could not rename the passkey.',
-      ),
-    invalidateKeys: [queryKeys.passkeys()],
-    failureTitle: 'Could not rename the passkey.',
-    onSuccess: onRenamed,
-  });
-  const trimmedName = name.trim();
-
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) rename.reset();
-        onOpenChange(open);
-      }}
-    >
-      <DialogContent>
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (trimmedName && trimmedName !== persistedName) rename.mutate(trimmedName);
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Rename passkey</DialogTitle>
-            <DialogDescription>
-              Choose a name that helps you recognize this passkey later.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="flex flex-col gap-2">
-            <label htmlFor={nameId} className="text-on-surface text-label-large">
-              Passkey name
-            </label>
-            <Input
-              id={nameId}
-              value={name}
-              autoComplete="off"
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                onOpenChange(false);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                rename.isPending || trimmedName.length === 0 || trimmedName === persistedName
-              }
-            >
-              {rename.isPending ? 'Saving…' : 'Save name'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** Props for one passkey row. */
 interface PasskeyRowProps {
   readonly record: PasskeySummary;
@@ -304,7 +216,7 @@ interface PasskeyRowProps {
 
 /** Render one readable passkey row with kind-specific presentation and overflow actions. */
 function PasskeyRow({ record, onRename, onRemove }: PasskeyRowProps): JSX.Element {
-  const presentation = authenticatorPresentation(record);
+  const presentation = passkeyPresentation(record);
   const label = passkeyLabel(record);
 
   return (
@@ -312,11 +224,12 @@ function PasskeyRow({ record, onRename, onRemove }: PasskeyRowProps): JSX.Elemen
       <DecorativeIcon icon={presentation.icon} className={cn('shrink-0', presentation.tone)} />
       <div className="min-w-0 flex-1">
         <p className="text-on-surface text-title-medium truncate">{label}</p>
-        <p className="text-on-surface-variant text-body-medium truncate">
+        <p className="text-on-surface-variant text-body-medium">
           {[
             presentation.label,
-            dateLine('Added', record.createdAt),
-            dateLine('Last used', record.lastUsedAt),
+            record.lastUsedAt
+              ? dateLine('Used', record.lastUsedAt)
+              : dateLine('Added', record.createdAt),
           ]
             .filter(Boolean)
             .join(' · ')}

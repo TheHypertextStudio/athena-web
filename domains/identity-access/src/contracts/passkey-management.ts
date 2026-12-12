@@ -9,6 +9,15 @@ export const PasskeySummary = z.object({
   backedUp: z.boolean(),
   transports: z.array(z.string()),
   aaguid: z.string().nullable(),
+  /** Where the passkey lives, from its AAGUID and facts (see `passkeyProvider`). */
+  provider: z.enum([
+    'google-password-manager',
+    'icloud-keychain',
+    'windows-hello',
+    'security-key',
+    'password-manager',
+    'unknown',
+  ]),
   createdAt: z.iso.datetime().nullable(),
   lastUsedAt: z.iso.datetime().nullable(),
 });

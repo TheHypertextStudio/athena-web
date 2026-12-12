@@ -9,6 +9,7 @@ import { WizardShell } from '@/components/onboarding/wizard-shell';
 
 import { AuthError, Spinner } from '../_components/auth-feedback';
 import { type SignUpFlowState, type SignUpStep, useSignUpFlow } from './use-sign-up-flow';
+import { VerifiedEmailField } from './verified-email-field';
 
 function headerCopy(
   step: SignUpStep,
@@ -124,26 +125,29 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
     );
   }
   return (
-    <Surface
-      tone="card"
-      shape="large"
-      pad="roomy"
-      className="flex max-w-lg flex-col items-center gap-4 p-8 text-center"
-    >
-      <div className="bg-primary-container text-on-primary-container flex size-14 items-center justify-center rounded-full">
-        <Fingerprint aria-hidden="true" className="size-7" />
-      </div>
-      <div className="space-y-1">
-        <Text as="p" token="title-medium">
-          {flow.pending ? 'Confirm on your device…' : 'Use Touch ID, Face ID, or your device PIN'}
-        </Text>
-        <Text as="p" token="body-medium" tone="muted">
-          {flow.pending
-            ? 'Follow your browser prompt to finish saving your passkey.'
-            : 'Passkeys replace passwords and protect your account automatically.'}
-        </Text>
-      </div>
-    </Surface>
+    <>
+      {flow.skippedEmailStep ? <VerifiedEmailField email={flow.email.trim()} /> : null}
+      <Surface
+        tone="card"
+        shape="large"
+        pad="roomy"
+        className="flex max-w-lg flex-col items-center gap-4 p-8 text-center"
+      >
+        <div className="bg-primary-container text-on-primary-container flex size-14 items-center justify-center rounded-full">
+          <Fingerprint aria-hidden="true" className="size-7" />
+        </div>
+        <div className="space-y-1">
+          <Text as="p" token="title-medium">
+            {flow.pending ? 'Confirm on your device…' : 'Use Touch ID, Face ID, or your device PIN'}
+          </Text>
+          <Text as="p" token="body-medium" tone="muted">
+            {flow.pending
+              ? 'Follow your browser prompt to finish saving your passkey.'
+              : 'Passkeys replace passwords and protect your account automatically.'}
+          </Text>
+        </div>
+      </Surface>
+    </>
   );
 }
 

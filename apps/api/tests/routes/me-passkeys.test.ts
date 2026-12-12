@@ -73,11 +73,25 @@ describe('GET /me/passkeys', () => {
       backedUp: true,
       deviceType: 'multiDevice',
       transports: ['internal', 'hybrid'],
+      provider: 'unknown',
       lastUsedAt: lastUsedAt.toISOString(),
     });
     expect(body.items[0]).not.toHaveProperty('credentialID');
     expect(body.items[0]).not.toHaveProperty('publicKey');
     expect(body.items[0]).not.toHaveProperty('counter');
+  });
+
+  it('names the provider a known AAGUID identifies', async () => {
+    const { db, schema, mePasskeys } = await setup();
+    const userId = await seedUserWithHub(db, schema, `passkey-gpm-${Math.random()}`);
+    await seedPasskey(userId, `gpm-${Math.random()}`, {
+      aaguid: 'ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4',
+    });
+    const app = appWithSession(mePasskeys, fakeSession(userId));
+    const body = (await (await app.request('/', { method: 'GET' })).json()) as {
+      items: Record<string, unknown>[];
+    };
+    expect(body.items[0]).toMatchObject({ provider: 'google-password-manager' });
   });
 
   it('requires a session', async () => {

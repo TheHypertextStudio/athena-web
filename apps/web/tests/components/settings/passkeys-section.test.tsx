@@ -39,6 +39,7 @@ interface PasskeyFixture {
   backedUp: boolean;
   transports: string[];
   aaguid: string | null;
+  provider: string;
   createdAt: string | null;
   lastUsedAt: string | null;
 }
@@ -53,6 +54,7 @@ function passkeyFixture(overrides: Partial<PasskeyFixture>): PasskeyFixture {
     backedUp: false,
     transports: ['internal'],
     aaguid: '00000000-0000-0000-0000-000000000000',
+    provider: 'unknown',
     createdAt: CREATED_AT.toISOString(),
     lastUsedAt: null,
     ...overrides,
@@ -69,7 +71,8 @@ function wrapper(): ({ children }: { children: ReactNode }) => JSX.Element {
   );
 }
 
-function renderPasskeys(records: PasskeyFixture[]): void {
+/** Answer every later list request with these records. */
+function renderPasskeysResponse(records: PasskeyFixture[]): void {
   // A fresh response per call: a mutation invalidates the list, and a body can be read once.
   listPasskeys.mockImplementation(() =>
     Promise.resolve(
@@ -79,6 +82,10 @@ function renderPasskeys(records: PasskeyFixture[]): void {
       }),
     ),
   );
+}
+
+function renderPasskeys(records: PasskeyFixture[]): void {
+  renderPasskeysResponse(records);
   render(<PasskeysSection />, { wrapper: wrapper() });
 }
 
@@ -182,7 +189,7 @@ describe('PasskeysSection', () => {
     const name = screen.getByRole('textbox', { name: 'Passkey name' });
     expect(name).toHaveValue('Chrome on macOS');
     fireEvent.change(name, { target: { value: 'Personal MacBook' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(renamePasskey).toHaveBeenCalledWith({
@@ -192,12 +199,91 @@ describe('PasskeysSection', () => {
     });
   });
 
+  it('names each passkey row after the provider that holds it', async () => {
+    renderPasskeys([
+      passkeyFixture({ id: 'gpm', name: 'Pixel 9', provider: 'google-password-manager' }),
+      passkeyFixture({
+        id: 'icloud',
+        name: 'iCloud Keychain',
+        backedUp: true,
+        deviceType: 'multiDevice',
+        provider: 'icloud-keychain',
+      }),
+      passkeyFixture({ id: 'hello', name: 'Work laptop', provider: 'windows-hello' }),
+      passkeyFixture({
+        id: 'yubi',
+        name: 'YubiKey 5 Series with NFC',
+        transports: ['usb', 'nfc'],
+        provider: 'security-key',
+      }),
+    ]);
+
+    const row = async (name: string): Promise<HTMLElement> => {
+      const li = (await screen.findByText(name)).closest('li');
+      if (!li) throw new Error(`no row for ${name}`);
+      return li;
+    };
+    const gpm = await row('Pixel 9');
+    expect(gpm).toHaveTextContent('Google Password Manager');
+    expect(within(gpm).getByTestId('PasswordOutlinedIcon')).toBeInTheDocument();
+    // Already named after its provider, so the supporting line says how it works instead.
+    const icloud = await row('iCloud Keychain');
+    expect(icloud).toHaveTextContent('Synced passkey');
+    expect(within(icloud).getByTestId('CloudOutlinedIcon')).toBeInTheDocument();
+    expect(await row('Work laptop')).toHaveTextContent('Windows Hello');
+    expect(await row('YubiKey 5 Series with NFC')).toHaveTextContent('Security key');
+  });
+
+  it('opens the new passkey for naming with the detected default', async () => {
+    const existing = passkeyFixture({});
+    const created = passkeyFixture({
+      id: 'passkey-2',
+      name: 'Google Password Manager',
+      provider: 'google-password-manager',
+    });
+    addPasskey.mockResolvedValue({ data: {}, error: null });
+    renderPasskeys([existing]);
+    await screen.findByText('MacBook passkey');
+    renderPasskeysResponse([existing, created]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add passkey' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Name this passkey' })).toBeInTheDocument();
+    const name = screen.getByRole('textbox', { name: 'Passkey name' });
+    expect(name).toHaveValue('Google Password Manager');
+    fireEvent.change(name, { target: { value: 'Pixel 9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(renamePasskey).toHaveBeenCalledWith({
+        param: { id: 'passkey-2' },
+        json: { name: 'Pixel 9' },
+      });
+    });
+  });
+
+  it('keeps the detected default when the person skips naming', async () => {
+    const created = passkeyFixture({ id: 'passkey-2', name: 'iCloud Keychain' });
+    addPasskey.mockResolvedValue({ data: {}, error: null });
+    renderPasskeys([]);
+    const add = await screen.findByRole('button', { name: 'Add passkey' });
+    renderPasskeysResponse([created]);
+    fireEvent.click(add);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(renamePasskey).not.toHaveBeenCalled();
+  });
+
   it('shows when a passkey was last used', async () => {
     renderPasskeys([
       passkeyFixture({ lastUsedAt: new Date('2026-08-31T17:00:00.000Z').toISOString() }),
     ]);
 
     const row = (await screen.findByText('MacBook passkey')).closest('li');
-    expect(row).toHaveTextContent('Last used');
+    expect(row).toHaveTextContent('Used');
   });
 });

@@ -5,10 +5,12 @@
  *
  * @remarks
  * A failed round trip returns here with `?error=atproto_*`, so the person lands back on the same
- * step with the explanation under the field and can try again, or go Back to the other sign-in
- * methods.
+ * step with the explanation under the field and can try again, or go Back (beside Continue, as in
+ * the sign-up wizard) to the other sign-in methods.
  */
-import { AtSign } from '@docket/ui/icons';
+import { AtSign, ChevronLeft } from '@docket/ui/icons';
+import { Button } from '@docket/ui/primitives';
+import Link from 'next/link';
 import { type JSX, useEffect, useState } from 'react';
 
 import { AtprotoHandleForm } from '@/components/atproto-handle-form';
@@ -52,7 +54,6 @@ export function AtprotoSignInStep(): JSX.Element {
       title="Sign in with ATProto"
       description="Use your account from Bluesky or any other ATProto app. Your server asks you to approve Docket."
       mark={<AtSign className="size-4" />}
-      backHref={backHref}
     >
       {params ? (
         <AtprotoHandleForm
@@ -60,7 +61,16 @@ export function AtprotoSignInStep(): JSX.Element {
           start={(account) => startAtprotoSignIn(account, callbackURL ?? RETURN_DESTINATION)}
           initialError={params.error}
           controlSize="xl"
-          actionsClassName="flex flex-col"
+          actionsClassName="flex gap-3"
+          fillSubmit
+          secondaryAction={
+            <Button asChild variant="ghost" size="lg" className="gap-1.5">
+              <Link href={backHref}>
+                <ChevronLeft aria-hidden="true" className="size-4" />
+                Back
+              </Link>
+            </Button>
+          }
         />
       ) : null}
     </AuthShell>

@@ -27,9 +27,18 @@ export interface AtprotoHandleFormProps {
   readonly controlSize: 'md' | 'xl';
   /** Classes for the row that holds the actions. */
   readonly actionsClassName: string;
-  /** Extra actions placed before Continue, such as Cancel. */
+  /** Extra actions placed before Continue, such as Cancel or Back. */
   readonly secondaryAction?: ReactNode;
+  /** Let Continue take the row's remaining width, as the auth pages do. */
+  readonly fillSubmit?: boolean;
+  /** The field's label, when the surrounding row names it better (Profile's "Username"). */
+  readonly fieldLabel?: string;
+  /** Whether to explain what the field takes. Off where the context already says it. */
+  readonly describe?: boolean;
 }
+
+/** What the field takes, under it. */
+const DESCRIPTION = 'Like you.bsky.social, or the address of the server you use.';
 
 /** The form's state and its submit action. */
 interface AccountFormState {
@@ -75,6 +84,9 @@ export function AtprotoHandleForm({
   controlSize,
   actionsClassName,
   secondaryAction,
+  fillSubmit = false,
+  fieldLabel = 'Handle or server',
+  describe = true,
 }: AtprotoHandleFormProps): JSX.Element {
   const form = useAccountForm(start, initialError);
 
@@ -88,10 +100,8 @@ export function AtprotoHandleForm({
       }}
     >
       <Field
-        label="Handle or server"
-        {...(form.error
-          ? { error: form.error }
-          : { description: 'Like you.bsky.social, or the address of the server you use.' })}
+        label={fieldLabel}
+        {...(form.error ? { error: form.error } : describe ? { description: DESCRIPTION } : {})}
       >
         <Input
           type="text"
@@ -116,6 +126,7 @@ export function AtprotoHandleForm({
           type="submit"
           controlSize={controlSize}
           variant={controlSize === 'xl' ? 'default' : 'secondary'}
+          {...(fillSubmit ? { className: 'flex-1' } : {})}
           disabled={form.pending || form.value.trim() === ''}
         >
           {form.pending ? 'Opening your server…' : 'Continue'}

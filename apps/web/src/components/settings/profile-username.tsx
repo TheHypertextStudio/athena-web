@@ -10,7 +10,7 @@
  * linked, because there would be nothing to show and nothing to do.
  *
  * States:
- * - verified handle: the handle, and **Change** (linking another account replaces it);
+ * - verified handle: the handle, and **Change**, which turns the row into the field in place;
  * - linked, handle no longer verifies: a plain statement of that, and **Link again**;
  * - nothing linked: **Add a username**.
  */
@@ -82,6 +82,22 @@ export function ProfileUsername(): JSX.Element | null {
   }
   if (!state.linked && !state.available) return null;
 
+  // Editing happens in place: the field takes the handle's spot under the same label, so the row
+  // itself says what is being replaced.
+  if (link.showing) {
+    return (
+      <div className="pt-4" data-testid="profile-username">
+        <AtprotoLinkForm
+          className=""
+          fieldLabel="Username"
+          describe={false}
+          initialError={link.error}
+          onCancel={link.close}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-1 pt-4" data-testid="profile-username">
       <p className="text-on-surface-variant text-body-small">Username</p>
@@ -95,20 +111,12 @@ export function ProfileUsername(): JSX.Element | null {
         ) : (
           <span />
         )}
-        {state.available && !link.showing ? (
+        {state.available ? (
           <Button type="button" variant="secondary" controlSize="md" onClick={link.open}>
             {actionLabel(state)}
           </Button>
         ) : null}
       </div>
-      {link.showing ? (
-        <AtprotoLinkForm
-          className="pt-3"
-          initialError={link.error}
-          onCancel={link.close}
-          replacing={state.linked ? (state.handle ?? '') : null}
-        />
-      ) : null}
     </div>
   );
 }

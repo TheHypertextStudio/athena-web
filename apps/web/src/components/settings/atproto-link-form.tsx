@@ -31,6 +31,10 @@ export interface AtprotoLinkFormProps {
   readonly replacing?: string | null;
   /** Classes for the wrapper; defaults to the inset a provider group's row uses. */
   readonly className?: string;
+  /** The field's label; Profile edits its Username row in place. */
+  readonly fieldLabel?: string;
+  /** Whether to explain what the field takes. */
+  readonly describe?: boolean;
 }
 
 /** What linking would replace, in words, or null when nothing would be. */
@@ -47,6 +51,8 @@ export function AtprotoLinkForm({
   onCancel,
   replacing,
   className = 'px-4 pb-4',
+  fieldLabel,
+  describe,
 }: AtprotoLinkFormProps): JSX.Element {
   const note = replacementNote(replacing);
   return (
@@ -60,6 +66,8 @@ export function AtprotoLinkForm({
         label="Link an ATProto account"
         start={(account) => startAtprotoLink(account, window.location.pathname)}
         initialError={initialError}
+        {...(fieldLabel === undefined ? {} : { fieldLabel })}
+        {...(describe === undefined ? {} : { describe })}
         controlSize="md"
         actionsClassName="flex justify-end gap-2"
         secondaryAction={

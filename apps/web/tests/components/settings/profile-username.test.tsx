@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('ProfileUsername', () => {
-  it('shows the verified handle with its @, and replacing it names what is replaced', async () => {
+  it('shows the verified handle with its @, and Change edits the row in place', async () => {
     setup({ handle: 'ada.example.com', linked: true, atprotoOn: true });
     render(<ProfileUsername />, { wrapper: wrapper() });
 
@@ -89,10 +89,11 @@ describe('ProfileUsername', () => {
       await screen.findByRole('button', { name: 'Copy username @ada.example.com' }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
-    expect(
-      screen.getByText('This replaces @ada.example.com as your username.'),
-    ).toBeInTheDocument();
+    // The field takes the handle's place under the same label: no second label, note, or hint.
     expect(screen.getByRole('form', { name: 'Link an ATProto account' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toBeInTheDocument();
+    expect(screen.queryByText('@ada.example.com')).not.toBeInTheDocument();
+    expect(screen.queryByText(/This replaces|Handle or server|Like you/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('form', { name: 'Link an ATProto account' })).not.toBeInTheDocument();
@@ -114,7 +115,7 @@ describe('ProfileUsername', () => {
       await screen.findByText('Your ATProto handle no longer points to this account.'),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Link again' }));
-    expect(screen.getByText('This replaces the ATProto account linked now.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toBeInTheDocument();
   });
 
   it('is absent when ATProto sign-in is off and nothing is linked', async () => {

@@ -13,7 +13,9 @@ import { SettingsImagePicker } from '@/components/settings/settings-image-picker
 import { api } from '@/lib/api';
 import { unwrap, useApiMutation } from '@/lib/query';
 import { useDebouncedAutosave } from '@/lib/use-debounced-autosave';
-import { Field, Input } from '@docket/ui/primitives';
+import { Button, Field, Input } from '@docket/ui/primitives';
+import Link from '@/components/docket-link';
+import { personalSectionHref } from '@/components/settings/settings-registry';
 import { SettingRowStatus } from '@/components/settings/setting-row-status';
 import { SettingsGroup } from '@/components/settings/settings-group';
 import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
@@ -111,15 +113,21 @@ interface ProfileEmailProps {
   readonly email: string;
 }
 
-/** The sign-in email, read-only here: it changes from Security, behind a confirmation step. */
+/** The sign-in email, shown like the username: it changes from Security, behind confirmation. */
 function ProfileEmail({ email }: ProfileEmailProps): JSX.Element {
   return (
-    <div className="pt-4">
+    <div className="flex flex-col gap-1 pt-4">
       <p className="text-on-surface-variant text-body-small">Email</p>
-      <p className="text-on-surface text-label-large">{email}</p>
-      <p className="text-on-surface-variant text-body-small mt-1">
-        Change your sign-in email from Security, where the confirmation step is protected.
-      </p>
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <p className="text-on-surface text-label-large min-w-0 truncate">{email}</p>
+        <Button asChild variant="secondary" controlSize="md">
+          <Link
+            href={`${personalSectionHref('security')}#settings-${SETTINGS_NODES.profileEmail.id}`}
+          >
+            Change
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

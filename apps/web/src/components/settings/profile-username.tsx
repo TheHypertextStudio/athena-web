@@ -89,8 +89,7 @@ function UsernameNote({ profile }: UsernameNoteProps): JSX.Element | null {
 }
 
 /** The error under a username that no longer points to the account. */
-const DISCONNECTED =
-  'This username no longer points to your account, so people can’t find you by it.';
+const DISCONNECTED = 'Disconnected from your account';
 
 /** Props for {@link FixUsername}. */
 interface FixUsernameProps {

@@ -15,15 +15,15 @@ The concept and its principles: [DID as Docket's account identity](https://claud
 
 ## 1. What a person sees
 
-| Where                  | What happens                                                                                                                                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in`, `/sign-up` | **Continue with ATProto** opens its own step, `/sign-in/atproto`, carrying `callbackURL`.                                                                                                                                                                                   |
-| `/sign-in/atproto`     | One field takes a **handle** (`ada.bsky.social`, or a domain they own) or a **server address**. The server tries it as a handle, then as a server, whose picker asks who they are. Back returns to `/sign-in`.                                                              |
-| Returning              | The account whose DID it is gets a normal session and lands on the requested page (default `/open`). A move to another server changes nothing, because the DID stays the same.                                                                                              |
-| New DID                | The browser goes to `/sign-up?with=atproto`. Name and email are prefilled. The person verifies the email with Docket's code, and **Create account** creates the account with the DID as its identity and signs them in. No passkey is required: their server signs them in. |
-| Email already in use   | Sign-up says so and links to **Sign in**, returning to Profile, where they can use the ATProto account on the account they already have.                                                                                                                                    |
-| Connected accounts     | ATProto is not listed. It is the account itself, not a connection.                                                                                                                                                                                                          |
-| Profile → Username     | With a DID: the handle (press to copy) and **Signs in through `<server>`**, linked. Nothing to change. A handle that no longer verifies says so and points to the server. Without a DID: **Use your ATProto account**, whose field says the choice is permanent.            |
+| Where                   | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`, `/sign-up`  | **Continue with ATProto** opens its own step, `/sign-in/atproto`, carrying `callbackURL`.                                                                                                                                                                                                                                                                                                                                                           |
+| `/sign-in/atproto`      | One field takes a **handle** (`ada.bsky.social`, or a domain they own) or a **server address**. The server tries it as a handle, then as a server, whose picker asks who they are. Back returns to `/sign-in`.                                                                                                                                                                                                                                      |
+| Returning               | The account whose DID it is gets a normal session and lands on the requested page (default `/open`). A move to another server changes nothing, because the DID stays the same.                                                                                                                                                                                                                                                                      |
+| New DID                 | The browser goes to `/sign-up?with=atproto`, which asks only for a name (prefilled from their profile). **Create account** creates the account with the DID as its identity and signs them in. No email and no passkey: their server signs them in, and they add an email later in Settings → Security when they want mail.                                                                                                                         |
+| Already have an account | Sign-up links to **Sign in**, which returns to Profile with `?atproto=adopt`. Profile attaches the parked DID to the account they signed in to (`POST /atproto/pending/adopt`), so there is no dead end and no second round trip to their server.                                                                                                                                                                                                   |
+| Connected accounts      | ATProto is not listed. It is the account itself, not a connection.                                                                                                                                                                                                                                                                                                                                                                                  |
+| Profile → Username      | Always shown, in a read-only field with copy. With a DID: `@handle` and **Signs in through `<server>`**, linked. A handle that stops verifying still shows (the handle the DID document claims) with **Not verified. Fix it on `<server>`.** Without a DID: **Use your ATProto account**. The field has a short description and an info button that opens a rich tooltip linking the help article (`apps/docs/guides/manage/atproto-accounts.mdx`). |
 
 Failed round trips come back as `?error=atproto_*` and show application-owned copy next to the
 control that started them (`apps/web/src/lib/atproto-sign-in.ts`). A failed sign-in returns to
@@ -35,7 +35,7 @@ control that started them (`apps/web/src/lib/atproto-sign-in.ts`). A failed sign
   ES256 key (`ATPROTO_OAUTH_PRIVATE_JWK`). The client metadata URL is the `client_id`:
   `${BETTER_AUTH_URL}/api/auth/atproto/client-metadata.json`. The public key is served at
   `/api/auth/atproto/jwks.json`. Both are cached for ten minutes.
-- **Scopes.** `atproto account:email`. The email is a hint for the sign-up form only.
+- **Scopes.** `atproto account:email`. Docket never stores the email the server reports.
 - **DPoP and PAR** are handled by `@atproto/oauth-client-node`.
 - **Storage.** OAuth state, token sessions and parked identities live in Better Auth's existing
   `verification` table, encrypted with the auth secret, each with a short TTL. The DID lives on the
@@ -56,11 +56,16 @@ control that started them (`apps/web/src/lib/atproto-sign-in.ts`). A failed sign
 
 These are the decisions that keep a third-party server from controlling Docket accounts.
 
-1. **An ATProto server never creates a Docket account by itself.** A DID account is created only
-   after Docket verifies an email with its own code (`verifyAtprotoSignUp` consumes the single-use
-   intent). An unknown DID is parked and sent to sign-up.
+1. **An ATProto server never creates a Docket account by itself.** An unknown DID is parked and
+   sent to sign-up; the account exists only after the person presses **Create account** in the
+   browser that holds the parked identity. The account is created without an email: it holds a
+   placeholder `<sha256(did)>@atproto.invalid` (RFC 2606 `.invalid`, `emailVerified: false`)
+   because Better Auth requires a unique address. `realEmail()` hides it everywhere it would show,
+   the mail transports drop `.invalid` recipients (`isUndeliverableAddress`), and features gated on
+   a verified email stay off until the person adds one (Better Auth `changeEmail` sends the link to
+   the new address).
 2. **The reported email is never trusted.** A self-hosted server can claim any address. It is never
-   used to find or link an existing account, and sign-up verifies it like any typed email.
+   stored, and never used to find or link an existing account.
 3. **A parked identity is bound to the browser, not a URL.** The callback sets a signed, HttpOnly
    `atproto_pending` cookie (30 minutes). `POST /api/auth/atproto/sign-up` creates an account only
    for the browser holding that cookie. A forwarded link cannot make someone else's DID a new
@@ -80,18 +85,19 @@ These are the decisions that keep a third-party server from controlling Docket a
 
 All under `/api/auth`, defined in `packages/atproto-auth/src/endpoints/`.
 
-| Method and path                     | Purpose                                                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `GET /atproto/client-metadata.json` | Client metadata (the `client_id`).                                                                                        |
-| `GET /atproto/jwks.json`            | Public signing key.                                                                                                       |
-| `POST /sign-in/atproto`             | Start sign-in for a handle. Returns `{ url }`.                                                                            |
-| `POST /atproto/link`                | Start adopting a DID for the signed-in account. Returns `{ url }`.                                                        |
-| `GET /atproto/callback`             | Where the server returns the browser. Always redirects.                                                                   |
-| `GET /atproto/pending`              | Handle, display name and email hint for the sign-up form.                                                                 |
-| `POST /atproto/sign-up`             | `{ name, proof }`: create the account whose identity is the parked DID, and sign it in. Mounted only with `verifySignUp`. |
-| `POST /atproto/pending/discard`     | Drop the parked identity.                                                                                                 |
+| Method and path                     | Purpose                                                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /atproto/client-metadata.json` | Client metadata (the `client_id`).                                                                                |
+| `GET /atproto/jwks.json`            | Public signing key.                                                                                               |
+| `POST /sign-in/atproto`             | Start sign-in for a handle. Returns `{ url }`.                                                                    |
+| `POST /atproto/link`                | Start adopting a DID for the signed-in account. Returns `{ url }`.                                                |
+| `GET /atproto/callback`             | Where the server returns the browser. Always redirects.                                                           |
+| `GET /atproto/pending`              | Handle and display name for the sign-up form.                                                                     |
+| `POST /atproto/sign-up`             | `{ name }`: create the account whose identity is the parked DID, and sign it in. Mounted only with `allowSignUp`. |
+| `POST /atproto/pending/adopt`       | Signed in: give the session's account the parked DID (after signing in from sign-up).                             |
+| `POST /atproto/pending/discard`     | Drop the parked identity.                                                                                         |
 
-Start, callback, pending and sign-up are rate limited.
+Start, callback, pending, sign-up and adopt are rate limited.
 
 ## 5. Configuration
 
@@ -110,6 +116,9 @@ A Docket username is the verified handle of the account's DID. Docket has no
 usernames of its own, so there is nothing to reserve, rename, or squat: the handle is a domain the
 person controls, and their server proves it.
 
+- **Claimed handle.** The own profile also carries `claimedHandle`: the handle the DID document
+  names (`alsoKnownAs`), cached in `atproto_handle.claimed_handle`, even when it does not verify.
+  Profile shows it so a person always sees their username; nothing else trusts it.
 - **API.** `handle` (string or null) on `GET /v1/me/account/profile`, on each `MemberOut` in the
   roster, and on a person's profile. Null means no DID or a handle that does not verify. The own
   profile also carries `did` and `server`, for clients and for later record writes; other people's
@@ -141,8 +150,8 @@ choice (organization owns work, or person owns records) must be made before any 
 
 `@docket/atproto-auth` imports only Better Auth, the ATProto SDK and zod. It is written to move into
 the studio's shared packages unchanged. An app mounts
-`atprotoAuth({ client, privateJwk, signUpURL, verifySignUp })` and decides for itself what proof a
-new DID account needs; Docket's is a verified email. `@docket/auth`'s
+`atprotoAuth({ client, privateJwk, signUpURL, allowSignUp })` and decides for itself whether a new DID
+may create an account. `@docket/auth`'s
 `configuredAtprotoPlugin` is the Docket example.
 
 ## 9. Not in scope

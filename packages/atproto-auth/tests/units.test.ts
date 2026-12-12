@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { hasNoEmail, noEmailAddress } from '../src/accounts';
 import { buildClientMetadata, importClientKey } from '../src/client';
 import {
+  claimedHandle,
   readIdentity,
   resolveVerifiedAccount,
   resolveVerifiedHandle,
@@ -160,8 +162,11 @@ describe('identity', () => {
       offline,
     );
     expect([...map]).toEqual([
-      ['did:plc:alice', { handle: 'alice.test', server: 'pds.example' }],
-      ['did:plc:nobody', { handle: null, server: null }],
+      [
+        'did:plc:alice',
+        { handle: 'alice.test', claimedHandle: 'alice.test', server: 'pds.example' },
+      ],
+      ['did:plc:nobody', { handle: null, claimedHandle: null, server: null }],
     ]);
   });
 
@@ -185,11 +190,50 @@ describe('identity', () => {
       ALICE.did,
       answer({ authorization_servers: ['https://entryway.example'] }),
     );
-    expect(viaEntryway).toEqual({ handle: 'alice.test', server: 'entryway.example' });
+    expect(viaEntryway).toEqual({
+      handle: 'alice.test',
+      claimedHandle: 'alice.test',
+      server: 'entryway.example',
+    });
     expect(await resolveVerifiedAccount(resolver, ALICE.did, answer({}, 500))).toEqual({
       handle: 'alice.test',
+      claimedHandle: 'alice.test',
       server: 'pds.example',
     });
+  });
+
+  it('still names the handle a DID claims when it does not verify', async () => {
+    const resolver = {
+      resolve: () =>
+        Promise.resolve({
+          did: 'did:plc:alice',
+          handle: 'handle.invalid',
+          didDoc: { alsoKnownAs: ['https://elsewhere.test', 'at://Alice.Test'] },
+        }),
+    } as never;
+    expect(
+      await resolveVerifiedAccount(resolver, 'did:plc:alice', () => Promise.reject(new Error('x'))),
+    ).toEqual({
+      handle: null,
+      claimedHandle: 'alice.test',
+      server: null,
+    });
+  });
+
+  it('reads the claimed handle from the DID document', () => {
+    expect(claimedHandle({ alsoKnownAs: ['at://ada.example'] })).toBe('ada.example');
+    expect(claimedHandle({ alsoKnownAs: ['at://handle.invalid', 'at://a/b', 42] })).toBeNull();
+    expect(claimedHandle({ alsoKnownAs: 'at://ada.example' })).toBeNull();
+    expect(claimedHandle(null)).toBeNull();
+  });
+
+  it('gives an account without an email a unique, undeliverable address', async () => {
+    const first = await noEmailAddress('did:plc:alice');
+    expect(first).toMatch(/^[0-9a-f]{32}@atproto\.invalid$/);
+    expect(await noEmailAddress('did:plc:alice')).toBe(first);
+    expect(await noEmailAddress('did:plc:bob')).not.toBe(first);
+    expect(hasNoEmail(first.toUpperCase())).toBe(true);
+    expect(hasNoEmail('alice@example.com')).toBe(false);
   });
 
   it('reads the server host from the DID document', () => {

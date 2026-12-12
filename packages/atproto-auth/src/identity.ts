@@ -60,6 +60,11 @@ export interface ResolvedAccount {
   /** The handle, when it resolves back to the same DID. */
   readonly handle: string | null;
   /**
+   * The handle the DID document names, verified or not. Only the account's owner sees it, so they
+   * always know what their username is meant to be, even while it fails to verify.
+   */
+  readonly claimedHandle: string | null;
+  /**
    * The host people sign in at: the authorization server the repository's server names, or the
    * repository's server itself when it names none. Bluesky accounts read `bsky.social` here, not
    * the internal host their repository happens to sit on.
@@ -86,6 +91,24 @@ function pdsUrl(didDoc: unknown): URL | null {
     } catch {
       return null;
     }
+  }
+  return null;
+}
+
+/**
+ * The handle a DID document names in `alsoKnownAs` (`at://<handle>`), unverified, or `null`.
+ *
+ * @param didDoc - The DID document.
+ * @returns The lower-cased handle, or `null` when the document names none.
+ */
+export function claimedHandle(didDoc: unknown): string | null {
+  if (typeof didDoc !== 'object' || didDoc === null) return null;
+  const aka = (didDoc as { alsoKnownAs?: unknown }).alsoKnownAs;
+  if (!Array.isArray(aka)) return null;
+  for (const entry of aka as unknown[]) {
+    if (typeof entry !== 'string' || !entry.startsWith('at://')) continue;
+    const handle = entry.slice('at://'.length).trim().toLowerCase();
+    if (handle && handle !== HANDLE_INVALID && !handle.includes('/')) return handle;
   }
   return null;
 }
@@ -134,12 +157,14 @@ export async function resolveVerifiedAccount(
   try {
     info = await resolver.resolve(did, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
   } catch {
-    return { handle: null, server: null };
+    return { handle: null, claimedHandle: null, server: null };
   }
-  if (info.did !== did) return { handle: null, server: null };
+  if (info.did !== did) return { handle: null, claimedHandle: null, server: null };
   const pds = pdsUrl(info.didDoc);
+  const handle = info.handle === HANDLE_INVALID ? null : info.handle;
   return {
-    handle: info.handle === HANDLE_INVALID ? null : info.handle,
+    handle,
+    claimedHandle: handle ?? claimedHandle(info.didDoc),
     server: pds ? ((await signInHost(pds, fetchImpl)) ?? pds.host) : null,
   };
 }

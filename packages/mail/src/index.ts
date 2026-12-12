@@ -72,6 +72,7 @@ export {
   toSendMailOptions,
 } from './smtp';
 export { buildMailerFromEnv } from './transport';
+export { isUndeliverableAddress } from './deliverable';
 export type {
   RealMailerConfig,
   SendMailOptions,

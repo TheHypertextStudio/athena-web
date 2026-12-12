@@ -1,14 +1,16 @@
 'use client';
 
-import type {
-  ProfileSettingsOut,
-  ProfileSettingsUpdate,
+import {
+  type ProfileSettingsOut,
+  type ProfileSettingsUpdate,
+  realEmail,
 } from '@docket/identity-access/account-contract';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/auth-client';
 import { PersonalPreferenceSections } from '@/components/settings/personal-preference-sections';
 import { ProfileUsername } from '@/components/settings/profile-username';
+import { ReadOnlyField } from '@/components/settings/read-only-field';
 import { SettingsImagePicker } from '@/components/settings/settings-image-picker';
 import { api } from '@/lib/api';
 import { unwrap, useApiMutation } from '@/lib/query';
@@ -93,7 +95,7 @@ export default function GlobalProfileSettingsPage(): JSX.Element {
         <SettingsImagePicker
           label="Profile photo"
           value={image}
-          fallback={(name.trim()[0] ?? session.user.email[0] ?? '?').toUpperCase()}
+          fallback={(name.trim()[0] ?? realEmail(session.user.email)?.[0] ?? '?').toUpperCase()}
           onChange={(value) => {
             setImage(value);
             commitImage(value);
@@ -109,25 +111,30 @@ export default function GlobalProfileSettingsPage(): JSX.Element {
 
 /** Props for {@link ProfileEmail}. */
 interface ProfileEmailProps {
-  /** The sign-in email. */
+  /** The account's stored address; a placeholder for an account without one. */
   readonly email: string;
 }
 
-/** The sign-in email, shown like the username: it changes from Security, behind confirmation. */
+/**
+ * The sign-in email, read-only like the username: it changes from Security, behind confirmation.
+ * An account created with an ATProto account may have none yet, so the row offers to add one.
+ */
 function ProfileEmail({ email }: ProfileEmailProps): JSX.Element {
+  const address = realEmail(email);
   return (
-    <div className="flex flex-col gap-1 pt-4">
-      <p className="text-on-surface-variant text-body-medium">Email</p>
-      <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className="text-on-surface text-title-medium min-w-0 truncate">{email}</p>
+    <ReadOnlyField
+      label="Email"
+      value={address ?? ''}
+      placeholder="Not added"
+      action={
         <Button asChild variant="secondary" controlSize="md">
           <Link
             href={`${personalSectionHref('security')}#settings-${SETTINGS_NODES.profileEmail.id}`}
           >
-            Change
+            {address ? 'Change' : 'Add email'}
           </Link>
         </Button>
-      </div>
-    </div>
+      }
+    />
   );
 }

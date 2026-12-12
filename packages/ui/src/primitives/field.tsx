@@ -407,6 +407,11 @@ export interface FieldProps extends Omit<React.ComponentProps<'div'>, 'title'> {
   readonly error?: string;
   /** The control. Exactly one {@link Input}, {@link Textarea}, or {@link Select}. */
   readonly children: React.ReactNode;
+  /**
+   * A small control beside the label, such as a {@link RichTooltip} that explains the field. It
+   * sits outside the `<label>`, so it never becomes part of the control's accessible name.
+   */
+  readonly labelAccessory?: React.ReactNode;
 }
 
 /**
@@ -421,14 +426,9 @@ export interface FieldProps extends Omit<React.ComponentProps<'div'>, 'title'> {
  * one lands on a slightly different size — which is how a form ends up with four label styles.
  * The label is `label-large`; supporting text is `body-small`; the gap is fixed.
  */
-export function Field({
-  label,
-  description,
-  error,
-  children,
-  className,
-  ...props
-}: FieldProps): React.JSX.Element {
+export function Field(fieldProps: FieldProps): React.JSX.Element {
+  if (fieldProps.labelAccessory !== undefined) return <AccessoryField {...fieldProps} />;
+  const { label, description, error, children, className, ...props } = fieldProps;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)} {...props}>
       {/*
@@ -452,6 +452,52 @@ export function Field({
       ) : (
         <FieldError>{error}</FieldError>
       )}
+    </div>
+  );
+}
+
+/**
+ * {@link Field} with a control beside its label.
+ *
+ * @remarks
+ * A grid places the accessory on the label's row while it stays outside the `display: contents`
+ * label, which keeps the label-to-control association implicit and the accessible name clean.
+ */
+function AccessoryField({
+  label,
+  description,
+  error,
+  labelAccessory,
+  children,
+  className,
+  ...props
+}: FieldProps): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        'grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1 gap-y-1.5',
+        className,
+      )}
+      {...props}
+    >
+      <label className="contents">
+        <Text as="span" token="label-large" className="col-start-1 row-start-1">
+          {label}
+        </Text>
+        <span className="col-span-2 row-start-2 min-w-0">{children}</span>
+      </label>
+      <span className="col-start-2 row-start-1 flex">{labelAccessory}</span>
+      <div className="col-span-2 row-start-3 empty:hidden">
+        {error === undefined ? (
+          description === undefined ? null : (
+            <Text token="body-medium" tone="muted">
+              {description}
+            </Text>
+          )
+        ) : (
+          <FieldError>{error}</FieldError>
+        )}
+      </div>
     </div>
   );
 }

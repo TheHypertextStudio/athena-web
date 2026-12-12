@@ -36,3 +36,14 @@ export function useOwnProfile(): OwnProfile {
   );
   return { profile: query.data, pending: query.isPending };
 }
+
+/**
+ * The username the person should see for themselves: their verified handle, else the handle their
+ * DID document claims while it fails to verify. Other people only ever see the verified one.
+ *
+ * @param profile - The own-profile read, if loaded.
+ * @returns The handle, or null when the account has none.
+ */
+export function ownUsername(profile: ProfileSettingsOut | undefined): string | null {
+  return profile?.handle ?? profile?.claimedHandle ?? null;
+}

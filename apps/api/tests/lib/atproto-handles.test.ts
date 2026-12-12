@@ -25,7 +25,10 @@ function resolver(known: Record<string, string>) {
       new Map(
         dids
           .filter((did) => did in known)
-          .map((did) => [did, { handle: assertDefined(known[did]), server: 'pds.example.org' }]),
+          .map((did) => {
+            const handle = assertDefined(known[did]);
+            return [did, { handle, claimedHandle: handle, server: 'pds.example.org' }];
+          }),
       ),
     ),
   );
@@ -111,23 +114,36 @@ describe('ownAtprotoAccount', () => {
     const userId = await seedPerson('own-did@example.test', 'did:plc:own-did');
     expect(
       await handles.ownAtprotoAccount(userId, resolver({ 'did:plc:own-did': 'own.example.com' })),
-    ).toEqual({ did: 'did:plc:own-did', handle: 'own.example.com', server: 'pds.example.org' });
+    ).toEqual({
+      did: 'did:plc:own-did',
+      handle: 'own.example.com',
+      claimedHandle: 'own.example.com',
+      server: 'pds.example.org',
+    });
     const plain = await seedPerson('own-none@example.test');
     expect(await handles.ownAtprotoAccount(plain, resolver({}))).toBeNull();
   });
 
-  it('keeps the server when the handle stops verifying', async () => {
+  it('keeps the claimed handle and the server when the handle stops verifying', async () => {
     const userId = await seedPerson('own-broken@example.test', 'did:plc:own-broken');
     const broken = vi.fn(() =>
       Promise.resolve(
-        new Map([['did:plc:own-broken', { handle: null, server: 'pds.example.org' }]]),
+        new Map([
+          [
+            'did:plc:own-broken',
+            { handle: null, claimedHandle: 'own.example.com', server: 'pds.example.org' },
+          ],
+        ]),
       ),
     );
     expect(await handles.ownAtprotoAccount(userId, broken)).toEqual({
       did: 'did:plc:own-broken',
       handle: null,
+      claimedHandle: 'own.example.com',
       server: 'pds.example.org',
     });
+    // Other people never see the unverified one.
+    expect(await handles.handlesForUsers([userId])).toEqual(new Map());
   });
 });
 

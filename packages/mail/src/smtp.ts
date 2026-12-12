@@ -16,6 +16,7 @@
  *
  * Secrets (provider key, SMTP password) are never logged.
  */
+import { isUndeliverableAddress } from './deliverable';
 import { MailSendError } from './send-error';
 import { realEnvValue } from '@docket/env';
 import nodemailer from 'nodemailer';
@@ -57,8 +58,13 @@ export class RealMailer implements Mailer {
     this.http = http;
   }
 
-  /** {@inheritDoc Mailer.send} */
-  async send(message: OutboundMessage): Promise<SentMessage> {
+  /**
+   * {@inheritDoc Mailer.send}
+   *
+   * @returns The accepted message, or undefined when the address can never be delivered.
+   */
+  async send(message: OutboundMessage): Promise<SentMessage | undefined> {
+    if (isUndeliverableAddress(message.to)) return undefined;
     const { idempotencyKey, replyTo, ...payload } = message;
     const res = await this.http(this.config.endpoint, {
       method: 'POST',
@@ -308,6 +314,7 @@ export class SmtpMailer implements Mailer {
 
   /** {@inheritDoc Mailer.send} */
   async send(message: OutboundMessage): Promise<SentMessage | undefined> {
+    if (isUndeliverableAddress(message.to)) return undefined;
     const options = toSendMailOptions(this.config.from, message);
     let info: { readonly messageId?: string; readonly rejected?: readonly unknown[] };
     try {

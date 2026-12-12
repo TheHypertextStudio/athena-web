@@ -123,6 +123,8 @@ export const atprotoHandle = pgTable('atproto_handle', {
   handle: text('handle'),
   /** The host of the server holding the DID's repository, when its DID document names one. */
   server: text('server'),
+  /** The handle the DID document names, verified or not; shown only to the account's owner. */
+  claimedHandle: text('claimed_handle'),
   verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull(),
 });
 

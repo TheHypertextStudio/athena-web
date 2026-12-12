@@ -6,15 +6,16 @@
  *
  * @remarks
  * The ATProto account becomes the Docket account's identity: its handle is the username and its
- * server signs the person in. A DID is set once and never swapped, so the form says that before
- * the person continues. A failed round trip returns to the page it started from with
- * `?error=atproto_*`; {@link useAtprotoLinkState} reads it and opens the form with the message.
+ * server signs the person in. The field says only what to enter; the tooltip beside its label
+ * explains ATProto accounts and links to the help article. A failed round trip returns to the page
+ * it started from with `?error=atproto_*`; {@link useAtprotoLinkState} reads it and opens the form
+ * with the message.
  */
 import { cn } from '@docket/ui/lib/utils';
 import { Button } from '@docket/ui/primitives';
 import { type JSX, useCallback, useEffect, useState } from 'react';
 
-import { ATPROTO_FIELD_DESCRIPTION, AtprotoHandleForm } from '@/components/atproto-handle-form';
+import { AtprotoHandleForm } from '@/components/atproto-handle-form';
 import { atprotoReturnError, startAtprotoLink } from '@/lib/atproto-sign-in';
 
 /** Props for {@link AtprotoLinkForm}. */
@@ -28,9 +29,6 @@ export interface AtprotoLinkFormProps {
   /** The field's label; Profile edits its Username row in place. */
   readonly fieldLabel?: string;
 }
-
-/** What the field takes, and what adopting a DID means, said once before the person commits. */
-const DESCRIPTION = `${ATPROTO_FIELD_DESCRIPTION} It becomes your Docket identity and can’t be changed later.`;
 
 /** Name the ATProto account by handle or server; the round trip returns to this page either way. */
 export function AtprotoLinkForm({
@@ -46,7 +44,6 @@ export function AtprotoLinkForm({
         start={(account) => startAtprotoLink(account, window.location.pathname)}
         initialError={initialError}
         {...(fieldLabel === undefined ? {} : { fieldLabel })}
-        description={DESCRIPTION}
         controlSize="md"
         actionsClassName="flex justify-end gap-2"
         secondaryAction={
@@ -65,6 +62,8 @@ export interface AtprotoLinkState {
   readonly error: string | null;
   readonly open: () => void;
   readonly close: () => void;
+  /** Open the form with a message, such as why attaching an account failed. */
+  readonly fail: (message: string) => void;
 }
 
 /**
@@ -94,5 +93,10 @@ export function useAtprotoLinkState(): AtprotoLinkState {
     setShowing(false);
   }, []);
 
-  return { showing, error, open, close };
+  const fail = useCallback((message: string): void => {
+    setError(message);
+    setShowing(true);
+  }, []);
+
+  return { showing, error, open, close, fail };
 }

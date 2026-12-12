@@ -1,23 +1,20 @@
 /**
  * `@docket/atproto-auth` — what the app's sign-up page calls about a parked identity: read it to
- * prefill the form, create the account whose identity it is, or discard it.
+ * prefill the form, create the account whose identity it is, attach it to the account the person
+ * just signed in to, or discard it.
  */
 import type { GenericEndpointContext } from 'better-auth';
-import { APIError, createAuthEndpoint } from 'better-auth/api';
+import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import * as z from 'zod';
 
-import { DID_FIELD, findUserByDid } from '../accounts';
+import { adoptDid, DID_FIELD, type DidUser, findUserByDid, noEmailAddress } from '../accounts';
 import { clearPendingCookie, readPendingCookie } from '../cookies';
-import type { SignUpVerifier } from '../flow';
 import type { AtprotoIdentity } from '../identity';
 import { consumeParkedIdentity, peekParkedIdentity } from '../pending';
 
 /** The body of `POST /atproto/sign-up`. */
-const SignUpBody = z.object({
-  name: z.string().trim().min(1).max(200),
-  proof: z.string().min(1).max(512),
-});
+const SignUpBody = z.object({ name: z.string().trim().min(1).max(200) });
 
 /** This browser's parked identity, without consuming it. */
 async function peekPending(ctx: GenericEndpointContext): Promise<AtprotoIdentity | null> {
@@ -25,40 +22,38 @@ async function peekPending(ctx: GenericEndpointContext): Promise<AtprotoIdentity
   return token ? peekParkedIdentity(ctx.context.internalAdapter, token) : null;
 }
 
+/** Consume this browser's parked identity and clear its cookie. */
+async function takePending(ctx: GenericEndpointContext): Promise<AtprotoIdentity> {
+  const token = await readPendingCookie(ctx);
+  const identity = token ? await consumeParkedIdentity(ctx.context.internalAdapter, token) : null;
+  clearPendingCookie(ctx);
+  if (!identity) throw new APIError('NOT_FOUND', { code: 'ATPROTO_PENDING_NOT_FOUND' });
+  return identity;
+}
+
 /**
  * Create the account whose identity is this browser's parked DID, and sign it in.
  *
  * @remarks
- * The order matters. The parked identity is only peeked until every check has passed, so a
- * person whose email already has an account can sign in there and adopt the DID without
- * starting over at their server. The app's proof is checked once, by the app, and is single use.
+ * The person's server has just proven the DID, which is all an account needs. No email is asked
+ * for: the account gets an address under the reserved `.invalid` domain, unverified, until the
+ * person adds a real one, so nothing is ever sent to it and features that need email stay off.
  */
 async function signUpWithDid(
   ctx: GenericEndpointContext,
-  verify: SignUpVerifier,
   body: z.infer<typeof SignUpBody>,
 ): Promise<{ handle: string | null }> {
-  const adapter = ctx.context.internalAdapter;
   const parked = await peekPending(ctx);
   if (!parked) throw new APIError('NOT_FOUND', { code: 'ATPROTO_PENDING_NOT_FOUND' });
   if (await findUserByDid(ctx, parked.did)) {
     throw new APIError('CONFLICT', { code: 'ATPROTO_ACCOUNT_IN_USE' });
   }
-  const verified = await verify(ctx, body);
-  if (!verified) throw new APIError('BAD_REQUEST', { code: 'ATPROTO_SIGN_UP_UNVERIFIED' });
-  if (await adapter.findUserByEmail(verified.email)) {
-    throw new APIError('CONFLICT', { code: 'ATPROTO_EMAIL_IN_USE' });
-  }
-  const token = await readPendingCookie(ctx);
-  const identity = token ? await consumeParkedIdentity(adapter, token) : null;
-  clearPendingCookie(ctx);
-  if (identity?.did !== parked.did) {
-    throw new APIError('NOT_FOUND', { code: 'ATPROTO_PENDING_NOT_FOUND' });
-  }
+  const identity = await takePending(ctx);
+  const adapter = ctx.context.internalAdapter;
   const user = await adapter.createUser({
-    name: verified.name,
-    email: verified.email,
-    emailVerified: true,
+    name: body.name,
+    email: await noEmailAddress(identity.did),
+    emailVerified: false,
     [DID_FIELD]: identity.did,
   });
   const session = await adapter.createSession(user.id);
@@ -67,11 +62,34 @@ async function signUpWithDid(
 }
 
 /**
+ * Make this browser's parked DID the identity of the account that is signed in now.
+ *
+ * @remarks
+ * For a person who came back from their server without a Docket account, then signed in to the
+ * one they already had. Same rules as linking: an account's DID is set once, never replaced.
+ */
+async function adoptPending(
+  ctx: GenericEndpointContext,
+  userId: string,
+): Promise<{ handle: string | null }> {
+  const parked = await peekPending(ctx);
+  if (!parked) throw new APIError('NOT_FOUND', { code: 'ATPROTO_PENDING_NOT_FOUND' });
+  // Read the row itself: the session's copy of the user can predate a DID set moments ago.
+  const user = (await ctx.context.internalAdapter.findUserById(userId)) as DidUser | null;
+  if (!user) throw new APIError('UNAUTHORIZED');
+  const identity = await takePending(ctx);
+  const result = await adoptDid(ctx, user, identity.did);
+  if (result === 'taken') throw new APIError('CONFLICT', { code: 'ATPROTO_ACCOUNT_IN_USE' });
+  if (result === 'different') throw new APIError('CONFLICT', { code: 'ATPROTO_IDENTITY_SET' });
+  return { handle: identity.handle };
+}
+
+/**
  * The parked-identity endpoints.
  *
- * @param verifySignUp - The app's proof check; without it there is no sign-up endpoint.
+ * @param allowSignUp - Whether a parked DID may create an account (`POST /atproto/sign-up`).
  */
-export function pendingEndpoints(verifySignUp: SignUpVerifier | undefined) {
+export function pendingEndpoints(allowSignUp: boolean) {
   const read = {
     atprotoPendingIdentity: createAuthEndpoint(
       '/atproto/pending',
@@ -97,14 +115,19 @@ export function pendingEndpoints(verifySignUp: SignUpVerifier | undefined) {
         return ctx.json({ discarded: true });
       },
     ),
+    adoptAtprotoPending: createAuthEndpoint(
+      '/atproto/pending/adopt',
+      { method: 'POST', use: [sessionMiddleware] },
+      async (ctx) => ctx.json(await adoptPending(ctx, ctx.context.session.user.id)),
+    ),
   };
-  if (!verifySignUp) return read;
+  if (!allowSignUp) return read;
   return {
     ...read,
     signUpAtproto: createAuthEndpoint(
       '/atproto/sign-up',
       { method: 'POST', body: SignUpBody },
-      async (ctx) => ctx.json(await signUpWithDid(ctx, verifySignUp, ctx.body)),
+      async (ctx) => ctx.json(await signUpWithDid(ctx, ctx.body)),
     ),
   };
 }

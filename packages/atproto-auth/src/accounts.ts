@@ -73,3 +73,33 @@ export async function adoptDid(
   await ctx.context.internalAdapter.updateUser(user.id, { [DID_FIELD]: did });
   return 'adopted';
 }
+
+/** The reserved domain of the address an account carries until it has a real email. */
+export const NO_EMAIL_DOMAIN = 'atproto.invalid';
+
+/**
+ * The placeholder address of an account created without an email.
+ *
+ * @remarks
+ * Better Auth needs every account to have a unique address. RFC 2606 reserves `.invalid`, so this
+ * one can never be delivered; mail transports skip it. The local part is a hash of the DID, so it
+ * is unique per DID without putting the DID in an address.
+ *
+ * @param did - The account's DID.
+ * @returns An address under {@link NO_EMAIL_DOMAIN}.
+ */
+export async function noEmailAddress(did: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(did));
+  const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0'));
+  return `${hex.join('').slice(0, 32)}@${NO_EMAIL_DOMAIN}`;
+}
+
+/**
+ * Whether an address is the placeholder of an account without an email.
+ *
+ * @param email - The account's address.
+ * @returns True for addresses under {@link NO_EMAIL_DOMAIN}.
+ */
+export function hasNoEmail(email: string): boolean {
+  return email.toLowerCase().endsWith(`@${NO_EMAIL_DOMAIN}`);
+}

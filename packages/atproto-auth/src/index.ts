@@ -20,6 +20,7 @@ export {
   readIdentity,
   resolveVerifiedAccount,
   resolveVerifiedHandle,
+  claimedHandle,
   serverHost,
   signInHost,
   type AtprotoIdentity,
@@ -35,7 +36,15 @@ export {
   PENDING_TTL_MS,
   type ConsumingVerificationAdapter,
 } from './pending';
-export { adoptDid, findUserByDid, type AdoptResult, type DidUser } from './accounts';
+export {
+  adoptDid,
+  findUserByDid,
+  hasNoEmail,
+  NO_EMAIL_DOMAIN,
+  noEmailAddress,
+  type AdoptResult,
+  type DidUser,
+} from './accounts';
 export {
   ATPROTO_ERROR_CODES,
   atprotoAuth,
@@ -46,9 +55,6 @@ export {
   withErrorCode,
   type AtprotoAuthOptions,
   type AtprotoOAuthClientLike,
-  type SignUpInput,
-  type SignUpVerifier,
-  type VerifiedSignUp,
 } from './plugin';
 export { atprotoIdentityResolver, resolveAccounts } from './resolver';
 export type { VerificationAdapter } from './stores';

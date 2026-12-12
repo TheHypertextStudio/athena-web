@@ -72,6 +72,29 @@ describe('GET and PATCH /me/account/profile', () => {
     });
   });
 
+  it('shows the claimed handle while it fails to verify, and no email for an account without one', async () => {
+    const { db, schema, meAccount } = await setup();
+    const userId = await seedUserWithHub(db, schema, 'ClaimOwner');
+    await db
+      .update(schema.user)
+      .set({ did: 'did:plc:profile-claim', email: 'abc123@atproto.invalid', emailVerified: false })
+      .where(eq(schema.user.id, userId));
+    await db.insert(schema.atprotoHandle).values({
+      did: 'did:plc:profile-claim',
+      handle: null,
+      claimedHandle: 'ada.example.com',
+      server: 'pds.example.org',
+      verifiedAt: new Date(),
+    });
+    const app = appWithSession(meAccount, fakeSession(userId));
+    expect(await (await app.request('/profile')).json()).toMatchObject({
+      email: null,
+      handle: null,
+      claimedHandle: 'ada.example.com',
+      server: 'pds.example.org',
+    });
+  });
+
   it('shows no ATProto identity for an account without a DID', async () => {
     const { db, schema, meAccount } = await setup();
     const userId = await seedUserWithHub(db, schema, 'NoDidOwner');

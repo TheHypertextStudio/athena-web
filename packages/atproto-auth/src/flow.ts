@@ -64,33 +64,13 @@ export interface AtprotoAuthOptions {
    */
   readonly signUpURL?: string;
   /**
-   * Check the app's own proof for a new DID account, such as a verified email, and return the
-   * name and email to create it with. `POST /atproto/sign-up` is mounted only with this option.
-   * Return `null` when the proof is missing, expired or already used.
+   * Let a DID that no account has create one (`POST /atproto/sign-up`, mounted only when true).
+   * The account starts without an email; see `noEmailAddress`.
    */
-  readonly verifySignUp?: SignUpVerifier;
+  readonly allowSignUp?: boolean;
   /** Replace the real client. For tests only. */
   readonly createClient?: (stores: AtprotoClientStores) => Promise<AtprotoOAuthClientLike>;
 }
-
-/** What a sign-up form sends: the name the person chose and the app's opaque proof. */
-export interface SignUpInput {
-  readonly name: string;
-  readonly proof: string;
-}
-
-/** The verified details a new DID account is created with. */
-export interface VerifiedSignUp {
-  readonly name: string;
-  /** An email the app has proven the person controls. */
-  readonly email: string;
-}
-
-/** Checks the app's proof for a new DID account. See {@link AtprotoAuthOptions.verifySignUp}. */
-export type SignUpVerifier = (
-  ctx: GenericEndpointContext,
-  input: SignUpInput,
-) => Promise<VerifiedSignUp | null>;
 
 /** The return-to data carried through the authorization round trip. */
 export const FlowState = z.object({

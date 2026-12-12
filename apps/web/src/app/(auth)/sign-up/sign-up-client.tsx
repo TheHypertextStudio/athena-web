@@ -13,7 +13,6 @@ import { type SignUpFlowState, type SignUpStep, useSignUpFlow } from './use-sign
 function headerCopy(
   step: SignUpStep,
   email: string,
-  atprotoHandle: string | null,
 ): {
   eyebrow: string;
   title: string;
@@ -23,9 +22,8 @@ function headerCopy(
     return {
       eyebrow: 'Get started',
       title: 'Create your account',
-      subtitle: atprotoHandle
-        ? `You’ll sign in as @${atprotoHandle}. Add the email Docket should write to.`
-        : 'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
+      subtitle:
+        'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
     };
   }
   if (step === 'verify') {
@@ -43,10 +41,8 @@ function headerCopy(
   };
 }
 
-function submitLabel(step: SignUpStep, pending: boolean, atproto: boolean): string {
+function submitLabel(step: SignUpStep, pending: boolean): string {
   if (step === 'collect') return pending ? 'Continuing…' : 'Continue with email';
-  // An ATProto sign-up has no passkey step: verifying the code creates the account.
-  if (step === 'verify' && atproto) return pending ? 'Creating account…' : 'Create account';
   if (step === 'verify') return pending ? 'Verifying…' : 'Verify code';
   return pending ? 'Creating passkey…' : 'Create passkey';
 }
@@ -158,7 +154,7 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
  */
 export function SignUpClient(): JSX.Element {
   const flow = useSignUpFlow();
-  const copy = headerCopy(flow.step, flow.email, flow.atproto?.handle ?? null);
+  const copy = headerCopy(flow.step, flow.email);
   const currentStepNumber =
     flow.step === 'collect' ? 1 : flow.step === 'verify' ? 2 : flow.skippedEmailStep ? 2 : 3;
 
@@ -190,10 +186,10 @@ export function SignUpClient(): JSX.Element {
           {flow.pending ? (
             <>
               <Spinner />
-              {submitLabel(flow.step, true, flow.atproto !== null)}
+              {submitLabel(flow.step, true)}
             </>
           ) : (
-            submitLabel(flow.step, false, flow.atproto !== null)
+            submitLabel(flow.step, false)
           )}
         </Button>
       }
@@ -211,8 +207,8 @@ export function SignUpClient(): JSX.Element {
         <input ref={flow.evpTokenRef} type="hidden" name="evpToken" />
         {flow.evpNonce ? <input type="hidden" name="evpNonce" value={flow.evpNonce} /> : null}
         <SignUpStepFields flow={flow} />
-        <AuthError message={flow.error} action={flow.errorAction} />
-        {!flow.passkeySupported && flow.hydrated && !flow.atproto ? (
+        <AuthError message={flow.error} />
+        {!flow.passkeySupported && flow.hydrated ? (
           <p className="text-on-surface-variant text-body-medium" role="status">
             This browser does not support passkeys. Try a different browser or device to create an
             account.

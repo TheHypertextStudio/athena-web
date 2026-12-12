@@ -17,6 +17,7 @@ vi.mock('../../../src/lib/auth-client', () => ({ authClient: { $fetch: authFetch
 import { AtprotoSignInStep } from '../../../src/app/(auth)/sign-in/atproto/atproto-sign-in-step';
 import { AtprotoLinkForm } from '../../../src/components/settings/atproto-link-form';
 import {
+  adoptAtprotoPending,
   atprotoReturnError,
   atprotoSignInHref,
   fetchAtprotoPending,
@@ -194,22 +195,39 @@ describe('atproto sign-in helpers', () => {
     expect(await fetchAtprotoPending()).toBeNull();
   });
 
-  it('creates the account with the verified intent and maps each failure to an action', async () => {
+  it('creates the account from a name alone and maps each failure to an action', async () => {
     authFetch.mockResolvedValueOnce({ data: { handle: 'ada.bsky.social' } });
-    expect(await signUpWithAtproto('Ada', 'signup-intent:tok')).toEqual({ kind: 'created' });
+    expect(await signUpWithAtproto('Ada')).toEqual({ kind: 'created' });
     expect(authFetch).toHaveBeenLastCalledWith('/atproto/sign-up', {
       method: 'POST',
-      body: { name: 'Ada', proof: 'signup-intent:tok' },
+      body: { name: 'Ada' },
     });
-    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_EMAIL_IN_USE' } });
-    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'email-in-use' });
     authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_PENDING_NOT_FOUND' } });
-    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'restart' });
+    expect(await signUpWithAtproto('Ada')).toEqual({ kind: 'restart' });
     authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_ACCOUNT_IN_USE' } });
-    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'restart' });
-    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_SIGN_UP_UNVERIFIED' } });
-    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'error' });
+    expect(await signUpWithAtproto('Ada')).toEqual({ kind: 'restart' });
+    authFetch.mockResolvedValueOnce({ error: { code: 'SOMETHING_ELSE' } });
+    expect(await signUpWithAtproto('Ada')).toEqual({ kind: 'error' });
     authFetch.mockRejectedValueOnce(new Error('offline'));
-    expect(await signUpWithAtproto('Ada', 'x')).toEqual({ kind: 'error' });
+    expect(await signUpWithAtproto('Ada')).toEqual({ kind: 'error' });
+  });
+
+  it('attaches the parked ATProto account to the signed-in account', async () => {
+    authFetch.mockResolvedValueOnce({ data: { handle: 'ada.bsky.social' } });
+    expect(await adoptAtprotoPending()).toBeNull();
+    expect(authFetch).toHaveBeenLastCalledWith('/atproto/pending/adopt', {
+      method: 'POST',
+      body: {},
+    });
+    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_PENDING_NOT_FOUND' } });
+    expect(await adoptAtprotoPending()).toBeNull();
+    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_ACCOUNT_IN_USE' } });
+    expect(await adoptAtprotoPending()).toBe('atproto_account_in_use');
+    authFetch.mockResolvedValueOnce({ error: { code: 'ATPROTO_IDENTITY_SET' } });
+    expect(await adoptAtprotoPending()).toBe('atproto_identity_set');
+    authFetch.mockResolvedValueOnce({ error: { code: 'OTHER' } });
+    expect(await adoptAtprotoPending()).toBe('atproto_failed');
+    authFetch.mockRejectedValueOnce(new Error('offline'));
+    expect(await adoptAtprotoPending()).toBe('atproto_failed');
   });
 });

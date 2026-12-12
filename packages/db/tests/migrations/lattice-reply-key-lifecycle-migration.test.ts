@@ -10,7 +10,6 @@ import {
   athenaAssignment,
   latticeConnection,
   sessionActivity,
-  user,
 } from '../../src/schema';
 
 const migrationsFolder = resolve(import.meta.dirname, '../../drizzle');
@@ -71,11 +70,12 @@ describe('Lattice reply-key lifecycle migration', () => {
       `INSERT INTO organization (id, name, slug, lifecycle_state)
        VALUES ('org_lattice_upgrade', 'Lattice upgrade', 'lattice-upgrade', 'active')`,
     );
-    await db.insert(user).values({
-      id: 'user_lattice_upgrade',
-      name: 'Upgrade owner',
-      email: 'lattice-upgrade@example.test',
-    });
+    // Raw SQL for the same reason as insertLegacyDelegation: the Drizzle table now names 0200's
+    // `did`, which a 0114-era database does not have.
+    await client.query(
+      `INSERT INTO "user" (id, name, email)
+       VALUES ('user_lattice_upgrade', 'Upgrade owner', 'lattice-upgrade@example.test')`,
+    );
     await db.insert(latticeConnection).values({
       id: 'connection_lattice_upgrade',
       ownerUserId: 'user_lattice_upgrade',

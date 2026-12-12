@@ -8,6 +8,7 @@ import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/auth-client';
 import { PersonalPreferenceSections } from '@/components/settings/personal-preference-sections';
+import { ProfileUsername } from '@/components/settings/profile-username';
 import { SettingsImagePicker } from '@/components/settings/settings-image-picker';
 import { api } from '@/lib/api';
 import { unwrap, useApiMutation } from '@/lib/query';
@@ -96,15 +97,29 @@ export default function GlobalProfileSettingsPage(): JSX.Element {
             commitImage(value);
           }}
         />
-        <div className="pt-4">
-          <p className="text-on-surface-variant text-body-small">Email</p>
-          <p className="text-on-surface text-label-large">{session.user.email}</p>
-          <p className="text-on-surface-variant text-body-small mt-1">
-            Change your sign-in email from Security, where the confirmation step is protected.
-          </p>
-        </div>
+        <ProfileUsername />
+        <ProfileEmail email={session.user.email} />
       </SettingsGroup>
       <PersonalPreferenceSections />
     </SettingsSectionPage>
+  );
+}
+
+/** Props for {@link ProfileEmail}. */
+interface ProfileEmailProps {
+  /** The sign-in email. */
+  readonly email: string;
+}
+
+/** The sign-in email, read-only here: it changes from Security, behind a confirmation step. */
+function ProfileEmail({ email }: ProfileEmailProps): JSX.Element {
+  return (
+    <div className="pt-4">
+      <p className="text-on-surface-variant text-body-small">Email</p>
+      <p className="text-on-surface text-label-large">{email}</p>
+      <p className="text-on-surface-variant text-body-small mt-1">
+        Change your sign-in email from Security, where the confirmation step is protected.
+      </p>
+    </div>
   );
 }

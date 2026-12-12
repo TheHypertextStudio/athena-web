@@ -1,4 +1,4 @@
-import { ATPROTO_PROVIDER_ID, resolveHandles } from '@docket/atproto-auth';
+import { ATPROTO_PROVIDER_ID } from '@docket/atproto-auth';
 import { account, actor, db, integration } from '@docket/db';
 import type { task } from '@docket/db';
 import { auth } from '@docket/auth';
@@ -26,6 +26,7 @@ import type { z } from 'zod';
 
 import { buildConnector } from '../container';
 import { env } from '../env';
+import { handlesForDids } from '../lib/identity/atproto-handles';
 import { decodeIdTokenClaims } from '../lib/id-token';
 import { toOut as serializeTask } from './task-helpers';
 
@@ -346,8 +347,8 @@ export async function linkedIdentities(
   }
 
   // ATProto identities store only the DID. Handles can change at any time, so the current one is
-  // looked up (and verified both ways) each time the list is shown.
-  const handles = await resolveHandles(
+  // verified both ways and cached briefly (lib/identity/atproto-handles.ts).
+  const handles = await handlesForDids(
     rows.filter((row) => row.providerId === ATPROTO_PROVIDER_ID).map((row) => row.accountId),
   );
 

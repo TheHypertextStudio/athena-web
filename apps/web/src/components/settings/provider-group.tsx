@@ -35,7 +35,7 @@ export interface ProviderGroupProps {
   onRemove: (provider: IdentityProvider, accountId: string) => void;
   /**
    * A form shown under the header while an add is being set up, for providers that need input
-   * before redirecting (Bluesky asks for a handle). While it shows, the add action is hidden.
+   * before redirecting (ATProto asks for a handle or server). While it shows, the add action is hidden.
    */
   addForm?: ReactNode;
 }

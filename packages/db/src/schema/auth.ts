@@ -101,8 +101,34 @@ export const account = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [uniqueIndex('account_user_provider_external_uq').on(t.userId, t.providerId, t.accountId)],
+  (t) => [
+    uniqueIndex('account_user_provider_external_uq').on(t.userId, t.providerId, t.accountId),
+    // An ATProto DID belongs to one person, and a person has one ATProto account: its handle is
+    // their username across Docket (docs/engineering/specs/atproto-sign-in.md).
+    uniqueIndex('account_atproto_did_uq')
+      .on(t.accountId)
+      .where(sql`${t.providerId} = 'atproto'`),
+    uniqueIndex('account_atproto_user_uq')
+      .on(t.userId)
+      .where(sql`${t.providerId} = 'atproto'`),
+  ],
 );
+
+/**
+ * The last verified handle for an ATProto DID, so lists of people can show usernames without
+ * resolving every DID on every read.
+ *
+ * @remarks
+ * A handle belongs to the person's own server and can change at any time, so a row is only a
+ * cache: readers refresh it once `verifiedAt` is older than a day. `handle` is null when the DID
+ * has no handle that resolves back to it, which is cached too so a broken handle is not re-tried
+ * on every read.
+ */
+export const atprotoHandle = pgTable('atproto_handle', {
+  did: text('did').primaryKey(),
+  handle: text('handle'),
+  verifiedAt: timestamp('verified_at').notNull(),
+});
 
 /** Short-lived verification tokens (email, etc.). */
 export const verification = pgTable('verification', {

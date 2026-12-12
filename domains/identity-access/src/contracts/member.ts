@@ -43,6 +43,13 @@ export const MemberOut = z
         'The Better Auth User id backing this human Actor — the cross-org identity that links this membership to a real person. Null only for actors not bound to a user account.',
       ),
     createdAt: z.string().describe('ISO-8601 timestamp of when the member joined the org.'),
+    handle: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The member's username: the handle of their linked ATProto account, such as `ada.example.com`, when it currently resolves back to that account. Null when they have none or it no longer verifies. Shown after the display name, never instead of it.",
+      ),
   })
   .meta({ id: 'MemberOut', description: 'A human member of an organization.' });
 /** Member representation value. */

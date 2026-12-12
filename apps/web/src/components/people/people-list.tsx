@@ -17,6 +17,7 @@
  *
  * @see {@link file://../../../../../docs/engineering/specs/people.md}
  */
+import type { MemberOut } from '@docket/identity-access/member-contract';
 import { EmptyState } from '@docket/ui/components';
 import { Plus, Users } from '@docket/ui/icons';
 import { Button, Skeleton, Text, Toolbar } from '@docket/ui/primitives';
@@ -61,14 +62,7 @@ export function PeopleList({ orgId }: PeopleListProps): JSX.Element {
   }, [roles]);
 
   const rows = useMemo<readonly PersonRowModel[]>(
-    () =>
-      people.map((person) => ({
-        actorId: person.actorId,
-        displayName: person.displayName,
-        avatar: person.avatar ?? null,
-        status: person.status,
-        roleName: person.roleId ? (roleNameById.get(person.roleId) ?? null) : null,
-      })),
+    () => people.map((person) => toPersonRow(person, roleNameById)),
     [people, roleNameById],
   );
 
@@ -170,4 +164,22 @@ function PeopleActions({
       </Button>
     </>
   );
+}
+
+/**
+ * One roster entry as its row renders it.
+ *
+ * @param person - The member, as the roster read returns it.
+ * @param roleNameById - The workspace's own names for its roles.
+ * @returns The row model.
+ */
+function toPersonRow(person: MemberOut, roleNameById: ReadonlyMap<string, string>): PersonRowModel {
+  return {
+    actorId: person.actorId,
+    displayName: person.displayName,
+    avatar: person.avatar ?? null,
+    status: person.status,
+    roleName: person.roleId ? (roleNameById.get(person.roleId) ?? null) : null,
+    handle: person.handle ?? null,
+  };
 }

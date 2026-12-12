@@ -70,7 +70,7 @@ export function configuredAtprotoPlugin(e: AuthEnv): BetterAuthPlugin[] {
       },
       privateJwk: e.ATPROTO_OAUTH_PRIVATE_JWK,
       defaultCallbackURL: DEFAULT_RETURN_PATH,
-      defaultErrorCallbackURL: '/sign-in',
+      defaultErrorCallbackURL: '/sign-in/atproto',
       signUpURL: ATPROTO_SIGN_UP_PATH,
     }),
   ];

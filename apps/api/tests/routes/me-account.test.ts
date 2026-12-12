@@ -50,6 +50,22 @@ describe('GET /me/account', () => {
 });
 
 describe('GET and PATCH /me/account/profile', () => {
+  it("shows the person's verified ATProto handle as their username", async () => {
+    const { db, schema, meAccount } = await setup();
+    const userId = await seedUserWithHub(db, schema, 'HandleOwner');
+    await db
+      .insert(schema.account)
+      .values({ userId, providerId: 'atproto', accountId: 'did:plc:profile-handle' });
+    // A fresh cache row: the handle was verified moments ago, so no network lookup happens.
+    await db
+      .insert(schema.atprotoHandle)
+      .values({ did: 'did:plc:profile-handle', handle: 'ada.example.com', verifiedAt: new Date() });
+    const app = appWithSession(meAccount, fakeSession(userId));
+    expect(await (await app.request('/profile')).json()).toMatchObject({
+      handle: 'ada.example.com',
+    });
+  });
+
   it('edits the signed-in person and moves a selected photo into managed storage', async () => {
     const { db, schema, meAccount } = await setup();
     const userId = await seedUserWithHub(db, schema, 'ProfileOwner');
@@ -77,7 +93,7 @@ describe('GET and PATCH /me/account/profile', () => {
 
     const read = await app.request('/profile');
     expect(read.status).toBe(200);
-    expect(await read.json()).toMatchObject({ name: 'Ada Lovelace', memberSince });
+    expect(await read.json()).toMatchObject({ name: 'Ada Lovelace', memberSince, handle: null });
 
     const removed = await app.request('/profile', {
       method: 'PATCH',

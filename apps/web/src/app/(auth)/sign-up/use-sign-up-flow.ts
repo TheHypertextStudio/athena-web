@@ -98,7 +98,7 @@ export interface SignUpFlowState {
   readonly setCode: (v: string) => void;
   readonly evpNonce: string | null;
   readonly skippedEmailStep: boolean;
-  /** The Bluesky account this sign-up will link, when it started from "Continue with Bluesky". */
+  /** The ATProto account this sign-up will link, when it started from the ATProto step. */
   readonly atproto: AtprotoPendingIdentity | null;
   readonly error: string | null;
   readonly pending: boolean;
@@ -298,14 +298,14 @@ function useSignUpDraftState() {
   };
 }
 
-/** The draft fields the Bluesky prefill writes into. */
+/** The draft fields the ATProto prefill writes into. */
 interface AtprotoPrefillTarget {
   readonly setName: (updater: (current: string) => string) => void;
   readonly setEmail: (updater: (current: string) => string) => void;
 }
 
 /**
- * Load the Bluesky account a `/sign-up?with=atproto` visit came from, and prefill from it.
+ * Load the ATProto account a `/sign-up?with=atproto` visit came from, and prefill from it.
  *
  * @remarks
  * Only fills empty fields, so nothing the person already typed is overwritten. The email is a

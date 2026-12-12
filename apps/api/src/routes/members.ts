@@ -51,6 +51,7 @@ import { and, asc, eq, gt, or, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { AppEnv } from '../context';
 import { CapabilityError, ConflictError, NotFoundError, ValidationError } from '../error';
+import { handlesForUsers } from '../lib/identity/atproto-handles';
 import { created, ok } from '../lib/ok';
 import { decodeIdCursor, pageResultById, pageResultByKey, seekAfterId } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
@@ -119,11 +120,14 @@ Results are ordered by \`displayName\`, case-insensitively, with person ID as th
         )
         .orderBy(asc(normalizedName), asc(actor.id))
         .limit(limit + 1);
+      const handles = await handlesForUsers(rows.map((row) => row.userId));
       return ok(
         c,
         pageOf(MemberOut),
         pageResultByKey(
-          rows.map(toMemberOut),
+          rows.map((row) =>
+            toMemberOut(row, row.userId ? (handles.get(row.userId) ?? null) : null),
+          ),
           limit,
           (item) => `${item.displayName.toLocaleLowerCase()}:${item.actorId}`,
         ),

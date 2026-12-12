@@ -175,6 +175,16 @@ describe('OAuthSignIn', () => {
     });
   });
 
+  it('sends ATProto to its own step, carrying the return path', async () => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Ftasks');
+    configGet.mockResolvedValue(jsonResponse(config({ oauthProviders: ['atproto'] })));
+    renderOAuth();
+
+    const link = await screen.findByRole('link', { name: /Continue with ATProto/ });
+    expect(link).toHaveAttribute('href', '/sign-in/atproto?callbackURL=%2Ftasks');
+    expect(signInSocial).not.toHaveBeenCalled();
+  });
+
   it('refuses an open redirect smuggled through ?callbackURL=', async () => {
     window.history.replaceState(null, '', '/sign-in?callbackURL=https%3A%2F%2Fevil.example%2Fx');
     configGet.mockResolvedValue(jsonResponse(config({ oauthProviders: ['google'] })));

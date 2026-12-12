@@ -4,6 +4,7 @@ import type { SourcePersonReferenceOut } from '@docket/connections/integration-c
 import { SourcePersonControl } from './source-person-control';
 import { PersonConsolidationControl } from './person-consolidation-control';
 import { PersonDetails } from './person-details';
+import { CopyableHandle } from './person-handle';
 import { PersonDuplicateSuggestions } from './person-duplicate-suggestions';
 
 /**
@@ -259,7 +260,7 @@ export function PersonProfileView({
                 ) : null}
               </div>
             )}
-            <PersonStatus roleName={profile.roleName} status={profile.status} />
+            <PersonMeta profile={profile} />
           </div>
         </div>
         {renameError ? (
@@ -418,5 +419,26 @@ function PersonStatus({
       ) : null}
       {status === 'suspended' ? <Badge variant="secondary">Suspended</Badge> : null}
     </div>
+  );
+}
+
+/** Props for {@link PersonMeta}. */
+interface PersonMetaProps {
+  /** The parts of the person's profile shown under their name. */
+  readonly profile: Pick<PersonProfile, 'handle' | 'roleName' | 'status'>;
+}
+
+/**
+ * What follows the name: the username (pressable to copy) when the person has one, then their
+ * role and status.
+ */
+function PersonMeta({ profile }: PersonMetaProps): JSX.Element {
+  return (
+    <>
+      {profile.handle ? (
+        <CopyableHandle handle={profile.handle} className="text-body-medium" />
+      ) : null}
+      <PersonStatus roleName={profile.roleName} status={profile.status} />
+    </>
   );
 }

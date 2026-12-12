@@ -1,10 +1,11 @@
 /**
- * Behavior tests for signing in with, and linking, a Bluesky (ATProto) account.
+ * Behavior tests for signing in with, and linking, an ATProto account.
  *
  * @remarks
- * Bluesky needs a handle before Docket can find the person's server, so the provider button opens
- * a handle field in place. What matters: the field posts the handle to the right endpoint, leaves
- * for the URL the server returns, and every failure shows application-owned copy, never server text.
+ * ATProto accounts live on many servers, so the person names theirs by handle or by server
+ * address. What matters: each path posts the right value to the right endpoint, leaves for the URL
+ * the server returns, returns failures to the step that caused them, and every failure shows
+ * application-owned copy, never server text.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,12 +14,14 @@ const { authFetch } = vi.hoisted(() => ({ authFetch: vi.fn() }));
 
 vi.mock('../../../src/lib/auth-client', () => ({ authClient: { $fetch: authFetch } }));
 
-import { AtprotoSignIn } from '../../../src/app/(auth)/_components/atproto-sign-in';
+import { AtprotoSignInStep } from '../../../src/app/(auth)/sign-in/atproto/atproto-sign-in-step';
 import { AtprotoLinkForm } from '../../../src/components/settings/atproto-link-form';
 import {
   atprotoReturnError,
+  atprotoSignInHref,
   claimAtprotoPending,
   fetchAtprotoPending,
+  normalizeServerAddress,
 } from '../../../src/lib/atproto-sign-in';
 
 let assign = vi.fn();
@@ -28,7 +31,13 @@ function setLocation(path: string): void {
   const url = new URL(path, 'https://docket.test');
   assign = vi.fn();
   Object.defineProperty(window, 'location', {
-    value: { assign, pathname: url.pathname, search: url.search, href: url.href },
+    value: {
+      assign,
+      pathname: url.pathname,
+      search: url.search,
+      href: url.href,
+      origin: url.origin,
+    },
     writable: true,
     configurable: true,
   });
@@ -36,74 +45,107 @@ function setLocation(path: string): void {
 
 beforeEach(() => {
   authFetch.mockReset();
-  setLocation('/sign-in');
+  setLocation('/sign-in/atproto');
 });
 
 afterEach(cleanup);
 
-/** Type a handle and submit the open form. */
-function submitHandle(handle: string): void {
-  fireEvent.change(screen.getByLabelText('Bluesky handle'), { target: { value: handle } });
+/** Fill the visible field and submit. */
+function submit(label: 'Handle' | 'Server address', value: string): void {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
 
-describe('AtprotoSignIn', () => {
-  it('opens a handle field in place and leaves for the authorization URL', async () => {
+describe('AtprotoSignInStep', () => {
+  it('signs in by handle and returns failures to this step', async () => {
+    setLocation('/sign-in/atproto?callbackURL=%2Ftasks');
     authFetch.mockResolvedValue({ data: { url: 'https://bsky.social/oauth/authorize?x=1' } });
-    const onPendingChange = vi.fn();
-    render(
-      <AtprotoSignIn callbackURL="/open" disabled={false} onPendingChange={onPendingChange} />,
-    );
+    render(<AtprotoSignInStep />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Bluesky' }));
-    submitHandle('@Ada.bsky.social');
+    submit('Handle', '@Ada.bsky.social');
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://bsky.social/oauth/authorize?x=1');
     });
     expect(authFetch).toHaveBeenCalledWith('/sign-in/atproto', {
       method: 'POST',
-      body: { handle: '@Ada.bsky.social', callbackURL: '/open', errorCallbackURL: '/sign-in' },
+      body: {
+        handle: '@Ada.bsky.social',
+        callbackURL: '/tasks',
+        errorCallbackURL: '/sign-in/atproto?callbackURL=%2Ftasks',
+      },
     });
-    expect(onPendingChange).toHaveBeenCalledWith(true);
   });
 
-  it('says the handle was not found without echoing the server', async () => {
+  it('signs in through a server address, adding https', async () => {
+    authFetch.mockResolvedValue({ data: { url: 'https://pds.example.com/oauth/authorize' } });
+    render(<AtprotoSignInStep />);
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'Server' }));
+    submit('Server address', 'pds.example.com/');
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith('https://pds.example.com/oauth/authorize');
+    });
+    expect(authFetch).toHaveBeenCalledWith(
+      '/sign-in/atproto',
+      expect.objectContaining({
+        body: expect.objectContaining({ handle: 'https://pds.example.com', callbackURL: '/open' }),
+      }),
+    );
+  });
+
+  it('refuses an address that is not a server without a request', async () => {
+    render(<AtprotoSignInStep />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Server' }));
+    submit('Server address', 'http://insecure.example');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a server address');
+    expect(authFetch).not.toHaveBeenCalled();
+  });
+
+  it('says which input could not be found, without echoing the server', async () => {
     authFetch.mockResolvedValue({
       error: { code: 'ATPROTO_ACCOUNT_NOT_FOUND', message: 'resolver said no' },
     });
-    const onPendingChange = vi.fn();
-    render(
-      <AtprotoSignIn callbackURL="/open" disabled={false} onPendingChange={onPendingChange} />,
-    );
+    render(<AtprotoSignInStep />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Bluesky' }));
-    submitHandle('nobody.example');
-
+    submit('Handle', 'nobody.example');
     expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t find that handle');
     expect(screen.queryByText('resolver said no')).toBeNull();
-    expect(onPendingChange).toHaveBeenLastCalledWith(false);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Server' }));
+    submit('Server address', 'nowhere.example');
+    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t reach that server');
     expect(assign).not.toHaveBeenCalled();
   });
 
   it('treats any other failure as unreachable', async () => {
     authFetch.mockRejectedValue(new Error('offline'));
-    render(<AtprotoSignIn callbackURL="/open" disabled={false} onPendingChange={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Bluesky' }));
-    submitHandle('ada.bsky.social');
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t reach Bluesky');
+    render(<AtprotoSignInStep />);
+    submit('Handle', 'ada.bsky.social');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'couldn’t reach your account’s server',
+    );
   });
 
   it('opens with the message a failed round trip returned', async () => {
-    setLocation('/sign-in?error=atproto_account_in_use');
-    render(<AtprotoSignIn callbackURL="/open" disabled={false} onPendingChange={vi.fn()} />);
-
+    setLocation('/sign-in/atproto?error=atproto_account_in_use');
+    render(<AtprotoSignInStep />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'That Bluesky account is already linked to another Docket account.',
+      'That account is already linked to another Docket account.',
     );
-    expect(screen.getByLabelText('Bluesky handle')).toBeInTheDocument();
+  });
+
+  it('links back to the other sign-in methods, keeping the return path', async () => {
+    setLocation('/sign-in/atproto?callbackURL=%2Ftasks');
+    render(<AtprotoSignInStep />);
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Other ways to sign in' })).toHaveAttribute(
+        'href',
+        '/sign-in?callbackURL=%2Ftasks',
+      );
+    });
   });
 });
 
@@ -113,7 +155,7 @@ describe('AtprotoLinkForm', () => {
     authFetch.mockResolvedValue({ data: { url: 'https://pds.example/authorize' } });
     render(<AtprotoLinkForm initialError={null} onCancel={vi.fn()} />);
 
-    submitHandle('ada.example');
+    submit('Handle', 'ada.example');
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://pds.example/authorize');
@@ -130,9 +172,11 @@ describe('AtprotoLinkForm', () => {
 
   it('shows the returned error and cancels without a request', () => {
     const onCancel = vi.fn();
-    render(<AtprotoLinkForm initialError="Bluesky sign-in was canceled." onCancel={onCancel} />);
+    render(
+      <AtprotoLinkForm initialError="Sign-in was canceled on your server." onCancel={onCancel} />,
+    );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Bluesky sign-in was canceled.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign-in was canceled on your server.');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();
     expect(authFetch).not.toHaveBeenCalled();
@@ -140,8 +184,24 @@ describe('AtprotoLinkForm', () => {
 });
 
 describe('atproto sign-in helpers', () => {
+  it('normalizes server addresses to https origins', () => {
+    expect(normalizeServerAddress('bsky.social')).toBe('https://bsky.social');
+    expect(normalizeServerAddress(' https://pds.example.com/xrpc ')).toBe(
+      'https://pds.example.com',
+    );
+    expect(normalizeServerAddress('http://pds.example.com')).toBeNull();
+    expect(normalizeServerAddress('localhost')).toBeNull();
+    expect(normalizeServerAddress('')).toBeNull();
+    expect(normalizeServerAddress('https://')).toBeNull();
+  });
+
+  it('builds the step address with or without a return path', () => {
+    expect(atprotoSignInHref(null)).toBe('/sign-in/atproto');
+    expect(atprotoSignInHref('/tasks?x=1')).toBe('/sign-in/atproto?callbackURL=%2Ftasks%3Fx%3D1');
+  });
+
   it('maps only known return codes to copy', () => {
-    expect(atprotoReturnError('atproto_denied')).toBe('Bluesky sign-in was canceled.');
+    expect(atprotoReturnError('atproto_denied')).toBe('Sign-in was canceled on your server.');
     expect(atprotoReturnError('something_else')).toBeNull();
     expect(atprotoReturnError(null)).toBeNull();
   });

@@ -42,6 +42,7 @@ import {
   NotFoundError,
   ReauthRequiredError,
 } from '../error';
+import { handlesForUsers } from '../lib/identity/atproto-handles';
 import { created, memberUrl, ok } from '../lib/ok';
 import { one } from '../lib/one';
 import { apiDoc, describeRoute } from '../lib/openapi-route';
@@ -226,13 +227,19 @@ interface ProfileRow {
   createdAt: Date;
 }
 
-function toProfileOut(row: ProfileRow): ProfileSettingsOut {
+function toProfileOut(row: ProfileRow, handle: string | null): ProfileSettingsOut {
   return {
     name: row.name,
     email: row.email,
     image: row.image,
     memberSince: row.createdAt.toISOString(),
+    handle,
   };
+}
+
+/** The signed-in person's username, or null when they have no verified ATProto handle. */
+async function ownHandle(userId: string): Promise<string | null> {
+  return (await handlesForUsers([userId])).get(userId) ?? null;
 }
 
 const meAccount = new Hono<AppEnv>()
@@ -259,7 +266,7 @@ const meAccount = new Hono<AppEnv>()
       const profile = rows[0];
       /* v8 ignore next -- @preserve authenticated users always have an identity row */
       if (!profile) throw new NotFoundError('Profile not found.');
-      return ok(c, ProfileSettingsOut, toProfileOut(profile));
+      return ok(c, ProfileSettingsOut, toProfileOut(profile, await ownHandle(user.id)));
     },
   )
   .patch(
@@ -298,7 +305,7 @@ const meAccount = new Hono<AppEnv>()
       const updated = rows[0];
       /* v8 ignore next -- @preserve the authenticated user row exists */
       if (!updated) throw new NotFoundError('Profile not found.');
-      return ok(c, ProfileSettingsOut, toProfileOut(updated));
+      return ok(c, ProfileSettingsOut, toProfileOut(updated, await ownHandle(user.id)));
     },
   )
   // The account resource: read its end-of-life status (deletion state, blockers, latest export).

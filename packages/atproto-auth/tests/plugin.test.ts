@@ -260,7 +260,7 @@ describe('atprotoAuth plugin', () => {
       expect(response.status).toBe(401);
     });
 
-    it('links a new DID to the signed-in person', async () => {
+    it("replaces the person's ATProto account when they link a different one", async () => {
       const { cookie, userId } = await signedInAs(ALICE.did);
       const response = await roundTrip(
         env.auth,
@@ -275,6 +275,8 @@ describe('atprotoAuth plugin', () => {
         providerId: 'atproto',
         scope: 'atproto account:email',
       });
+      // One ATProto account per person: its handle is their username.
+      expect(env.db['account']?.some((a) => a['accountId'] === ALICE.did)).toBe(false);
 
       const again = await roundTrip(env.auth, '/atproto/link', { handle: 'bob.test' }, cookie);
       expect(again.headers.get('location')).toBe('/home');

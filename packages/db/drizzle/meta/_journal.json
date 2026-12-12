@@ -1387,6 +1387,13 @@
       "when": 1793106700009,
       "tag": "0197_hub_since_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1793106700010,
+      "tag": "0198_atproto_username",
+      "breakpoints": true
     }
   ]
 }

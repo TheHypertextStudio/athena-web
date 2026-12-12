@@ -18,16 +18,15 @@ import type { IdentityOut, IdentityProvider } from '@docket/identity-access/iden
 import { Skeleton } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
 import NextLink from '@/components/docket-link';
-import { type JSX, useCallback, useEffect, useMemo, useState } from 'react';
+import { type JSX, useCallback, useMemo, useState } from 'react';
 
 import { presentFailure, QueryLoadFailure } from '@/components/feedback';
 import { api } from '@/lib/api';
-import { atprotoReturnError } from '@/lib/atproto-sign-in';
 import { authClient } from '@/lib/auth-client';
 import { usePublicConfig } from '@/lib/public-config';
 import { STALE, apiQueryOptions, queryKeys, unwrap, useApiQuery } from '@/lib/query';
 
-import { AtprotoLinkForm } from './atproto-link-form';
+import { AtprotoLinkForm, type AtprotoLinkState, useAtprotoLinkState } from './atproto-link-form';
 import { IDENTITY_PROVIDER_CATALOG } from './identity-providers';
 import { ProviderGroup } from './provider-group';
 import { useReauth } from './use-reauth';
@@ -156,55 +155,13 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
               busyId={busyId}
               onAdd={onAdd}
               onRemove={onRemove}
-              addForm={
-                entry.id === 'atproto' && atprotoLink.showing ? (
-                  <AtprotoLinkForm initialError={atprotoLink.error} onCancel={atprotoLink.close} />
-                ) : undefined
-              }
+              addForm={atprotoAddForm(entry.id, atprotoLink, byProvider)}
             />
           ))}
         </ul>
       )}
     </section>
   );
-}
-
-/** Whether the Bluesky handle form is showing, and the error a returned link attempt carried. */
-interface AtprotoLinkState {
-  readonly showing: boolean;
-  readonly error: string | null;
-  readonly open: () => void;
-  readonly close: () => void;
-}
-
-/**
- * The Bluesky link form's state. A failed link returns here with `?error=atproto_*`; the form opens
- * with that message, and the parameter is removed so a reload does not show it again.
- */
-function useAtprotoLinkState(): AtprotoLinkState {
-  const [showing, setShowing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const message = atprotoReturnError(url.searchParams.get('error'));
-    if (!message) return;
-    setError(message);
-    setShowing(true);
-    url.searchParams.delete('error');
-    window.history.replaceState(window.history.state, '', url);
-  }, []);
-
-  const open = useCallback((): void => {
-    setError(null);
-    setShowing(true);
-  }, []);
-  const close = useCallback((): void => {
-    setError(null);
-    setShowing(false);
-  }, []);
-
-  return { showing, error, open, close };
 }
 
 /** Placeholder rows while the linked accounts load. */
@@ -223,5 +180,25 @@ function ConnectedAccountsSkeleton(): JSX.Element {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * The ATProto link form, for the ATProto group while the form is open; nothing otherwise.
+ * Linking replaces the account linked now, so the form names it.
+ */
+function atprotoAddForm(
+  provider: IdentityProvider,
+  state: AtprotoLinkState,
+  byProvider: ReadonlyMap<IdentityProvider, readonly IdentityOut[]>,
+): JSX.Element | undefined {
+  if (provider !== 'atproto' || !state.showing) return undefined;
+  const linked = byProvider.get('atproto')?.[0];
+  return (
+    <AtprotoLinkForm
+      initialError={state.error}
+      onCancel={state.close}
+      replacing={linked ? (linked.name ?? '') : null}
+    />
   );
 }

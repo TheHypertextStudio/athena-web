@@ -6,9 +6,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const navigation = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const signOutAndPurge = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const getProfile = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve(new Response(null, { status: 404 }))),
+);
 
 vi.mock('next/navigation', () => ({
   useRouter: () => navigation,
+}));
+vi.mock('../../src/lib/api', () => ({
+  api: { v1: { me: { account: { profile: { $get: getProfile } } } } },
 }));
 vi.mock('../../src/lib/sign-out', () => ({
   signOutAndPurge,
@@ -46,6 +52,26 @@ afterEach(() => {
 });
 
 describe('AccountMenu', () => {
+  it("shows the person's username under their name once their profile loads", async () => {
+    getProfile.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          name: 'Ada Lovelace',
+          email: 'ada@example.com',
+          image: null,
+          memberSince: '2026-01-01T00:00:00Z',
+          handle: 'ada.example.com',
+        }),
+        { headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    renderMenu(<AccountMenu identity={IDENTITY} onCreateWorkspace={vi.fn()} />);
+    // Email first (the session's own identity), then the username once the profile arrives.
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument();
+    expect(await screen.findByText('@ada.example.com')).toBeInTheDocument();
+    expect(screen.queryByText('ada@example.com')).not.toBeInTheDocument();
+  });
+
   it('opens the shared create-workspace action', async () => {
     const onCreateWorkspace = vi.fn();
     renderMenu(<AccountMenu identity={IDENTITY} onCreateWorkspace={onCreateWorkspace} />);

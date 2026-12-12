@@ -229,6 +229,8 @@ export const queryKeys = {
   billingDiscounts: (orgId: string) => ['org', orgId, 'settings', 'billing', 'discounts'] as const,
   connectedApps: () => ['me', 'connected-apps'] as const,
   identities: () => ['me', 'identities'] as const,
+  /** The signed-in person's profile: name, photo, email, and username. */
+  profile: () => ['me', 'profile'] as const,
   publicConfig: () => ['public-config'] as const,
   account: () => ['me', 'account'] as const,
   accountExports: () => ['me', 'account', 'exports'] as const,

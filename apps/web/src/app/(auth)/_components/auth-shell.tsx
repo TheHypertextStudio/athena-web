@@ -27,6 +27,8 @@ export interface AuthShellProps {
   children: ReactNode;
   /** The footer row (the cross-link to the other auth screen). */
   footer: ReactNode;
+  /** The glyph above the title. Defaults to the passkey mark. */
+  mark?: ReactNode;
 }
 
 /**
@@ -35,7 +37,13 @@ export interface AuthShellProps {
  * @param props - See {@link AuthShellProps}.
  * @returns The composed auth screen.
  */
-export function AuthShell({ title, description, children, footer }: AuthShellProps): JSX.Element {
+export function AuthShell({
+  title,
+  description,
+  children,
+  footer,
+  mark,
+}: AuthShellProps): JSX.Element {
   return (
     <AuthLayout
       brand={<Wordmark />}
@@ -45,7 +53,7 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
             className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-full"
             aria-hidden="true"
           >
-            <PasskeyMark className="size-4" />
+            {mark ?? <PasskeyMark className="size-4" />}
           </span>
           <h1 className="text-headline-small text-on-surface font-medium">{title}</h1>
           {description ? (

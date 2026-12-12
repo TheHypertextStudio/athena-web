@@ -31,6 +31,12 @@ export const ProfileSettingsOut = z
     image: z.string().nullable(),
     /** ISO-8601 instant the account was created. */
     memberSince: z.string().describe('ISO-8601 instant the account was created.'),
+    handle: z
+      .string()
+      .nullable()
+      .describe(
+        "The person's username: the handle of their linked ATProto account when it currently resolves back to that account, else null. The person's own server owns it, so it is changed there, not here.",
+      ),
   })
   .meta({ id: 'ProfileSettingsOut', description: 'The caller-owned profile.' });
 /** Profile-settings response value. */

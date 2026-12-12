@@ -107,11 +107,12 @@ describe('linkedIdentities', () => {
   it('lists a Bluesky account by its current handle and never asks to reconnect it', async () => {
     const userId = await seedUser(`at-${Math.random().toString(36).slice(2)}@x.test`, 'Ada');
     await seedAccount(userId, 'atproto', 'did:plc:known', 'atproto account:email');
-    await seedAccount(userId, 'atproto', 'did:plc:gone', 'atproto');
+    // A person holds one ATProto account, so the unverifiable one belongs to someone else.
+    const otherId = await seedUser(`at-${Math.random().toString(36).slice(2)}@x.test`, 'Bo');
+    await seedAccount(otherId, 'atproto', 'did:plc:gone', 'atproto');
 
-    const ids = await linkedIdentities(userId);
-    const known = ids.find((i) => i.accountId === 'did:plc:known');
-    const gone = ids.find((i) => i.accountId === 'did:plc:gone');
+    const known = (await linkedIdentities(userId)).find((i) => i.accountId === 'did:plc:known');
+    const gone = (await linkedIdentities(otherId)).find((i) => i.accountId === 'did:plc:gone');
     expect(known).toMatchObject({
       provider: 'atproto',
       email: null,

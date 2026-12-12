@@ -17,6 +17,8 @@ import {
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import type { JSX } from 'react';
 
+import { PersonHandle } from '@/components/people/person-handle';
+import { useOwnProfile } from '@/lib/own-profile';
 import { SignOutCleanupError, signOutAndPurge } from '@/lib/sign-out';
 import { useAuthenticationInterlock } from '@/components/authentication-interlock';
 import {
@@ -39,7 +41,7 @@ export interface AccountMenuIdentity {
  *
  * @remarks
  * Gives sign-out a visible, discoverable home instead of hiding it in the command palette only
- * (audit finding). Shows the signed-in identity (name + email) and opens a menu with global
+ * (audit finding). Shows the signed-in identity (name, then username or email) and opens a menu with global
  * workspace creation plus sign-out. The parent shell supplies the identity it already resolved
  * from the server session, live session, or permitted offline snapshot. Avoiding a second session
  * read here keeps the server tree and first client tree identical during hydration.
@@ -85,14 +87,7 @@ export default function AccountMenu({
           <Avatar className="size-7 shrink-0">
             <AvatarFallback className="text-xs">{initial}</AvatarFallback>
           </Avatar>
-          {collapsed ? null : (
-            <span className="min-w-0 flex-1">
-              <span className="text-body-medium block truncate font-medium">{label}</span>
-              {name ? (
-                <span className="text-on-surface-variant block truncate text-xs">{email}</span>
-              ) : null}
-            </span>
-          )}
+          {collapsed ? null : <AccountMenuTriggerLabel label={label} name={name} email={email} />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" width="md">
@@ -138,5 +133,40 @@ export default function AccountMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Props for {@link AccountMenuTriggerLabel}. */
+interface AccountMenuTriggerLabelProps {
+  /** The name, or the email when there is no name. */
+  readonly label: string;
+  /** The account's display name, possibly empty. */
+  readonly name: string;
+  /** The sign-in email. */
+  readonly email: string;
+}
+
+/**
+ * The expanded trigger's text: the name, then the username when there is one, else the email.
+ *
+ * @remarks
+ * The username comes from the person's profile read, after the shell's session identity. The
+ * server render and the first client render both start without it, so hydration stays identical.
+ */
+function AccountMenuTriggerLabel({
+  label,
+  name,
+  email,
+}: AccountMenuTriggerLabelProps): JSX.Element {
+  const handle = useOwnProfile().profile?.handle ?? null;
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="text-body-medium block truncate font-medium">{label}</span>
+      {handle ? (
+        <PersonHandle handle={handle} className="text-xs" />
+      ) : name ? (
+        <span className="text-on-surface-variant block truncate text-xs">{email}</span>
+      ) : null}
+    </span>
   );
 }

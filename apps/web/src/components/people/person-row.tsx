@@ -22,6 +22,7 @@ import { ActorAvatar } from '@docket/ui/components';
 import { cn } from '@docket/ui/lib/utils';
 import { Badge, Text } from '@docket/ui/primitives';
 import Link from '@/components/docket-link';
+import { PersonHandle } from './person-handle';
 import type { JSX } from 'react';
 
 /** One person as the roster renders them. */
@@ -36,6 +37,8 @@ export interface PersonRowModel {
   readonly status: 'active' | 'suspended';
   /** The plain-language name of the role they hold, or null when they hold none. */
   readonly roleName: string | null;
+  /** Their username (verified ATProto handle), shown under the name; absent for most people. */
+  readonly handle?: string | null;
 }
 
 /** Props for {@link PersonRow}. */
@@ -47,7 +50,8 @@ export interface PersonRowProps {
 }
 
 /**
- * A single person row: avatar, name, role, and status.
+ * A single person row: avatar, name (with their username under it, when they have one), role,
+ * and status.
  *
  * @param props - The {@link PersonRowProps}.
  * @returns the rendered roster row.
@@ -68,6 +72,7 @@ export function PersonRow({ person, href }: PersonRowProps): JSX.Element {
             {person.displayName}
           </Text>
         </Link>
+        <PersonHandle handle={person.handle} className="text-body-small" />
       </div>
       {person.roleName ? (
         <Text as="span" token="body-small" tone="muted" className="shrink-0">

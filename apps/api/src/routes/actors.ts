@@ -27,6 +27,7 @@ import { Priority } from '@docket/work/task-contract';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { handlesForUsers } from '../lib/identity/atproto-handles';
 import { resolvePersonAlias } from '../lib/identity/person-alias';
 import {
   canReadPersonContacts,
@@ -198,6 +199,13 @@ export const PersonProfileOut = z
       .nullable()
       .describe('The display name of the org role the person holds, or null when they hold none.'),
     createdAt: z.string().describe('ISO-8601 timestamp of when the person joined the workspace.'),
+    handle: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The person's username: the verified handle of their linked ATProto account, or null when they have none or it no longer verifies.",
+      ),
     assignedTasks: z
       .array(ProfileTask)
       .describe('Active (non-archived) tasks assigned to this person, soonest-due first.'),
@@ -259,6 +267,7 @@ export async function loadPersonProfile(
       roleId: actor.roleId,
       roleName: role.name,
       createdAt: actor.createdAt,
+      userId: actor.userId,
     })
     .from(actor)
     .leftJoin(role, eq(actor.roleId, role.id))
@@ -315,11 +324,10 @@ export async function loadPersonProfile(
       .orderBy(asc(initiative.name)),
   ]);
 
-  const { linkedIdentities, contacts } = await loadViewerGatedDetails(orgId, actorId, capabilities);
+  const details = await loadProfileDetails(orgId, person, capabilities);
   return {
-    linkedIdentities,
+    ...details,
     ...profileIdentity(person),
-    contacts,
     createdAt: person.createdAt.toISOString(),
     assignedTasks: tasks.filter(taskVisibility).map((t) => ({
       id: t.id,
@@ -345,9 +353,38 @@ function profileIdentity(person: {
   status: 'active' | 'suspended';
   roleId: string | null;
   roleName: string | null;
+  userId: string | null;
 }) {
-  const { id, roleName, ...rest } = person;
+  const { id, roleName, userId: _userId, ...rest } = person;
   return { ...rest, actorId: id, roleName: roleName ?? null };
+}
+
+/** The person whose profile details are loading. */
+interface ProfilePerson {
+  /** Their Actor id. */
+  readonly id: string;
+  /** The account behind them, or null for an account-less person. */
+  readonly userId: string | null;
+}
+
+/**
+ * Load the profile details beyond the actor row: the username, and what the viewer may see.
+ *
+ * @param orgId - The active organization id.
+ * @param person - The person's actor id and account.
+ * @param capabilities - The viewer's verified workspace capabilities.
+ * @returns Their username (verified ATProto handle, or null), linked identities, and contacts.
+ */
+async function loadProfileDetails(
+  orgId: string,
+  person: ProfilePerson,
+  capabilities: readonly string[],
+): Promise<Pick<PersonProfileOut, 'linkedIdentities' | 'contacts' | 'handle'>> {
+  const [gated, handles] = await Promise.all([
+    loadViewerGatedDetails(orgId, person.id, capabilities),
+    handlesForUsers([person.userId]),
+  ]);
+  return { ...gated, handle: person.userId ? (handles.get(person.userId) ?? null) : null };
 }
 
 /**

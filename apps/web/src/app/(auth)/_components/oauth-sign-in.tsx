@@ -39,14 +39,15 @@ import {
   type LucideIcon,
 } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
+import Link from 'next/link';
 import { type JSX, useCallback, useState } from 'react';
 
+import { atprotoSignInHref } from '@/lib/atproto-sign-in';
 import { safeSameOriginPath } from '@/lib/auth-navigation';
 import { authClient } from '@/lib/auth-client';
 import { userErrorMessage } from '@/lib/problem';
 import { usePublicConfig } from '@/lib/public-config';
 
-import { AtprotoSignIn } from './atproto-sign-in';
 import { AuthError, Spinner } from './auth-feedback';
 
 /**
@@ -87,11 +88,11 @@ const PROVIDERS: Readonly<Record<SignInProvider, ProviderPresentation>> = {
   github: { id: 'github', name: 'GitHub', icon: Github },
   linear: { id: 'linear', name: 'Linear', icon: Layers },
   notion: { id: 'notion', name: 'Notion', icon: ListChecks },
-  // Rendered by AtprotoSignIn, which asks for a handle; listed so the catalog stays exhaustive.
-  atproto: { id: 'atproto', name: 'Bluesky', icon: AtSign },
+  // Opens its own step, because the person must say which server holds their account.
+  atproto: { id: 'atproto', name: 'ATProto', icon: AtSign },
 };
 
-/** Display order — the consumer identities first (Google, Apple, Bluesky), then the work ones. */
+/** Display order — the consumer identities first (Google, Apple, ATProto), then the work ones. */
 const PROVIDER_ORDER: readonly SignInProvider[] = [
   'google',
   'apple',
@@ -134,6 +135,36 @@ export function isOfferable(config: PublicConfigOut, provider: SignInProvider): 
 function safeCallbackPath(): string | null {
   if (typeof window === 'undefined') return null;
   return safeSameOriginPath(new URLSearchParams(window.location.search).get('callbackURL'));
+}
+
+/** Props for {@link AtprotoProviderLink}. */
+interface AtprotoProviderLinkProps {
+  /** Whether another provider's sign-in is already leaving the page. */
+  readonly disabled: boolean;
+}
+
+/**
+ * The ATProto entry: a link to its own step, because the person must first say which server holds
+ * their account. It keeps the provider buttons' shape and glyph column.
+ */
+function AtprotoProviderLink({ disabled }: AtprotoProviderLinkProps): JSX.Element {
+  return (
+    <Button
+      asChild
+      size="lg"
+      variant="secondary"
+      className="relative"
+      disabled={disabled}
+      data-testid="oauth-sign-in-atproto"
+    >
+      <Link href={atprotoSignInHref(safeCallbackPath())}>
+        <span className="absolute left-8 flex items-center justify-center" aria-hidden="true">
+          <AtSign />
+        </span>
+        Continue with ATProto
+      </Link>
+    </Button>
+  );
 }
 
 /**
@@ -190,16 +221,7 @@ export function OAuthSignIn(): JSX.Element | null {
       <div className="flex flex-col gap-2">
         {offered.map((provider) => {
           if (provider === 'atproto') {
-            return (
-              <AtprotoSignIn
-                key={provider}
-                callbackURL={safeCallbackPath() ?? RETURN_DESTINATION}
-                disabled={pendingProvider !== null && pendingProvider !== 'atproto'}
-                onPendingChange={(isPending) => {
-                  setPendingProvider(isPending ? 'atproto' : null);
-                }}
-              />
-            );
+            return <AtprotoProviderLink key={provider} disabled={pendingProvider !== null} />;
           }
           const { name, icon: Icon } = PROVIDERS[provider];
           const pending = pendingProvider === provider;

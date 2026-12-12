@@ -1,18 +1,22 @@
 'use client';
 
 /**
- * `settings` — the handle field that links a Bluesky account from Connected accounts.
+ * `settings` — links an ATProto account (Bluesky or any other server), from Connected accounts or
+ * from the Username row of Profile.
  *
  * @remarks
- * {@link ProviderGroup} shows this form in place when the person chooses **Add account** under
- * Bluesky. A failed round trip returns to this page with `?error=atproto_*`;
- * {@link ConnectedAccountsTab} reads it and passes the message in.
+ * A person has one ATProto account, because its handle is their username. Linking another one
+ * replaces it, so when one is already linked the form says which username it replaces before the
+ * person continues. A failed round trip returns to the page it started from with
+ * `?error=atproto_*`; {@link useAtprotoLinkState} reads it and opens the form with the message.
  */
-import { Button } from '@docket/ui/primitives';
-import type { JSX } from 'react';
+import { cn } from '@docket/ui/lib/utils';
+import { Button, Text } from '@docket/ui/primitives';
+import { type JSX, useCallback, useEffect, useState } from 'react';
 
 import { AtprotoHandleForm } from '@/components/atproto-handle-form';
-import { startAtprotoLink } from '@/lib/atproto-sign-in';
+import { formatHandle } from '@/components/people/person-handle';
+import { atprotoReturnError, startAtprotoLink } from '@/lib/atproto-sign-in';
 
 /** Props for {@link AtprotoLinkForm}. */
 export interface AtprotoLinkFormProps {
@@ -20,15 +24,41 @@ export interface AtprotoLinkFormProps {
   readonly initialError: string | null;
   /** Close the form without linking. */
   readonly onCancel: () => void;
+  /**
+   * The account a new link would replace: its handle, or `''` when it is linked but its handle no
+   * longer verifies. Null when nothing is linked.
+   */
+  readonly replacing?: string | null;
+  /** Classes for the wrapper; defaults to the inset a provider group's row uses. */
+  readonly className?: string;
 }
 
-/** Link a Bluesky account by handle; the link returns to this page either way. */
-export function AtprotoLinkForm({ initialError, onCancel }: AtprotoLinkFormProps): JSX.Element {
+/** What linking would replace, in words, or null when nothing would be. */
+function replacementNote(replacing: string | null | undefined): string | null {
+  if (replacing === null || replacing === undefined) return null;
+  return replacing
+    ? `This replaces ${formatHandle(replacing)} as your username.`
+    : 'This replaces the ATProto account linked now.';
+}
+
+/** Link an ATProto account by handle or server; the link returns to this page either way. */
+export function AtprotoLinkForm({
+  initialError,
+  onCancel,
+  replacing,
+  className = 'px-4 pb-4',
+}: AtprotoLinkFormProps): JSX.Element {
+  const note = replacementNote(replacing);
   return (
-    <div className="px-4 pb-4">
+    <div className={cn('flex flex-col gap-3', className)}>
+      {note ? (
+        <Text as="p" token="body-medium">
+          {note}
+        </Text>
+      ) : null}
       <AtprotoHandleForm
-        label="Link a Bluesky account"
-        start={(handle) => startAtprotoLink(handle, window.location.pathname)}
+        label="Link an ATProto account"
+        start={(account, kind) => startAtprotoLink(account, kind, window.location.pathname)}
         initialError={initialError}
         controlSize="md"
         actionsClassName="flex justify-end gap-2"
@@ -40,4 +70,42 @@ export function AtprotoLinkForm({ initialError, onCancel }: AtprotoLinkFormProps
       />
     </div>
   );
+}
+
+/** Whether the ATProto link form is showing, and the error a returned link attempt carried. */
+export interface AtprotoLinkState {
+  readonly showing: boolean;
+  readonly error: string | null;
+  readonly open: () => void;
+  readonly close: () => void;
+}
+
+/**
+ * The ATProto link form's state. A failed link returns to its page with `?error=atproto_*`; the
+ * form opens with that message, and the parameter is removed so a reload does not show it again.
+ */
+export function useAtprotoLinkState(): AtprotoLinkState {
+  const [showing, setShowing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const message = atprotoReturnError(url.searchParams.get('error'));
+    if (!message) return;
+    setError(message);
+    setShowing(true);
+    url.searchParams.delete('error');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+
+  const open = useCallback((): void => {
+    setError(null);
+    setShowing(true);
+  }, []);
+  const close = useCallback((): void => {
+    setError(null);
+    setShowing(false);
+  }, []);
+
+  return { showing, error, open, close };
 }

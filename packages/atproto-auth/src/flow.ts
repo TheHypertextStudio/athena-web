@@ -181,12 +181,25 @@ export function safeTarget(
   return isTrusted(candidate, { allowRelativePaths: true }) ? candidate : fallback;
 }
 
-/** Attach a DID to a person, recording the scopes their server granted. */
+/**
+ * Attach a DID to a person, recording the scopes their server granted.
+ *
+ * @remarks
+ * A person has at most one ATProto account, because its handle becomes their username across
+ * Docket. Linking a different DID replaces the one they had; the web asks them to confirm first.
+ * The database enforces the same rule with a partial unique index on `account.user_id`.
+ */
 export async function linkDid(
   adapter: InternalAdapter,
   userId: string,
   identity: AtprotoIdentity,
 ): Promise<void> {
+  // Callers only link a DID nobody holds yet, so any ATProto row this person has is a different one.
+  for (const row of await adapter.findAccounts(userId)) {
+    if (row.providerId === ATPROTO_PROVIDER_ID) {
+      await adapter.deleteAccount(row.id);
+    }
+  }
   await adapter.linkAccount({
     userId,
     providerId: ATPROTO_PROVIDER_ID,

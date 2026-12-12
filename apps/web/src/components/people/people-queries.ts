@@ -47,6 +47,8 @@ export interface PersonProfile {
   readonly actorId: string;
   readonly organizationId: string;
   readonly displayName: string;
+  /** Their username: the verified handle of their ATProto account, when they have one. */
+  readonly handle?: string | null | undefined;
   readonly avatar: string | null;
   readonly title: string | null;
   readonly affiliation: string | null;

@@ -1,25 +1,29 @@
-# Sign in with Bluesky (ATProto)
+# Sign in with ATProto, and usernames
 
 > **Status**: Current as of 2026-12-12
 > **Owner**: auth
 > **Packages**: `@docket/atproto-auth` (protocol, studio-portable), `@docket/auth` (Docket policy)
 
-People can sign in to Docket with a Bluesky account, or any other ATProto account, and link one from
-**Settings → Connected accounts**. This is sign-in only. Docket reads who the person is, then revokes
+People can sign in to Docket with any ATProto account (Bluesky runs the largest server, but anyone can
+run one), and link one from **Settings → Connected accounts** or **Profile → Username**. The linked
+account's handle is the person's Docket username. This is sign-in only. Docket reads who the person is, then revokes
 the ATProto session at once. It keeps no token that can read or write the person's repository.
 
 ## 1. What a person sees
 
-| Where                  | What happens                                                                                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/sign-in`, `/sign-up` | **Continue with Bluesky** opens a handle field in place. Continue sends the browser to the person's own server to approve Docket.                                  |
-| Returning, linked      | A normal Docket session starts and the browser lands on the requested page (default `/open`).                                                                      |
-| Returning, not linked  | The browser goes to `/sign-up?with=atproto`. Name and email are prefilled from the account. The person still verifies the email and creates a passkey.             |
-| After sign-up          | The new account is linked to the Bluesky account. Next time, either the passkey or Bluesky signs them in.                                                          |
-| Connected accounts     | **Bluesky → Add account** asks for a handle and links it to the signed-in person. Linked accounts show the current handle. Remove works like every other provider. |
+| Where                  | What happens                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`, `/sign-up` | **Continue with ATProto** opens its own step, `/sign-in/atproto`, carrying `callbackURL`.                                                                     |
+| `/sign-in/atproto`     | The person names their account by **handle** (`ada.bsky.social`, or a domain they own) or by **server address** (their server then shows its account picker). |
+| Returning, linked      | A normal Docket session starts and the browser lands on the requested page (default `/open`).                                                                 |
+| Returning, not linked  | The browser goes to `/sign-up?with=atproto`. Name and email are prefilled. The person still verifies the email and creates a passkey.                         |
+| After sign-up          | The new account is linked to the ATProto account. Next time, either the passkey or the ATProto account signs them in.                                         |
+| Connected accounts     | **ATProto → Add account** opens the same handle-or-server form. When one is linked, the form says which username it replaces.                                 |
+| Profile → Username     | The handle (press to copy) and **Change**; **Add a username** when none is linked; **Link again** when the linked handle no longer verifies.                  |
 
 Failed round trips come back as `?error=atproto_*` and show application-owned copy next to the
-control that started them (`apps/web/src/lib/atproto-sign-in.ts`).
+control that started them (`apps/web/src/lib/atproto-sign-in.ts`). A failed sign-in returns to
+`/sign-in/atproto`, a failed link to the page it started from.
 
 ## 2. Protocol choices
 
@@ -30,11 +34,15 @@ control that started them (`apps/web/src/lib/atproto-sign-in.ts`).
 - **Scopes.** `atproto account:email`. The email is a hint for the sign-up form only.
 - **DPoP and PAR** are handled by `@atproto/oauth-client-node`.
 - **Storage.** OAuth state, token sessions and parked identities live in Better Auth's existing
-  `verification` table, encrypted with the auth secret, each with a short TTL. There is no
-  migration. A linked identity is an `account` row with `providerId = 'atproto'` and
-  `accountId = <DID>`, and no tokens.
-- **Handles are not stored.** They can change at any time. The identities API resolves each DID to
-  its handle when it lists accounts, and shows a handle only when it verifies in both directions.
+  `verification` table, encrypted with the auth secret, each with a short TTL. A linked identity is
+  an `account` row with `providerId = 'atproto'` and `accountId = <DID>`, and no tokens.
+- **One ATProto account per person** (migration `0198_atproto_username`): partial unique indexes
+  make a DID belong to one person and give a person at most one ATProto account. Linking a different
+  DID replaces the old row (`linkDid` in `packages/atproto-auth/src/flow.ts`).
+- **Handles are cached, not owned.** They can change at any time on the person's server.
+  `atproto_handle(did, handle, verified_at)` caches the last lookup; a handle verified in both
+  directions is trusted for a day, "no verifiable handle" for an hour
+  (`apps/api/src/lib/identity/atproto-handles.ts`).
 
 ## 3. Trust rules
 
@@ -83,14 +91,38 @@ private JWK with a dated `kid`. Store it as a server secret on the API. To rotat
 key and replace the secret. Rotation needs no coordination with ATProto servers, because they read
 the JWKS URL.
 
-## 6. Reuse across the studio
+## 6. Usernames
+
+A Docket username is the verified handle of the person's linked ATProto account. Docket has no
+usernames of its own, so there is nothing to reserve, rename, or squat: the handle is a domain the
+person controls, and their server proves it.
+
+- **API.** `handle` (string or null) on `GET /v1/me/account/profile`, on each `MemberOut` in the
+  roster, and on a person's profile. Null means no linked account or a handle that does not verify.
+- **Display.** The name leads and the handle follows, always as `@handle`, never shortened, never
+  translated, with no badge. One line, truncated at the end, full handle in the title. People without
+  one show nothing in its place. The DID is never shown. Components: `PersonHandle` (quiet text)
+  and `CopyableHandle` (press to copy) in `apps/web/src/components/people/person-handle.tsx`.
+- **Where.** Profile → Username, the account menu (under the name, in place of the email), People
+  rows (under the name), and a person's page (under the name, copyable).
+- **Not yet.** Mentions and pickers do not match handles. Their search runs on the search index,
+  which would need the handle in the member document and a re-index when a cached handle changes.
+
+## 7. Toward Docket data on any PDS
+
+The DID, not the email, is the identity that survives a move between servers, so it is stored as the
+account key and never derived from a handle. Usernames read from the person's own server for the same
+reason. Publishing Docket records to a person's repository, and an organization's own repository,
+are covered by the ATProto assessment.
+
+## 8. Reuse across the studio
 
 `@docket/atproto-auth` imports only Better Auth, the ATProto SDK and zod. It is written to move into
 the studio's shared packages unchanged. An app mounts `atprotoAuth({ client, privateJwk, signUpURL })`
 and decides for itself what its sign-up page does with a parked identity. `@docket/auth`'s
 `configuredAtprotoPlugin` is the Docket example.
 
-## 7. Not in scope
+## 9. Not in scope
 
 Writing to a person's repository, publishing Docket records, and ATProto Spaces. Those need stored
 tokens and a namespace decision, and are covered by the ATProto assessment rather than this spec.

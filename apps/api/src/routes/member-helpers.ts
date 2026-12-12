@@ -23,9 +23,15 @@ export type InvitationRow = typeof invitation.$inferSelect;
 /** Days an invitation stays valid before expiring. */
 export const INVITATION_TTL_DAYS = 7;
 
-/** toMemberOut converts internal API route data into the public API response shape. */
-export function toMemberOut(a: ActorRow): z.input<typeof MemberOut> {
+/**
+ * toMemberOut converts internal API route data into the public API response shape.
+ *
+ * @param a - The member's actor row.
+ * @param handle - Their verified username, when the caller looked it up (lists do).
+ */
+export function toMemberOut(a: ActorRow, handle?: string | null): z.input<typeof MemberOut> {
   return {
+    ...(handle === undefined ? {} : { handle }),
     actorId: a.id,
     organizationId: a.organizationId,
     displayName: a.displayName,

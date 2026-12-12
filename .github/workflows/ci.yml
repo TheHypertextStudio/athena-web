@@ -492,6 +492,9 @@ jobs:
     runs-on:
       group: studio-linux
       labels: [self-hosted, Linux, ARM64, studio-linux]
+    # A healthy image builds in minutes. Without a bound, a hung build holds a runner slot for
+    # GitHub's 6-hour default and stalls every other Studio job behind it.
+    timeout-minutes: 30
     environment: production
     env:
       REGION: ${{ vars.GCP_REGION }}
@@ -565,7 +568,11 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           push: ${{ env.PUSH_DEPLOY_IMAGES == 'true' }}
-          platforms: linux/amd64
+          # Cloud Run needs linux/amd64, but on this ARM64 runner an amd64 `next build` runs under
+          # QEMU, segfaults a Next worker and then waits forever. While images are not pushed the
+          # build only proves the Dockerfile works, so it runs natively. Re-enabling pushes brings
+          # back the emulated amd64 build: give the admin image native amd64 build stages first.
+          platforms: ${{ env.PUSH_DEPLOY_IMAGES == 'true' && 'linux/amd64' || 'linux/arm64' }}
           secrets: |
             github_token=${{ github.token }}
           tags: ${{ env.REGISTRY }}/${{ matrix.image }}:${{ github.sha }}

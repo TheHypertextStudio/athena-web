@@ -2,7 +2,7 @@
  * `@docket/atproto-auth` — the Better Auth plugin: sign in with, or link, an ATProto account.
  *
  * @remarks
- * Three ways a callback can end:
+ * Four ways a callback can end:
  *
  * 1. **Adopt.** A signed-in person whose account has no DID started the flow from their settings.
  *    The DID becomes their account's identity (`user.did`), provided the session that returns is
@@ -15,6 +15,9 @@
  *    not trust. The page either creates the account (`POST /atproto/sign-up`, a name and nothing
  *    else: the account starts without an email) or, for a person who already has one, signs in
  *    there and calls `POST /atproto/pending/adopt`.
+ * 4. **Confirm.** A signed-in person whose account has a DID confirms a sensitive action
+ *    (`POST /atproto/confirm`). Their server signs them in again (`prompt=login`), and the callback
+ *    mints a fresh session only if the session and the DID that come back are the ones that left.
  *
  * The parked identity is bound to the browser that completed the ATProto consent by a signed,
  * HttpOnly cookie, never by a URL. A link someone else sends cannot attach their DID to your new
@@ -72,7 +75,8 @@ export function atprotoAuth(options: AtprotoAuthOptions): BetterAuthPlugin {
     },
     rateLimit: [
       {
-        pathMatcher: (path) => path === '/sign-in/atproto' || path === '/atproto/link',
+        pathMatcher: (path) =>
+          path === '/sign-in/atproto' || path === '/atproto/link' || path === '/atproto/confirm',
         window: 60,
         max: 10,
       },

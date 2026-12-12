@@ -25,12 +25,16 @@ export const ATPROTO_ERROR_CODES = {
   sessionChanged: 'atproto_session_changed',
   /** No account has this DID and the app has no sign-up page. */
   notLinked: 'atproto_account_not_linked',
+  /** A confirmation came back from an ATProto account other than the signed-in person's own. */
+  wrongAccount: 'atproto_wrong_account',
 } as const;
 
 /** Options passed to {@link AtprotoOAuthClientLike.authorize}. */
 export interface AuthorizeOptions {
   readonly state?: string;
   readonly scope?: string;
+  /** `login` asks the server to authenticate the person again, even if it remembers them. */
+  readonly prompt?: 'login';
 }
 
 /** What {@link AtprotoOAuthClientLike.callback} resolves to. */
@@ -74,7 +78,7 @@ export interface AtprotoAuthOptions {
 
 /** The return-to data carried through the authorization round trip. */
 export const FlowState = z.object({
-  intent: z.enum(['sign-in', 'link']),
+  intent: z.enum(['sign-in', 'link', 'confirm']),
   callbackURL: z.string(),
   errorCallbackURL: z.string(),
   userId: z.string().optional(),
@@ -142,11 +146,15 @@ export interface PluginRuntime {
   readonly defaultErrorCallbackURL: string;
   /** Build the client for this request, bound to its database adapter. */
   clientFor(adapter: VerificationAdapter, secret: string): Promise<AtprotoOAuthClientLike>;
-  /** Start an authorization and return the server's URL. */
+  /**
+   * Start an authorization and return the server's URL. `prompt: 'login'` makes the server
+   * authenticate the person again (used to confirm a sensitive action).
+   */
   startAuthorization(
     client: AtprotoOAuthClientLike,
     handle: string,
     state: FlowState,
+    prompt?: 'login',
   ): Promise<string>;
 }
 
@@ -168,8 +176,12 @@ export function createRuntime(options: AtprotoAuthOptions): PluginRuntime {
         ? options.createClient(stores)
         : createAtprotoClient({ identity: options.client, privateJwk: options.privateJwk, stores });
     },
-    async startAuthorization(client, handle, state) {
-      const options = { state: JSON.stringify(state), scope };
+    async startAuthorization(client, handle, state, prompt) {
+      const options: AuthorizeOptions = {
+        state: JSON.stringify(state),
+        scope,
+        ...(prompt ? { prompt } : {}),
+      };
       const fallback = serverAddressFallback(handle);
       try {
         return (await client.authorize(normalizeAccountInput(handle), options)).toString();

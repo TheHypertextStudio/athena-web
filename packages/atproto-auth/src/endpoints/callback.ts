@@ -3,8 +3,9 @@
  *
  * @remarks
  * The callback exchanges the code, reads the identity, revokes the token session at once, and then
- * ends one of three ways: give the signed-in person's account this DID, sign in the account whose
- * DID it is, or park an unknown DID for the app's sign-up page. Every ending is a redirect.
+ * ends one of four ways: give the signed-in person's account this DID, refresh the signed-in
+ * person's session after their server confirmed them, sign in the account whose DID it is, or park
+ * an unknown DID for the app's sign-up page. Every ending is a redirect.
  */
 import { OAuthCallbackError } from '@atproto/oauth-client-node';
 import type { GenericEndpointContext } from 'better-auth';
@@ -99,6 +100,25 @@ async function finishLink(
   throw ctx.redirect(state.callbackURL);
 }
 
+/**
+ * Mint a fresh session for the person who asked to confirm, once their own server has signed them
+ * in again. A different signed-in person, or a different ATProto account, changes nothing.
+ */
+async function finishConfirm(
+  ctx: GenericEndpointContext,
+  { state, identity }: Exchanged,
+): Promise<never> {
+  const current = await getSessionFromCtx(ctx);
+  if (!current || current.user.id !== state.userId) {
+    throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.sessionChanged));
+  }
+  const user = (await ctx.context.internalAdapter.findUserById(current.user.id)) as DidUser | null;
+  if (!user?.did || user.did !== identity.did) {
+    throw ctx.redirect(withErrorCode(state.errorCallbackURL, ATPROTO_ERROR_CODES.wrongAccount));
+  }
+  return finishSignIn(ctx, state, user);
+}
+
 /** Give the account whose identity this DID is a normal session. */
 async function finishSignIn(
   ctx: GenericEndpointContext,
@@ -132,6 +152,7 @@ async function runCallback(rt: PluginRuntime, ctx: GenericEndpointContext): Prom
   const client = await rt.clientFor(adapter, ctx.context.secret);
   const exchanged = await exchange(rt, ctx, client);
   if (exchanged.state.intent === 'link') return finishLink(ctx, exchanged);
+  if (exchanged.state.intent === 'confirm') return finishConfirm(ctx, exchanged);
   const owner = await findUserByDid(ctx, exchanged.identity.did);
   if (owner) return finishSignIn(ctx, exchanged.state, owner);
   return parkForSignUp(rt, ctx, exchanged);

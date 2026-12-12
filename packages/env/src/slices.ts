@@ -221,6 +221,13 @@ export const authServer = {
    */
   APPLE_PRIVATE_KEY: z.string().optional(),
   /**
+   * Private ES256 key (a P-256 JWK as JSON, with a `kid`) that signs Docket's ATProto OAuth token
+   * requests. Docket is a confidential ATProto client, so its metadata document publishes the public
+   * half at `/api/auth/atproto/jwks.json`. Absent ⇒ "Continue with Bluesky" is hidden. Generate with
+   * `node scripts/generate-atproto-oauth-key.mjs`. Rotating it only affects sign-ins in flight.
+   */
+  ATPROTO_OAUTH_PRIVATE_JWK: z.string().optional(),
+  /**
    * Shared secret for Better Auth's `oAuthProxy` plugin — lets preview/branch deployments run the
    * social-OAuth flow through production (whose callback URL is the only one registered with the
    * provider) instead of needing their own unpredictable redirect URI registered. Must be the SAME

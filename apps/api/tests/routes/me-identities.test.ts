@@ -1,6 +1,19 @@
 import { eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@docket/atproto-auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof AtprotoAuthModule>();
+  return {
+    ...actual,
+    // Handle resolution goes to the network (DNS / did:plc); tests resolve one known DID.
+    resolveHandles: (dids: readonly string[]) =>
+      Promise.resolve(
+        new Map(dids.filter((d) => d === 'did:plc:known').map((d) => [d, 'ada.bsky.social'])),
+      ),
+  };
+});
+
+import type * as AtprotoAuthModule from '@docket/atproto-auth';
 import type * as DbModule from '@docket/db';
 
 import type * as ProviderModule from '../../src/routes/integration-provider';
@@ -89,6 +102,25 @@ describe('linkedIdentities', () => {
     const gh = ids.find((i) => i.provider === 'github');
     expect(gh).toMatchObject({ accountId: 'gh-42', email: null, name: null, picture: null });
     expect(assertDefined(gh).scopes).toEqual(['read:user', 'repo']);
+  });
+
+  it('lists a Bluesky account by its current handle and never asks to reconnect it', async () => {
+    const userId = await seedUser(`at-${Math.random().toString(36).slice(2)}@x.test`, 'Ada');
+    await seedAccount(userId, 'atproto', 'did:plc:known', 'atproto account:email');
+    await seedAccount(userId, 'atproto', 'did:plc:gone', 'atproto');
+
+    const ids = await linkedIdentities(userId);
+    const known = ids.find((i) => i.accountId === 'did:plc:known');
+    const gone = ids.find((i) => i.accountId === 'did:plc:gone');
+    expect(known).toMatchObject({
+      provider: 'atproto',
+      email: null,
+      name: 'ada.bsky.social',
+      picture: null,
+      reauthorizationRequired: false,
+    });
+    // A handle that no longer verifies is not shown; the row falls back to the provider label.
+    expect(gone).toMatchObject({ name: null, reauthorizationRequired: false });
   });
 
   it('returns an empty list when nothing is linked — no synthetic/fabricated identity', async () => {

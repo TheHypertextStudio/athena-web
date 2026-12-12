@@ -1,7 +1,7 @@
-import { agentServer, mcpServer, stripeServer, voiceServer } from './slices';
+import { agentServer, authServer, mcpServer, stripeServer, voiceServer } from './slices';
 import type { VarSpec } from './registry-types';
 
-/** Stripe + MCP + agent + voice/telephony variable specs. */
+/** Stripe + ATProto + MCP + agent + voice/telephony variable specs. */
 export const SERVICE_VARS: readonly VarSpec[] = [
   // stripe
   {
@@ -137,6 +137,19 @@ export const SERVICE_VARS: readonly VarSpec[] = [
     where: 'off|shadow|active — scheduled Stripe reconciliation rollout state',
   },
 
+  // atproto (Bluesky sign-in)
+  {
+    name: 'ATPROTO_OAUTH_PRIVATE_JWK',
+    slice: 'auth',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: authServer.ATPROTO_OAUTH_PRIVATE_JWK,
+    where:
+      'P-256 private JWK with a kid, one line — signs ATProto (Bluesky) sign-in token requests',
+    sensitive: true,
+    generate: 'node scripts/generate-atproto-oauth-key.mjs',
+  },
   // mcp
   {
     name: 'OPENAI_APPS_CHALLENGE',

@@ -11,12 +11,18 @@ import { z } from 'zod';
 
 /** The social providers a user can link an identity from (mirrors Better Auth `socialProviders`). */
 export const IdentityProvider = z
-  .enum(['google', 'github', 'linear', 'notion'])
+  .enum(['google', 'github', 'linear', 'notion', 'atproto'])
   .describe(
-    'The external social provider an identity is linked from: `google` (OIDC — supplies email/name/picture), `github`, `linear`, or `notion`. Mirrors the configured Better Auth `socialProviders` and gates which connectors are available.',
+    'The external provider an identity is linked from: `google` (OIDC — supplies email/name/picture), `github`, `linear`, `notion`, or `atproto` (an ATProto account such as Bluesky; `accountId` is its DID and `name` its current verified handle). Gates which connectors are available.',
   );
 /** Identity-provider value. */
 export type IdentityProvider = z.infer<typeof IdentityProvider>;
+
+/**
+ * The identity providers whose link stores an OAuth grant Docket can call APIs with. `atproto` is
+ * excluded: Docket reads an ATProto account's identity once and keeps no token for it.
+ */
+export type OAuthIdentityProvider = Exclude<IdentityProvider, 'atproto'>;
 
 /**
  * A linked external identity (a Google / GitHub / Linear account the user authorized).

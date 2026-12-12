@@ -10,6 +10,7 @@
  * sign-in page needs it before anyone is authenticated.
  */
 import {
+  atprotoSignInConfigured,
   type AuthEnv,
   canUseGoogleOAuth,
   configuredSocialProviders,
@@ -37,16 +38,19 @@ import { apiDoc } from '../lib/openapi-route';
  * One Google grant funds every Google product connector; GitHub/Linear fund their own. Mirrors the
  * connector → social mapping (`socialProviderId`) in the other direction.
  */
-const CONNECTORS_BY_PROVIDER: Partial<Record<SocialProvider, readonly string[]>> = {
-  ...CONNECTOR_PROVIDER_IDS.reduce<Partial<Record<SocialProvider, string[]>>>((acc, provider) => {
+const CONNECTORS_BY_PROVIDER: Partial<Record<SignInProvider, readonly string[]>> = {
+  ...CONNECTOR_PROVIDER_IDS.reduce<Partial<Record<SignInProvider, string[]>>>((acc, provider) => {
     const identityProvider = connectorIdentityProvider(provider);
     acc[identityProvider] = [...(acc[identityProvider] ?? []), provider];
     return acc;
   }, {}),
 };
 
+/** A Better Auth social provider the public contract can name. */
+type PublicSocialProvider = Extract<SocialProvider, SignInProvider>;
+
 /** Keep dormant Better Auth providers out of the public active-provider contract. */
-function isPublicSignInProvider(provider: SocialProvider): provider is SignInProvider {
+function isPublicSignInProvider(provider: SocialProvider): provider is PublicSocialProvider {
   return (
     provider === 'google' ||
     provider === 'github' ||
@@ -120,8 +124,11 @@ const config = new Hono<AppEnv>().get(
     related: ['listOrganizations'],
   }),
   (c) => {
-    const oauthProviders = configuredSocialProviders(env).filter(isPublicSignInProvider);
-    const connectors = oauthProviders.flatMap((p) => CONNECTORS_BY_PROVIDER[p] ?? []);
+    const socialProviders = configuredSocialProviders(env).filter(isPublicSignInProvider);
+    const oauthProviders: SignInProvider[] = atprotoSignInConfigured(env)
+      ? [...socialProviders, 'atproto']
+      : socialProviders;
+    const connectors = socialProviders.flatMap((p) => CONNECTORS_BY_PROVIDER[p] ?? []);
     return ok(c, PublicConfigOut, {
       appMode: env.APP_MODE,
       oauthProviders,

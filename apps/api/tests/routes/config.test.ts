@@ -31,6 +31,27 @@ describe('GET /config', () => {
       }
     },
   );
+  it('offers Bluesky sign-in only with a signing key and an https auth URL', async () => {
+    const { generateKeyPairSync } = await import('node:crypto');
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const jwk = JSON.stringify({ ...privateKey.export({ format: 'jwk' }), kid: 'k', alg: 'ES256' });
+    vi.stubEnv('SKIP_ENV_VALIDATION', '1');
+    vi.stubEnv('ATPROTO_OAUTH_PRIVATE_JWK', jwk);
+    vi.stubEnv('BETTER_AUTH_URL', 'https://app.example.test');
+    vi.resetModules();
+    try {
+      const freshConfig = (await import('../../src/routes/config')).default;
+      const response = await appWithSession(freshConfig, null).request('/');
+      const body = PublicConfigOut.parse(await response.json());
+      expect(body.oauthProviders).toEqual(['atproto']);
+      // Bluesky is sign-in only: it funds no connector.
+      expect(body.connectors).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('is public (no session) and returns a valid, env-derived PublicConfig', async () => {
     const app = appWithSession(config, null);
     const res = await app.request('/', { method: 'GET' });

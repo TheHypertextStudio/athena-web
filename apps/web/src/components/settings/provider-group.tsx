@@ -12,7 +12,7 @@
 import type { IdentityOut, IdentityProvider } from '@docket/identity-access/identity-contract';
 import { Plus } from '@docket/ui/icons';
 import { Badge, Button, DecorativeIcon } from '@docket/ui/primitives';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import { IdentityAccountRow } from './identity-account-row';
 import type { IdentityProviderEntry } from './identity-providers';
@@ -33,6 +33,11 @@ export interface ProviderGroupProps {
   onAdd: (provider: IdentityProvider) => void;
   /** Unlink one account under this provider. */
   onRemove: (provider: IdentityProvider, accountId: string) => void;
+  /**
+   * A form shown under the header while an add is being set up, for providers that need input
+   * before redirecting (Bluesky asks for a handle). While it shows, the add action is hidden.
+   */
+  addForm?: ReactNode;
 }
 
 /** The status badge `{ label, variant }` for a visible provider's current state. */
@@ -50,9 +55,10 @@ export function ProviderGroup({
   busyId,
   onAdd,
   onRemove,
+  addForm,
 }: ProviderGroupProps): JSX.Element {
   const Icon = entry.icon;
-  const canAdd = configured;
+  const canAdd = configured && !addForm;
   const badge = statusBadge(accounts.length);
 
   return (
@@ -79,6 +85,8 @@ export function ProviderGroup({
           ) : null}
         </div>
       </div>
+
+      {addForm}
 
       {accounts.length > 0 ? (
         <ul className="bg-surface-container flex flex-col">

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Docket authentication — the Better Auth configuration and passwordless sign-up challenge.",
+  "description": "Docket authentication \u2014 the Better Auth configuration and passwordless sign-up challenge.",
   "exports": {
     ".": "./src/index.ts",
     "./demo-budget": "./src/demo-budget.ts",
@@ -26,6 +26,7 @@
     "@better-auth/oauth-provider": "catalog:",
     "@better-auth/passkey": "catalog:",
     "@better-fetch/fetch": "catalog:",
+    "@docket/atproto-auth": "workspace:*",
     "@docket/db": "workspace:*",
     "@docket/env": "workspace:*",
     "@docket/identity-access": "workspace:*",

@@ -18,14 +18,16 @@ import type { IdentityOut, IdentityProvider } from '@docket/identity-access/iden
 import { Skeleton } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
 import NextLink from '@/components/docket-link';
-import { type JSX, useCallback, useMemo, useState } from 'react';
+import { type JSX, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { presentFailure, QueryLoadFailure } from '@/components/feedback';
 import { api } from '@/lib/api';
+import { atprotoReturnError } from '@/lib/atproto-sign-in';
 import { authClient } from '@/lib/auth-client';
 import { usePublicConfig } from '@/lib/public-config';
 import { STALE, apiQueryOptions, queryKeys, unwrap, useApiQuery } from '@/lib/query';
 
+import { AtprotoLinkForm } from './atproto-link-form';
 import { IDENTITY_PROVIDER_CATALOG } from './identity-providers';
 import { ProviderGroup } from './provider-group';
 import { useReauth } from './use-reauth';
@@ -42,6 +44,7 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
   const reauth = useReauth();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addingProvider, setAddingProvider] = useState<IdentityProvider | null>(null);
+  const atprotoLink = useAtprotoLinkState();
 
   const { data: config } = usePublicConfig();
   const identitiesQ = useApiQuery(
@@ -78,16 +81,24 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
     [byProvider, configured],
   );
 
-  const onAdd = useCallback((provider: IdentityProvider): void => {
-    setAddingProvider(provider);
-    // Redirects to the provider's account chooser; on return this page remounts and refetches.
-    authClient
-      .linkSocial({ provider, callbackURL: window.location.pathname })
-      .catch((err: unknown) => {
-        presentFailure(err, 'Could not start linking that account.');
-        setAddingProvider(null);
-      });
-  }, []);
+  const openAtprotoLink = atprotoLink.open;
+  const onAdd = useCallback(
+    (provider: IdentityProvider): void => {
+      if (provider === 'atproto') {
+        openAtprotoLink();
+        return;
+      }
+      setAddingProvider(provider);
+      // Redirects to the provider's account chooser; on return this page remounts and refetches.
+      authClient
+        .linkSocial({ provider, callbackURL: window.location.pathname })
+        .catch((err: unknown) => {
+          presentFailure(err, 'Could not start linking that account.');
+          setAddingProvider(null);
+        });
+    },
+    [openAtprotoLink],
+  );
 
   const onRemove = useCallback(
     (provider: IdentityProvider, accountId: string): void => {
@@ -130,19 +141,7 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
       {/* placeholder: which identity providers the caller has actually linked, and under which
           account. The "Linked accounts" heading and the provider catalog's own names are static. */}
       {loading ? (
-        <ul className="flex flex-col gap-2">
-          {[0, 1, 2].map((i) => (
-            <li key={i} className="px-4 py-3">
-              <div className="flex items-center gap-3">
-                <Skeleton className="size-9 rounded-xl" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-4 w-28" />
-                </div>
-                <Skeleton className="h-7 w-24 rounded-md" />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ConnectedAccountsSkeleton />
       ) : identitiesQ.isError ? (
         <QueryLoadFailure size="panel" title="Connected accounts" query={identitiesQ} />
       ) : (
@@ -157,10 +156,72 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
               busyId={busyId}
               onAdd={onAdd}
               onRemove={onRemove}
+              addForm={
+                entry.id === 'atproto' && atprotoLink.showing ? (
+                  <AtprotoLinkForm initialError={atprotoLink.error} onCancel={atprotoLink.close} />
+                ) : undefined
+              }
             />
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Whether the Bluesky handle form is showing, and the error a returned link attempt carried. */
+interface AtprotoLinkState {
+  readonly showing: boolean;
+  readonly error: string | null;
+  readonly open: () => void;
+  readonly close: () => void;
+}
+
+/**
+ * The Bluesky link form's state. A failed link returns here with `?error=atproto_*`; the form opens
+ * with that message, and the parameter is removed so a reload does not show it again.
+ */
+function useAtprotoLinkState(): AtprotoLinkState {
+  const [showing, setShowing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const message = atprotoReturnError(url.searchParams.get('error'));
+    if (!message) return;
+    setError(message);
+    setShowing(true);
+    url.searchParams.delete('error');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+
+  const open = useCallback((): void => {
+    setError(null);
+    setShowing(true);
+  }, []);
+  const close = useCallback((): void => {
+    setError(null);
+    setShowing(false);
+  }, []);
+
+  return { showing, error, open, close };
+}
+
+/** Placeholder rows while the linked accounts load. */
+function ConnectedAccountsSkeleton(): JSX.Element {
+  return (
+    <ul className="flex flex-col gap-2">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-9 rounded-xl" />
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Skeleton className="h-4 w-28" />
+            </div>
+            <Skeleton className="h-7 w-24 rounded-md" />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

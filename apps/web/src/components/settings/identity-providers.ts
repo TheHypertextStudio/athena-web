@@ -7,12 +7,12 @@
  * consuming surface so unavailable providers remain absent unless the user already linked one.
  */
 import type { IdentityProvider } from '@docket/identity-access/identity-contract';
-import { Github, Google, Layers, type LucideIcon } from '@docket/ui/icons';
+import { AtSign, Github, Google, Layers, type LucideIcon } from '@docket/ui/icons';
 
 /** A real identity provider that can be linked when runtime configuration permits it. */
 export interface IdentityProviderEntry {
   readonly kind: 'live';
-  /** The Better Auth `socialProviders` key. */
+  /** The Better Auth `socialProviders` key, or `atproto` for the Bluesky plugin. */
   readonly id: IdentityProvider;
   readonly name: string;
   readonly icon: LucideIcon;
@@ -23,6 +23,7 @@ export const IDENTITY_PROVIDER_CATALOG: readonly IdentityProviderEntry[] = [
   { kind: 'live', id: 'google', name: 'Google', icon: Google },
   { kind: 'live', id: 'github', name: 'GitHub', icon: Github },
   { kind: 'live', id: 'linear', name: 'Linear', icon: Layers },
+  { kind: 'live', id: 'atproto', name: 'Bluesky', icon: AtSign },
 ];
 
 /** Friendly labels for the Google OAuth scopes we request (the raw URLs are unreadable). */

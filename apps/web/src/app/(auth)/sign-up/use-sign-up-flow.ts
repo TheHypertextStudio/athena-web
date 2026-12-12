@@ -7,6 +7,11 @@ import { useRedirectIfAuthenticated } from '@docket/ui/hooks';
 import { useRouter } from 'next/navigation';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
+import {
+  type AtprotoPendingIdentity,
+  claimAtprotoPending,
+  fetchAtprotoPending,
+} from '@/lib/atproto-sign-in';
 import { authClient, passkey, signIn } from '@/lib/auth-client';
 import { userErrorMessage } from '@/lib/problem';
 
@@ -93,6 +98,8 @@ export interface SignUpFlowState {
   readonly setCode: (v: string) => void;
   readonly evpNonce: string | null;
   readonly skippedEmailStep: boolean;
+  /** The Bluesky account this sign-up will link, when it started from "Continue with Bluesky". */
+  readonly atproto: AtprotoPendingIdentity | null;
   readonly error: string | null;
   readonly pending: boolean;
   readonly hydrated: boolean;
@@ -131,7 +138,11 @@ async function submitCollectStep(
   return { kind: 'verify' };
 }
 
-async function enrollSignUpPasskey(email: string, verifiedIntent: string): Promise<string | null> {
+async function enrollSignUpPasskey(
+  email: string,
+  verifiedIntent: string,
+  linkAtproto: boolean,
+): Promise<string | null> {
   const { error: passkeyError } = await passkey.addPasskey({
     name: email,
     context: verifiedIntent,
@@ -143,7 +154,10 @@ async function enrollSignUpPasskey(email: string, verifiedIntent: string): Promi
     );
   }
   const { error: signInError } = await signIn.passkey();
-  return signInError ? passkeyErrorMessage(signInError, SIGNUP_SESSION_ERROR) : null;
+  if (signInError) return passkeyErrorMessage(signInError, SIGNUP_SESSION_ERROR);
+  // The account exists either way; a failed link can be redone from Connected accounts.
+  if (linkAtproto) await claimAtprotoPending();
+  return null;
 }
 
 interface ComputeCanSubmitInput {
@@ -192,6 +206,7 @@ interface SignUpSubmitContext {
   readonly evpToken: string;
   readonly verifiedIntent: string | null;
   readonly skippedEmailStep: boolean;
+  readonly atproto: AtprotoPendingIdentity | null;
   readonly runPending: (action: () => Promise<void>, fallbackError: string) => Promise<void>;
   readonly setError: (message: string | null) => void;
   readonly setCode: (code: string) => void;
@@ -245,7 +260,7 @@ function dispatchSignUpSubmit(ctx: SignUpSubmitContext): void {
   }
   const intent = ctx.verifiedIntent;
   void ctx.runPending(async () => {
-    const errMsg = await enrollSignUpPasskey(ctx.email.trim(), intent);
+    const errMsg = await enrollSignUpPasskey(ctx.email.trim(), intent, ctx.atproto !== null);
     if (errMsg) {
       ctx.setError(errMsg);
       return;
@@ -283,15 +298,64 @@ function useSignUpDraftState() {
   };
 }
 
+/** The draft fields the Bluesky prefill writes into. */
+interface AtprotoPrefillTarget {
+  readonly setName: (updater: (current: string) => string) => void;
+  readonly setEmail: (updater: (current: string) => string) => void;
+}
+
+/**
+ * Load the Bluesky account a `/sign-up?with=atproto` visit came from, and prefill from it.
+ *
+ * @remarks
+ * Only fills empty fields, so nothing the person already typed is overwritten. The email is a
+ * suggestion: Docket still sends its own code to prove the address.
+ */
+function useAtprotoPrefill(target: AtprotoPrefillTarget): AtprotoPendingIdentity | null {
+  const [pending, setPending] = useState<AtprotoPendingIdentity | null>(null);
+  const { setName, setEmail } = target;
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('with') !== 'atproto') return;
+    let cancelled = false;
+    void fetchAtprotoPending().then((identity) => {
+      if (cancelled || !identity) return;
+      setPending(identity);
+      const name = identity.displayName ?? identity.handle;
+      if (name) setName((current) => (current === '' ? name : current));
+      const email = identity.emailHint;
+      if (email) setEmail((current) => (current === '' ? email : current));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [setName, setEmail]);
+  return pending;
+}
+
+/** Whether the page has hydrated, and whether this browser supports passkeys. */
+interface HydratedWebAuthn {
+  readonly hydrated: boolean;
+  readonly passkeySupported: boolean;
+}
+
+/** Read WebAuthn support once the page hydrates (server render assumes support). */
+function useHydratedWebAuthn(): HydratedWebAuthn {
+  const [state, setState] = useState<HydratedWebAuthn>({ hydrated: false, passkeySupported: true });
+  useEffect(() => {
+    setState({ hydrated: true, passkeySupported: isWebAuthnSupported() });
+  }, []);
+  return state;
+}
+
 /** Encapsulates sign-up state, Chrome EVP detection, code verification, and passkey creation. */
 export function useSignUpFlow(): SignUpFlowState {
   const router = useRouter();
   const s = useSignUpDraftState();
-  const [hydrated, setHydrated] = useState(false);
-  const [passkeySupported, setPasskeySupported] = useState(true);
+  const { hydrated, passkeySupported } = useHydratedWebAuthn();
   const evpTokenRef = useRef<HTMLInputElement>(null);
   const { data: existingSession, isPending: sessionPending } = authClient.useSession();
   const evpNonce = useEvpNonce(hydrated, sessionPending, existingSession);
+  const atproto = useAtprotoPrefill(s);
 
   useRedirectIfAuthenticated(
     existingSession,
@@ -301,11 +365,6 @@ export function useSignUpFlow(): SignUpFlowState {
     },
     HOME_DESTINATION,
   );
-  useEffect(() => {
-    setHydrated(true);
-    setPasskeySupported(isWebAuthnSupported());
-  }, []);
-
   async function runPending(action: () => Promise<void>, fallbackError: string): Promise<void> {
     s.setError(null);
     s.setPending(true);
@@ -334,6 +393,7 @@ export function useSignUpFlow(): SignUpFlowState {
 
   return {
     ...s,
+    atproto,
     evpNonce,
     hydrated,
     passkeySupported,
@@ -356,6 +416,7 @@ export function useSignUpFlow(): SignUpFlowState {
     handleFormSubmit: () => {
       dispatchSignUpSubmit({
         ...s,
+        atproto,
         evpNonce,
         evpToken: evpTokenRef.current?.value.trim() ?? '',
         runPending,

@@ -7,6 +7,7 @@ import type { BetterAuthPlugin } from 'better-auth';
 import { nextCookies } from 'better-auth/next-js';
 import { genericOAuth, jwt, oAuthProxy, twoFactor } from 'better-auth/plugins';
 
+import { configuredAtprotoPlugin } from '../atproto-sign-in';
 import { demoLink } from '../demo-link';
 import { resolveRestResourceUrl } from '../oauth-resource-contract';
 import { createDocketOAuthProvider } from '../oauth-resource-provider';
@@ -154,6 +155,9 @@ export function buildAuthPlugins(
     ...configuredPasskeyMigration(e, deps),
     ...configuredTestOAuthPlugin(e),
     ...configuredDocketOAuthProvider(e),
+    // Sign in with an ATProto (Bluesky) identity. Mounted only with a signing key and an https
+    // auth URL; an unknown identity continues through the passkey sign-up above.
+    ...configuredAtprotoPlugin(e),
   ];
 
   // oAuthProxy lets preview/branch deployments run social OAuth through production: only prod's

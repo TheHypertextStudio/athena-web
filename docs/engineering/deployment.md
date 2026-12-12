@@ -761,6 +761,20 @@ raise the API minimum instance count for Slack. Re-enabling it requires an expli
 that restores the provider catalog, runtime routes, setup flow, deployment configuration, and tests
 together.
 
+### Sign in with Bluesky (ATProto)
+
+Bluesky sign-in needs one API secret, `ATPROTO_OAUTH_PRIVATE_JWK`, and an `https` `BETTER_AUTH_URL`.
+There is no provider console: ATProto servers learn about Docket by fetching
+`${BETTER_AUTH_URL}/api/auth/atproto/client-metadata.json`, so the only setup is the key.
+
+1. Generate it: `node scripts/generate-atproto-oauth-key.mjs` prints a one-line private JWK.
+2. Store it as an API secret. For the Cloudflare Worker: `wrangler secret put ATPROTO_OAUTH_PRIVATE_JWK`
+   in `apps/api`, then paste the line.
+3. Deploy. `GET /v1/config` now lists `atproto`, and the sign-in page shows **Continue with Bluesky**.
+
+Rotate by replacing the secret. No migration is involved. Behaviour and trust rules are in
+[`specs/atproto-sign-in.md`](specs/atproto-sign-in.md).
+
 ### Sign in with Apple — web and native
 
 Apple is a sign-in provider for the web and native clients. It does **not** follow the id+secret

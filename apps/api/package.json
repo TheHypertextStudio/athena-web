@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@docket/athena": "workspace:*",
+    "@docket/atproto-auth": "workspace:*",
     "@docket/auth": "workspace:*",
     "@docket/authz": "workspace:*",
     "@docket/automation": "workspace:*",

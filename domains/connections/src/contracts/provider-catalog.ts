@@ -7,7 +7,7 @@
  * implementations from `@docket/integrations`.
  */
 import type { SourceSystemKind } from './event';
-import type { IdentityProvider } from '@docket/identity-access/identity-contract';
+import type { OAuthIdentityProvider } from '@docket/identity-access/identity-contract';
 import type { IntegrationPattern, IntegrationRole } from './integration';
 
 /** Provider ids that expose the Connector port. */
@@ -95,9 +95,9 @@ export interface ProviderCatalogEntry {
   /** Canonical event source-system badge, when the provider emits events. */
   readonly sourceSystem: SourceSystemKind | null;
   /** Better Auth identity provider that funds API access for connector calls. */
-  readonly connectorIdentityProvider: IdentityProvider | null;
+  readonly connectorIdentityProvider: OAuthIdentityProvider | null;
   /** Better Auth identity provider that can resolve external event participants. */
-  readonly sourceIdentityProvider: IdentityProvider | null;
+  readonly sourceIdentityProvider: OAuthIdentityProvider | null;
 }
 
 /** Shared provider catalog keyed by provider id. */
@@ -217,12 +217,12 @@ export function providerSourceSystem(provider: DirectoryProviderId): SourceSyste
 }
 
 /** Return the Better Auth provider whose grant funds a connector provider. */
-export function connectorIdentityProvider(provider: ConnectorProviderId): IdentityProvider {
+export function connectorIdentityProvider(provider: ConnectorProviderId): OAuthIdentityProvider {
   return PROVIDER_CATALOG[provider].connectorIdentityProvider;
 }
 
 /** Return the linked identity provider that can resolve participants from an event source. */
-export function sourceIdentityProvider(source: SourceSystemKind): IdentityProvider | null {
+export function sourceIdentityProvider(source: SourceSystemKind): OAuthIdentityProvider | null {
   for (const entry of Object.values(PROVIDER_CATALOG)) {
     if (entry.sourceSystem === source) return entry.sourceIdentityProvider;
   }

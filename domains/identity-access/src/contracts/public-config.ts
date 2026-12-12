@@ -50,7 +50,7 @@ export const PublicConfigOut = z
     oauthProviders: z
       .array(SignInProvider)
       .describe(
-        'The social providers a user can sign in with / link an identity from, derived from real server credentials: a provider appears here iff its OAuth client id + secret are configured. The sign-in page renders exactly these buttons. One of `google` | `github` | `linear` | `apple` (apple is sign-in only, not a linkable identity).',
+        'The providers a user can sign in with / link an identity from, derived from real server credentials: a provider appears here iff its credentials are configured (for `atproto`, a client signing key and an https auth URL). The sign-in page renders exactly these buttons. One of `google` | `github` | `linear` | `notion` | `atproto` | `apple` (apple is sign-in only, not a linkable identity).',
       )
       .meta({ example: ['google', 'github'] }),
     /** Native Apple app identifier accepted by the auth server, or null when unavailable. */

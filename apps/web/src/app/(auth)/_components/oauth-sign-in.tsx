@@ -29,7 +29,15 @@ import type {
   PublicConfigOut,
   SignInProvider,
 } from '@docket/identity-access/public-config-contract';
-import { Apple, Github, Google, Layers, ListChecks, type LucideIcon } from '@docket/ui/icons';
+import {
+  Apple,
+  AtSign,
+  Github,
+  Google,
+  Layers,
+  ListChecks,
+  type LucideIcon,
+} from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
 import { type JSX, useCallback, useState } from 'react';
 
@@ -38,6 +46,7 @@ import { authClient } from '@/lib/auth-client';
 import { userErrorMessage } from '@/lib/problem';
 import { usePublicConfig } from '@/lib/public-config';
 
+import { AtprotoSignIn } from './atproto-sign-in';
 import { AuthError, Spinner } from './auth-feedback';
 
 /**
@@ -78,10 +87,19 @@ const PROVIDERS: Readonly<Record<SignInProvider, ProviderPresentation>> = {
   github: { id: 'github', name: 'GitHub', icon: Github },
   linear: { id: 'linear', name: 'Linear', icon: Layers },
   notion: { id: 'notion', name: 'Notion', icon: ListChecks },
+  // Rendered by AtprotoSignIn, which asks for a handle; listed so the catalog stays exhaustive.
+  atproto: { id: 'atproto', name: 'Bluesky', icon: AtSign },
 };
 
-/** Display order — the two consumer identities first, then the work ones. */
-const PROVIDER_ORDER: readonly SignInProvider[] = ['google', 'apple', 'github', 'linear', 'notion'];
+/** Display order — the consumer identities first (Google, Apple, Bluesky), then the work ones. */
+const PROVIDER_ORDER: readonly SignInProvider[] = [
+  'google',
+  'apple',
+  'atproto',
+  'github',
+  'linear',
+  'notion',
+];
 
 /**
  * Whether this deployment can actually complete a sign-in with `provider` for an unknown person.
@@ -171,6 +189,18 @@ export function OAuthSignIn(): JSX.Element | null {
 
       <div className="flex flex-col gap-2">
         {offered.map((provider) => {
+          if (provider === 'atproto') {
+            return (
+              <AtprotoSignIn
+                key={provider}
+                callbackURL={safeCallbackPath() ?? RETURN_DESTINATION}
+                disabled={pendingProvider !== null && pendingProvider !== 'atproto'}
+                onPendingChange={(isPending) => {
+                  setPendingProvider(isPending ? 'atproto' : null);
+                }}
+              />
+            );
+          }
           const { name, icon: Icon } = PROVIDERS[provider];
           const pending = pendingProvider === provider;
           return (

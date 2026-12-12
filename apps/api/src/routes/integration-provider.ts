@@ -1,3 +1,4 @@
+import { ATPROTO_PROVIDER_ID, resolveHandles } from '@docket/atproto-auth';
 import { account, actor, db, integration } from '@docket/db';
 import type { task } from '@docket/db';
 import { auth } from '@docket/auth';
@@ -344,8 +345,17 @@ export async function linkedIdentities(
     connectionCounts.set(key, (connectionCounts.get(key) ?? 0) + 1);
   }
 
+  // ATProto identities store only the DID. Handles can change at any time, so the current one is
+  // looked up (and verified both ways) each time the list is shown.
+  const handles = await resolveHandles(
+    rows.filter((row) => row.providerId === ATPROTO_PROVIDER_ID).map((row) => row.accountId),
+  );
+
   return rows.map((row) => {
-    const claims = decodeIdTokenClaims(row.idToken);
+    const atproto = row.providerId === ATPROTO_PROVIDER_ID;
+    const claims = atproto
+      ? { email: null, name: handles.get(row.accountId) ?? null, picture: null }
+      : decodeIdTokenClaims(row.idToken);
     const key = `${row.providerId}:${row.accountId}`;
     const scopes = parseOAuthScopes(row.scope);
     return {
@@ -355,9 +365,11 @@ export async function linkedIdentities(
       name: claims.name,
       picture: claims.picture,
       scopes,
+      // An ATProto identity is sign-in only: it keeps no token, so there is nothing to reconnect.
       reauthorizationRequired:
-        (row.accessToken === null && row.refreshToken === null) ||
-        (row.providerId === 'linear' && !scopes.includes('write')),
+        !atproto &&
+        ((row.accessToken === null && row.refreshToken === null) ||
+          (row.providerId === 'linear' && !scopes.includes('write'))),
       linkedAt: row.createdAt.toISOString(),
       connectionCount: connectionCounts.get(key) ?? 0,
     };

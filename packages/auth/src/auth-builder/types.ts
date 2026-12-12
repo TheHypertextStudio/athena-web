@@ -79,6 +79,7 @@ export interface AuthEnv {
   readonly MICROSOFT_CLIENT_ID?: string | undefined;
   readonly MICROSOFT_CLIENT_SECRET?: string | undefined;
   readonly MICROSOFT_TENANT_ID?: string | undefined;
+  readonly ATPROTO_OAUTH_PRIVATE_JWK?: string | undefined;
   readonly OAUTH_PROXY_SECRET?: string | undefined;
   readonly OAUTH_PROXY_PRODUCTION_URL?: string | undefined;
   readonly OIDC_LOGIN_PAGE_URL?: string | undefined;

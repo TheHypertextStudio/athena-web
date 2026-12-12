@@ -13,6 +13,7 @@ import { type SignUpFlowState, type SignUpStep, useSignUpFlow } from './use-sign
 function headerCopy(
   step: SignUpStep,
   email: string,
+  atprotoHandle: string | null,
 ): {
   eyebrow: string;
   title: string;
@@ -22,8 +23,9 @@ function headerCopy(
     return {
       eyebrow: 'Get started',
       title: 'Create your account',
-      subtitle:
-        'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
+      subtitle: atprotoHandle
+        ? `Confirm your email and create a passkey. Next time, you can also sign in as @${atprotoHandle}.`
+        : 'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
     };
   }
   if (step === 'verify') {
@@ -154,7 +156,7 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
  */
 export function SignUpClient(): JSX.Element {
   const flow = useSignUpFlow();
-  const copy = headerCopy(flow.step, flow.email);
+  const copy = headerCopy(flow.step, flow.email, flow.atproto?.handle ?? null);
   const currentStepNumber =
     flow.step === 'collect' ? 1 : flow.step === 'verify' ? 2 : flow.skippedEmailStep ? 2 : 3;
 

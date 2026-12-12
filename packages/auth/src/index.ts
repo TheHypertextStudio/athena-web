@@ -87,6 +87,7 @@ export {
   type PasskeyMigrationDatabase,
   type PasskeyMigrationWebAuthn,
 } from './passkey-migration';
+export { atprotoSignInConfigured } from './atproto-sign-in';
 export {
   adminGoogleSsoEnabled,
   buildAuthOptions,

@@ -24,6 +24,7 @@ describe('EntityDetailAggregate', () => {
       capabilities: { comment: true, contribute: true, assign: false, manage: false },
       references: {
         workflowStates: [{ key: 'in_progress', name: 'In progress', type: 'started', position: 1 }],
+        named: [],
       },
       defaultView: {
         task: {

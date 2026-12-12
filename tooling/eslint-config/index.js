@@ -270,6 +270,7 @@ export const rosterOwnershipConfig = [
             'PasskeyMark',
             'ProjectNodeComponent',
             'SchedulingRelationSlotLane',
+            'SidebarDestinationRow',
             'StatusSettingsRow',
             'SubtaskRow',
             'TaskNodeComponent',

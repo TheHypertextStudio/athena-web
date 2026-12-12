@@ -96,18 +96,8 @@ function SidebarDestinationRow({
   const required = REQUIRED_DESTINATION_IDS.has(destination.id);
   const Icon = destination.icon;
   return (
-    // The drag props are passed one by one because docket-ui/no-app-owned-columnheader cannot see
-    // through a spread and treats it as a possible columnheader role.
     <li
-      draggable={item.draggable}
-      onDragStart={item.onDragStart}
-      onDragOver={item.onDragOver}
-      onDragLeave={item.onDragLeave}
-      onDrop={item.onDrop}
-      onDragEnd={item.onDragEnd}
-      data-drop-edge={item['data-drop-edge']}
-      data-dragging={item['data-dragging']}
-      data-grabbed={item['data-grabbed']}
+      {...item}
       className={cn(
         'bg-surface-container-low relative flex items-center gap-3 rounded-lg px-3 py-2',
         'data-[drop-edge=above]:before:bg-primary data-[drop-edge=above]:before:absolute data-[drop-edge=above]:before:inset-x-3 data-[drop-edge=above]:before:-top-px data-[drop-edge=above]:before:h-0.5 data-[drop-edge=above]:before:rounded-full',

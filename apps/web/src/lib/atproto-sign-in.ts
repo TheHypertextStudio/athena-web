@@ -1,5 +1,6 @@
 /**
- * `lib/atproto-sign-in` — the browser side of signing in with, or linking, an ATProto account.
+ * `lib/atproto-sign-in` — the browser side of signing in with an ATProto account, creating an
+ * account whose identity is its DID, or giving an existing account its DID.
  *
  * @remarks
  * Bluesky and other ATProto apps share accounts that can live on any server, so the person names
@@ -13,7 +14,7 @@
  */
 import { authClient } from './auth-client';
 
-/** What sign-up shows about the ATProto account it will link. */
+/** What sign-up shows about the ATProto account the new Docket account will be. */
 export interface AtprotoPendingIdentity {
   readonly handle: string | null;
   readonly displayName: string | null;
@@ -34,9 +35,10 @@ const START_FAILED = 'We couldn’t reach your account’s server. Please try ag
 const RETURN_ERRORS: Readonly<Record<string, string>> = {
   atproto_denied: 'Sign-in was canceled on your server.',
   atproto_failed: 'We couldn’t finish signing you in. Please try again.',
-  atproto_account_in_use: 'That account is already linked to another Docket account.',
+  atproto_account_in_use: 'That ATProto account already has its own Docket account.',
+  atproto_identity_set: 'Your Docket account already uses a different ATProto account.',
   atproto_session_changed: 'You signed in as someone else before linking finished. Try again.',
-  atproto_account_not_linked: 'No Docket account uses that account yet.',
+  atproto_account_not_linked: 'No Docket account uses that ATProto account yet.',
 };
 
 /**
@@ -98,7 +100,7 @@ export function startAtprotoSignIn(
 }
 
 /**
- * Start linking an ATProto account to the signed-in person.
+ * Start making an ATProto account the signed-in person's Docket identity.
  *
  * @param account - A handle or a server address, as typed.
  * @param returnPath - The page to come back to, with or without an error.
@@ -120,17 +122,39 @@ export async function fetchAtprotoPending(): Promise<AtprotoPendingIdentity | nu
   }
 }
 
+/** How finishing an ATProto sign-up ended. */
+export type AtprotoSignUpResult =
+  | { readonly kind: 'created' }
+  /** The verified email already has a Docket account: sign in there and use the ATProto account. */
+  | { readonly kind: 'email-in-use' }
+  /** The parked identity expired or another account took the DID: start over at the ATProto step. */
+  | { readonly kind: 'restart' }
+  | { readonly kind: 'error' };
+
 /**
- * Link the ATProto account this browser signed up with to the new account.
+ * Create the Docket account whose identity is the ATProto account this browser signed in with.
  *
- * @returns Whether the link succeeded. Sign-up never fails because of it: the person can link the
- * account later from Connected accounts.
+ * @param name - The name the person chose.
+ * @param intent - The verified-email intent from `/sign-up/verify-code` or the EVP check.
+ * @returns How it ended. On `created` the browser has a session.
  */
-export async function claimAtprotoPending(): Promise<boolean> {
+export async function signUpWithAtproto(
+  name: string,
+  intent: string,
+): Promise<AtprotoSignUpResult> {
   try {
-    const res = await authClient.$fetch('/atproto/claim', { method: 'POST', body: {} });
-    return !res.error;
+    const res = await authClient.$fetch('/atproto/sign-up', {
+      method: 'POST',
+      body: { name, proof: intent },
+    });
+    if (!res.error) return { kind: 'created' };
+    const code = (res.error as { code?: unknown }).code;
+    if (code === 'ATPROTO_EMAIL_IN_USE') return { kind: 'email-in-use' };
+    if (code === 'ATPROTO_PENDING_NOT_FOUND' || code === 'ATPROTO_ACCOUNT_IN_USE') {
+      return { kind: 'restart' };
+    }
+    return { kind: 'error' };
   } catch {
-    return false;
+    return { kind: 'error' };
   }
 }

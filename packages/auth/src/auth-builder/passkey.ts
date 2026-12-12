@@ -2,7 +2,7 @@
  * `@docket/auth` — passkey guards, verified-intent user resolution, and WebAuthn plugin setup.
  */
 import { passkey } from '@better-auth/passkey';
-import { account, db, passkey as passkeyTable } from '@docket/db';
+import { account, db, passkey as passkeyTable, user as userTable } from '@docket/db';
 import { PREVIOUSLY_REGISTERED_CODE } from '@docket/identity-access/passkey-errors-contract';
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError } from 'better-auth/api';
@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm';
 import { getRecoveryCodeStatus } from '../backup-codes';
 import { derivePasskeyLabel } from '../passkey-label';
 import { passkeyMigrationPlugin } from '../passkey-migration';
-import { INTENT_IDENTIFIER_PREFIX, type SignupIntent } from '../signup-intent';
+import { consumeSignupIntent } from '../signup-intent';
 import type { AuthDeps, AuthEnv, PasskeyUserAdapter, ResolvedPasskeyUser } from './types';
 
 const PASSKEY_USER_VERIFICATION_REQUIRED = 'passkey_user_verification_required';
@@ -44,11 +44,17 @@ export async function canRemovePasskey(
     .where(eq(passkeyTable.userId, userId))
     .limit(2);
   if (remaining.length > 1) return true;
-  const [codes, linkedAccounts] = await Promise.all([
+  const [codes, linkedAccounts, owner] = await Promise.all([
     getRecoveryCodeStatus(userId, database),
     database.select({ id: account.id }).from(account).where(eq(account.userId, userId)).limit(1),
+    database
+      .select({ did: userTable.did })
+      .from(userTable)
+      .where(eq(userTable.id, userId))
+      .limit(1),
   ]);
-  return (codes?.remaining ?? 0) > 0 || linkedAccounts.length > 0;
+  // An ATProto DID signs the account in through the person's own server.
+  return (codes?.remaining ?? 0) > 0 || linkedAccounts.length > 0 || Boolean(owner[0]?.did);
 }
 
 /**
@@ -63,7 +69,7 @@ export async function canRemovePasskey(
  *
  * - **No account for the email** → create it (`emailVerified: true` — now genuinely verified) and
  *   attach the passkey. Going through `internalAdapter.createUser` fires the hub-birth hook.
- * - **Account exists with a passkey or a linked social account** → reject: this is a returning user
+ * - **Account exists with a passkey, a linked social account or an ATProto DID** → reject: this is a returning user
  *   who should sign in / recover, not sign up again. Never graft a new credential onto it.
  * - **Account exists with no credential yet** (an abandoned sign-up whose ceremony was cancelled
  *   after the user row was created) → resume by returning it, so a retry can attach the passkey.
@@ -78,23 +84,19 @@ export async function resolvePasskeyUser(
   context: string | null | undefined,
 ): Promise<ResolvedPasskeyUser> {
   if (!context) throw new Error('passkey sign-up: registration context is required');
-  if (!context.startsWith(INTENT_IDENTIFIER_PREFIX)) {
-    throw new Error('passkey sign-up: invalid registration context');
-  }
-  const row = await adapter.findVerificationValue(context);
-  if (!row || row.expiresAt < new Date()) {
-    if (row) await adapter.deleteVerificationByIdentifier(context);
+  const intent = await consumeSignupIntent(adapter, context);
+  if (intent === 'malformed') throw new Error('passkey sign-up: invalid registration context');
+  if (intent === 'invalid') {
     throw new Error('passkey sign-up: registration intent is invalid or expired');
   }
-  // Single use: consume the intent up front, whatever the outcome below.
-  await adapter.deleteVerificationByIdentifier(context);
-  const intent = JSON.parse(row.value) as SignupIntent;
 
   const existing = await adapter.findUserByEmail(intent.email, { includeAccounts: true });
   if (existing?.user) {
     const hasSocial = (existing.accounts?.length ?? 0) > 0;
+    // An ATProto DID is the account's identity and signs it in, so it counts as a credential.
+    const hasDid = Boolean(existing.user.did);
     const hasPasskey = (await adapter.countPasskeys(existing.user.id)) > 0;
-    if (hasSocial || hasPasskey) {
+    if (hasSocial || hasDid || hasPasskey) {
       throw new APIError('BAD_REQUEST', {
         code: PREVIOUSLY_REGISTERED_CODE,
         message: 'An account already exists for this email.',

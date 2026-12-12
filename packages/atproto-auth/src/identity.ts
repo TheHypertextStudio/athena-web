@@ -55,6 +55,95 @@ function stringField(source: unknown, key: string): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }
 
+/** What a DID's own documents say about it, each part verified or absent. */
+export interface ResolvedAccount {
+  /** The handle, when it resolves back to the same DID. */
+  readonly handle: string | null;
+  /**
+   * The host people sign in at: the authorization server the repository's server names, or the
+   * repository's server itself when it names none. Bluesky accounts read `bsky.social` here, not
+   * the internal host their repository happens to sit on.
+   */
+  readonly server: string | null;
+}
+
+/** The fetch the server lookup uses. Tests pass a fake. */
+export type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
+
+/** The URL of the `#atproto_pds` service in a DID document, or `null`. */
+function pdsUrl(didDoc: unknown): URL | null {
+  if (typeof didDoc !== 'object' || didDoc === null) return null;
+  const services = (didDoc as { service?: unknown }).service;
+  if (!Array.isArray(services)) return null;
+  for (const service of services as unknown[]) {
+    if (typeof service !== 'object' || service === null) continue;
+    const { id, serviceEndpoint } = service as { id?: unknown; serviceEndpoint?: unknown };
+    if (typeof id !== 'string' || !id.endsWith('#atproto_pds')) continue;
+    if (typeof serviceEndpoint !== 'string') return null;
+    try {
+      const url = new URL(serviceEndpoint);
+      return url.host ? url : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** The host of the `#atproto_pds` service in a DID document, or `null`. */
+export function serverHost(didDoc: unknown): string | null {
+  return pdsUrl(didDoc)?.host ?? null;
+}
+
+/**
+ * The host of the authorization server a repository server names, or `null`.
+ *
+ * @remarks
+ * Large hosts split the two: Bluesky keeps repositories on many internal servers and signs everyone
+ * in at `bsky.social`. The repository server says which in its OAuth protected-resource metadata.
+ */
+export async function signInHost(pds: URL, fetchImpl: FetchLike): Promise<string | null> {
+  try {
+    const response = await fetchImpl(new URL('/.well-known/oauth-protected-resource', pds).href, {
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { authorization_servers?: unknown };
+    const servers: unknown = body.authorization_servers;
+    const first: unknown = Array.isArray(servers) ? (servers as unknown[])[0] : null;
+    return typeof first === 'string' ? new URL(first).host || null : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve a DID's handle, confirming the handle points back at the DID, and its sign-in server.
+ *
+ * @param resolver - The identity resolver (the OAuth client's, or a standalone one).
+ * @param did - The account DID.
+ * @param fetchImpl - The fetch for the server's metadata; defaults to the global one.
+ * @returns The verified handle and the server host; either is `null` when it cannot be confirmed.
+ */
+export async function resolveVerifiedAccount(
+  resolver: IdentityResolver,
+  did: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<ResolvedAccount> {
+  let info: Awaited<ReturnType<IdentityResolver['resolve']>>;
+  try {
+    info = await resolver.resolve(did, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
+  } catch {
+    return { handle: null, server: null };
+  }
+  if (info.did !== did) return { handle: null, server: null };
+  const pds = pdsUrl(info.didDoc);
+  return {
+    handle: info.handle === HANDLE_INVALID ? null : info.handle,
+    server: pds ? ((await signInHost(pds, fetchImpl)) ?? pds.host) : null,
+  };
+}
+
 /**
  * Resolve a DID's handle and confirm the handle points back at the DID.
  *

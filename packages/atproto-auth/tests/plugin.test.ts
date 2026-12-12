@@ -6,7 +6,7 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ATPROTO_PROVIDER_ID, atprotoAuth } from '../src/plugin';
+import { atprotoAuth, type VerifiedSignUp } from '../src/plugin';
 import { fakeClient, type FakeAccount } from './helpers';
 
 const BASE = 'https://app.example';
@@ -18,6 +18,9 @@ const ALICE: FakeAccount = {
 const BOB: FakeAccount = { did: 'did:plc:bob', handle: 'bob.test' };
 
 type Db = Record<string, Record<string, unknown>[]>;
+
+/** Proofs the fake app accepts, each once, like Docket's verified email intents. */
+const proofs = new Map<string, VerifiedSignUp>();
 
 function setup(signUpURL?: string) {
   const db: Db = { user: [], session: [], account: [], verification: [] };
@@ -34,6 +37,11 @@ function setup(signUpURL?: string) {
         privateJwk: '{}',
         defaultCallbackURL: '/home',
         ...(signUpURL ? { signUpURL } : {}),
+        verifySignUp: (_ctx, { name, proof }) => {
+          const verified = proofs.get(proof);
+          proofs.delete(proof);
+          return Promise.resolve(verified ? { ...verified, name } : null);
+        },
         createClient: () => Promise.resolve(client),
       }),
     ],
@@ -98,15 +106,18 @@ function sessionCookie(response: Response): string {
 
 async function seedUser(auth: Auth, email: string, did?: string): Promise<string> {
   const ctx = await auth.$context;
-  const user = await ctx.internalAdapter.createUser({ name: email, email, emailVerified: true });
-  if (did) {
-    await ctx.internalAdapter.linkAccount({
-      userId: user.id,
-      providerId: ATPROTO_PROVIDER_ID,
-      accountId: did,
-    });
-  }
+  const user = await ctx.internalAdapter.createUser({
+    name: email,
+    email,
+    emailVerified: true,
+    ...(did ? { did } : {}),
+  });
   return user.id;
+}
+
+/** The DID stored on a user row. */
+function didOf(env: ReturnType<typeof setup>, userId: string): unknown {
+  return env.db['user']?.find((u) => u['id'] === userId)?.['did'] ?? null;
 }
 
 describe('atprotoAuth plugin', () => {
@@ -126,7 +137,7 @@ describe('atprotoAuth plugin', () => {
     expect(await jwks.json()).toEqual({ keys: [{ kty: 'EC', kid: 'test' }] });
   });
 
-  it('signs in a linked account and revokes the ATProto tokens', async () => {
+  it('signs in the account whose DID it is and revokes the ATProto tokens', async () => {
     const userId = await seedUser(env.auth, 'alice@example.com', ALICE.did);
     const response = await roundTrip(env.auth, '/sign-in/atproto', {
       handle: '@Alice.Test',
@@ -161,7 +172,7 @@ describe('atprotoAuth plugin', () => {
     });
     expect(response.headers.get('location')).toBe('/sign-in?error=atproto_account_not_linked');
     expect(env.db['session']).toHaveLength(0);
-    expect(env.db['account']).toHaveLength(0);
+    expect(env.db['user']?.every((u) => !u['did'])).toBe(true);
   });
 
   it('parks an unknown DID for sign-up, bound to this browser by cookie', async () => {
@@ -181,34 +192,87 @@ describe('atprotoAuth plugin', () => {
     });
     const otherBrowser = await env.auth.handler(new Request(`${BASE}/api/auth/atproto/pending`));
     expect(otherBrowser.status).toBe(404);
-
-    // Sign-up finishes with a session; the claim links the parked DID to it, once.
-    const userId = await seedUser(env.auth, 'alice@example.com');
-    const ctx = await env.auth.$context;
-    const created = await ctx.internalAdapter.createSession(userId);
-    const signed = await signedSessionCookie(env.auth, created.token);
-    const unauthenticated = await post(env.auth, '/atproto/claim', {}, pending);
-    expect(unauthenticated.status).toBe(401);
-    const claim = await post(env.auth, '/atproto/claim', {}, `${pending}; ${signed}`);
-    expect(await claim.json()).toEqual({ linked: true, handle: 'alice.test' });
-    expect(env.db['account']).toMatchObject([
-      { userId, providerId: 'atproto', accountId: ALICE.did },
-    ]);
-    const replay = await post(env.auth, '/atproto/claim', {}, `${pending}; ${signed}`);
-    expect(replay.status).toBe(404);
   });
 
-  it('refuses to claim a DID another account already linked', async () => {
-    env = setup('/sign-up');
-    const response = await roundTrip(env.auth, '/sign-in/atproto', { handle: 'alice.test' });
-    const pending = cookie(response, 'atproto_pending');
-    await seedUser(env.auth, 'first@example.com', ALICE.did);
-    const userId = await seedUser(env.auth, 'second@example.com');
-    const ctx = await env.auth.$context;
-    const created = await ctx.internalAdapter.createSession(userId);
-    const signed = await signedSessionCookie(env.auth, created.token);
-    const claim = await post(env.auth, '/atproto/claim', {}, `${pending}; ${signed}`);
-    expect(claim.status).toBe(409);
+  describe('sign-up', () => {
+    /** Finish consent for Alice and return this browser's parked-identity cookie. */
+    async function parked(): Promise<string> {
+      env = setup('/sign-up');
+      const response = await roundTrip(env.auth, '/sign-in/atproto', { handle: 'alice.test' });
+      return cookie(response, 'atproto_pending');
+    }
+
+    it('creates the account with the DID as its identity and signs it in', async () => {
+      const pending = await parked();
+      proofs.set('good', { name: 'ignored', email: 'alice@example.com' });
+      const response = await post(
+        env.auth,
+        '/atproto/sign-up',
+        { name: 'Alice', proof: 'good' },
+        pending,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ handle: 'alice.test' });
+      sessionCookie(response);
+      expect(env.db['user']).toMatchObject([
+        { name: 'Alice', email: 'alice@example.com', emailVerified: true, did: ALICE.did },
+      ]);
+      expect(env.db['account']).toHaveLength(0);
+      // Single use: the parked identity is gone.
+      proofs.set('again', { name: 'x', email: 'other@example.com' });
+      const replay = await post(
+        env.auth,
+        '/atproto/sign-up',
+        { name: 'A', proof: 'again' },
+        pending,
+      );
+      expect(replay.status).toBe(404);
+    });
+
+    it('refuses a proof the app does not accept, and keeps the parked identity', async () => {
+      const pending = await parked();
+      const refused = await post(
+        env.auth,
+        '/atproto/sign-up',
+        { name: 'A', proof: 'bad' },
+        pending,
+      );
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ code: 'ATPROTO_SIGN_UP_UNVERIFIED' });
+      const preview = await env.auth.handler(
+        new Request(`${BASE}/api/auth/atproto/pending`, { headers: { cookie: pending } }),
+      );
+      expect(preview.status).toBe(200);
+    });
+
+    it('refuses an email that already has an account, so the person signs in there', async () => {
+      const pending = await parked();
+      await seedUser(env.auth, 'alice@example.com');
+      proofs.set('good', { name: 'Alice', email: 'alice@example.com' });
+      const response = await post(
+        env.auth,
+        '/atproto/sign-up',
+        { name: 'A', proof: 'good' },
+        pending,
+      );
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: 'ATPROTO_EMAIL_IN_USE' });
+      expect(env.db['user']?.some((u) => u['did'] === ALICE.did)).toBe(false);
+    });
+
+    it('refuses a DID another account already has', async () => {
+      const pending = await parked();
+      await seedUser(env.auth, 'first@example.com', ALICE.did);
+      proofs.set('good', { name: 'Alice', email: 'second@example.com' });
+      const response = await post(
+        env.auth,
+        '/atproto/sign-up',
+        { name: 'A', proof: 'good' },
+        pending,
+      );
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: 'ATPROTO_ACCOUNT_IN_USE' });
+    });
   });
 
   it('lets a person abandon a parked identity', async () => {
@@ -267,32 +331,44 @@ describe('atprotoAuth plugin', () => {
       expect(response.status).toBe(401);
     });
 
-    it("replaces the person's ATProto account when they link a different one", async () => {
+    it('gives an account without a DID this one', async () => {
+      const userId = await seedUser(env.auth, 'carol@example.com');
+      const ctx = await env.auth.$context;
+      const created = await ctx.internalAdapter.createSession(userId);
+      const signed = await signedSessionCookie(env.auth, created.token);
+      const response = await roundTrip(
+        env.auth,
+        '/atproto/link',
+        { handle: 'bob.test', callbackURL: '/settings/profile' },
+        signed,
+      );
+      expect(response.headers.get('location')).toBe('/settings/profile');
+      expect(didOf(env, userId)).toBe(BOB.did);
+      expect(env.db['account']).toHaveLength(0);
+
+      const again = await roundTrip(env.auth, '/atproto/link', { handle: 'bob.test' }, signed);
+      expect(again.headers.get('location')).toBe('/home');
+      expect(didOf(env, userId)).toBe(BOB.did);
+    });
+
+    it('never swaps the DID an account already has', async () => {
       const { cookie, userId } = await signedInAs(ALICE.did);
       const response = await roundTrip(
         env.auth,
         '/atproto/link',
-        { handle: 'bob.test', callbackURL: '/settings/accounts' },
+        { handle: 'bob.test', callbackURL: '/settings' },
         cookie,
       );
-      expect(response.headers.get('location')).toBe('/settings/accounts');
-      const linked = env.db['account']?.find((a) => a['accountId'] === BOB.did);
-      expect(linked).toMatchObject({
-        userId,
-        providerId: 'atproto',
-        scope: 'atproto account:email',
-      });
-      // One ATProto account per person: its handle is their username.
-      expect(env.db['account']?.some((a) => a['accountId'] === ALICE.did)).toBe(false);
-
-      const again = await roundTrip(env.auth, '/atproto/link', { handle: 'bob.test' }, cookie);
-      expect(again.headers.get('location')).toBe('/home');
-      expect(env.db['account']?.filter((a) => a['accountId'] === BOB.did)).toHaveLength(1);
+      expect(response.headers.get('location')).toBe('/settings?error=atproto_identity_set');
+      expect(didOf(env, userId)).toBe(ALICE.did);
     });
 
     it('refuses a DID that belongs to someone else', async () => {
       await seedUser(env.auth, 'bob@example.com', BOB.did);
-      const { cookie } = await signedInAs(ALICE.did);
+      const userId = await seedUser(env.auth, 'carol@example.com');
+      const ctx = await env.auth.$context;
+      const created = await ctx.internalAdapter.createSession(userId);
+      const cookie = await signedSessionCookie(env.auth, created.token);
       const response = await roundTrip(
         env.auth,
         '/atproto/link',
@@ -317,7 +393,7 @@ describe('atprotoAuth plugin', () => {
       callback.searchParams.set('state', authorize.searchParams.get('state') ?? '');
       const response = await env.auth.handler(new Request(callback));
       expect(response.headers.get('location')).toBe('/s?error=atproto_session_changed');
-      expect(env.db['account']?.some((a) => a['accountId'] === BOB.did)).toBe(false);
+      expect(env.db['user']?.some((u) => u['did'] === BOB.did)).toBe(false);
     });
   });
 });

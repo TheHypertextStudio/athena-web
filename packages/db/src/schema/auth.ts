@@ -44,6 +44,9 @@ export const user = pgTable(
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     image: text('image'),
+    // The person's ATProto DID: the account's own identity, set once, never derived from a handle or
+    // an email (docs/engineering/specs/atproto-sign-in.md). Null for accounts without one.
+    did: text('did'),
     // Backs the `twoFactor` plugin (recovery/backup codes). The plugin flips this true when a
     // user enables recovery codes (`input: false` — never client-set), and gates which users get
     // a 2FA challenge. Docket uses the plugin backup-codes-only, so this is "has recovery codes".
@@ -54,7 +57,7 @@ export const user = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [uniqueIndex('user_email_uq').on(t.email)],
+  (t) => [uniqueIndex('user_email_uq').on(t.email), uniqueIndex('user_did_uq').on(t.did)],
 );
 
 /** A Better Auth session (cookie-backed), owned by a User. */
@@ -101,17 +104,7 @@ export const account = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [
-    uniqueIndex('account_user_provider_external_uq').on(t.userId, t.providerId, t.accountId),
-    // An ATProto DID belongs to one person, and a person has one ATProto account: its handle is
-    // their username across Docket (docs/engineering/specs/atproto-sign-in.md).
-    uniqueIndex('account_atproto_did_uq')
-      .on(t.accountId)
-      .where(sql`${t.providerId} = 'atproto'`),
-    uniqueIndex('account_atproto_user_uq')
-      .on(t.userId)
-      .where(sql`${t.providerId} = 'atproto'`),
-  ],
+  (t) => [uniqueIndex('account_user_provider_external_uq').on(t.userId, t.providerId, t.accountId)],
 );
 
 /**
@@ -120,13 +113,16 @@ export const account = pgTable(
  *
  * @remarks
  * A handle belongs to the person's own server and can change at any time, so a row is only a
- * cache: readers refresh it once `verifiedAt` is older than a day. `handle` is null when the DID
+ * cache: readers refresh it once `verifiedAt` is older than a day. `server` is cached the same way,
+ * because a person can move their repository to another server without changing their DID. `handle` is null when the DID
  * has no handle that resolves back to it, which is cached too so a broken handle is not re-tried
  * on every read.
  */
 export const atprotoHandle = pgTable('atproto_handle', {
   did: text('did').primaryKey(),
   handle: text('handle'),
+  /** The host of the server holding the DID's repository, when its DID document names one. */
+  server: text('server'),
   verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull(),
 });
 

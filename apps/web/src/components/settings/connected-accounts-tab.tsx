@@ -26,7 +26,6 @@ import { authClient } from '@/lib/auth-client';
 import { usePublicConfig } from '@/lib/public-config';
 import { STALE, apiQueryOptions, queryKeys, unwrap, useApiQuery } from '@/lib/query';
 
-import { AtprotoLinkForm, type AtprotoLinkState, useAtprotoLinkState } from './atproto-link-form';
 import { IDENTITY_PROVIDER_CATALOG } from './identity-providers';
 import { ProviderGroup } from './provider-group';
 import { useReauth } from './use-reauth';
@@ -43,7 +42,6 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
   const reauth = useReauth();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addingProvider, setAddingProvider] = useState<IdentityProvider | null>(null);
-  const atprotoLink = useAtprotoLinkState();
 
   const { data: config } = usePublicConfig();
   const identitiesQ = useApiQuery(
@@ -80,24 +78,16 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
     [byProvider, configured],
   );
 
-  const openAtprotoLink = atprotoLink.open;
-  const onAdd = useCallback(
-    (provider: IdentityProvider): void => {
-      if (provider === 'atproto') {
-        openAtprotoLink();
-        return;
-      }
-      setAddingProvider(provider);
-      // Redirects to the provider's account chooser; on return this page remounts and refetches.
-      authClient
-        .linkSocial({ provider, callbackURL: window.location.pathname })
-        .catch((err: unknown) => {
-          presentFailure(err, 'Could not start linking that account.');
-          setAddingProvider(null);
-        });
-    },
-    [openAtprotoLink],
-  );
+  const onAdd = useCallback((provider: IdentityProvider): void => {
+    setAddingProvider(provider);
+    // Redirects to the provider's account chooser; on return this page remounts and refetches.
+    authClient
+      .linkSocial({ provider, callbackURL: window.location.pathname })
+      .catch((err: unknown) => {
+        presentFailure(err, 'Could not start linking that account.');
+        setAddingProvider(null);
+      });
+  }, []);
 
   const onRemove = useCallback(
     (provider: IdentityProvider, accountId: string): void => {
@@ -155,7 +145,6 @@ export function ConnectedAccountsTab({ orgId }: ConnectedAccountsTabProps): JSX.
               busyId={busyId}
               onAdd={onAdd}
               onRemove={onRemove}
-              addForm={atprotoAddForm(entry.id, atprotoLink, byProvider)}
             />
           ))}
         </ul>
@@ -180,25 +169,5 @@ function ConnectedAccountsSkeleton(): JSX.Element {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * The ATProto link form, for the ATProto group while the form is open; nothing otherwise.
- * Linking replaces the account linked now, so the form names it.
- */
-function atprotoAddForm(
-  provider: IdentityProvider,
-  state: AtprotoLinkState,
-  byProvider: ReadonlyMap<IdentityProvider, readonly IdentityOut[]>,
-): JSX.Element | undefined {
-  if (provider !== 'atproto' || !state.showing) return undefined;
-  const linked = byProvider.get('atproto')?.[0];
-  return (
-    <AtprotoLinkForm
-      initialError={state.error}
-      onCancel={state.close}
-      replacing={linked ? (linked.name ?? '') : null}
-    />
   );
 }

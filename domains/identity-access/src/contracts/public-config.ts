@@ -22,8 +22,10 @@ import { IdentityProvider } from './identity';
  * so the sign-in page can render its button. Mirrors `@docket/auth`'s `configuredSocialProviders`.
  */
 export const SignInProvider = z
-  .enum([...IdentityProvider.options, 'apple'])
-  .describe('A social provider the sign-in/connect UI can offer (the identities plus `apple`).');
+  .enum([...IdentityProvider.options, 'atproto', 'apple'])
+  .describe(
+    'A provider the sign-in/connect UI can offer: the linkable identities, `atproto` (an ATProto DID, which becomes the account identity), and `apple`.',
+  );
 /** Sign-in-provider value. */
 export type SignInProvider = z.infer<typeof SignInProvider>;
 
@@ -50,7 +52,7 @@ export const PublicConfigOut = z
     oauthProviders: z
       .array(SignInProvider)
       .describe(
-        'The providers a user can sign in with / link an identity from, derived from real server credentials: a provider appears here iff its credentials are configured (for `atproto`, a client signing key and an https auth URL). The sign-in page renders exactly these buttons. One of `google` | `github` | `linear` | `notion` | `atproto` | `apple` (apple is sign-in only, not a linkable identity).',
+        'The providers a user can sign in with / link an identity from, derived from real server credentials: a provider appears here iff its credentials are configured (for `atproto`, a client signing key and an https auth URL). The sign-in page renders exactly these buttons. One of `google` | `github` | `linear` | `notion` | `atproto` | `apple` (apple is sign-in only, not a linkable identity; `atproto` is the account identity itself, not a linked one).',
       )
       .meta({ example: ['google', 'github'] }),
     /** Native Apple app identifier accepted by the auth server, or null when unavailable. */

@@ -8,13 +8,15 @@ import { useRouter } from 'next/navigation';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import {
+  ATPROTO_SIGN_IN_PATH,
   type AtprotoPendingIdentity,
-  claimAtprotoPending,
   fetchAtprotoPending,
+  signUpWithAtproto,
 } from '@/lib/atproto-sign-in';
 import { authClient, passkey, signIn } from '@/lib/auth-client';
 import { userErrorMessage } from '@/lib/problem';
 
+import type { AuthErrorAction } from '../_components/auth-feedback';
 import { passkeyErrorMessage } from '../_lib/passkey-error';
 import { isWebAuthnSupported } from '../_lib/webauthn';
 
@@ -23,6 +25,10 @@ const SIGNUP_SESSION_ERROR = 'Your account was created. Please try again to fini
 const RATE_LIMIT_MESSAGE = 'Too many attempts. Please wait a minute and try again.';
 const SIGNUP_CODE_UNAVAILABLE_MESSAGE =
   'We could not send your verification code. Please try again in a few moments.';
+const ATPROTO_EMAIL_IN_USE_MESSAGE =
+  'This email already has a Docket account. Sign in to it, then add your ATProto account in Profile.';
+const ATPROTO_RESTART_MESSAGE = 'Your ATProto sign-in expired. Sign in with ATProto again.';
+const ATPROTO_SIGN_UP_FAILED = 'Docket could not create your account. Try again.';
 
 /** Active step inside the unified sign-up wizard. */
 export type SignUpStep = 'collect' | 'verify' | 'passkey';
@@ -98,9 +104,11 @@ export interface SignUpFlowState {
   readonly setCode: (v: string) => void;
   readonly evpNonce: string | null;
   readonly skippedEmailStep: boolean;
-  /** The ATProto account this sign-up will link, when it started from the ATProto step. */
+  /** The ATProto account the new account will be, when sign-up started from the ATProto step. */
   readonly atproto: AtprotoPendingIdentity | null;
   readonly error: string | null;
+  /** Where to go to resolve {@link error}, when it asks the person to do something elsewhere. */
+  readonly errorAction: AuthErrorAction | null;
   readonly pending: boolean;
   readonly hydrated: boolean;
   readonly passkeySupported: boolean;
@@ -138,11 +146,7 @@ async function submitCollectStep(
   return { kind: 'verify' };
 }
 
-async function enrollSignUpPasskey(
-  email: string,
-  verifiedIntent: string,
-  linkAtproto: boolean,
-): Promise<string | null> {
+async function enrollSignUpPasskey(email: string, verifiedIntent: string): Promise<string | null> {
   const { error: passkeyError } = await passkey.addPasskey({
     name: email,
     context: verifiedIntent,
@@ -155,14 +159,45 @@ async function enrollSignUpPasskey(
   }
   const { error: signInError } = await signIn.passkey();
   if (signInError) return passkeyErrorMessage(signInError, SIGNUP_SESSION_ERROR);
-  // The account exists either way; a failed link can be redone from Connected accounts.
-  if (linkAtproto) await claimAtprotoPending();
   return null;
+}
+
+/** A sign-up error, and where the person resolves it when that is somewhere else. */
+interface SignUpFailure {
+  readonly message: string;
+  readonly action: AuthErrorAction | null;
+}
+
+/**
+ * Create the account whose identity is the ATProto account this browser signed in with.
+ *
+ * @remarks
+ * The DID signs the person in, so no passkey is required here; Security offers one later.
+ */
+async function finishAtprotoSignUp(name: string, intent: string): Promise<SignUpFailure | null> {
+  const result = await signUpWithAtproto(name, intent);
+  switch (result.kind) {
+    case 'created':
+      return null;
+    case 'email-in-use':
+      return {
+        message: ATPROTO_EMAIL_IN_USE_MESSAGE,
+        action: { href: '/sign-in?callbackURL=%2Fsettings%2Fprofile', label: 'Sign in' },
+      };
+    case 'restart':
+      return {
+        message: ATPROTO_RESTART_MESSAGE,
+        action: { href: ATPROTO_SIGN_IN_PATH, label: 'Sign in with ATProto' },
+      };
+    default:
+      return { message: ATPROTO_SIGN_UP_FAILED, action: null };
+  }
 }
 
 interface ComputeCanSubmitInput {
   hydrated: boolean;
   passkeySupported: boolean;
+  atproto: boolean;
   pending: boolean;
   step: SignUpStep;
   name: string;
@@ -172,7 +207,8 @@ interface ComputeCanSubmitInput {
 }
 
 function computeCanSubmit(p: ComputeCanSubmitInput): boolean {
-  if (!p.hydrated || !p.passkeySupported || p.pending) return false;
+  // An ATProto sign-up never creates a passkey, so it works where passkeys do not.
+  if (!p.hydrated || (!p.passkeySupported && !p.atproto) || p.pending) return false;
   if (p.step === 'collect') return p.name.trim().length > 0 && p.email.trim().length > 0;
   if (p.step === 'verify') return p.code.trim().length > 0;
   return p.verifiedIntent !== null;
@@ -209,11 +245,35 @@ interface SignUpSubmitContext {
   readonly atproto: AtprotoPendingIdentity | null;
   readonly runPending: (action: () => Promise<void>, fallbackError: string) => Promise<void>;
   readonly setError: (message: string | null) => void;
+  readonly setErrorAction: (action: AuthErrorAction | null) => void;
   readonly setCode: (code: string) => void;
   readonly setVerifiedIntent: (intent: string | null) => void;
   readonly setSkippedEmailStep: (skipped: boolean) => void;
   readonly setStep: (step: SignUpStep) => void;
   readonly onComplete: (stepOffset: number) => void;
+}
+
+/**
+ * Finish an ATProto sign-up with a verified intent, or show why it cannot finish.
+ *
+ * @param ctx - The submit context.
+ * @param intent - The verified-email intent.
+ * @param stepsDone - Sign-up steps the person went through, which onboarding continues after.
+ */
+async function completeAtproto(
+  ctx: SignUpSubmitContext,
+  intent: string,
+  stepsDone: number,
+): Promise<void> {
+  const failure = await finishAtprotoSignUp(ctx.name.trim(), intent);
+  if (!failure) {
+    ctx.onComplete(stepsDone);
+    return;
+  }
+  // The intent is spent either way, so any retry starts again from the email.
+  ctx.setStep('collect');
+  ctx.setError(failure.message);
+  ctx.setErrorAction(failure.action);
 }
 
 function dispatchSignUpSubmit(ctx: SignUpSubmitContext): void {
@@ -230,8 +290,12 @@ function dispatchSignUpSubmit(ctx: SignUpSubmitContext): void {
         return;
       }
       if (res.kind === 'evp') {
-        ctx.setVerifiedIntent(res.intent);
         ctx.setSkippedEmailStep(true);
+        if (ctx.atproto) {
+          await completeAtproto(ctx, res.intent, 1);
+          return;
+        }
+        ctx.setVerifiedIntent(res.intent);
         ctx.setStep('passkey');
         return;
       }
@@ -248,6 +312,10 @@ function dispatchSignUpSubmit(ctx: SignUpSubmitContext): void {
         ctx.setError(result.error);
         return;
       }
+      if (ctx.atproto) {
+        await completeAtproto(ctx, result.intent, 2);
+        return;
+      }
       ctx.setVerifiedIntent(result.intent);
       ctx.setStep('passkey');
     }, 'Could not verify your code. Please try again.');
@@ -260,7 +328,7 @@ function dispatchSignUpSubmit(ctx: SignUpSubmitContext): void {
   }
   const intent = ctx.verifiedIntent;
   void ctx.runPending(async () => {
-    const errMsg = await enrollSignUpPasskey(ctx.email.trim(), intent, ctx.atproto !== null);
+    const errMsg = await enrollSignUpPasskey(ctx.email.trim(), intent);
     if (errMsg) {
       ctx.setError(errMsg);
       return;
@@ -277,6 +345,7 @@ function useSignUpDraftState() {
   const [verifiedIntent, setVerifiedIntent] = useState<string | null>(null);
   const [skippedEmailStep, setSkippedEmailStep] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorAction, setErrorAction] = useState<AuthErrorAction | null>(null);
   const [pending, setPending] = useState(false);
   return {
     step,
@@ -293,6 +362,8 @@ function useSignUpDraftState() {
     setSkippedEmailStep,
     error,
     setError,
+    errorAction,
+    setErrorAction,
     pending,
     setPending,
   };
@@ -367,6 +438,7 @@ export function useSignUpFlow(): SignUpFlowState {
   );
   async function runPending(action: () => Promise<void>, fallbackError: string): Promise<void> {
     s.setError(null);
+    s.setErrorAction(null);
     s.setPending(true);
     try {
       await action();
@@ -402,6 +474,7 @@ export function useSignUpFlow(): SignUpFlowState {
     canSubmit: computeCanSubmit({
       hydrated,
       passkeySupported,
+      atproto: atproto !== null,
       pending: s.pending,
       step: s.step,
       name: s.name,

@@ -1,21 +1,20 @@
 'use client';
 
 /**
- * `settings` — links an ATProto account (Bluesky or any other server), from Connected accounts or
- * from the Username row of Profile.
+ * `settings` — gives an account without a DID its ATProto account, from the Username row of
+ * Profile.
  *
  * @remarks
- * A person has one ATProto account, because its handle is their username. Linking another one
- * replaces it, so when one is already linked the form says which username it replaces before the
- * person continues. A failed round trip returns to the page it started from with
+ * The ATProto account becomes the Docket account's identity: its handle is the username and its
+ * server signs the person in. A DID is set once and never swapped, so the form says that before
+ * the person continues. A failed round trip returns to the page it started from with
  * `?error=atproto_*`; {@link useAtprotoLinkState} reads it and opens the form with the message.
  */
 import { cn } from '@docket/ui/lib/utils';
-import { Button, Text } from '@docket/ui/primitives';
+import { Button } from '@docket/ui/primitives';
 import { type JSX, useCallback, useEffect, useState } from 'react';
 
-import { AtprotoHandleForm } from '@/components/atproto-handle-form';
-import { formatHandle } from '@/components/people/person-handle';
+import { ATPROTO_FIELD_DESCRIPTION, AtprotoHandleForm } from '@/components/atproto-handle-form';
 import { atprotoReturnError, startAtprotoLink } from '@/lib/atproto-sign-in';
 
 /** Props for {@link AtprotoLinkForm}. */
@@ -24,50 +23,30 @@ export interface AtprotoLinkFormProps {
   readonly initialError: string | null;
   /** Close the form without linking. */
   readonly onCancel: () => void;
-  /**
-   * The account a new link would replace: its handle, or `''` when it is linked but its handle no
-   * longer verifies. Null when nothing is linked.
-   */
-  readonly replacing?: string | null;
-  /** Classes for the wrapper; defaults to the inset a provider group's row uses. */
+  /** Classes for the wrapper. */
   readonly className?: string;
   /** The field's label; Profile edits its Username row in place. */
   readonly fieldLabel?: string;
-  /** Whether to explain what the field takes. */
-  readonly describe?: boolean;
 }
 
-/** What linking would replace, in words, or null when nothing would be. */
-function replacementNote(replacing: string | null | undefined): string | null {
-  if (replacing === null || replacing === undefined) return null;
-  return replacing
-    ? `This replaces ${formatHandle(replacing)} as your username.`
-    : 'This replaces the ATProto account linked now.';
-}
+/** What the field takes, and what adopting a DID means, said once before the person commits. */
+const DESCRIPTION = `${ATPROTO_FIELD_DESCRIPTION} It becomes your Docket identity and can’t be changed later.`;
 
-/** Link an ATProto account by handle or server; the link returns to this page either way. */
+/** Name the ATProto account by handle or server; the round trip returns to this page either way. */
 export function AtprotoLinkForm({
   initialError,
   onCancel,
-  replacing,
-  className = 'px-4 pb-4',
+  className,
   fieldLabel,
-  describe,
 }: AtprotoLinkFormProps): JSX.Element {
-  const note = replacementNote(replacing);
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      {note ? (
-        <Text as="p" token="body-medium">
-          {note}
-        </Text>
-      ) : null}
       <AtprotoHandleForm
-        label="Link an ATProto account"
+        label="Use your ATProto account"
         start={(account) => startAtprotoLink(account, window.location.pathname)}
         initialError={initialError}
         {...(fieldLabel === undefined ? {} : { fieldLabel })}
-        {...(describe === undefined ? {} : { describe })}
+        description={DESCRIPTION}
         controlSize="md"
         actionsClassName="flex justify-end gap-2"
         secondaryAction={

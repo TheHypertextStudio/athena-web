@@ -100,7 +100,16 @@ export function fakeResolver(accounts: readonly FakeAccount[]): IdentityResolver
       return Promise.resolve({
         did: account.did,
         handle: account.handle ?? 'handle.invalid',
-        didDoc: { id: account.did },
+        didDoc: {
+          id: account.did,
+          service: [
+            {
+              id: '#atproto_pds',
+              type: 'AtprotoPersonalDataServer',
+              serviceEndpoint: 'https://pds.example',
+            },
+          ],
+        },
       } as never);
     },
   };

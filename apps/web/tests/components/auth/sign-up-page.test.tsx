@@ -97,43 +97,92 @@ describe('SignUpClient', () => {
     expect(signInPasskey).toHaveBeenCalledTimes(1);
   });
 
-  it('prefills from a Bluesky account and links it once the passkey session exists', async () => {
-    window.history.replaceState(null, '', '/sign-up?with=atproto');
+  /** Route the auth calls an ATProto sign-up makes; `signUp` answers `/atproto/sign-up`. */
+  function atprotoServer(signUp: () => Promise<unknown>): void {
     authFetch.mockImplementation((path: string) => {
       if (path === '/atproto/pending')
         return Promise.resolve({
-          data: { handle: 'ada.bsky.social', displayName: 'Ada L', emailHint: 'ada@pds.example' },
+          data: { handle: 'ada.bsky.social', displayName: 'Ada L', emailHint: 'ada@pds.test' },
         });
       if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ data: { intent: 'signup-intent:tok' } });
-      if (path === '/atproto/claim') return Promise.resolve({ data: { status: true } });
+      if (path === '/atproto/sign-up') return signUp();
       return Promise.resolve({});
     });
-    addPasskey.mockResolvedValue({ error: null });
-    signInPasskey.mockResolvedValue({ error: null });
+  }
 
+  /** Go from the prefilled form to a submitted code. */
+  async function verifyAtprotoEmail(): Promise<void> {
+    await waitFor(() => {
+      expect(screen.getByLabelText('Name')).toHaveValue('Ada L');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
+    const codeInput = await screen.findByLabelText('Verification code');
+    fireEvent.change(codeInput, { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  }
+
+  it('creates an ATProto account once the email is verified, with no passkey step', async () => {
+    window.history.replaceState(null, '', '/sign-up?with=atproto');
+    atprotoServer(() => Promise.resolve({ data: { handle: 'ada.bsky.social' } }));
     try {
       render(<SignUpClient />);
-
       await waitFor(() => {
         expect(screen.getByLabelText('Name')).toHaveValue('Ada L');
       });
       // The reported email is only a suggestion: it still goes through code verification.
-      expect(screen.getByLabelText('Email')).toHaveValue('ada@pds.example');
+      expect(screen.getByLabelText('Email')).toHaveValue('ada@pds.test');
       expect(screen.getByText(/sign in as @ada\.bsky\.social/)).toBeInTheDocument();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
-      const codeInput = await screen.findByLabelText('Verification code');
-      fireEvent.change(codeInput, { target: { value: '123456' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Create passkey' }));
+      await verifyAtprotoEmail();
 
       await waitFor(() => {
-        expect(push).toHaveBeenCalledWith('/onboarding?stepOffset=3');
+        expect(push).toHaveBeenCalledWith('/onboarding?stepOffset=2');
       });
-      expect(authFetch).toHaveBeenCalledWith('/atproto/claim', { method: 'POST', body: {} });
+      expect(authFetch).toHaveBeenCalledWith('/atproto/sign-up', {
+        method: 'POST',
+        body: { name: 'Ada L', proof: 'signup-intent:tok' },
+      });
+      expect(addPasskey).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', '/sign-up');
+    }
+  });
+
+  it('sends a person whose email already has an account to sign in there', async () => {
+    window.history.replaceState(null, '', '/sign-up?with=atproto');
+    atprotoServer(() => Promise.resolve({ error: { status: 409, code: 'ATPROTO_EMAIL_IN_USE' } }));
+    try {
+      render(<SignUpClient />);
+      await verifyAtprotoEmail();
+
+      expect(
+        await screen.findByText(/This email already has a Docket account/),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute(
+        'href',
+        '/sign-in?callbackURL=%2Fsettings%2Fprofile',
+      );
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', '/sign-up');
+    }
+  });
+
+  it('starts over at the ATProto step when the parked identity expired', async () => {
+    window.history.replaceState(null, '', '/sign-up?with=atproto');
+    atprotoServer(() =>
+      Promise.resolve({ error: { status: 404, code: 'ATPROTO_PENDING_NOT_FOUND' } }),
+    );
+    try {
+      render(<SignUpClient />);
+      await verifyAtprotoEmail();
+
+      expect(await screen.findByRole('link', { name: 'Sign in with ATProto' })).toHaveAttribute(
+        'href',
+        '/sign-in/atproto',
+      );
     } finally {
       window.history.replaceState(null, '', '/sign-up');
     }

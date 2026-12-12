@@ -27,6 +27,9 @@ export type AtprotoStartResult = { readonly url: string } | { readonly error: st
 /** The dedicated sign-in step. */
 export const ATPROTO_SIGN_IN_PATH = '/sign-in/atproto';
 
+/** The help article about ATProto accounts (apps/docs/guides/manage/atproto-accounts.mdx). */
+export const ATPROTO_HELP_URL = 'https://clearthedocket.com/docs/guides/manage/atproto-accounts';
+
 /** Copy when the value is neither a handle nor a reachable server. */
 const NOT_FOUND = 'We couldn’t find that handle or server. Check it and try again.';
 const START_FAILED = 'We couldn’t reach your account’s server. Please try again.';
@@ -125,36 +128,59 @@ export async function fetchAtprotoPending(): Promise<AtprotoPendingIdentity | nu
 /** How finishing an ATProto sign-up ended. */
 export type AtprotoSignUpResult =
   | { readonly kind: 'created' }
-  /** The verified email already has a Docket account: sign in there and use the ATProto account. */
-  | { readonly kind: 'email-in-use' }
   /** The parked identity expired or another account took the DID: start over at the ATProto step. */
   | { readonly kind: 'restart' }
   | { readonly kind: 'error' };
+
+/** The stable code of a failed auth call, if it carries one. */
+function errorCode(error: unknown): unknown {
+  return (error as { code?: unknown }).code;
+}
 
 /**
  * Create the Docket account whose identity is the ATProto account this browser signed in with.
  *
  * @param name - The name the person chose.
- * @param intent - The verified-email intent from `/sign-up/verify-code` or the EVP check.
- * @returns How it ended. On `created` the browser has a session.
+ * @returns How it ended. On `created` the browser has a session. The account has no email yet.
  */
-export async function signUpWithAtproto(
-  name: string,
-  intent: string,
-): Promise<AtprotoSignUpResult> {
+export async function signUpWithAtproto(name: string): Promise<AtprotoSignUpResult> {
   try {
-    const res = await authClient.$fetch('/atproto/sign-up', {
-      method: 'POST',
-      body: { name, proof: intent },
-    });
+    const res = await authClient.$fetch('/atproto/sign-up', { method: 'POST', body: { name } });
     if (!res.error) return { kind: 'created' };
-    const code = (res.error as { code?: unknown }).code;
-    if (code === 'ATPROTO_EMAIL_IN_USE') return { kind: 'email-in-use' };
+    const code = errorCode(res.error);
     if (code === 'ATPROTO_PENDING_NOT_FOUND' || code === 'ATPROTO_ACCOUNT_IN_USE') {
       return { kind: 'restart' };
     }
     return { kind: 'error' };
   } catch {
     return { kind: 'error' };
+  }
+}
+
+/** The query flag that tells Profile to attach the ATProto account this browser signed in with. */
+export const ATPROTO_ADOPT_PARAM = 'atproto';
+
+/** Where "Already have a Docket account?" sends someone: sign in, then attach on Profile. */
+export const ATPROTO_ADOPT_SIGN_IN_HREF = `/sign-in?${new URLSearchParams({
+  callbackURL: `/settings/profile?${ATPROTO_ADOPT_PARAM}=adopt`,
+}).toString()}`;
+
+/**
+ * Make the ATProto account this browser signed in with the signed-in account's identity.
+ *
+ * @returns `null` on success (or when there was nothing to attach), else the `?error=` code that
+ *   {@link atprotoReturnError} explains.
+ */
+export async function adoptAtprotoPending(): Promise<string | null> {
+  try {
+    const res = await authClient.$fetch('/atproto/pending/adopt', { method: 'POST', body: {} });
+    if (!res.error) return null;
+    const code = errorCode(res.error);
+    if (code === 'ATPROTO_PENDING_NOT_FOUND') return null;
+    if (code === 'ATPROTO_ACCOUNT_IN_USE') return 'atproto_account_in_use';
+    if (code === 'ATPROTO_IDENTITY_SET') return 'atproto_identity_set';
+    return 'atproto_failed';
+  } catch {
+    return 'atproto_failed';
   }
 }

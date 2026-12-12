@@ -5,6 +5,7 @@ import {
   redirectAuthenticatedVisitor,
 } from '../_lib/server-entry-guard';
 
+import { AtprotoSignUp } from './atproto-sign-up';
 import { SignUpClient } from './sign-up-client';
 
 /**
@@ -31,5 +32,7 @@ export default async function SignUpPage({
   searchParams: AuthScreenSearchParams;
 }): Promise<JSX.Element> {
   await redirectAuthenticatedVisitor(searchParams);
+  // Back from an ATProto server with an account Docket doesn't know: the name is all that's left.
+  if ((await searchParams)['with'] === 'atproto') return <AtprotoSignUp />;
   return <SignUpClient />;
 }

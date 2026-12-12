@@ -31,7 +31,9 @@ export interface OwnAtprotoAccount {
   readonly did: string;
   /** The verified handle, or null when it no longer resolves back to the DID. */
   readonly handle: string | null;
-  /** The host of the server holding their repository, or null when it cannot be read. */
+  /** The handle their DID document names, verified or not, so they always see their username. */
+  readonly claimedHandle: string | null;
+  /** The host they sign in at, or null when it cannot be read. */
   readonly server: string | null;
 }
 
@@ -39,6 +41,7 @@ export interface OwnAtprotoAccount {
 interface CachedHandle {
   readonly handle: string | null;
   readonly server?: string | null;
+  readonly claimedHandle?: string | null;
   readonly verifiedAt: Date;
 }
 
@@ -72,6 +75,7 @@ export async function accountsForDids(
     const values = stale.map((did) => ({
       did,
       handle: fresh.get(did)?.handle ?? null,
+      claimedHandle: fresh.get(did)?.claimedHandle ?? null,
       server: fresh.get(did)?.server ?? null,
       verifiedAt: now,
     }));
@@ -86,6 +90,7 @@ export async function accountsForDids(
         set: {
           handle: sql`excluded.handle`,
           server: sql`excluded.server`,
+          claimedHandle: sql`excluded.claimed_handle`,
           verifiedAt: sql`excluded.verified_at`,
         },
       });
@@ -95,7 +100,12 @@ export async function accountsForDids(
   return new Map(
     unique.map((did) => {
       const cached = cache.get(did);
-      return [did, { handle: cached?.handle ?? null, server: cached?.server ?? null }] as const;
+      const found: ResolvedAccount = {
+        handle: cached?.handle ?? null,
+        claimedHandle: cached?.claimedHandle ?? null,
+        server: cached?.server ?? null,
+      };
+      return [did, found] as const;
     }),
   );
 }
@@ -147,7 +157,12 @@ export async function ownAtprotoAccount(
   const [link] = await didsForUsers([userId]);
   if (!link) return null;
   const found = (await accountsForDids([link.did], resolve)).get(link.did);
-  return { did: link.did, handle: found?.handle ?? null, server: found?.server ?? null };
+  return {
+    did: link.did,
+    handle: found?.handle ?? null,
+    claimedHandle: found?.claimedHandle ?? null,
+    server: found?.server ?? null,
+  };
 }
 
 /**

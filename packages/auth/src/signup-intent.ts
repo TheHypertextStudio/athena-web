@@ -42,8 +42,8 @@ export type SignupIntentFailure = 'malformed' | 'invalid';
  * Consume a verified-intent exactly once and return the email it proves.
  *
  * @remarks
- * Shared by both ways a Docket account is created: a passkey (`resolvePasskeyUser`) and an ATProto
- * DID (`configuredAtprotoPlugin`). The intent is deleted whatever the outcome, so it cannot be
+ * Read by passkey sign-up (`resolvePasskeyUser`). An ATProto DID account needs no email, so it
+ * never reads one. The intent is deleted whatever the outcome, so it cannot be
  * replayed, and only identifiers with {@link INTENT_IDENTIFIER_PREFIX} are read, so no other kind of
  * verification row can stand in for one.
  *

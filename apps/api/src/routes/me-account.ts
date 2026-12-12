@@ -22,6 +22,7 @@ import {
   AccountStatusOut,
   ProfileSettingsOut,
   ProfileSettingsUpdate,
+  realEmail,
   type OwnershipBlocker,
 } from '@docket/identity-access/account-contract';
 import { and, desc, eq, isNull } from 'drizzle-orm';
@@ -230,10 +231,11 @@ interface ProfileRow {
 function toProfileOut(row: ProfileRow, atproto: OwnAtprotoAccount | null): ProfileSettingsOut {
   return {
     name: row.name,
-    email: row.email,
+    email: realEmail(row.email),
     image: row.image,
     memberSince: row.createdAt.toISOString(),
     handle: atproto?.handle ?? null,
+    claimedHandle: atproto?.claimedHandle ?? null,
     did: atproto?.did ?? null,
     server: atproto?.server ?? null,
   };
@@ -411,7 +413,7 @@ Only effective during the grace window, before the cron sweep has purged the acc
     async (c) => {
       const { user } = requireSession(c);
       return ok(c, AccountExportOptionsOut, {
-        deliveryEmail: user.email,
+        deliveryEmail: realEmail(user.email),
         workspaces: await exportableWorkspaces(user.id),
       });
     },

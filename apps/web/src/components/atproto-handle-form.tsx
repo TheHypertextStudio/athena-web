@@ -10,10 +10,10 @@
  * handle first and, when it is a bare host that is no handle, as a server address, whose own
  * account picker then asks who they are. There is no mode to choose first.
  */
-import { Button, Field, Input } from '@docket/ui/primitives';
+import { Button, Field, Input, RichTooltip } from '@docket/ui/primitives';
 import { type JSX, type ReactNode, useState } from 'react';
 
-import type { AtprotoStartResult } from '@/lib/atproto-sign-in';
+import { ATPROTO_HELP_URL, type AtprotoStartResult } from '@/lib/atproto-sign-in';
 
 /** Props for {@link AtprotoHandleForm}. */
 export interface AtprotoHandleFormProps {
@@ -39,9 +39,25 @@ export interface AtprotoHandleFormProps {
   readonly description?: string;
 }
 
-/** What the field takes, under it. */
-export const ATPROTO_FIELD_DESCRIPTION =
-  'Like you.bsky.social, or the address of the server you use.';
+/** What the field takes, under it. The tooltip beside the label explains the rest. */
+export const ATPROTO_FIELD_DESCRIPTION = 'Like you.bsky.social';
+
+/**
+ * The info button beside an ATProto field or username: what an ATProto account is, and a link to
+ * the help article.
+ */
+export function AtprotoInfo(): JSX.Element {
+  return (
+    <RichTooltip
+      label="About ATProto accounts"
+      subhead="Your account in the Atmosphere"
+      action={{ label: 'Learn more', href: ATPROTO_HELP_URL }}
+    >
+      Bluesky and other apps on ATProto share one kind of account. It belongs to you, so you can use
+      it to sign in to Docket.
+    </RichTooltip>
+  );
+}
 
 /** The form's state and its submit action. */
 interface AccountFormState {
@@ -105,6 +121,7 @@ export function AtprotoHandleForm({
     >
       <Field
         label={fieldLabel}
+        labelAccessory={<AtprotoInfo />}
         {...(form.error ? { error: form.error } : describe ? { description } : {})}
       >
         <Input

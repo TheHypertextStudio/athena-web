@@ -6,7 +6,8 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { atprotoAuth, type VerifiedSignUp } from '../src/plugin';
+import { NO_EMAIL_DOMAIN } from '../src/accounts';
+import { atprotoAuth } from '../src/plugin';
 import { fakeClient, type FakeAccount } from './helpers';
 
 const BASE = 'https://app.example';
@@ -18,9 +19,6 @@ const ALICE: FakeAccount = {
 const BOB: FakeAccount = { did: 'did:plc:bob', handle: 'bob.test' };
 
 type Db = Record<string, Record<string, unknown>[]>;
-
-/** Proofs the fake app accepts, each once, like Docket's verified email intents. */
-const proofs = new Map<string, VerifiedSignUp>();
 
 function setup(signUpURL?: string) {
   const db: Db = { user: [], session: [], account: [], verification: [] };
@@ -37,11 +35,7 @@ function setup(signUpURL?: string) {
         privateJwk: '{}',
         defaultCallbackURL: '/home',
         ...(signUpURL ? { signUpURL } : {}),
-        verifySignUp: (_ctx, { name, proof }) => {
-          const verified = proofs.get(proof);
-          proofs.delete(proof);
-          return Promise.resolve(verified ? { ...verified, name } : null);
-        },
+        allowSignUp: true,
         createClient: () => Promise.resolve(client),
       }),
     ],
@@ -202,76 +196,82 @@ describe('atprotoAuth plugin', () => {
       return cookie(response, 'atproto_pending');
     }
 
-    it('creates the account with the DID as its identity and signs it in', async () => {
+    it('creates the account with the DID as its identity, without an email, and signs it in', async () => {
       const pending = await parked();
-      proofs.set('good', { name: 'ignored', email: 'alice@example.com' });
-      const response = await post(
-        env.auth,
-        '/atproto/sign-up',
-        { name: 'Alice', proof: 'good' },
-        pending,
-      );
+      const response = await post(env.auth, '/atproto/sign-up', { name: 'Alice' }, pending);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ handle: 'alice.test' });
       sessionCookie(response);
-      expect(env.db['user']).toMatchObject([
-        { name: 'Alice', email: 'alice@example.com', emailVerified: true, did: ALICE.did },
-      ]);
+      const [created] = env.db['user'] ?? [];
+      expect(created).toMatchObject({ name: 'Alice', emailVerified: false, did: ALICE.did });
+      // Never the address the server reported: an undeliverable placeholder until they add one.
+      expect(String(created?.['email'])).toMatch(new RegExp(`^[0-9a-f]{32}@${NO_EMAIL_DOMAIN}$`));
       expect(env.db['account']).toHaveLength(0);
       // Single use: the parked identity is gone.
-      proofs.set('again', { name: 'x', email: 'other@example.com' });
-      const replay = await post(
-        env.auth,
-        '/atproto/sign-up',
-        { name: 'A', proof: 'again' },
-        pending,
-      );
+      const replay = await post(env.auth, '/atproto/sign-up', { name: 'A' }, pending);
       expect(replay.status).toBe(404);
     });
 
-    it('refuses a proof the app does not accept, and keeps the parked identity', async () => {
+    it('refuses a DID another account already has, and keeps the parked identity', async () => {
       const pending = await parked();
-      const refused = await post(
-        env.auth,
-        '/atproto/sign-up',
-        { name: 'A', proof: 'bad' },
-        pending,
-      );
-      expect(refused.status).toBe(400);
-      expect(await refused.json()).toMatchObject({ code: 'ATPROTO_SIGN_UP_UNVERIFIED' });
+      await seedUser(env.auth, 'first@example.com', ALICE.did);
+      const response = await post(env.auth, '/atproto/sign-up', { name: 'A' }, pending);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: 'ATPROTO_ACCOUNT_IN_USE' });
       const preview = await env.auth.handler(
         new Request(`${BASE}/api/auth/atproto/pending`, { headers: { cookie: pending } }),
       );
       expect(preview.status).toBe(200);
     });
+  });
 
-    it('refuses an email that already has an account, so the person signs in there', async () => {
-      const pending = await parked();
-      await seedUser(env.auth, 'alice@example.com');
-      proofs.set('good', { name: 'Alice', email: 'alice@example.com' });
-      const response = await post(
-        env.auth,
-        '/atproto/sign-up',
-        { name: 'A', proof: 'good' },
-        pending,
-      );
-      expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({ code: 'ATPROTO_EMAIL_IN_USE' });
-      expect(env.db['user']?.some((u) => u['did'] === ALICE.did)).toBe(false);
+  describe('adopting a parked identity after signing in', () => {
+    /** Finish consent for Alice, sign in to an existing account, and return both cookies. */
+    async function parkedAndSignedIn(did?: string): Promise<{ cookies: string; userId: string }> {
+      env = setup('/sign-up');
+      const response = await roundTrip(env.auth, '/sign-in/atproto', { handle: 'alice.test' });
+      const pending = cookie(response, 'atproto_pending');
+      const userId = await seedUser(env.auth, 'alice@example.com', did);
+      const ctx = await env.auth.$context;
+      const session = await ctx.internalAdapter.createSession(userId);
+      const signed = await signedSessionCookie(env.auth, session.token);
+      return { cookies: `${pending}; ${signed}`, userId };
+    }
+
+    it('makes the DID the identity of the account signed in now', async () => {
+      const { cookies, userId } = await parkedAndSignedIn();
+      const response = await post(env.auth, '/atproto/pending/adopt', {}, cookies);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ handle: 'alice.test' });
+      expect(didOf(env, userId)).toBe(ALICE.did);
+      const again = await post(env.auth, '/atproto/pending/adopt', {}, cookies);
+      expect(again.status).toBe(404);
     });
 
-    it('refuses a DID another account already has', async () => {
-      const pending = await parked();
-      await seedUser(env.auth, 'first@example.com', ALICE.did);
-      proofs.set('good', { name: 'Alice', email: 'second@example.com' });
-      const response = await post(
-        env.auth,
-        '/atproto/sign-up',
-        { name: 'A', proof: 'good' },
-        pending,
-      );
+    it('never replaces a DID the account already has', async () => {
+      const { cookies, userId } = await parkedAndSignedIn(BOB.did);
+      const response = await post(env.auth, '/atproto/pending/adopt', {}, cookies);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: 'ATPROTO_IDENTITY_SET' });
+      expect(didOf(env, userId)).toBe(BOB.did);
+    });
+
+    it('refuses a DID another account has', async () => {
+      const { cookies } = await parkedAndSignedIn();
+      await seedUser(env.auth, 'other@example.com', ALICE.did);
+      const response = await post(env.auth, '/atproto/pending/adopt', {}, cookies);
       expect(response.status).toBe(409);
       expect(await response.json()).toMatchObject({ code: 'ATPROTO_ACCOUNT_IN_USE' });
+    });
+
+    it('needs a session and a parked identity', async () => {
+      env = setup('/sign-up');
+      expect((await post(env.auth, '/atproto/pending/adopt', {})).status).toBe(401);
+      const userId = await seedUser(env.auth, 'alice@example.com');
+      const ctx = await env.auth.$context;
+      const session = await ctx.internalAdapter.createSession(userId);
+      const signed = await signedSessionCookie(env.auth, session.token);
+      expect((await post(env.auth, '/atproto/pending/adopt', {}, signed)).status).toBe(404);
     });
   });
 

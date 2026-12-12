@@ -12,7 +12,8 @@
  * confirmation (email gate + passkey step-up) lives in {@link DeleteAccountDialog}. A failed write
  * is presented as a notice by the mutation that made it.
  */
-import type { AccountStatusOut } from '@docket/identity-access/account-contract';
+import { ownUsername, useOwnProfile } from '@/lib/own-profile';
+import { type AccountStatusOut, realEmail } from '@docket/identity-access/account-contract';
 import { InlineBanner } from '@docket/ui/components';
 import { QueryLoadFailure } from '@/components/feedback';
 import { Button, Skeleton, Surface } from '@docket/ui/primitives';
@@ -42,10 +43,22 @@ function daysUntil(iso: string): number {
   return Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));
 }
 
+/**
+ * What the person types to confirm deletion: their email, or for an account without one, their
+ * `@username`, else their name.
+ */
+function useDeleteConfirmText(): string {
+  const session = useSession();
+  const username = ownUsername(useOwnProfile().profile);
+  const email = realEmail(session.data?.user.email);
+  if (email) return email;
+  if (username) return `@${username}`;
+  return session.data?.user.name ?? '';
+}
+
 /** The Danger zone settings tab — schedule / cancel account deletion. */
 export function DangerZoneTab(): JSX.Element {
-  const session = useSession();
-  const email = session.data?.user.email ?? '';
+  const email = useDeleteConfirmText();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const statusQ = useApiQuery(

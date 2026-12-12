@@ -1,5 +1,6 @@
 'use client';
 
+import { realEmail } from '@docket/identity-access/account-contract';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useShellDrawer, useShellSidebar } from '@docket/ui/components';
@@ -18,7 +19,7 @@ import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import type { JSX } from 'react';
 
 import { PersonHandle } from '@/components/people/person-handle';
-import { useOwnProfile } from '@/lib/own-profile';
+import { ownUsername, useOwnProfile } from '@/lib/own-profile';
 import { SignOutCleanupError, signOutAndPurge } from '@/lib/sign-out';
 import { useAuthenticationInterlock } from '@/components/authentication-interlock';
 import {
@@ -32,7 +33,7 @@ export interface AccountMenuIdentity {
   readonly userId: string;
   /** The account's display name, which may be empty for legacy accounts. */
   readonly name: string;
-  /** The account email and guaranteed fallback label. */
+  /** The account email, or empty for an account without one. */
   readonly email: string;
 }
 
@@ -66,7 +67,9 @@ export default function AccountMenu({
   // Inside the drawer the sidebar is always expanded, so this row is too.
   const { collapsed: sidebarCollapsed } = useShellSidebar();
   const collapsed = sidebarCollapsed && dismissDrawer === null;
-  const { name, email } = identity;
+  const { name } = identity;
+  // An account created without an email carries a placeholder address that is never shown.
+  const email = realEmail(identity.email) ?? '';
   const label = name.trim() || email;
   const initial = (label || '?').charAt(0).toUpperCase();
 
@@ -91,9 +94,7 @@ export default function AccountMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" width="md">
-        <DropdownMenuLabel className="text-body-medium truncate">
-          Signed in as <span className="font-emphasis">{email}</span>
-        </DropdownMenuLabel>
+        <SignedInAs name={name} email={email} />
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
@@ -136,6 +137,23 @@ export default function AccountMenu({
   );
 }
 
+/** Props for {@link SignedInAs}. */
+interface SignedInAsProps {
+  readonly name: string;
+  readonly email: string;
+}
+
+/** The menu's first line: the email, else the username, else the name. */
+function SignedInAs({ name, email }: SignedInAsProps): JSX.Element {
+  const username = ownUsername(useOwnProfile().profile);
+  const who = email || (username ? `@${username}` : name);
+  return (
+    <DropdownMenuLabel className="text-body-medium truncate">
+      Signed in as <span className="font-emphasis">{who}</span>
+    </DropdownMenuLabel>
+  );
+}
+
 /** Props for {@link AccountMenuTriggerLabel}. */
 interface AccountMenuTriggerLabelProps {
   /** The name, or the email when there is no name. */
@@ -158,13 +176,13 @@ function AccountMenuTriggerLabel({
   name,
   email,
 }: AccountMenuTriggerLabelProps): JSX.Element {
-  const handle = useOwnProfile().profile?.handle ?? null;
+  const handle = ownUsername(useOwnProfile().profile);
   return (
     <span className="min-w-0 flex-1">
       <span className="text-body-medium-emphasized block truncate">{label}</span>
       {handle ? (
         <PersonHandle handle={handle} className="text-body-medium" />
-      ) : name ? (
+      ) : name && email ? (
         <span className="text-on-surface-variant text-body-medium block truncate">{email}</span>
       ) : null}
     </span>

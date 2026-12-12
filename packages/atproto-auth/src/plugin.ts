@@ -12,8 +12,9 @@
  * 3. **Unknown DID.** The identity is parked and the browser goes to the app's sign-up page
  *    ({@link AtprotoAuthOptions.signUpURL}). The plugin never creates a user from the callback and
  *    never matches an existing user by email, because the email comes from a server the app does
- *    not trust. The page proves what the app needs (Docket: an email) and calls
- *    `POST /atproto/sign-up`, which creates the account with the DID as its identity.
+ *    not trust. The page either creates the account (`POST /atproto/sign-up`, a name and nothing
+ *    else: the account starts without an email) or, for a person who already has one, signs in
+ *    there and calls `POST /atproto/pending/adopt`.
  *
  * The parked identity is bound to the browser that completed the ATProto consent by a signed,
  * HttpOnly cookie, never by a URL. A link someone else sends cannot attach their DID to your new
@@ -43,9 +44,6 @@ export {
   withErrorCode,
   type AtprotoAuthOptions,
   type AtprotoOAuthClientLike,
-  type SignUpInput,
-  type SignUpVerifier,
-  type VerifiedSignUp,
 } from './flow';
 
 /**
@@ -68,7 +66,7 @@ export function atprotoAuth(options: AtprotoAuthOptions): BetterAuthPlugin {
     },
     endpoints: {
       ...metadataEndpoints(rt),
-      ...pendingEndpoints(options.verifySignUp),
+      ...pendingEndpoints(options.allowSignUp === true),
       ...startEndpoints(rt),
       ...callbackEndpoint(rt),
     },
@@ -80,7 +78,11 @@ export function atprotoAuth(options: AtprotoAuthOptions): BetterAuthPlugin {
       },
       { pathMatcher: (path) => path === CALLBACK_PATH, window: 60, max: 20 },
       { pathMatcher: (path) => path.startsWith('/atproto/pending'), window: 60, max: 20 },
-      { pathMatcher: (path) => path === '/atproto/sign-up', window: 60, max: 10 },
+      {
+        pathMatcher: (path) => path === '/atproto/sign-up' || path === '/atproto/pending/adopt',
+        window: 60,
+        max: 10,
+      },
     ],
   };
 }

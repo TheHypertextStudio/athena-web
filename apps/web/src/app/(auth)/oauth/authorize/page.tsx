@@ -96,9 +96,11 @@ import { api } from '@/lib/api';
 import { signOut, useSession } from '@/lib/auth-client';
 import { describeScope, OAUTH_SCOPE_ACCESS_LABEL } from '@/lib/oauth-scope-copy';
 import { OAUTH_SCOPE_ICON } from '@/lib/oauth-scope-icons';
+import { accountLabel } from '@/lib/account-label';
 import { resolveSessionStatus } from '@/lib/session-status';
 
 /** Shown while the session read is still in flight, in place of the account address. */
+
 const ACCOUNT_PENDING_LABEL = 'Checking your account…';
 
 /** Safe temporary name while the server-validated OAuth client metadata is still loading. */
@@ -652,7 +654,7 @@ function ConsentPage(): JSX.Element {
   // "Loading…" until `/get-session` answered. `unreachable` is treated as still-pending on purpose:
   // the session read is retrying, and a consent grant is exactly the wrong thing to abandon over
   // one failed request. Only the account row and the two decision buttons wait.
-  const accountEmail = session?.user.email ?? null;
+  const accountEmail = accountLabel(session);
   const sessionSettled = sessionStatus === 'authenticated';
   // Shared by both decision buttons below: neither may be submitted while a decision is already
   // in flight, before the session has settled, or while a switch-account sign-out is tearing this

@@ -185,6 +185,7 @@ export const SHADOW_ALLOWED_FILES: ReadonlySet<string> = new Set([
   'packages/ui/src/primitives/sheet.tsx',
   'packages/ui/src/primitives/popover.tsx',
   'packages/ui/src/primitives/tooltip.tsx',
+  'packages/ui/src/primitives/rich-tooltip.tsx',
   'packages/ui/src/primitives/hover-card.tsx',
   'packages/ui/src/primitives/menu-styles.ts',
   'packages/ui/src/primitives/dropdown-menu.tsx',

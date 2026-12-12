@@ -64,7 +64,7 @@ export const SETTINGS_NODES = {
     'profile-email',
     'profile',
     'Email address',
-    'Change the email address used to sign in and receive account messages.',
+    'The address Docket writes to. A new one is confirmed by a link sent to it.',
   ),
   profileCreating: personalNode(
     'profile-creating',

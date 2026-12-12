@@ -145,12 +145,12 @@ describe('sign-up edges', () => {
       new Request(`${BASE}/api/auth/atproto/sign-up`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', origin: BASE },
-        body: JSON.stringify({ name: 'Alice', proof: 'proof' }),
+        body: JSON.stringify({ name: 'Alice' }),
       }),
     );
   }
 
-  it('is not mounted unless the app can verify a sign-up', async () => {
+  it('is not mounted unless the app allows sign-up', async () => {
     const { auth } = setup({ signUpURL: '/sign-up' });
     expect((await signUp(auth)).status).toBe(404);
   });
@@ -158,7 +158,7 @@ describe('sign-up edges', () => {
   it('needs a parked identity in this browser', async () => {
     const { auth } = setup({
       signUpURL: '/sign-up',
-      verifySignUp: () => Promise.resolve({ name: 'Alice', email: 'alice@example.com' }),
+      allowSignUp: true,
     });
     const response = await signUp(auth);
     expect(response.status).toBe(404);

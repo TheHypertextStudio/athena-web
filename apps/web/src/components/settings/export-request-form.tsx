@@ -107,6 +107,29 @@ function WorkspaceChoices({
   );
 }
 
+interface DeliveryNoteProps {
+  readonly deliveryEmail: string | null;
+}
+
+/** How the finished export reaches the person: by email when they have one, else on this page. */
+function DeliveryNote({ deliveryEmail }: DeliveryNoteProps): JSX.Element {
+  return (
+    <p className="text-on-surface-variant text-body-medium">
+      Your export will be a ZIP file.{' '}
+      {deliveryEmail ? (
+        <>
+          Docket will email you at{' '}
+          <span className="text-on-surface text-label-large">{deliveryEmail}</span> when your data
+          is ready.{' '}
+        </>
+      ) : (
+        'It appears below when it’s ready. '
+      )}
+      Your download stays available for 14 days.
+    </p>
+  );
+}
+
 /** Select account categories and workspaces, review delivery, then request the archive. */
 export function ExportRequestForm({
   options,
@@ -189,11 +212,7 @@ export function ExportRequestForm({
       </SettingsGroup>
 
       <SettingsGroup capability={SETTINGS_NODES.dataExportReview}>
-        <p className="text-on-surface-variant text-body-medium">
-          Your export will be a ZIP file. Docket will email you at{' '}
-          <span className="text-on-surface text-label-large">{options.deliveryEmail}</span> when
-          your data is ready. Your download stays available for 14 days.
-        </p>
+        <DeliveryNote deliveryEmail={options.deliveryEmail} />
         <p className="text-on-surface-variant text-body-medium">
           Includes:{' '}
           <span className="text-on-surface">

@@ -27,7 +27,12 @@ export type ProfileSettingsUpdate = z.infer<typeof ProfileSettingsUpdate>;
 export const ProfileSettingsOut = z
   .object({
     name: z.string(),
-    email: z.email(),
+    email: z
+      .email()
+      .nullable()
+      .describe(
+        'The sign-in email, or null for an account created with an ATProto account and no email yet.',
+      ),
     image: z.string().nullable(),
     /** ISO-8601 instant the account was created. */
     memberSince: z.string().describe('ISO-8601 instant the account was created.'),
@@ -36,6 +41,12 @@ export const ProfileSettingsOut = z
       .nullable()
       .describe(
         "The person's username: the handle of their account's ATProto DID when it currently resolves back to that DID, else null. The person's own server owns it, so it is changed there, not here.",
+      ),
+    claimedHandle: z
+      .string()
+      .nullable()
+      .describe(
+        "The handle the DID document names, verified or not, so the person always sees their username. Equals `handle` when it verifies; null without a DID or when the document names none.",
       ),
     did: z
       .string()
@@ -47,7 +58,7 @@ export const ProfileSettingsOut = z
       .string()
       .nullable()
       .describe(
-        "The host of the server that holds the DID's repository and signs the person in, such as `pds.example.org`. Null without a DID or when the DID document names none. It changes when the person moves servers; the DID does not.",
+        "The host the person signs in at, such as `bsky.social`. Null without a DID or when the DID document names none. It changes when the person moves servers; the DID does not.",
       ),
   })
   .meta({ id: 'ProfileSettingsOut', description: 'The caller-owned profile.' });
@@ -176,7 +187,12 @@ export type AccountExportRequest = z.infer<typeof AccountExportRequest>;
 export const AccountExportOptionsOut = z
   .object({
     /** Address that receives the ready-to-download notification. */
-    deliveryEmail: z.email().describe('Email address used for archive-ready notifications.'),
+    deliveryEmail: z
+      .email()
+      .nullable()
+      .describe(
+        'Email address used for archive-ready notifications, or null when the account has no email.',
+      ),
     /** Current workspaces the caller can choose for a selective archive. */
     workspaces: z.array(AccountExportWorkspace).describe('Current selectable workspaces.'),
   })
@@ -386,3 +402,20 @@ export const AccountStatusOut = z
   .meta({ id: 'AccountStatusOut', description: "The user's account end-of-life status." });
 /** Account-status value. */
 export type AccountStatusOut = z.infer<typeof AccountStatusOut>;
+
+/**
+ * The account's email when it has a real one, or null for an account created without one.
+ *
+ * @remarks
+ * An ATProto account can be created without an email (docs/engineering/specs/atproto-sign-in.md).
+ * It carries an address under the reserved `.invalid` domain (RFC 2606) until the person adds one,
+ * because every account needs a unique address. Nothing shows or sends to that address.
+ *
+ * @param email - The account's stored address.
+ * @returns The address, or null when it is a placeholder.
+ */
+export function realEmail(email: string | null | undefined): string | null {
+  if (!email) return null;
+  const domain = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
+  return domain === 'invalid' || domain.endsWith('.invalid') ? null : email;
+}

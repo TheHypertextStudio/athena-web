@@ -21,6 +21,7 @@ import { type JSX, useId, useState } from 'react';
 
 import { presentFailure } from '@/components/feedback';
 import { changeEmail, useSession } from '@/lib/auth-client';
+import { realEmail } from '@docket/identity-access/account-contract';
 
 /** What the notice says when the request fails without a more specific reason. */
 const REQUEST_FAILED = 'Could not request the email change.';
@@ -33,7 +34,10 @@ export function ChangeEmailSection(): JSX.Element {
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const currentEmail = session?.user.email ?? '';
+  // An account created with an ATProto account may have no email yet: then this adds one, and the
+  // link goes to the new address (Better Auth verifies an unverified account's new email directly).
+  const currentEmail = realEmail(session?.user.email);
+  const [sentTo, setSentTo] = useState('');
 
   async function requestChange(): Promise<void> {
     setPending(true);
@@ -45,6 +49,7 @@ export function ChangeEmailSection(): JSX.Element {
         return;
       }
       setSent(true);
+      setSentTo(newEmail.trim());
       setNewEmail('');
     } catch (caught) {
       presentFailure(caught, REQUEST_FAILED);
@@ -54,20 +59,11 @@ export function ChangeEmailSection(): JSX.Element {
   }
 
   return (
-    <SettingsGroup
-      capability={SETTINGS_NODES.profileEmail}
-      description={
-        <>
-          Your current email is{' '}
-          <span className="text-on-surface text-label-large">{currentEmail}</span>. Changing it
-          sends a confirmation link to this address — click it to finish the change.
-        </>
-      }
-    >
+    <SettingsGroup capability={SETTINGS_NODES.profileEmail}>
       {sent ? (
         <p className="text-body-medium text-on-surface">
-          Check <span className="text-label-large">{currentEmail}</span> for a confirmation link to
-          finish the change.
+          Check <span className="text-label-large">{currentEmail ?? sentTo}</span> for a
+          confirmation link.
         </p>
       ) : (
         <form
@@ -81,7 +77,7 @@ export function ChangeEmailSection(): JSX.Element {
         >
           <div className="flex flex-1 flex-col gap-2">
             <label htmlFor={inputId} className="text-on-surface text-label-large">
-              New email
+              {currentEmail ? 'New email' : 'Email'}
             </label>
             <Input
               id={inputId}

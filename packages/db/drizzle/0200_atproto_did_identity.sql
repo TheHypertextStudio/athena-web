@@ -13,5 +13,7 @@ WHERE "a"."user_id" = "u"."id" AND "a"."provider_id" = 'atproto';--> statement-b
 DELETE FROM "public"."account" WHERE "provider_id" = 'atproto';--> statement-breakpoint
 DROP INDEX "public"."account_atproto_did_uq";--> statement-breakpoint
 DROP INDEX "public"."account_atproto_user_uq";--> statement-breakpoint
--- The host of the server that holds the DID's repository, cached beside its handle for display.
-ALTER TABLE "public"."atproto_handle" ADD COLUMN "server" text;
+-- The host people sign in at, cached beside the handle for display.
+ALTER TABLE "public"."atproto_handle" ADD COLUMN "server" text;--> statement-breakpoint
+-- The handle the DID document names, verified or not, so its owner always sees their username.
+ALTER TABLE "public"."atproto_handle" ADD COLUMN "claimed_handle" text;

@@ -88,7 +88,8 @@
               "guides/manage/templates",
               "guides/manage/automations",
               "guides/manage/publishing",
-              "guides/manage/account-settings"
+              "guides/manage/account-settings",
+              "guides/manage/atproto-accounts"
             ]
           },
           {

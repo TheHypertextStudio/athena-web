@@ -96,7 +96,7 @@ describe('ProfileUsername', () => {
     expect(screen.queryByText(/did:plc/)).not.toBeInTheDocument();
   });
 
-  it('still shows the username when it stops verifying, marked, with a link to fix it', async () => {
+  it('still shows the username when it stops pointing back, says so plainly, and links the fix', async () => {
     setup({
       did: 'did:plc:ada',
       handle: null,
@@ -107,7 +107,7 @@ describe('ProfileUsername', () => {
     render(<ProfileUsername />, { wrapper: wrapper() });
 
     expect(await screen.findByDisplayValue('@ada.example.com')).toBeInTheDocument();
-    expect(screen.getByText('Not verified.')).toBeInTheDocument();
+    expect(screen.getByText(/This username no longer points to your account/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'pds.example.org' })).toHaveAttribute(
       'href',
       'https://pds.example.org',

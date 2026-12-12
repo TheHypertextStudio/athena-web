@@ -107,8 +107,11 @@ describe('ProfileUsername', () => {
     render(<ProfileUsername />, { wrapper: wrapper() });
 
     expect(await screen.findByDisplayValue('@ada.example.com')).toBeInTheDocument();
-    expect(screen.getByText(/This username no longer points to your account/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'pds.example.org' })).toHaveAttribute(
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This username no longer points to your account, so people can’t find you by it.',
+    );
+    expect(screen.getByDisplayValue('@ada.example.com')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('link', { name: 'Fix it on pds.example.org' })).toHaveAttribute(
       'href',
       'https://pds.example.org',
     );

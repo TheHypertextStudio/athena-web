@@ -24,6 +24,8 @@ export interface ReadOnlyFieldProps {
   readonly placeholder?: string;
   /** Supporting text under the field. */
   readonly description?: ReactNode;
+  /** Application-owned error copy: the field takes the error treatment and this replaces the description. */
+  readonly error?: string;
   /** Controls beside the field. */
   readonly action?: ReactNode;
   /** Test hook for the row. */
@@ -42,6 +44,7 @@ export function ReadOnlyField({
   value,
   placeholder,
   description,
+  error,
   action,
   testId,
 }: ReadOnlyFieldProps): JSX.Element {
@@ -50,6 +53,7 @@ export function ReadOnlyField({
       label={label}
       {...(labelAccessory === undefined ? {} : { labelAccessory })}
       {...(description === undefined ? {} : { description })}
+      {...(error === undefined ? {} : { error })}
       {...(testId === undefined ? {} : { 'data-testid': testId })}
     >
       <span className="flex min-w-0 items-center gap-2">
@@ -59,6 +63,7 @@ export function ReadOnlyField({
           translate="no"
           dir="ltr"
           className="min-w-0 flex-1"
+          {...(error === undefined ? {} : { 'aria-invalid': true })}
           {...(placeholder === undefined ? {} : { placeholder })}
         />
         {action}

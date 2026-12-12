@@ -7,11 +7,13 @@
  * An account's ATProto DID is its identity, set once (docs/engineering/specs/atproto-sign-in.md).
  * The handle is the username and the server signs the person in; both belong to the person and
  * change on their server, so the row shows them in a read-only field they can copy from. The
- * person always sees their username: when the handle stops verifying, the field still shows the
- * one their DID claims, with a line saying it no longer points to their account and a link to the server where they fix it.
+ * person always sees their username. When the handle stops pointing back to their account, the
+ * field still shows the one their DID claims, in the error state, with **Fix it** linking the
+ * server where they fix it: until then other people can't find them by username.
  *
  * States:
- * - DID: the username (pointing back or only claimed) with Copy, and the server they sign in through;
+ * - DID: the username with Copy, and the server they sign in through;
+ * - DID whose handle no longer points back: the claimed username as an error, with **Fix it**;
  * - DID with no handle at all: an empty field and a link to their server to choose one;
  * - no DID: an empty field and **Use your ATProto account**, which opens the field in place;
  * - no DID and ATProto sign-in off: nothing, because there would be nothing to show or do.
@@ -67,9 +69,9 @@ interface UsernameNoteProps {
   readonly profile: ProfileSettingsOut;
 }
 
-/** Under the field: where they sign in, or what is wrong and where to fix it. */
+/** Under the field: where they sign in, or where to choose a username. */
 function UsernameNote({ profile }: UsernameNoteProps): JSX.Element | null {
-  const { handle, claimedHandle, server } = profile;
+  const { handle, server } = profile;
   if (handle) {
     return server ? (
       <>
@@ -83,10 +85,32 @@ function UsernameNote({ profile }: UsernameNoteProps): JSX.Element | null {
       on <ServerLink server={server} />
     </>
   ) : null;
-  if (claimedHandle) {
-    return <>This username no longer points to your account. Fix it{where}.</>;
-  }
   return <>Choose a username{where}.</>;
+}
+
+/** The error under a username that no longer points to the account. */
+const DISCONNECTED =
+  'This username no longer points to your account, so people can’t find you by it.';
+
+/** Props for {@link FixUsername}. */
+interface FixUsernameProps {
+  readonly server: string;
+}
+
+/** Opens the person's server, where they point their username back at their account. */
+function FixUsername({ server }: FixUsernameProps): JSX.Element {
+  return (
+    <Button asChild variant="secondary">
+      <a
+        href={`https://${server}`}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Fix it on ${server}`}
+      >
+        Fix it
+      </a>
+    </Button>
+  );
 }
 
 /** Props for {@link CopyUsername}. */
@@ -130,6 +154,20 @@ interface IdentityRowProps {
 function IdentityRow({ profile }: IdentityRowProps): JSX.Element {
   const username = ownUsername(profile);
   const text = username ? `@${username}` : '';
+  // A claimed handle that no longer points back is the one state that needs the person.
+  const disconnected = !profile.handle && Boolean(profile.claimedHandle);
+  if (disconnected) {
+    return (
+      <ReadOnlyField
+        testId="profile-username"
+        label="Username"
+        labelAccessory={INFO}
+        value={text}
+        error={DISCONNECTED}
+        {...(profile.server ? { action: <FixUsername server={profile.server} /> } : {})}
+      />
+    );
+  }
   return (
     <ReadOnlyField
       testId="profile-username"

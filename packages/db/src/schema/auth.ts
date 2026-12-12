@@ -127,7 +127,7 @@ export const account = pgTable(
 export const atprotoHandle = pgTable('atproto_handle', {
   did: text('did').primaryKey(),
   handle: text('handle'),
-  verifiedAt: timestamp('verified_at').notNull(),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull(),
 });
 
 /** Short-lived verification tokens (email, etc.). */

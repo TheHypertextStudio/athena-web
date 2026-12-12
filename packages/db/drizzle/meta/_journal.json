@@ -1394,6 +1394,13 @@
       "when": 1793106700010,
       "tag": "0198_atproto_username",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1793106700011,
+      "tag": "0199_instant_timestamps",
+      "breakpoints": true
     }
   ]
 }

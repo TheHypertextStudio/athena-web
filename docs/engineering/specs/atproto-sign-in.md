@@ -76,28 +76,35 @@ These are the decisions that keep a third-party server from controlling Docket a
 5. **A verified email never adds a credential to a DID account.** Passkey sign-up refuses an email
    whose account has a DID, as it does one with a passkey or a linked provider, and a DID counts as
    a way to sign in when someone removes their last passkey.
-6. **Adoption finishes in the session that started it.** The callback checks that the signed-in
+6. **Step-up confirms the same person.** An account without a passkey confirms sensitive actions
+   through its own server (`POST /atproto/confirm`). The web opens it in a small window that lands
+   on `/sign-in/atproto/confirmed`, which reports back with `postMessage` (same origin, from that
+   window only) and closes; if the browser blocks the window, the whole tab confirms and returns to
+   the same page. The callback refuses a different session user or a different DID, so confirming
+   can never switch accounts (`apps/web/src/lib/atproto-confirm.ts`, `useReauth`).
+7. **Adoption finishes in the session that started it.** The callback checks that the signed-in
    person is the one who started it (`atproto_session_changed` otherwise).
-7. **Return targets are checked** against Better Auth's trusted origins. Anything else falls back
+8. **Return targets are checked** against Better Auth's trusted origins. Anything else falls back
    to the default.
 
 ## 4. Endpoints
 
 All under `/api/auth`, defined in `packages/atproto-auth/src/endpoints/`.
 
-| Method and path                     | Purpose                                                                                                           |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET /atproto/client-metadata.json` | Client metadata (the `client_id`).                                                                                |
-| `GET /atproto/jwks.json`            | Public signing key.                                                                                               |
-| `POST /sign-in/atproto`             | Start sign-in for a handle. Returns `{ url }`.                                                                    |
-| `POST /atproto/link`                | Start adopting a DID for the signed-in account. Returns `{ url }`.                                                |
-| `GET /atproto/callback`             | Where the server returns the browser. Always redirects.                                                           |
-| `GET /atproto/pending`              | Handle and display name for the sign-up form.                                                                     |
-| `POST /atproto/sign-up`             | `{ name }`: create the account whose identity is the parked DID, and sign it in. Mounted only with `allowSignUp`. |
-| `POST /atproto/pending/adopt`       | Signed in: give the session's account the parked DID (after signing in from sign-up).                             |
-| `POST /atproto/pending/discard`     | Drop the parked identity.                                                                                         |
+| Method and path                     | Purpose                                                                                                                                                                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /atproto/client-metadata.json` | Client metadata (the `client_id`).                                                                                                                                                                                               |
+| `GET /atproto/jwks.json`            | Public signing key.                                                                                                                                                                                                              |
+| `POST /sign-in/atproto`             | Start sign-in for a handle. Returns `{ url }`.                                                                                                                                                                                   |
+| `POST /atproto/link`                | Start adopting a DID for the signed-in account. Returns `{ url }`.                                                                                                                                                               |
+| `GET /atproto/callback`             | Where the server returns the browser. Always redirects.                                                                                                                                                                          |
+| `GET /atproto/pending`              | Handle and display name for the sign-up form.                                                                                                                                                                                    |
+| `POST /atproto/sign-up`             | `{ name }`: create the account whose identity is the parked DID, and sign it in. Mounted only with `allowSignUp`.                                                                                                                |
+| `POST /atproto/pending/adopt`       | Signed in: give the session's account the parked DID (after signing in from sign-up).                                                                                                                                            |
+| `POST /atproto/confirm`             | Signed in, account has a DID: start a step-up. The server signs the person in again (`prompt=login`) and the callback mints a fresh session only for the same session user and the same DID (`atproto_wrong_account` otherwise). |
+| `POST /atproto/pending/discard`     | Drop the parked identity.                                                                                                                                                                                                        |
 
-Start, callback, pending, sign-up and adopt are rate limited.
+Start, confirm, callback, pending, sign-up and adopt are rate limited.
 
 ## 5. Configuration
 

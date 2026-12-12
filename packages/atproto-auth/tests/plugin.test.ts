@@ -396,4 +396,86 @@ describe('atprotoAuth plugin', () => {
       expect(env.db['user']?.some((u) => u['did'] === BOB.did)).toBe(false);
     });
   });
+
+  describe('confirming a sensitive action', () => {
+    async function sessionFor(userId: string): Promise<{ cookie: string; token: string }> {
+      const ctx = await env.auth.$context;
+      const created = await ctx.internalAdapter.createSession(userId);
+      return { cookie: await signedSessionCookie(env.auth, created.token), token: created.token };
+    }
+
+    it('requires a session to start', async () => {
+      const response = await post(env.auth, '/atproto/confirm', {});
+      expect(response.status).toBe(401);
+    });
+
+    it('refuses an account without a DID', async () => {
+      const userId = await seedUser(env.auth, 'carol@example.com');
+      const { cookie } = await sessionFor(userId);
+      const response = await post(env.auth, '/atproto/confirm', {}, cookie);
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as { code: string }).code).toBe('ATPROTO_NO_IDENTITY');
+    });
+
+    it('asks the account’s own server to sign the person in again', async () => {
+      const userId = await seedUser(env.auth, 'alice@example.com', ALICE.did);
+      const { cookie } = await sessionFor(userId);
+      const response = await post(env.auth, '/atproto/confirm', {}, cookie);
+      const body = (await response.json()) as { url: string; redirect?: boolean };
+      // The confirm window opens it; the client must not send this tab there.
+      expect(body.redirect).toBeUndefined();
+      const authorize = new URL(body.url);
+      expect(authorize.searchParams.get('did')).toBe(ALICE.did);
+      expect(authorize.searchParams.get('prompt')).toBe('login');
+    });
+
+    it('mints a fresh session for the same account', async () => {
+      const userId = await seedUser(env.auth, 'alice@example.com', ALICE.did);
+      const { cookie, token } = await sessionFor(userId);
+      const response = await roundTrip(
+        env.auth,
+        '/atproto/confirm',
+        { callbackURL: '/auth/confirmed' },
+        cookie,
+      );
+      expect(response.headers.get('location')).toBe('/auth/confirmed');
+      const fresh = sessionCookie(response);
+      expect(fresh).not.toContain(token);
+      const sessions = env.db['session']?.filter((row) => row['userId'] === userId) ?? [];
+      expect(sessions).toHaveLength(2);
+    });
+
+    it('refuses a different ATProto account and keeps the session as it was', async () => {
+      const userId = await seedUser(env.auth, 'alice@example.com', ALICE.did);
+      const { cookie } = await sessionFor(userId);
+      const started = await post(
+        env.auth,
+        '/atproto/confirm',
+        { callbackURL: '/c', errorCallbackURL: '/e' },
+        cookie,
+      );
+      const { url } = (await started.json()) as { url: string };
+      const callback = new URL(`${BASE}/api/auth/atproto/callback`);
+      callback.searchParams.set('did', BOB.did);
+      callback.searchParams.set('state', new URL(url).searchParams.get('state') ?? '');
+      const response = await env.auth.handler(
+        new Request(callback, { headers: { origin: BASE, cookie } }),
+      );
+      expect(response.headers.get('location')).toBe('/e?error=atproto_wrong_account');
+      expect(response.headers.get('set-cookie') ?? '').not.toMatch(/session_token=[^;]/);
+      expect(env.db['session']?.filter((row) => row['userId'] === userId)).toHaveLength(1);
+    });
+
+    it('refuses to finish in a different session', async () => {
+      const userId = await seedUser(env.auth, 'alice@example.com', ALICE.did);
+      const { cookie } = await sessionFor(userId);
+      const started = await post(env.auth, '/atproto/confirm', { callbackURL: '/c' }, cookie);
+      const { url } = (await started.json()) as { url: string };
+      const callback = new URL(`${BASE}/api/auth/atproto/callback`);
+      callback.searchParams.set('did', ALICE.did);
+      callback.searchParams.set('state', new URL(url).searchParams.get('state') ?? '');
+      const response = await env.auth.handler(new Request(callback));
+      expect(response.headers.get('location')).toBe('/c?error=atproto_session_changed');
+    });
+  });
 });

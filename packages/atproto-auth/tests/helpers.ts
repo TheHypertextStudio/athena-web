@@ -134,6 +134,7 @@ export function fakeClient(accounts: readonly FakeAccount[]): AtprotoOAuthClient
       const url = new URL('https://pds.example/oauth/authorize');
       url.searchParams.set('did', account.did);
       url.searchParams.set('state', options?.state ?? '');
+      if (options?.prompt) url.searchParams.set('prompt', options.prompt);
       return Promise.resolve(url);
     },
     callback(params) {

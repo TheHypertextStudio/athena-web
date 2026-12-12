@@ -74,11 +74,11 @@ export function DeleteAccountDialog({
   async function onConfirm(): Promise<void> {
     setBusy(true);
     try {
-      // Step-up: re-verify the passkey so the server's fresh-session gate passes. The write
+      // Step-up: re-verify the person (passkey, else their ATProto server) so the server's fresh-session gate passes. The write
       // below presents its own failure; only the step-up needs a notice from here.
       await reauth();
     } catch (caught) {
-      presentFailure(caught, 'Could not confirm your passkey.');
+      presentFailure(caught, 'Could not confirm it’s you.');
       setBusy(false);
       return;
     }

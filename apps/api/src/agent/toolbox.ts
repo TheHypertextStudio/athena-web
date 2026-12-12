@@ -30,9 +30,9 @@ import { listConnectedMcpTools } from './list-mcp-tools';
 import { registerTemplateExecutor } from './template-authority';
 import { tailoringToolboxRestricted } from './template-tailoring-policy';
 import { openRemoteToolboxConnections, type OpenedRemoteToolbox } from './toolbox-remote';
+import { DOCKET_CONNECTION } from './docket-connection';
 
-/** The toolbox connection key for Docket's own in-process tools. */
-export const DOCKET_CONNECTION = 'docket';
+export { DOCKET_CONNECTION };
 
 /** The loop-owned elicitation tool name (never dispatched to the MCP server). */
 export const ASK_USER_TOOL = 'ask_user';

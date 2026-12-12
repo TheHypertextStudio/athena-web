@@ -21,7 +21,7 @@ import type {
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 
-import { DOCKET_CONNECTION } from './toolbox';
+import { DOCKET_CONNECTION } from './docket-connection';
 import { ConflictError, NotFoundError } from '../error';
 import { deriveCaptureTitle } from '../lib/capture-title';
 import { seekAfterId } from '../lib/list-cursor';

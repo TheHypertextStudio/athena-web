@@ -105,7 +105,7 @@ function UsageReport({ usage }: { readonly usage: AdminAthenaUsage }): JSX.Eleme
           <Total label="Failed" value={usage.failedRuns} />
         </Row>
         {unmeasured > 0 ? (
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             {`${unmeasured.toLocaleString()} ran where the token cost is not visible to this deployment, so the totals above cover ${usage.measuredRuns.toLocaleString()} of ${usage.runs.toLocaleString()}.`}
           </Text>
         ) : null}
@@ -151,7 +151,7 @@ function SliceList({
 }): JSX.Element {
   if (slices.length === 0) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Nothing ran in this window.
       </Text>
     );
@@ -161,10 +161,10 @@ function SliceList({
     <Stack gap={2}>
       {slices.map((slice) => (
         <Row key={slice.key} gap={3} align="center" className="min-w-0">
-          <Text as="span" token="body-small" truncate className="min-w-0 flex-1">
+          <Text as="span" token="body-medium" truncate className="min-w-0 flex-1">
             {label ? label(slice.key) : slice.key}
           </Text>
-          <Text as="span" token="body-small" tone="muted" numeric className="shrink-0">
+          <Text as="span" token="body-medium" tone="muted" numeric className="shrink-0">
             {sliceSummary(slice)}
           </Text>
         </Row>
@@ -194,7 +194,7 @@ function sliceSummary(slice: AdminUsageSlice): string {
 function Total({ label, value }: { readonly label: string; readonly value: number }): JSX.Element {
   return (
     <Stack gap={1}>
-      <Text as="p" token="label-small" tone="muted">
+      <Text as="p" token="label-medium" tone="muted">
         {label}
       </Text>
       <Text as="p" token="headline-small" numeric>

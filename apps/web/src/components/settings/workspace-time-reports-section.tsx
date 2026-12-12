@@ -61,7 +61,7 @@ export function WorkspaceTimeReportsSection({
           <Text as="h1" token="headline-small">
             Submitted time reports
           </Text>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Immutable allocation credits submitted to this workspace. Private contributor logs
             remain private.
           </Text>
@@ -96,7 +96,7 @@ function RecipientReportCard({ report }: RecipientReportCardProps): JSX.Element 
         <div className="flex flex-wrap items-center gap-2">
           <Text token="title-small">{report.measure.replaceAll('_', ' ')}</Text>
           <Badge variant="secondary">{report.status}</Badge>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {new Date(report.periodStartsAt).toLocaleDateString()} –{' '}
             {new Date(report.periodEndsAt).toLocaleDateString()} ({report.timezone})
           </Text>
@@ -111,11 +111,11 @@ function RecipientReportCard({ report }: RecipientReportCardProps): JSX.Element 
             key={`${report.id}-${String(idx)}`}
             className="flex items-center justify-between gap-2"
           >
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               {item.targetKind ?? 'credit'} · {item.targetId ?? 'unassigned'} (
               {(item.basisPoints / 100).toFixed(0)}%)
             </Text>
-            <Text token="body-small" numeric>
+            <Text token="body-medium" numeric>
               {formatDuration(item.durationMs)}
             </Text>
           </li>

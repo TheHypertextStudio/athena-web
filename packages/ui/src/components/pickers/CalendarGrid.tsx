@@ -198,7 +198,7 @@ export function CalendarGrid({
               key={label}
               role="columnheader"
               aria-label={label}
-              className="text-on-surface-variant text-label-small flex size-10 items-center justify-center"
+              className="text-on-surface-variant text-label-medium flex size-10 items-center justify-center"
             >
               {label.slice(0, 2)}
             </div>

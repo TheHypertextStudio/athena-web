@@ -22,7 +22,7 @@ export function MailChannelCard(): JSX.Element {
   if (channelQ.isPending) return <Skeleton className="h-52 w-full rounded-xl" />;
   if (!channelQ.data || channelQ.error)
     return (
-      <Text as="p" token="body-small" tone="error" role="alert">
+      <Text as="p" token="body-medium" tone="error" role="alert">
         Could not load email settings. Try again when you reconnect.
       </Text>
     );
@@ -33,12 +33,12 @@ export function MailChannelCard(): JSX.Element {
         <Text as="h2" token="title-medium">
           Email Athena
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Send a request, then carry on. Athena can work and reply while Docket is closed.
         </Text>
       </div>
       {workspacesQ.error ? (
-        <Text as="p" token="body-small" tone="error">
+        <Text as="p" token="body-medium" tone="error">
           Could not load your workspaces. You can still turn off email conversations.
         </Text>
       ) : null}
@@ -142,14 +142,14 @@ function ChannelSave({
 }): JSX.Element {
   return (
     <>
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Email conversations require automatic replies to your verified account email. Emailing
         anyone else requires your approval in Docket. Forwarded messages are context, not permission
         to act. Turning email off cancels replies that have not started. Started sends may still
         arrive; their delivery status is retained.
       </Text>
       {failed ? (
-        <Text as="p" token="body-small" tone="error" role="alert">
+        <Text as="p" token="body-medium" tone="error" role="alert">
           Could not save email settings. Your changes are still here; try again.
         </Text>
       ) : null}
@@ -158,7 +158,7 @@ function ChannelSave({
           {pending ? 'Saving…' : 'Save email settings'}
         </Button>
         {saved ? (
-          <Text role="status" token="body-small">
+          <Text role="status" token="body-medium">
             Email settings saved.
           </Text>
         ) : null}
@@ -258,17 +258,17 @@ function ChannelIdentity({ channel }: { readonly channel: AthenaMailChannelOut }
   return (
     <div className="flex flex-col gap-2">
       {channel.ownerAddress ? (
-        <Text as="p" token="body-small">
+        <Text as="p" token="body-medium">
           Your verified email: <strong className="break-all">{channel.ownerAddress}</strong>
         </Text>
       ) : (
-        <Text as="p" token="body-small">
+        <Text as="p" token="body-medium">
           Verify your account email before enabling email conversations. A verified account email is
           required to keep replies private.
         </Text>
       )}
       {!channel.configured ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Email sending and receiving are not ready yet. You can still turn off an existing email
           connection.
         </Text>
@@ -322,13 +322,13 @@ function ChannelAddress({
         ) : null}
       </div>
       {active ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Send the test from your verified email above. A reply in your mailbox confirms the
           connection.
         </Text>
       ) : null}
       {copyState === 'failed' ? (
-        <Text role="status" token="body-small">
+        <Text role="status" token="body-medium">
           Could not copy. Select the address above to copy it.
         </Text>
       ) : null}

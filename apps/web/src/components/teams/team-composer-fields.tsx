@@ -39,7 +39,7 @@ export function TeamComposerFields({
   return (
     <div className="flex flex-1 flex-wrap items-end gap-x-4 gap-y-3">
       <label htmlFor={keyFieldId} className="flex flex-col gap-1.5">
-        <span className="text-on-surface-variant text-label-small">Key</span>
+        <span className="text-on-surface-variant text-label-medium">Key</span>
         <Input
           id={keyFieldId}
           aria-label={`${teamNoun} key`}
@@ -65,7 +65,7 @@ export function TeamComposerFields({
         <span className="text-on-surface text-body-medium">Triage queue</span>
       </div>
       <label htmlFor={guidanceFieldId} className="flex min-w-48 flex-1 flex-col gap-1.5">
-        <span className="text-on-surface-variant text-label-small">Agent guidance (optional)</span>
+        <span className="text-on-surface-variant text-label-medium">Agent guidance (optional)</span>
         <Input
           id={guidanceFieldId}
           aria-label="Agent guidance"

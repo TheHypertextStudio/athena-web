@@ -90,11 +90,11 @@ export function RecurrenceScheduleSection({
                 Version {revision.number}
                 {index === 0 ? ' (Current)' : ''}
               </p>
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 From {formatDate(revision.effectiveFrom)}
               </p>
             </div>
-            <p className="text-body-small text-on-surface-variant max-w-md text-right">
+            <p className="text-body-medium text-on-surface-variant max-w-md text-right">
               {summarize(revision.trigger)}
             </p>
           </li>
@@ -273,7 +273,7 @@ export function ProcessDefinitionCard({
           <h2 id="process-blueprint-heading" className="text-title-small text-on-surface">
             Process blueprint
           </h2>
-          <p className="text-body-small text-on-surface-variant">
+          <p className="text-body-medium text-on-surface-variant">
             Update metadata or snapshot a fresh immutable revision for future occurrences.
           </p>
         </div>

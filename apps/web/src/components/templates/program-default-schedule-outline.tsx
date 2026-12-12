@@ -42,7 +42,7 @@ export function ProgramDefaultScheduleOutline({
                   <span className="text-label-large break-words">
                     {value.name || 'Unnamed repeating work'}
                   </span>
-                  <span className="text-body-small text-on-surface-variant break-words">
+                  <span className="text-body-medium text-on-surface-variant break-words">
                     {calendarRecurrenceSummary(value.cadence)}
                   </span>
                 </span>
@@ -51,7 +51,7 @@ export function ProgramDefaultScheduleOutline({
           ))}
         </ol>
       ) : (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Work that repeats in each new {program}.
         </p>
       )}
@@ -66,7 +66,7 @@ export function ProgramDefaultScheduleOutline({
         Add repeating work
       </Button>
       {values.length >= 20 ? (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           A template can include up to 20 repeating items.
         </p>
       ) : null}

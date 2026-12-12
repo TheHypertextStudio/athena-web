@@ -127,7 +127,7 @@ function JobTitleLine({
       <h3 id={titleId} className="text-on-surface text-title-small min-w-0 flex-1 truncate">
         {objective}
       </h3>
-      <RelativeTime iso={createdAt} className="text-on-surface-variant text-label-small shrink-0">
+      <RelativeTime iso={createdAt} className="text-on-surface-variant text-label-medium shrink-0">
         {relativeTime(createdAt)}
       </RelativeTime>
       <JobOverflowMenu
@@ -370,7 +370,7 @@ export function AthenaJobCard({
         permissions={permissions}
         onAction={handleAction}
       />
-      <p data-slot="athena-job-state" className="text-on-surface-variant text-body-small -mt-1">
+      <p data-slot="athena-job-state" className="text-on-surface-variant text-body-medium -mt-1">
         {jobStatusLine(detail ?? null, job)}
       </p>
       <JobCardSections

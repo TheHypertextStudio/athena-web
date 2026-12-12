@@ -100,7 +100,7 @@ export function ProfileUsername(): JSX.Element | null {
 
   return (
     <div className="flex flex-col gap-1 pt-4" data-testid="profile-username">
-      <p className="text-on-surface-variant text-body-small">Username</p>
+      <p className="text-on-surface-variant text-body-medium">Username</p>
       <div className="flex min-h-8 items-center justify-between gap-3">
         {state.handle ? (
           <CopyableHandle handle={state.handle} className="text-label-large text-on-surface" />

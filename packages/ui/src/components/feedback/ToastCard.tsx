@@ -105,7 +105,7 @@ export function ToastCard({
           {title}
         </Text>
         {detail ? (
-          <Text as="p" token="body-small" tone="inherit" className="mt-0.5 opacity-90">
+          <Text as="p" token="body-medium" tone="inherit" className="mt-0.5 opacity-90">
             {detail}
           </Text>
         ) : null}

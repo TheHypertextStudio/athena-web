@@ -57,7 +57,7 @@ export default function Wordmark({ href = '/', className }: WordmarkProps): JSX.
     <Link
       href={href}
       className={cn(
-        'font-display wonk text-headline-small inline-flex w-fit leading-none font-semibold tracking-tight',
+        'font-display wonk text-headline-small-emphasized inline-flex w-fit',
         className,
       )}
     >

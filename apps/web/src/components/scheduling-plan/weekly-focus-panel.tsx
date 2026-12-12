@@ -113,7 +113,7 @@ function FocusContent({
             >
               Choose weekly outcomes
             </Button>
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               Start with one. Add up to four.
             </Text>
           </div>
@@ -142,7 +142,7 @@ function FocusHeading(props: {
         <Text as="h2" token="title-large" className="sm:text-headline-small">
           Weekly focus
         </Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {detail}
         </Text>
       </Stack>
@@ -194,7 +194,7 @@ function FocusReadout(props: {
                 ? 'Commit changes'
                 : 'Commit to this week'}
           </Button>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             You can adjust your focus later.
           </Text>
         </div>
@@ -222,13 +222,13 @@ function ObjectiveCard(props: {
           {String(props.number).padStart(2, '0')}
         </span>
         <Stack gap={1} className="min-w-0 flex-1">
-          <Text token="label-medium" tone="muted">
+          <Text token="label-large" tone="muted">
             {props.workspace}
           </Text>
           <Text as="h3" token="title-medium">
             {props.objective.title}
           </Text>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             Done when: {props.objective.doneWhen}
           </Text>
         </Stack>

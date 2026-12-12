@@ -65,7 +65,7 @@ export function EveningReview(props: EveningReviewProps): JSX.Element {
         <Text as="h2" token="title-large" className="sm:text-headline-small">
           Close out the day
         </Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {review.complete
             ? 'Done — the day is closed.'
             : `${String(review.steps.filter((item) => item.complete).length)} of 3 steps done`}
@@ -132,7 +132,7 @@ export function EveningReview(props: EveningReviewProps): JSX.Element {
             </Button>
           </div>
           {stepComplete ? null : (
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               {step === 'reconcile'
                 ? 'Choose what happens to each unfinished item.'
                 : 'Save your answers to continue.'}

@@ -189,7 +189,7 @@ export function BulkPropertiesDialog({
               </h2>
             </DialogTitle>
             <DialogDescription asChild>
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 Choose a property to change for {String(count)} selected.
               </p>
             </DialogDescription>

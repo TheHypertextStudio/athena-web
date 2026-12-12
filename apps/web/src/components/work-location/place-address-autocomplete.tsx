@@ -67,7 +67,7 @@ function AddressSuggestions(props: {
   return (
     <Surface tone="floating" shape="small" className="max-h-64 overflow-y-auto py-1">
       {props.search.pending ? (
-        <p className="text-on-surface-variant text-body-small px-4 py-3" role="status">
+        <p className="text-on-surface-variant text-body-medium px-4 py-3" role="status">
           Searching addresses…
         </p>
       ) : (
@@ -90,7 +90,7 @@ function AddressSuggestions(props: {
         </MenuListbox>
       )}
       {props.search.data?.attribution ? (
-        <p className="text-on-surface-variant text-body-small px-4 py-2">
+        <p className="text-on-surface-variant text-body-medium px-4 py-2">
           {props.search.data.attribution}
         </p>
       ) : null}
@@ -184,7 +184,7 @@ export function PlaceAddressAutocomplete({
   const menuVisible = searchValue.trim().length >= 3 && (search.pending || candidates.length > 0);
 
   return (
-    <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+    <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
       Address (optional)
       <Input
         role="combobox"

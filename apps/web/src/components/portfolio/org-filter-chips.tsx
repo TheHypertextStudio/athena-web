@@ -69,7 +69,7 @@ export function OrgFilterChips({
               onFocus(active ? null : option.id);
             }}
             className={cn(
-              'focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
+              'focus-visible:ring-ring text-label-large inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
               active
                 ? 'border-outline bg-surface-container-highest text-on-surface'
                 : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',

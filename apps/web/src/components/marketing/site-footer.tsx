@@ -55,13 +55,11 @@ export function SiteFooter(): JSX.Element {
     <footer className="border-outline-variant bg-paper-deep border-t">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-3 lg:col-span-2">
-          <span className="font-display text-ink wonk text-2xl leading-none font-semibold tracking-tight">
-            Docket
-          </span>
+          <span className="font-display text-ink wonk text-headline-small-emphasized">Docket</span>
         </div>
         {COLUMNS.map((column) => (
           <div key={column.title} className="flex flex-col gap-3">
-            <p className="text-ink-muted text-sm font-medium">{column.title}</p>
+            <p className="text-ink-muted text-body-medium-emphasized">{column.title}</p>
             <ul className="flex flex-col gap-2">
               {column.links.map((link) => (
                 <li key={link.label}>
@@ -80,7 +78,7 @@ export function SiteFooter(): JSX.Element {
         ))}
       </div>
       <div className="border-outline-variant border-t">
-        <div className="text-ink-muted mx-auto w-full max-w-6xl px-6 py-6 font-mono text-xs">
+        <div className="text-ink-muted text-body-medium mx-auto w-full max-w-6xl px-6 py-6 font-mono">
           <p>© Docket. All rights reserved.</p>
         </div>
       </div>

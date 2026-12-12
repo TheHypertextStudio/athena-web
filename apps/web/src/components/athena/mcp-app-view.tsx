@@ -649,7 +649,7 @@ export function McpAppView(props: McpAppViewProps): JSX.Element | null {
   if (failureText) {
     return (
       <Surface tone="canvas" shape="medium" pad="roomy" data-testid="mcp-app-view-failure">
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {failureText}
         </Text>
       </Surface>
@@ -692,7 +692,7 @@ export function McpAppView(props: McpAppViewProps): JSX.Element | null {
           </div>
         </div>
         <figcaption className="px-4 pb-2">
-          <Text token="label-small" tone="muted">
+          <Text token="label-medium" tone="muted">
             {serverName}
           </Text>
         </figcaption>

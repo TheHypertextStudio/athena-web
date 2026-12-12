@@ -277,7 +277,7 @@ function ConversationHistory({
       {optimisticText ? <UserMessage text={optimisticText} /> : null}
       {showWorking ? <AthenaWorking /> : null}
       {refreshDelayed ? (
-        <p role="status" className="text-on-surface-variant text-body-small">
+        <p role="status" className="text-on-surface-variant text-body-medium">
           Message sent. The conversation has not updated yet.
         </p>
       ) : null}

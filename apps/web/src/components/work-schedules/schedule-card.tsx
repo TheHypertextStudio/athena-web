@@ -58,7 +58,7 @@ export function ScheduleCard({
           shape="medium"
           className="flex min-w-0 flex-col justify-center gap-1 p-4"
         >
-          <p className="text-label-medium text-on-surface-variant flex items-center gap-2">
+          <p className="text-label-large text-on-surface-variant flex items-center gap-2">
             <CalendarToday className="size-4" aria-hidden="true" />
             {schedule.status === 'active' ? 'Next work' : 'Schedule'}
           </p>

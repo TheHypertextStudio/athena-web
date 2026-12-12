@@ -61,17 +61,17 @@ export function WorkTemplateChildChanges({
             {label(change)}
           </label>
           {change.kind === 'set_derived_date' ? (
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               {change.previous ?? 'Undated'} → {change.value ?? 'Undated'}
             </p>
           ) : null}
           {change.kind === 'cancel_removed_child' ? (
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               Kept unless you select cancellation. Authored notes stay.
             </p>
           ) : null}
           {change.kind === 'add_child' ? (
-            <ul className="text-body-small flex min-w-0 flex-col gap-1">
+            <ul className="text-body-medium flex min-w-0 flex-col gap-1">
               {change.children.map((child) => (
                 <li key={JSON.stringify(child.path)} className="break-words">
                   {child.title}

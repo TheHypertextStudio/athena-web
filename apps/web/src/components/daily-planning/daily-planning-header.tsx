@@ -59,7 +59,7 @@ function PlanningSteps({
             >
               <span
                 aria-hidden="true"
-                className="text-on-surface-variant text-label-small tabular-nums"
+                className="text-on-surface-variant text-label-medium tabular-nums"
               >
                 {index + 1}.
               </span>
@@ -157,7 +157,7 @@ export function DailyPlanningHeader({
     <div className="space-y-1 sm:space-y-3">
       <PageHeader className="items-center">
         <PageHeading>
-          <p className="text-on-surface-variant text-label-medium">
+          <p className="text-on-surface-variant text-label-large">
             {formatDay(plan.date, {
               weekday: 'long',
               month: 'long',

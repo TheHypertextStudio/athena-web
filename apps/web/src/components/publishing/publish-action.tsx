@@ -267,11 +267,11 @@ function PublishActionContent({
             {dialogState === 'loading' || dialogState === 'error' ? null : live ? (
               live.urls.length > 0 ? (
                 <div className="flex flex-col gap-1">
-                  <Text as="p" token="label-medium" tone="muted">
+                  <Text as="p" token="label-large" tone="muted">
                     Reachable at
                   </Text>
                   {live.urls.map((url) => (
-                    <Text as="p" token="body-small" key={url}>
+                    <Text as="p" token="body-medium" key={url}>
                       <a
                         className="underline underline-offset-2"
                         href={url}
@@ -284,7 +284,7 @@ function PublishActionContent({
                   ))}
                 </div>
               ) : (
-                <Text as="p" token="body-small" tone="muted">
+                <Text as="p" token="body-medium" tone="muted">
                   {/* Honest rather than reassuring: every workspace has its own address now, so the
                       only way this page is published but unreachable is a deployment with no
                       shared brief host configured and no verified custom domain. Saying "published"
@@ -299,7 +299,7 @@ function PublishActionContent({
 
           <DialogFooter>
             {dialogState === 'loading' ? (
-              <Text as="p" token="body-small" tone="muted">
+              <Text as="p" token="body-medium" tone="muted">
                 Loading…
               </Text>
             ) : dialogState === 'error' ? (

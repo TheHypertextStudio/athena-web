@@ -281,7 +281,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
                   <span className="text-label-large">{ESTIMATION_SCALE_LABEL[value]}</span>
                   {valuesCopy ? (
                     <span
-                      className={`text-label-medium ${scale === value ? 'text-on-primary/80' : 'text-on-surface-variant'}`}
+                      className={`text-label-large ${scale === value ? 'text-on-primary/80' : 'text-on-surface-variant'}`}
                     >
                       {valuesCopy}
                     </span>

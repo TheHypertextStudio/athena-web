@@ -138,7 +138,7 @@ function SourceVersionChoice({ memory, options, locked, onChange }: OptionsProps
       </p>
       {options.choices.length === 1 && options.selectedChoice ? (
         <dl className="text-body-medium">
-          <dt className="text-body-small text-on-surface-variant">Copy from</dt>
+          <dt className="text-body-medium text-on-surface-variant">Copy from</dt>
           <dd>{options.selectedChoice.label}</dd>
         </dl>
       ) : (
@@ -162,7 +162,7 @@ function SourceVersionChoice({ memory, options, locked, onChange }: OptionsProps
           </Select>
         </Field>
       )}
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         Copies saved content. Unsaved editor changes are not included.
       </p>
       {options.history.isError ? (

@@ -187,46 +187,46 @@ function CoverageSummary({ plan }: { plan: WeekPlanOut }): JSX.Element {
   return (
     <div className="bg-surface-container-low grid grid-cols-2 gap-4 rounded-xl p-4 @2xl:grid-cols-4">
       <Stack gap={1}>
-        <Text token="label-medium" tone="muted">
+        <Text token="label-large" tone="muted">
           Scheduled time
         </Text>
         <Text token="title-medium" numeric>
           {coverage.coveragePercent.toFixed(1)}%
         </Text>
-        <Text token="body-small" tone="muted" numeric>
+        <Text token="body-medium" tone="muted" numeric>
           {duration(coverage.scheduledMinutes)} of {duration(coverage.availableMinutes)}
         </Text>
       </Stack>
       <Stack gap={1}>
-        <Text token="label-medium" tone="muted">
+        <Text token="label-large" tone="muted">
           Kept for yourself
         </Text>
         <Text token="title-medium" numeric>
           {duration(coverage.protectedMinutes)}
         </Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           Never scheduled into
         </Text>
       </Stack>
       <Stack gap={1}>
-        <Text token="label-medium" tone="muted">
+        <Text token="label-large" tone="muted">
           Longest open stretch
         </Text>
         <Text token="title-medium" numeric>
           {duration(coverage.largestGapMinutes)}
         </Text>
-        <Text token="body-small" tone={coverage.withinThreshold ? 'muted' : 'error'}>
+        <Text token="body-medium" tone={coverage.withinThreshold ? 'muted' : 'error'}>
           {coverage.withinThreshold ? 'Within your limit' : 'Over your limit'}
         </Text>
       </Stack>
       <Stack gap={1}>
-        <Text token="label-medium" tone="muted">
+        <Text token="label-large" tone="muted">
           Open stretches
         </Text>
         <Text token="title-medium" numeric>
           {String(coverage.gaps.length)}
         </Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {coverage.gaps.length === 0 ? 'No long gaps' : 'Shown in your calendar'}
         </Text>
       </Stack>
@@ -245,13 +245,13 @@ function DayColumn(props: {
     <Stack gap={2} className="min-w-0" data-testid="week-plan-day" data-date={props.date}>
       <Stack gap={0} className="px-1">
         <Text token="label-large">{label.weekday}</Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {label.day}
         </Text>
       </Stack>
       {props.blocks.length === 0 ? (
         <div className="bg-surface-container-low rounded-xl px-3 py-4">
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             Clear
           </Text>
         </div>
@@ -284,7 +284,7 @@ function BlockCard(props: {
       data-origin={block.origin}
     >
       <Stack gap={0} className="min-w-0">
-        <Text token="body-small" tone="muted" numeric>
+        <Text token="body-medium" tone="muted" numeric>
           {clock(block.startsAt, props.timezone)} · {duration(block.minutes)}
         </Text>
         <Text token="title-small" className="break-words">
@@ -295,14 +295,14 @@ function BlockCard(props: {
         <WorkShapeChip shape={block.shape} controlSize="xs" />
       </div>
       {block.organizationName === null ? null : (
-        <Text token="body-small" tone="muted" truncate>
+        <Text token="body-medium" tone="muted" truncate>
           {block.organizationName}
         </Text>
       )}
       {block.location === null ? null : (
         <div className="text-on-surface-variant flex min-w-0 items-center gap-1">
           <MapPin fontSize="inherit" aria-hidden />
-          <Text token="body-small" tone="muted" truncate>
+          <Text token="body-medium" tone="muted" truncate>
             {block.location}
           </Text>
         </div>
@@ -310,13 +310,13 @@ function BlockCard(props: {
       {block.attendees.length === 0 ? null : (
         <div className="text-on-surface-variant flex min-w-0 items-center gap-1">
           <Users fontSize="inherit" aria-hidden />
-          <Text token="body-small" tone="muted" truncate>
+          <Text token="body-medium" tone="muted" truncate>
             {block.attendees.join(', ')}
           </Text>
         </div>
       )}
       {block.anchorCalendarItemId === null ? null : (
-        <Text token="label-small" tone="muted">
+        <Text token="label-medium" tone="muted">
           Follows the block above it
         </Text>
       )}
@@ -343,7 +343,7 @@ function UnplacedList(props: { readonly unplaced: readonly UnplacedDemandOut[] }
             <div>
               <WorkShapeChip shape={item.shape} controlSize="xs" />
             </div>
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               {UNPLACED_COPY[item.reason]}
               {item.placedSessions > 0
                 ? ` ${String(item.placedSessions)} of ${String(item.requestedSessions)} sessions did fit.`

@@ -210,7 +210,7 @@ function MentionSearchStatus({
       {nothingYet && !localPending && !localFailed ? (
         <li
           role="presentation"
-          className="text-on-surface-variant text-body-small px-4 py-6 text-center"
+          className="text-on-surface-variant text-body-medium px-4 py-6 text-center"
         >
           {query.trim() === '' ? 'Nothing to reference yet' : `No matches for “${query.trim()}”`}
         </li>
@@ -226,7 +226,7 @@ function MentionSearchStatus({
       {nothingYet && localFailed ? (
         <li
           role="presentation"
-          className="text-on-surface-variant text-body-small px-4 py-6 text-center"
+          className="text-on-surface-variant text-body-medium px-4 py-6 text-center"
         >
           Search is unavailable.
         </li>

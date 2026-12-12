@@ -349,12 +349,12 @@ function IdentityCell<TTarget extends ViewTarget>({
             {workViewRowTitle(row)}
           </span>
           {row.workTemplate && !row.workTemplate.isBase ? (
-            <span className="text-on-surface-variant text-label-small block">
+            <span className="text-on-surface-variant text-label-medium block">
               <WorkTemplateLabel target={row.target} template={row.workTemplate} />
             </span>
           ) : null}
           {summary ? (
-            <span className="text-on-surface-variant text-body-small block max-w-[52ch] truncate">
+            <span className="text-on-surface-variant text-body-medium block max-w-[52ch] truncate">
               {summary}
             </span>
           ) : null}
@@ -566,7 +566,7 @@ export function buildWorkListColumns<TTarget extends ViewTarget>({
       header: field.label,
       width: `${String(width)}px`,
       priority: priorityForRequirement(cumulativeWidth),
-      className: 'text-on-surface-variant text-body-small px-2',
+      className: 'text-on-surface-variant text-body-medium px-2',
       render: (membership) => (
         <>
           <span className="sr-only">{field.label}: </span>

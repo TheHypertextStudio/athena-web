@@ -84,7 +84,7 @@ export function StreamEventDetail({ row, id, labelledBy }: StreamEventDetailProp
         {exactTime ? (
           <time
             dateTime={row.occurredAt}
-            className="text-on-surface-variant text-label-small ml-auto tabular-nums"
+            className="text-on-surface-variant text-label-medium ml-auto tabular-nums"
           >
             {exactTime}
           </time>
@@ -94,7 +94,7 @@ export function StreamEventDetail({ row, id, labelledBy }: StreamEventDetailProp
       <p className="text-on-surface text-body-medium">{streamDescription(row)}</p>
 
       {detail ? (
-        <p className="text-on-surface-variant text-body-small whitespace-pre-wrap">{detail}</p>
+        <p className="text-on-surface-variant text-body-medium whitespace-pre-wrap">{detail}</p>
       ) : null}
 
       {href && row.entityTitle ? (

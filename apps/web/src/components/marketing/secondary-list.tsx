@@ -51,7 +51,7 @@ export function SecondaryList(): JSX.Element {
               </Text>
               <Text
                 as="dd"
-                token="body-small"
+                token="body-medium"
                 tone="inherit"
                 className="text-ink-muted/60 font-mono"
               >

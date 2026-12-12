@@ -60,7 +60,7 @@ export function PlanMiniTaskList({ tasks, onExpand }: PlanMiniTaskListProps): JS
       {shown.map((task) => (
         <span
           key={task.ref}
-          className="text-label-small flex min-w-0 items-center gap-1.5"
+          className="text-label-medium flex min-w-0 items-center gap-1.5"
           style={{ height: PLAN_MINI_ROW }}
         >
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
@@ -68,7 +68,7 @@ export function PlanMiniTaskList({ tasks, onExpand }: PlanMiniTaskListProps): JS
       ))}
       {more > 0 ? (
         <span
-          className="text-label-small flex items-center gap-1.5"
+          className="text-label-medium flex items-center gap-1.5"
           style={{ height: PLAN_MINI_ROW }}
         >
           +{more} more

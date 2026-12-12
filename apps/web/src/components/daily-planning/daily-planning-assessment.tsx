@@ -85,7 +85,7 @@ function AssessmentRequest({
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
-        className={`text-on-surface-variant text-label-medium group flex min-h-10 items-center gap-1 ${focusRing}`}
+        className={`text-on-surface-variant text-label-large group flex min-h-10 items-center gap-1 ${focusRing}`}
       >
         Athena
         <ChevronDown
@@ -156,7 +156,7 @@ export function DailyPlanningAssessment({
   return (
     <section aria-label="Athena assessment" className="space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <strong className="text-on-surface-variant text-label-medium">Athena</strong>
+        <strong className="text-on-surface-variant text-label-large">Athena</strong>
         {note ? <AssessmentActions dismissNote={dismissNote} /> : null}
       </div>
       {note ? <p className="text-body-medium">{note}</p> : null}

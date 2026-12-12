@@ -70,7 +70,7 @@ function BackToProjects({ orgId }: { readonly orgId: string }): JSX.Element {
  */
 function ProjectGraphCountsLabel({ counts }: { readonly counts: ProjectGraphCounts }): JSX.Element {
   return (
-    <span className="text-on-surface-variant text-label-medium hidden shrink-0 whitespace-nowrap @lg:inline">
+    <span className="text-on-surface-variant text-label-large hidden shrink-0 whitespace-nowrap @lg:inline">
       {counts.projects} {counts.projects === 1 ? 'project' : 'projects'}
       <span className="hidden @2xl:inline">
         {' · '}

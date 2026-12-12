@@ -436,7 +436,7 @@ export function TimeframeRangePicker({
         />
       </div>
       {error ? (
-        <Text id={errorId} role="alert" token="body-small" tone="error">
+        <Text id={errorId} role="alert" token="body-medium" tone="error">
           {error}
         </Text>
       ) : null}

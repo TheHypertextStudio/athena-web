@@ -33,7 +33,7 @@ export function CardNote({ tone, title, children }: CardNoteProps): JSX.Element 
     return <CardAlert message={title ?? NEEDS_ATTENTION} detail={children} />;
   }
   return (
-    <p className="text-on-surface-variant bg-surface-container text-body-small px-4 py-2">
+    <p className="text-on-surface-variant bg-surface-container text-body-medium px-4 py-2">
       {children}
     </p>
   );

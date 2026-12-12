@@ -100,12 +100,14 @@ export function FocusCard({
                     neither. Nothing is reserved for the null case — an empty line under a title is
                     what makes a card look unwritten. */}
             {item.summary ? (
-              <p className="text-on-surface-variant text-body-small line-clamp-2">{item.summary}</p>
+              <p className="text-on-surface-variant text-body-medium line-clamp-2">
+                {item.summary}
+              </p>
             ) : null}
             {/* Only facts that change what to do: a deadline or running timer (`reason`), and
                     when it is scheduled or how long it should take (`time`). */}
             {(item.reason ?? time) ? (
-              <Row gap={3} className="text-on-surface-variant text-body-small flex-wrap">
+              <Row gap={3} className="text-on-surface-variant text-body-medium flex-wrap">
                 {item.reason ? <span>{item.reason}</span> : null}
                 {time ? (
                   <span className="inline-flex items-center gap-1">

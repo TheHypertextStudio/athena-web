@@ -106,7 +106,7 @@ function teamColumns({
               customColor={identity.customColor}
               size={40}
             />
-            <span className="text-on-surface line-clamp-1 text-sm leading-5 font-semibold">
+            <span className="text-on-surface text-body-medium-emphasized line-clamp-1">
               <span className="sr-only">{team.key} </span>
               {team.name}
             </span>
@@ -122,7 +122,7 @@ function teamColumns({
       render: ({ workflowStateCount }) =>
         workflowStateCount > 0 ? (
           <span
-            className="text-on-surface-variant flex items-center gap-1.5 text-sm tabular-nums"
+            className="text-on-surface-variant text-body-medium flex items-center gap-1.5 tabular-nums"
             aria-label={`${String(workflowStateCount)} workflow states`}
           >
             <Workflow aria-hidden="true" className="size-4" />

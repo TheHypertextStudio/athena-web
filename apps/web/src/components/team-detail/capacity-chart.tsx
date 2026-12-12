@@ -127,10 +127,10 @@ export function CapacityChart({
               aria-hidden="true"
               className={cn('size-2.5 shrink-0 rounded-sm', BUCKET_STYLE[entry.type].swatch)}
             />
-            <span className="text-on-surface-variant text-label-small">
+            <span className="text-on-surface-variant text-label-medium">
               {BUCKET_STYLE[entry.type].label}
             </span>
-            <span className="text-on-surface text-label-small tabular-nums">{entry.value}</span>
+            <span className="text-on-surface text-label-medium tabular-nums">{entry.value}</span>
           </li>
         ))}
       </ul>

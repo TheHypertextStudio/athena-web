@@ -65,7 +65,7 @@ export function PricingProducts(): JSX.Element {
                   {product.price}
                 </Text>
                 {product.cadence ? (
-                  <Text token="label-small" tone="muted">
+                  <Text token="label-medium" tone="muted">
                     {product.cadence}
                   </Text>
                 ) : null}

@@ -20,7 +20,7 @@ interface SuggestionReasonProps {
 /** Why the task is suggested, and its time estimate. */
 function SuggestionReason({ suggestion }: SuggestionReasonProps): JSX.Element {
   return (
-    <p className="text-on-surface-variant text-body-small mt-1 flex flex-wrap items-center gap-1">
+    <p className="text-on-surface-variant text-body-medium mt-1 flex flex-wrap items-center gap-1">
       <span>{suggestion.reason} ·</span>
       <Hourglass aria-hidden="true" className="size-3.5" />
       <span className="tabular-nums">{formatEstimate(suggestion.estimateMinutes)}</span>
@@ -60,7 +60,7 @@ export default function SuggestedTasks({
     >
       {/* The one supporting line on this page. These rows are suggestions rather than commitments,
           and which of two situations produced them changes what they mean. */}
-      <p className="text-on-surface-variant text-body-small">
+      <p className="text-on-surface-variant text-body-medium">
         {blockedPlan
           ? 'The rest of the plan is blocked. These tasks fit the time left.'
           : 'The plan is complete. These tasks fit the time left.'}
@@ -131,7 +131,7 @@ export default function SuggestedTasks({
           <p className="text-on-surface text-body-medium">
             {blockedPlan ? 'No task fits around the blocker.' : 'No tasks left.'}
           </p>
-          <p className="text-on-surface-variant text-body-small mt-1">
+          <p className="text-on-surface-variant text-body-medium mt-1">
             {blockedPlan
               ? 'Open the blocked task to resolve its dependency, or ask Athena to rebuild the plan.'
               : 'No remaining task fits the time left. Athena can rebuild the rest of the day.'}

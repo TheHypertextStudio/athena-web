@@ -206,7 +206,7 @@ export function AdminSection({
             {title}
           </Text>
           {description ? (
-            <Text as="p" token="body-small" tone="muted">
+            <Text as="p" token="body-medium" tone="muted">
               {description}
             </Text>
           ) : null}

@@ -150,7 +150,7 @@ export function SchedulingAllDayItem({
           <button
             type="button"
             aria-describedby={!editable && item.readOnlyLabel ? readOnlyDescriptionId : undefined}
-            className={`text-label-medium focus-visible:ring-ring min-w-0 flex-1 touch-none truncate rounded px-1.5 py-0.5 text-left text-(--schedule-item-foreground) transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none [@media(pointer:coarse)]:min-h-10 ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+            className={`text-label-large focus-visible:ring-ring min-w-0 flex-1 touch-none truncate rounded px-1.5 py-0.5 text-left text-(--schedule-item-foreground) transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none [@media(pointer:coarse)]:min-h-10 ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`}
             data-schedule-item-body={item.id}
             onPointerDown={gesture.onBodyPointerDown}
             onClick={gesture.onBodyClick}
@@ -163,7 +163,7 @@ export function SchedulingAllDayItem({
         ) : (
           <span
             aria-describedby={!editable && item.readOnlyLabel ? readOnlyDescriptionId : undefined}
-            className="text-label-medium min-w-0 flex-1 truncate rounded px-1.5 py-0.5 text-left text-(--schedule-item-foreground)"
+            className="text-label-large min-w-0 flex-1 truncate rounded px-1.5 py-0.5 text-left text-(--schedule-item-foreground)"
             data-schedule-item-body={item.id}
           >
             {renderItem?.({ item, lane, allDay: true, density: 'compact' }) ?? item.title}
@@ -208,7 +208,7 @@ export function SchedulingAllDayItem({
         className="ring-primary/70 focus-visible:ring-ring bg-primary/5 absolute inset-0 z-50 cursor-pointer rounded ring-2 outline-none ring-inset focus-visible:ring-4"
       />
       {relationTarget.isOver && relationTarget.effectLabel ? (
-        <span className="bg-primary text-on-primary text-label-small pointer-events-none absolute inset-x-1 top-1/2 z-[60] -translate-y-1/2 rounded px-2 py-1 text-center">
+        <span className="bg-primary text-on-primary text-label-medium pointer-events-none absolute inset-x-1 top-1/2 z-[60] -translate-y-1/2 rounded px-2 py-1 text-center">
           {relationTarget.effectLabel}
         </span>
       ) : null}

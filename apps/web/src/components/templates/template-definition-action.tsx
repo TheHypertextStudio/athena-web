@@ -88,7 +88,7 @@ function TemplateSaveStatus({
 }): JSX.Element {
   const visibility = form.dirty && !form.pending ? '' : 'sr-only';
   return (
-    <span role="status" className={`text-body-small text-on-surface-variant ${visibility}`}>
+    <span role="status" className={`text-body-medium text-on-surface-variant ${visibility}`}>
       {saveStatus(form, saved)}
     </span>
   );

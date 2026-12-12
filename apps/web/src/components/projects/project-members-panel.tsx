@@ -180,7 +180,7 @@ export function ProjectMembersPanel({
       ) : model.projectMembersQ.isError ? (
         <QueryLoadFailure size="panel" title="Project members" query={model.projectMembersQ} />
       ) : model.members.length === 0 ? (
-        <p className="text-on-surface-variant text-body-small">No participating members yet.</p>
+        <p className="text-on-surface-variant text-body-medium">No participating members yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {model.members.map((member) => (

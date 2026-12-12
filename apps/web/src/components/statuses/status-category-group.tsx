@@ -85,7 +85,7 @@ export function StatusCategoryGroup({
       </header>
 
       {statuses.length === 0 ? (
-        <div className="bg-surface-container-low text-on-surface-variant text-body-small flex min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-2.5">
+        <div className="bg-surface-container-low text-on-surface-variant text-body-medium flex min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-2.5">
           <span className="min-w-0 truncate">{CATEGORY_DESCRIPTION[category]}</span>
           {canManage && !readOnly ? (
             <Button type="button" variant="ghost" size="sm" onClick={onAdd}>

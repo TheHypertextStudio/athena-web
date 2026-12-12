@@ -355,7 +355,7 @@ export function Tab({
           <span
             aria-hidden="true"
             className={cn(
-              'text-label-small inline-flex min-w-4 items-center justify-center rounded-full px-1',
+              'text-label-medium inline-flex min-w-4 items-center justify-center rounded-full px-1',
               emphasis
                 ? 'bg-error text-on-error'
                 : 'bg-surface-container-high text-on-surface-variant',

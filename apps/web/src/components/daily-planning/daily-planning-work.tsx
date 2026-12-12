@@ -152,7 +152,7 @@ function WorkRowContents({
       <span className="min-w-0 flex-1">
         <WorkRowTitle plan={plan} entry={entry} title={title} />
         {projectName || entry.selectionSource === 'suggested' ? (
-          <span className="text-on-surface-variant text-body-small block min-w-0 truncate">
+          <span className="text-on-surface-variant text-body-medium block min-w-0 truncate">
             {projectName ?? ''}
             {entry.selectionSource === 'suggested'
               ? `${projectName ? ' · ' : ''}${plan.proposalContext?.tasks.find((value) => value.taskId === entry.taskId)?.reason ?? 'Suggested'}`
@@ -335,7 +335,7 @@ function WorkSignals({ plan }: { readonly plan: ReadyPlanningController }): JSX.
   const available = capacityMinutes(plan.startAt, plan.draft.finishAt, plan.fixed);
   return (
     <>
-      <p className="text-on-surface-variant text-body-small" role="status">
+      <p className="text-on-surface-variant text-body-medium" role="status">
         {formatDuration(selected * 60_000)} remaining · {formatDuration(available * 60_000)}
         {' available'}
         {selected > available
@@ -343,12 +343,12 @@ function WorkSignals({ plan }: { readonly plan: ReadyPlanningController }): JSX.
           : ''}
       </p>
       {recorded > 0 ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           {formatDuration(recorded * 60_000)} recorded today
         </p>
       ) : null}
       {plan.timer.phase === 'running' && plan.timer.record ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Tracking{' '}
           {plan.timer.record.taskId ? plan.titleFor(plan.timer.record.taskId) : plan.timer.title}
         </p>
@@ -376,9 +376,9 @@ export function WorkColumn({ plan }: { readonly plan: ReadyPlanningController })
       ) : null}
       {completed.length > 0 ? (
         <div className="space-y-1">
-          <h3 className="text-label-medium">Completed today</h3>
+          <h3 className="text-label-large">Completed today</h3>
           {completed.map((task) => (
-            <p key={task.taskId} className="text-on-surface-variant text-body-small">
+            <p key={task.taskId} className="text-on-surface-variant text-body-medium">
               ✓ {task.title}
             </p>
           ))}

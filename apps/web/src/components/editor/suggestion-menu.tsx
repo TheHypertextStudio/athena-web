@@ -107,7 +107,7 @@ export function SuggestionMenu({
       <MenuListbox ref={listRef} id={listboxId} ariaLabel={ariaLabel}>
         {items.length === 0 ? (
           <li role="presentation" className="px-4 py-2">
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               {emptyText}
             </Text>
           </li>
@@ -129,7 +129,7 @@ export function SuggestionMenu({
                 leading={<Icon aria-hidden className="shrink-0" />}
                 supporting={
                   item.hint ? (
-                    <Text token="body-small" tone="muted" truncate>
+                    <Text token="body-medium" tone="muted" truncate>
                       {item.hint}
                     </Text>
                   ) : null

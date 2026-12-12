@@ -54,7 +54,7 @@ interface FactProps {
  */
 function Fact({ icon: Icon, label, children }: FactProps): JSX.Element {
   return (
-    <span className="text-on-surface-variant text-body-small flex min-w-0 items-center gap-1.5">
+    <span className="text-on-surface-variant text-body-medium flex min-w-0 items-center gap-1.5">
       <Icon aria-hidden className="size-4 shrink-0" />
       <span className="sr-only">{`${label}: `}</span>
       <span className="min-w-0 truncate">{children}</span>
@@ -136,7 +136,7 @@ export function ProjectExpansion({
 
   if (detailQuery.isError) {
     return (
-      <p className="text-on-surface-variant text-body-small pt-1 pb-2">
+      <p className="text-on-surface-variant text-body-medium pt-1 pb-2">
         Could not load this project&rsquo;s detail.
       </p>
     );
@@ -157,7 +157,7 @@ export function ProjectExpansion({
   return (
     <div className="flex min-w-0 flex-col gap-2 pt-1 pb-1">
       {description.length > 0 ? (
-        <ExcerptMarkdown value={description} className="text-on-surface-variant text-body-small" />
+        <ExcerptMarkdown value={description} className="text-on-surface-variant text-body-medium" />
       ) : null}
       <ProjectFacts
         status={statusOf(project.status)}

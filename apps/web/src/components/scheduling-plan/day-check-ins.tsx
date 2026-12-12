@@ -70,7 +70,7 @@ export function DayCheckIns(props: DayCheckInsProps): JSX.Element {
         <Text as="h2" token="title-medium">
           Check-ins
         </Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {`${String(props.checkIns.length)} today · ${String(answered)} answered`}
         </Text>
       </Stack>
@@ -110,7 +110,7 @@ function CheckInRow(props: DayCheckInsProps & { readonly checkIn: DayCheckInOut 
       data-state={checkIn.respondedAt !== null ? 'answered' : checkIn.missed ? 'missed' : 'waiting'}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <Text token="label-small" tone="muted" numeric className="shrink-0 whitespace-nowrap">
+        <Text token="label-medium" tone="muted" numeric className="shrink-0 whitespace-nowrap">
           {clock(checkIn.scheduledAt, props.timezone)}
         </Text>
         <Text token="body-medium" className="min-w-0 break-words">
@@ -133,16 +133,16 @@ function CheckInRow(props: DayCheckInsProps & { readonly checkIn: DayCheckInOut 
           ))}
         </ControlGroup>
       ) : checkIn.respondedAt !== null ? (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {`You said: ${RESPONSE_LABEL[checkIn.response ?? 'on_track']}`}
         </Text>
       ) : (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           Later today
         </Text>
       )}
       {checkIn.respondedAt === null && checkIn.missed ? (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           This one came and went unanswered.
         </Text>
       ) : null}

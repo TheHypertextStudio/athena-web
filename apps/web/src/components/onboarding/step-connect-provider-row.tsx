@@ -71,25 +71,19 @@ export function ProviderRow<Provider extends string = string>({
       />
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words @max-[16rem]:col-span-2">
-        <span className="text-on-surface text-body-medium leading-tight font-semibold">
-          {card.name}
-        </span>
+        <span className="text-on-surface text-body-medium-emphasized">{card.name}</span>
         {connected ? (
-          <span className="text-primary text-body-medium leading-snug">{mirroredLabel}</span>
+          <span className="text-primary text-body-medium">{mirroredLabel}</span>
         ) : (
-          <span className="text-on-surface-variant text-body-medium leading-snug">
-            {card.blurb}
-          </span>
+          <span className="text-on-surface-variant text-body-medium">{card.blurb}</span>
         )}
       </div>
 
       <div className="col-start-2 sm:ml-auto sm:shrink-0 @max-[16rem]:col-span-2 @max-[16rem]:col-start-1">
         {!live ? (
-          <span className="text-on-surface-variant text-body-small font-medium">
-            Available soon
-          </span>
+          <span className="text-on-surface-variant text-label-large">Available soon</span>
         ) : connected ? (
-          <span className="text-primary text-body-medium inline-flex items-center gap-1.5 font-medium">
+          <span className="text-primary text-body-medium-emphasized inline-flex items-center gap-1.5">
             <CheckCircle2 className="size-4" />
             Connected
           </span>

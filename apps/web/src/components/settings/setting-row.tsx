@@ -116,7 +116,7 @@ export function SettingRow({
           label
         )}
         {description ? (
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {description}
           </Text>
         ) : null}

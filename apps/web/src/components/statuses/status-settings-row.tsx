@@ -103,9 +103,9 @@ export function StatusSettingsRow({
       <StatusIcon type={category} label={status.name} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-on-surface text-label-large truncate">{status.name}</span>
+        <span className="text-on-surface text-title-medium truncate">{status.name}</span>
         {status.description === null || status.description === '' ? null : (
-          <span className="text-on-surface-variant text-body-small truncate">
+          <span className="text-on-surface-variant text-body-medium truncate">
             {status.description}
           </span>
         )}

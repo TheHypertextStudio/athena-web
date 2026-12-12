@@ -93,9 +93,9 @@ export default function PlanStartCard({ plan, className }: PlanStartCardProps): 
           <LayoutGrid aria-hidden="true" className="size-5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-on-surface-variant text-label-small">Plan on the canvas</span>
+          <span className="text-on-surface-variant text-label-medium">Plan on the canvas</span>
           <span className="text-on-surface text-title-small truncate">{plan.title}</span>
-          <span className="text-on-surface-variant text-body-small truncate">{summary}</span>
+          <span className="text-on-surface-variant text-body-medium truncate">{summary}</span>
         </span>
         <span className="text-primary text-label-large inline-flex shrink-0 items-center gap-1">
           Open canvas <ArrowRight aria-hidden="true" className="size-4" />

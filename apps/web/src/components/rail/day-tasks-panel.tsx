@@ -149,7 +149,7 @@ export default function DayTasksPanel(): JSX.Element {
       <header className="shrink-0 px-3 pt-3 pb-2">
         <h2 className="text-on-surface text-title-small">Today&rsquo;s plan</h2>
         {!todayQ.isPending && !todayQ.isError ? (
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             {plan.length === 0
               ? 'Nothing planned'
               : `${String(plan.length)} task${plan.length === 1 ? '' : 's'}`}
@@ -170,7 +170,7 @@ export default function DayTasksPanel(): JSX.Element {
           <QueryLoadFailure size="panel" title="Your day" query={todayQ} />
         ) : plan.length === 0 ? (
           <div className="bg-surface-container-low text-on-surface-variant text-body-medium flex flex-col gap-1 rounded-lg p-4">
-            <span className="text-on-surface font-medium">Nothing planned for today.</span>
+            <span className="text-on-surface font-emphasis">Nothing planned for today.</span>
             <span>Tasks due today land here — drag one onto the calendar to timebox it.</span>
           </div>
         ) : (

@@ -147,7 +147,7 @@ function MilestoneRow({
             className="text-on-surface-variant size-4 shrink-0 transition-transform group-data-[state=open]/disclosure:rotate-90"
           />
           <span className="flex min-w-0 flex-col">
-            <span className="text-on-surface text-label-large min-w-0 truncate">
+            <span className="text-on-surface text-title-medium min-w-0 truncate">
               {milestone.name}
             </span>
             {open || !milestone.description ? null : (
@@ -159,13 +159,13 @@ function MilestoneRow({
                 // leave `**Feature freez` to render as literal asterisks. A line boundary cannot
                 // split an inline span, and one line is all the row shows.
                 value={milestone.description.split('\n', 1)[0] ?? ''}
-                className="text-on-surface-variant text-body-small truncate"
+                className="text-on-surface-variant text-body-medium truncate"
               />
             )}
           </span>
         </CollapsibleTrigger>
 
-        <span className="text-on-surface-variant text-label-small hidden shrink-0 items-center gap-x-4 sm:flex">
+        <span className="text-on-surface-variant text-label-medium hidden shrink-0 items-center gap-x-4 sm:flex">
           {open || targetDate === null ? null : (
             <RowMeta tabular>{formatCalendarDate(targetDate)}</RowMeta>
           )}

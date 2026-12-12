@@ -29,7 +29,7 @@ export function WorkspaceNameField({
 }: WorkspaceNameFieldProps): JSX.Element {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="workspace-name" className="text-on-surface text-body-medium font-medium">
+      <label htmlFor="workspace-name" className="text-on-surface text-body-medium-emphasized">
         Workspace name
       </label>
       <Input
@@ -49,7 +49,7 @@ export function WorkspaceNameField({
           }
         }}
         placeholder="Acme Inc."
-        className="h-11 text-base"
+        className="text-body-large h-11"
       />
       <p className="text-on-surface-variant text-body-medium mt-1">You can change this later.</p>
     </div>

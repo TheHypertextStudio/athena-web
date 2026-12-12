@@ -328,7 +328,7 @@ export default function CreateBlockForm({
 
       {intent === 'event' ? (
         <label className="flex flex-col gap-1">
-          <span className="text-label-medium text-on-surface-variant">Calendar</span>
+          <span className="text-label-large text-on-surface-variant">Calendar</span>
           <Select
             value={layerId}
             onChange={(event) => {
@@ -350,7 +350,7 @@ export default function CreateBlockForm({
       {showDetails ? (
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant">Description</span>
+            <span className="text-label-large text-on-surface-variant">Description</span>
             <Textarea
               rows={3}
               value={description}
@@ -362,7 +362,7 @@ export default function CreateBlockForm({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant">Location</span>
+            <span className="text-label-large text-on-surface-variant">Location</span>
             <Input
               value={location}
               onChange={(event) => {
@@ -373,7 +373,7 @@ export default function CreateBlockForm({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant">Saved place</span>
+            <span className="text-label-large text-on-surface-variant">Saved place</span>
             <Select
               value={workPlaceId}
               onChange={(event) => {

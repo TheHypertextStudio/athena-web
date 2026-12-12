@@ -89,10 +89,8 @@ export function SelectableCard({
       ) : null}
 
       <span className="flex min-w-0 flex-col gap-1 pr-6 break-words @max-[14rem]:pr-0">
-        <span className="text-on-surface text-base leading-tight font-semibold">{title}</span>
-        <span className="text-on-surface-variant text-body-medium leading-relaxed">
-          {description}
-        </span>
+        <span className="text-on-surface text-body-large-emphasized">{title}</span>
+        <span className="text-on-surface-variant text-body-medium">{description}</span>
       </span>
 
       {children}

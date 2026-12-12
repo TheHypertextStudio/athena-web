@@ -274,7 +274,7 @@ export default function CyclesClient(): JSX.Element {
               aria-label={`${group.label} ${cycleNounPlural.toLowerCase()}`}
               className="flex flex-col gap-3"
             >
-              <h2 className="text-on-surface-variant text-label-medium flex items-center gap-2">
+              <h2 className="text-on-surface-variant text-label-large flex items-center gap-2">
                 {effectiveState.groupBy?.field === 'status' &&
                 group.hint &&
                 group.id !== EMPTY_GROUP_ID ? (

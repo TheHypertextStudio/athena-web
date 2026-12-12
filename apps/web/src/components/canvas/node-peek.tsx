@@ -63,7 +63,7 @@ function RefList({
   if (refs.length === 0) return null;
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-on-surface-variant text-xs font-medium">{label}</span>
+      <span className="text-on-surface-variant text-label-large">{label}</span>
       {refs.map((r) => (
         <button
           key={r.id}
@@ -125,7 +125,7 @@ export default function NodePeek({
       onClose={onClose}
     >
       <div className="flex flex-col gap-3">
-        <div className="text-on-surface-variant flex items-center gap-3 text-xs">
+        <div className="text-on-surface-variant text-body-medium flex items-center gap-3">
           {data.priority !== 'none' ? (
             <span className="flex items-center gap-1">
               <PriorityGlyph priority={data.priority} />

@@ -53,11 +53,11 @@ export function ViewingAsBanner(): JSX.Element | null {
         <Text as="p" token="label-large" className="text-state-started">
           Viewing as {active.targetLabel}
         </Text>
-        <Text as="p" token="body-small" className="text-state-started/70">
+        <Text as="p" token="body-medium" className="text-state-started/70">
           expires {formatTimestamp(active.expiresAt)}
         </Text>
         {endSession.error ? (
-          <Text as="p" token="body-small" tone="error">
+          <Text as="p" token="body-medium" tone="error">
             {userErrorMessage(endSession.error, 'Could not end the impersonation session.')}
           </Text>
         ) : null}

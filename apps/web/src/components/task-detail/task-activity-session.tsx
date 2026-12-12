@@ -51,7 +51,7 @@ function ContributionTime({
   const display = today ? new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }) : full;
   return (
     <span
-      className="text-label-small text-on-surface-variant tabular-nums"
+      className="text-label-medium text-on-surface-variant tabular-nums"
       aria-label={`Recorded activity from ${full.format(start)} to ${full.format(end)}`}
       title={`${first.createdAt} — ${last.createdAt}`}
     >
@@ -124,7 +124,7 @@ function SessionAuthority({
   const name = entry.actorName;
   return (
     <span
-      className="text-body-small text-on-surface-variant flex min-w-0 items-center gap-1.5"
+      className="text-body-medium text-on-surface-variant flex min-w-0 items-center gap-1.5"
       title={`Authorized by ${name}`}
     >
       <span className="sr-only">Authorized by </span>
@@ -149,13 +149,13 @@ function SessionHeader({ group }: { readonly group: ActivitySessionGroup }): JSX
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="text-label-large min-w-0 [overflow-wrap:anywhere]">
           {name}{' '}
-          <span className="text-on-surface-variant text-body-small">
+          <span className="text-on-surface-variant text-body-medium">
             {group.session?.kind === 'connection' ? 'connection' : 'session'}
           </span>
         </h3>
         <SessionAuthority entry={group.entries[0]} />
         {group.continued ? (
-          <span className="text-label-small text-on-surface-variant">Continued</span>
+          <span className="text-label-medium text-on-surface-variant">Continued</span>
         ) : null}
         <ContributionTime entries={group.entries} />
       </div>

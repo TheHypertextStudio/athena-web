@@ -94,15 +94,15 @@ export function ActivityItem({
     <li className="flex gap-3">
       <span
         aria-hidden="true"
-        className="bg-surface-container text-on-surface-variant text-body-medium flex h-7 w-7 shrink-0 items-center justify-center rounded-full leading-none"
+        className="bg-surface-container text-on-surface-variant text-body-medium flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
       >
         {badge.emoji}
       </span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 pb-1">
         <div className="flex items-center gap-2">
-          <span className="text-on-surface-variant text-xs font-medium">{badge.label}</span>
-          <span className="text-on-surface-variant/70 text-xs">
+          <span className="text-on-surface-variant text-label-large">{badge.label}</span>
+          <span className="text-on-surface-variant/70 text-body-medium">
             {relativeTime(activity.createdAt)}
           </span>
         </div>
@@ -127,9 +127,7 @@ export function ActivityItem({
             onReject={onReject}
           />
         ) : (
-          <p className="text-on-surface text-body-medium leading-relaxed whitespace-pre-wrap">
-            {text}
-          </p>
+          <p className="text-on-surface text-body-medium whitespace-pre-wrap">{text}</p>
         )}
 
         {/* Elicitation reply affordance. */}
@@ -171,7 +169,7 @@ function ActionBody({
   if (approvalStatus === 'applied') {
     return (
       <div className="flex min-w-0 items-center gap-2">
-        <span className="border-outline-variant bg-surface-container text-on-surface-variant inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs">
+        <span className="border-outline-variant bg-surface-container text-on-surface-variant text-body-medium inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5">
           <code className="shrink-0">{kind}</code>
           <span className="truncate">{summary === kind ? 'done' : summary}</span>
         </span>
@@ -199,8 +197,8 @@ function ActionBody({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <code className="text-on-surface-variant text-xs">{kind}</code>
-          <p className="text-on-surface text-body-medium leading-relaxed">{summary}</p>
+          <code className="text-on-surface-variant text-body-medium">{kind}</code>
+          <p className="text-on-surface text-body-medium">{summary}</p>
         </div>
         <ApprovalStatusBadge status={approvalStatus} />
       </div>
@@ -210,7 +208,7 @@ function ActionBody({
           <Button
             variant="link"
             size="sm"
-            className="h-auto p-0 text-xs"
+            className="text-body-medium h-auto p-0"
             onClick={() => {
               setShowDiff((open) => !open);
             }}
@@ -219,7 +217,7 @@ function ActionBody({
             {showDiff ? 'Hide details' : 'Review details'}
           </Button>
           {showDiff ? (
-            <pre className="border-outline-variant bg-surface-container-high text-on-surface-variant mt-1.5 max-h-48 overflow-auto rounded-md border p-2 text-xs whitespace-pre-wrap">
+            <pre className="border-outline-variant bg-surface-container-high text-on-surface-variant text-body-medium mt-1.5 max-h-48 overflow-auto rounded-md border p-2 whitespace-pre-wrap">
               {diffText}
             </pre>
           ) : null}
@@ -307,9 +305,7 @@ function ThoughtBody({ text }: { text: string }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const long = text.length > 160;
   if (!long) {
-    return (
-      <p className="text-on-surface-variant text-body-medium leading-relaxed italic">{text}</p>
-    );
+    return <p className="text-on-surface-variant text-body-medium italic">{text}</p>;
   }
   return (
     <button
@@ -319,7 +315,7 @@ function ThoughtBody({ text }: { text: string }): JSX.Element {
       }}
       aria-expanded={expanded}
       className={cn(
-        'text-on-surface-variant text-body-medium min-w-0 text-left leading-relaxed italic',
+        'text-on-surface-variant text-body-medium min-w-0 text-left italic',
         'focus-visible:ring-ring rounded outline-none focus-visible:ring-1',
         expanded ? '' : 'truncate',
       )}

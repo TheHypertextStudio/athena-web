@@ -247,7 +247,7 @@ export function WorkspaceSwitcher({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" width="lg">
         {/* A calm, real section heading at the menu's default `text-body-medium font-semibold` — not a
-            shrunken `text-xs` eyebrow. */}
+            shrunken `text-body-medium` eyebrow. */}
         <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
         {workspaces.map((w) => (
           <WorkspaceMenuRow

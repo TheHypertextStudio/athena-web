@@ -86,7 +86,7 @@ export function OrgRetentionHoldsSection({ orgId }: { readonly orgId: string }):
         empty={items.length === 0}
         skeleton={<ListSkeleton rows={2} />}
         emptyState={
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             No retention holds placed on this organization.
           </Text>
         }
@@ -198,7 +198,7 @@ function RetentionHoldRow({
               {active ? 'Active' : 'Released'}
             </Badge>
           </Row>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Placed {formatTimestamp(hold.createdAt)}
             {hold.releasedAt ? ` · Released ${formatTimestamp(hold.releasedAt)}` : ''}
           </Text>

@@ -14,11 +14,9 @@ export default function ProblemsPage(): JSX.Element {
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 pt-20 pb-24">
       <header>
-        <p className="text-ink-muted text-sm font-medium">Support</p>
-        <h1 className="font-display text-display-large-small text-ink mt-4 tracking-tight">
-          Problem types
-        </h1>
-        <p className="text-ink-muted mt-4 max-w-2xl leading-relaxed">
+        <p className="text-ink-muted text-body-medium-emphasized">Support</p>
+        <h1 className="font-display text-display-small text-ink mt-4">Problem types</h1>
+        <p className="text-ink-muted text-body-large mt-4 max-w-2xl">
           Docket links errors here by stable code. These pages describe general recovery only; they
           do not contain information about a specific account, request, or item.
         </p>
@@ -30,9 +28,9 @@ export default function ProblemsPage(): JSX.Element {
           return (
             <li key={code} className="border-outline-variant py-5">
               <Link href={`/problems/${code}`} className="group block">
-                <p className="text-ink font-medium group-hover:underline">{problem.title}</p>
-                <p className="text-ink-muted mt-1 leading-relaxed">{problem.summary}</p>
-                <p className="text-ink-muted mt-3 font-mono text-xs">{code}</p>
+                <p className="text-ink font-emphasis group-hover:underline">{problem.title}</p>
+                <p className="text-ink-muted text-body-large mt-1">{problem.summary}</p>
+                <p className="text-ink-muted text-body-medium mt-3 font-mono">{code}</p>
               </Link>
             </li>
           );

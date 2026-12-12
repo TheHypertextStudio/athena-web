@@ -46,7 +46,7 @@ function OccurrenceRow({ orgId, item, onResolve }: OccurrenceRowProps): JSX.Elem
     >
       <div>
         <p className="text-body-medium text-on-surface">{formatDate(item.scheduledFor)}</p>
-        <p className="text-body-small text-on-surface-variant capitalize">
+        <p className="text-body-medium text-on-surface-variant capitalize">
           {occurrenceLabel(item.status)}
           {item.originalScheduledFor
             ? ` · moved from ${formatDate(item.originalScheduledFor)}`

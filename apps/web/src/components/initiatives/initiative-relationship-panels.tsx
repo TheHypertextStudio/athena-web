@@ -60,7 +60,7 @@ function TruncationNotice({
   projectNoun,
 }: TruncationNoticeProps): JSX.Element {
   return (
-    <p className="text-on-surface-variant text-sm">
+    <p className="text-on-surface-variant text-body-medium">
       Some relationships are not shown. Browse all{' '}
       <Link href={`/orgs/${organizationId}/initiatives`} className="underline">
         {initiativePlural.toLowerCase()}
@@ -124,7 +124,7 @@ function ActiveRelationshipContent({
           </Button>
         </div>
         {loading ? (
-          <p className="text-on-surface-variant text-body-small rounded-xl px-4 py-8 text-center">
+          <p className="text-on-surface-variant text-body-medium rounded-xl px-4 py-8 text-center">
             Loading sub-{initiativeNoun.toLowerCase()}…
           </p>
         ) : children.length ? (
@@ -152,7 +152,7 @@ function ActiveRelationshipContent({
             ))}
           </div>
         ) : (
-          <p className="bg-surface-container-low text-on-surface-variant rounded-xl px-4 py-8 text-center text-sm">
+          <p className="bg-surface-container-low text-on-surface-variant text-body-medium rounded-xl px-4 py-8 text-center">
             Nothing is nested under this {initiativeNoun.toLowerCase()} yet.
           </p>
         )}

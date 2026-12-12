@@ -122,7 +122,7 @@ function PeekWhen({ item, displayTimezone }: PeekWhenProps): JSX.Element | null 
     <div className={`flex flex-col gap-0.5 ${FACT_GUTTER}`}>
       {day ? <p className="text-on-surface text-body-medium">{day}</p> : null}
       {clock ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           {clock}
           {duration ? ` · ${duration}` : ''}
         </p>
@@ -176,7 +176,7 @@ function PeekSyncNotice({ item, layer }: PeekSyncNoticeProps): JSX.Element | nul
   if (!notice) return null;
   if (notice.tone === 'progress') {
     return (
-      <p className={`text-on-surface-variant text-body-small ${FACT_GUTTER}`}>{notice.text}</p>
+      <p className={`text-on-surface-variant text-body-medium ${FACT_GUTTER}`}>{notice.text}</p>
     );
   }
   return (
@@ -217,8 +217,8 @@ function PeekFact({ icon, text, clamp }: PeekFactProps): JSX.Element | null {
       <p
         className={
           clamp
-            ? 'text-on-surface-variant text-body-small line-clamp-3 min-w-0 flex-1 break-words whitespace-pre-line'
-            : 'text-on-surface-variant text-body-small min-w-0 flex-1 break-words'
+            ? 'text-on-surface-variant text-body-medium line-clamp-3 min-w-0 flex-1 break-words whitespace-pre-line'
+            : 'text-on-surface-variant text-body-medium min-w-0 flex-1 break-words'
         }
       >
         {text}

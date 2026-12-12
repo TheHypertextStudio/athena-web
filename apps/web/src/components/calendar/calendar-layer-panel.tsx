@@ -60,7 +60,7 @@ function LayerRowView({
         ) : null}
       </div>
       {sourceCount > 1 ? (
-        <span className="text-on-surface-variant text-body-small flex shrink-0 items-center gap-1 pt-0.5">
+        <span className="text-on-surface-variant text-body-medium flex shrink-0 items-center gap-1 pt-0.5">
           <Layers aria-hidden="true" className="size-4" />
           {sourceCount} accounts
         </span>

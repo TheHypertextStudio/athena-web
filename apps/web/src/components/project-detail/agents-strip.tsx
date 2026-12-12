@@ -95,14 +95,14 @@ export function AgentsStrip({ agents }: AgentsStripProps): JSX.Element | null {
           >
             <ActorAvatar kind="agent" name={agent.agentName} size={28} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-on-surface text-label-large truncate">{agent.agentName}</span>
-              <span className="text-on-surface-variant text-body-small truncate">
+              <span className="text-on-surface text-title-medium truncate">{agent.agentName}</span>
+              <span className="text-on-surface-variant text-body-medium truncate">
                 Working <span className="text-on-surface">{agent.taskTitle}</span>
               </span>
             </div>
             <span
               className={cn(
-                'text-label-medium inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 ring-1 ring-inset',
+                'text-label-large inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 ring-1 ring-inset',
                 STATUS_CLASS[agent.status],
               )}
             >

@@ -62,7 +62,7 @@ export function ChapterMarkerMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {!active && !startingHere ? (
-          <label className="text-label-small text-on-surface-variant flex flex-col gap-1 px-2 py-1">
+          <label className="text-label-medium text-on-surface-variant flex flex-col gap-1 px-2 py-1">
             Name
             <Input
               value={title}

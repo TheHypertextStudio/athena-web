@@ -39,12 +39,12 @@ function DefinitionRow({
               {definition.description}
             </span>
           ) : null}
-          <span className="text-body-small text-on-surface-variant mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          <span className="text-body-medium text-on-surface-variant mt-1 flex flex-wrap gap-x-3 gap-y-1">
             <span>{kind}</span>
             <span>{publicationState(item)}</span>
           </span>
           {publishedName && publishedName !== definition.name ? (
-            <span className="text-body-small text-on-surface-variant break-words">
+            <span className="text-body-medium text-on-surface-variant break-words">
               Published as {publishedName}
             </span>
           ) : null}

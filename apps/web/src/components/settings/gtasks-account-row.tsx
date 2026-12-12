@@ -43,8 +43,8 @@ export function GtasksAccountRow({
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <DecorativeIcon icon={TaskAlt} className="bg-surface-container shrink-0" />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-on-surface text-label-large truncate">{row.label}</span>
-            <span className="text-on-surface-variant text-body-small">{description}</span>
+            <span className="text-on-surface text-title-medium truncate">{row.label}</span>
+            <span className="text-on-surface-variant text-body-medium">{description}</span>
           </div>
         </div>
         {canManage ? (

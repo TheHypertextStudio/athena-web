@@ -94,11 +94,11 @@ export function SessionSidebar({
     <aside className="flex flex-col gap-4">
       {/* Changes this session — the receipt. */}
       <section aria-labelledby="changes-heading" className="flex flex-col gap-2">
-        <h2 id="changes-heading" className="text-on-surface-variant text-xs font-medium">
+        <h2 id="changes-heading" className="text-on-surface-variant text-label-large">
           Changes this session
         </h2>
         {changes.length === 0 ? (
-          <p className="text-on-surface-variant rounded-lg p-3 text-xs">
+          <p className="text-on-surface-variant text-body-medium rounded-lg p-3">
             No changes yet. The agent hasn’t proposed or made any changes.
           </p>
         ) : (
@@ -106,8 +106,8 @@ export function SessionSidebar({
             {changes.map((change) => (
               <li key={change.id} className="flex items-start justify-between gap-2 p-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <code className="text-on-surface-variant text-xs">{change.kind}</code>
-                  <p className="text-on-surface text-xs leading-snug">{change.summary}</p>
+                  <code className="text-on-surface-variant text-body-medium">{change.kind}</code>
+                  <p className="text-on-surface text-body-medium">{change.summary}</p>
                 </div>
                 <ApprovalStatusBadge status={change.approvalStatus} size="compact" />
               </li>
@@ -118,17 +118,17 @@ export function SessionSidebar({
 
       {/* Accountability. */}
       <section aria-labelledby="accountability-heading" className="flex flex-col gap-2">
-        <h2 id="accountability-heading" className="text-on-surface-variant text-xs font-medium">
+        <h2 id="accountability-heading" className="text-on-surface-variant text-label-large">
           Accountability
         </h2>
         <div className="border-outline-variant flex flex-col gap-3 rounded-lg border p-3">
           <div className="flex items-center gap-2">
             <ActorAvatar kind="agent" name={agentName} avatarUrl={agentAvatarUrl} size={28} />
             <div className="flex min-w-0 flex-col">
-              <span className="text-on-surface text-body-medium truncate font-medium">
+              <span className="text-on-surface text-body-medium-emphasized truncate">
                 {agentName}
               </span>
-              <span className="text-on-surface-variant text-xs">
+              <span className="text-on-surface-variant text-body-medium">
                 {ownerName ? `on behalf of ${ownerName}` : 'no accountable owner'}
               </span>
             </div>
@@ -136,8 +136,8 @@ export function SessionSidebar({
           {initiatorName ? (
             <>
               <Separator />
-              <p className="text-on-surface-variant text-xs">
-                Started by <span className="text-on-surface font-medium">{initiatorName}</span>
+              <p className="text-on-surface-variant text-body-medium">
+                Started by <span className="text-on-surface font-emphasis">{initiatorName}</span>
               </p>
             </>
           ) : null}
@@ -146,11 +146,11 @@ export function SessionSidebar({
 
       {/* Controls. */}
       <section aria-labelledby="controls-heading" className="flex flex-col gap-2">
-        <h2 id="controls-heading" className="text-on-surface-variant text-xs font-medium">
+        <h2 id="controls-heading" className="text-on-surface-variant text-label-large">
           Controls
         </h2>
         {noControls ? (
-          <p className="text-on-surface-variant text-xs">
+          <p className="text-on-surface-variant text-body-medium">
             This session is {status.replace(/_/g, ' ')} — nothing to control.
           </p>
         ) : (

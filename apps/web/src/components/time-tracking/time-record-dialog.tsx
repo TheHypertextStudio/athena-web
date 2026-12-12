@@ -249,12 +249,12 @@ export function TimeRecordDialog({
             {record.taskId && record.organizationId ? (
               <Link
                 href={`/orgs/${record.organizationId}/tasks/${record.taskId}`}
-                className="text-primary text-body-small hover:underline sm:col-span-2"
+                className="text-primary text-body-medium hover:underline sm:col-span-2"
               >
                 Open linked task
               </Link>
             ) : (
-              <Text token="body-small" tone="muted" className="sm:col-span-2">
+              <Text token="body-medium" tone="muted" className="sm:col-span-2">
                 This session has no linked task.
               </Text>
             )}
@@ -273,7 +273,7 @@ export function TimeRecordDialog({
                   <Text token="body-medium">
                     {interval.actorKind === 'agent' ? 'Agent interval' : 'Human interval'}
                   </Text>
-                  <Text token="body-small" tone="muted" numeric>
+                  <Text token="body-medium" tone="muted" numeric>
                     {interval.endedAt
                       ? formatDuration(
                           Date.parse(interval.endedAt) - Date.parse(interval.startedAt),
@@ -310,7 +310,7 @@ export function TimeRecordDialog({
                     {repairError ? <FieldError>{repairError}</FieldError> : null}
                   </div>
                 ) : (
-                  <Text token="body-small" tone="muted">
+                  <Text token="body-medium" tone="muted">
                     {new Date(interval.startedAt).toLocaleString(undefined, { timeZone: timezone })}
                     {interval.endedAt
                       ? ` – ${new Date(interval.endedAt).toLocaleTimeString(undefined, { timeZone: timezone })}`
@@ -395,7 +395,7 @@ function ConfirmRecordRemovalPanel({
   return (
     <Surface tone="floating" shape="medium" pad="roomy" className="flex flex-col gap-3">
       <Text token="body-medium">Remove this time from your personal history?</Text>
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         Athena keeps the audit record, but this entry will no longer appear in your ledger.
       </Text>
       <div className="flex flex-wrap gap-2">

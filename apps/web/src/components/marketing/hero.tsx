@@ -18,10 +18,10 @@ export function Hero(): JSX.Element {
   return (
     <section className="mx-auto w-full max-w-6xl px-6">
       <div className="flex flex-col gap-7 pt-20 sm:pt-28">
-        <h1 className="font-display text-display-large text-ink wonk max-w-3xl tracking-tight text-balance">
+        <h1 className="font-display text-display-large text-ink wonk max-w-3xl text-balance">
           Docket is one tool for planning, scheduling, and tracking every kind of work.
         </h1>
-        <p className="text-ink-muted max-w-xl text-lg text-balance">
+        <p className="text-ink-muted text-title-large max-w-xl text-balance">
           Each task carries its estimate, its place on the calendar, and the hours it took.
         </p>
         <HeroActions />

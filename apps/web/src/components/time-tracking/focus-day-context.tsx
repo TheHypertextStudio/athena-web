@@ -45,7 +45,7 @@ export default function FocusDayContext({
           <Text as="p" token="body-medium">
             {next.title}
           </Text>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             {new Date(next.startsAt).toLocaleTimeString(undefined, {
               timeZone: timezone,
               hour: 'numeric',

@@ -265,7 +265,7 @@ export function InitiativeConnectedWorkPanel({
 
   if (loading) {
     return (
-      <p className="text-on-surface-variant text-body-small px-1 py-8 text-center">
+      <p className="text-on-surface-variant text-body-medium px-1 py-8 text-center">
         Loading connected work…
       </p>
     );

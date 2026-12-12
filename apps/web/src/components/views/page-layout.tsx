@@ -131,9 +131,7 @@ export function PageHeading({ children, className }: SlotProps): JSX.Element {
  */
 export function PageTitle({ children, className }: SlotProps): JSX.Element {
   return (
-    <h1 className={cn('text-on-surface text-headline-medium font-medium', className)}>
-      {children}
-    </h1>
+    <h1 className={cn('text-on-surface text-headline-medium-emphasized', className)}>{children}</h1>
   );
 }
 

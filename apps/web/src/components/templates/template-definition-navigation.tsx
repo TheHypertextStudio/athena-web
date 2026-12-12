@@ -107,7 +107,7 @@ function TemplateCreationNavigation(props: DefinitionNavigationProps): JSX.Eleme
                 props.onValueChange(item.value);
               }}
             >
-              <span aria-hidden="true" className="text-label-small">
+              <span aria-hidden="true" className="text-label-medium">
                 {index + 1}
               </span>
               <span className="text-label-large">{item.label}</span>

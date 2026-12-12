@@ -93,15 +93,15 @@ function CycleIdentity({ row }: { readonly row: CycleRowProps }): JSX.Element {
               {...(onOpen ? { onActivate: onOpen } : {})}
               ariaLabel={`${cycleNoun} name`}
               placeholder={cycle.displayName}
-              className="text-on-surface text-body-medium line-clamp-1 min-w-0 font-medium"
+              className="text-on-surface text-body-medium-emphasized line-clamp-1 min-w-0"
             />
           ) : (
-            <span className="text-on-surface text-body-medium line-clamp-1 font-medium">
+            <span className="text-on-surface text-body-medium-emphasized line-clamp-1">
               {cycle.displayName}
             </span>
           )}
         </span>
-        <span className="text-on-surface-variant text-body-small mt-0.5 block truncate">
+        <span className="text-on-surface-variant text-body-medium mt-0.5 block truncate">
           {cycleSubtitle(row)}
         </span>
       </span>
@@ -130,7 +130,7 @@ function CycleProgress({ cycle, stats }: CycleRowProps): JSX.Element {
         <span className="bg-primary block h-full rounded-full" style={{ width: `${taskPct}%` }} />
       </span>
       <span className="text-body-medium tabular-nums">
-        <span className="text-on-surface font-medium">{stats.completed}</span>
+        <span className="text-on-surface font-emphasis">{stats.completed}</span>
         <span className="text-on-surface-variant">/{stats.committed}</span>
       </span>
     </span>
@@ -142,7 +142,7 @@ function CyclePoints({ cycle, stats }: CycleRowProps): JSX.Element {
   // placeholder: this Cycle's capacity or carryover, which comes from the same per-Cycle read.
   if (!stats) return <Skeleton className="h-3 w-12" />;
   if (stats.carryover > 0 && cycle.status !== 'completed') {
-    return <span className="text-state-started font-medium">{stats.carryover} open</span>;
+    return <span className="text-state-started font-emphasis">{stats.carryover} open</span>;
   }
   return (
     <span>

@@ -361,7 +361,7 @@ export default function InitiativeDetailPage(): JSX.Element {
       eyebrow={
         parent ? (
           <nav
-            className="no-print text-on-surface-variant flex items-center gap-2 text-sm"
+            className="no-print text-on-surface-variant text-body-medium flex items-center gap-2"
             aria-label="Breadcrumb"
           >
             <Link

@@ -57,7 +57,7 @@ export default function MentionedResources({
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-on-surface-variant text-label-medium px-1">{heading}</h3>
+      <h3 className="text-on-surface-variant text-label-large px-1">{heading}</h3>
       {mentions.length === 0 ? (
         <div className="bg-surface-container-lowest rounded-xl p-2">
           {/* placeholder: the resources this document mentions, resolved from its prose. */}
@@ -88,14 +88,14 @@ export default function MentionedResources({
                     <Glyph aria-hidden className="size-4!" />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-on-surface text-label-large truncate">
+                    <span className="text-on-surface text-title-medium truncate">
                       {external?.title ?? mention.label}
                     </span>
-                    <span className="text-on-surface-variant text-body-small truncate">
+                    <span className="text-on-surface-variant text-body-medium truncate">
                       {kindLabel}
                     </span>
                   </span>
-                  <span className="text-on-surface-variant text-body-small hidden shrink-0 sm:inline">
+                  <span className="text-on-surface-variant text-body-medium hidden shrink-0 sm:inline">
                     {provenance(mention)}
                   </span>
                 </Link>

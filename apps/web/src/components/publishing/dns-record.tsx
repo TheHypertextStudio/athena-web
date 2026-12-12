@@ -33,7 +33,7 @@ export interface DnsRecordProps {
 export function DnsRecord({ record }: DnsRecordProps): JSX.Element {
   return (
     <dl className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5">
-      <dt className="text-label-small text-on-surface-variant">Type</dt>
+      <dt className="text-label-medium text-on-surface-variant">Type</dt>
       {/* Not copyable. A record type is a value you pick from the registrar's own dropdown, never
           one you paste, so a copy control here would be an affordance for something nobody does —
           and at three characters wide it left its icon stranded at the far end of the column. */}
@@ -46,7 +46,7 @@ export function DnsRecord({ record }: DnsRecordProps): JSX.Element {
         ] as const
       ).map(([label, value]) => (
         <Fragment key={label}>
-          <dt className="text-label-small text-on-surface-variant">{label}</dt>
+          <dt className="text-label-medium text-on-surface-variant">{label}</dt>
           <dd className="min-w-0">
             <CopyValue label={label} value={value} />
           </dd>

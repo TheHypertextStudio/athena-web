@@ -56,11 +56,11 @@ export function AgentActivityFeed({
                 <span className="text-label-large">{entry.agentName}</span>{' '}
                 <span className="text-on-surface-variant">{ACTIVITY_VERB[entry.type]}</span>
               </span>
-              <span className="text-on-surface-variant text-body-small truncate">
+              <span className="text-on-surface-variant text-body-medium truncate">
                 {entry.summary}
               </span>
             </div>
-            <span className="text-on-surface-variant text-body-small shrink-0">
+            <span className="text-on-surface-variant text-body-medium shrink-0">
               {relativeTime(entry.createdAt)}
             </span>
           </li>

@@ -41,7 +41,7 @@ function BundleEntry({
       >
         {entry.template.definition.name}
       </Link>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         {noun} ·{' '}
         {entry.template.status === 'archived'
           ? 'Archived'
@@ -62,7 +62,7 @@ function BundleEntry({
         <p className="text-body-medium">Review the included templates before sharing this one.</p>
       ) : null}
       {entry.catalogOrigin ? (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Independent copy from the Docket gallery
         </p>
       ) : null}
@@ -169,7 +169,7 @@ function BundleNextReview({
           Choose starting points
         </Button>
       ) : null}
-      <p className="text-body-small text-on-surface-variant">Only you can see this copy review</p>
+      <p className="text-body-medium text-on-surface-variant">Only you can see this copy review</p>
     </Surface>
   );
 }

@@ -101,7 +101,7 @@ export function EventMasthead({
 
       <EventBadges item={item} layer={layer} />
 
-      {seam ? <p className="text-on-surface-variant text-label-small">{seam}</p> : null}
+      {seam ? <p className="text-on-surface-variant text-label-medium">{seam}</p> : null}
     </>
   );
 }

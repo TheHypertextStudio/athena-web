@@ -254,7 +254,7 @@ function titleWithProposal(
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       {title.render(task)}
-      <span className="text-body-small text-on-surface-variant truncate">{sentence}</span>
+      <span className="text-body-medium text-on-surface-variant truncate">{sentence}</span>
     </span>
   );
 }

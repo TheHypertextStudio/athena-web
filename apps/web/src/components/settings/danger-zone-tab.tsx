@@ -128,8 +128,8 @@ export function DangerZoneTab(): JSX.Element {
                 className="hover:bg-surface-container-high flex items-center justify-between gap-3 px-4 py-3 transition-colors"
               >
                 <div className="flex min-w-0 flex-col">
-                  <span className="text-on-surface text-label-large truncate">{b.name}</span>
-                  <span className="text-on-surface-variant text-body-small">
+                  <span className="text-on-surface text-title-medium truncate">{b.name}</span>
+                  <span className="text-on-surface-variant text-body-medium">
                     {b.memberCount} members · you&apos;re the only owner
                   </span>
                 </div>

@@ -29,7 +29,7 @@ export function ResourceFileUpload({
       >
         {uploading ? `Uploading ${progress ?? 0}%` : 'Upload file'}
       </Button>
-      <Text as="span" id={limitId} token="label-small" tone="muted">
+      <Text as="span" id={limitId} token="label-medium" tone="muted">
         Up to 100 MiB
       </Text>
       <input

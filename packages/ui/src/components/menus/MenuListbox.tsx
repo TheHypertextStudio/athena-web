@@ -164,7 +164,7 @@ export function MenuSectionLabel(props: MenuSectionLabelProps): React.JSX.Elemen
     const { as: _as, className, ...paragraphProps } = props;
     return (
       <p
-        className={cn('text-label-medium text-on-surface-variant', MENU_TEXT_AXIS, className)}
+        className={cn('text-label-large text-on-surface-variant', MENU_TEXT_AXIS, className)}
         {...paragraphProps}
       />
     );
@@ -174,7 +174,7 @@ export function MenuSectionLabel(props: MenuSectionLabelProps): React.JSX.Elemen
   return (
     <li
       role="presentation"
-      className={cn('text-label-medium text-on-surface-variant', MENU_TEXT_AXIS, className)}
+      className={cn('text-label-large text-on-surface-variant', MENU_TEXT_AXIS, className)}
       {...itemProps}
     />
   );
@@ -191,7 +191,7 @@ export function MenuSectionLabel(props: MenuSectionLabelProps): React.JSX.Elemen
 export function MenuNote({ className, ...props }: React.ComponentProps<'p'>): React.JSX.Element {
   return (
     <p
-      className={cn('text-on-surface-variant text-body-small', MENU_TEXT_AXIS, className)}
+      className={cn('text-on-surface-variant text-body-medium', MENU_TEXT_AXIS, className)}
       {...props}
     />
   );

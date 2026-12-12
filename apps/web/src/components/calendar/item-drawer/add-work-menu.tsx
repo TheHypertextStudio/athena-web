@@ -124,14 +124,14 @@ interface LinkFeedbackProps {
 function LinkFeedback({ pending, queued }: LinkFeedbackProps): JSX.Element | null {
   if (pending) {
     return (
-      <p role="status" className="text-on-surface-variant text-body-small px-2">
+      <p role="status" className="text-on-surface-variant text-body-medium px-2">
         Attaching task…
       </p>
     );
   }
   if (queued) {
     return (
-      <p role="status" className="text-on-surface-variant text-body-small px-2">
+      <p role="status" className="text-on-surface-variant text-body-medium px-2">
         Saved on this device. Docket will sync it as soon as you&apos;re back online.
       </p>
     );

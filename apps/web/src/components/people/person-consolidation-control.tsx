@@ -73,7 +73,7 @@ function ConsolidationReview({ orgId, actorId }: { orgId: string; actorId: strin
     <div className="flex flex-col gap-3">
       <Text token="title-small">Combine duplicate person</Text>
       {state.source?.userId ? (
-        <Text token="body-small">
+        <Text token="body-medium">
           Open the duplicate person without account access and choose this person as the record to
           keep.
         </Text>
@@ -81,7 +81,7 @@ function ConsolidationReview({ orgId, actorId }: { orgId: string; actorId: strin
         <ConsolidationChoices actorId={actorId} state={state} />
       )}
       {state.error ? (
-        <Text role="alert" token="body-small" tone="error">
+        <Text role="alert" token="body-medium" tone="error">
           {state.error}
         </Text>
       ) : null}
@@ -97,7 +97,7 @@ function ConsolidationChoices({
 }): JSX.Element {
   return (
     <>
-      <Text token="body-small">
+      <Text token="body-medium">
         Choose the person to keep. Existing work and references will follow that person.
       </Text>
       <Select
@@ -139,20 +139,20 @@ function ConsolidationConfirmation({ state }: { state: ConsolidationState }): JS
   if (!data) return null;
   return (
     <>
-      <Text token="body-small">
+      <Text token="body-medium">
         Combine {data.sourceName} into {data.survivorName}. This moves {data.assignments} task
         assignments, {data.projects} projects, {data.initiatives} initiatives, and {data.programs}{' '}
         programs.
       </Text>
-      <Text token="body-small">
+      <Text token="body-medium">
         {data.linkedIdentities.length} linked identities will be retained. Historical references
         will continue to work.
       </Text>
       <ul className="flex flex-col gap-2" aria-label="Identities to retain">
         {data.linkedIdentities.map((identity) => (
           <li key={identity.id}>
-            <Text token="body-small">{identity.displayName ?? identity.externalId}</Text>
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium">{identity.displayName ?? identity.externalId}</Text>
+            <Text token="body-medium" tone="muted">
               {identity.externalId} ·{' '}
               {identity.actorId === data.sourceActorId ? data.sourceName : data.survivorName}
             </Text>

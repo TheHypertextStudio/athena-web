@@ -272,7 +272,7 @@ export function StreamView(props: StreamViewProps): JSX.Element {
             })}
             <div ref={sentinelRef} aria-hidden="true" />
             {props.isFetchingNextPage ? (
-              <p className="text-on-surface-variant text-body-small py-2 text-center">
+              <p className="text-on-surface-variant text-body-medium py-2 text-center">
                 Loading more…
               </p>
             ) : null}

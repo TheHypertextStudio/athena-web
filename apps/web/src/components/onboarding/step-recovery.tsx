@@ -104,7 +104,7 @@ function RecoveryCodeGrid({
               pad="tight"
               className="text-center font-mono"
             >
-              <Text token="body-small" className="font-mono">
+              <Text token="body-medium" className="font-mono">
                 {code}
               </Text>
             </Surface>

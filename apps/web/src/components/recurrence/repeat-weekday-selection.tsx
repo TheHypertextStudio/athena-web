@@ -13,7 +13,7 @@ export function RepeatWeekdaySelection({
 }): JSX.Element {
   return (
     <fieldset className="@container flex min-w-0 flex-col gap-2">
-      <legend className="text-label-medium">On</legend>
+      <legend className="text-label-large">On</legend>
       <div className="grid min-w-0 grid-cols-4 gap-0.5 @[292px]:grid-cols-7">
         {RecurrenceWeekday.options.map((day) => {
           const selected = value.includes(day);

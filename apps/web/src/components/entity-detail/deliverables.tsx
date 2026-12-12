@@ -83,7 +83,7 @@ export function DeliverableList({
             >
               {file.title}
             </a>
-            <span className="text-on-surface-variant text-body-small shrink-0">
+            <span className="text-on-surface-variant text-body-medium shrink-0">
               {fileSize(file.byteSize)}
             </span>
           </div>
@@ -248,7 +248,7 @@ function SelectedDeliverables({
             <span className="min-w-0 flex-1 truncate" title={file.title}>
               {file.title}
             </span>
-            <span className="text-on-surface-variant text-body-small shrink-0">
+            <span className="text-on-surface-variant text-body-medium shrink-0">
               {fileSize(file.byteSize)}
             </span>
             <Button
@@ -296,7 +296,7 @@ function PendingDeliverables({
             <span className="min-w-0 flex-1 truncate" title={item.file.name}>
               {item.file.name}
             </span>
-            <span className="text-on-surface-variant text-body-small shrink-0">
+            <span className="text-on-surface-variant text-body-medium shrink-0">
               {fileSize(item.file.size)}
             </span>
           </div>
@@ -360,11 +360,11 @@ function PendingUploadStatus({
       className="w-full"
     />
   ) : item.state === 'queued' ? (
-    <span className="text-on-surface-variant text-body-small" role="status">
+    <span className="text-on-surface-variant text-body-medium" role="status">
       Waiting to upload…
     </span>
   ) : (
-    <span className="text-on-surface-variant text-body-small" role="status">
+    <span className="text-on-surface-variant text-body-medium" role="status">
       {item.state === 'cancelled'
         ? 'Upload cancelled. Retry or remove this file.'
         : 'Upload failed. Retry or remove this file.'}

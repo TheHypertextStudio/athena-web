@@ -146,7 +146,7 @@ export function StatusEntitySection({
           <h3 id={`statuses-${entityType}`} className="text-on-surface text-title-medium">
             {title}
           </h3>
-          <p className="text-on-surface-variant text-body-small">{description}</p>
+          <p className="text-on-surface-variant text-body-medium">{description}</p>
         </div>
 
         {teams.length > 0 && onScopeChange !== undefined ? (
@@ -187,7 +187,7 @@ export function StatusEntitySection({
 
       {inherited ? (
         <div className="bg-surface-container-low flex items-center justify-between gap-4 rounded-lg px-3 py-2.5">
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             This team uses the workspace statuses.
           </p>
           {canManage && onFork !== undefined ? (
@@ -200,7 +200,7 @@ export function StatusEntitySection({
 
       {scopeForked && canManage && onReset !== undefined ? (
         <div className="bg-surface-container-low flex items-center justify-between gap-4 rounded-lg px-3 py-2.5">
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             This team keeps its own statuses.
           </p>
           <Button type="button" variant="ghost" size="sm" onClick={onReset}>

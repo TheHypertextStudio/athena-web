@@ -89,7 +89,7 @@ function InvitationActions({
   );
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-on-surface-variant text-body-small">
+      <p className="text-on-surface-variant text-body-medium">
         This invitation expires on {expiryLabel}.
       </p>
       <div className="flex items-center gap-3">
@@ -139,7 +139,7 @@ function InvitationPreviewCard({
             </span>
             <div className="min-w-0">
               <h2 className="text-on-surface text-title-medium">{preview.organizationName}</h2>
-              <p className="text-on-surface-variant text-body-small mt-0.5">
+              <p className="text-on-surface-variant text-body-medium mt-0.5">
                 Invited email: {preview.email}
               </p>
             </div>

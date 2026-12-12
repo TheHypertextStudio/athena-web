@@ -28,8 +28,8 @@ export function MailIngestRow({ orgId, integration, canManage }: MailIngestRowPr
     <div className="flex flex-col gap-2 px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0">
-          <span className="text-on-surface text-label-large block truncate">{row.account}</span>
-          <span className="text-on-surface-variant text-body-small block">
+          <span className="text-on-surface text-title-medium block truncate">{row.account}</span>
+          <span className="text-on-surface-variant text-body-medium block">
             {row.enabled
               ? `Creating task suggestions from email (threshold ${String(row.activeThreshold)})`
               : 'Athena reads new mail and proposes tasks in triage — strictly opt-in.'}
@@ -48,7 +48,7 @@ export function MailIngestRow({ orgId, integration, canManage }: MailIngestRowPr
       </div>
 
       {canManage ? (
-        <label className="text-on-surface-variant text-body-small flex items-center gap-2">
+        <label className="text-on-surface-variant text-body-medium flex items-center gap-2">
           Sensitivity
           <Select
             aria-label="Suggestion sensitivity"
@@ -68,7 +68,7 @@ export function MailIngestRow({ orgId, integration, canManage }: MailIngestRowPr
       ) : null}
 
       {row.enabled ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Default rules seeded — see the rules below.
         </p>
       ) : null}

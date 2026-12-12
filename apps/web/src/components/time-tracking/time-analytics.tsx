@@ -199,7 +199,7 @@ export function TimeAnalytics(): JSX.Element {
           <Text as="h1" token="headline-small">
             Time
           </Text>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             Your private work history
           </Text>
         </div>
@@ -272,7 +272,7 @@ export function TimeAnalytics(): JSX.Element {
           <Text token="display-small" numeric aria-label={spokenDuration(total)}>
             {formatDuration(total)}
           </Text>
-          <Text token="body-small" tone="muted" className="block">
+          <Text token="body-medium" tone="muted" className="block">
             {MEASURES.find(([id]) => id === state.measure)?.[1]} · {range.label}
           </Text>
         </div>

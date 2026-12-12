@@ -39,13 +39,13 @@ export function ProgramDefaultScheduleReview({
           <li key={value.key} className="flex min-w-0 flex-col gap-1">
             <h3 className="text-title-small break-words">{value.name}</h3>
             <p className="text-body-medium">{calendarRecurrenceSummary(value.cadence)}</p>
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               {relativeStart(value.cadence.startOffsetDays, program)} ·{' '}
               {value.cadence.end.kind === 'after_count'
                 ? `${value.cadence.end.count} times`
                 : 'Repeats until stopped'}
             </p>
-            <p className="text-body-small text-on-surface-variant break-words">
+            <p className="text-body-medium text-on-surface-variant break-words">
               Item title: {value.titlePattern}
             </p>
             <WorkTemplateReviewNestedVersion
@@ -61,7 +61,7 @@ export function ProgramDefaultScheduleReview({
                 'Selected work template'
               }
             />
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               {actorRule(value.actorRule, program)} · {teamRule(value.teamRule, program, team)}
             </p>
           </li>

@@ -87,15 +87,15 @@ export function SessionRow({ session, onOpen }: SessionRowProps): JSX.Element {
 
       {/* Task + attribution. */}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-on-surface text-body-medium truncate font-medium">
+        <span className="text-on-surface text-body-medium-emphasized truncate">
           {session.taskTitle}
         </span>
-        <span className="text-on-surface-variant truncate text-xs">
-          <span className="text-on-surface font-medium">{session.agentName}</span>
+        <span className="text-on-surface-variant text-body-medium truncate">
+          <span className="text-on-surface font-emphasis">{session.agentName}</span>
           {session.ownerName ? (
             <>
               {' · on behalf of '}
-              <span className="text-on-surface font-medium">{session.ownerName}</span>
+              <span className="text-on-surface font-emphasis">{session.ownerName}</span>
             </>
           ) : null}
         </span>
@@ -107,7 +107,7 @@ export function SessionRow({ session, onOpen }: SessionRowProps): JSX.Element {
       </span>
 
       {/* When + how long. */}
-      <span className="text-on-surface-variant hidden w-28 shrink-0 flex-col items-end gap-0.5 text-right text-xs @2xl:flex">
+      <span className="text-on-surface-variant text-body-medium hidden w-28 shrink-0 flex-col items-end gap-0.5 text-right @2xl:flex">
         <span>{startStamp}</span>
         {span ? (
           <span className="tabular-nums">

@@ -47,10 +47,10 @@ function McpWidgetRow({
     <Surface tone="card" className="p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <Text token="label-medium" className="truncate">
+          <Text token="label-large" className="truncate">
             {widget.tool}
           </Text>
-          <Text token="body-small" tone="muted" className="truncate">
+          <Text token="body-medium" tone="muted" className="truncate">
             {widget.connectionName}
           </Text>
         </div>
@@ -124,7 +124,7 @@ export function McpAppWidgetsPanel(): JSX.Element | null {
   return (
     <Stack gap={3} data-slot="athena-mcp-widgets">
       <div className="flex items-center justify-between gap-2">
-        <Text as="h2" token="label-medium" tone="muted">
+        <Text as="h2" token="label-large" tone="muted">
           App widgets
         </Text>
         {selected ? (

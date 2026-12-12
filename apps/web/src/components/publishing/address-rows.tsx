@@ -264,7 +264,7 @@ export function DefaultAddressRow({
       {editing ? (
         <div className={ROW_INDENT}>
           {invalid ? (
-            <Text as="p" token="body-small" tone="error" role="alert">
+            <Text as="p" token="body-medium" tone="error" role="alert">
               Use lowercase letters and numbers, separated by hyphens, and not a reserved name.
             </Text>
           ) : (
@@ -407,7 +407,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
 
       {domain.verified ? null : (
         <div className={`flex flex-col gap-2 ${ROW_INDENT}`}>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             {domain.routingRecord
               ? 'Add both records at your DNS provider. We’ll keep checking until they land.'
               : 'Add this record at your DNS provider. We’ll keep checking until it lands.'}
@@ -420,7 +420,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
             {domain.routingRecord ? <DnsRecord record={domain.routingRecord} /> : null}
           </div>
           {failure ? (
-            <Text as="p" token="body-small" tone="muted" role="status">
+            <Text as="p" token="body-medium" tone="muted" role="status">
               {VERIFY_FAILURE_COPY[failure] ?? 'That record could not be confirmed yet.'}
             </Text>
           ) : null}
@@ -437,7 +437,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
               {verify.isPending ? 'Checking…' : 'Check now'}
             </Button>
             {domain.lastCheckedAt ? (
-              <Text as="span" token="body-small" tone="muted" aria-live="polite">
+              <Text as="span" token="body-medium" tone="muted" aria-live="polite">
                 Checked{' '}
                 <RelativeTime iso={domain.lastCheckedAt}>
                   {relativeTime(domain.lastCheckedAt)}
@@ -450,7 +450,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
 
       {domain.verified && domain.routingRecord ? (
         <div className={`flex flex-col gap-2 ${ROW_INDENT}`}>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Point the domain at Docket with this record.
           </Text>
           <div className="bg-surface-container rounded-lg px-3 py-2">
@@ -463,7 +463,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
           there is no record to publish and the domain serves nothing. Saying so is the whole point:
           a "Verified" badge over a silent omission reads as working. */}
       {domain.verified && !domain.routingRecord ? (
-        <Text as="p" token="body-small" tone="muted" className={ROW_INDENT} role="status">
+        <Text as="p" token="body-medium" tone="muted" className={ROW_INDENT} role="status">
           Ownership is confirmed, but this deployment has no address to route the domain to yet, so
           it isn’t serving your pages.
         </Text>
@@ -471,7 +471,7 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
 
       {verify.error ? (
         <div className={`flex items-center gap-3 ${ROW_INDENT}`}>
-          <Text as="p" token="body-small" tone="error" role="alert">
+          <Text as="p" token="body-medium" tone="error" role="alert">
             {userErrorMessage(verify.error, 'Could not check this domain.')}
           </Text>
           {/* The auto-reverify effect only runs on mount, so a domain that was already `verified`

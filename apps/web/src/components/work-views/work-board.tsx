@@ -208,7 +208,7 @@ function WorkBoardCell({
       )}
     >
       {accepting ? (
-        <div className="bg-primary-container text-on-primary-container text-label-medium mb-2 flex min-h-12 w-full items-center justify-center rounded-lg px-3">
+        <div className="bg-primary-container text-on-primary-container text-label-large mb-2 flex min-h-12 w-full items-center justify-center rounded-lg px-3">
           Move to {label}
         </div>
       ) : null}
@@ -293,7 +293,7 @@ function WorkBoardCard<TTarget extends ViewTarget>({
       </div>
       {children}
       {relation.effectLabel ? (
-        <span className="bg-primary-container text-on-primary-container text-label-small mt-2 block rounded-md px-2 py-1">
+        <span className="bg-primary-container text-on-primary-container text-label-medium mt-2 block rounded-md px-2 py-1">
           {relation.effectLabel}
         </span>
       ) : null}
@@ -474,10 +474,10 @@ export function WorkBoard<TTarget extends ViewTarget>({
           >
             <header className="border-outline-variant flex h-10 shrink-0 items-center gap-2 border-b px-3">
               {workTemplateGlyph(target, column.icon)}
-              <h2 className="text-on-surface text-label-large min-w-0 flex-1 truncate">
+              <h2 className="text-on-surface text-title-medium min-w-0 flex-1 truncate">
                 {column.label}
               </h2>
-              <span className="text-on-surface-variant text-label-small tabular-nums">
+              <span className="text-on-surface-variant text-label-medium tabular-nums">
                 {column.count}
               </span>
               {canMutatePath(column.path) ? (
@@ -545,7 +545,7 @@ export function WorkBoard<TTarget extends ViewTarget>({
                     canAcceptSource={canAcceptBoardSource}
                   >
                     {lane ? (
-                      <h3 className="text-on-surface-variant text-label-medium mb-2 flex items-center justify-between px-1">
+                      <h3 className="text-on-surface-variant text-label-large mb-2 flex items-center justify-between px-1">
                         <span className="flex min-w-0 items-center gap-1.5">
                           {workTemplateGlyph(target, lane.icon)}
                           {lane.label}

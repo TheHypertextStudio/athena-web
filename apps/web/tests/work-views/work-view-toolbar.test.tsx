@@ -215,7 +215,7 @@ describe('WorkViewToolbar', () => {
     expect(activeFilters).toHaveAttribute('data-control-size', 'xs');
     const chip = within(activeFilters).getByText('Priority is high').closest('[data-chip-variant]');
     expect(chip).not.toBeNull();
-    expect(chip).toHaveClass('text-label-small');
+    expect(chip).toHaveClass('text-label-medium');
     expect(chip?.className).not.toMatch(/text-xs|px-\[/);
   });
 

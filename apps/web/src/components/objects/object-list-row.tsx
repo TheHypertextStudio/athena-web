@@ -103,7 +103,7 @@ export function ObjectListRow({
             href={href}
             className={cn(
               CURSOR_CLICKABLE,
-              'text-on-surface text-body-medium block truncate font-medium outline-none focus-visible:underline',
+              'text-on-surface text-body-medium-emphasized block truncate outline-none focus-visible:underline',
             )}
           >
             {object.title}
@@ -111,7 +111,7 @@ export function ObjectListRow({
           {description ? (
             <div
               className={cn(
-                'text-on-surface-variant text-body-small truncate',
+                'text-on-surface-variant text-body-medium truncate',
                 density === 'compact' ? '' : 'mt-0.5',
               )}
             >
@@ -121,7 +121,7 @@ export function ObjectListRow({
         </div>
 
         {trailing ? (
-          <div className="text-on-surface-variant text-body-small shrink-0">{trailing}</div>
+          <div className="text-on-surface-variant text-body-medium shrink-0">{trailing}</div>
         ) : null}
       </div>
     </ObjectSurface>

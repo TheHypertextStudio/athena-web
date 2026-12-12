@@ -252,15 +252,15 @@ function TaskRow({ task, orgLabel }: TaskRowProps): JSX.Element {
               router.push(href);
             }}
             ariaLabel="Task title"
-            className="text-on-surface text-label-large min-w-0 flex-1 truncate"
+            className="text-on-surface text-title-medium min-w-0 flex-1 truncate"
           />
         ) : (
-          <span className="text-on-surface text-label-large min-w-0 flex-1 truncate">
+          <span className="text-on-surface text-title-medium min-w-0 flex-1 truncate">
             {task.title}
           </span>
         )}
         {task.dueDate ? (
-          <Text token="body-small" tone={overdue ? 'error' : 'muted'} numeric className="shrink-0">
+          <Text token="body-medium" tone={overdue ? 'error' : 'muted'} numeric className="shrink-0">
             {formatDue(task.dueDate)}
           </Text>
         ) : null}

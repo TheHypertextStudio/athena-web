@@ -235,7 +235,10 @@ function PickerOptionRow<TValue extends string>({
   return (
     <>
       {option.group && option.group !== previousGroup ? (
-        <li role="presentation" className="text-on-surface-variant text-label-small px-3 pt-2 pb-1">
+        <li
+          role="presentation"
+          className="text-on-surface-variant text-label-medium px-3 pt-2 pb-1"
+        >
           {option.group}
         </li>
       ) : null}

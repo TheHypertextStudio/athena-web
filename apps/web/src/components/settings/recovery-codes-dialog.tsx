@@ -117,7 +117,7 @@ function RevealedCodes({ codes }: { readonly codes: readonly string[] }): JSX.El
           </li>
         ))}
       </ol>
-      <p className="text-on-surface-variant text-body-small">
+      <p className="text-on-surface-variant text-body-medium">
         Copy or download your codes — you won&apos;t see them again.
       </p>
     </>

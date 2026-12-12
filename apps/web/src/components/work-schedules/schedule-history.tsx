@@ -145,17 +145,17 @@ function RunContent({
         </p>
       </div>
       {run.status === 'needs_resolution' ? (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           This date was missed. Create the work using its scheduled dates.
         </p>
       ) : null}
       {run.originalScheduledFor && run.originalScheduledFor !== run.scheduledFor ? (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Moved from {scheduleDateLabel(run.originalScheduledFor)}
         </p>
       ) : null}
       {run.attempt > 0 ? (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           {run.attempt} {run.attempt === 1 ? 'attempt' : 'attempts'}
           {run.retryAvailableAt
             ? ` · Retry available ${new Date(run.retryAvailableAt).toLocaleString()}`
@@ -201,7 +201,7 @@ function RunVersion({
 }): JSX.Element {
   const identity = useApiQuery(workTemplateIdentityDef(orgId, id, versionId));
   return (
-    <p className="text-body-small text-on-surface-variant break-words">
+    <p className="text-body-medium text-on-surface-variant break-words">
       {identity.data
         ? `${identity.data.name} · Version ${identity.data.versionNumber}${identity.data.archived ? ' · Archived' : ''}`
         : identity.isError

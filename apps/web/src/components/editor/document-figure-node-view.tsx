@@ -246,7 +246,7 @@ function FigureCaption({ attrs, editable, onChange }: FigureCaptionProps): JSX.E
   );
   if (!editable && !attrs.caption && !hasAttribution) return null;
   return (
-    <figcaption className="text-on-surface-variant text-body-small flex flex-col gap-1 px-1 pt-2">
+    <figcaption className="text-on-surface-variant text-body-medium flex flex-col gap-1 px-1 pt-2">
       {editable ? (
         <Textarea
           variant="plain"
@@ -255,7 +255,7 @@ function FigureCaption({ attrs, editable, onChange }: FigureCaptionProps): JSX.E
           placeholder="Add a caption"
           value={attrs.caption}
           itemProp="caption"
-          className="text-body-small min-h-8 resize-y rounded-none border-transparent bg-transparent px-0 py-1"
+          className="text-body-medium min-h-8 resize-y rounded-none border-transparent bg-transparent px-0 py-1"
           onChange={(event) => {
             onChange(event.target.value);
           }}

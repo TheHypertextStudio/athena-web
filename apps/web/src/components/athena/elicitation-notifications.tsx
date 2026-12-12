@@ -175,7 +175,7 @@ export function EnableNotificationsPrompt({
         </Button>
       </ControlGroup>
       {failure ? (
-        <Text token="body-small" tone="error" role="alert">
+        <Text token="body-medium" tone="error" role="alert">
           {failure}
         </Text>
       ) : null}

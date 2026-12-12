@@ -225,7 +225,7 @@ export function ProgramWorkCard({ row, properties }: ProgramWorkCardProps): JSX.
                 <HealthLabel health={health} />
                 <span
                   aria-hidden="true"
-                  className={cn(typeClass('label-small'), toneClass('muted'))}
+                  className={cn(typeClass('label-medium'), toneClass('muted'))}
                 >
                   ·
                 </span>
@@ -233,7 +233,7 @@ export function ProgramWorkCard({ row, properties }: ProgramWorkCardProps): JSX.
             ) : null}
             <time
               dateTime={row.activity.latestOccurredAt ?? undefined}
-              className={cn(typeClass('label-small'), toneClass('muted'), 'truncate')}
+              className={cn(typeClass('label-medium'), toneClass('muted'), 'truncate')}
             >
               {activityRecency(row.activity.latestOccurredAt)}
             </time>
@@ -243,14 +243,14 @@ export function ProgramWorkCard({ row, properties }: ProgramWorkCardProps): JSX.
 
         {owner !== null || showProjectCount || showTaskCount ? (
           <div className="flex items-center gap-3">
-            {owner ? <ActorName actor={owner} token="label-medium" /> : null}
+            {owner ? <ActorName actor={owner} token="label-large" /> : null}
             <span className="bg-surface-container-highest ml-auto flex shrink-0 items-center gap-3 rounded-full px-3 py-1">
               {showProjectCount ? (
                 <WorkCount
                   icon={FolderKanban}
                   value={row.projectCount}
                   noun={projectNoun}
-                  token="label-medium"
+                  token="label-large"
                 />
               ) : null}
               {showTaskCount ? (
@@ -258,7 +258,7 @@ export function ProgramWorkCard({ row, properties }: ProgramWorkCardProps): JSX.
                   icon={ListChecks}
                   value={row.taskCount}
                   noun={taskNoun}
-                  token="label-medium"
+                  token="label-large"
                 />
               ) : null}
             </span>
@@ -266,7 +266,7 @@ export function ProgramWorkCard({ row, properties }: ProgramWorkCardProps): JSX.
         ) : null}
 
         {extras.length > 0 ? (
-          <dl className="text-on-surface-variant text-body-small grid gap-1">
+          <dl className="text-on-surface-variant text-body-medium grid gap-1">
             {extras.map((field) => (
               <div key={field.key} className="flex min-w-0 gap-2">
                 <dt className="shrink-0">{field.label}</dt>

@@ -196,7 +196,7 @@ function MoveForm({ entry, date, onDone }: EntryEditorProps): JSX.Element {
       }}
     >
       <Stack gap={1}>
-        <span className="text-on-surface-variant text-label-medium">Move to</span>
+        <span className="text-on-surface-variant text-label-large">Move to</span>
         <DatePicker
           ariaLabel="Move to"
           placeholder="Pick a day"

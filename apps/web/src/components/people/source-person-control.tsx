@@ -65,7 +65,7 @@ export function SourcePersonControl({
       ) : (
         <PopoverContent width="xl" align="start">
           <SourcePersonHeading source={source} />
-          <Text token="body-small">A workspace manager can link this identity to a person.</Text>
+          <Text token="body-medium">A workspace manager can link this identity to a person.</Text>
         </PopoverContent>
       )}
     </Popover>
@@ -186,7 +186,7 @@ function SourcePersonResolution(props: ResolutionProps): JSX.Element {
           <ResolutionChoices source={props.source} state={state} />
         )}
         {state.error ? (
-          <Text role="alert" tone="error" token="body-small">
+          <Text role="alert" tone="error" token="body-medium">
             {state.error}
           </Text>
         ) : null}
@@ -288,7 +288,7 @@ function ResolutionChoices({
         </Button>
       ))}
       {state.candidates.isError ? (
-        <Text role="alert" token="body-small">
+        <Text role="alert" token="body-medium">
           Could not load suggested matches.
         </Text>
       ) : null}
@@ -366,7 +366,7 @@ function SourcePersonHeading({ source }: { source: SourcePersonReferenceOut }): 
   return (
     <>
       <Text token="title-small">{source.displayName}</Text>
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         {source.provider} · {source.externalId}
       </Text>
     </>

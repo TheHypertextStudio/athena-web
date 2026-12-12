@@ -160,7 +160,7 @@ function RelationGroup({ kind, task, otherProject, canEdit }: RelationGroupProps
   const copy = LINK_COPY[kind];
   return (
     <div role="group" aria-label={copy.group} className="flex flex-col">
-      <h3 className="text-on-surface-variant text-label-medium flex h-7 items-center px-3">
+      <h3 className="text-on-surface-variant text-label-large flex h-7 items-center px-3">
         {copy.group}
       </h3>
       <SegmentedList>

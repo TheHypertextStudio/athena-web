@@ -243,23 +243,23 @@ export function MailAttachDialog({
 
           <div className="flex min-h-40 flex-col gap-1">
             {searchError ? (
-              <Text as="p" token="body-small" tone="error" role="alert">
+              <Text as="p" token="body-medium" tone="error" role="alert">
                 {searchError}
               </Text>
             ) : null}
             {term.trim().length < MIN_SEARCH_CHARS ? (
               <ControlGroup controlSize="sm" className="text-on-surface-variant">
                 <SearchIcon aria-hidden="true" className="size-4" />
-                <Text token="body-small" tone="muted">
+                <Text token="body-medium" tone="muted">
                   Search to find the task or project this belongs to.
                 </Text>
               </ControlGroup>
             ) : searchQ.pending ? (
-              <Text token="body-small" tone="muted">
+              <Text token="body-medium" tone="muted">
                 Searching…
               </Text>
             ) : candidates.length === 0 ? (
-              <Text token="body-small" tone="muted">
+              <Text token="body-medium" tone="muted">
                 Nothing in this workspace matched.
               </Text>
             ) : (
@@ -282,7 +282,7 @@ export function MailAttachDialog({
                   <Text token="body-medium" truncate className="min-w-0 flex-1">
                     {candidate.title}
                   </Text>
-                  <Text token="label-small" tone="muted" className="shrink-0">
+                  <Text token="label-medium" tone="muted" className="shrink-0">
                     {KIND_LABEL[candidate.subjectType]}
                   </Text>
                 </button>
@@ -291,7 +291,7 @@ export function MailAttachDialog({
           </div>
 
           {attachError ? (
-            <Text as="p" token="body-small" tone="error" role="alert">
+            <Text as="p" token="body-medium" tone="error" role="alert">
               {attachError}
             </Text>
           ) : null}

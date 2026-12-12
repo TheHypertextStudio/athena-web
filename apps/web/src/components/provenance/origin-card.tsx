@@ -85,7 +85,7 @@ function OriginRow({ row }: OriginRowProps): JSX.Element {
   const { display } = row;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-label-medium text-on-surface-variant">{row.label}</dt>
+      <dt className="text-label-large text-on-surface-variant">{row.label}</dt>
       <dd className="flex min-w-0 items-center gap-2">
         <ActorAvatar
           kind={display.avatarKind}
@@ -101,7 +101,7 @@ function OriginRow({ row }: OriginRowProps): JSX.Element {
         )}
         <RelativeTime
           iso={row.at}
-          className="text-label-medium text-on-surface-variant ml-auto shrink-0 whitespace-nowrap"
+          className="text-label-large text-on-surface-variant ml-auto shrink-0 whitespace-nowrap"
         >
           {relativeTime(row.at)}
         </RelativeTime>

@@ -150,7 +150,7 @@ function AuthorizationFallback({
       <Stack gap={3}>
         <Stack gap={1}>
           <Text token="title-small">{LATTICE_FEDCM_FALLBACK_COPY.title}</Text>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {LATTICE_FEDCM_FALLBACK_COPY.body}
           </Text>
         </Stack>
@@ -329,7 +329,7 @@ function UnconnectedLatticeSection({
       />
       {fallbackUrl ? <AuthorizationFallback authorizationUrl={fallbackUrl} /> : null}
       {ceremonyIssue ? <CeremonyIssue message={ceremonyIssue} /> : null}
-      <Text token="body-small" tone="muted" role="status" aria-live="polite" className="px-4">
+      <Text token="body-medium" tone="muted" role="status" aria-live="polite" className="px-4">
         {unconnectedStatusCopy(authorizePending, authorizationReady)}
       </Text>
     </SettingsGroup>
@@ -634,7 +634,7 @@ export function LatticeSection(): JSX.Element {
 
         {ceremonyIssue ? <CeremonyIssue message={ceremonyIssue} /> : null}
 
-        <Text token="body-small" tone="muted" role="status" aria-live="polite" className="px-4">
+        <Text token="body-medium" tone="muted" role="status" aria-live="polite" className="px-4">
           {actionStatus}
         </Text>
       </SettingsGroup>

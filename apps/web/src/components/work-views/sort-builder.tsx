@@ -57,7 +57,7 @@ export function SortBuilder<TTarget extends ViewTarget>({
             const next = terms[index + 1];
             return (
               <Row as="li" key={term.field} justify="between">
-                <Text token="label-medium">{`${String(index + 1)}. ${label}`}</Text>
+                <Text token="label-large">{`${String(index + 1)}. ${label}`}</Text>
                 <ControlGroup controlSize="xs">
                   {previous ? (
                     <Button

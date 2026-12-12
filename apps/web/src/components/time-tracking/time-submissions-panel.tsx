@@ -205,7 +205,7 @@ export function TimeSubmissionsPanel(): JSX.Element {
             <Text as="h2" token="title-medium">
               Submit a time report
             </Text>
-            <Text as="p" token="body-small" tone="muted">
+            <Text as="p" token="body-medium" tone="muted">
               Publish an immutable allocation snapshot to a workspace without exposing your private
               ledger.
             </Text>
@@ -306,7 +306,7 @@ function ReportableRecordPicker({
 }: ReportableRecordPickerProps): JSX.Element {
   if (records.length === 0) {
     return (
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         No closed sessions in the past 30 days have explicit allocations for this workspace yet.
         Open any closed session above to add reportable splits.
       </Text>
@@ -327,7 +327,7 @@ function ReportableRecordPicker({
               />
               <Text token="body-medium">{record.title.trim() || 'Untitled session'}</Text>
             </span>
-            <Text token="body-small" tone="muted" numeric>
+            <Text token="body-medium" tone="muted" numeric>
               {formatDuration(record.measures.humanEffortMs)}
             </Text>
           </label>
@@ -344,7 +344,7 @@ function SubmissionHistoryList({
 }: SubmissionHistoryListProps): JSX.Element {
   if (submissions.length === 0) {
     return (
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         No time reports submitted yet.
       </Text>
     );
@@ -361,7 +361,7 @@ function SubmissionHistoryList({
               <div className="flex flex-wrap items-center gap-2">
                 <Text token="label-large">{submission.measure.replaceAll('_', ' ')}</Text>
                 <Badge variant="secondary">{submission.status}</Badge>
-                <Text token="body-small" tone="muted">
+                <Text token="body-medium" tone="muted">
                   {submission.items.length} line item{submission.items.length === 1 ? '' : 's'} ·{' '}
                   {new Date(submission.submittedAt ?? submission.createdAt).toLocaleDateString()}
                 </Text>
@@ -396,7 +396,7 @@ function SubmissionSnapshotDetail({ id }: SubmissionSnapshotDetailProps): JSX.El
   );
   if (detailQ.isPending) {
     return (
-      <Text token="body-small" tone="muted" className="mt-2 block">
+      <Text token="body-medium" tone="muted" className="mt-2 block">
         Loading snapshot…
       </Text>
     );
@@ -406,11 +406,11 @@ function SubmissionSnapshotDetail({ id }: SubmissionSnapshotDetailProps): JSX.El
     <ul className="mt-2 flex flex-col gap-1">
       {items.map((item) => (
         <li key={item.id} className="flex items-center justify-between gap-2">
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {item.targetKind ?? 'credit'} · {item.targetId ?? 'unassigned'} (
             {(item.basisPoints / 100).toFixed(0)}%)
           </Text>
-          <Text token="body-small" numeric>
+          <Text token="body-medium" numeric>
             {formatDuration(item.durationMs)}
           </Text>
         </li>

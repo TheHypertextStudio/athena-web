@@ -140,7 +140,7 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
         <Text as="p" token="title-medium">
           {flow.pending ? 'Confirm on your device…' : 'Use Touch ID, Face ID, or your device PIN'}
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {flow.pending
             ? 'Follow your browser prompt to finish saving your passkey.'
             : 'Passkeys replace passwords and protect your account automatically.'}

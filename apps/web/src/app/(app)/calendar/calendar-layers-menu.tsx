@@ -72,7 +72,7 @@ export function CalendarLayersMenu({
       <PopoverContent presentation="panel" width="xl" align="end" aria-label="Calendars">
         <PopoverBody className="flex flex-col gap-1" inset="compact">
           {layersError ? (
-            <p role="status" className="text-body-small text-on-surface-variant px-1">
+            <p role="status" className="text-body-medium text-on-surface-variant px-1">
               Layer controls are temporarily unavailable.
             </p>
           ) : null}

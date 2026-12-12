@@ -158,7 +158,7 @@ export default function TimelineBar({
         }}
         onClick={onActivate}
         className={cn(
-          'focus-visible:ring-ring text-label-medium group relative flex h-full w-full min-w-0 items-center overflow-hidden rounded-md pr-2 pl-2.5 text-left transition-opacity focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none',
+          'focus-visible:ring-ring text-label-large group relative flex h-full w-full min-w-0 items-center overflow-hidden rounded-md pr-2 pl-2.5 text-left transition-opacity focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none',
           BAR_SURFACE_CLASS,
           schedulable && CURSOR_DRAGGABLE,
           violated && `${CRITICAL_PAINT.ring} ring-1`,

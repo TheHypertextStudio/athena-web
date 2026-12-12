@@ -297,7 +297,7 @@ function DecisionControls({
 }): JSX.Element {
   if (!canDecide) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Support can inspect this application. Finance records revenue decisions.
       </Text>
     );
@@ -339,7 +339,7 @@ function DecisionControls({
       </ControlGroup>
 
       {preview ? null : (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Approval needs a preview first — it confirms exactly what changes at the provider.
         </Text>
       )}
@@ -407,7 +407,7 @@ function DecisionHistory({
       <Stack gap={1} as="ol">
         {detail.events.map((event) => (
           <li key={event.id}>
-            <Text as="span" token="body-small" tone="muted">
+            <Text as="span" token="body-medium" tone="muted">
               {event.type.replaceAll('_', ' ')}
               {event.reason ? ` — ${event.reason}` : ''}
             </Text>
@@ -432,10 +432,10 @@ function PreviewResult({
         <Text as="p" token="label-large">
           {preview.percentOff}% through {new Date(preview.endsAt).toLocaleDateString()}
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Provider action: {preview.providerAction.replaceAll('_', ' ')}
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {creditLine(preview.credit)}
         </Text>
       </Stack>

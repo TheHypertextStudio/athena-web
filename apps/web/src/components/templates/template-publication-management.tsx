@@ -43,7 +43,7 @@ function TemplateHistory({
   const version = query.data?.items.find((item) => item.id === selected);
   return (
     <TemplateDisclosure title="Published history">
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         These snapshots stay unchanged when the next draft is edited.
       </p>
       {query.isError ? (

@@ -71,7 +71,7 @@ export function SourceTag({ provenance, providerName }: SourceTagProps): JSX.Ele
         className="focus-visible:ring-ring rounded-md outline-none focus-visible:ring-1"
         title={`Open the original in ${name}`}
       >
-        <Badge variant="secondary" className="gap-1 font-medium hover:underline">
+        <Badge variant="secondary" className="font-emphasis gap-1 hover:underline">
           <Layers className="h-3 w-3" />
           {label}
         </Badge>
@@ -80,7 +80,7 @@ export function SourceTag({ provenance, providerName }: SourceTagProps): JSX.Ele
   }
 
   return (
-    <Badge variant="secondary" className="gap-1 font-medium">
+    <Badge variant="secondary" className="font-emphasis gap-1">
       <Layers className="h-3 w-3" />
       {label}
     </Badge>

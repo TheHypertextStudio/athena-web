@@ -175,7 +175,7 @@ function WorkListRowInteraction<TTarget extends ViewTarget>({
       {drop.effectLabel ? (
         <span
           className={cn(
-            'text-label-small pointer-events-none absolute inset-y-1 right-3 z-20 flex items-center rounded-md px-2',
+            'text-label-medium pointer-events-none absolute inset-y-1 right-3 z-20 flex items-center rounded-md px-2',
             drop.dropState === 'reject'
               ? CRITICAL_PAINT.rejectedLabel
               : 'bg-primary-container text-on-primary-container',
@@ -334,7 +334,7 @@ export function WorkList<TTarget extends ViewTarget>({
   return (
     <div className="relative flex h-full min-h-0 flex-1">
       {initiativeRoot.effectLabel ? (
-        <span className="bg-primary-container text-on-primary-container text-label-small pointer-events-none absolute top-2 right-3 z-50 rounded-full px-2 py-1">
+        <span className="bg-primary-container text-on-primary-container text-label-medium pointer-events-none absolute top-2 right-3 z-50 rounded-full px-2 py-1">
           {initiativeRoot.effectLabel}
         </span>
       ) : null}

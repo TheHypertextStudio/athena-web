@@ -137,7 +137,7 @@ function AuditRow({ event }: { readonly event: AdminAuditEvent }): JSX.Element {
       title={auditTypeLabel(event.type)}
       subtitle={`${auditSubjectLabel(event.subjectType)} · ${event.subjectId}`}
       meta={
-        <Text as="span" token="body-small" tone="muted">
+        <Text as="span" token="body-medium" tone="muted">
           <RelativeTime iso={event.createdAt}>{relativeTime(event.createdAt)}</RelativeTime>
         </Text>
       }

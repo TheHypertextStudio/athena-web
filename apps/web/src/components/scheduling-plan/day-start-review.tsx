@@ -101,7 +101,7 @@ export function DayStartReview(props: DayStartReviewProps): JSX.Element {
           <Text as="h2" token="title-large" className="sm:text-headline-small">
             Review today
           </Text>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {released
               ? `Reviewed at ${clock(dayStart.acknowledgedAt, dayStart.timezone)}`
               : `${String(decided)} of ${String(dayStart.proposals.length)} decided`}
@@ -171,7 +171,7 @@ function ProposalRow(props: {
       <Stack gap={1} className="min-w-0">
         <div className="text-on-surface-variant flex items-center gap-1">
           <ScheduleOutlined fontSize="inherit" aria-hidden />
-          <Text token="body-small" tone="muted" numeric>
+          <Text token="body-medium" tone="muted" numeric>
             {clock(proposal.startsAt, props.timezone)} – {clock(proposal.endsAt, props.timezone)}
           </Text>
         </div>
@@ -233,7 +233,7 @@ function GateNotice(props: {
         <Stack gap={1} as="ul">
           {outstanding.map((step) => (
             <li key={step}>
-              <Text token="body-small" tone="muted">
+              <Text token="body-medium" tone="muted">
                 {STEP_COPY[step] ?? 'Finish the remaining review steps'}
               </Text>
             </li>
@@ -245,11 +245,11 @@ function GateNotice(props: {
           <Separator />
           <Stack gap={1}>
             <Text token="label-large">{POSTURE_HEADLINE[directive.posture]}</Text>
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               {directive.reason}
             </Text>
             {directive.recommendedAction === null ? null : (
-              <Text token="body-small">
+              <Text token="body-medium">
                 Worth your full attention right now: {directive.recommendedAction.title}
               </Text>
             )}

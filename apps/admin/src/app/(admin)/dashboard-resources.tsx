@@ -60,7 +60,7 @@ export function ResourceUsage({ resources }: ResourceUsageProps): JSX.Element {
 function Total({ label, value }: { readonly label: string; readonly value: string }): JSX.Element {
   return (
     <Stack gap={1}>
-      <Text as="p" token="label-small" tone="muted">
+      <Text as="p" token="label-medium" tone="muted">
         {label}
       </Text>
       <Text as="p" token="headline-small" numeric>

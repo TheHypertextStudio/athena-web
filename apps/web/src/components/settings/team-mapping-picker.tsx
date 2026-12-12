@@ -59,7 +59,7 @@ export default function TeamMappingPicker({
   }
   if (externalTeams.length === 0) {
     return (
-      <p className="text-on-surface-variant text-body-small">
+      <p className="text-on-surface-variant text-body-medium">
         No {containerNoun}s found for this account.
       </p>
     );

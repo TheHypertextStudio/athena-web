@@ -74,5 +74,5 @@ export function SyncFeedback({ result, calendars }: SyncFeedbackProps): JSX.Elem
       </InlineBanner>
     );
   }
-  return <p className="text-on-surface-variant text-body-small">{summary}</p>;
+  return <p className="text-on-surface-variant text-body-medium">{summary}</p>;
 }

@@ -88,7 +88,7 @@ export function GalleryWorkspace({
             </Link>
           </Button>
           {workspace ? (
-            <p className="text-body-small text-on-surface-variant min-w-0 truncate">
+            <p className="text-body-medium text-on-surface-variant min-w-0 truncate">
               {workspace.name}
             </p>
           ) : null}

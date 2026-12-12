@@ -109,7 +109,7 @@ export function ComposeStage({
                     onDraftChange('channels', toggleChannel(draft.channels, channel));
                   }}
                 />
-                <Text as="span" token="body-small">
+                <Text as="span" token="body-medium">
                   {channel}
                 </Text>
               </label>
@@ -172,7 +172,7 @@ export function ComposeStage({
           {pending ? 'Creating…' : 'Create draft'}
         </Button>
       </ControlGroup>
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Creating a draft does not send anything. It produces the audience estimate and the channel
         previews you review before sending.
       </Text>
@@ -278,7 +278,7 @@ function Field({
 }): JSX.Element {
   return (
     <Stack gap={1}>
-      <Text as="label" token="label-medium" htmlFor={htmlFor}>
+      <Text as="label" token="label-large" htmlFor={htmlFor}>
         {label}
       </Text>
       {children}
@@ -303,7 +303,7 @@ function FieldGroup({
 }): JSX.Element {
   return (
     <Stack gap={1} as="fieldset">
-      <Text as="legend" token="label-medium">
+      <Text as="legend" token="label-large">
         {label}
       </Text>
       {children}
@@ -342,7 +342,7 @@ function LegalPolicyNoticePreset({
       <Button type="button" variant="secondary" disabled={pending} onClick={loadNotice}>
         Use October 2026 policy notice
       </Button>
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Publish the linked policies before sending. Existing users need 30 days of notice before the
         updated terms apply.
       </Text>

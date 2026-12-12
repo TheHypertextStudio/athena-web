@@ -69,7 +69,7 @@ function ConnectAffordance(props: {
 }): JSX.Element {
   if (!props.canManage) {
     return (
-      <span className="text-on-surface-variant text-body-small">Ask an admin to configure</span>
+      <span className="text-on-surface-variant text-body-medium">Ask an admin to configure</span>
     );
   }
   return (
@@ -112,7 +112,7 @@ export function IntegrationProviderCard({
         <DecorativeIcon icon={ProviderIcon} className="bg-surface-container shrink-0" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-on-surface text-label-large">{provider.name}</span>
-          <span className="text-on-surface-variant text-body-small">{summary}</span>
+          <span className="text-on-surface-variant text-body-medium">{summary}</span>
         </div>
         {existing && !canManage ? null : (
           <div className="col-start-2 justify-self-end sm:col-start-3 sm:row-start-1">

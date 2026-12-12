@@ -87,7 +87,7 @@ export function TeamPeople({ members, taskNounPlural, className }: TeamPeoplePro
               {/* A title is the one place a volunteer's standing in the organization is often
                   recorded at all, so it gets the subtitle slot rather than a tooltip. */}
               {member.title ? (
-                <span className="text-on-surface-variant text-body-small line-clamp-1">
+                <span className="text-on-surface-variant text-body-medium line-clamp-1">
                   {member.title}
                 </span>
               ) : null}
@@ -97,7 +97,7 @@ export function TeamPeople({ members, taskNounPlural, className }: TeamPeoplePro
                 {roleLabel}
               </Badge>
             ) : null}
-            <span className="text-on-surface-variant text-label-small w-24 shrink-0 text-right tabular-nums">
+            <span className="text-on-surface-variant text-label-medium w-24 shrink-0 text-right tabular-nums">
               {member.openTaskCount > 0 ? (
                 <>
                   {member.openTaskCount} open

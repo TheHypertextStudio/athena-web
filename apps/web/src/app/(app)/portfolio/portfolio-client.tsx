@@ -133,7 +133,7 @@ export default function PortfolioClient(): JSX.Element {
       <header className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-on-surface text-title-large">Portfolio</h1>
-          <p className="text-on-surface-variant hidden text-xs @2xl:block">
+          <p className="text-on-surface-variant text-body-medium hidden @2xl:block">
             Every venture on one timeline.
           </p>
         </div>

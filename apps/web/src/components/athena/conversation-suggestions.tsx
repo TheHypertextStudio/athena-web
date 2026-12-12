@@ -35,7 +35,7 @@ export function ConversationSuggestions({
   return (
     <div className={layout === 'page' ? 'mx-auto w-full max-w-xl' : undefined}>
       {layout === 'page' ? (
-        <p className="text-on-surface-variant text-label-medium mb-3">Try asking</p>
+        <p className="text-on-surface-variant text-label-large mb-3">Try asking</p>
       ) : null}
       <ul aria-label="Suggestions" className="flex flex-col gap-2">
         {athenaSuggestions(context).map((prompt) => (

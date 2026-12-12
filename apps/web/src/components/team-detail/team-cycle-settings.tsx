@@ -71,7 +71,7 @@ function CadenceFeedback({
   return (
     <>
       {successMessage ? (
-        <p role="status" className="text-on-surface-variant text-body-small">
+        <p role="status" className="text-on-surface-variant text-body-medium">
           {successMessage}
         </p>
       ) : null}

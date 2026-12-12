@@ -107,11 +107,15 @@ describe('design token policy', () => {
       const borrowedOutline = 'hover:outline-ring';
       // A stacking value picked by hand instead of taken from the layering scale.
       const stacked = 'absolute z-[2000] !z-[50]';
+      // The 11px role, as a class and as a Text token.
+      const undersized = 'text-label-small';
+      const undersizedToken = 'label-small';
 
       // Legal: token colours, token type, an explicit no-shadow, a token reference in brackets,
       // a movement (not a resize) on hover, and a static size that no interaction changes.
       const legal =
-        'text-on-surface-variant text-body-medium text-label-small shadow-none ' +
+        'text-on-surface-variant text-body-medium text-label-medium text-body-large-emphasized ' +
+        'font-emphasis shadow-none ' +
         'text-[var(--radix-x)] hover:translate-y-0.5 hover:bg-surface-container-high size-4.5 h-8';
       // Legal stacking: the layering scale by token, the same token in bracket form, and
       // Tailwind's stock ordinals for layers inside one positioned surface.
@@ -267,6 +271,8 @@ describe('design token policy', () => {
       'outline-ring',
       'z-[2000]',
       'z-[50]',
+      'text-label-small',
+      'label-small',
     ]) {
       expect(values, `expected the scanner to flag ${expected}`).toContain(expected);
     }
@@ -287,7 +293,9 @@ describe('design token policy', () => {
       'ring-primary',
       'text-on-surface-variant',
       'text-body-medium',
-      'text-label-small',
+      'text-label-medium',
+      'text-body-large-emphasized',
+      'font-emphasis',
       'shadow-none',
       'text-[var(--radix-x)]',
       'hover:translate-y-0.5',

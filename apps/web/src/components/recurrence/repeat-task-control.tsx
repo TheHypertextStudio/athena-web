@@ -213,7 +213,7 @@ export function RepeatTaskControl(props: RepeatTaskControlProps): JSX.Element {
       <PopoverContent presentation="panel" width="xl" align="start">
         <PopoverHeader>
           <h2 className="text-title-small text-on-surface">Repeat {workNoun.toLowerCase()}</h2>
-          <p className="text-body-small text-on-surface-variant mt-0.5">
+          <p className="text-body-medium text-on-surface-variant mt-0.5">
             Choose a calendar schedule or repeat after completion.
           </p>
         </PopoverHeader>
@@ -251,7 +251,7 @@ function RepeatFields({
   };
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
-      <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
         Repeats
         <Select
           aria-label="Repeat cadence"
@@ -278,7 +278,7 @@ function RepeatFields({
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
             <div className="flex flex-col gap-1.5">
-              <span className="text-label-medium text-on-surface">Starts</span>
+              <span className="text-label-large text-on-surface">Starts</span>
               <DatePicker
                 value={value.schedule.startDate}
                 onChange={(next) => {
@@ -291,7 +291,7 @@ function RepeatFields({
                 triggerClassName="w-full justify-between"
               />
             </div>
-            <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+            <label className="text-label-large text-on-surface flex flex-col gap-1.5">
               Every
               <span className="flex items-center gap-2">
                 <Input
@@ -328,7 +328,7 @@ function RepeatFields({
 
       {value.kind === 'after_completion' ? (
         <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
-          <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+          <label className="text-label-large text-on-surface flex flex-col gap-1.5">
             Wait
             <Input
               type="number"
@@ -346,7 +346,7 @@ function RepeatFields({
               }}
             />
           </label>
-          <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+          <label className="text-label-large text-on-surface flex flex-col gap-1.5">
             Unit
             <Select
               aria-label="Completion interval unit"
@@ -413,7 +413,7 @@ function RepeatWeekdays({
 function RepeatEnd({ value, updateCalendar, disabled }: CalendarFieldsProps): JSX.Element {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
         Ends
         <Select
           aria-label="Repeat ends"
@@ -436,7 +436,7 @@ function RepeatEnd({ value, updateCalendar, disabled }: CalendarFieldsProps): JS
       </label>
       {value.schedule.end.kind === 'on_date' ? (
         <div className="flex flex-col gap-1.5">
-          <span className="text-label-medium text-on-surface">End date</span>
+          <span className="text-label-large text-on-surface">End date</span>
           <DatePicker
             min={value.schedule.startDate}
             value={value.schedule.end.date}
@@ -454,7 +454,7 @@ function RepeatEnd({ value, updateCalendar, disabled }: CalendarFieldsProps): JS
         </div>
       ) : null}
       {value.schedule.end.kind === 'after_count' ? (
-        <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+        <label className="text-label-large text-on-surface flex flex-col gap-1.5">
           Occurrences
           <Input
             type="number"
@@ -485,7 +485,7 @@ function RepeatOptions({
 }): JSX.Element {
   return (
     <Surface tone="card" shape="medium" pad="comfortable" className="flex flex-col gap-3">
-      <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
         When an occurrence is missed
         <Select
           aria-label="When an occurrence is missed"
@@ -502,7 +502,7 @@ function RepeatOptions({
           <option value="resolve">Ask what to do</option>
         </Select>
       </label>
-      <label className="text-label-medium text-on-surface flex flex-col gap-1.5">
+      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
         Schedule ahead
         <Select
           aria-label="Schedule ahead"

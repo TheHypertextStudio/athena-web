@@ -225,7 +225,7 @@ export default function TeamDetailClient(): JSX.Element {
       title={
         <span className="flex flex-wrap items-center gap-2">
           {team.name}
-          <span className="text-on-surface-variant bg-surface-container-high text-label-small rounded px-1.5 py-0.5 font-mono">
+          <span className="text-on-surface-variant bg-surface-container-high text-label-medium rounded px-1.5 py-0.5 font-mono">
             {team.key}
           </span>
         </span>
@@ -448,7 +448,7 @@ function BackToTeams({ orgId }: BackToTeamsProps): JSX.Element {
   return (
     <Link
       href={`/orgs/${orgId}/teams`}
-      className="text-on-surface-variant hover:text-on-surface focus-visible:ring-ring text-label-small inline-flex w-fit items-center gap-1 rounded outline-none focus-visible:ring-2"
+      className="text-on-surface-variant hover:text-on-surface focus-visible:ring-ring text-label-medium inline-flex w-fit items-center gap-1 rounded outline-none focus-visible:ring-2"
     >
       <ChevronLeft aria-hidden="true" className="size-3.5" />
       Teams

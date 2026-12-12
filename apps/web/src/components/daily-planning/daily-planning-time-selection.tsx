@@ -88,7 +88,7 @@ function TimeSelectionFields({
 }): JSX.Element {
   return (
     <>
-      <label className="text-body-small block">
+      <label className="text-body-medium block">
         Task to schedule
         <Select
           value={form.taskId}
@@ -104,7 +104,7 @@ function TimeSelectionFields({
         </Select>
       </label>
       <div className="flex flex-wrap gap-3">
-        <label className="text-body-small">
+        <label className="text-body-medium">
           Start time
           <Input
             type="time"
@@ -114,7 +114,7 @@ function TimeSelectionFields({
             }}
           />
         </label>
-        <label className="text-body-small">
+        <label className="text-body-medium">
           Duration in minutes
           <Input
             type="number"
@@ -127,7 +127,7 @@ function TimeSelectionFields({
           />
         </label>
       </div>
-      <p className="text-body-small text-on-surface-variant">{plan.timezone}</p>
+      <p className="text-body-medium text-on-surface-variant">{plan.timezone}</p>
     </>
   );
 }

@@ -445,7 +445,7 @@ export function Field({
       </label>
       {error === undefined ? (
         description === undefined ? null : (
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {description}
           </Text>
         )
@@ -471,7 +471,7 @@ export interface FieldErrorProps {
  */
 export function FieldError({ children, id }: FieldErrorProps): React.JSX.Element {
   return (
-    <Text token="body-small" tone="error" role="alert" id={id}>
+    <Text token="body-medium" tone="error" role="alert" id={id}>
       {children}
     </Text>
   );

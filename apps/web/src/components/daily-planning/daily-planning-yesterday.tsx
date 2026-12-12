@@ -36,7 +36,7 @@ function ReviewRow({
         <span className="text-body-medium min-w-0 break-words">
           {task.title}
           {task.plannedDate && task.plannedDate !== plan.previousDate ? (
-            <span className="text-on-surface-variant text-label-small ml-2">
+            <span className="text-on-surface-variant text-label-medium ml-2">
               {task.plannedDate}
             </span>
           ) : null}
@@ -245,7 +245,7 @@ export function YesterdayStage({ plan }: { readonly plan: ReadyPlanningControlle
             <p>No unfinished tasks.</p>
           ) : (
             <>
-              <h3 className="text-label-medium">Unfinished work</h3>
+              <h3 className="text-label-large">Unfinished work</h3>
               {unfinished.map((task) => (
                 <ReviewRow key={task.taskId} plan={plan} task={task} targetLabel={targetLabel} />
               ))}

@@ -46,7 +46,7 @@ export function AdminOutline(): JSX.Element | null {
 
   return (
     <nav aria-label="On this page" className="sticky top-4 hidden self-start @4xl:block">
-      <Text as="p" token="label-small" tone="muted" className="px-3 pb-2">
+      <Text as="p" token="label-medium" tone="muted" className="px-3 pb-2">
         On this page
       </Text>
       <ul className="flex flex-col">
@@ -61,7 +61,7 @@ export function AdminOutline(): JSX.Element | null {
                   current ? 'text-on-surface' : 'text-on-surface-variant'
                 }`}
               >
-                <Text as="span" token={current ? 'label-medium' : 'body-small'} truncate>
+                <Text as="span" token={current ? 'label-large' : 'body-medium'} truncate>
                   {entry.label}
                 </Text>
               </a>

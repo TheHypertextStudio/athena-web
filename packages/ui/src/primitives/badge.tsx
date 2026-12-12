@@ -59,7 +59,7 @@ export interface BadgeVariantsOptions {
 export function badgeVariants(options?: BadgeVariantsOptions): string {
   return cn(
     'inline-flex shrink-0 items-center justify-center rounded-full px-2 py-0.5',
-    'text-label-small tabular-nums transition-colors',
+    'text-label-medium tabular-nums transition-colors',
     BADGE_COLOR[options?.variant ?? 'default'],
     options?.className,
   );

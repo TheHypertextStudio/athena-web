@@ -281,7 +281,7 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
         <Row justify="between" align="center" className="gap-3">
           <div>
             <h1 className="text-on-surface text-title-large">Search</h1>
-            <p className="text-on-surface-variant text-xs">
+            <p className="text-on-surface-variant text-body-medium">
               {scope === 'org' && orgId ? 'Workspace scope' : 'All workspaces'}
             </p>
           </div>
@@ -544,8 +544,8 @@ export function SearchResultRow({ result, orgName }: SearchResultRowProps): JSX.
       <SearchResultGlyph result={result} />
       <div className="min-w-0 flex-1">
         <Row gap={2} className="min-w-0 flex-wrap">
-          <span className="text-on-surface truncate text-sm font-medium">{result.title}</span>
-          <span className="text-on-surface-variant border-outline-variant shrink-0 rounded border px-1.5 py-0.5 text-xs">
+          <span className="text-body-large-emphasized truncate">{result.title}</span>
+          <span className="text-on-surface-variant border-outline-variant text-body-medium shrink-0 rounded border px-1.5 py-0.5">
             {SEARCH_KIND_LABEL[result.kind]}
           </span>
           {result.organizationId ? (
@@ -553,20 +553,20 @@ export function SearchResultRow({ result, orgName }: SearchResultRowProps): JSX.
           ) : null}
         </Row>
         {(result.snippet ?? result.summary) ? (
-          <p className="text-on-surface-variant mt-1 line-clamp-2 text-xs">
+          <p className="text-on-surface-variant text-body-medium mt-1 line-clamp-2">
             {result.snippet ?? result.summary}
           </p>
         ) : null}
         <Row gap={2} className="mt-2 flex-wrap">
           {searchResultSourceLabel(result) ? (
-            <span className="text-on-surface-variant text-xs">
+            <span className="text-on-surface-variant text-body-medium">
               {searchResultSourceLabel(result)}
             </span>
           ) : null}
           {result.matchedFields.map((field) => (
             <span
               key={field}
-              className="bg-surface-container text-on-surface-variant rounded px-1.5 py-0.5 text-[11px]"
+              className="bg-surface-container text-on-surface-variant text-label-medium rounded px-1.5 py-0.5"
             >
               {field}
             </span>
@@ -610,7 +610,7 @@ export function SearchResultRow({ result, orgName }: SearchResultRowProps): JSX.
 function FilterGroup({ title, children }: { title: string; children: ReactNode }): JSX.Element {
   return (
     <section className="min-w-0">
-      <h2 className="text-on-surface-variant mb-2 text-sm font-medium">{title}</h2>
+      <h2 className="text-on-surface-variant text-body-medium-emphasized mb-2">{title}</h2>
       {children}
     </section>
   );
@@ -636,8 +636,8 @@ function FilterButton({
       onClick={onClick}
       className={
         active
-          ? 'bg-primary-container text-on-primary-container flex h-9 min-w-0 items-center gap-2 rounded-md px-2 text-left text-xs font-medium'
-          : 'bg-surface-container-low text-on-surface hover:bg-surface-container flex h-9 min-w-0 items-center gap-2 rounded-md px-2 text-left text-xs font-medium'
+          ? 'bg-primary-container text-on-primary-container text-label-large flex h-9 min-w-0 items-center gap-2 rounded-md px-2 text-left'
+          : 'bg-surface-container-low text-on-surface hover:bg-surface-container text-label-large flex h-9 min-w-0 items-center gap-2 rounded-md px-2 text-left'
       }
     >
       {Icon ? <Icon aria-hidden="true" className="size-4 shrink-0" /> : null}
@@ -697,7 +697,7 @@ function DateInput({
 }): JSX.Element {
   return (
     <div className="grid gap-1">
-      <span className="text-on-surface-variant text-label-medium">{label}</span>
+      <span className="text-on-surface-variant text-label-large">{label}</span>
       <DatePicker
         ariaLabel={label}
         placeholder="Any day"

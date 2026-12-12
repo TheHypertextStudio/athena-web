@@ -147,7 +147,7 @@ export function CloseCycleDialog({
           inset="compact"
           className="border-outline-variant items-center justify-between border-t sm:justify-between"
         >
-          <span className="text-on-surface-variant text-label-medium">
+          <span className="text-on-surface-variant text-label-large">
             {items.length === 0 ? 'Ready to close' : summary}
           </span>
           <div className="flex items-center gap-2">

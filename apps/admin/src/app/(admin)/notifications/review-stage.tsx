@@ -84,7 +84,7 @@ function Suppressions({
 }): JSX.Element {
   if (!estimate || estimate.suppressions.length === 0) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         No suppressions estimated.
       </Text>
     );
@@ -94,7 +94,7 @@ function Suppressions({
     <Stack gap={1} as="ul">
       {estimate.suppressions.map((suppression) => (
         <li key={`${suppression.channel ?? 'any'}:${suppression.reason}`}>
-          <Text as="span" token="body-small" tone="muted">
+          <Text as="span" token="body-medium" tone="muted">
             {suppression.count} {suppression.channel ?? 'channel'} ·{' '}
             {formatReason(suppression.reason)}
           </Text>
@@ -121,16 +121,16 @@ function ChannelBreakdown({
           return (
             <Surface key={channel} tone="card" shape="small" pad="comfortable">
               <Stack gap={1}>
-                <Text as="p" token="label-medium">
+                <Text as="p" token="label-large">
                   {channel}
                 </Text>
-                <Text as="p" token="body-small" tone="muted" numeric>
+                <Text as="p" token="body-medium" tone="muted" numeric>
                   send {counts?.send ?? 0}
                 </Text>
-                <Text as="p" token="body-small" tone="muted" numeric>
+                <Text as="p" token="body-medium" tone="muted" numeric>
                   delay {counts?.delay ?? 0}
                 </Text>
-                <Text as="p" token="body-small" tone="muted" numeric>
+                <Text as="p" token="body-medium" tone="muted" numeric>
                   suppress {counts?.suppress ?? 0}
                 </Text>
               </Stack>
@@ -161,7 +161,7 @@ function ChannelPreviews({
           <PreviewPane label="Push" title={preview.push?.title} body={preview.push?.body} />
         </div>
       ) : (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Create or select an announcement to see how it renders per channel.
         </Text>
       )}
@@ -182,7 +182,7 @@ function PreviewPane({
   return (
     <Surface tone="card" shape="small" pad="comfortable">
       <Stack gap={1}>
-        <Text as="p" token="label-small" tone="muted">
+        <Text as="p" token="label-medium" tone="muted">
           {label}
         </Text>
         {title ? (
@@ -190,7 +190,7 @@ function PreviewPane({
             {title}
           </Text>
         ) : null}
-        <Text as="p" token="body-small" tone="muted" className="line-clamp-3">
+        <Text as="p" token="body-medium" tone="muted" className="line-clamp-3">
           {body ?? 'Not requested'}
         </Text>
       </Stack>

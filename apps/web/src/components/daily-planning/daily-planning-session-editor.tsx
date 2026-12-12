@@ -95,7 +95,7 @@ function AllocationFields({
               );
             }}
           />
-          <span className="text-body-small">min</span>
+          <span className="text-body-medium">min</span>
           {allocations.length > 1 ? (
             <Button
               variant="ghost"
@@ -211,7 +211,7 @@ function AddAllocation({
 }): JSX.Element | null {
   if (!tasks.length) return null;
   return (
-    <label className="text-body-small block">
+    <label className="text-body-medium block">
       Add to block
       <Select
         value=""
@@ -239,9 +239,9 @@ function SessionDuration({
 }): JSX.Element {
   return (
     <>
-      <p className="text-body-small text-on-surface-variant">{minutes} minutes in this block</p>
+      <p className="text-body-medium text-on-surface-variant">{minutes} minutes in this block</p>
       {noTimeLeft ? (
-        <p role="status" className="text-body-small text-on-surface-variant">
+        <p role="status" className="text-body-medium text-on-surface-variant">
           No time remains before your finish time. Change your finish time or unschedule a block.
         </p>
       ) : null}
@@ -315,7 +315,7 @@ export function SessionEditor(props: SessionEditorProps): JSX.Element {
               setAllocations([...allocations, allocationFor(props, taskId)]);
             }}
           />
-          <label className="text-body-small flex items-center gap-2">
+          <label className="text-body-medium flex items-center gap-2">
             <Checkbox
               checked={pinned}
               onChange={(event) => {

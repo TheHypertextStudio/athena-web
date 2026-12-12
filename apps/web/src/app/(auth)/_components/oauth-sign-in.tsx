@@ -212,7 +212,7 @@ export function OAuthSignIn(): JSX.Element | null {
           decorative line between two stacks of buttons. */}
       <div className="text-on-surface-variant flex items-center gap-3">
         <span className="bg-outline-variant h-px flex-1" aria-hidden="true" />
-        <span className="text-label-medium">or continue with</span>
+        <span className="text-label-large">or continue with</span>
         <span className="bg-outline-variant h-px flex-1" aria-hidden="true" />
       </div>
 

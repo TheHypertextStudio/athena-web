@@ -116,7 +116,7 @@ export function ObjectGroupHeader({
             ) : null}
           </div>
           {description ? (
-            <div className="text-on-surface-variant text-body-small truncate">{description}</div>
+            <div className="text-on-surface-variant text-body-medium truncate">{description}</div>
           ) : null}
         </div>
 

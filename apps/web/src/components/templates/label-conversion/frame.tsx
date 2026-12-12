@@ -43,7 +43,7 @@ export function ConversionFrame({
               </Link>
             </Button>
           )}
-          <span className="text-body-small text-on-surface-variant min-w-0 truncate">
+          <span className="text-body-medium text-on-surface-variant min-w-0 truncate">
             {workspace?.name}
           </span>
         </nav>

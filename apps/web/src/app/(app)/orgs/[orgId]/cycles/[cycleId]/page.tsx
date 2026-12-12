@@ -381,7 +381,7 @@ export default function CycleDetailPage(): JSX.Element {
               </Button>
             </div>
             {backfillResult !== null ? (
-              <p className="text-on-surface-variant text-body-small">
+              <p className="text-on-surface-variant text-body-medium">
                 {backfillResult === 0
                   ? `No open ${taskNounPlural} were waiting for a cycle.`
                   : `${backfillResult} ${backfillResult === 1 ? taskNoun : taskNounPlural} assigned.`}

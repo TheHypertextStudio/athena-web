@@ -209,7 +209,7 @@ export function BillingDiscountsSection({
             : 'Docket reviews eligible customer discounts before applying them.'}
         </p>
         {program ? (
-          <p className="text-on-surface-variant text-body-small mt-2">{program.terms}</p>
+          <p className="text-on-surface-variant text-body-medium mt-2">{program.terms}</p>
         ) : null}
       </div>
 
@@ -218,11 +218,11 @@ export function BillingDiscountsSection({
           <p className="text-on-surface text-label-large">
             {award.percentOff}% discount · {award.status.replace('_', ' ')}
           </p>
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             Eligibility review: {formatDate(award.reviewAt)}
           </p>
           {summary.credit?.status === 'issued' ? (
-            <p className="text-on-surface-variant text-body-small">
+            <p className="text-on-surface-variant text-body-medium">
               Account credit issued:{' '}
               {formatCredit(summary.credit.totalAmount, summary.credit.currency)}
             </p>
@@ -236,7 +236,7 @@ export function BillingDiscountsSection({
             <p className="text-on-surface text-label-large">
               Application {application.status.replace('_', ' ')}
             </p>
-            <p className="text-on-surface-variant text-body-small">
+            <p className="text-on-surface-variant text-body-medium">
               Submitted {formatDate(application.submittedAt)}
             </p>
           </div>
@@ -253,7 +253,7 @@ export function BillingDiscountsSection({
           {application.events.length > 0 ? (
             <ol className="border-outline-variant flex flex-col gap-2 border-l pl-4">
               {application.events.map((history) => (
-                <li key={history.id} className="text-on-surface-variant text-body-small">
+                <li key={history.id} className="text-on-surface-variant text-body-medium">
                   {formatDate(history.createdAt)} · {history.type.replaceAll('_', ' ')}
                   {history.reason ? ` — ${history.reason}` : ''}
                 </li>
@@ -387,7 +387,7 @@ export function BillingDiscountsSection({
       ) : null}
 
       {canManageBilling && !summary.applicationsEnabled && !awaitingDecision ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           New discount applications are not open yet. Existing applications and awards remain
           visible.
         </p>
@@ -406,7 +406,7 @@ export function BillingDiscountsSection({
         </Button>
       ) : null}
       {!canManageBilling ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           A workspace administrator can submit or update a discount application.
         </p>
       ) : null}

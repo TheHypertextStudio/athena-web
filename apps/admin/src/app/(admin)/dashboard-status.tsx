@@ -35,7 +35,7 @@ export function ServiceHealthSummary({ status }: ServiceHealthSummaryProps): JSX
 
   if (!status) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Checking…
       </Text>
     );
@@ -65,7 +65,7 @@ export function ServiceHealthSummary({ status }: ServiceHealthSummaryProps): JSX
             {service.label}
           </Text>
           {service.reason ? (
-            <Text as="span" token="body-small" tone="muted" truncate className="shrink-0">
+            <Text as="span" token="body-medium" tone="muted" truncate className="shrink-0">
               {reasonLabel(service.reason)}
             </Text>
           ) : null}

@@ -211,7 +211,7 @@ export function BurnupChart({ burnup, window, className }: BurnupChartProps): JS
         />
       </svg>
 
-      <figcaption className="text-on-surface-variant text-label-medium flex flex-wrap items-center gap-x-4 gap-y-1">
+      <figcaption className="text-on-surface-variant text-label-large flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className="bg-state-started h-0.5 w-4 rounded-full" />
           Completed

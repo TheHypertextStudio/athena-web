@@ -48,11 +48,11 @@ export function LatestUpdateSummary({
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-on-surface text-body-medium">{author?.name}</span>
-              <span className="text-on-surface-variant text-label-medium">
+              <span className="text-on-surface-variant text-label-large">
                 {relativeTime(update.createdAt)}
               </span>
               {update.health ? (
-                <span className="text-on-surface-variant text-label-medium inline-flex items-center gap-1.5">
+                <span className="text-on-surface-variant text-label-large inline-flex items-center gap-1.5">
                   <span
                     aria-hidden="true"
                     className={`size-1.5 rounded-full ${HEALTH_FILL_CLASS[update.health]}`}

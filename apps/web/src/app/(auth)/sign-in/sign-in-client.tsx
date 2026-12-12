@@ -368,7 +368,7 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
           New to Docket?{' '}
           <Link
             href="/sign-up"
-            className="text-primary font-medium underline-offset-4 hover:underline"
+            className="text-primary font-emphasis underline-offset-4 hover:underline"
           >
             Create an account
           </Link>
@@ -412,7 +412,7 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
         Can&apos;t sign in?{' '}
         <Link
           href="/recover"
-          className="text-primary font-medium underline-offset-4 hover:underline"
+          className="text-primary font-emphasis underline-offset-4 hover:underline"
         >
           Recover your account
         </Link>

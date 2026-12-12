@@ -42,17 +42,17 @@ function ConflictRowItem({ orgId, row }: ConflictRowItemProps): JSX.Element {
   return (
     <li className="flex flex-col gap-1 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-on-surface text-label-large truncate">
+        <span className="text-on-surface text-title-medium truncate">
           {row.conflict.remoteTitle || 'Untitled Notion page'}
         </span>
         <Badge variant="outline">Docket kept</Badge>
       </div>
       {row.conflict.remoteBody ? (
-        <p className="text-on-surface-variant text-body-small line-clamp-2">
+        <p className="text-on-surface-variant text-body-medium line-clamp-2">
           {row.conflict.remoteBody}
         </p>
       ) : null}
-      <div className="text-on-surface-variant text-label-small flex items-center gap-3">
+      <div className="text-on-surface-variant text-label-medium flex items-center gap-3">
         <NextLink
           href={`/orgs/${orgId}/tasks/${row.taskId}`}
           className="text-primary hover:underline"
@@ -102,11 +102,11 @@ export function NotionSyncConflictsCard({
   return (
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsNotionConflicts}
-      action={<span className="text-on-surface-variant text-body-small">{linkedSummary}</span>}
+      action={<span className="text-on-surface-variant text-body-medium">{linkedSummary}</span>}
       body={items.length > 0 ? 'rows' : 'padded'}
     >
       {items.length === 0 ? (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           No conflicting Notion edits recorded.
         </p>
       ) : (

@@ -55,7 +55,7 @@ function ReviewedWorkButton({
       </span>
       <span
         aria-hidden="true"
-        className="text-label-medium text-on-surface-variant flex shrink-0 items-center gap-1"
+        className="text-label-large text-on-surface-variant flex shrink-0 items-center gap-1"
       >
         Inspect <ChevronRight className="size-4" />
       </span>
@@ -72,7 +72,7 @@ function WorkCopySummary({ copy }: { readonly copy: GalleryReviewedCopy }): JSX.
     routines ? `${routines} recurring routines` : '',
   ].filter(Boolean);
   return parts.length ? (
-    <p className="text-body-small text-on-surface-variant px-0">{parts.join(' · ')}</p>
+    <p className="text-body-medium text-on-surface-variant px-0">{parts.join(' · ')}</p>
   ) : null;
 }
 function ReviewedCopyRows({
@@ -92,7 +92,7 @@ function ReviewedCopyRows({
             <p className="text-body-medium text-on-surface-variant pb-2">{copy.use}</p>
           ) : null}
           {copy.adjustmentCount ? (
-            <p className="text-body-small text-on-surface-variant pb-2">
+            <p className="text-body-medium text-on-surface-variant pb-2">
               {copy.adjustmentCount} {copy.adjustmentCount === 1 ? 'change' : 'changes'} to review
             </p>
           ) : null}
@@ -122,7 +122,7 @@ function CategoryGroup({
               className="h-auto min-h-10 w-full justify-between px-0 text-left whitespace-normal"
             >
               <span className="text-title-large">{name}</span>{' '}
-              <span className="text-label-medium text-on-surface-variant">
+              <span className="text-label-large text-on-surface-variant">
                 {copies.length} selected
               </span>
             </Button>
@@ -163,7 +163,7 @@ export function GalleryReviewOrganization({
                   <p className="text-body-medium text-on-surface-variant px-0">{copy.use}</p>
                 ) : null}
                 {copy.adjustmentCount ? (
-                  <p className="text-body-small text-on-surface-variant px-0 pt-2">
+                  <p className="text-body-medium text-on-surface-variant px-0 pt-2">
                     {copy.adjustmentCount} {copy.adjustmentCount === 1 ? 'change' : 'changes'} to
                     review
                   </p>
@@ -225,7 +225,7 @@ export function GalleryRequiredCopies({
                 >
                   {copy.name}
                 </Button>
-                <p className="text-body-small text-on-surface-variant">
+                <p className="text-body-medium text-on-surface-variant">
                   Used by{' '}
                   {preview.copies
                     .filter((parent) =>

@@ -59,7 +59,7 @@ export function ConversionWorkPicker({
     <section aria-label="Choose matching work" className="min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-title-medium">{heading}</h2>
-        <p className="text-body-small text-on-surface-variant" role="status">
+        <p className="text-body-medium text-on-surface-variant" role="status">
           {selected.length} selected · up to 100
         </p>
       </div>

@@ -47,7 +47,7 @@ export default function StartBillingPage(): JSX.Element {
             >
               <div className="min-w-0">
                 <p className="text-on-surface text-title-medium truncate">{org.name}</p>
-                <p className="text-on-surface-variant text-body-small">
+                <p className="text-on-surface-variant text-body-medium">
                   {org.isPersonal ? 'Personal workspace' : 'Shared organization'}
                 </p>
               </div>

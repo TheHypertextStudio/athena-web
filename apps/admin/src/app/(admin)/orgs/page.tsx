@@ -92,7 +92,7 @@ export default function OrgsPage(): JSX.Element {
         minWidth: '12rem',
         priority: 2,
         render: (row) => (
-          <Text as="span" token="body-small" tone="muted" truncate className="font-mono">
+          <Text as="span" token="body-medium" tone="muted" truncate className="font-mono">
             {row.slug}
           </Text>
         ),
@@ -103,7 +103,7 @@ export default function OrgsPage(): JSX.Element {
         width: '6rem',
         priority: 3,
         render: (row) => (
-          <Text as="span" token="body-small" tone="muted">
+          <Text as="span" token="body-medium" tone="muted">
             {row.isPersonal ? 'Personal' : 'Team'}
           </Text>
         ),
@@ -122,7 +122,7 @@ export default function OrgsPage(): JSX.Element {
         align: 'end',
         priority: 3,
         render: (row) => (
-          <Text as="span" token="body-small" tone="muted">
+          <Text as="span" token="body-medium" tone="muted">
             <RelativeTime iso={row.createdAt}>{relativeTime(row.createdAt)}</RelativeTime>
           </Text>
         ),

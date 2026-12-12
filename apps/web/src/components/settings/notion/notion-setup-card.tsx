@@ -80,7 +80,7 @@ export function NotionSetupCard({
     <SettingsGroup capability={SETTINGS_NODES.connectionsNotionSetup}>
       {noPages ? (
         <div className="flex flex-col items-start gap-2">
-          <p className="text-on-surface-variant text-body-small max-w-prose" role="note">
+          <p className="text-on-surface-variant text-body-medium max-w-prose" role="note">
             {NO_PAGES_HINT}
           </p>
           <NotionConnectAction label={NO_PAGES_ACTION} disabled={!canManage} />
@@ -91,7 +91,7 @@ export function NotionSetupCard({
               points at a button neither focuses it nor announces anything a screen reader wants.
               The accessible name comes from the picker's own `ariaLabel`. */}
           <div className="flex flex-col gap-1">
-            <span className="text-on-surface-variant text-body-small">{SETUP_PAGE_LABEL}</span>
+            <span className="text-on-surface-variant text-body-medium">{SETUP_PAGE_LABEL}</span>
             <NotionParentPagePicker
               pages={search.pages}
               value={page}
@@ -119,7 +119,7 @@ export function NotionSetupCard({
       )}
 
       {setup.creating ? (
-        <p className="text-on-surface-variant text-body-small" role="status">
+        <p className="text-on-surface-variant text-body-medium" role="status">
           {SETUP_RUNNING}
         </p>
       ) : null}

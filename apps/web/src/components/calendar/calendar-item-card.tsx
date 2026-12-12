@@ -229,7 +229,7 @@ export default function CalendarItemCard({
               <span className="text-on-surface-variant text-body-small truncate tabular-nums">
                 {time}
               </span>
-              <span className="text-on-surface-variant text-body-small mt-auto truncate">
+              <span className="text-on-surface-variant text-body-medium mt-auto truncate">
                 {metaLine}
               </span>
             </>
@@ -239,7 +239,7 @@ export default function CalendarItemCard({
                 {time}
               </span>
               <span className="text-on-surface text-title-small flex-1 truncate">{item.title}</span>
-              <span className="text-on-surface-variant text-body-small max-w-28 truncate">
+              <span className="text-on-surface-variant text-body-medium max-w-28 truncate">
                 {metaLine}
               </span>
             </>
@@ -266,7 +266,7 @@ export default function CalendarItemCard({
           />
         ) : null}
         {relationTarget.isOver && relationTarget.effectLabel ? (
-          <span className="bg-primary text-on-primary text-label-small pointer-events-none absolute inset-x-2 top-1/2 z-40 -translate-y-1/2 rounded px-2 py-1 text-center">
+          <span className="bg-primary text-on-primary text-label-medium pointer-events-none absolute inset-x-2 top-1/2 z-40 -translate-y-1/2 rounded px-2 py-1 text-center">
             {relationTarget.effectLabel}
           </span>
         ) : null}

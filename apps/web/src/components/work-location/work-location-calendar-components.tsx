@@ -409,7 +409,7 @@ export function WorkLocationAllDayContext({
             }}
           >
             <span
-              className="bg-surface-container-high text-on-surface-variant group-hover:bg-surface-container-highest group-active:bg-secondary-container text-label-small inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2 motion-safe:transition-colors motion-reduce:transition-none"
+              className="bg-surface-container-high text-on-surface-variant group-hover:bg-surface-container-highest group-active:bg-secondary-container text-label-medium inline-flex min-h-7 max-w-full items-center gap-1 rounded-full px-2 motion-safe:transition-colors motion-reduce:transition-none"
               data-work-location-chip-visual=""
             >
               {region.isHome ? (
@@ -424,7 +424,7 @@ export function WorkLocationAllDayContext({
           <span
             key={region.id}
             data-work-location-read-only="true"
-            className={`bg-surface-container text-on-surface-variant text-label-small inline-flex min-h-7 min-w-10 items-center gap-1 rounded-full px-2 ${visible.length > 1 ? 'flex-1' : ''}`}
+            className={`bg-surface-container text-on-surface-variant text-label-medium inline-flex min-h-7 min-w-10 items-center gap-1 rounded-full px-2 ${visible.length > 1 ? 'flex-1' : ''}`}
           >
             {region.isHome ? (
               <Home aria-hidden="true" className="size-3.5! shrink-0" />

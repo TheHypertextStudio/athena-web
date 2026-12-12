@@ -55,7 +55,7 @@ export default function FocusPanel(): JSX.Element {
         <h2 className="text-on-surface text-title-small">Focus</h2>
         {/* Never the task's name: the card beneath already carries it, and the header repeating
             it cost two lines saying one thing. This line says only what state the timer is in. */}
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {loading
             ? 'Loading timer'
             : error
@@ -126,7 +126,7 @@ export default function FocusPanel(): JSX.Element {
         />
 
         {notice && !record ? (
-          <Text token="body-small" role="status" className="text-on-surface-variant">
+          <Text token="body-medium" role="status" className="text-on-surface-variant">
             {notice}
           </Text>
         ) : null}
@@ -136,7 +136,7 @@ export default function FocusPanel(): JSX.Element {
         {/* Degraded rather than replaced: losing today's totals must not take the running clock
             off screen, since that is the one thing this panel exists to keep visible. */}
         {today.error ? (
-          <Text token="body-small" role="status" className="text-on-surface-variant">
+          <Text token="body-medium" role="status" className="text-on-surface-variant">
             {today.error}
           </Text>
         ) : null}

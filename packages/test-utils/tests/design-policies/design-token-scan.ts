@@ -21,6 +21,7 @@
  * | Rule | Fails on | Because |
  * |---|---|---|
  * | `raw-type-utility` | `text-xs`, `text-2xl`, `text-[13px]`, `leading-tight`, `leading-[1.1]`, `tracking-tight`, `font-semibold` | Tailwind's stock type scale is a second, unnamed type system running alongside the MD3 one. Size, line-height, weight, and tracking are set *together* by one `text-<role>` token; setting any of them separately forks the scale. |
+ * | `undersized-type` | `text-label-small`, `token="label-small"` outside {@link SMALL_LABEL_FILES} | 11px is below Docket's floor. Rows are 16px, supporting text 14px, and 12px (`label-medium`) is the smallest size, reserved for true labels: section labels, counts, badges and keyboard hints. Only the avatar initials that must fit a 20px circle go smaller. |
  * | `size-changing-interaction` | `hover:scale-105`, `active:scale-95`, `hover:p-3`, `group-hover:h-10`, `hover:text-lg` | An interactive element must never change its own size when hovered, focused, or pressed. Feedback is colour and the focus ring. |
  * | `shadow-outside-overlay` | any `shadow-*` outside the enumerated overlay modules | A shadow means "this surface floats above the page". Only overlays do. On a 32px control it is noise. |
  * | `raw-shadow-on-overlay` | `shadow-md`, `shadow-lg`, `shadow-2xl` *inside* an overlay module | An overlay does float, but at a named MD3 elevation. Use `shadow-level0`–`shadow-level5`. |
@@ -46,6 +47,7 @@ import { relativeToWorkspaceRoot } from '../workspace';
 /** The rule identifiers the scanner can report. */
 export type DesignTokenRule =
   | 'raw-type-utility'
+  | 'undersized-type'
   | 'raw-radius-utility'
   | 'size-changing-interaction'
   | 'shadow-outside-overlay'
@@ -59,6 +61,7 @@ export type DesignTokenRule =
 /** Every rule the scanner implements, for exhaustive reporting and ledger validation. */
 export const DESIGN_TOKEN_RULES: readonly DesignTokenRule[] = [
   'raw-type-utility',
+  'undersized-type',
   'raw-radius-utility',
   'size-changing-interaction',
   'shadow-outside-overlay',
@@ -127,6 +130,21 @@ export const RULE_ROOTS: Partial<Record<DesignTokenRule, readonly string[]>> = {
  * This is an allow-set, not a ledger: it does not shrink on a schedule and nothing is parked here
  * pending a migration. Adding a file means arguing it into one of those four cases.
  */
+/**
+ * The files allowed to use the 11px `label-small` role, exempt from `undersized-type`.
+ *
+ * @remarks
+ * Initials inside the smallest avatars, which must fit a 20px circle, plus the two modules that
+ * define the role (`text.tsx` names every role, `utils.ts` registers them with tailwind-merge).
+ * Everything else that reads as a label uses `label-medium` (12px), the smallest legible size.
+ */
+export const SMALL_LABEL_FILES: readonly string[] = [
+  'packages/ui/src/components/atoms/ActorAvatar.tsx',
+  'packages/ui/src/components/shell/WorkspaceSwitcher.tsx',
+  'packages/ui/src/lib/utils.ts',
+  'packages/ui/src/primitives/text.tsx',
+];
+
 export const BORDER_EARNED_FILES: readonly string[] = [
   'packages/ui/src/components/shell/AppShell.tsx',
   'packages/ui/src/primitives/badge.tsx',
@@ -331,6 +349,11 @@ const RULE_PATTERNS: readonly {
       'g',
     ),
   },
+  // The 11px role, as a class or as a `token`/`typeClass` argument, with or without emphasis.
+  {
+    rule: 'undersized-type',
+    pattern: /(?<![\w-])(?:text-)?label-small(?:-emphasized)?(?![\w-])/g,
+  },
   {
     rule: 'size-changing-interaction',
     pattern: new RegExp(
@@ -479,6 +502,7 @@ export function scanDesignTokens(filePath: string, sourceText: string): DesignTo
     // there is whether it names an MD3 elevation level instead of Tailwind's unnamed scale.
     if (rule === 'raw-shadow-on-overlay') return shadowAllowed;
     if (rule === 'ad-hoc-border' && BORDER_EARNED_FILES.includes(relativePath)) return false;
+    if (rule === 'undersized-type' && SMALL_LABEL_FILES.includes(relativePath)) return false;
     const roots = RULE_ROOTS[rule];
     return roots === undefined || roots.some((root) => relativePath.startsWith(root));
   });

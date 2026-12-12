@@ -123,7 +123,7 @@ function SignalTile({ signal }: { readonly signal: Signal }): JSX.Element {
       <Text as="p" token="display-small" numeric>
         {signal.count === undefined ? '—' : signal.count.toLocaleString()}
       </Text>
-      <Text as="p" token="label-medium" className={raised ? undefined : 'text-on-surface-variant'}>
+      <Text as="p" token="label-large" className={raised ? undefined : 'text-on-surface-variant'}>
         {signal.label}
       </Text>
     </Stack>

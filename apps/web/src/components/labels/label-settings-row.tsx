@@ -88,13 +88,13 @@ export function LabelSettingsRow({
       </span>
 
       {team && !hideScope ? (
-        <span className="text-on-surface-variant text-label-small shrink-0">{team.name} only</span>
+        <span className="text-on-surface-variant text-label-medium shrink-0">{team.name} only</span>
       ) : null}
 
       {label.external ? (
         // Provenance matters here specifically: an import creates labels nobody chose, and the
         // person cleaning up needs to know which ones those are.
-        <span className="text-on-surface-variant text-label-small shrink-0">Imported</span>
+        <span className="text-on-surface-variant text-label-medium shrink-0">Imported</span>
       ) : null}
 
       {canManage ? (

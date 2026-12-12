@@ -277,7 +277,7 @@ export default function AutomationsTab({
         <div className="border-outline-variant grid gap-4 border-b px-4 py-4">
           <div>
             <p className="text-on-surface text-label-large">New automation</p>
-            <p className="text-on-surface-variant text-body-small">
+            <p className="text-on-surface-variant text-body-medium">
               Pick a workflow to start from. You can change it later.
             </p>
           </div>

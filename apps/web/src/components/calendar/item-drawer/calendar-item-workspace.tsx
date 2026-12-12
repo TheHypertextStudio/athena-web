@@ -150,7 +150,7 @@ export function CalendarItemWorkspace({
 function SaveState({ editor }: { readonly editor: ReturnType<typeof useCoreFieldDrafts> }) {
   if (!editor.canEdit) return null;
   return (
-    <p aria-live="polite" className="text-on-surface-variant text-body-small min-h-4">
+    <p aria-live="polite" className="text-on-surface-variant text-body-medium min-h-4">
       {editor.saving ? 'Saving…' : editor.saved ? 'Saved' : ''}
     </p>
   );

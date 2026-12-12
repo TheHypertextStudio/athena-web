@@ -58,7 +58,7 @@ export function ConversionReview({
           ))}
         </ul>
       </Surface>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         You can undo this batch if the affected work hasn’t changed afterward.
       </p>
     </div>

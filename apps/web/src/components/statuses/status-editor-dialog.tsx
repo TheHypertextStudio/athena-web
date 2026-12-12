@@ -167,7 +167,7 @@ export function StatusEditorDialog({
                     <StatusIcon type={option} label={CATEGORY_LABEL[option]} />
                     <span className="flex min-w-0 flex-col">
                       <span className="text-label-large">{CATEGORY_LABEL[option]}</span>
-                      <span className="text-body-small opacity-80">
+                      <span className="text-body-medium opacity-80">
                         {CATEGORY_DESCRIPTION[option]}
                       </span>
                     </span>
@@ -177,7 +177,7 @@ export function StatusEditorDialog({
             </fieldset>
 
             {crossesTheLine ? (
-              <p role="status" className="text-on-surface-variant text-body-small">
+              <p role="status" className="text-on-surface-variant text-body-medium">
                 {isEnded(category)
                   ? 'Work already in this status will be recorded as ended, which changes progress and capacity.'
                   : 'Work already in this status will be reopened, which changes progress and capacity.'}

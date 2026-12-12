@@ -52,14 +52,14 @@ export default function PricingPage(): JSX.Element {
       <PricingProducts />
       <section className="border-outline-variant border-t">
         <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-ink text-3xl tracking-tight text-balance">
+          <h2 className="font-display text-ink text-headline-medium text-balance">
             Billing details
           </h2>
           <dl className="divide-outline-variant mt-8 flex flex-col divide-y">
             {FAQS.map((faq) => (
               <div key={faq.question} className="flex flex-col gap-2 py-6">
-                <dt className="font-display text-ink text-xl tracking-tight">{faq.question}</dt>
-                <dd className="text-ink-muted text-base">{faq.answer}</dd>
+                <dt className="font-display text-ink text-title-large">{faq.question}</dt>
+                <dd className="text-ink-muted text-body-large">{faq.answer}</dd>
               </div>
             ))}
           </dl>

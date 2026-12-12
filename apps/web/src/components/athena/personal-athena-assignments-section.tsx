@@ -282,7 +282,7 @@ function AssignmentRow({ assignment }: AssignmentRowProps): JSX.Element {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <Text token="label-large">{assignment.objective}</Text>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             {assignment.entityType} · {assignment.entityId}
           </Text>
         </div>
@@ -438,7 +438,7 @@ function AssignmentTriggersPanel({ assignmentId }: AssignmentTriggersPanelProps)
 function TriggerRow({ trigger, onToggle, onDelete }: TriggerRowProps): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <Text token="body-small">
+      <Text token="body-medium">
         {trigger.type === 'scheduled'
           ? `Every ${String(trigger.scheduleMinutes ?? 0)} min`
           : `Events: ${trigger.eventKinds.join(', ')}`}

@@ -73,7 +73,7 @@ function DelegatedWorkLine({ job }: DelegatedWorkLineProps): JSX.Element {
   return (
     <li data-delegated-job={job.id} className="flex max-w-160 min-w-0 items-center gap-2">
       <span className="text-on-surface text-body-medium min-w-0 truncate">{job.objective}</span>
-      <span className="text-on-surface-variant text-body-small min-w-0 shrink truncate">
+      <span className="text-on-surface-variant text-body-medium min-w-0 shrink truncate">
         {jobStatusLine(null, job)}
       </span>
       <Button

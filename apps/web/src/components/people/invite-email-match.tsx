@@ -55,7 +55,7 @@ export function InviteEmailMatch({
 
   return (
     <div className="bg-surface-container-low flex flex-wrap items-center gap-2 rounded-xl p-3">
-      <Text as="p" token="body-small" className="min-w-0 flex-1">
+      <Text as="p" token="body-medium" className="min-w-0 flex-1">
         {match.displayName} already has this email in your workspace. Invite them so they keep their
         work?
       </Text>

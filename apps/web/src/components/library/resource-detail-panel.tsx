@@ -153,7 +153,7 @@ export default function ResourceDetailPanel({
       {attachment ? (
         <>
           {fileMeta.length > 0 ? (
-            <p className="text-on-surface-variant text-body-small break-words">
+            <p className="text-on-surface-variant text-body-medium break-words">
               {fileMeta.join(' · ')}
             </p>
           ) : null}
@@ -173,7 +173,7 @@ export default function ResourceDetailPanel({
                 {resource.usedIn.map((context) => (
                   <li key={`${context.kind}:${context.id}`}>
                     <span className="text-on-surface text-body-medium">{context.title}</span>
-                    <span className="text-on-surface-variant text-label-small ml-2 capitalize">
+                    <span className="text-on-surface-variant text-label-medium ml-2 capitalize">
                       {context.kind}
                     </span>
                   </li>
@@ -199,7 +199,7 @@ export default function ResourceDetailPanel({
             <div className="flex flex-col gap-3">
               {referencesQ.data.groups.map((group) => (
                 <div key={group.subjectType} className="flex flex-col gap-0.5">
-                  <p className="text-on-surface-variant text-label-small">
+                  <p className="text-on-surface-variant text-label-medium">
                     {SUBJECT_LABEL[group.subjectType] ?? group.subjectType} · {group.items.length}
                   </p>
                   {group.items.map((item) => (

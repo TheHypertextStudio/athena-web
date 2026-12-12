@@ -64,7 +64,7 @@ function CatalogRow({
         >
           {item.name}
         </Link>
-        <p className="text-label-medium text-on-surface-variant">{kind}</p>
+        <p className="text-label-large text-on-surface-variant">{kind}</p>
         <p className="text-body-medium text-on-surface-variant break-words">{item.use}</p>
       </div>
     </li>
@@ -215,7 +215,7 @@ function GalleryAudienceStart({
             }}
           >
             <span className="text-title-medium">{fork.label}</span>
-            <span className="text-body-small">
+            <span className="text-body-medium">
               {GALLERY_OUTCOMES[fork.value]
                 .slice(0, 2)
                 .map((outcome) => outcome.name)
@@ -421,7 +421,7 @@ function AppliedGalleryFilters({
     filters.targetType ? `Work kind: ${filters.targetType}` : '',
   ].filter(Boolean);
   return labels.length ? (
-    <p className="text-body-small text-on-surface-variant">{labels.join(' · ')}</p>
+    <p className="text-body-medium text-on-surface-variant">{labels.join(' · ')}</p>
   ) : null;
 }
 function WorkKindFilter({

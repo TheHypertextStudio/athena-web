@@ -47,7 +47,7 @@ export function ServiceRow({ service }: ServiceRowProps): JSX.Element {
       title={service.label}
       subtitle={service.reason ? reasonLabel(service.reason) : METHOD_LABEL[service.method]}
       meta={
-        <Text as="span" token="body-small" tone="muted">
+        <Text as="span" token="body-medium" tone="muted">
           {service.checkedAt ? (
             <RelativeTime iso={service.checkedAt}>{relativeTime(service.checkedAt)}</RelativeTime>
           ) : (
@@ -68,13 +68,13 @@ function ServiceDetail({ service }: { readonly service: AdminServiceStatus }): J
       <div className="flex flex-wrap gap-6">
         {service.uptime.map((window) => (
           <div key={window.windowHours} className="flex flex-col gap-0.5">
-            <Text as="span" token="label-small" tone="muted">
+            <Text as="span" token="label-medium" tone="muted">
               {windowLabel(window.windowHours)}
             </Text>
             <Text as="span" token="title-small" numeric>
               {formatUptime(window.uptime)}
             </Text>
-            <Text as="span" token="body-small" tone="muted" numeric>
+            <Text as="span" token="body-medium" tone="muted" numeric>
               {`${String(window.successes)}/${String(window.checks)}`}
             </Text>
           </div>

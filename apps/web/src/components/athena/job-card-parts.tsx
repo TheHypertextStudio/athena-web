@@ -344,7 +344,7 @@ export function JobDecision({
     >
       {sentence ? <p className="text-on-surface text-body-medium break-words">{sentence}</p> : null}
       {decision.description ? (
-        <p className="text-on-surface-variant text-body-small break-words">
+        <p className="text-on-surface-variant text-body-medium break-words">
           {decision.description}
         </p>
       ) : null}
@@ -405,7 +405,7 @@ function ReceiptLines({ changes, failureCause }: ReceiptLinesProps): JSX.Element
     return (
       <ul className="flex flex-col gap-1">
         {changes.map((change) => (
-          <li key={change.id} className="text-on-surface-variant text-body-small break-words">
+          <li key={change.id} className="text-on-surface-variant text-body-medium break-words">
             {change.text}
           </li>
         ))}
@@ -414,7 +414,10 @@ function ReceiptLines({ changes, failureCause }: ReceiptLinesProps): JSX.Element
   }
   if (!failureCause) return null;
   return (
-    <p data-slot="athena-job-cause" className="text-on-surface-variant text-body-small break-words">
+    <p
+      data-slot="athena-job-cause"
+      className="text-on-surface-variant text-body-medium break-words"
+    >
       {failureCause}
     </p>
   );

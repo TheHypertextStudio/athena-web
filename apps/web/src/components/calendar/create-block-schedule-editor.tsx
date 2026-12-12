@@ -78,11 +78,11 @@ const SUMMARY_BUTTON_CLASS = cn(
 function CreateBlockRepeatField(): JSX.Element {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-label-medium text-on-surface-variant">Repeat</span>
+      <span className="text-label-large text-on-surface-variant">Repeat</span>
       <Select aria-label="Repeat" value="none" disabled>
         <option value="none">Does not repeat</option>
       </Select>
-      <span className="text-body-small text-on-surface-variant">
+      <span className="text-body-medium text-on-surface-variant">
         Single blocks do not repeat; use recurring work on a project or task for repeating
         schedules.
       </span>
@@ -120,7 +120,7 @@ export function CreateBlockScheduleEditor({
         <Schedule className="text-on-surface-variant mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
           <span className="text-body-medium block">{summary}</span>
-          <span className="text-body-small text-on-surface-variant block truncate">
+          <span className="text-body-medium text-on-surface-variant block truncate">
             {allDayDraft ? 'Does not repeat' : compactZone(draft.startTimezone)}
             {!allDayDraft && draft.endTimezone !== draft.startTimezone
               ? ` → ${compactZone(draft.endTimezone)}`
@@ -139,7 +139,7 @@ export function CreateBlockScheduleEditor({
       {allDayDraft ? (
         <div className="grid grid-cols-2 gap-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant">Start date</span>
+            <span className="text-label-large text-on-surface-variant">Start date</span>
             <DatePicker
               ariaLabel="Start date"
               placeholder="Pick a day"
@@ -151,7 +151,7 @@ export function CreateBlockScheduleEditor({
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant">End date</span>
+            <span className="text-label-large text-on-surface-variant">End date</span>
             <DatePicker
               ariaLabel="End date"
               placeholder="Pick a day"
@@ -167,7 +167,7 @@ export function CreateBlockScheduleEditor({
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant">Start date</span>
+            <span className="text-label-large text-on-surface-variant">Start date</span>
             <DatePicker
               ariaLabel="Start date"
               placeholder="Pick a day"
@@ -204,7 +204,7 @@ export function CreateBlockScheduleEditor({
           />
           {showEndDate || draft.start.date !== draft.end.date ? (
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-label-medium text-on-surface-variant">End date</span>
+              <span className="text-label-large text-on-surface-variant">End date</span>
               <DatePicker
                 ariaLabel="End date"
                 placeholder="Pick a day"

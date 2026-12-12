@@ -43,7 +43,7 @@ function Backlink({
           <RefreshCw className="size-5 shrink-0" />
           <div className="min-w-0">
             <p className="text-body-medium truncate">Part of {context.seriesName}</p>
-            <p className="text-body-small opacity-80">
+            <p className="text-body-medium opacity-80">
               This work was created for the {date} occurrence.
             </p>
           </div>

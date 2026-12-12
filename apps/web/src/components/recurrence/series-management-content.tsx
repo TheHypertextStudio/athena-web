@@ -124,7 +124,7 @@ function SeriesManagementFooter({
         <>
           <p
             role="status"
-            className="text-body-small text-on-surface-variant sm:mr-auto sm:self-center"
+            className="text-body-medium text-on-surface-variant sm:mr-auto sm:self-center"
           >
             Discard your unsaved schedule changes?
           </p>

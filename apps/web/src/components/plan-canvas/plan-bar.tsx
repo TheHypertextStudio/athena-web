@@ -187,7 +187,7 @@ export default function PlanBar({
       trailing={
         <span
           className={cn(
-            'text-label-medium hidden shrink-0 px-2 whitespace-nowrap @md:inline',
+            'text-label-large hidden shrink-0 px-2 whitespace-nowrap @md:inline',
             counts.draft > 0 ? 'text-primary' : 'text-on-surface-variant',
           )}
           data-testid="plan-counts"

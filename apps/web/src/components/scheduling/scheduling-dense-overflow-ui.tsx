@@ -74,7 +74,7 @@ export function SchedulingDenseOverflow({
           <button
             type="button"
             aria-label={`Show ${label}`}
-            className="bg-surface-container-high text-primary text-label-medium hover:bg-primary-container focus-visible:ring-ring size-full rounded-md px-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none"
+            className="bg-surface-container-high text-primary text-label-large hover:bg-primary-container focus-visible:ring-ring size-full rounded-md px-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none"
           >
             +{String(count)}
             {compactLabel ? '' : ' more'}
@@ -91,7 +91,7 @@ export function SchedulingDenseOverflow({
           }}
         >
           <PopoverHeader inset="compact">
-            <p className="text-label-medium text-on-surface-variant">{label}</p>
+            <p className="text-label-large text-on-surface-variant">{label}</p>
           </PopoverHeader>
           <PopoverBody className="flex flex-col gap-1" inset="compact">
             {group.items.map(({ item }) => {

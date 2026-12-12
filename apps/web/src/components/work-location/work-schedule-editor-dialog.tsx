@@ -213,7 +213,7 @@ export function WorkScheduleEditorDialog({
         <form className="contents" onSubmit={submit}>
           <DialogBody className="flex min-h-0 flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+              <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 Cycle length
                 <Input
                   aria-label="Cycle length"
@@ -228,7 +228,7 @@ export function WorkScheduleEditorDialog({
                   }}
                 />
               </label>
-              <div className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+              <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 <span>Schedule applies from</span>
                 <DatePicker
                   ariaLabel="Schedule applies from"
@@ -241,7 +241,7 @@ export function WorkScheduleEditorDialog({
                   }}
                 />
               </div>
-              <div className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+              <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 <span>Cycle starts</span>
                 <DatePicker
                   ariaLabel="Cycle starts"
@@ -253,7 +253,7 @@ export function WorkScheduleEditorDialog({
                   }}
                 />
               </div>
-              <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+              <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 Time zone
                 <Input
                   aria-label="Time zone"
@@ -285,7 +285,7 @@ export function WorkScheduleEditorDialog({
                       data-pressed={selectedDay === index}
                     >
                       <span className="text-label-large block">{label}</span>
-                      <span className="text-body-small block opacity-75">{detail}</span>
+                      <span className="text-body-medium block opacity-75">{detail}</span>
                     </button>
                   );
                 })}
@@ -297,7 +297,7 @@ export function WorkScheduleEditorDialog({
                     <Text as="h3" token="title-medium">
                       {selectedLabel}
                     </Text>
-                    <Text token="body-small" tone="muted">
+                    <Text token="body-medium" tone="muted">
                       {selected.segments.length === 0
                         ? 'You do not normally work on this day.'
                         : 'Work periods may use different places and can cross midnight.'}
@@ -342,7 +342,7 @@ export function WorkScheduleEditorDialog({
                       key={index}
                       className="bg-surface-container grid gap-3 rounded-xl p-3 sm:grid-cols-[1fr_1fr_5.5rem_minmax(10rem,1.4fr)_auto] sm:items-end"
                     >
-                      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                         Start
                         <Input
                           type="time"
@@ -355,7 +355,7 @@ export function WorkScheduleEditorDialog({
                           }}
                         />
                       </label>
-                      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                         End
                         <Input
                           type="time"
@@ -373,7 +373,7 @@ export function WorkScheduleEditorDialog({
                           }}
                         />
                       </label>
-                      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                         End day
                         <Select
                           aria-label={`End day for period ${String(index + 1)}`}
@@ -396,7 +396,7 @@ export function WorkScheduleEditorDialog({
                           ))}
                         </Select>
                       </label>
-                      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                         Location
                         <Select
                           aria-label={`Location for period ${String(index + 1)}`}
@@ -549,7 +549,7 @@ function DatedSegmentRow(props: {
   const dayOffset = Math.floor(end / DAY_MINUTES);
   return (
     <div className="bg-surface-container grid gap-3 rounded-xl p-3 sm:grid-cols-[1fr_1fr_6rem_minmax(10rem,1.4fr)_auto] sm:items-end">
-      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
         Start
         <Input
           aria-label={`Start for period ${String(props.index + 1)}`}
@@ -560,7 +560,7 @@ function DatedSegmentRow(props: {
           }}
         />
       </label>
-      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
         End
         <Input
           aria-label={`End for period ${String(props.index + 1)}`}
@@ -578,7 +578,7 @@ function DatedSegmentRow(props: {
           }}
         />
       </label>
-      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
         End day
         <Select
           aria-label={`End day for period ${String(props.index + 1)}`}
@@ -601,7 +601,7 @@ function DatedSegmentRow(props: {
           ))}
         </Select>
       </label>
-      <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
         Location
         <Select
           aria-label={`Location for period ${String(props.index + 1)}`}
@@ -675,7 +675,7 @@ export function WorkScheduleDateDialog({
         </DialogHeader>
         <form className="contents" onSubmit={submit}>
           <DialogBody className="flex flex-col gap-4">
-            <div className="text-on-surface-variant text-label-medium flex max-w-56 flex-col gap-1">
+            <div className="text-on-surface-variant text-label-large flex max-w-56 flex-col gap-1">
               <span>Date</span>
               <DatePicker
                 ariaLabel="Date change"
@@ -691,7 +691,7 @@ export function WorkScheduleDateDialog({
             {segments.length === 0 ? (
               <div className="bg-surface-container rounded-xl p-4">
                 <Text token="title-small">Not working</Text>
-                <Text token="body-small" tone="muted">
+                <Text token="body-medium" tone="muted">
                   This date has no work periods and replaces the complete default day.
                 </Text>
               </div>

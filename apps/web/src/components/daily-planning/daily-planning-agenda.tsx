@@ -121,7 +121,7 @@ function AgendaGridTarget({
     >
       {drop.startMinutes !== null ? (
         <span
-          className="text-primary text-label-small before:bg-primary pointer-events-none absolute inset-x-0 z-10 before:absolute before:inset-x-0 before:top-0 before:h-0.5"
+          className="text-primary text-label-medium before:bg-primary pointer-events-none absolute inset-x-0 z-10 before:absolute before:inset-x-0 before:top-0 before:h-0.5"
           style={{ top: (drop.startMinutes / 60) * pixelsPerHour }}
         >
           {clock(instantAt(date, drop.startMinutes, timezone).toISOString(), timezone)}
@@ -165,7 +165,7 @@ function AllDayContext({
   if (!allDay.length) return null;
   return (
     <div role="group" aria-label="All-day calendar context" className="space-y-1">
-      <p className="text-label-small text-on-surface-variant">All day</p>
+      <p className="text-label-medium text-on-surface-variant">All day</p>
       <ul className="space-y-1">
         {allDay.map((event, index) => (
           <li
@@ -184,12 +184,12 @@ function AllDayContext({
                 {event.title}
               </Button>
             ) : (
-              <span className="text-body-small">{event.title}</span>
+              <span className="text-body-medium">{event.title}</span>
             )}
             {event.id &&
             onToggleAllDayBlocking &&
             (event.calendarBlocksTime ?? event.blocksTime) !== false ? (
-              <label className="text-label-small text-on-surface-variant flex min-h-10 items-center gap-2">
+              <label className="text-label-medium text-on-surface-variant flex min-h-10 items-center gap-2">
                 <Checkbox
                   aria-label={`${event.title} blocks work`}
                   checked={event.blocksTime !== false}
@@ -200,7 +200,7 @@ function AllDayContext({
                 Blocks work
               </label>
             ) : event.blocksTime !== false ? (
-              <span className="text-label-small text-on-surface-variant">Busy all day</span>
+              <span className="text-label-medium text-on-surface-variant">Busy all day</span>
             ) : null}
           </li>
         ))}

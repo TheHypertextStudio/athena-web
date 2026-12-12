@@ -70,7 +70,7 @@ function StatusBoard({ status }: { readonly status: AdminStatus }): JSX.Element 
     <>
       {status.probesEnabled ? null : (
         <AdminSection title="Probing is off">
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Scheduled checks are switched off, so everything below is as old as the last pass that
             ran. Turn them back on in Settings.
           </Text>
@@ -115,11 +115,11 @@ function StatusBoard({ status }: { readonly status: AdminStatus }): JSX.Element 
 function JobRow({ job }: { readonly job: AdminJobHealth }): JSX.Element {
   return (
     <Row gap={3} align="center" className="min-w-0">
-      <Text as="span" token="body-small" truncate className="min-w-0 flex-1">
+      <Text as="span" token="body-medium" truncate className="min-w-0 flex-1">
         {job.label}
       </Text>
       {job.total === 0 ? (
-        <Text as="span" token="body-small" tone="muted">
+        <Text as="span" token="body-medium" tone="muted">
           No runs
         </Text>
       ) : (
@@ -133,7 +133,7 @@ function JobRow({ job }: { readonly job: AdminJobHealth }): JSX.Element {
 function JobCounts({ job }: { readonly job: AdminJobHealth }): JSX.Element {
   if (job.failures === 0) {
     return (
-      <Text as="span" token="body-small" tone="muted" numeric>
+      <Text as="span" token="body-medium" tone="muted" numeric>
         {`${String(job.total)} ok`}
       </Text>
     );
@@ -142,7 +142,7 @@ function JobCounts({ job }: { readonly job: AdminJobHealth }): JSX.Element {
   return (
     <Row gap={3} align="center" className="shrink-0">
       {job.lastFailureAt ? (
-        <Text as="span" token="body-small" tone="muted">
+        <Text as="span" token="body-medium" tone="muted">
           {relativeTime(job.lastFailureAt)}
         </Text>
       ) : null}

@@ -59,7 +59,7 @@ export function AdminPagination({
 
   return (
     <Row align="center" justify="between" gap={4}>
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         {total === undefined
           ? `Showing ${first.toLocaleString()}–${last.toLocaleString()}`
           : `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} ${noun}`}

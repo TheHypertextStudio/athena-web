@@ -55,7 +55,7 @@ function CodeBlock({ code, label = 'Copy' }: { code: string; label?: string }): 
         variant="ghost"
         size="sm"
         onClick={copy}
-        className="text-body-small shrink-0"
+        className="text-body-medium shrink-0"
       >
         <span className="grid">
           <span className={copied ? `invisible ${STACKED_LABEL}` : STACKED_LABEL}>{label}</span>
@@ -72,7 +72,7 @@ function CliSetup({ client, url }: { client: CliClient; url: string }): JSX.Elem
       <p className="text-on-surface-variant text-body-medium">Run this command in your terminal:</p>
       <CodeBlock code={client.command(url)} label="Copy command" />
       {client.note ? (
-        <p className="text-on-surface-variant text-body-small">{client.note}</p>
+        <p className="text-on-surface-variant text-body-medium">{client.note}</p>
       ) : null}
     </div>
   );
@@ -98,7 +98,7 @@ function DeepLinkSetup({
             Open in {client.name}
           </a>
         </Button>
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Opens {client.name} and pre-fills the MCP server config — no manual editing required.
         </p>
       </div>
@@ -128,7 +128,7 @@ function DeepLinkSetup({
           </p>
           <CodeBlock code={client.snippet(url)} />
           {client.note ? (
-            <p className="text-on-surface-variant text-body-small">{client.note}</p>
+            <p className="text-on-surface-variant text-body-medium">{client.note}</p>
           ) : null}
         </div>
       ) : null}
@@ -162,7 +162,7 @@ function ConfigSetup({
       </p>
       <CodeBlock code={client.snippet(url)} />
       {client.note ? (
-        <p className="text-on-surface-variant text-body-small">{client.note}</p>
+        <p className="text-on-surface-variant text-body-medium">{client.note}</p>
       ) : null}
     </div>
   );
@@ -174,7 +174,7 @@ function StepsSetup({ client, url }: { client: StepsClient; url: string }): JSX.
       <ol className="text-on-surface-variant text-body-medium flex flex-col gap-2">
         {client.steps.map((step, i) => (
           <li key={step} className="flex gap-2.5">
-            <span className="bg-surface-container text-on-surface-variant text-label-medium flex size-5 shrink-0 items-center justify-center rounded-full">
+            <span className="bg-surface-container text-on-surface-variant text-label-large flex size-5 shrink-0 items-center justify-center rounded-full">
               {i + 1}
             </span>
             <span className="pt-px">{step}</span>
@@ -183,7 +183,7 @@ function StepsSetup({ client, url }: { client: StepsClient; url: string }): JSX.
       </ol>
       <CodeBlock code={url} label="Copy URL" />
       {client.note ? (
-        <p className="text-on-surface-variant text-body-small">{client.note}</p>
+        <p className="text-on-surface-variant text-body-medium">{client.note}</p>
       ) : null}
     </div>
   );
@@ -195,7 +195,7 @@ function UrlSetup({ client, url }: { client: UrlClient; url: string }): JSX.Elem
       <p className="text-on-surface-variant text-body-medium">MCP server URL:</p>
       <CodeBlock code={url} label="Copy URL" />
       {client.note ? (
-        <p className="text-on-surface-variant text-body-small">{client.note}</p>
+        <p className="text-on-surface-variant text-body-medium">{client.note}</p>
       ) : null}
     </div>
   );

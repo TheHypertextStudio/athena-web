@@ -70,7 +70,7 @@ export function TemplatePublicationReadiness({
   // placeholder: the pending included-template prerequisites — unknown until the readiness query resolves
   if (readiness.loading)
     return (
-      <p role="status" className="text-body-small">
+      <p role="status" className="text-body-medium">
         Checking included templates…
       </p>
     );

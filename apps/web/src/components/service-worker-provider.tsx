@@ -347,7 +347,7 @@ export function UpdateCard({ onApply }: { readonly onApply: () => void }): JSX.E
             <div className="min-w-0 flex-1">
               <p className="text-label-large">{readyOrFailedMessage}</p>
               {!isFailed && (
-                <p className="text-body-small mt-0.5">Reload to use the latest version</p>
+                <p className="text-body-medium mt-0.5">Reload to use the latest version</p>
               )}
             </div>
           </div>

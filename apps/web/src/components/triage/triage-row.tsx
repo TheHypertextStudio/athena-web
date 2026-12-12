@@ -223,10 +223,10 @@ export function TriageRow({
                         size={36}
                       />
                       <div className="flex min-w-0 flex-col">
-                        <span className="text-on-surface text-body-medium truncate font-medium">
+                        <span className="text-on-surface text-body-medium-emphasized truncate">
                           {task.assigneeName}
                         </span>
-                        <span className="text-on-surface-variant text-xs">Assignee</span>
+                        <span className="text-on-surface-variant text-body-medium">Assignee</span>
                       </div>
                     </div>
                   </HoverCardContent>

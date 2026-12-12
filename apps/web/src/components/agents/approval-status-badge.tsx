@@ -93,7 +93,7 @@ export function ApprovalStatusBadge({
   const compact = size === 'compact';
 
   return (
-    <Badge variant="outline" className={cn('shrink-0 gap-1', tone, compact && 'text-[0.625rem]')}>
+    <Badge variant="outline" className={cn('shrink-0 gap-1', tone, compact && 'text-label-medium')}>
       <Glyph className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} /> {label}
     </Badge>
   );

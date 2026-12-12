@@ -83,7 +83,7 @@ export default function MentionChip({
         // `rounded-md` matches `CONTROL_RADIUS` (packages/ui/src/primitives/control.tsx) — the
         // same corner radius every other control in the system uses, rather than a one-off value.
         '-mx-px -my-px rounded-md px-1 py-px',
-        'text-[0.95em] font-medium no-underline',
+        'text-body-medium-emphasized no-underline',
         'transition-colors duration-(--dur-fast) ease-(--ease-out)',
         unresolved
           ? 'bg-surface-container text-on-surface-variant'

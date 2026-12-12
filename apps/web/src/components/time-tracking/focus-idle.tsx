@@ -77,7 +77,7 @@ export default function FocusIdle({
           <Text token="body-medium" className="text-on-surface" truncate>
             {suggestion.title}
           </Text>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {REASON[suggestion.source]}
           </Text>
           <Button
@@ -113,7 +113,7 @@ export default function FocusIdle({
 
       {shortcuts.length > 0 ? (
         <div className="flex flex-col gap-1.5">
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {suggestion ? 'Or pick up again' : 'Earlier today'}
           </Text>
           <ul className="flex flex-col gap-1">

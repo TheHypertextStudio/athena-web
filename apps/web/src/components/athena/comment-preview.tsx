@@ -52,7 +52,7 @@ export function CommentPreview({
   return (
     <section aria-label="Comment preview" className="flex min-w-0 flex-col gap-2 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Text as="p" token="label-medium" tone="muted">
+        <Text as="p" token="label-large" tone="muted">
           Comment preview
         </Text>
         {content.taskHref ? (
@@ -69,7 +69,7 @@ export function CommentPreview({
         <StaticMarkdown value={content.body} className="min-w-0 break-words" />
       )}
       {content.truncated ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           This preview shows only the beginning of the comment. Approval posts the complete comment.
         </Text>
       ) : null}

@@ -275,11 +275,11 @@ function McpConnectorRow({ orgId, mcp, canManage }: McpConnectorRowProps): JSX.E
             {connectorReadinessLabel(mcp.status)}
           </Badge>
           {edit.isSuccess ? (
-            <span className="text-on-surface-variant text-body-small">Saved</span>
+            <span className="text-on-surface-variant text-body-medium">Saved</span>
           ) : null}
         </div>
         {mcp.status === 'connected' && mcp.toolCount !== null ? (
-          <span className="text-on-surface-variant text-body-small">
+          <span className="text-on-surface-variant text-body-medium">
             {String(mcp.toolCount)} tool{mcp.toolCount === 1 ? '' : 's'} available
           </span>
         ) : null}
@@ -289,7 +289,7 @@ function McpConnectorRow({ orgId, mcp, canManage }: McpConnectorRowProps): JSX.E
           </InlineBanner>
         ) : null}
       </div>
-      <details className="text-on-surface-variant text-body-small">
+      <details className="text-on-surface-variant text-body-medium">
         <summary className="text-label-large cursor-pointer">Connection details</summary>
         <dl className="mt-3 grid gap-2">
           <div>

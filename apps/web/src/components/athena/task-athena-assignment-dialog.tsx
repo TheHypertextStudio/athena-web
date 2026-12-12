@@ -117,7 +117,7 @@ export function TaskAthenaAssignmentDialog({
           </Field>
           {prompt.error ? (
             <div className="flex flex-col items-start gap-1">
-              <Text as="p" token="body-small" tone="error" role="alert">
+              <Text as="p" token="body-medium" tone="error" role="alert">
                 {prompt.error}
               </Text>
               <Button asChild variant="link" controlSize="md">

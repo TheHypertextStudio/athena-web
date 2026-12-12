@@ -176,7 +176,7 @@ export function StaticGlyphGrid({
 
   return (
     <div role="group" aria-label={label} data-glyph-grid="">
-      <p className="text-label-medium text-on-surface-variant mb-1">{label}</p>
+      <p className="text-label-large text-on-surface-variant mb-1">{label}</p>
       <div ref={gridRef} className="grid grid-cols-7 gap-0.5">
         {options.map((option, index) => (
           <GlyphOptionButton

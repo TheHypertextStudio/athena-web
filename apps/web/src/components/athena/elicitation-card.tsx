@@ -177,7 +177,7 @@ function QuestionStateLine({ elicitation, now }: QuestionStateLineProps): JSX.El
   return (
     <p
       data-slot="athena-question-state"
-      className="text-on-surface-variant text-body-small -mt-1 flex min-w-0 gap-1"
+      className="text-on-surface-variant text-body-medium -mt-1 flex min-w-0 gap-1"
     >
       <span className="shrink-0">{state} ·</span>
       <Link href={elicitation.task.href} className="hover:text-primary min-w-0 truncate">
@@ -322,7 +322,7 @@ export function ElicitationCard({
         </h3>
         <RelativeTime
           iso={elicitation.createdAt}
-          className="text-on-surface-variant text-label-small shrink-0"
+          className="text-on-surface-variant text-label-medium shrink-0"
         >
           {relativeTime(elicitation.createdAt)}
         </RelativeTime>

@@ -120,7 +120,7 @@ export function NotificationRow({
       {/* Body. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2">
-          <span className="text-on-surface-variant text-xs font-medium">{label}</span>
+          <span className="text-on-surface-variant text-label-large">{label}</span>
           <InboxTimestamp at={notification.createdAt} />
           {unread ? <span className="sr-only">Unread</span> : null}
         </div>
@@ -129,7 +129,7 @@ export function NotificationRow({
           <span
             className={cn(
               'text-body-medium',
-              unread ? 'text-on-surface font-medium' : 'text-on-surface/80',
+              unread ? 'text-on-surface font-emphasis' : 'text-on-surface/80',
             )}
           >
             {notification.body.title}
@@ -141,7 +141,7 @@ export function NotificationRow({
         ) : null}
 
         {externalDeliveryHints.length > 0 ? (
-          <div className="text-on-surface-variant flex flex-wrap items-center gap-2 text-xs">
+          <div className="text-on-surface-variant text-body-medium flex flex-wrap items-center gap-2">
             {externalDeliveryHints.map((hint) => (
               <DeliveryHint key={hint.channel} hint={hint} />
             ))}
@@ -228,7 +228,11 @@ export function NotificationRow({
 /** Only the relative clock text may differ between server render and browser hydration. */
 function InboxTimestamp({ at }: { readonly at: string }): JSX.Element {
   return (
-    <RelativeTime iso={at} suppressHydrationWarning className="text-on-surface-variant text-xs">
+    <RelativeTime
+      iso={at}
+      suppressHydrationWarning
+      className="text-on-surface-variant text-body-medium"
+    >
       {relativeTime(at)}
     </RelativeTime>
   );
@@ -252,7 +256,7 @@ function DeliveryHint({ hint }: DeliveryHintProps): JSX.Element {
     <span className="inline-flex items-center gap-1">
       <Icon aria-hidden="true" className="size-4" />
       <span>{label}</span>
-      {hint.valueMasked ? <span className="font-medium">{hint.valueMasked}</span> : null}
+      {hint.valueMasked ? <span className="font-emphasis">{hint.valueMasked}</span> : null}
     </span>
   );
 }

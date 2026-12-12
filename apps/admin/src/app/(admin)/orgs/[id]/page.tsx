@@ -110,7 +110,7 @@ function OrgDetail({
 function TierNote(): JSX.Element {
   return (
     <AdminSection title="Billing actions">
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Finance manages trials and discounts. A superadmin manages complimentary Pro.
       </Text>
     </AdminSection>
@@ -413,10 +413,10 @@ function DiscountPreview({
         <Text as="p" token="label-large">
           {preview.percentOff}% through {new Date(preview.endsAt).toLocaleDateString()}
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Provider action: {preview.providerAction.replaceAll('_', ' ')}
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {creditLine(preview.credit)}
         </Text>
       </Stack>

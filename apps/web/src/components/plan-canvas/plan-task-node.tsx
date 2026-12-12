@@ -135,7 +135,7 @@ function PlanTaskNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
       <SubtaskToggle node={node} id={id} actions={actions} />
       <PlanField
         changed={changed.has('title')}
-        className="text-on-surface text-body-small min-w-0 flex-1 truncate"
+        className="text-on-surface text-body-medium min-w-0 flex-1 truncate"
       >
         {node.title}
       </PlanField>
@@ -143,7 +143,7 @@ function PlanTaskNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
       {node.team !== null ? (
         <PlanField
           changed={changed.has('teamId')}
-          className="text-on-surface-variant text-label-small max-w-24 shrink-0 truncate"
+          className="text-on-surface-variant text-label-medium max-w-24 shrink-0 truncate"
         >
           {node.team}
         </PlanField>
@@ -161,7 +161,7 @@ function PlanTaskNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
       {due !== null ? (
         <PlanField
           changed={changed.has('dueDate')}
-          className="text-on-surface-variant text-label-small shrink-0 text-right tabular-nums"
+          className="text-on-surface-variant text-label-medium shrink-0 text-right tabular-nums"
         >
           {due}
         </PlanField>

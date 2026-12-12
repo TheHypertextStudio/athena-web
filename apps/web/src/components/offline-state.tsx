@@ -55,7 +55,7 @@ export function OfflineBanner({ online, onRetry }: OfflineBannerProps): JSX.Elem
       className="border-outline-variant bg-surface-container-high text-on-surface text-body-medium flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2"
     >
       <CloudOff aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
-      <span className="font-medium">{online ? "Can't reach Docket" : "You're offline"}</span>
+      <span className="font-emphasis">{online ? "Can't reach Docket" : "You're offline"}</span>
       <span className="text-on-surface-variant min-w-0 flex-1">
         Showing what was loaded earlier. Changes you make are saved on this device and sync
         automatically once you're back online.

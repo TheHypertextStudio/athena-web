@@ -125,7 +125,7 @@ export function TimeSharePanel(): JSX.Element {
           />
           <Text token="body-medium">Show which workspace it belongs to</Text>
         </label>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           The key is shown once, right after you create it, and cannot be recovered afterwards.
         </Text>
         <ControlGroup controlSize="lg">
@@ -148,7 +148,7 @@ export function TimeSharePanel(): JSX.Element {
           </Button>
         </ControlGroup>
         {create.error ? (
-          <Text token="body-small" tone="error" role="alert">
+          <Text token="body-medium" tone="error" role="alert">
             {userErrorMessage(create.error, 'Could not create the share.')}
           </Text>
         ) : null}
@@ -170,7 +170,7 @@ export function TimeSharePanel(): JSX.Element {
               <Text token="body-medium" truncate className="min-w-0 flex-1">
                 {token.label}
               </Text>
-              <Text token="body-small" tone="muted" className="shrink-0">
+              <Text token="body-medium" tone="muted" className="shrink-0">
                 {token.lastUsedAt ? 'Read recently' : 'Never read'}
               </Text>
               <ControlGroup controlSize="sm">

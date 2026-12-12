@@ -32,7 +32,7 @@ export function MailOutbox(): JSX.Element | null {
   if (outboxQ.isPending) return <Skeleton className="h-16 w-full rounded-xl" />;
   if (outboxQ.error)
     return (
-      <Text as="p" token="body-small" tone="error" role="alert">
+      <Text as="p" token="body-medium" tone="error" role="alert">
         Could not load outgoing email. Try again when you reconnect.
       </Text>
     );
@@ -43,7 +43,7 @@ export function MailOutbox(): JSX.Element | null {
         Outgoing email
       </Text>
       {messages.length === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Replies and approved emails will appear here. Approval requests appear in Athena.
         </Text>
       ) : (
@@ -66,18 +66,18 @@ function OutgoingMessage({ message }: { readonly message: AthenaMailOutboxOut })
         </Text>
         <Badge variant="secondary">{STATUS_LABELS[message.status]}</Badge>
       </div>
-      <Text as="p" token="body-small" tone="muted" className="break-all">
+      <Text as="p" token="body-medium" tone="muted" className="break-all">
         To {message.toAddress}
       </Text>
       {RECOVERY_COPY[message.status] ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {RECOVERY_COPY[message.status]}
         </Text>
       ) : null}
       {message.sessionId ? (
         <Link
           href={`/athena?session=${encodeURIComponent(message.sessionId)}`}
-          className="text-primary text-body-small underline"
+          className="text-primary text-body-medium underline"
         >
           Open Athena
         </Link>

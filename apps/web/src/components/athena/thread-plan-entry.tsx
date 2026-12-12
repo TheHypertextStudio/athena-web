@@ -73,7 +73,7 @@ export function ThreadPlanEntry({ plan }: ThreadPlanEntryProps): JSX.Element {
           <Link href={plan.href}>Open canvas</Link>
         </Button>
       </div>
-      <p data-slot="athena-plan-state" className="text-on-surface-variant text-body-small -mt-1">
+      <p data-slot="athena-plan-state" className="text-on-surface-variant text-body-medium -mt-1">
         {planStateLine(live.data, plan)}
       </p>
     </article>

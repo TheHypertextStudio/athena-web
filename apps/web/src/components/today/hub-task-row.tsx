@@ -170,7 +170,7 @@ export default function HubTaskRow({
         title={
           <>
             {lead ? (
-              <span className="text-on-surface-variant text-label-small w-14 shrink-0 tabular-nums">
+              <span className="text-on-surface-variant text-label-medium w-14 shrink-0 tabular-nums">
                 {lead}
               </span>
             ) : null}
@@ -181,7 +181,7 @@ export default function HubTaskRow({
               }}
               canEdit={canRename}
               ariaLabel={`Task title: ${visibleTitle}`}
-              className="text-on-surface text-label-large min-w-0 truncate"
+              className="text-on-surface text-title-medium min-w-0 truncate"
             />
           </>
         }

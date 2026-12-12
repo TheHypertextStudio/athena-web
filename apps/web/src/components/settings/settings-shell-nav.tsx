@@ -212,7 +212,7 @@ function NavGroup({
   if (sections.length === 0) return null;
   return (
     <div className="flex flex-col gap-1">
-      <span id={labelId} className="text-on-surface-variant text-label-medium px-2.5">
+      <span id={labelId} className="text-on-surface-variant text-label-large px-2.5">
         {label}
       </span>
       <ul aria-labelledby={labelId} className="flex flex-col gap-0.5">

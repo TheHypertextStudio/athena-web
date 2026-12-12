@@ -207,7 +207,7 @@ function NotificationGroup({
   if (notifications.length === 0) return null;
   return (
     <section aria-label={title} className="flex flex-col gap-1.5">
-      <h2 className="text-on-surface-variant px-1 text-xs font-semibold">{title}</h2>
+      <h2 className="text-on-surface-variant text-body-medium-emphasized px-1">{title}</h2>
       {notifications.map((notification) => (
         <NotificationRow
           key={notification.id}
@@ -250,8 +250,8 @@ function EmptyState({ title, body }: EmptyStateProps): JSX.Element {
       >
         <InboxIcon className="h-5 w-5" />
       </span>
-      <p className="text-on-surface text-body-medium font-medium">{title}</p>
-      {body ? <p className="text-on-surface-variant max-w-xs text-xs">{body}</p> : null}
+      <p className="text-on-surface text-body-medium-emphasized">{title}</p>
+      {body ? <p className="text-on-surface-variant text-body-medium max-w-xs">{body}</p> : null}
     </div>
   );
 }

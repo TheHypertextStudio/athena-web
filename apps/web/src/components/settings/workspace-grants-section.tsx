@@ -204,7 +204,7 @@ function GrantRow({
           {grant.effect}
         </Badge>
         <span className="text-on-surface text-body-medium">{subjectLabel}</span>
-        <span className="text-on-surface-variant text-body-small">
+        <span className="text-on-surface-variant text-body-medium">
           {grant.capabilities.join(', ')} on {grant.resourceKind} ({grant.resourceId})
         </span>
       </div>
@@ -285,7 +285,7 @@ export function WorkspaceGrantsSection({
     <section className="bg-surface-container-low flex flex-col gap-4 rounded-xl p-5">
       <div>
         <h2 className="text-title-medium text-on-surface">Access overrides</h2>
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Grant extra access or set explicit deny rules for individual members on specific scopes.
         </p>
       </div>
@@ -305,7 +305,9 @@ export function WorkspaceGrantsSection({
       ) : grantsQ.isError ? (
         <QueryLoadFailure title="Access overrides" query={grantsQ} />
       ) : grantsQ.data.items.length === 0 ? (
-        <p className="text-on-surface-variant text-body-small">No explicit overrides configured.</p>
+        <p className="text-on-surface-variant text-body-medium">
+          No explicit overrides configured.
+        </p>
       ) : (
         <ul className="flex flex-col">
           {grantsQ.data.items.map((item) => (

@@ -81,7 +81,7 @@ export function TimeSessionList({
               <Text id={`time-day-${key}`} as="h2" token="title-small" truncate>
                 {dateLabel(key, timezone)}
               </Text>
-              <Text token="body-small" tone="muted" numeric className="shrink-0">
+              <Text token="body-medium" tone="muted" numeric className="shrink-0">
                 {formatDuration(total)}
               </Text>
             </div>
@@ -113,11 +113,11 @@ export function TimeSessionList({
                           {title}
                         </Text>
                         <span className="flex min-w-0 items-center gap-2">
-                          <Text token="body-small" tone="muted" truncate>
+                          <Text token="body-medium" tone="muted" truncate>
                             {context}
                           </Text>
                           {source ? (
-                            <span className="text-on-surface-variant text-label-small inline-flex shrink-0 items-center gap-1">
+                            <span className="text-on-surface-variant text-label-medium inline-flex shrink-0 items-center gap-1">
                               <span className="size-3 [&>svg]:size-3">{source.icon}</span>
                               {source.label}
                             </span>

@@ -125,7 +125,7 @@ export function OverviewSummary({ tasks }: OverviewSummaryProps): JSX.Element | 
           {byState
             .filter((s) => s.count > 0)
             .map((s) => (
-              <li key={s.type} className="text-body-small flex items-center gap-1.5">
+              <li key={s.type} className="text-body-medium flex items-center gap-1.5">
                 <StatusIcon type={s.type} className="size-4" label={CATEGORY_LABEL[s.type]} />
                 <span className="text-on-surface-variant">{CATEGORY_LABEL[s.type]}</span>
                 <span className="text-on-surface text-label-medium tabular-nums">{s.count}</span>

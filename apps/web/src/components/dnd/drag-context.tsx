@@ -99,7 +99,7 @@ function ObjectDragOverlay(): JSX.Element {
             <span className="min-w-0">
               <span className="text-label-large block truncate">{data.object.title}</span>
               {effectLabel ? (
-                <span className="text-on-surface-variant text-label-small block truncate">
+                <span className="text-on-surface-variant text-label-medium block truncate">
                   {effectLabel}
                 </span>
               ) : null}

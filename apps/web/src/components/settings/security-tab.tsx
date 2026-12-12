@@ -113,7 +113,7 @@ function RecoveryCodesSection(): JSX.Element {
               </p>
             )}
             {generatedOn ? (
-              <p className="text-on-surface-variant text-body-small">
+              <p className="text-on-surface-variant text-body-medium">
                 Last generated on {generatedOn}.
               </p>
             ) : null}

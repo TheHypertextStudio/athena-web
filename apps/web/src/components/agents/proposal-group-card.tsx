@@ -375,7 +375,7 @@ function ProposalTargetStatus({
   if (target.loading) return <Skeleton className="h-4 w-2/5" aria-hidden="true" />;
   if (target.unavailable) {
     return (
-      <p className="text-on-surface text-body-small">
+      <p className="text-on-surface text-body-medium">
         {target.unavailable === 'missing'
           ? 'The task is no longer available. This suggestion can’t be applied.'
           : 'The task is unavailable right now. Try again to review this suggestion.'}
@@ -385,7 +385,7 @@ function ProposalTargetStatus({
   return (
     <DocketLink
       href={target.href}
-      className="text-on-surface text-label-large w-fit max-w-full truncate hover:underline"
+      className="text-on-surface text-title-medium w-fit max-w-full truncate hover:underline"
     >
       {target.title ?? 'Task'}
     </DocketLink>

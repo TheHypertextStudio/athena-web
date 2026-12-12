@@ -174,7 +174,7 @@ function AcceptedEvent({
           {Date.parse(event.startsAt) <= Date.now() ? 'Now' : 'Next'}
         </p>
         <p className="text-on-surface text-title-medium">{event.title}</p>
-        <p className="text-on-surface-variant text-body-small">{time}</p>
+        <p className="text-on-surface-variant text-body-medium">{time}</p>
       </CardContent>
     </Card>
   );

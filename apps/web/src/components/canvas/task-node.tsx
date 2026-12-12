@@ -202,7 +202,7 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
                 onClick={() => {
                   actions.navigate(id);
                 }}
-                className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded px-2 py-1 text-xs"
+                className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-body-medium rounded px-2 py-1"
               >
                 Open
               </button>
@@ -213,7 +213,7 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
                     onClick={() => {
                       actions.setComplete(id, !done);
                     }}
-                    className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded px-2 py-1 text-xs"
+                    className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-body-medium rounded px-2 py-1"
                   >
                     {done ? 'Reopen' : 'Done'}
                   </button>
@@ -222,7 +222,7 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
                     onClick={() => {
                       actions.createSubtask(id, 'New subtask');
                     }}
-                    className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded px-2 py-1 text-xs"
+                    className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-body-medium rounded px-2 py-1"
                   >
                     + Subtask
                   </button>
@@ -237,23 +237,23 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
         <StatusIcon type={stateType} label={statusName} className="mt-0.5 shrink-0" />
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-on-surface text-body-medium line-clamp-2 leading-snug font-medium break-words">
+          <span className="text-on-surface text-body-medium-emphasized line-clamp-2 break-words">
             {title}
           </span>
           {showDetail ? (
-            <div className="text-on-surface-variant flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            <div className="text-on-surface-variant text-body-medium flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
               {projectName !== null ? (
                 <span className="min-w-0 truncate">{projectName}</span>
               ) : null}
               {dueLabel !== null ? (
-                <span className={cn('shrink-0', overdue && 'text-state-canceled font-medium')}>
+                <span className={cn('shrink-0', overdue && 'text-state-canceled font-emphasis')}>
                   {dueLabel}
                 </span>
               ) : null}
               {isBlocked ? (
-                <span className="text-state-started shrink-0 font-medium">Blocked</span>
+                <span className="text-state-started font-emphasis shrink-0">Blocked</span>
               ) : isReady ? (
-                <span className="text-primary shrink-0 font-medium">Ready</span>
+                <span className="text-primary font-emphasis shrink-0">Ready</span>
               ) : null}
             </div>
           ) : null}

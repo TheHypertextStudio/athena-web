@@ -283,7 +283,7 @@ export default function FocusSession({
       </ControlGroup>
 
       {notice ? (
-        <Text token="body-small" role="status" className="text-on-surface-variant">
+        <Text token="body-medium" role="status" className="text-on-surface-variant">
           {notice}
         </Text>
       ) : null}
@@ -297,14 +297,14 @@ function SessionTotalLabel({
   readonly presentation: FocusPresentation;
 }): JSX.Element | null {
   return presentation === 'page' ? (
-    <Text token="label-small" tone="muted">
+    <Text token="label-medium" tone="muted">
       Session total
     </Text>
   ) : null;
 }
 function SessionProvenance({ text }: { readonly text: string | null }): JSX.Element | null {
   return text ? (
-    <Text token="body-small" tone="muted" truncate>
+    <Text token="body-medium" tone="muted" truncate>
       {text}
     </Text>
   ) : null;

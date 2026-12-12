@@ -133,7 +133,7 @@ export function AddPersonCard({
     <section className="bg-surface-container-low flex flex-col gap-3 rounded-xl p-5">
       <div>
         <h2 className="text-title-medium text-on-surface">Add a person without an account</h2>
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Track volunteers, contractors, or external collaborators who should appear on rosters and
           task assignments without signing in.
         </p>

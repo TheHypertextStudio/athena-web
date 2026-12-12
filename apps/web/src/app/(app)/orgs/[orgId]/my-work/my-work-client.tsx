@@ -127,7 +127,7 @@ export default function MyWorkClient(): JSX.Element {
         <header className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
           <div className="flex flex-col gap-1">
             <h1 className="text-on-surface text-title-large">My Work</h1>
-            <p className="text-on-surface-variant text-xs">
+            <p className="text-on-surface-variant text-body-medium">
               Your work and your agents&apos; work, grouped by {projectNoun.toLowerCase()}.
             </p>
           </div>
@@ -198,7 +198,7 @@ export default function MyWorkClient(): JSX.Element {
               >
                 <ListChecks className="size-5" />
               </span>
-              <p className="text-on-surface text-body-medium font-medium">{empty.title}</p>
+              <p className="text-on-surface text-body-medium-emphasized">{empty.title}</p>
               {tab === 'mine' ? (
                 <CreateTaskAction ready={userId !== null} onCreate={openTaskComposer} secondary />
               ) : null}

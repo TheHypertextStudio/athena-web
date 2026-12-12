@@ -119,7 +119,7 @@ export default function AgendaEntryCard({
         {isTask ? (
           <OrgChip orgId={taskOrgId} name={orgName(taskOrgId)} />
         ) : (
-          <span className="text-on-surface-variant text-body-small truncate">{contextLabel}</span>
+          <span className="text-on-surface-variant text-body-medium truncate">{contextLabel}</span>
         )}
       </div>
     </>
@@ -132,7 +132,7 @@ export default function AgendaEntryCard({
       {isTask ? (
         <OrgChip orgId={taskOrgId} name={orgName(taskOrgId)} />
       ) : (
-        <span className="text-on-surface-variant text-body-small max-w-28 truncate">
+        <span className="text-on-surface-variant text-body-medium max-w-28 truncate">
           {contextLabel}
         </span>
       )}

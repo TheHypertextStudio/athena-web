@@ -170,7 +170,7 @@ function AcceptedWork({ plan }: { readonly plan: ReadyPlanningController }): JSX
       <h2 className="text-title-medium">Planned work</h2>
       {plan.draft.tasks.length ? (
         <>
-          <p className="text-body-small text-on-surface-variant">
+          <p className="text-body-medium text-on-surface-variant">
             {plan.draft.tasks.length} {plan.draft.tasks.length === 1 ? 'task' : 'tasks'} ·{' '}
             <span>{minutes} min planned</span>
           </p>
@@ -189,7 +189,7 @@ function AcceptedWork({ plan }: { readonly plan: ReadyPlanningController }): JSX
                 }
                 subtitle={plan.allTasks.get(task.taskId)?.projectName ?? undefined}
                 trailing={
-                  <span className="text-body-small text-on-surface-variant">
+                  <span className="text-body-medium text-on-surface-variant">
                     {task.plannedMinutes} min
                   </span>
                 }

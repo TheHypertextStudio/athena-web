@@ -231,7 +231,7 @@ function PhoneNumberRowView({
             {number.masked}
           </Text>
           {number.lastCalledAt ? (
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               Last call{' '}
               <time dateTime={number.lastCalledAt}>{formatClock(number.lastCalledAt)}</time>
             </Text>
@@ -614,7 +614,7 @@ export function VoicePhoneNumbers(): JSX.Element {
                 {formatDestination(data.athenaNumber)}
               </a>
             </Text>
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               Calls your carrier can verify connect directly. Athena calls your verified number back
               when the carrier cannot verify the call.
             </Text>
@@ -778,14 +778,14 @@ export function VoicePhoneNumbers(): JSX.Element {
             </ControlGroup>
           </form>
         ) : data.verification.available ? null : (
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             Phone verification is not available for this account right now.
           </Text>
         )}
 
         {confirmation ? (
           <p role="status" aria-live="polite">
-            <Text token="body-small">{confirmation}</Text>
+            <Text token="body-medium">{confirmation}</Text>
           </p>
         ) : null}
         {challengeNotice ? (

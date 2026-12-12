@@ -36,7 +36,7 @@ function ExternalActorRow({
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="min-w-0">
         <p className="text-on-surface text-body-medium truncate">{externalActor.displayName}</p>
-        <p className="text-on-surface-variant text-body-small truncate">
+        <p className="text-on-surface-variant text-body-medium truncate">
           {externalActor.email ?? externalActor.externalId}
           {externalActor.matchedBy ? ` · matched via ${externalActor.matchedBy}` : ' · unmatched'}
         </p>
@@ -111,7 +111,7 @@ export function ExternalActorsMappingSection({
       ) : externalQ.isError ? (
         <QueryLoadFailure title="People mapping" query={externalQ} />
       ) : externalQ.data.items.length === 0 ? (
-        <p className="text-on-surface-variant text-body-small">No external accounts synced yet.</p>
+        <p className="text-on-surface-variant text-body-medium">No external accounts synced yet.</p>
       ) : (
         <ul className="flex flex-col">
           {externalQ.data.items.map((item) => (

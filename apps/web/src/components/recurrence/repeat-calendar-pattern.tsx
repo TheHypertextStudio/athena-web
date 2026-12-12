@@ -38,7 +38,7 @@ const MONTHS = [
   'November',
   'December',
 ];
-const labelClass = 'text-label-medium text-on-surface flex min-w-0 flex-col gap-1.5';
+const labelClass = 'text-label-large text-on-surface flex min-w-0 flex-col gap-1.5';
 
 /** Describe the exact monthly pattern, including its ordinal weekday. */
 export function monthlyPatternSummary(pattern: MonthlyPattern): string {

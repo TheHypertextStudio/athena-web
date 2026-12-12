@@ -34,7 +34,7 @@ export function RepeatProjectWork({
       <h3 id="included-work-heading" className="text-title-small text-on-surface">
         Work included
       </h3>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         {[
           `One ${projectNoun.toLowerCase()}`,
           milestones.length
@@ -64,7 +64,7 @@ export function RepeatProjectWork({
 
 function WorkTasks({ tasks }: { readonly tasks: readonly MilestoneTask[] }): JSX.Element {
   return tasks.length === 0 ? (
-    <p className="text-body-small text-on-surface-variant">No tasks.</p>
+    <p className="text-body-medium text-on-surface-variant">No tasks.</p>
   ) : (
     <ul className="text-body-medium flex flex-col gap-2 pl-3">
       {tasks.map(({ task }) => (
@@ -124,7 +124,7 @@ export function RepeatProjectCreationMode({
           />
           <span>
             <span className="text-body-medium block">{label}</span>
-            <span className="text-body-small text-on-surface-variant block">{description}</span>
+            <span className="text-body-medium text-on-surface-variant block">{description}</span>
           </span>
         </Surface>
       ))}

@@ -234,7 +234,7 @@ export default function CalendarSettingsPage(): JSX.Element {
               {/* The one genuinely interesting choice on this page was two bare nouns. An event is a
                 commitment with other people in it; a timebox is time you are protecting for
                 yourself, and it can carry the task you are protecting it for. */}
-              <span className="text-on-surface-variant text-body-small font-normal">
+              <span className="text-on-surface-variant text-body-medium">
                 {(draft.defaultCreateIntent ?? DEFAULTS.defaultCreateIntent) === 'event'
                   ? 'An appointment or meeting.'
                   : 'Reserved working time, which can be linked to a task.'}
@@ -288,7 +288,7 @@ export default function CalendarSettingsPage(): JSX.Element {
               </Select>
             </label>
 
-            <p aria-live="polite" className="text-on-surface-variant text-body-small h-4">
+            <p aria-live="polite" className="text-on-surface-variant text-body-medium h-4">
               {savePreferences.isPending ? 'Saving…' : savePreferences.isSuccess ? 'Saved' : ''}
             </p>
           </SettingsGroup>
@@ -372,7 +372,7 @@ export default function CalendarSettingsPage(): JSX.Element {
             {sharesQ.isError ? (
               <QueryLoadFailure size="panel" title="Calendar sharing" query={sharesQ} />
             ) : (
-              <p aria-live="polite" className="text-on-surface-variant text-body-small h-4">
+              <p aria-live="polite" className="text-on-surface-variant text-body-medium h-4">
                 {replaceShares.isPending ? 'Saving…' : replaceShares.isSuccess ? 'Saved' : ''}
               </p>
             )}

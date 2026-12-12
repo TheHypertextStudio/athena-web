@@ -117,7 +117,7 @@ function ResourceSection({
         empty={lines.length === 0}
         skeleton={<ListSkeleton rows={3} />}
         emptyState={
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             No usage in this month.
           </Text>
         }
@@ -178,7 +178,7 @@ function DaySection({ data }: SectionProps): JSX.Element {
 /** A cost, or the word that says it has no price. */
 function Amount({ micros }: { readonly micros: number | null }): JSX.Element {
   return (
-    <Text as="span" token="body-small" numeric>
+    <Text as="span" token="body-medium" numeric>
       {micros === null ? 'Unpriced' : formatCost(micros)}
     </Text>
   );
@@ -197,7 +197,7 @@ function lineSubtitle(line: AdminCostLine): string | undefined {
 function Total({ label, value }: { readonly label: string; readonly value: string }): JSX.Element {
   return (
     <Stack gap={1}>
-      <Text as="p" token="label-small" tone="muted">
+      <Text as="p" token="label-medium" tone="muted">
         {label}
       </Text>
       <Text as="p" token="headline-small" numeric>

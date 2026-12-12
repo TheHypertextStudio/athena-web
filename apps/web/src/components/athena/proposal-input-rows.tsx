@@ -25,7 +25,7 @@ export function ProposalInputRows({ input, className }: ProposalInputRowsProps):
   return (
     <dl className={cn('rounded-md p-2.5', className)}>
       {orderedInputRows(input).map((row) => (
-        <div key={row.label} className="text-body-small grid gap-1 py-1 sm:grid-cols-[6rem_1fr]">
+        <div key={row.label} className="text-body-medium grid gap-1 py-1 sm:grid-cols-[6rem_1fr]">
           <dt className="text-on-surface-variant">{row.label}</dt>
           <dd className="text-on-surface break-words whitespace-pre-wrap">{row.value}</dd>
         </div>

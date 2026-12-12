@@ -50,7 +50,7 @@ export function SettingsSubsection({
   const heading = (
     <Text
       as="h3"
-      token="label-medium"
+      token="label-large"
       tone="muted"
       id={capability ? `settings-${capability.id}` : undefined}
       tabIndex={capability ? -1 : undefined}

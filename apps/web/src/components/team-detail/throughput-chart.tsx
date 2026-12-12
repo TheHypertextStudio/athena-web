@@ -130,8 +130,8 @@ export function ThroughputChart({
         <ul className="flex list-none flex-wrap gap-x-5 gap-y-1.5">
           <li className="flex items-center gap-2">
             <span aria-hidden="true" className="bg-primary h-0.5 w-4 shrink-0 rounded-full" />
-            <span className="text-on-surface-variant text-label-small">Open</span>
-            <span className="text-on-surface text-label-small tabular-nums">
+            <span className="text-on-surface-variant text-label-medium">Open</span>
+            <span className="text-on-surface text-label-medium tabular-nums">
               {last?.pending ?? 0}
             </span>
           </li>
@@ -140,13 +140,13 @@ export function ThroughputChart({
               aria-hidden="true"
               className="bg-state-completed h-0.5 w-4 shrink-0 rounded-full"
             />
-            <span className="text-on-surface-variant text-label-small">Completed</span>
-            <span className="text-on-surface text-label-small tabular-nums">
+            <span className="text-on-surface-variant text-label-medium">Completed</span>
+            <span className="text-on-surface text-label-medium tabular-nums">
               {last?.completed ?? 0}
             </span>
           </li>
         </ul>
-        <span className="text-on-surface-variant text-label-small shrink-0">
+        <span className="text-on-surface-variant text-label-medium shrink-0">
           Last {windowDays} days
         </span>
       </div>

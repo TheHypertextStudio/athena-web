@@ -55,7 +55,7 @@ export function AuthShell({
           >
             {mark ?? <PasskeyMark className="size-4" />}
           </span>
-          <h1 className="text-headline-small text-on-surface font-medium">{title}</h1>
+          <h1 className="text-headline-small-emphasized text-on-surface">{title}</h1>
           {description ? (
             <p className="text-on-surface-variant text-body-medium">{description}</p>
           ) : null}

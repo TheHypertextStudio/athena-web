@@ -107,15 +107,15 @@ export function CalendarSharedItemDetails({
             <DialogBody data-testid="calendar-shared-item-dialog-scroll">
               <dl className="text-body-medium grid gap-5">
                 <div>
-                  <dt className="text-on-surface-variant text-label-medium">When</dt>
+                  <dt className="text-on-surface-variant text-label-large">When</dt>
                   <dd className="text-on-surface mt-1">{timeLabel(detail, displayTimezone)}</dd>
                 </div>
                 <div>
-                  <dt className="text-on-surface-variant text-label-medium">Schedule owner</dt>
+                  <dt className="text-on-surface-variant text-label-large">Schedule owner</dt>
                   <dd className="text-on-surface mt-1">{detail.personName}</dd>
                 </div>
                 <div>
-                  <dt className="text-on-surface-variant text-label-medium">Timezones</dt>
+                  <dt className="text-on-surface-variant text-label-large">Timezones</dt>
                   <dd className="text-on-surface mt-1">
                     Times shown in {displayTimezone}
                     {detail.personTimezone

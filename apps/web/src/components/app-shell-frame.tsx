@@ -709,7 +709,7 @@ function AppShellInner({
 
   // The conversation route needs its own name; the sidebar still exposes the workspace.
   const mobileBrand = (
-    <span className="text-body-medium truncate font-semibold">
+    <span className="text-body-medium-emphasized truncate">
       {mobileBrandLabel(homeKey, activeWorkspaceName)}
     </span>
   );

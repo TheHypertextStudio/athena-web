@@ -134,7 +134,7 @@ export default function RecoverPage(): JSX.Element {
         footer={
           <Link
             href={HOME_DESTINATION}
-            className="text-primary font-medium underline-offset-4 hover:underline"
+            className="text-primary font-emphasis underline-offset-4 hover:underline"
           >
             Skip for now
           </Link>
@@ -181,7 +181,7 @@ export default function RecoverPage(): JSX.Element {
           Remembered it?{' '}
           <Link
             href="/sign-in"
-            className="text-primary font-medium underline-offset-4 hover:underline"
+            className="text-primary font-emphasis underline-offset-4 hover:underline"
           >
             Back to sign in
           </Link>
@@ -198,7 +198,7 @@ export default function RecoverPage(): JSX.Element {
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="email" className="text-body-medium font-medium">
+          <label htmlFor="email" className="text-body-medium-emphasized">
             Email
           </label>
           <Input
@@ -214,7 +214,7 @@ export default function RecoverPage(): JSX.Element {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="code" className="text-body-medium font-medium">
+          <label htmlFor="code" className="text-body-medium-emphasized">
             Recovery code
           </label>
           <Input

@@ -119,9 +119,9 @@ export function Roadmap({
       <section aria-label={`${programNoun} lanes`} className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <Flag aria-hidden="true" className="text-on-surface-variant size-4" />
-          <h2 className="text-on-surface text-base font-semibold">
+          <h2 className="text-on-surface text-body-large-emphasized">
             {programNoun} lanes
-            <span className="text-on-surface-variant ml-2 font-normal tabular-nums">
+            <span className="text-on-surface-variant text-body-large ml-2 tabular-nums">
               {lanes.length}
             </span>
           </h2>
@@ -142,13 +142,13 @@ export function Roadmap({
                   aria-hidden="true"
                   className={cn('size-2.5 shrink-0 rounded-full', fillFor(lane.health))}
                 />
-                <span className="text-on-surface text-body-medium min-w-0 flex-1 truncate font-medium">
+                <span className="text-on-surface text-body-medium-emphasized min-w-0 flex-1 truncate">
                   {lane.name}
                 </span>
-                <span className="text-on-surface-variant shrink-0 text-xs">
+                <span className="text-on-surface-variant text-body-medium shrink-0">
                   {programStatusOf(lane.status).name}
                 </span>
-                <span className="text-on-surface-variant shrink-0 text-xs">
+                <span className="text-on-surface-variant text-body-medium shrink-0">
                   {lane.health ? HEALTH_LABEL[lane.health] : 'No health data'}
                 </span>
               </li>
@@ -160,9 +160,9 @@ export function Roadmap({
       <section aria-label={`${projectNoun} timeline`} className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <FolderKanban aria-hidden="true" className="text-on-surface-variant size-4" />
-          <h2 className="text-on-surface text-base font-semibold">
+          <h2 className="text-on-surface text-body-large-emphasized">
             {projectNoun} roadmap
-            <span className="text-on-surface-variant ml-2 font-normal tabular-nums">
+            <span className="text-on-surface-variant text-body-large ml-2 tabular-nums">
               {bars.length}
             </span>
           </h2>
@@ -181,7 +181,7 @@ export function Roadmap({
                 index === window.ticks.length - 1 ? null : (
                   <div
                     key={tick}
-                    className="text-on-surface-variant absolute top-0 flex h-full items-center px-2 text-[11px] tabular-nums"
+                    className="text-on-surface-variant text-label-medium absolute top-0 flex h-full items-center px-2 tabular-nums"
                     style={{ left: `${pct(tick, window)}%` }}
                   >
                     {formatAxisTick(tick)}
@@ -255,7 +255,7 @@ export function Roadmap({
                           bar.health ? `, ${HEALTH_LABEL[bar.health]}` : ''
                         }`}
                         className={cn(
-                          'focus-visible:ring-ring absolute top-0 flex h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-left text-xs font-medium text-white shadow-sm transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
+                          'focus-visible:ring-ring text-label-medium absolute top-0 flex h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-left text-white shadow-sm transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
                           fillFor(bar.health),
                         )}
                         style={{ left: `${left}%`, width: `${width}%` }}
@@ -272,7 +272,7 @@ export function Roadmap({
 
         {unscheduled.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <h3 className="text-on-surface-variant text-xs font-medium">Unscheduled</h3>
+            <h3 className="text-on-surface-variant text-label-large">Unscheduled</h3>
             <ul className="flex flex-wrap gap-2">
               {unscheduled.map((bar) => {
                 return (
@@ -294,7 +294,7 @@ export function Roadmap({
                         aria-label={`${bar.name} — ${projectStatusOf(bar.status).name}, unscheduled${
                           bar.health ? `, ${HEALTH_LABEL[bar.health]}` : ''
                         }`}
-                        className="border-outline-variant bg-surface-container-low hover:bg-surface-container-high focus-visible:ring-ring inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                        className="border-outline-variant bg-surface-container-low hover:bg-surface-container-high focus-visible:ring-ring text-label-large inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                       >
                         <span
                           aria-hidden="true"

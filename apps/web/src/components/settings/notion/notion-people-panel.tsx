@@ -127,7 +127,7 @@ export function NotionPeoplePanel({
       {people.unmatched.length > 0 ? (
         <SettingsGroup className="overflow-hidden" body="rows">
           <UnmatchedHeader count={people.unmatched.length} />
-          <p className="text-on-surface-variant text-body-small px-4 py-2">
+          <p className="text-on-surface-variant text-body-medium px-4 py-2">
             These people work in your Notion workspace but Docket doesn’t know who they are. Until
             you say, anything assigned to them in Notion can’t reach Docket.
           </p>
@@ -216,11 +216,11 @@ function UnmatchedRow(props: {
   return (
     <li className="bg-surface-container-low flex flex-col gap-3 px-4 py-3 @xl:flex-row @xl:items-center">
       <Avatar className="size-8 shrink-0">
-        <AvatarFallback className="text-body-small">{initials(props.name)}</AvatarFallback>
+        <AvatarFallback className="text-label-medium">{initials(props.name)}</AvatarFallback>
       </Avatar>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-on-surface text-body-medium truncate">{props.name}</span>
-        <span className="text-on-surface-variant text-body-small truncate">
+        <span className="text-on-surface-variant text-body-medium truncate">
           {props.email ?? 'No email in Notion'}
         </span>
       </span>
@@ -287,7 +287,7 @@ function Summary(props: {
         {props.icon}
         {props.title}
       </p>
-      <p className="text-on-surface-variant text-body-small mt-1 max-w-prose pl-6">
+      <p className="text-on-surface-variant text-body-medium mt-1 max-w-prose pl-6">
         {props.detail}
       </p>
     </>
@@ -329,11 +329,11 @@ function IgnoredRow(props: {
   return (
     <li className="bg-surface-container-low flex items-center gap-3 px-4 py-3">
       <Avatar className="size-8 shrink-0">
-        <AvatarFallback className="text-body-small">{initials(props.person.name)}</AvatarFallback>
+        <AvatarFallback className="text-label-medium">{initials(props.person.name)}</AvatarFallback>
       </Avatar>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-on-surface text-body-medium truncate">{props.person.name}</span>
-        <span className="text-on-surface-variant text-body-small truncate">
+        <span className="text-on-surface-variant text-body-medium truncate">
           {props.person.email ?? 'No email in Notion'}
         </span>
       </span>

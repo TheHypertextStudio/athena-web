@@ -690,7 +690,7 @@ export default function TaskGraphPanel({
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-label-large">Task creation failed</p>
-                        <p className="text-body-small break-words sm:truncate">{activeError}</p>
+                        <p className="text-body-medium break-words sm:truncate">{activeError}</p>
                       </div>
                       <Button
                         type="button"
@@ -748,7 +748,7 @@ export default function TaskGraphPanel({
                 {display.ready && readyNodes.length > 0 ? (
                   <CanvasOverlayPanel position="bottom-left" className="!mb-4">
                     <Surface tone="floating" pad="tight" className="max-h-56 w-56 overflow-auto">
-                      <p className="text-on-surface-variant text-label-medium mb-1">
+                      <p className="text-on-surface-variant text-label-large mb-1">
                         Ready to start
                       </p>
                       {readyNodes.map((n) => (
@@ -758,7 +758,7 @@ export default function TaskGraphPanel({
                           onClick={() => {
                             navigate(n.id);
                           }}
-                          className="hover:bg-surface-container-highest text-on-surface text-body-small block w-full truncate rounded px-1.5 py-1 text-left"
+                          className="hover:bg-surface-container-highest text-on-surface text-body-medium block w-full truncate rounded px-1.5 py-1 text-left"
                         >
                           {taskData(n).title}
                         </button>

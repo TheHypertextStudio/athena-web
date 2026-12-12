@@ -133,7 +133,7 @@ function DetailsView({ profile }: { readonly profile: PersonProfile }): JSX.Elem
   const lines = [profile.title, profile.affiliation].filter((line): line is string => !!line);
   if (lines.length === 0 && profile.contacts.length === 0) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         No title, affiliation, email, or phone recorded.
       </Text>
     );
@@ -163,7 +163,7 @@ function DetailsView({ profile }: { readonly profile: PersonProfile }): JSX.Elem
             {contact.value}
           </a>
           {contact.label ? (
-            <Text as="span" token="body-small" tone="muted">
+            <Text as="span" token="body-medium" tone="muted">
               {contact.label}
             </Text>
           ) : null}
@@ -239,11 +239,11 @@ function DetailsEditor({
         />
       </Field>
       <ContactRows draft={draft} disabled={busy} onChange={onChange} />
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Contact details are for your workspace&apos;s records. Docket never sends to them.
       </Text>
       {error ? (
-        <Text as="p" role="alert" token="body-small" tone="error">
+        <Text as="p" role="alert" token="body-medium" tone="error">
           {error}
         </Text>
       ) : null}

@@ -116,9 +116,9 @@ export function DistributionBar({
         {segments
           .filter((segment) => segment.count > 0)
           .map((segment) => (
-            <li key={segment.key} className="flex items-center gap-1.5 text-xs">
+            <li key={segment.key} className="text-body-medium flex items-center gap-1.5">
               <span aria-hidden="true" className={cn('size-2 rounded-full', segment.fill)} />
-              <span className="text-on-surface font-medium tabular-nums">{segment.count}</span>
+              <span className="text-on-surface font-emphasis tabular-nums">{segment.count}</span>
               <span className="text-on-surface-variant">{segment.label}</span>
             </li>
           ))}

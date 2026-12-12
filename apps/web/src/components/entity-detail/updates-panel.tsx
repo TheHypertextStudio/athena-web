@@ -318,11 +318,11 @@ function UpdateHistory({
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-on-surface text-label-large">{author.name}</span>
-                    <span className="text-on-surface-variant text-body-small">
+                    <span className="text-on-surface-variant text-body-medium">
                       {relativeTime(update.createdAt)}
                     </span>
                     {update.health ? (
-                      <span className="text-on-surface-variant text-body-small inline-flex items-center gap-1.5">
+                      <span className="text-on-surface-variant text-body-medium inline-flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
                           className={cn('size-1.5 rounded-full', HEALTH_FILL_CLASS[update.health])}

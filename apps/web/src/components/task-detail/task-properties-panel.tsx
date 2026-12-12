@@ -120,7 +120,7 @@ function ProvenanceFooter({ model }: { readonly model: TaskPropertyModel }): JSX
   const { task } = model;
   const provenance = task.provenance;
   return (
-    <dl className="text-on-surface-variant text-body-small flex flex-col gap-1">
+    <dl className="text-on-surface-variant text-body-medium flex flex-col gap-1">
       <div className="flex gap-3">
         <dt className="w-28 shrink-0">Created</dt>
         <dd>

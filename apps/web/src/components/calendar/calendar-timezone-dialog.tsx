@@ -139,7 +139,7 @@ export function CalendarTimezoneDialog({
               }}
             >
               <span className="min-w-0">
-                <span className="text-label-small text-on-surface-variant block">Starts</span>
+                <span className="text-label-medium text-on-surface-variant block">Starts</span>
                 <span className="block truncate">{zoneLabel(pendingStart)}</span>
               </span>
             </Button>
@@ -153,7 +153,7 @@ export function CalendarTimezoneDialog({
               }}
             >
               <span className="min-w-0">
-                <span className="text-label-small text-on-surface-variant block">Ends</span>
+                <span className="text-label-medium text-on-surface-variant block">Ends</span>
                 <span className="block truncate">
                   {zoneLabel(separate ? pendingEnd : pendingStart)}
                 </span>
@@ -227,11 +227,11 @@ export function CalendarTimezoneDialog({
                     <span className="text-body-medium block truncate">
                       {entry.city} · {entry.commonName}
                     </span>
-                    <span className="text-body-small text-on-surface-variant block truncate">
+                    <span className="text-body-medium text-on-surface-variant block truncate">
                       {entry.id}
                     </span>
                   </span>
-                  <span className="text-body-small text-on-surface-variant shrink-0">
+                  <span className="text-body-medium text-on-surface-variant shrink-0">
                     {entry.offsetLabel} · {entry.abbreviation}
                   </span>
                 </button>

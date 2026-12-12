@@ -119,7 +119,7 @@ function DayAllocationButton(props: {
         props.selected && 'bg-secondary-container',
       )}
     >
-      <Text token="label-medium">{day.weekday}</Text>
+      <Text token="label-large">{day.weekday}</Text>
       <div
         className="bg-surface-container-highest flex h-3 w-full flex-row overflow-hidden rounded-full @2xl:h-40 @2xl:max-w-12 @2xl:flex-col @2xl:justify-end @2xl:self-center @2xl:rounded-lg"
         aria-hidden
@@ -138,11 +138,11 @@ function DayAllocationButton(props: {
         ))}
       </div>
       <span className="flex flex-col gap-0.5 text-right @2xl:text-center">
-        <Text as="strong" token="label-medium" numeric>
+        <Text as="strong" token="label-large" numeric>
           {hours(day.scheduled)}
         </Text>
         {day.available > 0 ? (
-          <Text token="label-small" tone="muted" numeric>
+          <Text token="label-medium" tone="muted" numeric>
             of {hours(day.available)}
           </Text>
         ) : null}

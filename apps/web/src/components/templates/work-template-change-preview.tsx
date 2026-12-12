@@ -251,11 +251,11 @@ function StartingFieldChange({
       </label>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="min-w-0 break-words">
-          <p className="text-label-small text-on-surface-variant">Current</p>
+          <p className="text-label-medium text-on-surface-variant">Current</p>
           <StartingValue value={change.before} markdown={change.field === 'description'} />
         </div>
         <div className="min-w-0 break-words">
-          <p className="text-label-small text-on-surface-variant">From definition</p>
+          <p className="text-label-medium text-on-surface-variant">From definition</p>
           <StartingValue value={change.after} markdown={change.field === 'description'} />
         </div>
       </div>

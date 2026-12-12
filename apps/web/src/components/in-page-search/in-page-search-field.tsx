@@ -105,13 +105,13 @@ export function InPageSearchField({
         </Button>
       ) : null}
       <span
-        className="text-on-surface-variant text-label-small hidden shrink-0 sm:inline"
+        className="text-on-surface-variant text-label-medium hidden shrink-0 sm:inline"
         aria-hidden
       >
         {resultLabel}
       </span>
       <kbd
-        className="border-outline-variant bg-surface-container text-on-surface-variant text-label-small hidden shrink-0 rounded border px-1.5 py-0.5 sm:inline-flex"
+        className="border-outline-variant bg-surface-container text-on-surface-variant text-label-medium hidden shrink-0 rounded border px-1.5 py-0.5 sm:inline-flex"
         aria-hidden
       >
         {shortcutLabel}

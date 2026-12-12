@@ -92,7 +92,7 @@ function ConnectionStatusChip({ broken, label }: ConnectionStatusChipProps): JSX
     );
   }
   return (
-    <span className="bg-tertiary-container text-on-tertiary-container text-body-small inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">
+    <span className="bg-tertiary-container text-on-tertiary-container text-body-medium inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">
       <CheckCircle2 aria-hidden="true" className="size-3.5" />
       {label}
     </span>
@@ -137,7 +137,7 @@ function DatabaseRow({
     <li className="flex flex-col gap-2 px-4 py-3 @lg:flex-row @lg:items-center @lg:gap-4">
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-on-surface text-label-large">{database.title}</span>
-        <span className="text-on-surface-variant text-body-small">
+        <span className="text-on-surface-variant text-body-medium">
           {tableMeaning(database.direction, entityLabel(database.entityType))}
         </span>
       </span>
@@ -187,7 +187,7 @@ function MappingsReviewCard({ mappings }: MappingsReviewCardProps): JSX.Element 
         {mappings.map((mapping) => (
           <li key={`${mapping.dataSourceId}:${mapping.property}`} className="px-4 py-3">
             <p className="text-on-surface text-body-medium">{mapping.property}</p>
-            <p className="text-on-surface-variant text-body-small mt-1">
+            <p className="text-on-surface-variant text-body-medium mt-1">
               {mapping.property} won’t be synced until you review it. Docket only resolves relations
               that already map to a page in this connection.
             </p>
@@ -296,7 +296,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
           broken={connectionBroken}
           label={integrationStatusLabel(model.integration)}
         />
-        <span className="text-on-surface-variant text-body-small">
+        <span className="text-on-surface-variant text-body-medium">
           {model.integration.connection.externalWorkspaceName ??
             model.integration.connection.account ??
             'Notion workspace'}
@@ -345,7 +345,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
               ? '1 person in Notion isn’t matched to anyone in Docket'
               : `${String(people.unmatched.length)} people in Notion aren’t matched to anyone in Docket`}
           </p>
-          <p className="text-on-surface-variant text-body-small mt-1">
+          <p className="text-on-surface-variant text-body-medium mt-1">
             Their assignments won’t reach Docket until they are.
           </p>
           <NextLink
@@ -364,7 +364,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
           {/* Provisioning creates the databases and then projects rows through the same token, so
               a run started here leaves empty tables behind in Notion. */}
           {connectionBroken ? (
-            <p className="text-on-surface-variant text-body-small max-w-prose">{SETUP_BLOCKED}</p>
+            <p className="text-on-surface-variant text-body-medium max-w-prose">{SETUP_BLOCKED}</p>
           ) : (
             <NotionSetupCard orgId={orgId} integrationId={integrationId} canManage={canManage} />
           )}
@@ -378,7 +378,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
             <summary className="text-on-surface text-title-small cursor-pointer list-none marker:content-none">
               {previewSummary(model.databases.length)}
             </summary>
-            <p className="text-on-surface-variant text-body-small mt-2 mb-2 max-w-prose">
+            <p className="text-on-surface-variant text-body-medium mt-2 mb-2 max-w-prose">
               {EMPTY_DATABASE_HINT}
             </p>
             <SettingsGroup body="rows">{tableList}</SettingsGroup>
@@ -393,7 +393,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
               {/* The freshness stamp is what was last actually PUSHED, so it stays true even when
                   the newest run failed — but it is only reassuring on its own, which is why the
                   failure note above has to be read first. */}
-              <p className="text-on-surface-variant text-body-small">
+              <p className="text-on-surface-variant text-body-medium">
                 {model.lastSyncedLabel !== null
                   ? `Last updated ${model.lastSyncedLabel}.`
                   : 'Nothing has been pushed to Notion yet.'}
@@ -404,7 +404,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
         >
           {containerPage !== null ? (
             <div className="flex flex-col gap-1 px-4 py-3">
-              <span className="text-on-surface-variant text-body-small">{CONTAINER_LABEL}</span>
+              <span className="text-on-surface-variant text-body-medium">{CONTAINER_LABEL}</span>
               {containerPage.url !== null ? (
                 <a
                   href={containerPage.url}
@@ -420,7 +420,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
                   {containerPage.title ?? CONTAINER_UNKNOWN}
                 </span>
               )}
-              <span className="text-on-surface-variant text-body-small">{CONTAINER_NOTE}</span>
+              <span className="text-on-surface-variant text-body-medium">{CONTAINER_NOTE}</span>
             </div>
           ) : null}
           {tableList}

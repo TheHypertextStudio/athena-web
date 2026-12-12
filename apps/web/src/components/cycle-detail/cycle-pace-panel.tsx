@@ -53,7 +53,7 @@ interface StatProps {
 function Stat({ label, value, hint, tone = 'default' }: StatProps): JSX.Element {
   return (
     <div className="bg-surface-container-low flex flex-col gap-1 rounded-xl p-4">
-      <dt className="text-on-surface-variant text-label-medium">{label}</dt>
+      <dt className="text-on-surface-variant text-label-large">{label}</dt>
       <dd className="flex flex-col gap-0.5">
         <span
           className={cn(
@@ -63,7 +63,7 @@ function Stat({ label, value, hint, tone = 'default' }: StatProps): JSX.Element 
         >
           {value}
         </span>
-        <span className="text-on-surface-variant text-label-medium">{hint}</span>
+        <span className="text-on-surface-variant text-label-large">{hint}</span>
       </dd>
     </div>
   );

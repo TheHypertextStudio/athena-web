@@ -196,7 +196,7 @@ function PublishingSettingsBody({ orgId, metadata }: PublishingBodyProps): JSX.E
         {publicationsQ.isPending ? (
           <Skeleton className="h-20 rounded-lg" />
         ) : livePublications.length === 0 ? (
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Nothing is published yet. Use the globe icon on an initiative, program, or project.
           </Text>
         ) : (
@@ -227,7 +227,7 @@ function PublishingSettingsBody({ orgId, metadata }: PublishingBodyProps): JSX.E
                       </Text>
                     )}
                   </span>
-                  <Text as="span" token="label-small" tone="muted">
+                  <Text as="span" token="label-medium" tone="muted">
                     {publication.subjectKind}
                   </Text>
                 </li>

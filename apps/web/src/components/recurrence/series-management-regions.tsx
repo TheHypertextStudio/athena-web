@@ -34,7 +34,7 @@ export function SeriesManagementHeader({
       {!overlay ? (
         <Link
           href={`/orgs/${orgId}/projects`}
-          className="text-body-small text-on-surface-variant hover:text-on-surface flex min-h-10 w-fit items-center"
+          className="text-body-medium text-on-surface-variant hover:text-on-surface flex min-h-10 w-fit items-center"
         >
           Repeating work
         </Link>
@@ -90,7 +90,7 @@ export function SeriesManagementSchedule({ state, locked }: RegionProps): JSX.El
     >
       <div>
         <h2 className="text-title-small text-on-surface">Schedule</h2>
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Changes apply from the selected date forward. Existing history stays unchanged.
         </p>
       </div>
@@ -105,7 +105,7 @@ export function SeriesManagementSchedule({ state, locked }: RegionProps): JSX.El
             disabled={(locked ?? false) || state.busy || detail.status === 'ended'}
           />
           <div className="flex flex-col gap-1.5">
-            <span className="text-label-medium text-on-surface">Apply from</span>
+            <span className="text-label-large text-on-surface">Apply from</span>
             <DatePicker
               value={effectiveFrom}
               onChange={(next) => {
@@ -121,7 +121,7 @@ export function SeriesManagementSchedule({ state, locked }: RegionProps): JSX.El
           </div>
         </>
       ) : (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           This series is started by an event or explicit action rather than a calendar rule.
         </p>
       )}
@@ -138,7 +138,7 @@ export function SeriesManagementAttention({ state }: RegionProps): JSX.Element |
       <h2 id="attention-heading" className="text-title-small text-on-surface">
         Needs a decision
       </h2>
-      <p className="text-body-small text-on-surface mt-1">
+      <p className="text-body-medium text-on-surface mt-1">
         These dates passed without a recorded outcome. Choose whether each happened, moved, or
         should be skipped.
       </p>
@@ -178,7 +178,7 @@ export function SeriesManagementUpcoming({ state }: RegionProps): JSX.Element {
           />
         </div>
       ) : (
-        <p className="text-body-small text-on-surface-variant rounded-xl p-5">
+        <p className="text-body-medium text-on-surface-variant rounded-xl p-5">
           No future occurrences are currently scheduled.
         </p>
       )}
@@ -237,11 +237,11 @@ export function SeriesManagementRevisions({ state }: RegionProps): JSX.Element |
                 <p className="text-body-medium text-on-surface">Version {revision.number}</p>
                 {index === 0 ? <Badge variant="outline">Current</Badge> : null}
               </div>
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 From {formatDate(revision.effectiveFrom)}
               </p>
             </div>
-            <p className="text-body-small text-on-surface-variant max-w-md text-right">
+            <p className="text-body-medium text-on-surface-variant max-w-md text-right">
               {triggerSummary(revision.trigger)}
             </p>
           </Surface>

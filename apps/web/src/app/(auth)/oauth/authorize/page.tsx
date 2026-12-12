@@ -175,12 +175,10 @@ function ConnectionHero({
     <div className="flex items-center gap-2" aria-hidden="true">
       <Avatar className="border-outline-variant bg-surface size-8 border">
         {clientIcon ? <AvatarImage src={clientIcon} alt="" /> : null}
-        <AvatarFallback className="text-body-small font-medium">
-          {initials(displayName)}
-        </AvatarFallback>
+        <AvatarFallback className="text-label-medium">{initials(displayName)}</AvatarFallback>
       </Avatar>
       <LinkIcon className="text-on-surface-variant size-3.5" />
-      <span className="bg-primary/10 text-primary font-display wonk text-body-medium flex size-8 items-center justify-center rounded-full font-semibold">
+      <span className="bg-primary/10 text-primary font-display wonk text-body-medium-emphasized flex size-8 items-center justify-center rounded-full">
         D
       </span>
     </div>
@@ -209,7 +207,7 @@ function ContextRow({
 }): JSX.Element {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-on-surface-variant text-label-medium">{label}</dt>
+      <dt className="text-on-surface-variant text-label-large">{label}</dt>
       {/* `break-words`, not `break-all`: a long address should wrap at the last point that fits,
           not slice a word in half the moment the column narrows. */}
       <dd
@@ -316,10 +314,8 @@ function ScopeRow({ scope }: { scope: string }): JSX.Element {
             <Icon className="size-3.5" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-            <span className="text-on-surface text-body-medium font-medium break-words">
-              {label}
-            </span>
-            <span className="text-on-surface-variant text-label-medium">
+            <span className="text-on-surface text-body-medium-emphasized break-words">{label}</span>
+            <span className="text-on-surface-variant text-label-large">
               {OAUTH_SCOPE_ACCESS_LABEL[access]}
             </span>
           </span>
@@ -335,7 +331,7 @@ function ScopeRow({ scope }: { scope: string }): JSX.Element {
           hidden={open ? undefined : ('until-found' as unknown as true)}
         >
           {/* `ml-8` aligns the detail under the label rather than the icon (w-5 + gap-3 = 2rem). */}
-          <p className="text-on-surface-variant text-body-small mr-3 mb-3 ml-8">{detail}</p>
+          <p className="text-on-surface-variant text-body-medium mr-3 mb-3 ml-8">{detail}</p>
         </CollapsibleContent>
       </Collapsible>
     </Surface>
@@ -492,12 +488,12 @@ function SwitchAccountControl({
         // No separate `font-medium`: `text-label-medium` already carries weight 500 as part of
         // the token (`--text-label-medium--font-weight`), so adding it again would only be a new
         // raw-type-utility hit for no visual change.
-        className="text-primary text-label-medium inline-flex min-h-10 w-fit items-center underline-offset-4 hover:underline disabled:no-underline disabled:opacity-60"
+        className="text-primary text-label-large inline-flex min-h-10 w-fit items-center underline-offset-4 hover:underline disabled:no-underline disabled:opacity-60"
       >
         {pending ? 'Signing out…' : 'Not you? Switch account'}
       </button>
       {failed ? (
-        <p role="alert" className="text-error text-label-medium">
+        <p role="alert" className="text-error text-label-large">
           Could not sign out. Try again.
         </p>
       ) : null}
@@ -618,7 +614,7 @@ function ConsentPage(): JSX.Element {
     return (
       <AuthLayout
         brand={<Wordmark />}
-        intro={<h1 className="text-headline-small text-on-surface font-medium">Invalid request</h1>}
+        intro={<h1 className="text-headline-small-emphasized text-on-surface">Invalid request</h1>}
       >
         <p className="text-on-surface-variant text-body-medium">
           This authorization link is missing required parameters. Start the connection again from
@@ -628,7 +624,7 @@ function ConsentPage(): JSX.Element {
             person on a screen with no control of any kind. */}
         <Link
           href="/"
-          className="text-primary text-body-medium inline-flex min-h-10 w-fit items-center font-medium underline-offset-4 hover:underline"
+          className="text-primary text-body-medium-emphasized inline-flex min-h-10 w-fit items-center underline-offset-4 hover:underline"
         >
           Back to Docket
         </Link>
@@ -676,7 +672,7 @@ function ConsentPage(): JSX.Element {
       intro={
         <>
           <ConnectionHero displayName={displayName} clientIcon={clientMeta?.icon} />
-          <h1 className="text-headline-small text-on-surface font-medium">
+          <h1 className="text-headline-small-emphasized text-on-surface">
             {displayName} is requesting access to Docket
           </h1>
           <dl className="border-outline-variant mt-1 flex flex-col gap-3 border-t pt-4">
@@ -699,11 +695,11 @@ function ConsentPage(): JSX.Element {
           {/* Lives in the intro column, not trailing after the decision buttons: the buttons are
               the last thing in the children column on purpose, so the primary action is always
               the bottom-most element rather than competing with a footnote for that position. */}
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             Revoke access any time in{' '}
             <Link
               href="/settings/connected-apps"
-              className="text-primary font-medium underline-offset-4 hover:underline"
+              className="text-primary font-emphasis underline-offset-4 hover:underline"
             >
               Connected apps
             </Link>

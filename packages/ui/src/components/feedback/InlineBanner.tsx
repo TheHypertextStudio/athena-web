@@ -58,7 +58,7 @@ const TONE_CLASS: Readonly<Record<InlineBannerTone, string>> = {
 /** The banner's explanatory message; a banner whose title says everything renders none. */
 function BannerMessage({ children }: { readonly children: ReactNode }): React.JSX.Element | null {
   if (children === undefined || children === null) return null;
-  return <div className="text-on-surface-variant text-body-small mt-0.5 min-w-0">{children}</div>;
+  return <div className="text-on-surface-variant text-body-medium mt-0.5 min-w-0">{children}</div>;
 }
 
 /**
@@ -96,7 +96,7 @@ export function InlineBanner({
     >
       {icon ? <span className={`mt-0.5 shrink-0 ${TONE_CLASS[tone]}`}>{icon}</span> : null}
       <div className={icon ? 'min-w-0' : 'col-span-2 min-w-0'}>
-        <p className="text-label-medium text-on-surface">{title}</p>
+        <p className="text-label-large text-on-surface">{title}</p>
         <BannerMessage>{children}</BannerMessage>
       </div>
       {canDismiss ? (

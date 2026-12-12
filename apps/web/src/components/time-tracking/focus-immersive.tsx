@@ -141,7 +141,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
         </Text>
       }
       actions={
-        <Text token="body-small" tone="muted" className="shrink-0">
+        <Text token="body-medium" tone="muted" className="shrink-0">
           {timer.phase === 'running' ? 'Tracking' : timer.phase === 'paused' ? 'Paused' : 'Ready'}
         </Text>
       }
@@ -229,7 +229,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
             </div>
           )}
           {taskContext.error ? (
-            <Text token="body-small" role="status" className="text-on-surface-variant mt-4">
+            <Text token="body-medium" role="status" className="text-on-surface-variant mt-4">
               {taskContext.error}
             </Text>
           ) : null}
@@ -247,7 +247,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
           />
           <FocusDayContext taskId={timer.record?.taskId ?? null} />
           {today.error ? (
-            <Text token="body-small" role="status" tone="muted">
+            <Text token="body-medium" role="status" tone="muted">
               {today.error}
             </Text>
           ) : null}

@@ -67,7 +67,7 @@ export function AdminDisclosureRow({
             {title}
           </Text>
           {subtitle ? (
-            <Text as="span" token="body-small" tone="muted" truncate>
+            <Text as="span" token="body-medium" tone="muted" truncate>
               {subtitle}
             </Text>
           ) : null}

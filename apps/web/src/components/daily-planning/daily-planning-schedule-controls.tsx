@@ -26,7 +26,7 @@ function WorkdayTimeInput({
   readonly onChange: (value: string) => void;
 }): JSX.Element {
   return (
-    <label className="text-body-small">
+    <label className="text-body-medium">
       {label}
       <Input
         controlSize="sm"
@@ -43,7 +43,7 @@ function WorkdayTimeInput({
 
 function WorkdayBuffer({ plan }: { readonly plan: ReadyPlanningController }): JSX.Element {
   return (
-    <label className="text-body-small">
+    <label className="text-body-medium">
       Buffer %
       <Input
         controlSize="sm"
@@ -96,7 +96,7 @@ export function WorkdayControls({ plan }: { readonly plan: ReadyPlanningControll
             className="max-w-full justify-start gap-2 px-2"
           >
             <AlarmClock aria-hidden="true" className="text-on-surface-variant size-4" />
-            <span className="text-label-medium">
+            <span className="text-label-large">
               {invalid
                 ? 'Set hours'
                 : `${clock(configuredStart, plan.timezone)} – ${clock(plan.draft.finishAt, plan.timezone)}`}
@@ -108,7 +108,7 @@ export function WorkdayControls({ plan }: { readonly plan: ReadyPlanningControll
             <h3 className="text-title-small text-on-surface">Workday</h3>
           </PopoverHeader>
           <PopoverBody inset="compact" className="space-y-3">
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               Times shown in {plan.timezone}
             </p>
             <div className="flex flex-wrap items-end gap-3">
@@ -132,7 +132,7 @@ export function WorkdayControls({ plan }: { readonly plan: ReadyPlanningControll
         </PopoverContent>
       </Popover>
       {invalid || ended ? (
-        <p role="status" className="text-body-small text-on-surface-variant">
+        <p role="status" className="text-body-medium text-on-surface-variant">
           {invalid
             ? 'Start must be before finish. Adjust the workday to schedule this day.'
             : 'The workday has ended. Change its finish time to schedule more work.'}
@@ -174,7 +174,7 @@ export function ScheduleControls({
       {plan.preview ? (
         <section aria-label="Proposed schedule" className="space-y-2 py-2">
           <p className="text-label-large">{plan.preview.title}</p>
-          <ul className="text-body-small text-on-surface-variant space-y-1">
+          <ul className="text-body-medium text-on-surface-variant space-y-1">
             {plan.preview.proposal?.changes.slice(0, 5).map((change) => (
               <li key={`${change.type}-${change.sessionId}`}>
                 {change.taskIds.map(plan.titleFor).join(', ')}

@@ -39,7 +39,7 @@ export function GalleryBundleUndo({
           >
             {state.pending ? 'Undoing…' : 'Undo this copy'}
           </Button>
-          <p className="text-body-small text-on-surface-variant px-3 sm:px-0">
+          <p className="text-body-medium text-on-surface-variant px-3 sm:px-0">
             Work already created and templates you edited stay available.
           </p>
         </div>
@@ -62,7 +62,7 @@ export function GalleryBundleUndo({
                   {bundle.entries.find((copy) => copy.workTypeId === entry.workTypeId)?.template
                     ?.definition.name ?? 'A template'}
                 </Link>
-                <p className="text-body-small text-on-surface-variant">
+                <p className="text-body-medium text-on-surface-variant">
                   {entry.reason === 'changed_since'
                     ? 'Kept because this template changed after it was copied.'
                     : 'Kept because this template is being used.'}

@@ -203,7 +203,7 @@ export function ColorSelectorShell({
         data-testid="entity-glyph-color-footer"
         className="bg-surface-container-low flex h-12 shrink-0 items-center justify-between px-3"
       >
-        <span className="text-label-medium text-on-surface-variant">Color</span>
+        <span className="text-label-large text-on-surface-variant">Color</span>
         <PopoverTrigger asChild>
           <button
             type="button"
@@ -236,7 +236,7 @@ export function ColorSelectorShell({
         aria-label="Entity color picker"
       >
         <PopoverBody inset="compact" scroll="visible">
-          <p className="text-label-medium text-on-surface-variant mb-1">Color</p>
+          <p className="text-label-large text-on-surface-variant mb-1">Color</p>
           {children}
         </PopoverBody>
       </PopoverContent>

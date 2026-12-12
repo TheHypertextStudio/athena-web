@@ -73,7 +73,7 @@ function AttachedTargets({ messageId }: { readonly messageId: string }): JSX.Ele
             className={cn(surfaceToneColor('prominent'), 'h-6 rounded-md px-2 py-0')}
           >
             <LinkIcon aria-hidden="true" className="text-on-surface-variant" />
-            <Text token="label-small" truncate className="max-w-52">
+            <Text token="label-medium" truncate className="max-w-52">
               {target.subjectTitle}
             </Text>
             <button
@@ -121,16 +121,16 @@ function MailRowView({
             {message.title}
           </Text>
         </Link>
-        <Text token="label-small" tone="muted" numeric className="shrink-0">
+        <Text token="label-medium" tone="muted" numeric className="shrink-0">
           {receivedLabel(message.occurredAt)}
         </Text>
       </div>
       {message.snippet ? (
-        <Text as="p" token="body-small" tone="muted" className="line-clamp-2">
+        <Text as="p" token="body-medium" tone="muted" className="line-clamp-2">
           {message.snippet}
         </Text>
       ) : message.contentStatus === 'metadata-only' ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           The message body has not been retrieved.
         </Text>
       ) : null}
@@ -194,7 +194,7 @@ export function MailInbox(): JSX.Element {
       <MailOutbox />
 
       {error ? (
-        <Text as="p" token="body-small" tone="error" role="alert">
+        <Text as="p" token="body-medium" tone="error" role="alert">
           {error}
         </Text>
       ) : listQ.isPending ? (
@@ -206,7 +206,7 @@ export function MailInbox(): JSX.Element {
       ) : messages.length === 0 ? (
         <Surface tone="card" shape="medium" pad="roomy" className="flex flex-col gap-1 py-6">
           <Text token="title-small">Nothing has arrived yet</Text>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Messages received at your Athena address appear here as context you can attach to work.
             Enable email conversations above to send requests from your verified email.
           </Text>

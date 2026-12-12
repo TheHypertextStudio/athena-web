@@ -79,13 +79,13 @@ export function MailAttachmentsPanel({
               href={`/athena/mail/${message.id}`}
               className="hover:bg-surface-container-high flex h-9 cursor-pointer items-center gap-2 rounded-md px-2"
             >
-              <Text token="label-medium" truncate className="max-w-40 shrink-0">
+              <Text token="label-large" truncate className="max-w-40 shrink-0">
                 {message.fromName ?? message.fromAddress}
               </Text>
-              <Text token="body-small" truncate className="min-w-0 flex-1">
+              <Text token="body-medium" truncate className="min-w-0 flex-1">
                 {message.title}
               </Text>
-              <Text token="label-small" tone="muted" numeric className="shrink-0">
+              <Text token="label-medium" tone="muted" numeric className="shrink-0">
                 {receivedLabel(message.occurredAt)}
               </Text>
             </Link>

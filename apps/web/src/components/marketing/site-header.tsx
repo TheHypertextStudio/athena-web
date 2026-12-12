@@ -35,7 +35,7 @@ export function SiteHeader(): JSX.Element {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-6">
         <Link
           href="/"
-          className="font-display text-ink wonk inline-flex min-h-10 items-center text-2xl leading-none font-semibold tracking-tight"
+          className="font-display text-ink wonk text-headline-small-emphasized inline-flex min-h-10 items-center"
         >
           Docket
         </Link>

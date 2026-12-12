@@ -122,7 +122,9 @@ export function SettingsImagePicker({
           </Button>
         ) : null}
       </div>
-      <p className="text-on-surface-variant text-body-small">JPG, PNG, WebP, or GIF. Up to 1 MB.</p>
+      <p className="text-on-surface-variant text-body-medium">
+        JPG, PNG, WebP, or GIF. Up to 1 MB.
+      </p>
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>
   );

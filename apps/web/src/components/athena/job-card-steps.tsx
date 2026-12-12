@@ -68,7 +68,7 @@ interface StepUndoProps {
 /** Shared Undo control: a text button before reversal, the word "Undone" after. */
 export function StepUndo({ changeSetId, undone, pending, onUndo }: StepUndoProps): JSX.Element {
   if (undone) {
-    return <span className="text-on-surface-variant text-label-medium">Undone</span>;
+    return <span className="text-on-surface-variant text-label-large">Undone</span>;
   }
   return (
     <Button
@@ -122,7 +122,7 @@ export function JobStepDetails({ entry }: StepDetailsProps): JSX.Element | null 
     <Collapsible>
       <CollapsibleTrigger
         className={cn(
-          'text-on-surface-variant text-label-medium hover:text-on-surface -my-2 flex min-h-10 w-fit items-center gap-1 rounded-md',
+          'text-on-surface-variant text-label-large hover:text-on-surface -my-2 flex min-h-10 w-fit items-center gap-1 rounded-md',
           focusRing,
         )}
       >
@@ -178,7 +178,7 @@ function StepPresentation({ entry }: StepDetailsProps): JSX.Element | null {
   }
   if (!entry.presentationUnavailable) return null;
   return (
-    <p className="text-on-surface-variant text-body-small" data-testid="mcp-app-view-failure">
+    <p className="text-on-surface-variant text-body-medium" data-testid="mcp-app-view-failure">
       Interactive view unavailable.
     </p>
   );
@@ -214,14 +214,14 @@ function JobStepRow({
         aria-hidden="true"
         className={`absolute top-3 left-3 size-2.5 rounded-full ${entry.failed ? 'bg-error' : 'bg-primary'}`}
       />
-      <div className="text-on-surface-variant text-label-small flex flex-wrap items-center gap-2">
+      <div className="text-on-surface-variant text-label-medium flex flex-wrap items-center gap-2">
         {entry.kind === 'tool' ? <span className="text-on-surface">{stepState(entry)}</span> : null}
         <RelativeTime iso={entry.createdAt}>{relativeTime(entry.createdAt)}</RelativeTime>
       </div>
       {heading === null ? null : (
         <Text
           as="p"
-          token="body-small"
+          token="body-medium"
           tone={entry.failed ? 'error' : 'default'}
           className="break-words"
         >
@@ -229,7 +229,7 @@ function JobStepRow({
         </Text>
       )}
       {showsDetailLine(entry) ? (
-        <p className="text-on-surface-variant text-body-small break-words whitespace-pre-wrap">
+        <p className="text-on-surface-variant text-body-medium break-words whitespace-pre-wrap">
           {entry.detail}
         </p>
       ) : null}
@@ -282,7 +282,7 @@ export function JobSteps({
     <Collapsible defaultOpen={defaultOpen}>
       <CollapsibleTrigger
         className={cn(
-          'group text-on-surface-variant text-label-medium hover:text-on-surface -my-2 flex min-h-10 w-fit items-center gap-1 rounded-md',
+          'group text-on-surface-variant text-label-large hover:text-on-surface -my-2 flex min-h-10 w-fit items-center gap-1 rounded-md',
           focusRing,
         )}
       >

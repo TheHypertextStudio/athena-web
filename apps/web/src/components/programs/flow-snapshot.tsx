@@ -83,7 +83,9 @@ export function FlowSnapshot({
           </span>
         </div>
         {healthAsOf ? (
-          <span className="text-on-surface-variant text-xs">as of {relativeTime(healthAsOf)}</span>
+          <span className="text-on-surface-variant text-body-medium">
+            as of {relativeTime(healthAsOf)}
+          </span>
         ) : null}
       </div>
 
@@ -156,8 +158,10 @@ function Metric({
       >
         {icon}
       </span>
-      <dd className={cn('text-2xl font-semibold tabular-nums', TONE_CLASS[tone])}>{value}</dd>
-      <dt className="text-on-surface-variant text-xs">{label}</dt>
+      <dd className={cn('text-headline-small-emphasized tabular-nums', TONE_CLASS[tone])}>
+        {value}
+      </dd>
+      <dt className="text-on-surface-variant text-body-medium">{label}</dt>
     </div>
   );
 }

@@ -168,11 +168,11 @@ function ControlCard({
           <Text as="span" token="label-large">
             {control.label}
           </Text>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             {control.description}
           </Text>
           {saving ? (
-            <Text as="p" token="body-small" tone="muted" role="status">
+            <Text as="p" token="body-medium" tone="muted" role="status">
               Saving…
             </Text>
           ) : null}

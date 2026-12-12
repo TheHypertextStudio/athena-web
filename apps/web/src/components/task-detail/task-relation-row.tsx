@@ -97,7 +97,7 @@ export function TaskRelationRow({
         )}
       </span>
       {hint ? (
-        <span className="text-on-surface-variant text-body-small pointer-events-none relative max-w-[40%] shrink-0 truncate">
+        <span className="text-on-surface-variant text-body-medium pointer-events-none relative max-w-[40%] shrink-0 truncate">
           {hint}
         </span>
       ) : null}

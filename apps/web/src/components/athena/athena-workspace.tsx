@@ -139,7 +139,7 @@ function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Ele
         <CollapsibleTrigger asChild>
           <Button variant="ghost" className="min-h-10 w-full justify-between px-4 md:hidden">
             <span>Work</span>
-            <span className="text-on-surface-variant text-label-small">
+            <span className="text-on-surface-variant text-label-medium">
               {open ? 'Hide' : 'Browse'}
             </span>
           </Button>
@@ -180,7 +180,7 @@ function WorkLedgerRead({ queue, jobs, focus }: WorkColumnProps): JSX.Element | 
   }
   if (queue.isError) {
     return (
-      <p role="status" className="text-on-surface-variant text-body-small">
+      <p role="status" className="text-on-surface-variant text-body-medium">
         Work is unavailable.
       </p>
     );

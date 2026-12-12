@@ -71,7 +71,7 @@ export function AdminSidebar({
               <Text as="p" token="label-large" truncate>
                 Docket
               </Text>
-              <Text as="p" token="label-small" tone="muted" truncate>
+              <Text as="p" token="label-medium" tone="muted" truncate>
                 Service admin
               </Text>
             </div>
@@ -109,12 +109,12 @@ export function AdminSidebar({
           {collapsed ? null : (
             <div className="min-w-0 px-3">
               {email ? (
-                <Text as="p" token="body-small" truncate title={email}>
+                <Text as="p" token="body-medium" truncate title={email}>
                   {email}
                 </Text>
               ) : null}
               {tier ? (
-                <Text as="p" token="label-small" tone="muted" truncate>
+                <Text as="p" token="label-medium" tone="muted" truncate>
                   {tier}
                 </Text>
               ) : null}

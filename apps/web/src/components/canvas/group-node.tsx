@@ -23,9 +23,7 @@ function GroupNodeComponent({ data }: NodeProps): React.JSX.Element {
   const { label } = data as GroupNodeData;
   return (
     <div className={cn(surfaceToneColor('card'), 'bg-opacity-50 size-full rounded-xl')}>
-      <div className="text-on-surface-variant truncate px-3 py-1.5 text-xs font-medium">
-        {label}
-      </div>
+      <div className="text-on-surface-variant text-label-large truncate px-3 py-1.5">{label}</div>
     </div>
   );
 }

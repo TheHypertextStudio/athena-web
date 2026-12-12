@@ -216,7 +216,7 @@ export function ActiveCycleOverview({
 
       <dl className="flex flex-col gap-4 @lg:flex-row @lg:flex-wrap @lg:items-start @lg:gap-10">
         <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-on-surface-variant text-label-medium">Progress</dt>
+          <dt className="text-on-surface-variant text-label-large">Progress</dt>
           <dd className="flex items-center gap-3">
             <span
               aria-hidden="true"
@@ -239,7 +239,7 @@ export function ActiveCycleOverview({
         </div>
 
         <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-on-surface-variant text-label-medium">Workload</dt>
+          <dt className="text-on-surface-variant text-label-large">Workload</dt>
           <dd className="text-on-surface text-title-medium tabular-nums">
             {stats ? (
               // "points" spelled out, not "pts": the unit has to be readable the first time.
@@ -252,7 +252,7 @@ export function ActiveCycleOverview({
 
         {stats && stats.carryover > 0 ? (
           <div className="flex min-w-0 flex-col gap-1">
-            <dt className="text-on-surface-variant text-label-medium">Carryover</dt>
+            <dt className="text-on-surface-variant text-label-large">Carryover</dt>
             <dd className="text-state-started text-title-medium tabular-nums">
               {stats.carryover} still open
             </dd>

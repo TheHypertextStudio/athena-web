@@ -181,9 +181,7 @@ export function DocumentContentsRail({
   const { headings, activeId, scrollToHeading } = contents;
   return (
     <nav aria-label="Document contents" className="entity-contents print:block">
-      {showLabel ? (
-        <p className="text-on-surface-variant text-label-medium mb-3">Contents</p>
-      ) : null}
+      {showLabel ? <p className="text-on-surface-variant text-label-large mb-3">Contents</p> : null}
       <ol className="space-y-1">
         {headings.map((heading) => (
           // Indent by level through a data attribute rather than an inline `style`, so the step is
@@ -196,7 +194,7 @@ export function DocumentContentsRail({
                 scrollToHeading(heading.id);
               }}
               className={cn(
-                'text-body-small flex items-center',
+                'text-body-medium flex items-center',
                 density === 'compact' ? 'py-1' : 'min-h-10',
                 activeId === heading.id
                   ? 'text-on-surface'

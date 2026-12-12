@@ -139,7 +139,7 @@ function ContactPointAddForm({
       onSubmit={onSubmit}
       className="grid gap-2 px-4 pb-3 @2xl:grid-cols-[1fr_auto] @2xl:items-end"
     >
-      <label className="text-on-surface-variant text-body-small flex min-w-0 flex-col gap-1">
+      <label className="text-on-surface-variant text-body-medium flex min-w-0 flex-col gap-1">
         {copy.field}
         <Input
           type={copy.inputType}
@@ -262,13 +262,13 @@ function ContactPointGroup({
                   {point.type === 'email' ? <Mail /> : <MessageSquare />}
                 </DecorativeIcon>
                 <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-on-surface text-label-large truncate">{point.value}</span>
+                  <span className="text-on-surface text-title-medium truncate">{point.value}</span>
                   <div className="flex flex-wrap items-center gap-2">
                     <ContactPointStatusBadge point={point} />
                     {point.primary ? <Badge variant="outline">Primary</Badge> : null}
                   </div>
                   {STATUS_NOTE[point.status] === undefined ? null : (
-                    <p className="text-on-surface-variant text-body-small">
+                    <p className="text-on-surface-variant text-body-medium">
                       {STATUS_NOTE[point.status]}{' '}
                       {point.status === 'disabled'
                         ? `Add it again above to resume ${copy.channel} notifications.`
@@ -345,7 +345,7 @@ function ContactPointGroup({
 
             {point.status === 'pending' ? (
               <div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-end">
-                <label className="text-on-surface-variant text-body-small flex min-w-0 flex-1 flex-col gap-1">
+                <label className="text-on-surface-variant text-body-medium flex min-w-0 flex-1 flex-col gap-1">
                   Verification code
                   <Input
                     value={codes[point.id] ?? ''}

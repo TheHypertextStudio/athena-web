@@ -106,7 +106,7 @@ export function OccurrenceEditorDialog({
             sits inside it. */}
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
           <DialogBody className="flex flex-col gap-4">
-            <div className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+            <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
               <span>Date</span>
               <DatePicker
                 ariaLabel="Occurrence date"
@@ -118,7 +118,7 @@ export function OccurrenceEditorDialog({
                 }}
               />
             </div>
-            <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+            <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
               Change
               <Select
                 value={action}
@@ -132,7 +132,7 @@ export function OccurrenceEditorDialog({
               </Select>
             </label>
             {action === 'replace' ? (
-              <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+              <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 Place
                 <Select
                   value={placeId}

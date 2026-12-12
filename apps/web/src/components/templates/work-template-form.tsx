@@ -250,7 +250,7 @@ function TemplateDraftHeader({
   form: WorkTemplateFormState;
 }): JSX.Element {
   return (
-    <p className="text-body-small text-on-surface-variant">
+    <p className="text-body-medium text-on-surface-variant">
       {initial?.status === 'archived'
         ? 'Archived template'
         : initial?.status === 'published'

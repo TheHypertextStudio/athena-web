@@ -195,7 +195,7 @@ function CreatedTogether({
           {!editor.blueprint.steps.length ? (
             <>
               <p className="text-body-medium">No included work yet</p>
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 {`A new ${noun} can stand on its own. Add work only when it belongs in every new ${noun}.`}
               </p>
             </>
@@ -218,7 +218,7 @@ function CreatedTogether({
               onAdd={onAdd}
             />
             {editor.blueprint.steps.length >= 450 ? (
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 {editor.blueprint.steps.length} of 499 included items. A template can create at most
                 500 items, including work added by other templates.
               </p>

@@ -22,7 +22,7 @@ export function useWorkersPublishingMetadata(): PublishingRuntimeMetadata {
       briefHost: undefined,
       availability: 'loading',
       notice: (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Loading default address…
         </Text>
       ),
@@ -33,7 +33,7 @@ export function useWorkersPublishingMetadata(): PublishingRuntimeMetadata {
       availability: 'error',
       notice: (
         <>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Could not load the default address.
           </Text>
           <Button

@@ -76,7 +76,7 @@ export function DayHighlights({ date, mode, headingLevel = 3 }: DayHighlightsPro
 
   if (query.isError) {
     return shell(
-      <Text token="body-small" tone="muted" role="alert">
+      <Text token="body-medium" tone="muted" role="alert">
         {userErrorMessage(query.error, 'Could not load what happened today.')}
       </Text>,
     );
@@ -95,7 +95,7 @@ export function DayHighlights({ date, mode, headingLevel = 3 }: DayHighlightsPro
 
   if (summary.shape === 'not_connected') {
     return shell(
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         Nothing is connected yet, so there is nothing to gather.{' '}
         <Link href="/settings/connections" className="text-primary underline">
           Connect a tool
@@ -110,7 +110,7 @@ export function DayHighlights({ date, mode, headingLevel = 3 }: DayHighlightsPro
       summary.troubledSources.map((source) => sourceLabel(source.system)),
     );
     return shell(
-      <Text token="body-small" tone="muted" role="status">
+      <Text token="body-medium" tone="muted" role="status">
         {troubled
           ? `${troubled} could not be read yet, so this day is incomplete.`
           : 'This day has not been gathered yet.'}
@@ -123,7 +123,7 @@ export function DayHighlights({ date, mode, headingLevel = 3 }: DayHighlightsPro
     // rather than indistinguishable from a day nobody looked at.
     const checked = joinLabels(summary.readSources.map((source) => sourceLabel(source.system)));
     return shell(
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         {checked ? `Nothing came in from ${checked} today.` : 'Nothing came in today.'}
       </Text>,
     );
@@ -132,13 +132,13 @@ export function DayHighlights({ date, mode, headingLevel = 3 }: DayHighlightsPro
   const troubled = summary.troubledSources;
   return shell(
     <Stack gap={3}>
-      <Text token="body-small" tone="muted" numeric>
+      <Text token="body-medium" tone="muted" numeric>
         {`${String(summary.keptCount)} of ${String(summary.totalCount)} kept`}
       </Text>
 
       {troubled.length > 0 ? (
         // Above the list, and explicit: a list that is missing a source must never read as complete.
-        <Text token="body-small" tone="muted" role="status">
+        <Text token="body-medium" tone="muted" role="status">
           {`${joinLabels(troubled.map((source) => sourceLabel(source.system)))} could not be read, so anything from there is missing.`}
         </Text>
       ) : null}

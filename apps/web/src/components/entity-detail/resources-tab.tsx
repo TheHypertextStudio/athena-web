@@ -247,7 +247,7 @@ export function ResourcesTab({
       ) : null}
 
       {loading ? (
-        <p className="text-on-surface-variant bg-surface-container-low text-body-small rounded-xl px-4 py-8 text-center">
+        <p className="text-on-surface-variant bg-surface-container-low text-body-medium rounded-xl px-4 py-8 text-center">
           Loading resources…
         </p>
       ) : directResources.length > 0 ? (
@@ -275,7 +275,7 @@ export function ResourcesTab({
                         download
                         aria-label={title}
                         title={resource.title}
-                        className="text-on-surface text-body-small block min-h-10 content-center break-words whitespace-normal hover:underline"
+                        className="text-on-surface text-body-medium block min-h-10 content-center break-words whitespace-normal hover:underline"
                       >
                         {resource.title}
                       </a>
@@ -285,17 +285,17 @@ export function ResourcesTab({
                         target="_blank"
                         rel="noreferrer"
                         title={resource.title}
-                        className="text-on-surface text-body-small block min-h-10 content-center break-words whitespace-normal hover:underline"
+                        className="text-on-surface text-body-medium block min-h-10 content-center break-words whitespace-normal hover:underline"
                       >
                         {resource.title}
                       </a>
                     )
                   ) : (
-                    <span className="text-on-surface text-body-small block truncate">
+                    <span className="text-on-surface text-body-medium block truncate">
                       {resource.title}
                     </span>
                   )}
-                  <span className="text-on-surface-variant text-label-small block truncate">
+                  <span className="text-on-surface-variant text-label-medium block truncate">
                     {presentation.label}
                     {presentation.detail ? ` · ${presentation.detail}` : ''}
                   </span>

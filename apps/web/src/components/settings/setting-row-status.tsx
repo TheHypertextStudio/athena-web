@@ -37,7 +37,7 @@ function statusText({ pending, saved, idleLabel }: SettingRowStatusProps): strin
 /** Inline "Saving… / Saved" affordance shared by every autosaving settings field. */
 export function SettingRowStatus(props: SettingRowStatusProps): JSX.Element {
   return (
-    <p aria-live="polite" className="text-on-surface-variant text-body-small">
+    <p aria-live="polite" className="text-on-surface-variant text-body-medium">
       {statusText(props)}
     </p>
   );

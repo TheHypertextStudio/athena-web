@@ -121,7 +121,7 @@ export function RoleControl({
                   {copy?.label ?? option.key}
                 </span>
                 {copy ? (
-                  <span className="text-on-surface-variant text-body-small">{copy.summary}</span>
+                  <span className="text-on-surface-variant text-body-medium">{copy.summary}</span>
                 ) : null}
               </DropdownMenuRadioItem>
             );

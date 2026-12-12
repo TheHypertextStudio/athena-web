@@ -62,10 +62,10 @@ export default function CascadeProposal({
       className="bg-surface-container-high flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2.5"
     >
       <p className="text-on-surface min-w-0 flex-1">
-        <span className="text-label-medium">
+        <span className="text-label-large">
           That pushes {changes.length} downstream {noun}
         </span>
-        <span className="text-on-surface-variant text-body-small"> — {summary}.</span>
+        <span className="text-on-surface-variant text-body-medium"> — {summary}.</span>
       </p>
       <div className="flex items-center gap-1.5">
         <Button size="sm" onClick={onApply} disabled={applying}>

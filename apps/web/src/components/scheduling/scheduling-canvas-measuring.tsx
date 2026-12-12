@@ -61,7 +61,7 @@ export function SchedulingCanvasMeasuring({
       </div>
       <Separator className="opacity-30" />
       <div className="flex h-12 items-center">
-        <span className="text-label-medium text-on-surface-variant w-14 shrink-0 pr-1 text-right">
+        <span className="text-label-large text-on-surface-variant w-14 shrink-0 pr-1 text-right">
           All day
         </span>
       </div>

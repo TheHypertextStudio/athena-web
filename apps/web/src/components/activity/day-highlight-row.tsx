@@ -83,7 +83,7 @@ export function DayHighlightRow({
       }
       subtitle={
         pending ? (
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             Writing a description…
           </Text>
         ) : (
@@ -95,7 +95,7 @@ export function DayHighlightRow({
             }}
             ariaLabel={`What happened with ${subject}`}
             placeholder="Say what happened"
-            className="text-body-small text-on-surface-variant"
+            className="text-body-medium text-on-surface-variant"
           />
         )
       }
@@ -107,7 +107,7 @@ export function DayHighlightRow({
           <RowMeta>
             <time
               dateTime={highlight.occurredAt}
-              className="text-label-small tabular-nums"
+              className="text-label-medium tabular-nums"
               title={new Date(highlight.occurredAt).toLocaleString('en-US', { timeZone: timezone })}
             >
               {entryTimeLabel({

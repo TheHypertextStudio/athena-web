@@ -120,7 +120,7 @@ function CandidateList({
             onPick(candidate);
           }}
           trailing={
-            <span className="text-on-surface-variant text-label-medium">
+            <span className="text-on-surface-variant text-label-large">
               Link {candidate.groupLabel.toLowerCase()}
             </span>
           }

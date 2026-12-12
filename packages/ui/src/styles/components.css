@@ -62,3 +62,64 @@
 .page-grid > .page-bleed {
   grid-column: full;
 }
+
+/*
+ * Role-relative inline emphasis. Each MD3 role publishes its emphasized weight (one step heavier)
+ * as `--type-emphasis-weight`; `font-emphasis` and <strong> pick it up from the nearest role, so a
+ * bold name inside a body-medium sentence gets body-medium-emphasized weight, never an ad hoc one.
+ */
+@utility font-emphasis {
+  font-weight: var(--type-emphasis-weight, 500);
+}
+
+@layer base {
+  .text-display-large {
+    --type-emphasis-weight: 500;
+  }
+  .text-display-medium {
+    --type-emphasis-weight: 500;
+  }
+  .text-display-small {
+    --type-emphasis-weight: 500;
+  }
+  .text-headline-large {
+    --type-emphasis-weight: 500;
+  }
+  .text-headline-medium {
+    --type-emphasis-weight: 500;
+  }
+  .text-headline-small {
+    --type-emphasis-weight: 500;
+  }
+  .text-title-large {
+    --type-emphasis-weight: 500;
+  }
+  .text-title-medium {
+    --type-emphasis-weight: 600;
+  }
+  .text-title-small {
+    --type-emphasis-weight: 600;
+  }
+  .text-body-large {
+    --type-emphasis-weight: 500;
+  }
+  .text-body-medium {
+    --type-emphasis-weight: 500;
+  }
+  .text-body-small {
+    --type-emphasis-weight: 500;
+  }
+  .text-label-large {
+    --type-emphasis-weight: 600;
+  }
+  .text-label-medium {
+    --type-emphasis-weight: 600;
+  }
+  .text-label-small {
+    --type-emphasis-weight: 600;
+  }
+  strong,
+  b {
+    font-weight: var(--type-emphasis-weight, 500);
+  }
+}

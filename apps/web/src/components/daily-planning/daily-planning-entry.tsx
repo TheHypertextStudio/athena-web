@@ -33,7 +33,7 @@ export function DailyPlanningEntry({ date }: { readonly date: string }): JSX.Ele
         <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
           <div>
             <strong className="text-on-primary-container text-title-medium">Daily plan</strong>
-            <p className="text-on-primary-container text-body-small">
+            <p className="text-on-primary-container text-body-medium">
               {entryStatus(Boolean(day.data?.draft), Boolean(day.data?.accepted), day.isError)}
             </p>
           </div>

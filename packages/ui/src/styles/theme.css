@@ -135,6 +135,18 @@
   --font-mono:
     var(--font-ibm-plex-mono), ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
 
+  /*
+   * Tailwind's default type utilities do not exist here. Clearing these namespaces removes
+   * text-xs…text-9xl, leading-*, tracking-* and font-thin…font-black, so the 30 MD3 Expressive roles
+   * below are the only way to set size, line height, tracking and weight. Inline emphasis inside a
+   * role uses `font-emphasis` (base.css), which resolves to that role's emphasized weight. The
+   * `docket-ui/md3-type-only` lint rule rejects the removed names and arbitrary sizes.
+   */
+  --text-*: initial;
+  --leading-*: initial;
+  --tracking-*: initial;
+  --font-weight-*: initial;
+
   /* Material Design 3 type scale. Semantic roles, sizes, line heights, weights, and tracking
    * follow the canonical MD3 tokens so product surfaces share one vocabulary. */
   --text-display-large: 3.5625rem;
@@ -197,6 +209,71 @@
   --text-label-small--line-height: 1rem;
   --text-label-small--font-weight: 500;
   --text-label-small--letter-spacing: 0.03125rem;
+
+  /* MD3 Expressive emphasized type roles: the same size, line height and tracking as each baseline
+   * role, one weight step heavier. Android's DocketTypography defines the same 30 roles, so a
+   * role name means the same thing on every platform. Use emphasis for the one thing in a group
+   * that should lead (a selected item, a primary value), not as a substitute for a bigger role. */
+  --text-display-large-emphasized: 3.5625rem;
+  --text-display-large-emphasized--line-height: 4rem;
+  --text-display-large-emphasized--font-weight: 500;
+  --text-display-large-emphasized--letter-spacing: -0.015625rem;
+  --text-display-medium-emphasized: 2.8125rem;
+  --text-display-medium-emphasized--line-height: 3.25rem;
+  --text-display-medium-emphasized--font-weight: 500;
+  --text-display-medium-emphasized--letter-spacing: 0;
+  --text-display-small-emphasized: 2.25rem;
+  --text-display-small-emphasized--line-height: 2.75rem;
+  --text-display-small-emphasized--font-weight: 500;
+  --text-display-small-emphasized--letter-spacing: 0;
+  --text-headline-large-emphasized: 2rem;
+  --text-headline-large-emphasized--line-height: 2.5rem;
+  --text-headline-large-emphasized--font-weight: 500;
+  --text-headline-large-emphasized--letter-spacing: 0;
+  --text-headline-medium-emphasized: 1.75rem;
+  --text-headline-medium-emphasized--line-height: 2.25rem;
+  --text-headline-medium-emphasized--font-weight: 500;
+  --text-headline-medium-emphasized--letter-spacing: 0;
+  --text-headline-small-emphasized: 1.5rem;
+  --text-headline-small-emphasized--line-height: 2rem;
+  --text-headline-small-emphasized--font-weight: 500;
+  --text-headline-small-emphasized--letter-spacing: 0;
+  --text-title-large-emphasized: 1.375rem;
+  --text-title-large-emphasized--line-height: 1.75rem;
+  --text-title-large-emphasized--font-weight: 500;
+  --text-title-large-emphasized--letter-spacing: 0;
+  --text-title-medium-emphasized: 1rem;
+  --text-title-medium-emphasized--line-height: 1.5rem;
+  --text-title-medium-emphasized--font-weight: 600;
+  --text-title-medium-emphasized--letter-spacing: 0.009375rem;
+  --text-title-small-emphasized: 0.875rem;
+  --text-title-small-emphasized--line-height: 1.25rem;
+  --text-title-small-emphasized--font-weight: 600;
+  --text-title-small-emphasized--letter-spacing: 0.00625rem;
+  --text-body-large-emphasized: 1rem;
+  --text-body-large-emphasized--line-height: 1.5rem;
+  --text-body-large-emphasized--font-weight: 500;
+  --text-body-large-emphasized--letter-spacing: 0.03125rem;
+  --text-body-medium-emphasized: 0.875rem;
+  --text-body-medium-emphasized--line-height: 1.25rem;
+  --text-body-medium-emphasized--font-weight: 500;
+  --text-body-medium-emphasized--letter-spacing: 0.015625rem;
+  --text-body-small-emphasized: 0.75rem;
+  --text-body-small-emphasized--line-height: 1rem;
+  --text-body-small-emphasized--font-weight: 500;
+  --text-body-small-emphasized--letter-spacing: 0.025rem;
+  --text-label-large-emphasized: 0.875rem;
+  --text-label-large-emphasized--line-height: 1.25rem;
+  --text-label-large-emphasized--font-weight: 600;
+  --text-label-large-emphasized--letter-spacing: 0.00625rem;
+  --text-label-medium-emphasized: 0.75rem;
+  --text-label-medium-emphasized--line-height: 1rem;
+  --text-label-medium-emphasized--font-weight: 600;
+  --text-label-medium-emphasized--letter-spacing: 0.03125rem;
+  --text-label-small-emphasized: 0.6875rem;
+  --text-label-small-emphasized--line-height: 1rem;
+  --text-label-small-emphasized--font-weight: 600;
+  --text-label-small-emphasized--letter-spacing: 0.03125rem;
 
   /*
    * Motion defaults. Every bare `transition-*` utility runs at --dur-fast with the

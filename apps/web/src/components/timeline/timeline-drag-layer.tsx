@@ -112,8 +112,8 @@ export function TimelineDragPreview({
       */}
       <div className="bg-surface-container-highest text-on-surface ring-outline-variant flex items-center gap-2 rounded-md px-2.5 py-1.5 ring-1">
         <span className={cn('size-2 shrink-0 rounded-full', TINT_DOT_CLASS[tint])} />
-        <span className="text-label-medium min-w-0 truncate">{label}</span>
-        <span className="text-on-surface-variant text-label-small shrink-0 tabular-nums">
+        <span className="text-label-large min-w-0 truncate">{label}</span>
+        <span className="text-on-surface-variant text-label-medium shrink-0 tabular-nums">
           {describeSpan(span)}
         </span>
       </div>
@@ -170,7 +170,7 @@ export function TimelineDropIndicator({
         className="absolute top-1/2 -translate-y-1/2 pl-1.5"
         style={{ left: `${Math.min(Math.max(left, 0), 88)}%` }}
       >
-        <span className="bg-primary text-on-primary text-label-small rounded-md px-1.5 py-0.5 whitespace-nowrap tabular-nums">
+        <span className="bg-primary text-on-primary text-label-medium rounded-md px-1.5 py-0.5 whitespace-nowrap tabular-nums">
           {describeSpan(span)}
         </span>
       </div>

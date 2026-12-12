@@ -60,7 +60,7 @@ export function RatesSection(): JSX.Element {
         empty={items.length === 0}
         skeleton={<ListSkeleton rows={3} />}
         emptyState={
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             No prices yet.
           </Text>
         }
@@ -74,7 +74,7 @@ export function RatesSection(): JSX.Element {
               subtitle={[rate.dimension, rate.note].filter(Boolean).join(' · ') || undefined}
               meta={`from ${formatDay(rate.effectiveFrom)}`}
               trailing={
-                <Text as="span" token="body-small" numeric>
+                <Text as="span" token="body-medium" numeric>
                   {`${formatRate(rate.microsPerMillionUnits)} per million`}
                 </Text>
               }

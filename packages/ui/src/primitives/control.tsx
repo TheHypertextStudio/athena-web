@@ -166,8 +166,8 @@ export const CONTROL: Readonly<Record<ControlSize, ControlMetrics>> = {
     icon: 'size-3.5!',
     iconApply: '[&_svg]:size-3.5!',
     iconPx: 14,
-    labelToken: 'label-small',
-    fieldToken: 'body-small',
+    labelToken: 'label-medium',
+    fieldToken: 'body-medium',
   },
   sm: {
     height: 'h-7',
@@ -180,8 +180,8 @@ export const CONTROL: Readonly<Record<ControlSize, ControlMetrics>> = {
     icon: 'size-4!',
     iconApply: '[&_svg]:size-4!',
     iconPx: 16,
-    labelToken: 'label-medium',
-    fieldToken: 'body-small',
+    labelToken: 'label-large',
+    fieldToken: 'body-medium',
   },
   md: {
     height: 'h-8',
@@ -195,7 +195,7 @@ export const CONTROL: Readonly<Record<ControlSize, ControlMetrics>> = {
     iconApply: '[&_svg]:size-4.5!',
     iconPx: 18,
     labelToken: 'label-large',
-    fieldToken: 'body-small',
+    fieldToken: 'body-medium',
   },
   lg: {
     height: 'h-9',
@@ -209,7 +209,7 @@ export const CONTROL: Readonly<Record<ControlSize, ControlMetrics>> = {
     iconApply: '[&_svg]:size-4.5!',
     iconPx: 18,
     labelToken: 'label-large',
-    fieldToken: 'body-small',
+    fieldToken: 'body-medium',
   },
   xl: {
     height: 'h-10',

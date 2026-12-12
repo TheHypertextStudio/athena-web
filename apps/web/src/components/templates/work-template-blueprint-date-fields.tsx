@@ -209,7 +209,7 @@ function CompletionFields({
     <>
       {value.kind === 'after_completion' ? (
         <div className="flex flex-col gap-2">
-          <p className="text-body-small text-on-surface-variant">
+          <p className="text-body-medium text-on-surface-variant">
             This work is created now. Its date is set after all the chosen work finishes.
           </p>
           {siblings

@@ -117,7 +117,7 @@ export function CommitText({
   };
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-on-surface-variant text-label-medium">
+      <label htmlFor={id} className="text-on-surface-variant text-label-large">
         {label}
       </label>
       {multiline ? (

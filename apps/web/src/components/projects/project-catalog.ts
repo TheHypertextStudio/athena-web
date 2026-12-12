@@ -178,6 +178,9 @@ function emDash(): ReactNode {
   return createElement('span', { className: 'text-on-surface-variant/60' }, '—');
 }
 
+/** The project name cell: on-surface, emphasized at the table's own role, one line. */
+const PROJECT_NAME_CLASS = 'text-on-surface truncate font-emphasis';
+
 /**
  * Derive the {@link EntityTable} columns for the Projects roster from its {@link FieldCatalog}.
  *
@@ -222,8 +225,7 @@ export function projectColumns(
       key: 'name',
       header: 'Title',
       flex: true,
-      render: (project) =>
-        createElement('span', { className: 'text-on-surface truncate font-medium' }, project.name),
+      render: (project) => createElement('span', { className: PROJECT_NAME_CLASS }, project.name),
     },
     // STATUS badge — header + value labels come straight from the catalog field.
     {

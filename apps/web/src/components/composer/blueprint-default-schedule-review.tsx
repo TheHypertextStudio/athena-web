@@ -35,10 +35,10 @@ export function BlueprintDefaultScheduleReview({
               {schedule.programName} · {schedule.targetType === 'project' ? project : task} ·{' '}
               {cadenceLabel(schedule)}
             </p>
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               First run {schedule.firstRunDate} · {schedule.timezone}
             </p>
-            <p className="text-body-small text-on-surface-variant break-words">
+            <p className="text-body-medium text-on-surface-variant break-words">
               Titles: {schedule.titlePattern}
             </p>
           </li>

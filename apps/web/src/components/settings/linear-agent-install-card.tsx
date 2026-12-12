@@ -166,7 +166,7 @@ export function LinearAgentInstallCard({
         }
         trailing={
           integrationsQ.isPending ? (
-            <span className="text-on-surface-variant text-body-small">Checking…</span>
+            <span className="text-on-surface-variant text-body-medium">Checking…</span>
           ) : isConnected ? (
             <Badge variant="secondary">Installed</Badge>
           ) : (

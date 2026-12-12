@@ -61,7 +61,7 @@ export function SyncStateNotice({ item, layer }: SyncStateNoticeProps): JSX.Elem
 
   if (notice.tone === 'progress') {
     return (
-      <p className="text-on-surface-variant text-body-small flex items-center gap-1.5">
+      <p className="text-on-surface-variant text-body-medium flex items-center gap-1.5">
         <span aria-hidden="true" className="[&_svg]:size-4">
           <CloudSync />
         </span>

@@ -148,7 +148,7 @@ function ResponsiveWorkIdentity({
         ) : null}
       </div>
       <div className="min-w-0">
-        <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-2 empty:hidden">
+        <div className="text-on-surface-variant text-label-large flex min-w-0 items-center gap-2 empty:hidden">
           {icon}
           {typeLabel}
         </div>
@@ -176,7 +176,7 @@ function MastheadIdentity({
         {inline ? (
           <div className="min-w-0 flex-1">
             {typeLabel ? (
-              <div className="text-on-surface-variant text-label-medium">{typeLabel}</div>
+              <div className="text-on-surface-variant text-label-large">{typeLabel}</div>
             ) : null}
             <h1 className="text-on-surface text-title-large min-w-0 pt-1 break-words">{title}</h1>
           </div>

@@ -56,7 +56,7 @@ function UnplacedTask({
   return (
     <div key={task.taskId} className="space-y-1">
       <p className="text-label-large">{plan.titleFor(task.taskId)}</p>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         {unplacedMinutes(draft, task.taskId, plan.dayQ.data?.actual ?? [])} minutes{' '}
         {reason === 'blocked'
           ? 'blocked by unfinished work'

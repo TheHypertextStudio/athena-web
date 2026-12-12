@@ -129,7 +129,7 @@ export function WizardShell({
             >
               Docket
             </span>
-            <Text token="label-medium" tone="muted" numeric>
+            <Text token="label-large" tone="muted" numeric>
               {progressLabel}
             </Text>
           </div>
@@ -146,7 +146,7 @@ export function WizardShell({
           className="animate-in fade-in slide-in-from-bottom-2 flex flex-1 flex-col duration-(--dur-slow) ease-(--ease-out) motion-reduce:animate-none"
         >
           <div className="mb-8 flex flex-col gap-2">
-            <Text token="label-medium" tone="muted">
+            <Text token="label-large" tone="muted">
               {eyebrow}
             </Text>
             <Text as="h1" token="headline-large" className="text-balance">

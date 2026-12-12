@@ -249,7 +249,7 @@ export function PlaceMapPicker({ value, onChange }: PlaceMapPickerProps): JSX.El
         ) : null}
         <p
           aria-label="Map data attribution"
-          className="bg-surface/85 text-on-surface-variant text-label-small rounded-corner-xs absolute right-1 bottom-1 z-10 inline-flex items-center gap-1 px-1.5 py-0.5 whitespace-nowrap backdrop-blur-sm"
+          className="bg-surface/85 text-on-surface-variant text-label-medium rounded-corner-xs absolute right-1 bottom-1 z-10 inline-flex items-center gap-1 px-1.5 py-0.5 whitespace-nowrap backdrop-blur-sm"
         >
           <span aria-hidden="true">©</span>
           <a className="underline-offset-2 hover:underline" href="https://openmaptiles.org/">
@@ -266,7 +266,7 @@ export function PlaceMapPicker({ value, onChange }: PlaceMapPickerProps): JSX.El
       </Surface>
       <div className="flex min-h-10 flex-wrap items-center justify-end gap-2">
         {message !== null || !value ? (
-          <p className="text-on-surface-variant text-body-small mr-auto" role="status">
+          <p className="text-on-surface-variant text-body-medium mr-auto" role="status">
             {message ?? 'Click the map to choose a location.'}
           </p>
         ) : null}

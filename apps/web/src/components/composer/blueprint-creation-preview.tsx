@@ -286,7 +286,7 @@ function BlueprintChildRows({
           )}
           <div className="min-w-0 flex-1 break-words">
             <span className="block">{node.title}</span>
-            <span className="text-body-small text-on-surface-variant">
+            <span className="text-body-medium text-on-surface-variant">
               {labels[node.kind]} · {node.selected ? timing(node) : 'Not selected'}
             </span>
             {renderChildDetails?.(node)}

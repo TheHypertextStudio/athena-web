@@ -64,7 +64,7 @@ export function MailMessageView({ messageId }: MailMessageViewProps): JSX.Elemen
   if (error) {
     return (
       <div className="p-4">
-        <Text as="p" token="body-small" tone="error" role="alert">
+        <Text as="p" token="body-medium" tone="error" role="alert">
           {error}
         </Text>
       </div>
@@ -115,15 +115,15 @@ export function MailMessageView({ messageId }: MailMessageViewProps): JSX.Elemen
           {message.title}
         </Text>
         <ControlGroup controlSize="xs" wrap>
-          <Text token="body-small">
+          <Text token="body-medium">
             {message.fromName
               ? `${message.fromName} <${message.fromAddress}>`
               : message.fromAddress}
           </Text>
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             to {message.toAddress}
           </Text>
-          <Text token="label-small" tone="muted" numeric>
+          <Text token="label-medium" tone="muted" numeric>
             {receivedLabel(message.occurredAt)}
           </Text>
         </ControlGroup>
@@ -131,7 +131,7 @@ export function MailMessageView({ messageId }: MailMessageViewProps): JSX.Elemen
 
       {targets.length > 0 ? (
         <ControlGroup controlSize="xs" wrap>
-          <Text token="label-small" tone="muted">
+          <Text token="label-medium" tone="muted">
             Attached to
           </Text>
           {targets.map((target) => (
@@ -150,7 +150,7 @@ export function MailMessageView({ messageId }: MailMessageViewProps): JSX.Elemen
             {message.content}
           </Text>
         ) : (
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             The message body has not been retrieved. The envelope above is what arrived.
           </Text>
         )}

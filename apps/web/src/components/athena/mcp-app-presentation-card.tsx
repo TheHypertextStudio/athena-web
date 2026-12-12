@@ -119,7 +119,7 @@ function WorkerPresentationCard(props: McpAppPresentationCardProps): JSX.Element
   if (config.isPending || browserOrigin === undefined) {
     return (
       <Surface tone="canvas" shape="medium" pad="roomy">
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           Loading interactive view…
         </Text>
       </Surface>
@@ -128,7 +128,7 @@ function WorkerPresentationCard(props: McpAppPresentationCardProps): JSX.Element
   if (config.isError || origin === undefined) {
     return (
       <Surface tone="canvas" shape="medium" pad="roomy">
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           Interactive view unavailable.
         </Text>
         <Button

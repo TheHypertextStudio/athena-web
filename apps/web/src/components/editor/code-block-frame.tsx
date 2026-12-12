@@ -68,7 +68,7 @@ export function CodeBlockFrame({
               value={knownLanguage?.id ?? language}
               variant="plain"
               controlSize="xl"
-              className="text-label-medium border-0 bg-transparent"
+              className="text-label-large border-0 bg-transparent"
               onChange={(event) => {
                 onLanguageChange?.(event.target.value);
               }}
@@ -81,7 +81,7 @@ export function CodeBlockFrame({
             </Select>
           </div>
         ) : (
-          <span className="text-label-medium px-2">{codeLanguageLabel(language)}</span>
+          <span className="text-label-large px-2">{codeLanguageLabel(language)}</span>
         )}
         <Button
           type="button"

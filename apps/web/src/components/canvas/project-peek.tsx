@@ -69,8 +69,8 @@ export interface ProjectPeekProps {
 function Property({ label, children }: { label: string; children: React.ReactNode }): JSX.Element {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-on-surface-variant text-label-medium shrink-0">{label}</span>
-      <span className="text-on-surface text-body-small min-w-0 truncate text-right">
+      <span className="text-on-surface-variant text-label-large shrink-0">{label}</span>
+      <span className="text-on-surface text-body-medium min-w-0 truncate text-right">
         {children}
       </span>
     </div>
@@ -91,9 +91,9 @@ function NeighborList({
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-on-surface-variant text-label-medium">{label}</span>
+      <span className="text-on-surface-variant text-label-large">{label}</span>
       {neighbors.length === 0 ? (
-        <span className="text-on-surface-variant text-body-small">None</span>
+        <span className="text-on-surface-variant text-body-medium">None</span>
       ) : (
         neighbors.map((neighbor) => {
           const status = statusOf(neighbor.status);
@@ -113,7 +113,7 @@ function NeighborList({
               )}
             >
               <WorkStatusBadge name={status.name} category={status.category} />
-              <span className="text-on-surface text-body-small min-w-0 truncate">
+              <span className="text-on-surface text-body-medium min-w-0 truncate">
                 {neighbor.name}
               </span>
             </button>
@@ -152,7 +152,7 @@ export default function ProjectPeek({
     <CanvasInspector title={project.name} closeLabel="Close project details" onClose={onClose}>
       <div className="flex flex-col gap-3">
         {project.summary ? (
-          <p className="text-on-surface-variant text-body-small line-clamp-3">{project.summary}</p>
+          <p className="text-on-surface-variant text-body-medium line-clamp-3">{project.summary}</p>
         ) : null}
 
         <div className="flex flex-col gap-1.5">

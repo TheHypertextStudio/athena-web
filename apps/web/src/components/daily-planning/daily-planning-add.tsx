@@ -56,7 +56,7 @@ function ActiveWorkFilters({
   if (!labels.length) return null;
   return (
     <div role="group" aria-label="Active task filters" className="flex min-w-0 items-center gap-2">
-      <p className="text-label-small text-on-surface-variant min-w-0 flex-1">
+      <p className="text-label-medium text-on-surface-variant min-w-0 flex-1">
         {labels.join(' · ')}
       </p>
       <IconButton
@@ -217,7 +217,7 @@ function WorkFacts({
       })
     : null;
   return (
-    <span className="text-body-small text-on-surface-variant block truncate">
+    <span className="text-body-medium text-on-surface-variant block truncate">
       {[
         item.organizationName,
         item.projectName,
@@ -274,7 +274,7 @@ function WorkRow({
       subtitle={<WorkFacts item={item} timezone={plan.timezone} />}
       trailing={
         added ? (
-          <span className="text-label-small text-on-surface-variant">In plan</span>
+          <span className="text-label-medium text-on-surface-variant">In plan</span>
         ) : !bulk ? (
           <IconButton
             size="sm"
@@ -326,7 +326,7 @@ function BrowserStatus({
   if (count || plan.searchQ.hasNextPage) return null;
   if (allInPlan)
     return (
-      <p className="text-body-small text-on-surface-variant py-4">
+      <p className="text-body-medium text-on-surface-variant py-4">
         These tasks are already in your plan.
       </p>
     );

@@ -124,7 +124,7 @@ export function TomorrowPanel(
                 className="bg-surface-container-low flex min-w-0 items-center justify-between gap-3 rounded-xl px-4 py-3"
               >
                 <Stack gap={1} className="min-w-0">
-                  <Text token="body-small" tone="muted" numeric>
+                  <Text token="body-medium" tone="muted" numeric>
                     {clock(proposal.startsAt, review.timezone)} –{' '}
                     {clock(proposal.endsAt, review.timezone)}
                   </Text>
@@ -168,7 +168,7 @@ export function TomorrowPanel(
         </Button>
       </div>
       {review.steps.some((step) => step.key !== 'prepare_tomorrow' && !step.complete) ? (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           Finish your work decisions and save your reflections before confirming tomorrow.
         </Text>
       ) : null}
@@ -192,7 +192,7 @@ function UnfinishedItem(
       data-disposition={item.disposition ?? 'undecided'}
     >
       <Stack gap={1} className="min-w-0">
-        <Text token="body-small" tone="muted" numeric>
+        <Text token="body-medium" tone="muted" numeric>
           {clock(item.startsAt, review.timezone)}
         </Text>
         <Text token="title-small" className="break-words">
@@ -208,7 +208,7 @@ function UnfinishedItem(
       {item.disposition === null ? (
         <UnfinishedChoices {...props} item={item} />
       ) : (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {item.disposition === 'completed'
             ? 'Marked done.'
             : item.disposition === 'rescheduled'

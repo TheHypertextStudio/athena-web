@@ -162,7 +162,7 @@ export function BroadcastWarning({ recipientCount }: BroadcastWarningProps): JSX
         <Text as="p" token="label-large" tone="error">
           Addressed to every Docket user
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {recipientCount === undefined
             ? 'Create the draft to see how many people this reaches before sending it.'
             : `${recipientCount.toLocaleString()} people receive this on the channels you selected.`}

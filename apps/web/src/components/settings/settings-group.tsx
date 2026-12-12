@@ -142,7 +142,7 @@ export function SettingsGroup({
               </Text>
             ) : null}
             {resolvedDescription ? (
-              <Text as="p" token="body-small" tone="muted">
+              <Text as="p" token="body-medium" tone="muted">
                 {resolvedDescription}
               </Text>
             ) : null}

@@ -46,7 +46,7 @@ export function SchedulingRelationSlotLane({
       {drop.startMinutes !== null ? (
         <div
           className={cn(
-            'text-label-small pointer-events-none absolute inset-x-1 z-[65] rounded-md px-2 py-1',
+            'text-label-medium pointer-events-none absolute inset-x-1 z-[65] rounded-md px-2 py-1',
             drop.dropState === 'accept'
               ? 'border-primary bg-primary-container text-on-primary-container border-2'
               : CRITICAL_PAINT.rejectedBlock,

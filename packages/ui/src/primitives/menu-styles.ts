@@ -578,7 +578,7 @@ export function menuSeparator(variant: MenuVariant): string {
  */
 export function menuBadge(variant: MenuVariant): string {
   return cn(
-    'ml-auto inline-flex items-center rounded-full px-1.5 text-label-small tabular-nums',
+    'ml-auto inline-flex items-center rounded-full px-1.5 text-label-medium tabular-nums',
     variant === 'vibrant' ? 'text-on-tertiary-container' : 'text-on-surface-variant',
   );
 }
@@ -614,7 +614,7 @@ export function menuTrailingText(variant: MenuVariant): string {
  */
 export function menuSupporting(variant: MenuVariant): string {
   return cn(
-    'text-body-small line-clamp-1',
+    'text-body-medium line-clamp-1',
     variant === 'vibrant' ? 'text-on-tertiary-container' : 'text-on-surface-variant',
   );
 }

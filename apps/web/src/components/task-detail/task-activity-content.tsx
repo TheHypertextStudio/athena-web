@@ -22,7 +22,7 @@ export function ActivityTime({
       data-entry-time
       dateTime={entry.createdAt}
       title={activityTimestampTitle(entry.createdAt, activityPerformer(entry, null).detail)}
-      className="text-label-small text-on-surface-variant tabular-nums"
+      className="text-label-medium text-on-surface-variant tabular-nums"
     >
       {exact
         ? new Date(entry.createdAt).toLocaleString(undefined, {
@@ -67,15 +67,15 @@ function EditDetails({
   return (
     <li className="min-w-0">
       {showTime ? <ActivityTime entry={entry} exact /> : null}
-      <dl className="text-body-small mt-2 grid gap-3">
+      <dl className="text-body-medium mt-2 grid gap-3">
         <div>
-          <dt className="text-label-small text-on-surface-variant">Before</dt>
+          <dt className="text-label-medium text-on-surface-variant">Before</dt>
           <dd className="mt-1 [overflow-wrap:anywhere] whitespace-pre-wrap">
             {entry.change.from ?? 'Not set'}
           </dd>
         </div>
         <div>
-          <dt className="text-label-small text-on-surface-variant">After</dt>
+          <dt className="text-label-medium text-on-surface-variant">After</dt>
           <dd className="mt-1 [overflow-wrap:anywhere] whitespace-pre-wrap">
             {entry.change.to ?? 'Not set'}
           </dd>
@@ -101,7 +101,7 @@ function ChangeTrigger({ children }: { readonly children: ReactNode }): JSX.Elem
       <Button
         variant="ghost"
         size="sm"
-        className="group coarse:min-h-10 text-label-medium -ml-2 h-auto min-h-8 max-w-full min-w-0 justify-start gap-2 px-2 text-left whitespace-normal"
+        className="group coarse:min-h-10 text-label-large -ml-2 h-auto min-h-8 max-w-full min-w-0 justify-start gap-2 px-2 text-left whitespace-normal"
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
         <ChevronDown
@@ -135,13 +135,13 @@ function ActivityHeading({
       {showPerformer ? <span className="text-on-surface">{performer.name} </span> : null}
       <span>{action(entry)}</span>
       {history.length > 1 ? (
-        <span className="text-label-small"> · {history.length} edits</span>
+        <span className="text-label-medium"> · {history.length} edits</span>
       ) : null}
     </>
   );
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
-      <div className="text-on-surface-variant text-label-medium flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+      <div className="text-on-surface-variant text-label-large flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         {entry.change ? <ChangeTrigger>{label}</ChangeTrigger> : <span>{label}</span>}
         <ActivityTime entry={entry} exact={exactTime} />
       </div>
@@ -171,7 +171,7 @@ function CommentEditAttribution({
     null,
   ).name;
   return (
-    <p className="text-label-medium text-on-surface-variant mt-1">
+    <p className="text-label-large text-on-surface-variant mt-1">
       Edited by {name}{' '}
       <time dateTime={edit.at} title={edit.at}>
         {relativeTime(edit.at)}
@@ -215,7 +215,7 @@ export function TaskActivityContent({
   return (
     <div className="text-body-medium min-w-0">
       {entry.subjectTaskTitle ? (
-        <p className="text-label-medium mb-1">{entry.subjectTaskTitle}</p>
+        <p className="text-label-large mb-1">{entry.subjectTaskTitle}</p>
       ) : null}
       <ActivityHeading
         entry={entry}

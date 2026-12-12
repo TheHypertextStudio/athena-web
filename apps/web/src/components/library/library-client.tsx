@@ -222,7 +222,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
                 {row.title}
               </span>
               {host ? (
-                <span className="text-on-surface-variant text-label-small hidden shrink-0 @lg/table:inline">
+                <span className="text-on-surface-variant text-label-medium hidden shrink-0 @lg/table:inline">
                   · {host}
                 </span>
               ) : null}
@@ -238,7 +238,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
         render: (row) => {
           const source = sourceOf(row);
           return (
-            <span className="text-on-surface-variant text-label-small truncate">
+            <span className="text-on-surface-variant text-label-medium truncate">
               {source ? sourceLabel(source) : 'Docket'}
             </span>
           );
@@ -251,7 +251,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
         align: 'end',
         priority: 2,
         render: (row) => (
-          <span className="text-on-surface-variant text-label-small">
+          <span className="text-on-surface-variant text-label-medium">
             {relativeTime(row.updatedAt)}
           </span>
         ),
@@ -328,7 +328,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
     (refillingSparsePage && resourcesQ.hasNextPage && !resourcesQ.isFetchNextPageError) ? (
       <div
         role="status"
-        className="text-on-surface-variant text-body-small flex min-h-12 items-center justify-center gap-2"
+        className="text-on-surface-variant text-body-medium flex min-h-12 items-center justify-center gap-2"
       >
         <RefreshCw aria-hidden className="size-4 animate-spin" />
         Loading more resources

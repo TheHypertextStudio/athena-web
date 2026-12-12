@@ -45,7 +45,7 @@ function PlanInitiativeMeta({
   });
   if (node.owner === null && target === null) return null;
   return (
-    <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-x-1.5">
+    <div className="text-on-surface-variant text-label-large flex min-w-0 items-center gap-x-1.5">
       {node.owner !== null ? (
         <PlanField
           changed={changed.has('ownerId')}
@@ -82,7 +82,7 @@ function PlanInitiativeToolbar({
         <button
           type="button"
           onClick={onAddProject}
-          className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-label-medium inline-flex items-center gap-1 rounded-md px-2 py-1"
+          className="text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-label-large inline-flex items-center gap-1 rounded-md px-2 py-1"
         >
           <Plus aria-hidden="true" className="size-3.5" /> Project
         </button>
@@ -141,7 +141,7 @@ function PlanInitiativeNodeComponent({
       {node.summary !== null ? (
         <PlanField
           changed={changed.has('summary')}
-          className="text-on-surface-variant text-body-small line-clamp-2"
+          className="text-on-surface-variant text-body-medium line-clamp-2"
         >
           {node.summary}
         </PlanField>

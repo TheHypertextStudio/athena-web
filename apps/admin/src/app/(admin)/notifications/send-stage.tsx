@@ -69,7 +69,7 @@ export function SendStage({
       </PropertyList>
 
       <Stack gap={2}>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {reachLine(estimate)}
         </Text>
 

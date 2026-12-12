@@ -27,9 +27,9 @@ export function PersonCreateConfirmation({
       <Text token="title-small">
         Add “{name}” to {workspaceName}?
       </Text>
-      <Text token="body-small">Creates a person record. No invitation will be sent.</Text>
+      <Text token="body-medium">Creates a person record. No invitation will be sent.</Text>
       {error ? (
-        <Text token="body-small" tone="error" role="alert">
+        <Text token="body-medium" tone="error" role="alert">
           {error}
         </Text>
       ) : null}

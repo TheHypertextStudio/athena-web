@@ -45,7 +45,7 @@ export function MissedBlock({
       <Card>
         <CardContent className="space-y-2 pt-5">
           <p className="text-title-medium">{task.title}</p>
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             Planned for {clock(allocation.startsAt, day.timezone)}
           </p>
           <div className="flex flex-wrap gap-2">

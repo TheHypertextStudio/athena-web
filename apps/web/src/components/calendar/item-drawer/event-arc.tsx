@@ -137,7 +137,7 @@ function ArcBandSection({
   if (band.empty) return null;
   return (
     <Surface tone="well" shape="medium" pad="tight" className="flex flex-col gap-1">
-      <h3 className="text-on-surface-variant text-label-medium px-2">{band.label}</h3>
+      <h3 className="text-on-surface-variant text-label-large px-2">{band.label}</h3>
       {band.tasks.map((link) => (
         <LinkedTaskRow key={link.taskId} itemId={item.id} link={link} onOpenTask={onOpenTask} />
       ))}

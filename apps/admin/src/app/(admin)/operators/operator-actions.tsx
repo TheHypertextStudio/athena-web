@@ -75,7 +75,7 @@ export function GrantOperatorForm(): JSX.Element {
         <QueryErrorBanner error={grant.error} fallback="Could not grant operator access." />
       ) : null}
       {feedback ? (
-        <Text as="p" token="body-small" tone="muted" role="status">
+        <Text as="p" token="body-medium" tone="muted" role="status">
           {feedback}
         </Text>
       ) : null}
@@ -171,7 +171,7 @@ function MatchingAccountsPicker({
   if (matches.length === 0) return null;
   return (
     <Stack gap={1}>
-      <Text as="p" token="label-small" tone="muted">
+      <Text as="p" token="label-medium" tone="muted">
         Matching accounts
       </Text>
       <ControlGroup wrap>

@@ -95,7 +95,7 @@ function AuthoringBackNavigation({
       </Button>
       {workspaceName ? (
         <p
-          className="text-body-small text-on-surface-variant min-w-0 truncate sm:px-3"
+          className="text-body-medium text-on-surface-variant min-w-0 truncate sm:px-3"
           aria-label="Workspace"
         >
           {workspaceName}

@@ -93,7 +93,7 @@ export default function CostsPage(): JSX.Element {
           empty={holders.length === 0}
           skeleton={<ListSkeleton rows={4} />}
           emptyState={
-            <Text as="p" token="body-small" tone="muted">
+            <Text as="p" token="body-medium" tone="muted">
               No usage recorded in this month.
             </Text>
           }
@@ -180,7 +180,7 @@ function TotalLine({ report }: { readonly report: AdminCosts }): JSX.Element {
       {behind.length > 0 ? (
         <Stack gap={1}>
           {behind.map((meter) => (
-            <Text key={meter.meter} as="p" token="body-small" tone="muted" role="status">
+            <Text key={meter.meter} as="p" token="body-medium" tone="muted" role="status">
               {`${METER_LABEL[meter.meter]} · ${
                 meter.lastSuccessAt
                   ? `last updated ${formatTimestamp(meter.lastSuccessAt)}`

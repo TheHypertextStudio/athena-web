@@ -282,11 +282,11 @@ export function IntegrationConfigPanel({
 
   return (
     <div className="bg-surface-container flex flex-col gap-5 p-4">
-      <p className="text-on-surface-variant text-body-small">{copy.connectBlurb}</p>
+      <p className="text-on-surface-variant text-body-medium">{copy.connectBlurb}</p>
 
       {/* Direction */}
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-on-surface-variant text-label-medium mb-1">Sync direction</legend>
+        <legend className="text-on-surface-variant text-label-large mb-1">Sync direction</legend>
         <div className="grid gap-2 @2xl:grid-cols-2" role="radiogroup" aria-label="Sync direction">
           {(
             [
@@ -319,7 +319,7 @@ export function IntegrationConfigPanel({
                   <span className="text-on-surface text-title-small">{d.title}</span>
                   {isSelected ? <Check aria-hidden="true" className="text-primary size-4" /> : null}
                 </span>
-                <span className="text-on-surface-variant text-body-small">{d.detail}</span>
+                <span className="text-on-surface-variant text-body-medium">{d.detail}</span>
               </button>
             );
           })}
@@ -328,7 +328,7 @@ export function IntegrationConfigPanel({
 
       {/* Containers */}
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-on-surface-variant text-label-medium mb-1">
+        <legend className="text-on-surface-variant text-label-large mb-1">
           {capitalize(copy.containerNounPlural)} to sync
         </legend>
         {copy.usesTeamMapping ? (
@@ -352,7 +352,7 @@ export function IntegrationConfigPanel({
             query={listsQ}
           />
         ) : lists.length === 0 ? (
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             No {copy.containerNounPlural} found for this account.
           </p>
         ) : (
@@ -377,7 +377,7 @@ export function IntegrationConfigPanel({
         <div className="flex flex-col gap-2">
           <label
             htmlFor={`team-${integration.id}`}
-            className="text-on-surface-variant text-label-medium"
+            className="text-on-surface-variant text-label-large"
           >
             Land mirrored work in
           </label>
@@ -415,7 +415,7 @@ export function IntegrationConfigPanel({
       {/* Autosave status — every field persists on change, so there is no Save button. Kept quiet
           (text-on-surface-variant, xs); a rejected save is a notice, or the re-auth banner above. */}
       <div
-        className="text-on-surface-variant text-body-small flex h-4 items-center"
+        className="text-on-surface-variant text-body-medium flex h-4 items-center"
         aria-live="polite"
       >
         {save.isPending ? 'Saving…' : saved ? 'Saved' : null}
@@ -449,7 +449,7 @@ function TaskDatabaseSelection({
   return (
     <div className="flex flex-col gap-1">
       {requiresSelection ? (
-        <p className="text-on-surface-variant text-body-small px-2">
+        <p className="text-on-surface-variant text-body-medium px-2">
           Select databases that contain tasks. Leave them unchecked to pause task imports. Docket’s
           typed Notion sync runs separately.
         </p>
@@ -484,7 +484,7 @@ function TaskDatabaseSelection({
         </ul>
       ) : null}
       {!allMode && listIds.length === 0 && !requiresSelection ? (
-        <p className="text-on-surface-variant text-body-small px-2">
+        <p className="text-on-surface-variant text-body-medium px-2">
           Select at least one {copy.checklistNoun}, or turn “Sync all {copy.checklistNounPlural}”
           back on.
         </p>

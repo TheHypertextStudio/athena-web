@@ -19,7 +19,7 @@ export default function CanvasCommandNotice(): React.JSX.Element | null {
     >
       <div className="min-w-0 flex-1">
         <p className="text-label-large text-on-surface">{commands.notice.title}</p>
-        <p className="text-body-small text-on-surface-variant break-words sm:truncate">
+        <p className="text-body-medium text-on-surface-variant break-words sm:truncate">
           {commands.notice.detail}
         </p>
       </div>

@@ -245,7 +245,7 @@ export default function TeamsListClient(): JSX.Element {
       <header className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-on-surface text-title-large">Teams</h1>
-          <p className="text-on-surface-variant text-xs">
+          <p className="text-on-surface-variant text-body-medium">
             The units that own your work — each with its own workflow, cycles, and triage queue.
           </p>
         </div>
@@ -289,7 +289,7 @@ export default function TeamsListClient(): JSX.Element {
         <div className="flex flex-col gap-4">
           {applied.groups.map((group) => (
             <section key={group.id} className="flex flex-col gap-2">
-              <h2 className="text-on-surface-variant flex items-center gap-2 px-1 text-xs font-medium">
+              <h2 className="text-on-surface-variant text-label-large flex items-center gap-2 px-1">
                 <span>{group.label}</span>
                 <span className="text-on-surface-variant/70 tabular-nums">{group.rows.length}</span>
               </h2>

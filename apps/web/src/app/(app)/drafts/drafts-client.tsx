@@ -73,12 +73,12 @@ function DraftItem({ draft, workspaceName, onOpen, onDelete }: DraftItemProps): 
       </ListCell>
       {/* Fixed columns, so the workspace and time of every row line up. */}
       <ListCell className="hidden w-36 shrink-0 @2xl:flex">
-        <Text as="span" token="label-small" tone="muted" truncate>
+        <Text as="span" token="label-medium" tone="muted" truncate>
           {workspaceName}
         </Text>
       </ListCell>
       <ListCell className="w-20 shrink-0 justify-end">
-        <Text as="span" token="label-small" tone="muted">
+        <Text as="span" token="label-medium" tone="muted">
           {relativeTime(draft.updatedAt)}
         </Text>
       </ListCell>

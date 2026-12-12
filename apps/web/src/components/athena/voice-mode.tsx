@@ -315,7 +315,7 @@ export function VoiceMode({
 
         <DialogFooter>
           <ControlGroup className="justify-between">
-            <Text token="label-small" tone="muted" numeric>
+            <Text token="label-medium" tone="muted" numeric>
               {session ? `Conversation ${session.conversationId.slice(-6)}` : 'Connecting…'}
             </Text>
             <Button variant="secondary" onClick={end}>
@@ -407,7 +407,7 @@ function VoiceTurn({ turn }: { readonly turn: VoiceTurnOut }): JSX.Element {
   const mine = turn.role === 'user';
   return (
     <div className={cn('flex flex-col gap-1', mine ? 'items-end' : 'items-start')}>
-      <Text token="label-small" tone="muted">
+      <Text token="label-medium" tone="muted">
         {mine ? 'You' : 'Athena'}
         {turn.channel === 'phone' ? ' · phone' : ''}
         {turn.interrupted ? ' · cut short' : ''}
@@ -440,7 +440,7 @@ function VoiceAction({ action }: { readonly action: VoiceActionOut }): JSX.Eleme
           action.status === 'running' ? 'text-primary size-4' : 'text-on-surface-variant size-4'
         }
       />
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         {action.summary}
       </Text>
     </div>

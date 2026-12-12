@@ -29,7 +29,7 @@ function PlanStartHint({
     <Surface
       tone="floating"
       shape="medium"
-      className="text-on-surface-variant text-body-small pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center gap-3 px-3 py-2"
+      className="text-on-surface-variant text-body-medium pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center gap-3 px-3 py-2"
       data-testid="plan-start-hint"
     >
       <FolderKanban aria-hidden="true" className="text-primary size-4 shrink-0" />
@@ -91,7 +91,7 @@ function PlanUpdatePill({ text }: { readonly text: string }): JSX.Element {
       tone="floating"
       shape="medium"
       role="status"
-      className="text-primary text-label-medium pointer-events-auto flex items-center gap-1.5 px-2.5 py-1"
+      className="text-primary text-label-large pointer-events-auto flex items-center gap-1.5 px-2.5 py-1"
       data-testid="plan-update-pill"
     >
       <CircleDot aria-hidden="true" className="size-3.5" />
@@ -117,7 +117,7 @@ function PlanNoticeSurface({
     >
       <div className="min-w-0 flex-1">
         <p className="text-label-large text-on-surface">{notice.title}</p>
-        <p className="text-body-small text-on-surface-variant break-words sm:truncate">
+        <p className="text-body-medium text-on-surface-variant break-words sm:truncate">
           {notice.detail}
         </p>
       </div>

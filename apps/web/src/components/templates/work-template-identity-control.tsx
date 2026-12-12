@@ -97,7 +97,7 @@ export function WorkTemplateIdentityControl({
           onUpdate={templateUpdateAction(current, canEdit, workTypeVersionId, change.select)}
         />
       ) : current ? (
-        <span className="text-label-medium inline-flex max-w-full min-w-0 items-center gap-1.5">
+        <span className="text-label-large inline-flex max-w-full min-w-0 items-center gap-1.5">
           <WorkTemplateIdentityLabel kind={kind} current={current} />
         </span>
       ) : null}

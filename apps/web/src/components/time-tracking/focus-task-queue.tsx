@@ -64,7 +64,7 @@ function TaskChoice({
       <span className="text-on-surface text-body-medium w-full break-words whitespace-normal">
         {title}
       </span>
-      <span className="text-on-surface-variant text-body-small">
+      <span className="text-on-surface-variant text-body-medium">
         {workspaceLabel(organizationId, orgName)}
       </span>
     </button>
@@ -182,7 +182,7 @@ export default function FocusTaskQueue({
             </span>
           </button>
           {searchQ.error ? (
-            <Text token="body-small" role="status" className="text-on-surface-variant">
+            <Text token="body-medium" role="status" className="text-on-surface-variant">
               {searchQ.error}
             </Text>
           ) : null}
@@ -193,7 +193,7 @@ export default function FocusTaskQueue({
           <Skeleton className="h-12 w-full rounded-lg" />
         </div>
       ) : todayQ.isError ? (
-        <Text token="body-small" role="status" className="text-on-surface-variant">
+        <Text token="body-medium" role="status" className="text-on-surface-variant">
           Could not load upcoming work.
         </Text>
       ) : planned.length > 0 ? (

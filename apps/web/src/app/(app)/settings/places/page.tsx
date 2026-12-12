@@ -80,7 +80,7 @@ function SavedPlaceRow(props: {
       leading={<DecorativeIcon icon={props.isHome ? Home : MapPin} />}
       label={
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-on-surface text-label-large truncate">{props.place.name}</span>
+          <span className="text-on-surface text-title-medium truncate">{props.place.name}</span>
           {props.isHome ? <Badge variant="outline">Home</Badge> : null}
           {props.isCurrent ? <Badge variant="outline">Current</Badge> : null}
           {props.place.geofence ? <Badge variant="outline">Mapped</Badge> : null}
@@ -362,7 +362,7 @@ function PlacesDialogs(props: {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+            <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
               Saved place
               <Select
                 aria-label="Saved place"

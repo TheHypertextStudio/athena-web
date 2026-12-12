@@ -63,13 +63,13 @@ export function PersonDuplicateSuggestions({
             >
               {match.displayName}
             </Link>
-            <Text as="span" token="body-small" tone="muted">
+            <Text as="span" token="body-medium" tone="muted">
               {reason(match)}
             </Text>
           </li>
         ))}
       </ul>
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Nothing changes unless you combine them with Combine duplicate person below.
       </Text>
     </section>

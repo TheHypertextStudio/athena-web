@@ -73,7 +73,7 @@ function Field({
 }) {
   return (
     <div role="group" aria-label={`${label} property`} className="grid gap-1 py-1">
-      <span className="text-label-medium text-on-surface-variant">{label}</span>
+      <span className="text-label-large text-on-surface-variant">{label}</span>
       {children}
     </div>
   );
@@ -150,7 +150,7 @@ function AssociationField({
     <Field label={label}>
       <div className="border-outline-variant max-h-40 overflow-y-auto rounded-lg border p-1">
         {options.length === 0 ? (
-          <p className="text-body-small text-on-surface-variant px-2 py-1">No valid choices.</p>
+          <p className="text-body-medium text-on-surface-variant px-2 py-1">No valid choices.</p>
         ) : (
           options.map((option) => {
             const state = aggregateAssociation(snapshots, option.value, read);
@@ -182,7 +182,7 @@ function AssociationField({
                     {option.icon}
                     {option.label}
                   </span>
-                  <span className="text-body-small text-on-surface-variant block">{copy}</span>
+                  <span className="text-body-medium text-on-surface-variant block">{copy}</span>
                 </span>
                 {removeOnly ? (
                   <Button
@@ -370,7 +370,7 @@ export default function CanvasPropertiesEditor({
   };
 
   if (first === undefined) {
-    return <p className="text-body-small text-on-surface-variant">{selectionIssue}</p>;
+    return <p className="text-body-medium text-on-surface-variant">{selectionIssue}</p>;
   }
 
   const labelRecords = compatibleLabels(snapshots, options.labels);
@@ -585,7 +585,7 @@ export default function CanvasPropertiesEditor({
         </Field>
         <Field label="Estimate">
           {estimation.loading ? (
-            <p className="text-body-small text-on-surface-variant">Loading estimation scale…</p>
+            <p className="text-body-medium text-on-surface-variant">Loading estimation scale…</p>
           ) : estimation.error != null ? (
             <SourceError
               message={estimation.error}
@@ -593,13 +593,13 @@ export default function CanvasPropertiesEditor({
               onRetry={estimation.retry}
             />
           ) : estimation.scale === null || estimation.scale === 'none' ? (
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               Estimation is disabled for this workspace.
             </p>
           ) : (
             <>
               {estimate.state === 'mixed' ? (
-                <span className="text-body-small text-on-surface-variant">Mixed</span>
+                <span className="text-body-medium text-on-surface-variant">Mixed</span>
               ) : null}
               <EstimatePicker
                 scale={estimation.scale}
@@ -746,7 +746,7 @@ export default function CanvasPropertiesEditor({
       />
       <Field label="Start timeframe">
         {start.state === 'mixed' ? (
-          <span className="text-body-small text-on-surface-variant">Mixed</span>
+          <span className="text-body-medium text-on-surface-variant">Mixed</span>
         ) : null}
         <TimeframePicker
           label="Start timeframe"
@@ -774,7 +774,7 @@ export default function CanvasPropertiesEditor({
       </Field>
       <Field label="Target timeframe">
         {target.state === 'mixed' ? (
-          <span className="text-body-small text-on-surface-variant">Mixed</span>
+          <span className="text-body-medium text-on-surface-variant">Mixed</span>
         ) : null}
         <TimeframePicker
           label="Target timeframe"

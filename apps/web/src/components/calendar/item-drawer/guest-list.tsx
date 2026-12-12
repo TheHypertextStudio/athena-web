@@ -78,7 +78,7 @@ function GuestRow({ guest }: { readonly guest: EventGuest }): JSX.Element {
       <span className="text-on-surface text-body-medium min-w-0 truncate">{guest.name}</span>
       {guest.isSelf ? <Badge variant="secondary">You</Badge> : null}
       {guest.isOrganizer ? <Badge variant="secondary">Organizer</Badge> : null}
-      <span className="text-on-surface-variant text-body-small shrink-0">
+      <span className="text-on-surface-variant text-body-medium shrink-0">
         {GUEST_RESPONSE_LABEL[guest.response]}
         {guest.isOptional ? ' · Optional' : ''}
       </span>

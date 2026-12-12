@@ -82,7 +82,7 @@ export default function TriagePage(): JSX.Element {
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-on-surface text-title-large">Triage</h1>
-          <p className="text-on-surface-variant text-xs">
+          <p className="text-on-surface-variant text-body-medium">
             Unsorted incoming work — {taskNounPlural.toLowerCase()} that have no home yet. Sort each
             one onward into a {projectNoun.toLowerCase()} or {programNoun.toLowerCase()}, or dismiss
             it.
@@ -110,7 +110,7 @@ export default function TriagePage(): JSX.Element {
       ) : null}
 
       {!loading && !loadError ? (
-        <p className="text-on-surface-variant text-xs tabular-nums">
+        <p className="text-on-surface-variant text-label-medium tabular-nums">
           {queue.length} {queue.length === 1 ? 'item' : 'items'} to sort
         </p>
       ) : null}
@@ -131,7 +131,7 @@ export default function TriagePage(): JSX.Element {
           <div className="text-on-surface-variant flex flex-col items-center gap-3 p-12 text-center">
             <Inbox className="h-8 w-8 opacity-50" aria-hidden="true" />
             <div>
-              <p className="text-on-surface text-body-medium font-medium">Triage is clear</p>
+              <p className="text-on-surface text-body-medium-emphasized">Triage is clear</p>
             </div>
           </div>
         ) : (

@@ -74,7 +74,7 @@ function ComposerContext({
   return (
     <div
       className={cn(
-        'text-body-small flex items-center gap-2 pr-16 has-[>div:only-child:empty]:hidden',
+        'text-body-medium flex items-center gap-2 pr-16 has-[>div:only-child:empty]:hidden',
         !legacyContextVisible && 'hidden',
       )}
     >

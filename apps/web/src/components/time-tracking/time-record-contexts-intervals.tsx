@@ -79,7 +79,7 @@ interface IntervalCreateInput {
 function ContextList({ contexts, locked, removePending, onRemove }: ContextListProps): JSX.Element {
   if (contexts.length === 0) {
     return (
-      <Text token="body-small" tone="muted">
+      <Text token="body-medium" tone="muted">
         No extra non-counting context linked.
       </Text>
     );
@@ -88,7 +88,7 @@ function ContextList({ contexts, locked, removePending, onRemove }: ContextListP
     <ul className="flex flex-col gap-1.5">
       {contexts.map((ctx) => (
         <li key={ctx.id} className="flex items-center justify-between gap-2">
-          <Text token="body-small">
+          <Text token="body-medium">
             {ctx.role.replaceAll('_', ' ')} · {ctx.entityRef.title ?? ctx.entityRef.externalId}
           </Text>
           {locked ? null : (

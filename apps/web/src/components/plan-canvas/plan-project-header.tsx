@@ -93,7 +93,7 @@ export function PlanProjectHeader({
           <PlanOpenLink href={node.href} title={node.title} placement="inline" />
         ) : null}
       </div>
-      <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-x-1.5">
+      <div className="text-on-surface-variant text-label-large flex min-w-0 items-center gap-x-1.5">
         {node.lead !== null ? (
           <PlanField
             changed={changed.has('leadId')}

@@ -47,7 +47,7 @@ function EmptyStarterCards({ orgId, onPlan }: EmptyStarterCardsProps): JSX.Eleme
             <Sparkles aria-hidden="true" />
             Plan today with Athena
           </Button>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Draft focus tasks tailored to your workday hours.
           </Text>
         </Surface>
@@ -61,7 +61,7 @@ function EmptyStarterCards({ orgId, onPlan }: EmptyStarterCardsProps): JSX.Eleme
               Connect your calendar
             </Link>
           </Button>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Pull meetings in so plans fit your free hours.
           </Text>
         </Surface>
@@ -75,7 +75,7 @@ function EmptyStarterCards({ orgId, onPlan }: EmptyStarterCardsProps): JSX.Eleme
             <ArrowRight aria-hidden="true" className="ml-auto" />
           </Link>
         </Button>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Pick an existing task to bring onto today’s plan.
         </Text>
       </Surface>

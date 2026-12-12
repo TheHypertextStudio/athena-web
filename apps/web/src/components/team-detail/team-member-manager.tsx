@@ -136,7 +136,7 @@ function TeamMemberRemoveList({
     <ul className="flex flex-col gap-1">
       {members.map((member) => (
         <li key={member.actorId} className="flex items-center justify-between py-1.5">
-          <span className="text-on-surface text-body-small">
+          <span className="text-on-surface text-body-medium">
             {member.displayName} ({member.role})
           </span>
           <Button

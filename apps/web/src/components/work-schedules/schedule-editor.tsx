@@ -173,7 +173,7 @@ function ScheduleEditorActions({
       <Button variant="ghost" disabled={saving} onClick={prompt.requestClose}>
         Cancel
       </Button>
-      <span className="text-body-small text-on-surface-variant hidden min-w-0 flex-1 truncate sm:block">
+      <span className="text-body-medium text-on-surface-variant hidden min-w-0 flex-1 truncate sm:block">
         {state.preview.isPlaceholderData
           ? scheduleTitleExample(draft)
           : (state.preview.data?.title ??

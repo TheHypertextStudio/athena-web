@@ -26,7 +26,7 @@ export function OutsideWorkHours({
         {allocations.map((part) => (
           <div key={`${part.sessionId}:${part.taskId}`} className="space-y-1">
             <p className="text-label-large">{plan.titleFor(part.taskId)}</p>
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               {Math.ceil(
                 (Date.parse(part.endsAt) - Math.max(finish, Date.parse(part.startsAt))) / 60_000,
               )}{' '}

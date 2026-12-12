@@ -69,7 +69,7 @@ export function TrustDial({ value, canManage, pending, onChange }: TrustDialProp
                 if (!selected) onChange(position.value);
               }}
               className={cn(
-                'rounded-md px-2.5 py-1 text-xs font-medium transition-colors outline-none',
+                'text-label-large rounded-md px-2.5 py-1 transition-colors outline-none',
                 'focus-visible:ring-ring focus-visible:ring-1',
                 selected
                   ? 'bg-primary text-on-primary shadow-sm'
@@ -82,7 +82,7 @@ export function TrustDial({ value, canManage, pending, onChange }: TrustDialProp
           );
         })}
       </div>
-      <p className="text-on-surface-variant text-xs">{active.hint}.</p>
+      <p className="text-on-surface-variant text-body-medium">{active.hint}.</p>
     </div>
   );
 }

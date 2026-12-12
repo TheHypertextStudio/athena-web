@@ -75,7 +75,7 @@ export function RelativeRepeatFields({
       ) : null}
       <RelativeStart {...{ value, onChange }} />
       <RelativeEnd {...{ value, onChange }} />
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         These settings apply each time you create a {program}. You can change its repeat schedule
         later.
       </p>

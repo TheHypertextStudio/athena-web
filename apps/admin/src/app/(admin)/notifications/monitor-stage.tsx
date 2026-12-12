@@ -72,7 +72,7 @@ export function MonitorStage({
   return (
     <Stack gap={4}>
       <Row align="center" justify="between" className="flex-wrap" gap={2}>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Snapshot covers {recipients.length} recipient{recipients.length === 1 ? '' : 's'}.
         </Text>
         <Button
@@ -143,7 +143,7 @@ function RecipientsSheet({
         </SheetHeader>
         <SheetBody>
           {recipients.length === 0 ? (
-            <Text as="p" token="body-small" tone="muted">
+            <Text as="p" token="body-medium" tone="muted">
               No recipients snapshotted yet.
             </Text>
           ) : (
@@ -164,7 +164,7 @@ function RecipientsSheet({
                           {suppressed ? 'Suppressed' : 'Eligible'}
                         </Badge>
                       </Row>
-                      <Text as="p" token="body-small" tone="muted">
+                      <Text as="p" token="body-medium" tone="muted">
                         Reason: {recipient.reason.replaceAll('_', ' ')}
                         {recipient.organizationId ? ` · Org ${recipient.organizationId}` : ''}
                         {suppressionText ? ` · ${suppressionText}` : ''}
@@ -197,14 +197,14 @@ function EventColumn({
         {title}
       </Text>
       {items.length === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {empty}
         </Text>
       ) : (
         <Stack gap={1} as="ul">
           {items.map((item) => (
             <li key={item.id}>
-              <Text as="span" token="body-small" tone="muted">
+              <Text as="span" token="body-medium" tone="muted">
                 {item.text}
               </Text>
             </li>

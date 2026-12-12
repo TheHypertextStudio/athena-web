@@ -70,7 +70,7 @@ export default function OperatorsPage(): JSX.Element {
           empty={items.length === 0}
           skeleton={<ListSkeleton rows={4} />}
           emptyState={
-            <Text as="p" token="body-small" tone="muted">
+            <Text as="p" token="body-medium" tone="muted">
               No operators yet.
             </Text>
           }

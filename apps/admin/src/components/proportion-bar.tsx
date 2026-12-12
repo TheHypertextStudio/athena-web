@@ -57,7 +57,7 @@ export function ProportionBar({ segments, emptyLabel }: ProportionBarProps): JSX
 
   if (total === 0) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         {emptyLabel}
       </Text>
     );
@@ -85,10 +85,10 @@ export function ProportionBar({ segments, emptyLabel }: ProportionBarProps): JSX
         {occupied.map((segment) => (
           <Row key={segment.key} gap={2} align="center" className="min-w-0">
             <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${segment.fill}`} />
-            <Text as="span" token="body-small" tone="muted" truncate className="min-w-0 flex-1">
+            <Text as="span" token="body-medium" tone="muted" truncate className="min-w-0 flex-1">
               {segment.label}
             </Text>
-            <Text as="span" token="body-small" numeric>
+            <Text as="span" token="body-medium" numeric>
               {segment.display ?? segment.value.toLocaleString()}
             </Text>
           </Row>

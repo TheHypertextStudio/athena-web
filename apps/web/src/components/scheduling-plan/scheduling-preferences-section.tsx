@@ -34,8 +34,8 @@ function AutoReorganizeToggle({
   return (
     <div className="flex items-center justify-between gap-4">
       <Stack gap={0}>
-        <Text token="label-medium">Auto-reorganize on drift</Text>
-        <Text token="body-small" tone="muted">
+        <Text token="label-large">Auto-reorganize on drift</Text>
+        <Text token="body-medium" tone="muted">
           Re-plan remaining blocks automatically when earlier commitments slip.
         </Text>
       </Stack>
@@ -58,7 +58,7 @@ function CadenceGapFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="flex flex-col gap-1">
-        <span className="text-label-medium text-on-surface-variant">Check-in cadence</span>
+        <span className="text-label-large text-on-surface-variant">Check-in cadence</span>
         <Select
           aria-label="Check-in cadence"
           value={cadence}
@@ -75,7 +75,7 @@ function CadenceGapFields({
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-label-medium text-on-surface-variant">Maximum unplanned gap</span>
+        <span className="text-label-large text-on-surface-variant">Maximum unplanned gap</span>
         <Select
           aria-label="Maximum unplanned gap"
           value={maxGap}
@@ -106,7 +106,7 @@ function BackfillShapesSelector({
   if (eligibleShapes.length === 0) return null;
   return (
     <Stack gap={2}>
-      <Text token="label-medium" tone="muted">
+      <Text token="label-large" tone="muted">
         Backfill work shapes
       </Text>
       <div className="flex flex-wrap gap-2">
@@ -206,7 +206,7 @@ function SchedulingPreferencesForm({
           {save.isPending ? 'Saving…' : 'Save planning rules'}
         </Button>
         {savedNotice ? (
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             Weekly planning rules saved.
           </Text>
         ) : null}
@@ -241,7 +241,7 @@ export function SchedulingPreferencesSection(): JSX.Element | null {
             <Text as="h2" token="title-medium">
               Weekly planning rules
             </Text>
-            <Text token="body-small" tone="muted">
+            <Text token="body-medium" tone="muted">
               Configure check-in cadence, gap thresholds, and backfill work shapes used when
               generating your weekly plan.
             </Text>
@@ -261,14 +261,14 @@ export function SchedulingPreferencesSection(): JSX.Element | null {
 
         {shapes.length > 0 ? (
           <Stack gap={2}>
-            <Text token="label-medium" tone="muted">
+            <Text token="label-large" tone="muted">
               Work shapes
             </Text>
             <div className="grid gap-2 sm:grid-cols-2">
               {shapes.map((shape) => (
                 <Surface key={shape.shape} tone="well" shape="small" className="px-3 py-2">
-                  <Text token="label-medium">{shape.label}</Text>
-                  <Text token="body-small" tone="muted">
+                  <Text token="label-large">{shape.label}</Text>
+                  <Text token="body-medium" tone="muted">
                     {shape.windowKind} · {shape.defaultMinutes} min (
                     {shape.placement.replaceAll('_', ' ')})
                   </Text>

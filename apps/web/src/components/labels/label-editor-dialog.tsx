@@ -194,7 +194,7 @@ export function LabelEditorDialog({
               </Field>
 
               <div className="flex items-center gap-2">
-                <span className="text-on-surface-variant text-label-medium">Preview</span>
+                <span className="text-on-surface-variant text-label-large">Preview</span>
                 <LabelChip name={trimmed || 'label'} color={color} />
               </div>
             </div>

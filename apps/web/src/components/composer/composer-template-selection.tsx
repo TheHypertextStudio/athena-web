@@ -34,7 +34,7 @@ export function ComposerTemplateSelection({
         onSelect={application.choose}
       />
       {application.startingDraft ? (
-        <span className="text-body-small text-on-surface-variant">
+        <span className="text-body-medium text-on-surface-variant">
           Starting draft: {application.startingDraft}
         </span>
       ) : null}

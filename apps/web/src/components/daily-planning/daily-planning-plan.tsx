@@ -312,7 +312,7 @@ function EmptyDayConfirmation({ plan }: { readonly plan: ReadyPlanningController
   return (
     <div className="w-full space-y-2">
       <InlineBanner tone="warning" title="No work is selected for this day." />
-      <label className="text-body-small inline-flex min-h-10 items-center gap-2">
+      <label className="text-body-medium inline-flex min-h-10 items-center gap-2">
         <Checkbox
           checked={acknowledged}
           onChange={(event) => {

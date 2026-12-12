@@ -73,11 +73,11 @@ export default function NewWorkspacePage(): JSX.Element {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col px-6 py-12 sm:py-16">
       <div className="mb-8 flex flex-col gap-2">
-        <span className="text-on-surface-variant text-xs font-medium">New workspace</span>
-        <h1 className="text-on-surface text-3xl font-semibold tracking-tight text-balance">
+        <span className="text-on-surface-variant text-label-large">New workspace</span>
+        <h1 className="text-on-surface text-headline-medium-emphasized text-balance">
           Create a workspace
         </h1>
-        <p className="text-on-surface-variant max-w-xl text-base text-balance">
+        <p className="text-on-surface-variant text-body-large max-w-xl text-balance">
           Give your team a shared home for its projects, tasks, and day-to-day work.
         </p>
       </div>

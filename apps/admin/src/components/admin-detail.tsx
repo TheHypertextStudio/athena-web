@@ -93,7 +93,7 @@ export function Property({
 }: PropertyProps): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <Text as="dt" token="label-small" tone="muted">
+      <Text as="dt" token="label-medium" tone="muted">
         {label}
       </Text>
       <dd className="min-w-0">
@@ -134,7 +134,7 @@ function CopyableValue({ value }: { readonly value: string }): JSX.Element {
 
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <Text token="body-small" truncate className="min-w-0 font-mono" title={value}>
+      <Text token="body-medium" truncate className="min-w-0 font-mono" title={value}>
         {value}
       </Text>
       <Tooltip>

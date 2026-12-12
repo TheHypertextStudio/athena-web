@@ -22,7 +22,7 @@ function ExportHistoryRow({ exportJob }: { exportJob: AccountExportOut }): JSX.E
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-on-surface text-label-large">{exportStatusCopy(exportJob)}</p>
           {exportJob.origin === 'account_deletion' ? (
-            <span className="text-on-surface-variant text-body-small">
+            <span className="text-on-surface-variant text-body-medium">
               Created for account deletion
             </span>
           ) : null}
@@ -30,7 +30,7 @@ function ExportHistoryRow({ exportJob }: { exportJob: AccountExportOut }): JSX.E
         <p className="text-on-surface-variant text-body-medium">
           {exportScopeSummary(exportJob.scope)}
         </p>
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Requested {requested}
           {downloadUrl && expires ? ` · Available until ${expires}` : ''}
         </p>

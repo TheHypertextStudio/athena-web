@@ -25,7 +25,7 @@ interface QueuedInviteListProps {
 function QueuedInviteList({ emails, onRemove }: QueuedInviteListProps): JSX.Element {
   if (emails.length === 0) {
     return (
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         You can also invite teammates later from Settings → People.
       </Text>
     );
@@ -103,7 +103,7 @@ export function StepInvite({ emails, onAdd, onRemove }: StepInviteProps): JSX.El
             placeholder="teammate@company.com"
           />
           {localError ? (
-            <Text as="p" token="body-small" tone="error" role="alert">
+            <Text as="p" token="body-medium" tone="error" role="alert">
               {localError}
             </Text>
           ) : null}

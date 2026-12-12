@@ -78,7 +78,7 @@ function ReviewFact({
 }): JSX.Element {
   return (
     <div className="min-w-0">
-      <dt className="text-label-medium text-on-surface-variant">{label}</dt>
+      <dt className="text-label-large text-on-surface-variant">{label}</dt>
       <dd className="text-body-large mt-1 break-words">{value}</dd>
     </div>
   );
@@ -222,7 +222,7 @@ export function ScheduleIncludedWork(props: Omit<ScheduleReviewProps, 'programNa
           {preview.data ? (
             <div>
               <h4 className="text-title-medium break-words">{preview.data.title}</h4>
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 Scheduled {input.document.root.kind} · Parent work
               </p>
             </div>
@@ -341,7 +341,7 @@ function ScheduleSelectedWorkReview({
               {node.path.length > 1 ? '↳ ' : ''}
               {node.title}
             </p>
-            <p className="text-body-small text-on-surface-variant">
+            <p className="text-body-medium text-on-surface-variant">
               {node.kind} · {reviewResponsibility(input, node, options)}
             </p>
           </li>

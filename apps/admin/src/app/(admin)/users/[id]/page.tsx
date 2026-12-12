@@ -184,7 +184,7 @@ function Memberships({
           }
           title={membership.organizationName}
           subtitle={
-            <Text as="span" token="body-small" tone="muted" className="font-mono">
+            <Text as="span" token="body-medium" tone="muted" className="font-mono">
               {membership.organizationSlug}
             </Text>
           }

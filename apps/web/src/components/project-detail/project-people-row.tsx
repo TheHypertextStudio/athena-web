@@ -118,7 +118,7 @@ export function ProjectPeopleRow({
             />
           ))}
           {remaining > 0 ? (
-            <span className="bg-surface-container-high text-on-surface-variant text-label-small ring-surface relative inline-flex size-6 items-center justify-center rounded-full ring-2">
+            <span className="bg-surface-container-high text-on-surface-variant text-label-medium ring-surface relative inline-flex size-6 items-center justify-center rounded-full ring-2">
               +{remaining}
             </span>
           ) : null}

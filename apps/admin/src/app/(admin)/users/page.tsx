@@ -62,7 +62,7 @@ function useUserColumns(): readonly Column<AdminUser>[] {
         minWidth: '16rem',
         priority: 1,
         render: (row) => (
-          <Text as="span" token="body-small" tone="muted" truncate>
+          <Text as="span" token="body-medium" tone="muted" truncate>
             {row.email}
           </Text>
         ),
@@ -73,7 +73,7 @@ function useUserColumns(): readonly Column<AdminUser>[] {
         width: '6rem',
         priority: 3,
         render: (row) => (
-          <Text as="span" token="body-small" tone="muted">
+          <Text as="span" token="body-medium" tone="muted">
             {row.emailVerified ? 'Yes' : 'No'}
           </Text>
         ),
@@ -85,7 +85,7 @@ function useUserColumns(): readonly Column<AdminUser>[] {
         align: 'end',
         priority: 2,
         render: (row) => (
-          <Text as="span" token="body-small" tone="muted">
+          <Text as="span" token="body-medium" tone="muted">
             <RelativeTime iso={row.createdAt}>{relativeTime(row.createdAt)}</RelativeTime>
           </Text>
         ),

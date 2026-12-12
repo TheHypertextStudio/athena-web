@@ -354,7 +354,7 @@ export function ProgramScheduleContext({
 }): JSX.Element {
   return (
     <div className="flex min-w-0 items-center justify-between gap-3">
-      <p className="text-body-small text-on-surface-variant">{label}</p>
+      <p className="text-body-medium text-on-surface-variant">{label}</p>
       <Button type="button" variant="ghost" size="sm" onClick={onDetails}>
         Program details
       </Button>

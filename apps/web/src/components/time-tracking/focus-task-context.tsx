@@ -59,11 +59,11 @@ export default function FocusTaskContext({
         {metadata.map((item, index) => (
           <span key={item} className="flex items-center gap-2">
             {index > 0 ? (
-              <span aria-hidden="true" className="text-outline text-body-small">
+              <span aria-hidden="true" className="text-outline text-body-medium">
                 ·
               </span>
             ) : null}
-            <Text token="body-small" tone={index === 0 ? undefined : 'muted'}>
+            <Text token="body-medium" tone={index === 0 ? undefined : 'muted'}>
               {item}
             </Text>
           </span>
@@ -111,7 +111,7 @@ export default function FocusTaskContext({
             </ul>
           </div>
         ) : (
-          <Text token="body-small" tone="muted">
+          <Text token="body-medium" tone="muted">
             {workflowAvailable
               ? `${String(completed)} of ${String(task.subtasks.length)} subtasks`
               : `${String(task.subtasks.length)} subtasks`}
@@ -133,7 +133,7 @@ function FocusDescription({
     return expanded ? (
       <StaticMarkdown value={task.description} className="max-w-prose" />
     ) : (
-      <p className="text-body-small text-on-surface-variant line-clamp-2 whitespace-pre-wrap">
+      <p className="text-body-medium text-on-surface-variant line-clamp-2 whitespace-pre-wrap">
         {task.description}
       </p>
     );
@@ -184,7 +184,7 @@ function FocusDetails({
       {expanded && project ? (
         <Link
           href={`/orgs/${task.organizationId}/projects/${project.id}`}
-          className="text-body-small text-primary hover:underline"
+          className="text-body-medium text-primary hover:underline"
         >
           {project.name}
         </Link>

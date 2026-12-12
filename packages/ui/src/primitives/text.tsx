@@ -80,16 +80,31 @@ export const TYPE_TOKENS = [
   'label-large',
   'label-medium',
   'label-small',
+  'display-large-emphasized',
+  'display-medium-emphasized',
+  'display-small-emphasized',
+  'headline-large-emphasized',
+  'headline-medium-emphasized',
+  'headline-small-emphasized',
+  'title-large-emphasized',
+  'title-medium-emphasized',
+  'title-small-emphasized',
+  'body-large-emphasized',
+  'body-medium-emphasized',
+  'body-small-emphasized',
+  'label-large-emphasized',
+  'label-medium-emphasized',
+  'label-small-emphasized',
 ] as const;
 
-/** One of the 15 MD3 type roles. See {@link TYPE_TOKENS}. */
+/** One of the 30 MD3 Expressive type roles (15 baseline, 15 emphasized). See {@link TYPE_TOKENS}. */
 export type TypeToken = (typeof TYPE_TOKENS)[number];
 
 /**
  * Map from a type role to its Tailwind utility.
  *
  * @remarks
- * Written as 15 literals rather than derived with a template literal, because Tailwind v4
+ * Written as 30 literals rather than derived with a template literal, because Tailwind v4
  * extracts class names by scanning source text: a computed `` `text-${token}` `` would never be
  * generated. Any helper in this package that needs a type class must go through
  * {@link typeClass}, never through string interpolation.
@@ -110,6 +125,21 @@ const TYPE_CLASS: Readonly<Record<TypeToken, string>> = {
   'label-large': 'text-label-large',
   'label-medium': 'text-label-medium',
   'label-small': 'text-label-small',
+  'display-large-emphasized': 'text-display-large-emphasized',
+  'display-medium-emphasized': 'text-display-medium-emphasized',
+  'display-small-emphasized': 'text-display-small-emphasized',
+  'headline-large-emphasized': 'text-headline-large-emphasized',
+  'headline-medium-emphasized': 'text-headline-medium-emphasized',
+  'headline-small-emphasized': 'text-headline-small-emphasized',
+  'title-large-emphasized': 'text-title-large-emphasized',
+  'title-medium-emphasized': 'text-title-medium-emphasized',
+  'title-small-emphasized': 'text-title-small-emphasized',
+  'body-large-emphasized': 'text-body-large-emphasized',
+  'body-medium-emphasized': 'text-body-medium-emphasized',
+  'body-small-emphasized': 'text-body-small-emphasized',
+  'label-large-emphasized': 'text-label-large-emphasized',
+  'label-medium-emphasized': 'text-label-medium-emphasized',
+  'label-small-emphasized': 'text-label-small-emphasized',
 };
 
 /**

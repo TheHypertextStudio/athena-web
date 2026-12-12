@@ -272,7 +272,7 @@ export function BrowseCatalog({
           customColor={customColor}
           onSelect={onSelect}
         />
-        <p className="text-label-medium text-on-surface-variant">{catalogLabel}</p>
+        <p className="text-label-large text-on-surface-variant">{catalogLabel}</p>
         <VirtualGlyphGrid
           label={catalogLabel}
           options={activeOptions}

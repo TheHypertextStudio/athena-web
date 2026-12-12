@@ -96,7 +96,7 @@ export function SchedulingRelationshipTargetControl({
         mode.activateTarget(item, lane);
       }}
     >
-      <span className="bg-primary text-on-primary text-label-medium pointer-events-none rounded-full px-2 py-1">
+      <span className="bg-primary text-on-primary text-label-large pointer-events-none rounded-full px-2 py-1">
         Link here
       </span>
     </button>

@@ -173,7 +173,7 @@ export function SessionsSection(): JSX.Element {
                 leading={<DecorativeIcon icon={deviceIcon(s.userAgent)} />}
                 label={
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="text-on-surface text-label-large truncate">
+                    <span className="text-on-surface text-title-medium truncate">
                       {deviceLabel(s.userAgent)}
                     </span>
                     {s.current ? <Badge variant="secondary">This device</Badge> : null}

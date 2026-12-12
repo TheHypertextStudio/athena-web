@@ -50,7 +50,7 @@ export function BlueprintPreviewConsequences({
   return (
     <div
       role="status"
-      className="text-body-small text-on-surface-variant flex min-w-0 flex-col gap-2"
+      className="text-body-medium text-on-surface-variant flex min-w-0 flex-col gap-2"
     >
       <ul aria-label="Work creation consequences" className="flex min-w-0 flex-col gap-1">
         {warnings.map((warning) => (

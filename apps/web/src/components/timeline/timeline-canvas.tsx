@@ -465,7 +465,7 @@ export default function TimelineCanvas<T>({
                   style={{ top: track.top, height: track.height }}
                 >
                   <span className="text-on-surface text-label-large truncate">{track.label}</span>
-                  <span className="text-on-surface-variant text-label-small tabular-nums">
+                  <span className="text-on-surface-variant text-label-medium tabular-nums">
                     {track.count}
                   </span>
                 </div>
@@ -506,7 +506,7 @@ export default function TimelineCanvas<T>({
                   {(() => {
                     const sub = catalog.sublabel(track.row);
                     return sub ? (
-                      <span className="text-on-surface-variant text-body-small shrink-0 truncate">
+                      <span className="text-on-surface-variant text-body-medium shrink-0 truncate">
                         {sub}
                       </span>
                     ) : null;
@@ -745,7 +745,7 @@ function UnscheduledLane({
       )}
       style={{ top: `${inset}px`, height: `${BAR_HEIGHT}px` }}
     >
-      <span className="text-on-surface-variant text-label-medium truncate">
+      <span className="text-on-surface-variant text-label-large truncate">
         Not scheduled
         {/*
           The instruction is dropped on a narrow container rather than truncated: at 390px the

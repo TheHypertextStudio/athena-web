@@ -82,7 +82,7 @@ export function StepPlan({ value, onChange }: StepPlanProps): JSX.Element {
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
                     <Check aria-hidden="true" className="text-primary mt-0.5 size-4 shrink-0" />
-                    <Text as="span" token="body-small" tone="muted">
+                    <Text as="span" token="body-medium" tone="muted">
                       {feature}
                     </Text>
                   </li>

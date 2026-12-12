@@ -69,7 +69,7 @@ export default function ApprovalsPage(): JSX.Element {
         empty={false}
         skeleton={<ListSkeleton rows={4} />}
         emptyState={
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Nothing awaiting approval.
           </Text>
         }
@@ -105,7 +105,7 @@ function PendingAnnouncementsSection({
       description="Draft and scheduled notices awaiting review."
     >
       {items.length === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           No pending announcements.
         </Text>
       ) : (
@@ -121,7 +121,7 @@ function PendingAnnouncementsSection({
                     <Badge variant="secondary">{item.status}</Badge>
                     <Badge variant="outline">{item.priority}</Badge>
                   </Row>
-                  <Text as="p" token="body-small" tone="muted">
+                  <Text as="p" token="body-medium" tone="muted">
                     Created {formatTimestamp(item.createdAt)}
                   </Text>
                 </Stack>
@@ -166,7 +166,7 @@ function PendingDiscountsSection({
       description="Submitted or awaiting applicant reply in the finance queue."
     >
       {items.length === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           No pending discount applications.
         </Text>
       ) : (
@@ -182,7 +182,7 @@ function PendingDiscountsSection({
                     <Badge variant="secondary">{item.programKey}</Badge>
                     <Badge variant="outline">{item.status.replaceAll('_', ' ')}</Badge>
                   </Row>
-                  <Text as="p" token="body-small" tone="muted">
+                  <Text as="p" token="body-medium" tone="muted">
                     Submitted {formatTimestamp(item.createdAt)}
                   </Text>
                 </Stack>
@@ -209,7 +209,7 @@ function StuckSessionsSection({
       description="Agent sessions currently parked on a human decision."
     >
       {items.length === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           No agent sessions awaiting approval.
         </Text>
       ) : (
@@ -226,7 +226,7 @@ function StuckSessionsSection({
                     <Badge variant="secondary">{session.kind}</Badge>
                     <Badge variant="outline">{session.trigger}</Badge>
                   </Row>
-                  <Text as="p" token="body-small" tone="muted">
+                  <Text as="p" token="body-medium" tone="muted">
                     Session {session.id} · Opened {formatTimestamp(session.createdAt)}
                   </Text>
                 </Stack>

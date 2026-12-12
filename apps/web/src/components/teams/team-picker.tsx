@@ -113,7 +113,7 @@ function TeamPickerControl({
           disabled={disabled}
           aria-label={`Team — currently ${selected?.name ?? 'none selected'}`}
           className={cn(
-            'text-on-surface h-auto justify-start gap-1.5 px-2 py-1.5 font-normal',
+            'text-on-surface text-body-medium h-auto justify-start gap-1.5 px-2 py-1.5',
             className,
           )}
         >

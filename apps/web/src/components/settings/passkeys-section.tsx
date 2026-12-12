@@ -311,8 +311,8 @@ function PasskeyRow({ record, onRename, onRemove }: PasskeyRowProps): JSX.Elemen
     <li className={cn(ROW_BASE, ROW_INTERACTIVE)}>
       <DecorativeIcon icon={presentation.icon} className={cn('shrink-0', presentation.tone)} />
       <div className="min-w-0 flex-1">
-        <p className="text-on-surface text-label-large truncate">{label}</p>
-        <p className="text-on-surface-variant text-body-small truncate">
+        <p className="text-on-surface text-title-medium truncate">{label}</p>
+        <p className="text-on-surface-variant text-body-medium truncate">
           {[
             presentation.label,
             dateLine('Added', record.createdAt),

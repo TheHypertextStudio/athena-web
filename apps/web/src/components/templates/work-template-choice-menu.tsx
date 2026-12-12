@@ -126,7 +126,7 @@ function TemplateChoices({
       >
         {props.presentation === 'menu' ? 'Back to work type actions' : 'Back to template actions'}
       </DropdownMenuItem>
-      <DropdownMenuLabel className="text-body-small whitespace-normal">
+      <DropdownMenuLabel className="text-body-medium whitespace-normal">
         {props.presentation === 'menu'
           ? 'Choose a work type to review before changing this work.'
           : 'Choose a template to review before changing this work.'}
@@ -358,7 +358,7 @@ export function WorkTemplateChoiceMenu(props: ChoiceMenuProps): JSX.Element {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       {props.presentation !== 'menu' && props.current ? (
-        <span className="text-label-medium inline-flex max-w-full min-w-0 items-center gap-1.5">
+        <span className="text-label-large inline-flex max-w-full min-w-0 items-center gap-1.5">
           <WorkTemplateIdentityLabel kind={props.kind} current={props.current} />
         </span>
       ) : null}

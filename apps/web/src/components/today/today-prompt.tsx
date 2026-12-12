@@ -143,8 +143,8 @@ interface CaptureFeedbackProps {
 function CaptureFeedbackLine({ notice }: CaptureFeedbackProps): JSX.Element | null {
   if (!notice) return null;
   return (
-    <p className="text-on-surface-variant text-body-small">
-      Added <span className="text-on-surface text-label-medium">“{notice.title}”</span> —{' '}
+    <p className="text-on-surface-variant text-body-medium">
+      Added <span className="text-on-surface text-label-large">“{notice.title}”</span> —{' '}
       <Button asChild variant="link" controlSize="sm">
         <Link href={notice.href}>view task</Link>
       </Button>

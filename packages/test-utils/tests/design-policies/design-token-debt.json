@@ -2,71 +2,29 @@
   "apps/web/src/app/(app)/billing/start/page.tsx": {
     "ad-hoc-border": 2
   },
-  "apps/web/src/app/(app)/exports/[exportId]/page.tsx": {
-    "raw-type-utility": 2
-  },
-  "apps/web/src/app/(app)/inbox/inbox-client.tsx": {
-    "raw-type-utility": 5
-  },
-  "apps/web/src/app/(app)/orgs/[orgId]/initiatives/[initiativeId]/initiative-detail-client.tsx": {
-    "raw-type-utility": 2
-  },
-  "apps/web/src/app/(app)/orgs/[orgId]/my-work/my-work-client.tsx": {
-    "raw-type-utility": 2
-  },
   "apps/web/src/app/(app)/orgs/[orgId]/sessions/[sessionId]/page.tsx": {
-    "raw-radius-utility": 1,
-    "raw-type-utility": 3
+    "raw-radius-utility": 1
   },
   "apps/web/src/app/(app)/orgs/[orgId]/teams/[teamId]/team-detail-client.tsx": {
     "raw-radius-utility": 6
   },
-  "apps/web/src/app/(app)/orgs/[orgId]/teams/teams-client.tsx": {
-    "raw-type-utility": 3
-  },
-  "apps/web/src/app/(app)/orgs/[orgId]/triage/page.tsx": {
-    "raw-type-utility": 3
-  },
   "apps/web/src/app/(app)/portfolio/portfolio-client.tsx": {
-    "ad-hoc-border": 8,
-    "raw-type-utility": 1
-  },
-  "apps/web/src/app/(app)/settings/calendar/page.tsx": {
-    "raw-type-utility": 1
+    "ad-hoc-border": 8
   },
   "apps/web/src/app/(app)/settings/work-schedule/page.tsx": {
     "ad-hoc-border": 2
   },
-  "apps/web/src/app/(app)/workspaces/new/page.tsx": {
-    "raw-type-utility": 6
-  },
-  "apps/web/src/app/(auth)/_components/auth-shell.tsx": {
-    "raw-type-utility": 1
-  },
   "apps/web/src/app/(auth)/oauth/authorize/page.tsx": {
-    "ad-hoc-border": 6,
-    "raw-type-utility": 7
-  },
-  "apps/web/src/app/(auth)/recover/page.tsx": {
-    "raw-type-utility": 4
-  },
-  "apps/web/src/app/(auth)/sign-in/sign-in-client.tsx": {
-    "raw-type-utility": 2
-  },
-  "apps/web/src/app/(marketing)/about/page.tsx": {
-    "raw-type-utility": 3
+    "ad-hoc-border": 6
   },
   "apps/web/src/app/(marketing)/pricing/page.tsx": {
-    "ad-hoc-border": 2,
-    "raw-type-utility": 5
+    "ad-hoc-border": 2
   },
   "apps/web/src/app/(marketing)/problems/[code]/page.tsx": {
-    "ad-hoc-border": 2,
-    "raw-type-utility": 10
+    "ad-hoc-border": 2
   },
   "apps/web/src/app/(marketing)/problems/page.tsx": {
-    "ad-hoc-border": 3,
-    "raw-type-utility": 7
+    "ad-hoc-border": 3
   },
   "apps/web/src/app/layout.tsx": {
     "hardcoded-color": 2
@@ -74,48 +32,31 @@
   "apps/web/src/app/manifest.ts": {
     "hardcoded-color": 2
   },
-  "apps/web/src/components/account-menu.tsx": {
-    "raw-type-utility": 5
-  },
   "apps/web/src/components/agenda/agenda-entry-card.tsx": {
     "raw-radius-utility": 3
   },
   "apps/web/src/components/agents/activity-item.tsx": {
     "ad-hoc-border": 11,
-    "raw-radius-utility": 1,
-    "raw-type-utility": 12
+    "raw-radius-utility": 1
   },
   "apps/web/src/components/agents/approval-status-badge.tsx": {
-    "ad-hoc-border": 4,
-    "raw-type-utility": 1
+    "ad-hoc-border": 4
   },
   "apps/web/src/components/agents/proposal-group-card.tsx": {
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/agents/session-filter.tsx": {
-    "raw-type-utility": 1
-  },
-  "apps/web/src/components/agents/session-row.tsx": {
-    "raw-type-utility": 5
-  },
   "apps/web/src/components/agents/session-sidebar.tsx": {
-    "ad-hoc-border": 2,
-    "raw-type-utility": 15
+    "ad-hoc-border": 2
   },
   "apps/web/src/components/agents/session-status.tsx": {
-    "ad-hoc-border": 8,
-    "raw-type-utility": 2
+    "ad-hoc-border": 8
   },
   "apps/web/src/components/agents/trust-dial.tsx": {
     "ad-hoc-border": 2,
-    "raw-type-utility": 3,
     "shadow-outside-overlay": 1
   },
   "apps/web/src/components/app-content-fallback.tsx": {
     "ad-hoc-border": 2
-  },
-  "apps/web/src/components/app-shell-frame.tsx": {
-    "raw-type-utility": 1
   },
   "apps/web/src/components/billing/billing-recovery.tsx": {
     "ad-hoc-border": 2
@@ -142,12 +83,8 @@
   "apps/web/src/components/canvas/canvas-properties-editor.tsx": {
     "ad-hoc-border": 2
   },
-  "apps/web/src/components/canvas/group-node.tsx": {
-    "raw-type-utility": 2
-  },
   "apps/web/src/components/canvas/node-peek.tsx": {
-    "raw-radius-utility": 1,
-    "raw-type-utility": 3
+    "raw-radius-utility": 1
   },
   "apps/web/src/components/canvas/project-node.tsx": {
     "raw-radius-utility": 1
@@ -156,25 +93,21 @@
     "raw-radius-utility": 1
   },
   "apps/web/src/components/canvas/task-node.tsx": {
-    "raw-radius-utility": 4,
-    "raw-type-utility": 9
+    "raw-radius-utility": 4
   },
   "apps/web/src/components/clipboard/clipboard-provider.tsx": {
     "ad-hoc-border": 2
   },
   "apps/web/src/components/command-palette/command-palette-trigger.tsx": {
     "ad-hoc-border": 3,
-    "raw-radius-utility": 1,
-    "raw-type-utility": 2
+    "raw-radius-utility": 1
   },
   "apps/web/src/components/command-palette/command-palette.tsx": {
-    "ad-hoc-border": 4,
-    "raw-type-utility": 1
+    "ad-hoc-border": 4
   },
   "apps/web/src/components/command-palette/scope-toggle.tsx": {
     "ad-hoc-border": 2,
-    "raw-radius-utility": 2,
-    "raw-type-utility": 4
+    "raw-radius-utility": 2
   },
   "apps/web/src/components/composer/template-menu.tsx": {
     "ad-hoc-border": 2
@@ -185,9 +118,6 @@
   "apps/web/src/components/cycles/close-cycle-dialog.tsx": {
     "ad-hoc-border": 4
   },
-  "apps/web/src/components/cycles/cycle-row.tsx": {
-    "raw-type-utility": 4
-  },
   "apps/web/src/components/editor/code-block-frame.tsx": {
     "ad-hoc-border": 4
   },
@@ -196,8 +126,7 @@
   },
   "apps/web/src/components/editor/freeform-text.tsx": {
     "ad-hoc-border": 14,
-    "raw-radius-utility": 2,
-    "raw-type-utility": 2
+    "raw-radius-utility": 2
   },
   "apps/web/src/components/editor/static-markdown.tsx": {
     "ad-hoc-border": 8,
@@ -214,23 +143,12 @@
     "ad-hoc-border": 4,
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/inbox/activity-row.tsx": {
-    "raw-type-utility": 3
-  },
   "apps/web/src/components/inbox/notification-row.tsx": {
     "ad-hoc-border": 2,
-    "raw-radius-utility": 1,
-    "raw-type-utility": 6
-  },
-  "apps/web/src/components/initiatives/distribution-bar.tsx": {
-    "raw-type-utility": 2
-  },
-  "apps/web/src/components/initiatives/initiative-relationship-panels.tsx": {
-    "raw-type-utility": 2
+    "raw-radius-utility": 1
   },
   "apps/web/src/components/initiatives/roadmap.tsx": {
     "ad-hoc-border": 10,
-    "raw-type-utility": 16,
     "shadow-outside-overlay": 1
   },
   "apps/web/src/components/marketing/agents-strip.tsx": {
@@ -238,12 +156,6 @@
   },
   "apps/web/src/components/marketing/feature-band.tsx": {
     "ad-hoc-border": 2
-  },
-  "apps/web/src/components/marketing/hero.tsx": {
-    "raw-type-utility": 2
-  },
-  "apps/web/src/components/marketing/marketing-cta.tsx": {
-    "raw-type-utility": 1
   },
   "apps/web/src/components/marketing/pricing-products.tsx": {
     "ad-hoc-border": 5
@@ -255,52 +167,32 @@
     "ad-hoc-border": 4
   },
   "apps/web/src/components/marketing/site-footer.tsx": {
-    "ad-hoc-border": 4,
-    "raw-type-utility": 7
+    "ad-hoc-border": 4
   },
   "apps/web/src/components/marketing/site-header.tsx": {
-    "ad-hoc-border": 2,
-    "raw-type-utility": 4
+    "ad-hoc-border": 2
   },
   "apps/web/src/components/mentions/link-upgrade.ts": {
-    "raw-radius-utility": 1,
-    "raw-type-utility": 1
-  },
-  "apps/web/src/components/mentions/mention-chip.tsx": {
-    "raw-type-utility": 2
+    "raw-radius-utility": 1
   },
   "apps/web/src/components/mentions/mention-hovercard.tsx": {
     "ad-hoc-border": 4
   },
   "apps/web/src/components/my-work/live-session-pill.tsx": {
-    "ad-hoc-border": 6,
-    "raw-type-utility": 2
-  },
-  "apps/web/src/components/objects/object-list-row.tsx": {
-    "raw-type-utility": 1
+    "ad-hoc-border": 6
   },
   "apps/web/src/components/offline-state.tsx": {
-    "ad-hoc-border": 2,
-    "raw-type-utility": 1
+    "ad-hoc-border": 2
   },
   "apps/web/src/components/onboarding/selectable-card.tsx": {
     "ad-hoc-border": 10,
-    "raw-type-utility": 4,
     "shadow-outside-overlay": 2
   },
-  "apps/web/src/components/onboarding/step-connect-provider-row.tsx": {
-    "raw-type-utility": 7
-  },
-  "apps/web/src/components/org-chip.tsx": {
-    "raw-type-utility": 1
-  },
   "apps/web/src/components/portfolio/org-filter-chips.tsx": {
-    "ad-hoc-border": 3,
-    "raw-type-utility": 2
+    "ad-hoc-border": 3
   },
   "apps/web/src/components/programs/flow-snapshot.tsx": {
-    "ad-hoc-border": 4,
-    "raw-type-utility": 4
+    "ad-hoc-border": 4
   },
   "apps/web/src/components/project-detail/agents-strip.tsx": {
     "ad-hoc-border": 4
@@ -311,17 +203,11 @@
   "apps/web/src/components/project-detail/project-dependencies.tsx": {
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/projects/project-catalog.ts": {
-    "raw-type-utility": 1
-  },
   "apps/web/src/components/property-pickers/property-panel.tsx": {
     "ad-hoc-border": 2
   },
   "apps/web/src/components/publishing/brief-document.tsx": {
     "ad-hoc-border": 4
-  },
-  "apps/web/src/components/rail/day-tasks-panel.tsx": {
-    "raw-type-utility": 1
   },
   "apps/web/src/components/recurrence/plan-work-for-event-form.tsx": {
     "ad-hoc-border": 4
@@ -366,8 +252,7 @@
   },
   "apps/web/src/components/search/search-client.tsx": {
     "ad-hoc-border": 6,
-    "raw-radius-utility": 2,
-    "raw-type-utility": 13
+    "raw-radius-utility": 2
   },
   "apps/web/src/components/settings/automations-tab.tsx": {
     "ad-hoc-border": 2
@@ -417,12 +302,6 @@
   "apps/web/src/components/teams/team-card.tsx": {
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/teams/team-list-ui.tsx": {
-    "raw-type-utility": 4
-  },
-  "apps/web/src/components/teams/team-picker.tsx": {
-    "raw-type-utility": 1
-  },
   "apps/web/src/components/time-tracking/focus-session.tsx": {
     "raw-radius-utility": 2
   },
@@ -465,15 +344,8 @@
   "apps/web/src/components/today/suggested-tasks.tsx": {
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/triage/source-tag.tsx": {
-    "raw-type-utility": 2
-  },
   "apps/web/src/components/triage/suggestions-lane.tsx": {
-    "ad-hoc-border": 2,
-    "raw-type-utility": 15
-  },
-  "apps/web/src/components/triage/triage-row.tsx": {
-    "raw-type-utility": 2
+    "ad-hoc-border": 2
   },
   "apps/web/src/components/views/detail-print-summary.tsx": {
     "ad-hoc-border": 1
@@ -482,17 +354,11 @@
     "ad-hoc-border": 2,
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/views/page-layout.tsx": {
-    "raw-type-utility": 1
-  },
   "apps/web/src/components/views/quick-add-row.tsx": {
     "ad-hoc-border": 3
   },
   "apps/web/src/components/views/view-list.tsx": {
     "ad-hoc-border": 3
-  },
-  "apps/web/src/components/wordmark.tsx": {
-    "raw-type-utility": 3
   },
   "apps/web/src/components/work-location/work-location-calendar-components.tsx": {
     "ad-hoc-border": 2
@@ -507,8 +373,5 @@
   "apps/web/src/components/work-views/work-view-page.tsx": {
     "ad-hoc-border": 2,
     "raw-radius-utility": 13
-  },
-  "apps/web/src/components/workspace-creation/workspace-name-field.tsx": {
-    "raw-type-utility": 2
   }
 }

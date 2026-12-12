@@ -46,7 +46,7 @@ export function CalendarTimeField({
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={inputId} className="text-label-medium text-on-surface-variant">
+      <label htmlFor={inputId} className="text-label-large text-on-surface-variant">
         {label}
       </label>
       <Input

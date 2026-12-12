@@ -117,7 +117,7 @@ export function IntegrationRowActions({
       ) : null}
 
       {busySync || busyDisconnect ? (
-        <span role="status" className="text-on-surface-variant text-body-small shrink-0">
+        <span role="status" className="text-on-surface-variant text-body-medium shrink-0">
           {busySync ? 'Syncing…' : 'Disconnecting…'}
         </span>
       ) : null}

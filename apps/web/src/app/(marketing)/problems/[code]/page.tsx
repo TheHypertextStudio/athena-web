@@ -36,25 +36,26 @@ export default async function ProblemPage({ params }: ProblemPageProps): Promise
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 pt-20 pb-24">
       <header>
-        <Link href="/problems" className="text-ink-muted text-sm underline underline-offset-4">
+        <Link
+          href="/problems"
+          className="text-ink-muted text-body-medium underline underline-offset-4"
+        >
           Problem types
         </Link>
-        <p className="text-ink-muted mt-8 font-mono text-xs">
+        <p className="text-ink-muted text-body-medium mt-8 font-mono">
           HTTP {problem.status} · {code}
         </p>
-        <h1 className="font-display text-display-large-small text-ink mt-4 tracking-tight">
-          {problem.title}
-        </h1>
-        <p className="text-ink-muted mt-4 max-w-2xl text-lg leading-relaxed">{problem.summary}</p>
+        <h1 className="font-display text-display-small text-ink mt-4">{problem.title}</h1>
+        <p className="text-ink-muted text-title-large mt-4 max-w-2xl">{problem.summary}</p>
       </header>
 
       <section className="border-outline-variant flex flex-col gap-4 border-t pt-7">
-        <h2 className="font-display text-ink text-2xl tracking-tight">Next action</h2>
-        <p className="text-ink-muted leading-relaxed">{action.instruction}</p>
+        <h2 className="font-display text-ink text-headline-small">Next action</h2>
+        <p className="text-ink-muted text-body-large">{action.instruction}</p>
         <div>
           <Link
             href={action.href}
-            className="bg-ink text-paper inline-flex min-h-10 items-center rounded-md px-4 text-sm font-medium"
+            className="bg-ink text-paper text-body-medium-emphasized inline-flex min-h-10 items-center rounded-md px-4"
           >
             {action.label}
           </Link>

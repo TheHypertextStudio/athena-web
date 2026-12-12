@@ -143,7 +143,7 @@ export function OverflowMenu({
             type="button"
             aria-label={`Open documents (${String(tabs.length)})`}
             className={cn(
-              'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface data-[state=open]:bg-surface-container-high data-[state=open]:text-on-surface text-label-medium flex h-8 shrink-0 items-center gap-0.5 self-center rounded-md px-2 transition-colors',
+              'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface data-[state=open]:bg-surface-container-high data-[state=open]:text-on-surface text-label-large flex h-8 shrink-0 items-center gap-0.5 self-center rounded-md px-2 transition-colors',
               menuFocusRing,
             )}
           >
@@ -188,7 +188,7 @@ export function OverflowMenu({
             />
             <kbd
               aria-hidden="true"
-              className="text-on-surface-variant text-label-small shrink-0 tabular-nums"
+              className="text-on-surface-variant text-label-medium shrink-0 tabular-nums"
             >
               {shortcutLabel}
             </kbd>
@@ -197,7 +197,7 @@ export function OverflowMenu({
 
         <PopoverBody inset="compact">
           {filteredTabs.length === 0 ? (
-            <p className="text-on-surface-variant text-body-small px-4 py-3">
+            <p className="text-on-surface-variant text-body-medium px-4 py-3">
               No open documents found
             </p>
           ) : (

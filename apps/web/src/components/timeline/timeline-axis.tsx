@@ -95,7 +95,7 @@ export default function TimelineAxis({ scale, todayLeft }: TimelineAxisProps): J
           .map((band) => (
             <div
               key={`${band.label}-${band.left}`}
-              className="text-on-surface-variant text-label-small absolute top-0 flex h-full items-center overflow-hidden px-2 whitespace-nowrap"
+              className="text-on-surface-variant text-label-medium absolute top-0 flex h-full items-center overflow-hidden px-2 whitespace-nowrap"
               style={{ left: `${band.left}%`, width: `${band.width}%` }}
             >
               {band.label}
@@ -118,7 +118,7 @@ export default function TimelineAxis({ scale, todayLeft }: TimelineAxisProps): J
             <div
               key={tick.at}
               className={cn(
-                'text-on-surface-variant text-label-small absolute top-0 flex h-full items-center px-1.5 tabular-nums',
+                'text-on-surface-variant text-label-medium absolute top-0 flex h-full items-center px-1.5 tabular-nums',
                 index % 2 === 1 && 'hidden @[22rem]:flex',
               )}
               style={{ left: `${left}%` }}

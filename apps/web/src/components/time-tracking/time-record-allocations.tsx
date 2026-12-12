@@ -202,7 +202,7 @@ function AllocationsSection({ record, categories, locked }: AllocationsSectionPr
       <div className="flex items-center justify-between gap-2">
         <div>
           <Text token="title-small">Reportable allocations</Text>
-          <Text as="p" token="body-small" tone="muted">
+          <Text as="p" token="body-medium" tone="muted">
             Split billable or reportable credit across targets (total{' '}
             {(editor.totalBps / 100).toFixed(0)}%).
           </Text>
@@ -214,7 +214,7 @@ function AllocationsSection({ record, categories, locked }: AllocationsSectionPr
         )}
       </div>
       {editor.rows.length === 0 ? (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           No explicit allocations set. Add a split before including this session in a report.
         </Text>
       ) : (

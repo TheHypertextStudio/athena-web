@@ -114,15 +114,15 @@ function ActionLine({ activity, action, result }: ActionLineProps): JSX.Element 
         aria-hidden="true"
         className={`absolute top-3 left-3 size-2.5 rounded-full ${state === 'Failed' ? 'bg-error' : 'bg-primary'}`}
       />
-      <div className="text-label-small flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <div className="text-label-medium flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="text-on-surface">{state}</span>
         <span className="text-on-surface-variant">{actionToolLabel(adapted)}</span>
         <RelativeTime iso={activity.createdAt} className="text-on-surface-variant">
           {relativeTime(activity.createdAt)}
         </RelativeTime>
       </div>
-      <p className="text-on-surface text-body-small break-words">{summary}</p>
-      {runtime ? <p className="text-on-surface-variant text-body-small">{runtime}</p> : null}
+      <p className="text-on-surface text-body-medium break-words">{summary}</p>
+      {runtime ? <p className="text-on-surface-variant text-body-medium">{runtime}</p> : null}
       {presented?.technical ? <JobStepDetails entry={presented} /> : null}
     </div>
   );
@@ -159,7 +159,7 @@ function ActionArtifacts({
         />
       ) : null}
       {presentationUnavailable ? (
-        <p className="text-on-surface-variant text-body-small" data-testid="mcp-app-view-failure">
+        <p className="text-on-surface-variant text-body-medium" data-testid="mcp-app-view-failure">
           Interactive view unavailable.
         </p>
       ) : null}

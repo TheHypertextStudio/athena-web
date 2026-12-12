@@ -81,7 +81,7 @@ export function PaletteRow({
         {(item.breadcrumb && item.breadcrumb.length > 0) || item.hint || item.org || item.source ? (
           <span
             data-testid="palette-row-context"
-            className="text-on-surface-variant text-label-small flex w-full min-w-0 items-center gap-2"
+            className="text-on-surface-variant text-label-medium flex w-full min-w-0 items-center gap-2"
           >
             {item.breadcrumb && item.breadcrumb.length > 0 ? (
               <span className="min-w-0 truncate">{item.breadcrumb.join(' › ')}</span>

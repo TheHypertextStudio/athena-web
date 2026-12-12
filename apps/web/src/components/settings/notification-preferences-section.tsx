@@ -191,7 +191,7 @@ export function NotificationPreferencesSection({
         {/* Start and End are a pair and stay one. The previous 2-column step split them across
             rows — "Quiet hours" beside "Start", then "End" beside the save status. */}
         <div className="grid gap-3 @lg:grid-cols-[10rem_10rem_1fr] @lg:items-end">
-          <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+          <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
             Start
             <Input
               type="time"
@@ -203,7 +203,7 @@ export function NotificationPreferencesSection({
               }}
             />
           </label>
-          <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+          <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
             End
             <Input
               type="time"
@@ -215,7 +215,7 @@ export function NotificationPreferencesSection({
               }}
             />
           </label>
-          <p aria-live="polite" className="text-on-surface-variant text-body-small h-4">
+          <p aria-live="polite" className="text-on-surface-variant text-body-medium h-4">
             {saving ? 'Saving…' : ''}
           </p>
         </div>
@@ -257,11 +257,11 @@ export function NotificationPreferencesSection({
                   it from every row at once, where a hairline is a second mark competing with the
                   checkbox grid it sits over. */}
               <tr className="bg-surface-container">
-                <th className="text-on-surface-variant text-label-medium px-4 py-3">Category</th>
+                <th className="text-on-surface-variant text-label-large px-4 py-3">Category</th>
                 {CHANNELS.map((channel) => (
                   <th
                     key={channel.key}
-                    className="text-on-surface-variant text-label-medium px-3 py-3 text-center"
+                    className="text-on-surface-variant text-label-large px-3 py-3 text-center"
                   >
                     {channel.label}
                   </th>

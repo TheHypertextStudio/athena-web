@@ -129,7 +129,7 @@ export function LabelChip({
         data-label-color={colorAttr}
         // `label-small` + `rounded-full`: the Badge recipe. A read-only label hugs its content
         // rather than taking a control height, so a row of them stays a row of annotations.
-        className={cn(shared, 'text-label-small min-w-0 rounded-full px-2 py-0.5', className)}
+        className={cn(shared, 'text-label-medium min-w-0 rounded-full px-2 py-0.5', className)}
       >
         <LabelDot />
         <span className="truncate">{name}</span>
@@ -241,7 +241,7 @@ export function LabelChipRow({
       ))}
       {hidden.length > 0 ? (
         <span
-          className="text-on-surface-variant text-label-small shrink-0 tabular-nums"
+          className="text-on-surface-variant text-label-medium shrink-0 tabular-nums"
           title={hidden.map((l) => l.name).join(', ')}
         >
           +{hidden.length}

@@ -35,12 +35,12 @@ export default function FocusToday({
           Today
         </h3>
         <div className="flex shrink-0 items-baseline gap-2">
-          <Text token="body-small" tone="muted" numeric>
+          <Text token="body-medium" tone="muted" numeric>
             {formatDuration(total)} tracked
           </Text>
           <Link
             href="/time?period=day"
-            className="text-primary text-label-medium focus-visible:outline-primary rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="text-primary text-label-large focus-visible:outline-primary rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Review today’s time
           </Link>

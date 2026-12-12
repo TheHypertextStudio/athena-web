@@ -112,7 +112,7 @@ export function HealthLabel({ health }: HealthLabelProps): JSX.Element {
     return <span className="text-on-surface-variant">—</span>;
   }
   return (
-    <span className={cn(HEALTH_TEXT_CLASS[health], 'text-label-medium flex items-center gap-2')}>
+    <span className={cn(HEALTH_TEXT_CLASS[health], 'text-label-large flex items-center gap-2')}>
       <span
         aria-hidden="true"
         className={cn(HEALTH_FILL_CLASS[health], 'size-1.5 shrink-0 rounded-full')}

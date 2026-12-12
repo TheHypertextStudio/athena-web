@@ -51,8 +51,8 @@ interface EmailPreviewProps {
 /** The source-email preview line(s) on a suggestion card. */
 function EmailPreview({ meta }: EmailPreviewProps): JSX.Element {
   return (
-    <div className="text-on-surface-variant rounded-md px-2 py-1 text-xs">
-      {meta.sender ? <span className="font-medium">{meta.sender}</span> : null}
+    <div className="text-on-surface-variant text-body-medium rounded-md px-2 py-1">
+      {meta.sender ? <span className="font-emphasis">{meta.sender}</span> : null}
       {meta.subject ? <span> — {meta.subject}</span> : null}
       {meta.snippet ? <p className="line-clamp-2 opacity-80">{meta.snippet}</p> : null}
     </div>
@@ -73,7 +73,7 @@ function ThreadPreview({ orgId, suggestionId, expanded }: ThreadPreviewProps): J
   const { thread, isPending, error } = threadRead;
   if (!expanded) return null;
   if (isPending) {
-    return <p className="text-on-surface-variant text-xs">Loading thread…</p>;
+    return <p className="text-on-surface-variant text-body-medium">Loading thread…</p>;
   }
   if (error !== null) {
     return <QueryLoadFailure title="Source email" query={threadRead} size="panel" />;
@@ -82,8 +82,8 @@ function ThreadPreview({ orgId, suggestionId, expanded }: ThreadPreviewProps): J
   return (
     <div className="border-outline-variant flex flex-col gap-2 rounded-md border px-2 py-2">
       {thread.messages.map((m) => (
-        <div key={m.id} className="flex flex-col gap-0.5 text-xs">
-          <span className="font-medium">{m.from}</span>
+        <div key={m.id} className="text-body-medium flex flex-col gap-0.5">
+          <span className="font-emphasis">{m.from}</span>
           <span className="text-on-surface-variant">{m.snippet}</span>
         </div>
       ))}
@@ -91,7 +91,7 @@ function ThreadPreview({ orgId, suggestionId, expanded }: ThreadPreviewProps): J
         href={thread.externalUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-primary w-fit font-medium hover:underline"
+        className="text-primary font-emphasis w-fit hover:underline"
       >
         Open email
       </a>
@@ -192,16 +192,16 @@ function SuggestionCard({
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">{suggestion.title}</span>
+              <span className="text-body-medium-emphasized truncate">{suggestion.title}</span>
               <ConfidenceBadge confidence={suggestion.confidence} />
             </div>
             {suggestion.description ? (
-              <span className="text-on-surface-variant line-clamp-2 text-xs">
+              <span className="text-on-surface-variant text-body-medium line-clamp-2">
                 {suggestion.description}
               </span>
             ) : null}
             {suggestion.dueDate ? (
-              <span className="text-on-surface-variant text-xs">
+              <span className="text-on-surface-variant text-body-medium">
                 Due {suggestion.dueDate.slice(0, 10)}
               </span>
             ) : null}
@@ -249,7 +249,7 @@ function SuggestionCard({
 
         <button
           type="button"
-          className="text-primary w-fit text-xs font-medium hover:underline"
+          className="text-primary text-label-large w-fit hover:underline"
           onClick={() => {
             setExpanded((v) => !v);
           }}
@@ -284,10 +284,12 @@ export default function SuggestionsLane({
     <section aria-labelledby="suggestions-heading" className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <DecorativeIcon icon={Mail} />
-        <h2 id="suggestions-heading" className="text-sm font-semibold">
+        <h2 id="suggestions-heading" className="text-body-medium-emphasized">
           Suggested by Athena
         </h2>
-        <span className="text-on-surface-variant text-xs tabular-nums">{suggestions.length}</span>
+        <span className="text-on-surface-variant text-label-medium tabular-nums">
+          {suggestions.length}
+        </span>
       </div>
       <div className="flex flex-col gap-2">
         {suggestions.map((s) => (

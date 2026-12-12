@@ -54,7 +54,7 @@ function ReverseAddressSuggestion(props: {
   if (!props.suggestion) return null;
   return (
     <Surface tone="card" shape="small" pad="comfortable" className="flex flex-col gap-2">
-      <p className="text-on-surface text-body-small">{props.suggestion.address}</p>
+      <p className="text-on-surface text-body-medium">{props.suggestion.address}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={props.onKeep}>
           Keep current address
@@ -200,7 +200,7 @@ function PlaceEditorForm(props: {
   return (
     <form className="contents" onSubmit={editor.submit}>
       <DialogBody className="flex flex-col gap-4">
-        <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+        <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
           Name
           <Input
             autoFocus
@@ -219,13 +219,13 @@ function PlaceEditorForm(props: {
           onResolved={editor.resolveAddress}
         />
         {editor.addressNeedsSelection ? (
-          <p className="text-on-surface-variant text-body-small" role="status">
+          <p className="text-on-surface-variant text-body-medium" role="status">
             Choose an address suggestion before saving this address.
           </p>
         ) : null}
         <PlaceMapPicker value={editor.point} onChange={editor.changePoint} />
         {editor.reverse.isPending ? (
-          <p className="text-on-surface-variant text-body-small" role="status">
+          <p className="text-on-surface-variant text-body-medium" role="status">
             Looking up this point…
           </p>
         ) : null}
@@ -235,7 +235,7 @@ function PlaceEditorForm(props: {
           onUse={editor.resolveAddress}
         />
         {editor.pointRequired ? (
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             Automatic location needs a point on the map.
           </p>
         ) : null}

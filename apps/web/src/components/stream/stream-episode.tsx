@@ -60,7 +60,7 @@ function MinorSummary({
   return (
     <div className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-2">
       <SpineCell mark="related" />
-      <p className="text-on-surface-variant text-body-small min-h-10 py-2">
+      <p className="text-on-surface-variant text-body-medium min-h-10 py-2">
         {subject} made{' '}
         {events.length === 1 ? 'a small update' : `${String(events.length)} small updates`}
       </p>
@@ -117,7 +117,7 @@ export function StreamEpisodeView({
           ) : (
             <h3 className="text-on-surface text-title-small truncate">{title}</h3>
           )}
-          <div className="text-on-surface-variant text-label-small mt-1 flex flex-wrap items-center gap-2 capitalize">
+          <div className="text-on-surface-variant text-label-medium mt-1 flex flex-wrap items-center gap-2 capitalize">
             <span>{entityTypeLabel(first.entityKind)}</span>
             {systems.map((system) => (
               <ProviderBadge key={system} system={system} />
@@ -156,7 +156,7 @@ export function StreamEpisodeView({
                   setRelatedExpanded((value) => !value);
                 }}
                 className={cn(
-                  'text-on-surface-variant hover:text-on-surface text-label-medium min-h-10 rounded-md px-1 outline-none',
+                  'text-on-surface-variant hover:text-on-surface text-label-large min-h-10 rounded-md px-1 outline-none',
                   focusRing,
                 )}
               >

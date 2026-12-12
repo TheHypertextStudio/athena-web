@@ -406,7 +406,7 @@ function GroupSection({
       action={
         canManage ? (
           <>
-            <label className="text-on-surface-variant text-label-medium flex items-center gap-2">
+            <label className="text-on-surface-variant text-label-large flex items-center gap-2">
               Single choice
               <Checkbox
                 checked={group.exclusive}

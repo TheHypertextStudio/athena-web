@@ -116,7 +116,7 @@ export function LiveSessionPill({ status, href, className }: LiveSessionPillProp
         event.stopPropagation();
       }}
       className={cn(
-        'focus-visible:ring-ring inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium',
+        'focus-visible:ring-ring text-label-large inline-flex items-center gap-1 rounded-full border px-2 py-0.5',
         'transition-colors outline-none hover:brightness-105 focus-visible:ring-1',
         tone,
         className,

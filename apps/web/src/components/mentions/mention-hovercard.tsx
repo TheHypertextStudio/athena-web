@@ -157,7 +157,7 @@ export default function MentionHoverCard({
                 // (apps/web/tests/components/initiative-visual-contract.test.ts). Sentence case,
                 // set apart from the title only by size/weight/color — both already carried by
                 // their `text-<role>` token, so no separate `font-*` utility is needed.
-                <p className="text-label-medium text-on-surface-variant">{kicker}</p>
+                <p className="text-label-large text-on-surface-variant">{kicker}</p>
               )}
 
               <div className="flex items-start gap-2">
@@ -172,14 +172,14 @@ export default function MentionHoverCard({
                 // the row instead of leaving a skeleton stuck mid-load forever.
                 <Skeleton className="h-3 w-40" />
               ) : meta === '' ? null : (
-                <p className="text-label-medium text-on-surface-variant">{meta}</p>
+                <p className="text-label-large text-on-surface-variant">{meta}</p>
               )}
 
               {excerptRow(external, entity)}
             </div>
 
             <div className="border-outline-variant flex items-center justify-between border-t px-3 py-2">
-              <span className="text-label-medium text-on-surface-variant">
+              <span className="text-label-large text-on-surface-variant">
                 {modified === undefined ? '' : `Updated ${modified}`}
               </span>
               <Button asChild size="sm" variant="ghost">

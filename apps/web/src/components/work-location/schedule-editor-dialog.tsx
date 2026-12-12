@@ -85,7 +85,7 @@ function WeekdaysFieldset(props: {
 }): JSX.Element {
   return (
     <fieldset className="flex flex-wrap gap-3 @2xl:col-span-2">
-      <legend className="text-on-surface-variant text-label-medium mb-1">Weekdays</legend>
+      <legend className="text-on-surface-variant text-label-large mb-1">Weekdays</legend>
       {WEEKDAYS.map((label, day) => (
         <label
           key={label}
@@ -248,7 +248,7 @@ export function ScheduleEditorDialog({
         </DialogHeader>
         <form className="contents" onSubmit={submit}>
           <DialogBody className="grid content-start gap-4 @2xl:grid-cols-2">
-            <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+            <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
               Place
               <Select
                 value={placeId}
@@ -263,7 +263,7 @@ export function ScheduleEditorDialog({
                 ))}
               </Select>
             </label>
-            <label className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+            <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
               Schedule
               <Select
                 value={mode}
@@ -278,7 +278,7 @@ export function ScheduleEditorDialog({
                 <option value="weekly_timed">Weekly · part day</option>
               </Select>
             </label>
-            <div className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+            <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
               <span>{dateLabel}</span>
               <DatePicker
                 ariaLabel={dateLabel}
@@ -296,7 +296,7 @@ export function ScheduleEditorDialog({
               />
             </div>
             {weekly ? (
-              <div className="text-on-surface-variant text-label-medium flex flex-col gap-1">
+              <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 <span>Ends</span>
                 <DatePicker
                   ariaLabel="End date"

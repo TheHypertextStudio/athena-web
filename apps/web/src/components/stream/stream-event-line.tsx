@@ -110,11 +110,11 @@ export function StreamEventLine({
           />
         </span>
         <span className="min-w-0 py-2">
-          <span className={cn('block', quiet ? 'text-body-small' : 'text-body-medium')}>
+          <span className={cn('block', quiet ? 'text-body-medium' : 'text-body-medium')}>
             {streamEventSentence(row)}
           </span>
           {detail ? (
-            <span className="text-on-surface-variant text-body-small mt-0.5 line-clamp-2 block">
+            <span className="text-on-surface-variant text-body-medium mt-0.5 line-clamp-2 block">
               {detail}
             </span>
           ) : null}
@@ -123,7 +123,7 @@ export function StreamEventLine({
           <RelativeTime
             iso={row.occurredAt}
             aria-label={exactTime}
-            className="text-on-surface-variant text-label-small"
+            className="text-on-surface-variant text-label-medium"
           >
             {relativeTime(row.occurredAt)}
           </RelativeTime>

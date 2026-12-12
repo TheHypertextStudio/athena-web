@@ -151,12 +151,12 @@ export function ConnectedAppsTab({ orgId: _orgId }: ConnectedAppsTabProps): JSX.
             {apps.map((app) => (
               <li key={app.clientId} className="flex items-center gap-4 px-4 py-3">
                 <Avatar className="size-9 shrink-0 rounded-md">
-                  <AvatarFallback className="text-label-large rounded-md">
+                  <AvatarFallback className="text-label-medium rounded-md">
                     {app.name.charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="text-on-surface text-label-large truncate">{app.name}</span>
+                  <span className="text-on-surface text-title-medium truncate">{app.name}</span>
                   {/* Same words the consent screen used when this grant was approved — the roster
                       is where a person checks what they agreed to, so it must not rename it. Going
                       through `describeScope` also removes the `?? scope` fallback that used to
@@ -164,7 +164,7 @@ export function ConnectedAppsTab({ orgId: _orgId }: ConnectedAppsTabProps): JSX.
                       scope left the issuable set. */}
                   <div className="flex flex-wrap gap-1">
                     {app.scopes.map((scope) => (
-                      <Badge key={scope} variant="secondary" className="text-body-small">
+                      <Badge key={scope} variant="secondary" className="text-body-medium">
                         {describeScope(scope).label}
                       </Badge>
                     ))}

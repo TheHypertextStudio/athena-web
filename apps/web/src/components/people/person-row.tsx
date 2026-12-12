@@ -72,10 +72,10 @@ export function PersonRow({ person, href }: PersonRowProps): JSX.Element {
             {person.displayName}
           </Text>
         </Link>
-        <PersonHandle handle={person.handle} className="text-body-small" />
+        <PersonHandle handle={person.handle} className="text-body-medium" />
       </div>
       {person.roleName ? (
-        <Text as="span" token="body-small" tone="muted" className="shrink-0">
+        <Text as="span" token="body-medium" tone="muted" className="shrink-0">
           {person.roleName}
         </Text>
       ) : null}

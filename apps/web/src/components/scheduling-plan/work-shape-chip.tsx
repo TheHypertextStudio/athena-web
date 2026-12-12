@@ -135,7 +135,7 @@ export interface WorkShapeLegendProps {
 export function WorkShapeLegend(props: WorkShapeLegendProps): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="work-shape-legend">
-      <Text token="label-medium" tone="muted">
+      <Text token="label-large" tone="muted">
         Kinds of time in this week
       </Text>
       {props.shapes.map((shape) => (

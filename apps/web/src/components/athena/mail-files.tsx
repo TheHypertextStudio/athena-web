@@ -19,7 +19,7 @@ export function MailFiles({
       <Text as="h2" token="title-small">
         Files
       </Text>
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         Athena reads UTF-8 text, Markdown and CSV files (.txt, .md, .csv), up to 64 KiB each and
         five files per email.
       </Text>
@@ -31,7 +31,7 @@ export function MailFiles({
             </Text>
             {file.status === 'ready' ? (
               <a
-                className="text-primary text-body-small underline"
+                className="text-primary text-body-medium underline"
                 download={file.filename}
                 href={mailFileDownloadHref(messageId, file.id)}
                 aria-label={`Download ${file.filename}`}
@@ -39,7 +39,7 @@ export function MailFiles({
                 Download{file.size === undefined ? '' : ` · ${file.size.toLocaleString()} bytes`}
               </a>
             ) : (
-              <Text as="p" token="body-small" tone="muted">
+              <Text as="p" token="body-medium" tone="muted">
                 {fileExplanation(file)}
               </Text>
             )}

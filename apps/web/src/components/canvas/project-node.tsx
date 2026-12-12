@@ -205,12 +205,12 @@ function ProjectNodeComponent({ id, data, selected, isConnectable }: NodeProps):
             <div className="flex min-w-0 items-center gap-2">
               <WorkStatusBadge name={resolved.name} category={resolved.category} />
               {waiting ? (
-                <span className="text-state-started text-label-small shrink-0">
+                <span className="text-state-started text-label-medium shrink-0">
                   {waitingCount} waiting
                 </span>
               ) : null}
               {targetLabel !== null ? (
-                <span className="text-on-surface-variant text-label-small ml-auto shrink-0 tabular-nums">
+                <span className="text-on-surface-variant text-label-medium ml-auto shrink-0 tabular-nums">
                   {targetLabel}
                 </span>
               ) : null}
@@ -220,7 +220,7 @@ function ProjectNodeComponent({ id, data, selected, isConnectable }: NodeProps):
             name; read together they say "3/8 tasks" and the fill is just that number drawn.
           */}
             <div className="flex min-w-0 items-center gap-2" title={taskReading}>
-              <span className="text-on-surface-variant text-label-small shrink-0 tabular-nums">
+              <span className="text-on-surface-variant text-label-medium shrink-0 tabular-nums">
                 {taskCount === 0 ? 'No tasks' : `${completedTaskCount}/${taskCount} tasks`}
               </span>
               <div

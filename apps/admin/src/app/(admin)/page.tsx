@@ -110,7 +110,7 @@ export default function DashboardPage(): JSX.Element {
         title="Service health"
         action={
           <Link href="/status" className="text-primary hover:underline">
-            <Text as="span" token="label-medium">
+            <Text as="span" token="label-large">
               Full board
             </Text>
           </Link>
@@ -182,7 +182,7 @@ function Metric({
 }): JSX.Element {
   const body = (
     <Stack gap={1}>
-      <Text as="p" token="label-small" tone="muted">
+      <Text as="p" token="label-medium" tone="muted">
         {label}
       </Text>
       <Text as="p" token="headline-small" numeric>

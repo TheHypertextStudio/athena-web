@@ -170,7 +170,7 @@ export function NotionTableDesigner({
     <div className="@container flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-on-surface-variant text-body-small">Database name in Notion</span>
+          <span className="text-on-surface-variant text-body-medium">Database name in Notion</span>
           <Input
             disabled={!canManage}
             value={title}
@@ -185,12 +185,12 @@ export function NotionTableDesigner({
             className="w-64 max-w-full"
           />
         </label>
-        <p className="text-on-surface-variant text-body-small" aria-live="polite">
+        <p className="text-on-surface-variant text-body-medium" aria-live="polite">
           {model.saving ? 'Saving…' : model.saved ? 'Saved' : null}
         </p>
       </div>
 
-      <p className="text-on-surface-variant text-body-small max-w-prose">
+      <p className="text-on-surface-variant text-body-medium max-w-prose">
         This is what the table will look like in Notion, filled with your own rows. Click a column
         to rename it or change what it shows. {directionNote(design.database.direction)}
       </p>
@@ -231,7 +231,7 @@ export function NotionTableDesigner({
                       </span>
                       {/* The Docket field this column is bound to. Kept visible because the
                           title is user-chosen and the binding is otherwise invisible. */}
-                      <span className="text-on-surface-variant text-label-small font-mono">
+                      <span className="text-on-surface-variant text-label-medium font-mono">
                         {entity}.{column.field}
                       </span>
                     </button>
@@ -258,7 +258,7 @@ export function NotionTableDesigner({
         <div className="flex flex-wrap items-center gap-3 px-3 py-2">
           {canManage && unusedFields.length > 0 ? (
             <label className="flex items-center gap-2">
-              <span className="text-on-surface-variant text-body-small flex items-center gap-1">
+              <span className="text-on-surface-variant text-body-medium flex items-center gap-1">
                 <Plus aria-hidden="true" className="size-3.5" />
                 Add a column
               </span>
@@ -268,7 +268,7 @@ export function NotionTableDesigner({
                   if (e.target.value) addColumn(e.target.value);
                 }}
                 aria-label="Add a column from Docket"
-                className="text-body-small h-8 w-48"
+                className="text-body-medium h-8 w-48"
               >
                 <option value="">Choose a field…</option>
                 {unusedFields.map((f) => (
@@ -279,18 +279,18 @@ export function NotionTableDesigner({
               </Select>
             </label>
           ) : null}
-          <span className="text-on-surface-variant text-body-small">
+          <span className="text-on-surface-variant text-body-medium">
             {columns.length} of {design.availableFields.length} Docket fields shown
           </span>
         </div>
       </div>
 
       {design.sample ? (
-        <p className="text-on-surface-variant text-body-small" role="note">
+        <p className="text-on-surface-variant text-body-medium" role="note">
           {SAMPLE_ROWS_NOTE}
         </p>
       ) : (
-        <p className="text-on-surface-variant text-body-small">
+        <p className="text-on-surface-variant text-body-medium">
           Previewing {design.rows.length} of {design.totalRows.toLocaleString()} rows.
           {design.excludedRows > 0 ? ` ${excludedRowsNote(design.excludedRows)}` : ''}
         </p>
@@ -301,13 +301,13 @@ export function NotionTableDesigner({
           title={`${open.title} column`}
           discoverable={false}
           action={
-            <span className="text-on-surface-variant text-label-small font-mono">
+            <span className="text-on-surface-variant text-label-medium font-mono">
               {entity}.{open.field}
             </span>
           }
         >
           <label className="flex flex-col gap-1">
-            <span className="text-on-surface-variant text-body-small">Column title in Notion</span>
+            <span className="text-on-surface-variant text-body-medium">Column title in Notion</span>
             <Input
               disabled={!canManage}
               value={open.title}
@@ -325,7 +325,7 @@ export function NotionTableDesigner({
 
           {openField.personValued ? (
             <fieldset className="flex flex-col gap-1.5">
-              <legend className="text-on-surface-variant text-body-small mb-1">
+              <legend className="text-on-surface-variant text-body-medium mb-1">
                 Show the person as
               </legend>
               {REPRESENTATION_CHOICES.map((choice) => (
@@ -347,9 +347,9 @@ export function NotionTableDesigner({
                       setRepresentation(open.field, choice.value);
                     }}
                   />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-on-surface text-body-medium">{choice.label}</span>
-                    <span className="text-on-surface-variant text-body-small">{choice.detail}</span>
+                  <span className="text-body-medium flex min-w-0 flex-col">
+                    <span className="text-on-surface text-body-large">{choice.label}</span>
+                    <span className="text-on-surface-variant">{choice.detail}</span>
                   </span>
                 </label>
               ))}
@@ -367,7 +367,7 @@ export function NotionTableDesigner({
               Remove this column
             </Button>
           ) : !openField.required ? null : (
-            <p className="text-on-surface-variant text-body-small">
+            <p className="text-on-surface-variant text-body-medium">
               Notion needs one title column, so this one can’t be removed.
             </p>
           )}

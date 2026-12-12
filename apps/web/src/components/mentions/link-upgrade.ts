@@ -111,7 +111,7 @@ export function createLinkUpgradeExtension(options: LinkUpgradeOptions) {
                 Decoration.widget(pending.to, () => {
                   const hint = document.createElement('span');
                   hint.className =
-                    'text-on-surface-variant bg-surface-container-high ml-1 rounded px-1 py-px align-baseline text-[0.7em] select-none';
+                    'text-on-surface-variant bg-surface-container-high ml-1 rounded px-1 py-px align-baseline text-body-medium select-none';
                   hint.setAttribute('contenteditable', 'false');
                   // Decoration, not content: a screen reader hears the polite announcement the
                   // host makes instead, which reads as a sentence rather than as stray text.

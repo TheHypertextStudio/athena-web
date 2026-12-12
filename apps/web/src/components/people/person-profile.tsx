@@ -72,12 +72,12 @@ function WorkSection({
         <Text as="h2" token="title-small">
           {title}
         </Text>
-        <Text as="span" token="label-small" tone="muted" numeric>
+        <Text as="span" token="label-medium" tone="muted" numeric>
           {count}
         </Text>
       </div>
       {count === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {emptyCopy}
         </Text>
       ) : (
@@ -192,7 +192,7 @@ export function PersonProfileView({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-4 @2xl:p-6 @4xl:p-8">
       <header className="flex flex-col gap-3">
-        <Link href={`/orgs/${orgId}/people`} className="text-on-surface-variant text-body-small">
+        <Link href={`/orgs/${orgId}/people`} className="text-on-surface-variant text-body-medium">
           People
         </Link>
         <div className="flex items-center gap-4">
@@ -264,7 +264,7 @@ export function PersonProfileView({
           </div>
         </div>
         {renameError ? (
-          <Text as="p" role="alert" token="body-small" tone="error">
+          <Text as="p" role="alert" token="body-medium" tone="error">
             {renameError}
           </Text>
         ) : null}
@@ -316,7 +316,7 @@ function PersonWork({
             href={`/orgs/${orgId}/tasks/${task.id}`}
             label={task.title}
             trailing={
-              <Text as="span" token="body-small" tone="muted" className="shrink-0">
+              <Text as="span" token="body-medium" tone="muted" className="shrink-0">
                 {task.state}
               </Text>
             }
@@ -336,7 +336,7 @@ function PersonWork({
             href={`/orgs/${orgId}/projects/${project.id}`}
             label={project.name}
             trailing={
-              <Text as="span" token="body-small" tone="muted" className="shrink-0">
+              <Text as="span" token="body-medium" tone="muted" className="shrink-0">
                 {project.status}
               </Text>
             }
@@ -356,7 +356,7 @@ function PersonWork({
             href={`/orgs/${orgId}/initiatives/${initiative.id}`}
             label={initiative.name}
             trailing={
-              <Text as="span" token="body-small" tone="muted" className="shrink-0">
+              <Text as="span" token="body-medium" tone="muted" className="shrink-0">
                 {initiative.status}
               </Text>
             }
@@ -388,13 +388,13 @@ function LinkedIdentities({
               orgId={orgId}
               source={{ ...identity, id: identity.externalActorId, field: 'identity' }}
             />
-            <Text token="body-small" tone="muted" className="break-words">
+            <Text token="body-medium" tone="muted" className="break-words">
               {identity.provider} · {identity.externalId}
             </Text>
           </div>
         ))
       ) : (
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           No linked identities.
         </Text>
       )}

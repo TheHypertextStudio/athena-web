@@ -133,7 +133,7 @@ function LogicalCalendarRow({
           {group.title}
         </span>
         {group.sources.length > 1 ? (
-          <span className="text-on-surface-variant text-body-small flex shrink-0 items-center gap-1">
+          <span className="text-on-surface-variant text-body-medium flex shrink-0 items-center gap-1">
             <Layers aria-hidden="true" className="size-4" />
             {group.sources.length} accounts
           </span>
@@ -158,7 +158,7 @@ function LogicalCalendarRow({
             const preferred = source.layerId === group.preferredLayerId;
             return (
               <div key={source.layerId} className="flex min-w-0 items-center gap-2 py-2 pl-8">
-                <span className="text-on-surface-variant text-body-small min-w-0 flex-1 truncate">
+                <span className="text-on-surface-variant text-body-medium min-w-0 flex-1 truncate">
                   {connectionLabel(source.connectionId, connections)}
                 </span>
                 {preferred ? (
@@ -319,7 +319,7 @@ function CalendarGroups({
           <div className="flex min-w-0 items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-on-surface text-body-medium truncate">{suggestion.title}</p>
-              <p className="text-on-surface-variant text-body-small">
+              <p className="text-on-surface-variant text-body-medium">
                 These calendars may represent the same schedule.
               </p>
             </div>

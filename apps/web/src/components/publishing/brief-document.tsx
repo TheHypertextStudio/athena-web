@@ -89,7 +89,7 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
       <header className="flex flex-col gap-5">
         {/* Sentence case, not an uppercase overline: the repo's visual contract forbids
             uppercasing semantic labels, and a document masthead reads better without shouting. */}
-        <Text as="p" token="label-medium" className="brief-muted">
+        <Text as="p" token="label-large" className="brief-muted">
           {brief.workspaceName} · {briefKindLabel(brief.vocabulary, brief.subjectKind)}
         </Text>
         <Text as="h1" token="headline-large">
@@ -108,7 +108,7 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
                 key={fact.key}
                 className="brief-fact flex items-baseline justify-between gap-6 py-1.5"
               >
-                <Text as="dt" token="label-medium" className="brief-muted">
+                <Text as="dt" token="label-large" className="brief-muted">
                   {fact.label}
                 </Text>
                 <Text as="dd" token="body-medium" className="text-right">
@@ -134,12 +134,12 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
       ))}
 
       <footer className="brief-rule flex flex-col gap-1 border-t pt-4">
-        <Text as="p" token="body-small" className="brief-muted">
+        <Text as="p" token="body-medium" className="brief-muted">
           Published from {brief.workspaceName}
           {updated ? ` · Reflects the record as of ${updated}` : ''}
         </Text>
         {brief.canonicalUrl ? (
-          <Text as="p" token="body-small" className="brief-muted">
+          <Text as="p" token="body-medium" className="brief-muted">
             <a className="brief-link" href={brief.canonicalUrl} data-native-navigation="">
               {brief.canonicalUrl}
             </a>
@@ -165,7 +165,7 @@ function BriefSectionBlock({
         <Text as="h2" token="title-medium">
           {briefSectionHeading(brief.vocabulary, section.key)}
         </Text>
-        <Text as="span" token="label-medium" className="brief-muted" numeric>
+        <Text as="span" token="label-large" className="brief-muted" numeric>
           {section.total}
         </Text>
       </div>
@@ -175,7 +175,7 @@ function BriefSectionBlock({
         ))}
       </ul>
       {hidden > 0 ? (
-        <Text as="p" token="body-small" className="brief-muted">
+        <Text as="p" token="body-medium" className="brief-muted">
           {/* Said out loud rather than silently truncated: a document that quietly drops rows is
               worse than one that admits its own limit. */}
           Showing the first {section.items.length} of {section.total}.
@@ -203,12 +203,12 @@ function BriefRow({ item }: { readonly item: BriefWorkItem }): JSX.Element {
       </Text>
       <span className="flex shrink-0 items-baseline gap-3">
         {status ? (
-          <Text as="span" token="body-small" className="brief-muted">
+          <Text as="span" token="body-medium" className="brief-muted">
             {status}
           </Text>
         ) : null}
         {due ? (
-          <Text as="span" token="body-small" className="brief-muted" numeric>
+          <Text as="span" token="body-medium" className="brief-muted" numeric>
             {due}
           </Text>
         ) : null}

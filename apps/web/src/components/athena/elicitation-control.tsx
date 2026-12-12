@@ -496,7 +496,7 @@ function FileControl({
         >
           Choose a file
         </Button>
-        <Text token="label-small" tone="muted">
+        <Text token="label-medium" tone="muted">
           {control.accept.length > 0 ? control.accept.join(', ') : 'Any file type'} · up to {maxMb}{' '}
           MB
         </Text>
@@ -573,7 +573,7 @@ function FormControl({
               <span>
                 {field.label}
                 {field.required ? null : (
-                  <Text token="label-small" tone="muted">
+                  <Text token="label-medium" tone="muted">
                     {' '}
                     (optional)
                   </Text>

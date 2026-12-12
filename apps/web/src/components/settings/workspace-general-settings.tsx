@@ -184,7 +184,7 @@ function WorkspaceIdentityFields({
           />
         </div>
       </div>
-      <p role="status" aria-live="polite" className="text-on-surface-variant text-body-small h-4">
+      <p role="status" aria-live="polite" className="text-on-surface-variant text-body-medium h-4">
         {savePending ? 'Saving…' : saveSuccess ? 'Saved' : ''}
       </p>
     </>

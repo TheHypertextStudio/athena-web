@@ -146,8 +146,10 @@ export function AthenaWorkLedger({
               onSelect?.(job.id);
             }}
           >
-            <span className="text-body-small line-clamp-2 w-full break-words">{job.objective}</span>
-            <RelativeTime iso={job.updatedAt} className="text-on-surface-variant text-label-small">
+            <span className="text-body-medium line-clamp-2 w-full break-words">
+              {job.objective}
+            </span>
+            <RelativeTime iso={job.updatedAt} className="text-on-surface-variant text-label-medium">
               {relativeTime(job.updatedAt)}
             </RelativeTime>
           </Button>

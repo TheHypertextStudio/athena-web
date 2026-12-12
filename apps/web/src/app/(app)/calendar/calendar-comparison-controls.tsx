@@ -126,7 +126,7 @@ export function CalendarComparisonControls({
       <PopoverContent presentation="panel" width="xl" align="end" aria-label="People">
         <PopoverBody className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-label-medium text-on-surface-variant px-1">Workspace</span>
+            <span className="text-label-large text-on-surface-variant px-1">Workspace</span>
             <Select
               name="comparison-workspace"
               value={workspaceId}
@@ -144,7 +144,7 @@ export function CalendarComparisonControls({
           </label>
 
           <div className="flex min-w-0 flex-col gap-1">
-            <span id={peopleLabelId} className="text-label-medium text-on-surface-variant px-1">
+            <span id={peopleLabelId} className="text-label-large text-on-surface-variant px-1">
               People
             </span>
             {members.length > 0 ? (
@@ -183,9 +183,9 @@ export function CalendarComparisonControls({
               </ul>
             ) : membersPending ? (
               // placeholder: workspace people available for calendar comparison — unknown until org members resolve
-              <p className="text-body-small text-on-surface-variant px-1">Loading people…</p>
+              <p className="text-body-medium text-on-surface-variant px-1">Loading people…</p>
             ) : (
-              <p role="status" className="text-body-small text-on-surface-variant px-1">
+              <p role="status" className="text-body-medium text-on-surface-variant px-1">
                 No people available.
               </p>
             )}
@@ -195,7 +195,7 @@ export function CalendarComparisonControls({
           The permission model is not obvious from the lanes alone, so it is stated here rather than
           in a bordered box beside the grid — supporting text inside the control it explains.
         */}
-          <p className="text-body-small text-on-surface-variant px-1">
+          <p className="text-body-medium text-on-surface-variant px-1">
             Details appear only from layers each person shared with this workspace. Private provider
             events always appear as Busy.
           </p>

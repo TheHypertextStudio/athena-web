@@ -131,7 +131,7 @@ export function SaveViewComposer({
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="secondary" className="w-fit gap-2">
                   <span>{activeScope?.label ?? 'Personal'}</span>
-                  <span className="text-on-surface-variant text-body-small">
+                  <span className="text-on-surface-variant text-body-medium">
                     {activeScope?.hint}
                   </span>
                   <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
@@ -148,7 +148,7 @@ export function SaveViewComposer({
                     <DropdownMenuRadioItem key={option.value} value={option.value}>
                       <span className="flex w-full items-center justify-between gap-6">
                         <span>{option.label}</span>
-                        <span className="text-on-surface-variant text-body-small">
+                        <span className="text-on-surface-variant text-body-medium">
                           {option.hint}
                         </span>
                       </span>
@@ -159,7 +159,7 @@ export function SaveViewComposer({
             </DropdownMenu>
           </div>
 
-          <p className="text-on-surface-variant text-body-small">
+          <p className="text-on-surface-variant text-body-medium">
             Captures: <span className="text-on-surface">{summary}</span>
           </p>
 

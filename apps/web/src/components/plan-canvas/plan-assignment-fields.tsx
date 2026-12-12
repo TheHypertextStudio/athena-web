@@ -29,7 +29,7 @@ export interface PlanFieldRowProps {
 export function PlanFieldRow({ label, children }: PlanFieldRowProps): JSX.Element {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-on-surface-variant text-label-medium">{label}</span>
+      <span className="text-on-surface-variant text-label-large">{label}</span>
       {children}
     </div>
   );

@@ -45,7 +45,7 @@ function WorkNode({
               <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
             </Button>
           </CollapsibleTrigger>
-          <p className="text-body-small text-on-surface-variant">
+          <p className="text-body-medium text-on-surface-variant">
             {kind}
             {node.optional ? ' · Optional' : ''}
             {node.timing ? ` · ${node.timing}` : ''}
@@ -118,7 +118,7 @@ function RecurringWork({
             <li key={schedule.key} className="min-w-0">
               <h3 className="text-title-medium break-words">{schedule.name}</h3>
               <p className="text-body-medium">{calendarRecurrenceSummary(schedule.cadence)}</p>
-              <p className="text-body-small text-on-surface-variant">
+              <p className="text-body-medium text-on-surface-variant">
                 {source.definition.name} · Begins{' '}
                 {schedule.cadence.startOffsetDays === 0
                   ? `when the ${program} is created`
@@ -136,10 +136,10 @@ function RecurringWork({
                   </Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <p className="text-body-small break-words">
+                  <p className="text-body-medium break-words">
                     New work title: {schedule.titlePattern}
                   </p>
-                  <p className="text-body-small">
+                  <p className="text-body-medium">
                     Owner:{' '}
                     {schedule.actorRule === 'parent_responsible'
                       ? `${program} owner`

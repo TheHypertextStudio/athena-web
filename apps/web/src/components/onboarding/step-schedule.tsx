@@ -78,7 +78,7 @@ function WeekOverviewStrip({ draft }: WeekOverviewStripProps): JSX.Element {
 
         return (
           <div key={day.key} className="flex flex-col items-center gap-2">
-            <Text token="label-medium" tone={active ? 'default' : 'muted'}>
+            <Text token="label-large" tone={active ? 'default' : 'muted'}>
               {day.key}
             </Text>
             <Surface
@@ -88,14 +88,14 @@ function WeekOverviewStrip({ draft }: WeekOverviewStripProps): JSX.Element {
             >
               {active ? (
                 <div
-                  className="bg-primary-container text-on-primary-container text-label-small absolute inset-x-1 flex items-center justify-center rounded-lg"
+                  className="bg-primary-container text-on-primary-container text-label-medium absolute inset-x-1 flex items-center justify-center rounded-lg"
                   style={{ top: `${topPct.toFixed(1)}%`, height: `${heightPct.toFixed(1)}%` }}
                 >
                   {compactHourLabel(win.startMinute)}
                 </div>
               ) : (
                 <div className="flex h-full items-center justify-center">
-                  <Text token="label-small" tone="muted">
+                  <Text token="label-medium" tone="muted">
                     Off
                   </Text>
                 </div>
@@ -131,7 +131,7 @@ function UniformHoursEditor({ draft, onChange }: UniformHoursEditorProps): JSX.E
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <label htmlFor="sched-start" className="text-on-surface-variant text-label-medium block">
+          <label htmlFor="sched-start" className="text-on-surface-variant text-label-large block">
             Start
           </label>
           <Select
@@ -151,7 +151,7 @@ function UniformHoursEditor({ draft, onChange }: UniformHoursEditorProps): JSX.E
           </Select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="sched-end" className="text-on-surface-variant text-label-medium block">
+          <label htmlFor="sched-end" className="text-on-surface-variant text-label-large block">
             End
           </label>
           <Select
@@ -208,7 +208,7 @@ function PerDayRow({ day, slot, onChange }: PerDayRowProps): JSX.Element {
             ))}
           </Select>
         </div>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           to
         </Text>
         <div className="w-32">
@@ -256,7 +256,7 @@ function PerDayHoursEditor({ draft, onChange }: PerDayHoursEditorProps): JSX.Ele
         </Button>
       </div>
       {activeDays.length === 0 ? (
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           Select at least one working day above.
         </Text>
       ) : (
@@ -293,7 +293,7 @@ function WorkingDaysPicker({ workDays, onToggleDay }: WorkingDaysPickerProps): J
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
         <Text token="label-large">Working days</Text>
-        <Text token="body-small" tone="muted">
+        <Text token="body-medium" tone="muted">
           {activeDayRangeLabel(workDays)}
         </Text>
       </div>
@@ -431,7 +431,7 @@ export function StepSchedule({
         <Text as="p" token="headline-small">
           {summaryHeadline(value)}
         </Text>
-        <Text as="p" token="body-small" tone="muted">
+        <Text as="p" token="body-medium" tone="muted">
           {value.timezone}
         </Text>
       </div>

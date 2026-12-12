@@ -53,12 +53,12 @@ export function IdentityAccountRow({
     <li className="hover:bg-surface-container-high flex items-center gap-3 px-4 py-3 transition-colors">
       <Avatar className="size-9">
         {identity.picture ? <AvatarImage src={identity.picture} alt="" /> : null}
-        <AvatarFallback className="text-label-large">{initials(label)}</AvatarFallback>
+        <AvatarFallback className="text-label-medium">{initials(label)}</AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-on-surface text-label-large truncate">{label}</span>
+        <span className="text-on-surface text-title-medium truncate">{label}</span>
         {identity.connectionCount > 0 ? (
-          <span className="text-on-surface-variant text-body-small">
+          <span className="text-on-surface-variant text-body-medium">
             {identity.connectionCount} Docket connection
             {identity.connectionCount === 1 ? ' uses' : 's use'} this account, so it cannot be
             removed yet.{' '}
@@ -70,7 +70,7 @@ export function IdentityAccountRow({
         {access.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1">
             {access.map((a) => (
-              <Badge key={a} variant="secondary" className="text-body-small">
+              <Badge key={a} variant="secondary" className="text-body-medium">
                 {a}
               </Badge>
             ))}

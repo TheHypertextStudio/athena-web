@@ -84,7 +84,7 @@ function InviteLinkBanner({ invite, onDismiss }: InviteLinkBannerProps): JSX.Ele
       }}
     >
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <code className="bg-surface-container text-on-surface text-body-small rounded-md px-2 py-1 break-all">
+        <code className="bg-surface-container text-on-surface text-body-medium rounded-md px-2 py-1 break-all">
           {invite.inviteUrl}
         </code>
         <Button

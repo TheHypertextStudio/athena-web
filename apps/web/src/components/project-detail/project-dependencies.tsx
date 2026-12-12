@@ -144,7 +144,7 @@ function DependencyColumn({
         ) : null}
       </div>
       {projects.length === 0 ? (
-        <p className="text-on-surface-variant text-body-small">{emptyText}</p>
+        <p className="text-on-surface-variant text-body-medium">{emptyText}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {projects.map((project) => (

@@ -61,7 +61,7 @@ interface FacetOptionRowProps<TTarget extends ViewTarget> {
 function FacetLoadingNotice({ loading }: FacetLoadingNoticeProps): ReactElement | null {
   if (!loading) return null;
   return (
-    <Text token="body-small" tone="muted">
+    <Text token="body-medium" tone="muted">
       Loading options…
     </Text>
   );
@@ -93,7 +93,7 @@ function CurrentActorOption({
           );
         }}
       />
-      <Text as="span" token="label-medium">
+      <Text as="span" token="label-large">
         Me
       </Text>
     </label>
@@ -121,10 +121,10 @@ function FacetOptionRow<TTarget extends ViewTarget>({
           );
         }}
       />
-      <Text as="span" token="label-medium">
+      <Text as="span" token="label-large">
         {filterChoiceLabel(target, option)}
       </Text>
-      <Text as="span" token="body-small" tone="muted">
+      <Text as="span" token="body-medium" tone="muted">
         {option.count}
       </Text>
     </label>

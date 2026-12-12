@@ -191,7 +191,7 @@ function RoutineTemplateChoice({
         />
       </div>
       {value && kind !== value.template.targetType ? (
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Choose a {kind === 'project' ? project.toLocaleLowerCase() : task.toLocaleLowerCase()}{' '}
           template to replace the current work.
         </p>
@@ -242,7 +242,7 @@ function RoutineVersionField({
           </option>
         </Select>
       </Field>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         {selection.kind === 'pinned'
           ? `Keep the selected version${template?.latestVersion?.id === selection.workTypeVersionId ? ` · Version ${template.latestVersion.number}` : ''}.`
           : `Each new item uses the latest version available to its ${program}.`}
@@ -297,7 +297,7 @@ function RoutineActions({
           Remove repeating work
         </Button>
       </div>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         New {programs} won’t include this repeating work. {programs} already created keep their
         schedules.
       </p>
@@ -336,7 +336,7 @@ function PendingRoutineVersion({
       <Badge variant="outline" className="self-start">
         Unpublished {name}
       </Badge>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         This repeating work will use the template’s first published version. Publish that template
         before publishing the template that includes it.
       </p>

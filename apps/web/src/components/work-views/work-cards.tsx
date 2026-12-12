@@ -87,7 +87,7 @@ function WorkObjectCard<TTarget extends ViewTarget>({
       >
         {children}
         {drop.effectLabel ? (
-          <span className="bg-primary-container text-on-primary-container text-label-small absolute right-3 bottom-3 rounded-md px-2 py-1">
+          <span className="bg-primary-container text-on-primary-container text-label-medium absolute right-3 bottom-3 rounded-md px-2 py-1">
             {drop.effectLabel}
           </span>
         ) : null}
@@ -227,7 +227,7 @@ export function WorkCards<TTarget extends ViewTarget>({
                     </div>
                     <WorkCardTemplateIdentity row={row} properties={propertyKeys} />
                     {properties.length > 0 ? (
-                      <dl className="text-on-surface-variant text-body-small grid gap-1">
+                      <dl className="text-on-surface-variant text-body-medium grid gap-1">
                         {properties.map((field) => (
                           <div key={field.key} className="flex min-w-0 gap-2">
                             <dt className="shrink-0">{field.label}</dt>

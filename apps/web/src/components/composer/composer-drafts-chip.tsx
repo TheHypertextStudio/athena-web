@@ -59,7 +59,7 @@ function DraftRow({ draft, noun, current, onLoad, onDelete }: DraftRowProps): JS
         >
           {children}
           {/* A fixed column, so the times of several drafts line up. */}
-          <Text as="span" token="label-small" tone="muted" className="w-16 shrink-0 text-right">
+          <Text as="span" token="label-medium" tone="muted" className="w-16 shrink-0 text-right">
             {relativeTime(draft.updatedAt)}
           </Text>
         </button>
@@ -130,7 +130,7 @@ export function ComposerDraftsChip({
       ) : null}
       <Text
         as="span"
-        token="label-small"
+        token="label-medium"
         tone={drafts.saving === 'error' ? 'error' : 'muted'}
         role="status"
         aria-live="polite"

@@ -174,7 +174,7 @@ function SelectionSteps(props: StepsProps): JSX.Element {
         <p className="text-body-medium text-on-surface-variant">
           Choose the label you use for this kind of work, then select the items to update.
         </p>
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Published version {version.number}
         </p>
       </header>

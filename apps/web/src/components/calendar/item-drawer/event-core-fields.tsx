@@ -181,7 +181,7 @@ function EventSchedule({ item, displayTimezone, editor }: EventScheduleProps): J
         }}
       />
       {item.timezone && item.timezone !== displayTimezone ? (
-        <p className="text-on-surface-variant text-body-small col-span-2">
+        <p className="text-on-surface-variant text-body-medium col-span-2">
           Shown in your timezone.
         </p>
       ) : null}

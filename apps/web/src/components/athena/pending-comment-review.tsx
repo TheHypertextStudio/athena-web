@@ -34,7 +34,7 @@ export function ReviewRequest({ objective }: { readonly objective: string }): JS
   return (
     <Collapsible>
       <CollapsibleTrigger
-        className={`text-on-surface-variant text-label-medium hover:text-on-surface group flex min-h-10 items-center gap-1 ${focusRing}`}
+        className={`text-on-surface-variant text-label-large hover:text-on-surface group flex min-h-10 items-center gap-1 ${focusRing}`}
       >
         Original request
         <ChevronDown
@@ -43,7 +43,7 @@ export function ReviewRequest({ objective }: { readonly objective: string }): JS
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="text-on-surface-variant text-body-small pb-2 break-words whitespace-pre-wrap">
+        <p className="text-on-surface-variant text-body-medium pb-2 break-words whitespace-pre-wrap">
           {objective}
         </p>
       </CollapsibleContent>

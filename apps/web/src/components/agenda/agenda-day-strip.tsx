@@ -120,7 +120,7 @@ export function AgendaDayStrip({
                 onSelect(day.iso);
               }}
             >
-              <Text token="label-small" tone="inherit">
+              <Text token="label-medium" tone="inherit">
                 {day.weekday}
               </Text>
               <Text

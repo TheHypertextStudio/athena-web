@@ -72,7 +72,7 @@ export function DisplayControlPanel<TTarget extends ViewTarget>({
           </Button>
         ) : null}
         <Stack gap={1}>
-          <Text as="h3" token="label-medium">
+          <Text as="h3" token="label-large">
             Layout
           </Text>
           <Stack role="radiogroup" gap={0}>
@@ -102,7 +102,7 @@ export function DisplayControlPanel<TTarget extends ViewTarget>({
           </Stack>
         </Stack>
         <Stack gap={1}>
-          <Text as="h3" token="label-medium">
+          <Text as="h3" token="label-large">
             View options
           </Text>
           <Button
@@ -148,7 +148,7 @@ export function DisplayControlPanel<TTarget extends ViewTarget>({
           Organize
         </Text>
         <Stack as="label" gap={1}>
-          <Text as="span" token="label-medium">
+          <Text as="span" token="label-large">
             Group by
           </Text>
           <Select
@@ -177,7 +177,7 @@ export function DisplayControlPanel<TTarget extends ViewTarget>({
           </Select>
         </Stack>
         <Stack as="label" gap={1}>
-          <Text as="span" token="label-medium">
+          <Text as="span" token="label-large">
             Subgroup by
           </Text>
           <Select
@@ -203,7 +203,7 @@ export function DisplayControlPanel<TTarget extends ViewTarget>({
           </Select>
         </Stack>
         <Stack gap={1}>
-          <Text as="h4" token="label-medium">
+          <Text as="h4" token="label-large">
             Sort
           </Text>
           <SortBuilder
@@ -260,7 +260,7 @@ export function DisplayControlPanel<TTarget extends ViewTarget>({
                   });
                 }}
               />
-              <Text as="span" token="label-medium">
+              <Text as="span" token="label-large">
                 {field.label}
               </Text>
             </label>

@@ -31,7 +31,7 @@ export function WorkBoardProperties({
       {visibleProperties.map((field) => (
         <div
           key={field.key}
-          className="text-on-surface-variant text-label-small flex min-w-0 gap-1"
+          className="text-on-surface-variant text-label-medium flex min-w-0 gap-1"
         >
           <dt className="sr-only">{field.label}</dt>
           <dd className="max-w-36 truncate">

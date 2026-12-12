@@ -419,7 +419,7 @@ export function CommandPalette({
 
           {showEmpty ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">
-              <p className="text-on-surface text-body-medium font-medium">No matches</p>
+              <p className="text-on-surface text-body-medium-emphasized">No matches</p>
               <p className="text-on-surface-variant text-body-medium max-w-xs">
                 {mode !== null
                   ? 'No labels match.'

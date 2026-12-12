@@ -70,7 +70,7 @@ export function WorkspaceWorkingWeekdays({
       <Text as="legend" token="label-large">
         Working weekdays
       </Text>
-      <Text as="p" token="body-small" tone="muted" id={descriptionId}>
+      <Text as="p" token="body-medium" tone="muted" id={descriptionId}>
         Choose at least one day. Templates count working-day offsets using this workspace calendar.
         Changes apply to new work and future date changes; saved dates stay until then.
       </Text>

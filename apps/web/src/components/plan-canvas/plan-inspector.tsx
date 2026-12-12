@@ -168,13 +168,13 @@ function AlsoInField({
   };
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-on-surface-variant text-label-medium">Also in</span>
+      <span className="text-on-surface-variant text-label-large">Also in</span>
       {joined.length > 0 ? (
         <ul className="flex flex-wrap gap-1">
           {joined.map((entry) => (
             <li
               key={entry.id}
-              className="bg-surface-container-high text-on-surface text-label-medium inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2"
+              className="bg-surface-container-high text-on-surface text-label-large inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2"
             >
               {entry.label}
               {canEdit ? (
@@ -221,7 +221,7 @@ function ConfirmedBody({
   const live = plan.objects[node.ref];
   return (
     <div className="flex flex-col gap-4">
-      <dl className="text-body-small grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
+      <dl className="text-body-medium grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
         <dt className="text-on-surface-variant">Status</dt>
         <dd className="text-on-surface">{live?.statusName ?? 'Created'}</dd>
         {live?.health ? (
@@ -449,12 +449,12 @@ export default function PlanInspector(props: PlanInspectorProps): JSX.Element | 
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="text-on-surface-variant text-label-medium flex items-center gap-2">
+        <div className="text-on-surface-variant text-label-large flex items-center gap-2">
           <span>{kind}</span>
           <PlanStateChip status={node.status} />
         </div>
         {plan.status === 'archived' ? (
-          <Text as="p" token="body-small" tone="muted" role="status">
+          <Text as="p" token="body-medium" tone="muted" role="status">
             This plan is archived. You can view its work here.
           </Text>
         ) : null}

@@ -56,7 +56,7 @@ function ReusableWorkStatus({
   }
   if (empty) {
     return (
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         Repeat a project first to make its work reusable here.
       </p>
     );
@@ -123,7 +123,7 @@ export function PlanWorkForEventForm({ item, onDone }: PlanWorkForEventFormProps
             ? 'Tasks will be added for each event.'
             : 'Work was added for this event.'}
         </p>
-        <p className="text-body-small text-on-surface-variant">
+        <p className="text-body-medium text-on-surface-variant">
           Docket created today&apos;s work and will keep the series in sync with the calendar.
         </p>
         <div className="flex items-center gap-2">
@@ -147,12 +147,12 @@ export function PlanWorkForEventForm({ item, onDone }: PlanWorkForEventFormProps
       onSubmit={submit}
       className="border-outline-variant bg-surface-container-low flex flex-col gap-2 rounded-md border p-3"
     >
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         {item.recurringEventId
           ? 'Choose the reusable work Docket should create for this event and each future occurrence.'
           : 'Choose the reusable work Docket should create around this event.'}
       </p>
-      <label className="text-label-medium flex flex-col gap-1">
+      <label className="text-label-large flex flex-col gap-1">
         <span className="text-on-surface-variant">Workspace</span>
         <Select
           value={organizationId}
@@ -168,7 +168,7 @@ export function PlanWorkForEventForm({ item, onDone }: PlanWorkForEventFormProps
           ))}
         </Select>
       </label>
-      <label className="text-label-medium flex flex-col gap-1">
+      <label className="text-label-large flex flex-col gap-1">
         <span className="text-on-surface-variant">Reusable work</span>
         <Select
           value={selectedDefinition?.id ?? ''}

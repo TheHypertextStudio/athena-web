@@ -110,7 +110,7 @@ function OptionalDetailFields({
       {field('affiliation', 'Affiliation', 'text', 'Acme Catering')}
       {field('email', 'Email', 'email', 'priya@example.com')}
       {field('phone', 'Phone', 'tel', '+1 415 555 0100')}
-      <Text as="p" token="body-small" tone="muted">
+      <Text as="p" token="body-medium" tone="muted">
         For your workspace&apos;s records. Docket never sends to these.
       </Text>
     </>

@@ -149,7 +149,7 @@ function ScheduleVersionField({
           Keep this version
         </option>
       </Select>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         {selection.kind === 'latest'
           ? 'New runs use the latest publication. Past runs keep the version they used.'
           : template?.latestVersion?.id === selection.workTypeVersionId
@@ -218,7 +218,7 @@ function ScheduleRootAssignments({
           }}
         />
       </Field>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         These choices belong to this schedule. The reusable template stays unchanged.
       </p>
     </div>

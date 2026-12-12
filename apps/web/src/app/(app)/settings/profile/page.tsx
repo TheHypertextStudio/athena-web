@@ -117,9 +117,9 @@ interface ProfileEmailProps {
 function ProfileEmail({ email }: ProfileEmailProps): JSX.Element {
   return (
     <div className="flex flex-col gap-1 pt-4">
-      <p className="text-on-surface-variant text-body-small">Email</p>
+      <p className="text-on-surface-variant text-body-medium">Email</p>
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className="text-on-surface text-label-large min-w-0 truncate">{email}</p>
+        <p className="text-on-surface text-title-medium min-w-0 truncate">{email}</p>
         <Button asChild variant="secondary" controlSize="md">
           <Link
             href={`${personalSectionHref('security')}#settings-${SETTINGS_NODES.profileEmail.id}`}

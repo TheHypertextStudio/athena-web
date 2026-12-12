@@ -112,7 +112,7 @@ export function EmojiControls({
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-label-medium text-on-surface-variant flex items-center justify-between gap-2">
+      <label className="text-label-large text-on-surface-variant flex items-center justify-between gap-2">
         Category
         <select
           aria-label="Emoji category"

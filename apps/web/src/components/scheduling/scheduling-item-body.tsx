@@ -80,10 +80,7 @@ function ItemBodyContent({
   // buys one 14px line inside an 18px block, so the round-3 type floor holds.
   if (density === 'marker') {
     return (
-      <span
-        className="text-label-large sticky block w-full truncate leading-[var(--text-label-large)]"
-        style={STICKY_LABEL_STYLE}
-      >
+      <span className="text-label-large sticky block w-full truncate" style={STICKY_LABEL_STYLE}>
         {content}
       </span>
     );

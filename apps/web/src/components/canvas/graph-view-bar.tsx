@@ -85,7 +85,7 @@ export interface GraphViewBarProps {
 /** The live counts: tasks, dependencies, and how many are blocked. */
 export function GraphCountsLabel({ counts }: { readonly counts: GraphCounts }): JSX.Element {
   return (
-    <span className="text-on-surface-variant text-label-medium shrink-0 whitespace-nowrap">
+    <span className="text-on-surface-variant text-label-large shrink-0 whitespace-nowrap">
       <span className="hidden @2xl:inline">
         {counts.tasks} tasks · {counts.deps} deps ·{' '}
       </span>

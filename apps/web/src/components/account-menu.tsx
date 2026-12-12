@@ -85,14 +85,14 @@ export default function AccountMenu({
           }
         >
           <Avatar className="size-7 shrink-0">
-            <AvatarFallback className="text-xs">{initial}</AvatarFallback>
+            <AvatarFallback className="text-label-medium">{initial}</AvatarFallback>
           </Avatar>
           {collapsed ? null : <AccountMenuTriggerLabel label={label} name={name} email={email} />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" width="md">
-        <DropdownMenuLabel className="truncate font-normal">
-          Signed in as <span className="font-medium">{email}</span>
+        <DropdownMenuLabel className="text-body-medium truncate">
+          Signed in as <span className="font-emphasis">{email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -161,11 +161,11 @@ function AccountMenuTriggerLabel({
   const handle = useOwnProfile().profile?.handle ?? null;
   return (
     <span className="min-w-0 flex-1">
-      <span className="text-body-medium block truncate font-medium">{label}</span>
+      <span className="text-body-medium-emphasized block truncate">{label}</span>
       {handle ? (
-        <PersonHandle handle={handle} className="text-xs" />
+        <PersonHandle handle={handle} className="text-body-medium" />
       ) : name ? (
-        <span className="text-on-surface-variant block truncate text-xs">{email}</span>
+        <span className="text-on-surface-variant text-body-medium block truncate">{email}</span>
       ) : null}
     </span>
   );

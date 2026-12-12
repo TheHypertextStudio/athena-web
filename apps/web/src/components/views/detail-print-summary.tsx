@@ -42,7 +42,7 @@ export function DetailPrintSummary({
       <h1 className="text-headline-large text-on-surface">{title}</h1>
       {summary ? <p className="text-on-surface-variant text-body-large mt-2">{summary}</p> : null}
 
-      <dl className="detail-print-properties text-body-small mt-6 grid grid-cols-2 gap-x-8 gap-y-2">
+      <dl className="detail-print-properties text-body-medium mt-6 grid grid-cols-2 gap-x-8 gap-y-2">
         {properties.map(({ label, value }) => (
           <div key={label} className="flex justify-between gap-4 border-b py-1">
             <dt className="text-on-surface-variant">{label}</dt>

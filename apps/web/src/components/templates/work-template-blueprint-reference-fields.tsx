@@ -244,7 +244,7 @@ function PendingReference({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <Badge variant="outline">Unpublished {draft.definition.name}</Badge>
-      <p className="text-body-small text-on-surface-variant">
+      <p className="text-body-medium text-on-surface-variant">
         Publish this template before the template that includes it. This work will use its first
         published version.
       </p>

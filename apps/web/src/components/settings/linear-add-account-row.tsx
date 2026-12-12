@@ -43,7 +43,7 @@ export function LinearAddAccountRow({ model }: LinearAddAccountRowProps): JSX.El
         <label className="text-on-surface text-label-large" htmlFor="linear-identity">
           {title}
         </label>
-        <span className="text-on-surface-variant text-body-small">{description}</span>
+        <span className="text-on-surface-variant text-body-medium">{description}</span>
       </div>
       {model.available.length > 0 ? (
         <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:col-span-1 sm:col-start-2">
@@ -76,7 +76,7 @@ export function LinearAddAccountRow({ model }: LinearAddAccountRowProps): JSX.El
       ) : (
         <NextLink
           href={model.addAccountsHref}
-          className="text-primary text-body-small col-start-2 hover:underline"
+          className="text-primary text-body-medium col-start-2 hover:underline"
         >
           {model.connectedCount === 0
             ? 'Link a Linear account first'

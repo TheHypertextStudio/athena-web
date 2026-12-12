@@ -418,10 +418,36 @@ describe('field family', () => {
 });
 
 describe('type scale', () => {
-  it('exposes exactly the fifteen MD3 roles', () => {
-    expect(TYPE_TOKENS).toHaveLength(15);
+  it('exposes the fifteen MD3 baseline roles and their fifteen emphasized pairs', () => {
+    expect(TYPE_TOKENS).toHaveLength(30);
+    const baseline = TYPE_TOKENS.filter((token) => !token.endsWith('-emphasized'));
+    expect(baseline).toHaveLength(15);
+    for (const token of baseline) {
+      expect(TYPE_TOKENS).toContain(`${token}-emphasized`);
+    }
     for (const token of TYPE_TOKENS) {
       expect(typeClass(token)).toBe(`text-${token}`);
+    }
+  });
+
+  it('makes each emphasized role the same size, one weight step heavier', () => {
+    const value = (name: string): string =>
+      new RegExp(`${name}: ([^;]+);`).exec(GLOBALS_CSS)?.[1] ?? '';
+    for (const token of TYPE_TOKENS.filter((role) => !role.endsWith('-emphasized'))) {
+      const emphasized = `--text-${token}-emphasized`;
+      expect(value(emphasized), token).toBe(value(`--text-${token}`));
+      expect(value(`${emphasized}--line-height`), token).toBe(
+        value(`--text-${token}--line-height`),
+      );
+      expect(Number(value(`${emphasized}--font-weight`)), token).toBe(
+        Number(value(`--text-${token}--font-weight`)) + 100,
+      );
+    }
+  });
+
+  it("removes Tailwind's stock type scale so the MD3 roles are the only type utilities", () => {
+    for (const namespace of ['--text-*', '--leading-*', '--tracking-*', '--font-weight-*']) {
+      expect(GLOBALS_CSS, namespace).toContain(`${namespace}: initial;`);
     }
   });
 
@@ -598,11 +624,11 @@ describe('MD3 menu spec — layout and shape', () => {
 
   it('labels rows label-large and trailing text label-large, not a smaller role', () => {
     // menu-item.label-text and .trailing-supporting-text are both label-large;
-    // .supporting-text is body-small.
+    // .supporting-text is body-small in MD3; Docket raises it to body-medium (14px supporting floor).
     expect(MENU_METRICS.labelToken).toBe('label-large');
     expect(menuItemClass('standard')).toContain('text-label-large');
     expect(menuTrailingText('standard')).toContain('text-label-large');
-    expect(menuSupporting('standard')).toContain('text-body-small');
+    expect(menuSupporting('standard')).toContain('text-body-medium');
   });
 
   it('reserves one leading column across icon rows, bare rows, and checkable rows', () => {

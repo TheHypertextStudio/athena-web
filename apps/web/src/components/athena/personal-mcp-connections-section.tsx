@@ -228,7 +228,7 @@ function ConnectionHeader({ conn, onSaveName }: ConnectionHeaderProps): JSX.Elem
       </span>
       <Badge variant={badgeVariant}>{connectorReadinessLabel(conn.status)}</Badge>
       {conn.toolCount !== null ? (
-        <span className="text-on-surface-variant text-body-small">
+        <span className="text-on-surface-variant text-body-medium">
           {String(conn.toolCount)} tool{conn.toolCount === 1 ? '' : 's'}
         </span>
       ) : null}

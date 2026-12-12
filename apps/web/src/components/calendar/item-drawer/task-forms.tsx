@@ -72,7 +72,7 @@ export function LinkTaskForm({ itemId, onDone }: LinkTaskFormProps): JSX.Element
   return (
     <Surface tone="card" shape="medium" pad="comfortable">
       <form onSubmit={submit} className="flex flex-col gap-2">
-        <label className="text-label-medium flex flex-col gap-1">
+        <label className="text-label-large flex flex-col gap-1">
           <span className="text-on-surface-variant">Task link or ID</span>
           <Input
             value={taskIdInput}
@@ -120,7 +120,7 @@ function OrganizationPicker({
   organizations,
 }: OrganizationPickerProps): JSX.Element {
   return (
-    <label className="text-label-medium flex flex-col gap-1">
+    <label className="text-label-large flex flex-col gap-1">
       <span className="text-on-surface-variant">Organization</span>
       <Select
         value={organizationId ?? ''}

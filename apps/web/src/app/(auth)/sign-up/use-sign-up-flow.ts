@@ -19,17 +19,24 @@ const RATE_LIMIT_MESSAGE = 'Too many attempts. Please wait a minute and try agai
 const SIGNUP_CODE_UNAVAILABLE_MESSAGE =
   'We could not send your verification code. Please try again in a few moments.';
 
+/** How often the email-proof challenge is renewed; the server keeps each for five minutes. */
+const EVP_NONCE_REFRESH_MS = 4 * 60 * 1000;
+
 /** Active step inside the unified sign-up wizard. */
 export type SignUpStep = 'collect' | 'verify' | 'passkey';
 
 type SignupCodeResult =
   { readonly kind: 'sent' } | { readonly kind: 'rate-limited' } | { readonly kind: 'unavailable' };
 
+/**
+ * Mint a challenge nonce for Chrome's Email Verification Protocol. The server also sets an HttpOnly
+ * cookie binding the nonce to this browser.
+ */
 async function fetchEvpNonce(): Promise<string | null> {
   try {
-    const res = await authClient.$fetch<{ nonce?: string }>('/sign-up/evp-nonce', {
+    const res = await authClient.$fetch<{ nonce?: string }>('/sign-up/email-proof/challenge', {
       method: 'POST',
-      body: {},
+      body: { source: 'browser' },
     });
     if (res.error) return null;
     return typeof res.data.nonce === 'string' && res.data.nonce.length > 0 ? res.data.nonce : null;
@@ -45,9 +52,9 @@ async function verifyEvpSignup(
   nonce: string,
 ): Promise<string | null> {
   try {
-    const res = await authClient.$fetch<{ intent?: string }>('/sign-up/verify-evp', {
+    const res = await authClient.$fetch<{ intent?: string }>('/sign-up/email-proof/verify', {
       method: 'POST',
-      body: { name, email, token, nonce },
+      body: { source: 'browser', name, email, token, nonce },
     });
     if (res.error) return null;
     return typeof res.data.intent === 'string' && res.data.intent.length > 0
@@ -174,11 +181,17 @@ function useEvpNonce(
   useEffect(() => {
     if (!hydrated || sessionPending || existingSession) return;
     let cancelled = false;
-    void fetchEvpNonce().then((nonce) => {
-      if (!cancelled && nonce) setEvpNonce(nonce);
-    });
+    const refresh = (): void => {
+      void fetchEvpNonce().then((nonce) => {
+        if (!cancelled && nonce) setEvpNonce(nonce);
+      });
+    };
+    refresh();
+    // A challenge lives five minutes. Renew it before then so a slow form still gets a live one.
+    const timer = window.setInterval(refresh, EVP_NONCE_REFRESH_MS);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [hydrated, sessionPending, existingSession]);
   return evpNonce;

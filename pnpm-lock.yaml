@@ -1150,6 +1150,9 @@ importers:
       '@docket/db':
         specifier: workspace:*
         version: link:../db
+      '@docket/email-proof':
+        specifier: workspace:*
+        version: link:../email-proof
       '@docket/env':
         specifier: workspace:*
         version: link:../env
@@ -1365,6 +1368,24 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.1.11(@opentelemetry/api@1.9.0)(@types/node@26.1.1)(@vitest/coverage-istanbul@4.1.11)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@8.1.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.0))
+
+  packages/email-proof:
+    devDependencies:
+      '@docket/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint-config
+      '@docket/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/tsconfig
+      '@types/node':
+        specifier: 26.1.1
+        version: 26.1.1
+      vite:
+        specifier: ^8.0.0
+        version: 8.1.2(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@opentelemetry/api@1.9.0)(@types/node@26.1.1)(@vitest/coverage-istanbul@4.1.11)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@8.1.2(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.1))
 
   packages/env:
     dependencies:

@@ -478,6 +478,11 @@ export const clientShared = {
   NEXT_PUBLIC_BRIEF_HOST: z.string().min(1).optional(),
   /** Browser-visible mirror of `SUPPORT_EMAIL`, printed on the privacy and terms pages. */
   NEXT_PUBLIC_SUPPORT_EMAIL: z.string().min(1).optional(),
+  /**
+   * Chrome origin-trial token for the Email Verification Protocol, registered for the web app's
+   * origin. Absent ⇒ sign-up always uses the emailed code.
+   */
+  NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN: z.string().min(1).optional(),
 };
 
 /**

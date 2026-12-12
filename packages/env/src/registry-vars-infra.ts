@@ -411,4 +411,14 @@ export const INFRA_VARS: readonly VarSpec[] = [
     zod: clientShared.NEXT_PUBLIC_SUPPORT_EMAIL,
     where: 'Support address printed on the privacy and terms pages. Absent ⇒ support@<apex>.',
   },
+  {
+    name: 'NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN',
+    slice: 'client',
+    scope: 'client',
+    targets: ['web'],
+    required: false,
+    zod: clientShared.NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN,
+    where:
+      "Chrome origin-trial token for the Email Verification Protocol, registered for the web app's origin. Absent ⇒ sign-up always emails a code.",
+  },
 ] as const;

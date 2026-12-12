@@ -1,3 +1,4 @@
+import { env } from '@docket/env/web';
 import type { JSX } from 'react';
 
 import {
@@ -7,6 +8,9 @@ import {
 
 import { AtprotoSignUp } from './atproto-sign-up';
 import { SignUpClient } from './sign-up-client';
+
+/** Chrome's origin-trial token for the Email Verification Protocol on this origin, if registered. */
+const EMAIL_VERIFICATION_TRIAL_TOKEN = env.NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN;
 
 /**
  * `/sign-up` — the server half: bounce an already-authenticated visitor before anything renders.
@@ -34,5 +38,13 @@ export default async function SignUpPage({
   await redirectAuthenticatedVisitor(searchParams);
   // Back from an ATProto server with an account Docket doesn't know: the name is all that's left.
   if ((await searchParams)['with'] === 'atproto') return <AtprotoSignUp />;
-  return <SignUpClient />;
+  return (
+    <>
+      {/* React hoists this into <head>, where Chrome reads origin-trial tokens. */}
+      {EMAIL_VERIFICATION_TRIAL_TOKEN ? (
+        <meta httpEquiv="origin-trial" content={EMAIL_VERIFICATION_TRIAL_TOKEN} />
+      ) : null}
+      <SignUpClient />
+    </>
+  );
 }

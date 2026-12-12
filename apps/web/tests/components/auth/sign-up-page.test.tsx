@@ -64,7 +64,8 @@ describe('SignUpClient', () => {
 
   it('verifies the email via fallback code, then registers a passkey and enters onboarding', async () => {
     authFetch.mockImplementation((path: string) => {
-      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ data: { intent: 'signup-intent:tok' } });
@@ -99,8 +100,9 @@ describe('SignUpClient', () => {
 
   it('skips the 6-digit code step when Chrome EVP provides a verified token', async () => {
     authFetch.mockImplementation((path: string) => {
-      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'evp_nonce_1' } });
-      if (path === '/sign-up/verify-evp')
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ data: { nonce: 'evp_nonce_1' } });
+      if (path === '/sign-up/email-proof/verify')
         return Promise.resolve({ data: { status: true, intent: 'signup-intent:evp' } });
       return Promise.resolve({});
     });
@@ -109,12 +111,17 @@ describe('SignUpClient', () => {
 
     const { container } = render(<SignUpClient />);
 
+    // Chrome looks for this exact field shape and fills it with the proof on submit.
     await waitFor(() => {
-      expect(container.querySelector('input[name="evpNonce"]')).not.toBeNull();
+      expect(
+        container.querySelector('input[autocomplete="email-verification-token"]'),
+      ).not.toBeNull();
     });
-
-    const evpInput = container.querySelector<HTMLInputElement>('input[name="evpToken"]');
-    if (!evpInput) throw new Error('Expected evpToken input');
+    const evpInput = container.querySelector<HTMLInputElement>(
+      'input[type="hidden"][name="token"][autocomplete="email-verification-token"]',
+    );
+    if (!evpInput) throw new Error('Expected the email verification token input');
+    expect(evpInput.nonce || evpInput.getAttribute('nonce')).toBe('evp_nonce_1');
     evpInput.value = 'evp-sd-jwt~kb-jwt';
 
     submitEmailStep();
@@ -127,11 +134,52 @@ describe('SignUpClient', () => {
       expect(push).toHaveBeenCalledWith('/onboarding?stepOffset=2');
     });
     expect(authFetch).not.toHaveBeenCalledWith('/sign-up/request-code', expect.anything());
+    expect(authFetch).toHaveBeenCalledWith('/sign-up/email-proof/challenge', {
+      method: 'POST',
+      body: { source: 'browser' },
+    });
+    expect(authFetch).toHaveBeenCalledWith('/sign-up/email-proof/verify', {
+      method: 'POST',
+      body: {
+        source: 'browser',
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        token: 'evp-sd-jwt~kb-jwt',
+        nonce: 'evp_nonce_1',
+      },
+    });
+  });
+
+  it('falls back to the emailed code when the browser proof is rejected', async () => {
+    authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ data: { nonce: 'evp_nonce_1' } });
+      if (path === '/sign-up/email-proof/verify')
+        return Promise.resolve({ error: { status: 400, code: 'EMAIL_PROOF_REJECTED' } });
+      if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
+      return Promise.resolve({});
+    });
+
+    const { container } = render(<SignUpClient />);
+    await waitFor(() => {
+      expect(
+        container.querySelector('input[autocomplete="email-verification-token"]'),
+      ).not.toBeNull();
+    });
+    const evpInput = container.querySelector<HTMLInputElement>('input[name="token"]');
+    if (!evpInput) throw new Error('Expected the email verification token input');
+    evpInput.value = 'stale~token';
+
+    submitEmailStep();
+
+    expect(await screen.findByLabelText('Verification code')).toBeInTheDocument();
+    expect(authFetch).toHaveBeenCalledWith('/sign-up/request-code', expect.anything());
   });
 
   it('does not race the ceremony->onboarding push when useSession reports the just-minted session', async () => {
     authFetch.mockImplementation((path: string) => {
-      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ data: { intent: 'signup-intent:tok' } });
@@ -163,7 +211,8 @@ describe('SignUpClient', () => {
 
   it('does not claim an email was sent when the request-code endpoint fails', async () => {
     authFetch.mockImplementation((path: string) => {
-      if (path === '/sign-up/evp-nonce') return Promise.resolve({ error: { status: 500 } });
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ error: { status: 500 } });
       return Promise.resolve({ error: { status: 508, message: 'Infinite loop detected' } });
     });
 
@@ -182,7 +231,8 @@ describe('SignUpClient', () => {
 
   it('keeps the user on the email step when request-code is rate-limited', async () => {
     authFetch.mockImplementation((path: string) => {
-      if (path === '/sign-up/evp-nonce') return Promise.resolve({ error: { status: 429 } });
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ error: { status: 429 } });
       return Promise.resolve({ error: { status: 429, message: 'Too many requests' } });
     });
 
@@ -199,7 +249,8 @@ describe('SignUpClient', () => {
 
   it('surfaces safe bad-code copy and stays on the code verification step', async () => {
     authFetch.mockImplementation((path: string) => {
-      if (path === '/sign-up/evp-nonce') return Promise.resolve({ data: { nonce: 'n_1' } });
+      if (path === '/sign-up/email-proof/challenge')
+        return Promise.resolve({ data: { nonce: 'n_1' } });
       if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
       if (path === '/sign-up/verify-code')
         return Promise.resolve({ error: { status: 400, message: 'That code is incorrect.' } });

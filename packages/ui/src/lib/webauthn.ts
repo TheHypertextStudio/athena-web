@@ -78,3 +78,39 @@ export async function signalUnknownPasskey(credentialId: string, rpId: string): 
     // Best-effort cleanup only — a Signal API failure must never disrupt the sign-in flow.
   }
 }
+
+/** The account details a password manager shows beside a passkey. */
+export interface PasskeyUserDetails {
+  /** The base64url WebAuthn user handle the credential was registered under. */
+  readonly userId: string;
+  /** The account identifier, such as the sign-in email. */
+  readonly name: string;
+  /** The person's display name. */
+  readonly displayName: string;
+}
+
+/**
+ * Tell the password manager the account's current name and email for a passkey.
+ *
+ * @remarks
+ * Wraps `PublicKeyCredential.signalCurrentUserDetails` (WebAuthn Signal API). Call it after a
+ * passkey sign-in with the user handle from that assertion, so a renamed account or changed email
+ * stops showing the old details in the browser's passkey list. Better Auth registers each passkey
+ * under its own random handle, which is why the handle comes from the assertion rather than the
+ * account. A no-op where the method is missing; never throws.
+ *
+ * @param details - The credential's user handle and the account's current details.
+ * @param rpId - The relying-party ID, matching the server's `BETTER_AUTH_PASSKEY_RP_ID`.
+ */
+export async function signalCurrentPasskeyUser(
+  details: PasskeyUserDetails,
+  rpId: string,
+): Promise<void> {
+  if (!isWebAuthnSupported()) return;
+  if (!('signalCurrentUserDetails' in window.PublicKeyCredential)) return;
+  try {
+    await window.PublicKeyCredential.signalCurrentUserDetails({ rpId, ...details });
+  } catch {
+    // Best-effort only: a Signal API failure must never disrupt sign-in.
+  }
+}

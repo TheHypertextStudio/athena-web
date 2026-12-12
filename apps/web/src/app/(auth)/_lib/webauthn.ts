@@ -6,7 +6,13 @@
  * passkey-only clients classify browser capability identically. Optional stale-credential pruning
  * receives the current server's relying-party ID from the existing public-config query.
  */
-import { signalUnknownPasskey as signal } from '@docket/ui/lib/webauthn';
+import {
+  signalCurrentPasskeyUser as signalUser,
+  signalUnknownPasskey as signal,
+  type PasskeyUserDetails,
+} from '@docket/ui/lib/webauthn';
+
+import { isPasskeyUnknownToServer } from './passkey-error';
 
 export { isConditionalMediationSupported, isWebAuthnSupported } from '@docket/ui/lib/webauthn';
 
@@ -23,4 +29,53 @@ export async function signalUnknownPasskey(
 ): Promise<void> {
   if (!rpId) return;
   await signal(credentialId, rpId);
+}
+
+/**
+ * Refresh the name and email a password manager shows for the passkey just used.
+ *
+ * @param details - The assertion's user handle and the signed-in account's details.
+ * @param rpId - The fetched public-config relying-party ID, or null when unavailable.
+ */
+export async function signalCurrentPasskeyUser(
+  details: PasskeyUserDetails,
+  rpId: string | null,
+): Promise<void> {
+  if (!rpId) return;
+  await signalUser(details, rpId);
+}
+
+/** The parts of a passkey sign-in result that the Signal API needs. */
+export interface PasskeyCeremonyResult {
+  readonly error?: unknown;
+  readonly data?: { readonly user?: { readonly email: string; readonly name: string } } | null;
+  readonly webauthn?: {
+    readonly response: { readonly id: string; readonly response: { readonly userHandle?: string } };
+  };
+}
+
+/**
+ * Keep the password manager's passkey list in step with Docket after a sign-in attempt.
+ *
+ * @remarks
+ * A credential the server no longer holds (a deleted passkey) is pruned with
+ * `signalUnknownCredential`, so it stops surfacing in the browser's own UI. A successful sign-in
+ * refreshes the used passkey's name and email with `signalCurrentUserDetails`, so a renamed account
+ * or changed email replaces the old details. Both are best-effort and never throw.
+ *
+ * @param result - The sign-in result, requested with `returnWebAuthnResponse: true`.
+ * @param rpId - The fetched public-config relying-party ID, or null when unavailable.
+ */
+export function signalPasskeyOutcome(result: PasskeyCeremonyResult, rpId: string | null): void {
+  const { webauthn } = result;
+  if (result.error) {
+    if (webauthn && isPasskeyUnknownToServer(result.error)) {
+      void signalUnknownPasskey(webauthn.response.id, rpId);
+    }
+    return;
+  }
+  const user = result.data?.user;
+  const userId = webauthn?.response.response.userHandle;
+  if (!user || !userId) return;
+  void signalCurrentPasskeyUser({ userId, name: user.email, displayName: user.name }, rpId);
 }

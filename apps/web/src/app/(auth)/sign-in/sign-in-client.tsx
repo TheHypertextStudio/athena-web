@@ -16,11 +16,11 @@ import { AuthError, Spinner } from '../_components/auth-feedback';
 import { DemoLinkSignIn } from './demo-link-sign-in';
 import { AuthShell } from '../_components/auth-shell';
 import { OAuthSignIn } from '../_components/oauth-sign-in';
-import { isPasskeyUnknownToServer, passkeyErrorMessage } from '../_lib/passkey-error';
+import { passkeyErrorMessage } from '../_lib/passkey-error';
 import {
   isConditionalMediationSupported,
   isWebAuthnSupported,
-  signalUnknownPasskey,
+  signalPasskeyOutcome,
 } from '../_lib/webauthn';
 
 /**
@@ -289,13 +289,9 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
         const result = await authClient.signIn.passkey({ autoFill, returnWebAuthnResponse: true });
         if (!isMounted()) return;
         const passkeyError = result.error;
+        // Keep the browser's passkey list in step with Docket, even on the silent autofill path.
+        signalPasskeyOutcome(result, passkeyRpIdRef.current);
         if (passkeyError) {
-          // When the server no longer holds the presented credential (deleted passkey), tell the
-          // platform authenticator to prune it via the WebAuthn Signal API — even on the silent
-          // autofill path, so the stale passkey stops surfacing in the browser's own UI.
-          if (isPasskeyUnknownToServer(passkeyError) && 'webauthn' in result) {
-            void signalUnknownPasskey(result.webauthn.response.id, passkeyRpIdRef.current);
-          }
           // A user-cancelled or timed-out conditional prompt should not nag the user. For the
           // explicit button path a 5xx (e.g. the API/database is down) surfaces an outage-aware
           // message instead of a bare "please try again".

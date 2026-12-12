@@ -46,7 +46,7 @@ vi.mock('../../../src/lib/auth-client', () => ({
 vi.mock('../../../src/app/(auth)/_lib/webauthn', () => ({
   isConditionalMediationSupported: async () => false,
   isWebAuthnSupported: () => true,
-  signalUnknownPasskey: vi.fn(),
+  signalPasskeyOutcome: vi.fn(),
 }));
 
 import { SignInClient } from '../../../src/app/(auth)/sign-in/sign-in-client';

@@ -6,6 +6,7 @@ import { cn } from '../../src/lib/utils';
 import {
   isConditionalMediationSupported,
   isWebAuthnSupported,
+  signalCurrentPasskeyUser,
   signalUnknownPasskey,
 } from '../../src/lib/webauthn';
 
@@ -156,5 +157,39 @@ describe('signalUnknownPasskey', () => {
     PKC.signalUnknownCredential = vi.fn().mockRejectedValue(new Error('boom'));
     stubPublicKeyCredential(PKC);
     await expect(signalUnknownPasskey('cred-1', 'docket.example')).resolves.toBeUndefined();
+  });
+});
+
+describe('signalCurrentPasskeyUser', () => {
+  afterEach(restoreWebAuthnGlobals);
+
+  const details = { userId: 'handle-1', name: 'ada@example.com', displayName: 'Ada' };
+
+  it('is a no-op when WebAuthn or the Signal API method is absent', async () => {
+    await expect(signalCurrentPasskeyUser(details, 'docket.example')).resolves.toBeUndefined();
+    stubPublicKeyCredential(function PublicKeyCredential() {
+      /* stub constructor */
+    });
+    await expect(signalCurrentPasskeyUser(details, 'docket.example')).resolves.toBeUndefined();
+  });
+
+  it('sends the current name and email for the credential handle', async () => {
+    const signalCurrentUserDetails = vi.fn().mockResolvedValue(undefined);
+    function PKC(): void {
+      /* stub constructor */
+    }
+    PKC.signalCurrentUserDetails = signalCurrentUserDetails;
+    stubPublicKeyCredential(PKC);
+    await signalCurrentPasskeyUser(details, 'docket.example');
+    expect(signalCurrentUserDetails).toHaveBeenCalledWith({ rpId: 'docket.example', ...details });
+  });
+
+  it('swallows a Signal API failure', async () => {
+    function PKC(): void {
+      /* stub constructor */
+    }
+    PKC.signalCurrentUserDetails = vi.fn().mockRejectedValue(new Error('boom'));
+    stubPublicKeyCredential(PKC);
+    await expect(signalCurrentPasskeyUser(details, 'docket.example')).resolves.toBeUndefined();
   });
 });

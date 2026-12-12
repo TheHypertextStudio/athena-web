@@ -28,6 +28,7 @@
     "@better-fetch/fetch": "catalog:",
     "@docket/atproto-auth": "workspace:*",
     "@docket/db": "workspace:*",
+    "@docket/email-proof": "workspace:*",
     "@docket/env": "workspace:*",
     "@docket/identity-access": "workspace:*",
     "@docket/mail": "workspace:*",

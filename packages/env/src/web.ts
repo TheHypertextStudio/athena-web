@@ -20,6 +20,8 @@ export const env = createEnv({
     NEXT_PUBLIC_ROOT_DOMAIN: process.env['NEXT_PUBLIC_ROOT_DOMAIN'],
     NEXT_PUBLIC_BRIEF_HOST: process.env['NEXT_PUBLIC_BRIEF_HOST'],
     NEXT_PUBLIC_SUPPORT_EMAIL: process.env['NEXT_PUBLIC_SUPPORT_EMAIL'],
+    NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN:
+      process.env['NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN'],
   },
   emptyStringAsUndefined: true,
   skipValidation: Boolean(process.env['SKIP_ENV_VALIDATION']),

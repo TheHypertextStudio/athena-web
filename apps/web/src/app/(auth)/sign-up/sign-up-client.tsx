@@ -80,7 +80,6 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
             type="email"
             autoComplete="email"
             required
-            nonce={flow.evpNonce ?? undefined}
             value={flow.email}
             onChange={(e) => {
               flow.setEmail(e.target.value);
@@ -204,8 +203,17 @@ export function SignUpClient(): JSX.Element {
           flow.handleFormSubmit();
         }}
       >
-        <input ref={flow.evpTokenRef} type="hidden" name="evpToken" />
-        {flow.evpNonce ? <input type="hidden" name="evpNonce" value={flow.evpNonce} /> : null}
+        {/* Chrome's Email Verification Protocol fills this on submit with a signed proof of the
+            email, bound to the nonce. Without it, sign-up falls back to the emailed code. */}
+        {flow.evpNonce ? (
+          <input
+            ref={flow.evpTokenRef}
+            type="hidden"
+            name="token"
+            autoComplete="email-verification-token"
+            nonce={flow.evpNonce}
+          />
+        ) : null}
         <SignUpStepFields flow={flow} />
         <AuthError message={flow.error} />
         {!flow.passkeySupported && flow.hydrated ? (

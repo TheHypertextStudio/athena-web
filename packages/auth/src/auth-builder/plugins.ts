@@ -14,6 +14,7 @@ import { createDocketOAuthProvider } from '../oauth-resource-provider';
 import { recoveryChallenge } from '../recovery-challenge';
 import { restoreCredentialPlugin } from '../restore-credential';
 import { signupChallenge } from '../signup-challenge';
+import { parseTrustedOrigins } from './origins';
 import { buildPasskeyPlugin, configuredPasskeyMigration } from './passkey';
 import type { AuthDeps, AuthEnv } from './types';
 
@@ -148,6 +149,7 @@ export function buildAuthPlugins(
     // an unauthenticated caller could register a passkey against an email they did not control.
     signupChallenge({
       mailer: deps.mailer,
+      nativeOrigins: parseTrustedOrigins(e.BETTER_AUTH_PASSKEY_NATIVE_ORIGINS),
       ...(deps.devEchoSignupCode ? { devEchoCode: true } : {}),
     }),
     demoLink(deps.resolveDemoSignIn),

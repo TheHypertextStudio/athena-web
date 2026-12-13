@@ -523,16 +523,6 @@ jobs:
             dockerfile: apps/api/Dockerfile
             extra_build_args: |
               DOCKET_BUILD_REVISION=${{ github.sha }}
-          # apps/admin/Dockerfile declares the four below alongside NODE_VERSION: Next inlines
-          # NEXT_PUBLIC_* into the client bundle at build time, so they must be present here
-          # rather than supplied to the running service.
-          - image: admin
-            dockerfile: apps/admin/Dockerfile
-            extra_build_args: |
-              API_URL=${{ vars.API_URL }}
-              NEXT_PUBLIC_API_URL=${{ vars.API_URL }}
-              NEXT_PUBLIC_APP_URL=${{ vars.WEB_URL }}
-              NEXT_PUBLIC_PASSKEY_RP_ID=${{ vars.PASSKEY_RP_ID }}
     steps:
       - uses: actions/checkout@v7.0.1
 

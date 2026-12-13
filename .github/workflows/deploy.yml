@@ -323,58 +323,6 @@ jobs:
           export SCHEDULER_API_URL
           pnpm exec tsx scripts/scheduler-setup.ts
 
-  # `needs: deploy-api`, despite the admin image consuming nothing the API job produces. The
-  # original reason for running them independently was that both jobs built a Docker image and the
-  # builds would have queued; that stopped being true when the builds moved to `build-images`, and
-  # this job became a rollout of an image already in the registry. What remains is the failure
-  # case the old arrangement never covered: when the API deploy fails, a new admin revision used to
-  # ship anyway and serve against the OLD API indefinitely — not for the few seconds of skew the
-  # previous note weighed. Ordering costs a rollout's wait and keeps the console with its API.
-  deploy-admin:
-    name: Deploy admin
-    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-main.yml@refs/heads/main' }}
-    needs: deploy-api
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
-    environment: production
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ inputs.release_sha }}
-          persist-credentials: false
-
-      - uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-
-      # No build step: this exact SHA was pushed by the `build-images` workflow while
-      # the gates were still running. This job only rolls it out.
-      - id: deploy-admin
-        uses: google-github-actions/deploy-cloudrun@v3
-        with:
-          service: docket-admin
-          region: ${{ env.REGION }}
-          image: ${{ env.REGISTRY }}/admin:${{ inputs.release_sha }}
-          flags: >-
-            --allow-unauthenticated
-            --ingress=all
-            --min-instances=0
-            --max-instances=10
-            --memory=512Mi
-            --cpu=1
-          env_vars: |
-            NODE_ENV=production
-            APP_MODE=production
-          env_vars_update_strategy: overwrite
-
-      - name: Show Cloud Run URL
-        run: echo "docket-admin=${{ steps.deploy-admin.outputs.url }}"
-
   # The Cloudflare runner is additive today: the API env file above pins
   # ATHENA_ASYNC_RUNNER_ENABLED to "false", so no production traffic reaches this Worker until a
   # deliberate flip PR changes that line (docs/engineering/cloudflare-athena-execution.md,

@@ -5,7 +5,7 @@ local sandbox host with synthetic work, not a deployed connector. This supersede
 hierarchy/framing verdict in the earlier orientation review. That review graded the stacked header
 and permanent footer too generously; interaction checks did not establish good information design.
 
-Evidence root: `/Volumes/WillieDrive/CodexScratch/docket-mcp-graph-workspace/captures/`.
+Evidence root: `local-captures/docket-mcp-graph-workspace/captures/`.
 Standard views: 390×844 and 1440×900, both themes. Each has inline, initial expanded, selected,
 full-details, search results, revealed result and restored view captures. Additional captures cover
 empty, completed, disconnected, oversized and long-title states in both themes, plus fixed host

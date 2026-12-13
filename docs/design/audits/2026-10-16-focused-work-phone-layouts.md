@@ -32,7 +32,7 @@ authoring, gallery and work identity dialogs, daily planning, weekly and daily r
 planning canvas. It does not accept unrelated application surfaces or production deployment.
 
 The private evidence collection is
-`/Users/williecubed/.codex/recovery/2026-10-16-phone-craft/`.
+`local-recovery/2026-10-16-phone-craft/`.
 Its screenshot manifest identifies each named state, viewport, theme and image hash. The original
 collection remains separate; failed or superseded captures are excluded from the new gallery.
 Request/response simulations are labelled and do not establish backend permission enforcement.

@@ -15,7 +15,7 @@ external work keys do not become invented provider URLs.
 
 ## Evidence and scores
 
-Captures are in `/Volumes/WillieDrive/CodexScratch/docket-activity-wrapper-1961/shots/`, with
+Captures are in `local-captures/docket-activity-wrapper-1961/shots/`, with
 receipts in the same root. Sixteen frames cover simulated conversation, mutation-only work,
 expanded changes and the inspector at 1440×900 and 390×844 in both themes. These demonstrate local
 presentation, not provider execution. Direct inspection found inspector clipping on phones.

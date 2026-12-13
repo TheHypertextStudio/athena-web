@@ -4,7 +4,7 @@ Register: app — calm Plex/MD3. Boundary: planning, review, confirmation and im
 
 ## Baseline
 
-Source: `32fb1e15c`. Screenshots: `/Volumes/WillieDrive/CodexScratch/daily-planning-bf28/shots/` and `/Volumes/WillieDrive/CodexScratch/daily-planning-bf28-finalchecks/shots/` (1440×900 and 390×844, both themes).
+Source: `32fb1e15c`. Screenshots: `local-captures/daily-planning-bf28/shots/` and `local-captures/daily-planning-bf28-finalchecks/shots/` (1440×900 and 390×844, both themes).
 
 | Dimension                         | Score | Evidence                                                                                                                                                                                       |
 | --------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +39,7 @@ A person with hundreds of tasks needs to choose work, assign realistic time and 
 
 ## Final verification
 
-Source: `89e20877a` on top of `f0860415f`. Final local captures: `/Volumes/WillieDrive/CodexScratch/daily-planning-final-review-20261105-bf28/` — Agenda at 1440×900 and 390×844, Work at 390×844, and Focus at 1440×900, 390×844, 390×600 and 320×844, in light and dark themes where the route supports both. The planner uses one planned task, two discoverable tasks and one calendar commitment so the composition is visible without fixture duplication.
+Source: `89e20877a` on top of `f0860415f`. Final local captures: `local-captures/daily-planning-final-review-20261105-bf28/` — Agenda at 1440×900 and 390×844, Work at 390×844, and Focus at 1440×900, 390×844, 390×600 and 320×844, in light and dark themes where the route supports both. The planner uses one planned task, two discoverable tasks and one calendar commitment so the composition is visible without fixture duplication.
 
 | Dimension                         | Score | Evidence                                                                                                                                                                                                                             |
 | --------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

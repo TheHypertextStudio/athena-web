@@ -25,7 +25,7 @@ This review replaces the earlier mobile acceptance. The user correctly rejected 
 
 Scope: the general project UI, including full-width mobile titles, compact context/actions, essential properties, section navigation and the description. Custom properties and configurable tabs remain excluded.
 
-Screenshots: `/Volumes/WillieDrive/CodexScratch/athena-project-header-ui/identity-captures/`. Thirty-two named frames cover custom type with saved appearance, populated description, empty description and the rejected long-title case at 1440×900, 390×844, 320×844 and 390×600 in both themes. The actual 320px long-title frame was explicitly inspected before committing.
+Screenshots: `local-captures/athena-project-header-ui/identity-captures/`. Thirty-two named frames cover custom type with saved appearance, populated description, empty description and the rejected long-title case at 1440×900, 390×844, 320×844 and 390×600 in both themes. The actual 320px long-title frame was explicitly inspected before committing.
 
 | Dimension                      | Score | Evidence                                                                                                                                                                                                                                                                |
 | ------------------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -2,7 +2,7 @@
 
 Scope: the project header, its Properties disclosure, type identity and definition menu. Rich custom fields and actionable empty states remain a labeled future concept, not production capability.
 
-Screenshots: `/Volumes/WillieDrive/CodexScratch/athena-project-header-ui/captures/`. Thirty-two frames cover header, Properties, menu and long title at 1440×900, 390×844, 320×844 and 390×600, light and dark.
+Screenshots: `local-captures/athena-project-header-ui/captures/`. Thirty-two frames cover header, Properties, menu and long title at 1440×900, 390×844, 320×844 and 390×600, light and dark.
 
 | Dimension                      | Score | Evidence                                                                                                                                                                                  |
 | ------------------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

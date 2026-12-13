@@ -51,7 +51,7 @@ Browser verification uses `scripts/run-release-acceptance.sh` with `RELEASE_WEB_
 
 No API or database source changed. The prior PostgreSQL authorization, publication, copy, and schedule acceptance remains evidence for those unchanged paths. The current browser run checks persistence through the real production runtime. PGlite screenshots alone do not establish that result.
 
-The first local resource check found no `agentctl` executable and a load average above 300. Heavy checks and captures use a separate validation checkout on WillieStudio. Its primary checkout is unchanged. The validation checkout uses the repository's existing dev stack, passkey session, screenshot tool, and release harness. A detached-HEAD hostname mismatch and an outdated copied environment were corrected by using a lowercase validation branch and this source's committed local defaults.
+The first local resource check found no `agentctl` executable and a load average above 300. Heavy checks and captures use a separate validation checkout on the build host. Its primary checkout is unchanged. The validation checkout uses the repository's existing dev stack, passkey session, screenshot tool, and release harness. A detached-HEAD hostname mismatch and an outdated copied environment were corrected by using a lowercase validation branch and this source's committed local defaults.
 
 ## Hard gates and remaining boundary
 

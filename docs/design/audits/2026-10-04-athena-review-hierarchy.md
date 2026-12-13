@@ -4,9 +4,9 @@ Register: app, calm Plex/MD3. Scope: the full `/athena` review surface and its p
 
 ## Evidence
 
-- Before: `/Users/williecubed/.codex/visualizations/2026/10/04/athena-remaining-proof/comment-preview-delivery/after-desktop-light.png`.
-- Local review fixture, explicitly test data: `/Users/williecubed/.codex/visualizations/2026/10/04/athena-hierarchy/review-1440-light.png`, `review-1440-dark.png`, `review-390-light.png`, `review-390-dark.png`, and both 320 px captures in that directory.
-- Real empty local account, created by the existing dev-session tool: `/Users/williecubed/.codex/visualizations/2026/10/04/athena-hierarchy-empty/athena-1440x900-light.png` and the standard eight-frame set in that directory. No records were invented to fill the empty account.
+- Before: `local-visualizations/2026/10/04/athena-remaining-proof/comment-preview-delivery/after-desktop-light.png`.
+- Local review fixture, explicitly test data: `local-visualizations/2026/10/04/athena-hierarchy/review-1440-light.png`, `review-1440-dark.png`, `review-390-light.png`, `review-390-dark.png`, and both 320 px captures in that directory.
+- Real empty local account, created by the existing dev-session tool: `local-visualizations/2026/10/04/athena-hierarchy-empty/athena-1440x900-light.png` and the standard eight-frame set in that directory. No records were invented to fill the empty account.
 - Owning browser cases: `apps/web/e2e/athena/companion-work.spec.ts`, five cases passed. Checks cover native comment approval/receipt, one review per document, content before decisions, phone picker keyboard selection, preserved ten-line draft, overflow, contrast, focus, and coarse-touch target size.
 - Independent source and full screenshot review: no remaining actionable findings after correcting selection persistence and the chat history fold.
 

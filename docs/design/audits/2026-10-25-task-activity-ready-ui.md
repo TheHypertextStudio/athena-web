@@ -13,7 +13,7 @@ and standalone records share the content renderer. Each change has one expandabl
 with lossless source edit details; there is no redundant View description change control.
 
 Twelve final frames live in
-`/Volumes/WillieDrive/CodexScratch/docket-activity-wrapper-1961/ready-shots/`, with receipts in
+`local-captures/docket-activity-wrapper-1961/ready-shots/`, with receipts in
 `ready-receipts.jsonl` in the parent artifact root. Conversation, mutation-only and expanded-change
 states were captured at 1440×900 and 390×844 in both themes, with 320px overflow checks. Direct
 inspection includes both palettes and phone relationship wrapping. Activity fixtures are explicit

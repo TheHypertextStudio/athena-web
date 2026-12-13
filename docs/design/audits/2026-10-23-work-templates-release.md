@@ -91,7 +91,7 @@ No skipped browser case or weakened product assertion replaces these checks.
 
 Package tasks use Turbo concurrency two; production builds run one task at a time; browser and
 owning behavior tests use one worker. The overloaded original host was replaced for heavy checks by
-an isolated validation checkout on WillieStudio. Its dirty primary checkout was not modified.
+an isolated validation checkout on the build host. Its dirty primary checkout was not modified.
 
 ## Rendered craft review
 

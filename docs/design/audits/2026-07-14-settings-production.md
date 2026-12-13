@@ -40,7 +40,7 @@ gates:
 
 # Design review: production Settings — 2026-07-14
 
-Screenshots: `/Users/williecubed/.codex/visualizations/2026/07/14/019f613d-41a9-71e0-aba7-239c645a3889/settings-production/` — 18 routes, each captured at 1440×900 and 390×844 in light and dark (72 screenshots total). The capture harness also checked every route at 320px and waited for fonts, queries, and skeletons to settle before capture.
+Screenshots: `local-visualizations/2026/07/14/019f613d-41a9-71e0-aba7-239c645a3889/settings-production/` — 18 routes, each captured at 1440×900 and 390×844 in light and dark (72 screenshots total). The capture harness also checked every route at 320px and waited for fonts, queries, and skeletons to settle before capture.
 
 | Dimension                         | Score | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

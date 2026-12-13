@@ -5,7 +5,7 @@
 Register: host-themed Docket app. This is a review of the production resource in the local sandbox
 with synthetic work. Hosted connector availability and launch acceptance remain separate.
 
-Evidence root: `/Volumes/WillieDrive/CodexScratch/docket-mcp-graph-orientation/captures/`.
+Evidence root: `local-captures/docket-mcp-graph-orientation/captures/`.
 The standard matrix captures 390×844 and 1440×900 in light and dark, with inline cards cropped to
 their actual content. Expanded overview, selection, search results, revealed match and restored view
 are captured, plus empty, completed, disconnected, oversized and long-title cases (34 captures).

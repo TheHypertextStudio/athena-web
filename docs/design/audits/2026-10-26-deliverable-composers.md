@@ -1,6 +1,6 @@
 # Design review: Deliverable composers — 2026-10-26
 
-Screenshots: `/Volumes/WillieDrive/CodexScratch/athena-deliverables/ui-review-2026-10-26/`.
+Screenshots: `local-captures/athena-deliverables/ui-review-2026-10-26/`.
 The standard capture tool produced 32 frames: `deliverable-update-composer`,
 `deliverable-update-file`, `deliverable-comment-preview`, and
 `deliverable-comment-composer`, each at 1440×900, 390×844, 320×844 and 390×600,

@@ -5,7 +5,7 @@ editor, retained publication identity, and project-list grouping. This is local 
 it does not establish deployment, provider, or owner acceptance.
 
 Screenshots are retained privately at
-`/Users/williecubed/.codex/recovery/2026-10-14-athena/identity-captures/`.
+`local-recovery/2026-10-14-athena/identity-captures/`.
 The final matrix covers 1440×900, 390×844, 320×844, and 390×600 in both themes.
 Use `orgs-orgId-settings-templates-*` for the final library ordering; earlier concrete-ID library
 frames precede that correction. The other four route sets use their concrete fixture IDs.

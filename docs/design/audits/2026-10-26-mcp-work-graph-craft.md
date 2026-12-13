@@ -4,7 +4,7 @@ Register: host-themed Docket app. The resource inherits the MCP host's palette a
 not load a second application shell or brand font. This review covers the production resource in
 the local sandbox acceptance host with explicitly synthetic work, not a hosted connector.
 
-Screenshots: `/Volumes/WillieDrive/CodexScratch/docket-mcp-graph-craft/captures/`.
+Screenshots: `local-captures/docket-mcp-graph-craft/captures/`.
 The 30 captures include inline, expanded overview, selected expanded, search results, and search reveal at
 390×844 and 1440×900 in both themes, plus empty, completed, disconnected, oversized and long-title
 states in both themes. `results.json` records the width/theme accessibility and overflow results.

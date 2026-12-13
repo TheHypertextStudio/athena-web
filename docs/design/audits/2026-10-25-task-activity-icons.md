@@ -21,7 +21,7 @@ now expose one named image role, including their fallback.
 ## Evidence
 
 The standard capture tool produced twelve frames in
-`/Volumes/WillieDrive/CodexScratch/docket-activity-icons-1961/shots/`:
+`local-captures/docket-activity-icons-1961/shots/`:
 
 - `simulated-icons-conversation-*`: authored comment, question, earlier update and visible mutations.
 - `simulated-icons-mutations-*`: saved content and relationship without any authored final update.

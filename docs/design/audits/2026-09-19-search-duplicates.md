@@ -81,7 +81,7 @@ write-on-open activity remain separate work. This cleanup does not claim to reso
 The implementation passed 86 API tests, 38 web tests, four functional mention browser tests,
 and five visual browser checks. API and web builds and typechecks passed. Web lint passed.
 API lint has 23 pre-existing violations, reproduced on the untouched audit commit. Checks ran
-in an isolated WillieStudio worktree after local memory pressure blocked reliable validation.
+in an isolated the build host worktree after local memory pressure blocked reliable validation.
 
 Seeded authenticated search screenshots at 1440, 390, and 320 pixel widths showed another
 existing usability defect: expanded facets put results below the first viewport and expose raw

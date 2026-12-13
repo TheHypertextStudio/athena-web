@@ -4,7 +4,7 @@ Register: authenticated app, calm Plex/MD3. People retrieve and manage the conte
 with a task, project, program or initiative. The canonical resource panel is shared across all four.
 
 Screenshots are retained privately under
-`/Volumes/WillieDrive/CodexScratch/docket-mcp-library-writes/shots/`.
+`local-captures/docket-mcp-library-writes/shots/`.
 The final shared presentation is `resources-final-{1440x900,390x844}-{light,dark}.png`;
 `resources-error-simulation-*` records a controlled failed read, and `resources-text-zoom-*` records
 200% root text with a long filename. Earlier `task-resources-*`, `project-resources-*`,

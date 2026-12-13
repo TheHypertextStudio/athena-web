@@ -377,8 +377,7 @@ jobs:
 
   deploy-sites:
     name: Deploy public marketing sites
-    if: ${{ needs.deploy-api.result == 'success' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.DOCKET_SITE_URL != '' && vars.ATHENA_SITE_URL != '' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-main.yml@refs/heads/main' }}
-    needs: deploy-api
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.DOCKET_SITE_URL != '' && vars.ATHENA_SITE_URL != '' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-main.yml@refs/heads/main' }}
     runs-on:
       group: studio-linux
       labels: [self-hosted, Linux, ARM64, studio-linux]

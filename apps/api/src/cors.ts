@@ -60,6 +60,8 @@ const SHARE_TOKEN_HEADER = 'X-Docket-Share-Token';
  */
 const PUBLIC_SHARE_PATHS: ReadonlySet<string> = new Set(['/v1/public/time/status']);
 
+const PUBLIC_WAITLIST_PATHS: ReadonlySet<string> = new Set(['/v1/public/waitlist']);
+
 /**
  * The Docket mark, which anyone may read.
  *
@@ -115,7 +117,10 @@ function isSessionOwnerRequest(method: string | undefined, path: string): boolea
 
 function usesPublicCors(path: string): boolean {
   return (
-    PUBLIC_OAUTH_PATHS.has(path) || PUBLIC_SHARE_PATHS.has(path) || PUBLIC_ICON_PATHS.has(path)
+    PUBLIC_OAUTH_PATHS.has(path) ||
+    PUBLIC_SHARE_PATHS.has(path) ||
+    PUBLIC_WAITLIST_PATHS.has(path) ||
+    PUBLIC_ICON_PATHS.has(path)
   );
 }
 

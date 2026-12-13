@@ -59,6 +59,7 @@ import { meAccountExportDownload } from './routes/me-account';
 import publicBriefs from './routes/publish-public';
 import { settingsImages } from './routes/settings-images';
 import timePublic from './routes/time-public';
+import waitlistRoutes from './routes/waitlist';
 import streamSse from './routes/stream-sse';
 import integrationsGithub from './routes/integrations-github';
 import integrationsLinearAgentOAuth from './routes/integrations-linear-agent-oauth';
@@ -242,6 +243,7 @@ server.route('/v1/public/settings-images', settingsImages);
 // credential-free CORS policy is declared by path in `cors.ts`. See `routes/time-public.ts`.
 server.use('/v1/public/time/status', requireSessionForNonGet);
 server.route('/v1/public/time', timePublic);
+server.route('/v1/public/waitlist', waitlistRoutes);
 // The internal staff back-office (`AdminAppType`) under `/admin`, self-gated by staffMiddleware
 // — separate from the public `/v1` app and absent from the public spec.
 server.use('/admin/*', requireSessionPrincipal);

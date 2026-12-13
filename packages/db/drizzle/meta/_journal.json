@@ -1408,6 +1408,13 @@
       "when": 1793106700012,
       "tag": "0200_atproto_did_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1793106700013,
+      "tag": "0201_waitlist_entries",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,12 @@ import { exec, tryRun } from '../integrations-setup';
 
 import { ok, section, step, warn } from './cli';
 import {
+  applyArtifactRegistryCleanupPolicy,
+  ARTIFACT_REGISTRY_KEEP_COUNT,
+  ARTIFACT_REGISTRY_RETENTION_DAYS,
+  type GcloudRunner,
+} from './artifact-registry';
+import {
   API_RUNTIME_SA_NAME,
   AR_REPO,
   type BootstrapConfig,
@@ -119,20 +125,45 @@ function ensureOrgGroupsReader(cfg: BootstrapConfig, apiRuntimeSaEmail: string):
   provisionOperatorGroups(cfg, orgId);
 }
 
-function ensureArtifactRegistry(cfg: BootstrapConfig): void {
+/** Optional command boundaries injected into {@link ensureArtifactRegistry} by tests. */
+export interface EnsureArtifactRegistryOptions {
+  readonly tryRunFn?: (cmd: string) => string;
+  readonly execFn?: (cmd: string) => void;
+  readonly runner?: GcloudRunner;
+}
+
+/**
+ * Ensure the Artifact Registry repository exists and enforce its cleanup policy on every run.
+ *
+ * @param cfg - Confirmed production configuration.
+ * @param options - Optional command boundaries for unit tests.
+ */
+export function ensureArtifactRegistry(
+  cfg: BootstrapConfig,
+  options: EnsureArtifactRegistryOptions = {},
+): void {
+  const runTry = options.tryRunFn ?? tryRun;
+  const runExec = options.execFn ?? exec;
   section('GCP — Artifact Registry');
-  const arExists = tryRun(`gcloud artifacts repositories describe ${AR_REPO} \
+  const arExists = runTry(`gcloud artifacts repositories describe ${AR_REPO} \
     --location=${cfg.region} --project=${cfg.project} --format='value(name)'`);
   if (arExists) {
     ok(`repository exists: ${AR_REPO}`);
-    return;
-  }
-  exec(`gcloud artifacts repositories create ${AR_REPO} \
+  } else {
+    runExec(`gcloud artifacts repositories create ${AR_REPO} \
       --repository-format=docker \
       --location=${cfg.region} \
       --project=${cfg.project} \
       --description="Docket container images"`);
-  ok(`created: ${AR_REPO}`);
+    ok(`created: ${AR_REPO}`);
+  }
+  applyArtifactRegistryCleanupPolicy(
+    { project: cfg.project, region: cfg.region, repository: AR_REPO },
+    options.runner ? { runner: options.runner } : {},
+  );
+  ok(
+    `cleanup policy applied: ${AR_REPO} (keep ${String(ARTIFACT_REGISTRY_KEEP_COUNT)} versions, delete older >${String(ARTIFACT_REGISTRY_RETENTION_DAYS)}d)`,
+  );
 }
 
 function ensureWorkloadIdentity(cfg: BootstrapConfig, saEmail: string): string {

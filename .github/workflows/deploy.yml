@@ -95,6 +95,12 @@ jobs:
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
+      - name: Enforce Artifact Registry cleanup policy
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ env.REGION }}
+        run: pnpm exec tsx scripts/bootstrap/artifact-registry.ts --best-effort
+
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: amd64
@@ -222,6 +228,9 @@ jobs:
           API_SECRET_BINDINGS: ${{ steps.active-secrets.outputs.bindings }}
         run: pnpm exec tsx scripts/verify-env-manifest.ts "$RUNNER_TEMP/docket-api-env.yaml"
 
+      # Default to --min-instances=0 so idle revisions scale to zero; Linear Agent sessions advance
+      # via the durable cron sweep (`docket-run-linear-agent-sessions`), so enabling Linear Agent
+      # must not force a permanent warm instance (~$29/mo). Set API_WARM_INSTANCE=true to opt in.
       - id: deploy-api
         uses: google-github-actions/deploy-cloudrun@v3
         with:
@@ -232,7 +241,7 @@ jobs:
             --allow-unauthenticated
             --ingress=all
             ${{ vars.GCP_API_RUNTIME_SERVICE_ACCOUNT && format('--service-account={0}', vars.GCP_API_RUNTIME_SERVICE_ACCOUNT) || '' }}
-            --min-instances=${{ vars.LINEAR_AGENT_ENABLED == 'true' && '1' || '0' }}
+            --min-instances=${{ vars.API_WARM_INSTANCE == 'true' && '1' || '0' }}
             --max-instances=10
             --memory=1Gi
             --cpu=1

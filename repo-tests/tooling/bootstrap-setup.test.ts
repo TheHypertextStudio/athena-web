@@ -476,13 +476,14 @@ describe('production account-creation deployment contract', () => {
     expect(workflow).toContain('--update-labels=docket-oauth-grants=v1');
   });
 
-  it('keeps the Linear Agent runtime disabled until its protected release gate is enabled', () => {
+  it('keeps the Linear Agent runtime disabled until its protected release gate is enabled without forcing warm instances', () => {
     expect(workflow).toContain(
       'LINEAR_AGENT_ENABLED: "${{ vars.LINEAR_AGENT_ENABLED || \'false\' }}"',
     );
     expect(workflow).toContain(
-      "--min-instances=${{ vars.LINEAR_AGENT_ENABLED == 'true' && '1' || '0' }}",
+      "--min-instances=${{ vars.API_WARM_INSTANCE == 'true' && '1' || '0' }}",
     );
+    expect(workflow).not.toContain("LINEAR_AGENT_ENABLED == 'true' && '1'");
   });
 
   it('deploys bootstrap-managed billing without an MCP vendor allowlist', () => {

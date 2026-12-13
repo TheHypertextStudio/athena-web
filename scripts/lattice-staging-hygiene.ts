@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import postgres from 'postgres';
 import { boundSecret, gcloud, runtime, runtimeWebOrigin } from './lattice-runtime-inspection';
+import { destroySupersededSecretVersions } from './integrations-setup/secret-versions';
 import {
   assertStagingBindings,
   assertStagingFixture,
@@ -155,6 +156,11 @@ function rotateStagingMail(progress: MailProgress): {
   if (deployed.bindings.find((b) => b.environmentName === 'RESEND_API_KEY')?.version !== version) {
     throw new Error('Staging mail binding did not change');
   }
+  destroySupersededSecretVersions({
+    project: 'athena-services',
+    secretName: 'docket-staging-resend-api-key',
+    keepVersion: version,
+  });
   return { secretVersion: version, revision: deployed.revision };
 }
 

@@ -7,7 +7,7 @@
  * least-privilege Cloud Run runtime Secret Manager IAM bindings.
  */
 
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
@@ -29,6 +29,11 @@ import {
   secretName,
   type CredentialStatus,
 } from './provider-status';
+import {
+  destroySupersededSecretVersions,
+  parseSecretVersionId,
+  type SecretVersionRunner,
+} from './secret-versions';
 
 /** Repository and GCP project coordinates for hosted integration reads and writes. */
 export interface CloudTarget {
@@ -395,22 +400,84 @@ export function ensureRuntimeSecretAccess(project: string, name: string): void {
   });
 }
 
-function pushSecret(env: Environment, target: CloudTarget, varName: string, value: string): void {
+/** Options for writing a single GCP Secret Manager secret version and pruning older ones. */
+export interface PushCloudSecretOptions {
+  readonly env: Environment;
+  readonly target: CloudTarget;
+  readonly varName: string;
+  readonly value: string;
+  readonly tryRunFn?: (cmd: string) => string;
+  readonly writeSecretFn?: (args: readonly string[], input: string) => string;
+  readonly ensureAccessFn?: (project: string, name: string) => void;
+  readonly runner?: SecretVersionRunner;
+}
+
+function execGcloudSecretWrite(args: readonly string[], input: string): string {
+  return execFileSync('gcloud', args, {
+    input,
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'inherit'],
+  }).trim();
+}
+
+/**
+ * Create or rotate a Secret Manager secret and destroy superseded enabled versions.
+ *
+ * @param options - Target environment, GCP project, secret name, and credential value.
+ * @returns Version identifiers destroyed during cleanup.
+ */
+export function pushCloudSecret(options: PushCloudSecretOptions): readonly string[] {
+  const { env, target, varName, value } = options;
   const normalized = normalizeCloudSecret(value);
   const name = secretName(env, varName);
-  const exists = tryRun(
-    `gcloud secrets describe ${name} --project=${target.project} --format='value(name)'`,
+  const runTry = options.tryRunFn ?? tryRun;
+  const writeSecret = options.writeSecretFn ?? execGcloudSecretWrite;
+  const ensureAccess = options.ensureAccessFn ?? ensureRuntimeSecretAccess;
+
+  const exists = Boolean(
+    runTry(`gcloud secrets describe ${name} --project=${target.project} --format='value(name)'`),
   );
-  const action = exists
-    ? `secrets versions add ${name} --project=${target.project}`
-    : `secrets create ${name} --project=${target.project} --replication-policy=automatic`;
+  const args = exists
+    ? [
+        'secrets',
+        'versions',
+        'add',
+        name,
+        `--project=${target.project}`,
+        '--data-file=-',
+        '--format=value(name)',
+      ]
+    : [
+        'secrets',
+        'create',
+        name,
+        `--project=${target.project}`,
+        '--replication-policy=automatic',
+        '--data-file=-',
+      ];
   // Pipe via stdin so staging/prod secrets stay in memory and never touch disk or argv.
-  execSync(`gcloud ${action} --data-file=-`, {
-    input: normalized,
-    stdio: ['pipe', 'inherit', 'inherit'],
-  });
-  ensureRuntimeSecretAccess(target.project, name);
-  ok(`${varName} → secret ${name} (${exists ? 'new version' : 'created'})`);
+  const createdResource = writeSecret(args, normalized);
+  ensureAccess(target.project, name);
+
+  let destroyed: readonly string[] = [];
+  if (exists) {
+    const keepVersion = parseSecretVersionId(createdResource) ?? undefined;
+    destroyed = destroySupersededSecretVersions({
+      project: target.project,
+      secretName: name,
+      ...(keepVersion ? { keepVersion } : {}),
+      ...(options.runner ? { runner: options.runner } : {}),
+    }).destroyedVersions;
+  }
+
+  const prunedNote =
+    destroyed.length > 0 ? `, destroyed ${String(destroyed.length)} old version(s)` : '';
+  ok(`${varName} → secret ${name} (${exists ? `new version${prunedNote}` : 'created'})`);
+  return destroyed;
+}
+
+function pushSecret(env: Environment, target: CloudTarget, varName: string, value: string): void {
+  pushCloudSecret({ env, target, varName, value });
 }
 
 function pushVariable(env: Environment, target: CloudTarget, key: string, value: string): void {

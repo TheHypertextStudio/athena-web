@@ -54,10 +54,18 @@ export {
 export {
   ensureRuntimeSecretAccess,
   normalizeCloudSecret,
+  pushCloudSecret,
   redactIntegrationError,
   runtimeSecretAccessorBindingArgs,
   upsertEnvVars,
 } from './integrations-setup/cloud';
+export {
+  destroySecretVersionArgs,
+  destroySupersededSecretVersions,
+  listEnabledSecretVersionsArgs,
+  parseSecretVersionId,
+  selectSupersededEnabledVersions,
+} from './integrations-setup/secret-versions';
 export {
   parseIntegrationArgs,
   runIntegrationSetup,

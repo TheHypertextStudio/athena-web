@@ -2,8 +2,14 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "env": ["VITE_SITE_URL", "VITE_SIBLING_URL", "VITE_APP_URL"],
-      "outputs": ["dist/**"]
+      "env": [
+        "VITE_SITE_URL",
+        "VITE_SIBLING_URL",
+        "VITE_APP_URL",
+        "VITE_API_URL",
+        "VITE_ANDROID_PLAY_STORE_URL"
+      ],
+      "outputs": ["dist/**", ".cloudflare/**"]
     },
     "test": {
       "dependsOn": ["build"]

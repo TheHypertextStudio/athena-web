@@ -9,6 +9,19 @@
     background 160ms,
     transform 180ms;
 }
+.page-header:focus-within {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.page-header.is-scrolled {
+  background: var(--page);
+}
+.page-header.is-scrolled :is(.header-primary, .brand)::before,
+.page-header.is-scrolled .menu-button {
+  background: transparent;
+  backdrop-filter: none;
+}
 .header-inner {
   height: 88px;
   display: flex;

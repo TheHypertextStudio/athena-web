@@ -87,6 +87,21 @@
   line-height: 80px;
   color: var(--athena-ink);
 }
+@media (prefers-color-scheme: dark) {
+  .athena-note {
+    --athena-ink: #dbe8cf;
+    --athena-muted: #b7c7ae;
+    --athena-paper: #1f3329;
+    background: #263c32;
+    color: var(--athena-ink);
+  }
+  .athena-note :is(h2, .athena-word) {
+    color: #dbe8cf;
+  }
+  .athena-note p {
+    color: #b7c7ae;
+  }
+}
 .athena-note h2 {
   margin-top: 32px;
   font:

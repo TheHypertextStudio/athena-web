@@ -377,9 +377,35 @@
           <p>
             The decisions that need you, the commitments you’ve made, and the follow-up still due.
           </p>
-          <a class="button pale" href="mailto:support@clearthedocket.com?subject=Athena%20access"
-            >Request access</a
+          <form
+            class="waitlist-form"
+            data-waitlist-form
+            action="__API_URL__/v1/public/waitlist"
+            method="post"
+            novalidate
           >
+            <label class="waitlist-label" for="athena-waitlist-email">Work email</label>
+            <div class="waitlist-controls">
+              <input
+                class="waitlist-input"
+                id="athena-waitlist-email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                placeholder="you@company.com"
+                required
+              />
+              <button class="button pale waitlist-submit" type="submit">Request access</button>
+            </div>
+            <div
+              class="waitlist-status"
+              data-waitlist-status
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+          </form>
         </section>
         <div class="closing-directory-surface">
           <nav class="closing-directory" aria-label="Footer directory">

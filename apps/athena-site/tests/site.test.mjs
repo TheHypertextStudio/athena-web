@@ -3,6 +3,7 @@ import process from 'node:process';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
+const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const output = new URL(
   preview ? '../.cloudflare/output/v0/workers/default/assets/' : '../dist/',
   import.meta.url,
@@ -10,7 +11,10 @@ const output = new URL(
 const html = readFileSync(new URL('index.html', output), 'utf8');
 await test('the independent artifact has resolved metadata and every local resource', () => {
   assert.match(html, /<link[^>]+rel="canonical"/);
-  assert.doesNotMatch(html, /__SITE_URL__|__SIBLING_URL__|__APP_URL__/);
+  assert.doesNotMatch(
+    html,
+    /__SITE_URL__|__SIBLING_URL__|__APP_URL__|__API_URL__|__ANDROID_PLAY_STORE_URL__/,
+  );
   for (const match of html.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)) {
     assert.ok(existsSync(new URL('.' + match[1], output)), match[1]);
   }
@@ -21,7 +25,10 @@ await test('a visitor can read the product and follow destinations without clien
   assert.match(html, /<h1[^>]*>/);
   assert.match(html, /<hypertext-studio-credit>/);
   assert.match(html, /src="\/studio-credit\/studio-credit.mjs"/);
-  assert.match(html, /href="mailto:support@clearthedocket.com/);
+  assert.match(html, /<form[^>]+data-waitlist-form/);
+  assert.match(html, /action="https?:\/\/[^"]+\/v1\/public\/waitlist"/);
+  assert.match(html, /name="email"[^>]+type="email"/);
+  assert.match(html, /href="mailto:support@clearthedocket.com"/);
   assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙]/u);
   assert.doesNotMatch(html, /theme-controls|data-appearance|appearance-init|siblings\/index/);
 });
@@ -58,6 +65,15 @@ function artifactSize(directory) {
 }
 await test('the whole independent artifact is below one MiB', () => {
   assert.ok(artifactSize(output) <= 1024 * 1024);
+});
+
+await test('robots.txt blocks indexing outside public builds', () => {
+  const robots = readFileSync(new URL('robots.txt', output), 'utf8');
+  if (publicBuild) {
+    assert.match(robots, /Allow: \//);
+  } else {
+    assert.match(robots, /Disallow: \//);
+  }
 });
 
 if (preview) {

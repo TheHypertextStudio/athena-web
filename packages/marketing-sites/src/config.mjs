@@ -1,6 +1,36 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
+/** Default Android application identifier for Docket Play validation. */
+export const DEFAULT_ANDROID_PACKAGE_ID = 'studio.hypertext.apps.docket';
+
+/**
+ * Validate an optional Google Play listing or open-testing track URL.
+ * Rejects empty strings, non-HTTPS schemes, credentials, ports, or mismatched app IDs.
+ * @param {string | undefined} candidate
+ * @param {string} [packageId]
+ * @returns {string}
+ */
+export function resolveAndroidPlayStoreUrl(candidate, packageId = DEFAULT_ANDROID_PACKAGE_ID) {
+  const value = candidate?.trim() ?? '';
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    const isTrustedOrigin =
+      url.protocol === 'https:' &&
+      url.hostname === 'play.google.com' &&
+      url.port === '' &&
+      url.username === '' &&
+      url.password === '';
+    const isListing =
+      url.pathname === '/store/apps/details' && url.searchParams.get('id') === packageId;
+    const isTestingTrack = url.pathname === `/apps/testing/${packageId}`;
+    return isTrustedOrigin && (isListing || isTestingTrack) ? value : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Accept only absolute web destinations, with no embedded credentials. @param {string} value @returns {string} */
 export function webUrl(value) {
   const url = new URL(value);
@@ -33,9 +63,11 @@ export function marketingConfig(product, previewPlugins = () => []) {
     const sibling = webUrl(
       env['VITE_SIBLING_URL'] ?? `http://localhost:${product === 'athena' ? 4174 : 4173}/`,
     );
-    const app = webUrl(env['VITE_APP_URL'] ?? 'https://clearthedocket.com/sign-up');
+    const app = webUrl(env['VITE_APP_URL'] ?? 'https://clearthedocket.com/open');
+    const api = webUrl(env['VITE_API_URL'] ?? 'https://api.clearthedocket.com').replace(/\/+$/, '');
+    const androidPlayStoreUrl = resolveAndroidPlayStoreUrl(env['VITE_ANDROID_PLAY_STORE_URL']);
     if (mode === 'public') {
-      assertPublicUrls([site, sibling, app]);
+      assertPublicUrls([site, sibling, app, api]);
       if (new URL(site).origin === new URL(app).origin)
         throw new Error('The marketing site must not send its primary action back to itself.');
     }
@@ -65,18 +97,35 @@ export function marketingConfig(product, previewPlugins = () => []) {
               response.end(readFileSync(resolve(process.cwd(), 'dist/404.html')));
             });
           },
+          generateBundle() {
+            this.emitFile({
+              type: 'asset',
+              fileName: 'robots.txt',
+              source:
+                mode === 'public' ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n',
+            });
+          },
           transformIndexHtml(html) {
-            const source =
+            const withRobots =
               mode !== 'public' && !html.includes('name="robots"')
                 ? html.replace(
                     '<head>',
                     '<head>\n    <meta name="robots" content="noindex,nofollow" />',
                   )
                 : html;
-            return source
+            const playBlockPattern =
+              /[ \t]*<!-- PLAY_BETA_CTA_START -->[\s\S]*?<!-- PLAY_BETA_CTA_END -->[ \t]*\r?\n?/g;
+            const withPlayCta = androidPlayStoreUrl
+              ? withRobots
+                  .replaceAll('<!-- PLAY_BETA_CTA_START -->', '')
+                  .replaceAll('<!-- PLAY_BETA_CTA_END -->', '')
+              : withRobots.replace(playBlockPattern, '');
+            return withPlayCta
               .replaceAll('__SITE_URL__', site)
               .replaceAll('__SIBLING_URL__', sibling)
-              .replaceAll('__APP_URL__', app);
+              .replaceAll('__APP_URL__', app)
+              .replaceAll('__API_URL__', api)
+              .replaceAll('__ANDROID_PLAY_STORE_URL__', androidPlayStoreUrl);
           },
         },
       ],

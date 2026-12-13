@@ -64,6 +64,12 @@
   animation: plan-field-sweep 900ms ease-out both;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .plan-node-enter,
   .plan-field-changed {

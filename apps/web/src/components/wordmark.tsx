@@ -29,6 +29,7 @@
  */
 import { cn } from '@docket/ui/lib/utils';
 import Link from '@/components/docket-link';
+import { transitionNameStyle } from '@/lib/view-transition';
 import type { JSX } from 'react';
 
 /** Props for {@link Wordmark}. */
@@ -56,6 +57,7 @@ export default function Wordmark({ href = '/', className }: WordmarkProps): JSX.
   return (
     <Link
       href={href}
+      style={transitionNameStyle('docket-brand-mark')}
       className={cn(
         'font-display wonk text-headline-small-emphasized inline-flex w-fit',
         className,

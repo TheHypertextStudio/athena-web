@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import process from 'node:process';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { resolveAndroidPlayStoreUrl } from '@docket/marketing-sites/config';
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
+const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const output = new URL(
   preview ? '../.cloudflare/output/v0/workers/default/assets/' : '../dist/',
   import.meta.url,
@@ -10,7 +12,11 @@ const output = new URL(
 const html = readFileSync(new URL('index.html', output), 'utf8');
 await test('the independent artifact has resolved metadata and every local resource', () => {
   assert.match(html, /<link[^>]+rel="canonical"/);
-  assert.doesNotMatch(html, /__SITE_URL__|__SIBLING_URL__|__APP_URL__/);
+  assert.doesNotMatch(
+    html,
+    /__SITE_URL__|__SIBLING_URL__|__APP_URL__|__API_URL__|__ANDROID_PLAY_STORE_URL__/,
+  );
+  assert.doesNotMatch(html, /<!-- PLAY_BETA_CTA_START -->|<!-- PLAY_BETA_CTA_END -->/);
   for (const match of html.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)) {
     assert.ok(existsSync(new URL('.' + match[1], output)), match[1]);
   }
@@ -58,6 +64,34 @@ function artifactSize(directory) {
 }
 await test('the whole independent artifact is below one MiB', () => {
   assert.ok(artifactSize(output) <= 1024 * 1024);
+});
+
+await test('Play store URL validator accepts only trusted Docket listings and tracks', () => {
+  assert.equal(
+    resolveAndroidPlayStoreUrl('https://play.google.com/apps/testing/studio.hypertext.apps.docket'),
+    'https://play.google.com/apps/testing/studio.hypertext.apps.docket',
+  );
+  assert.equal(
+    resolveAndroidPlayStoreUrl(
+      'https://play.google.com/store/apps/details?id=studio.hypertext.apps.docket',
+    ),
+    'https://play.google.com/store/apps/details?id=studio.hypertext.apps.docket',
+  );
+  assert.equal(resolveAndroidPlayStoreUrl('https://play.google.com/apps/testing/com.other'), '');
+  assert.equal(
+    resolveAndroidPlayStoreUrl('http://play.google.com/apps/testing/studio.hypertext.apps.docket'),
+    '',
+  );
+  assert.equal(resolveAndroidPlayStoreUrl(''), '');
+});
+
+await test('robots.txt blocks indexing outside public builds', () => {
+  const robots = readFileSync(new URL('robots.txt', output), 'utf8');
+  if (publicBuild) {
+    assert.match(robots, /Allow: \//);
+  } else {
+    assert.match(robots, /Disallow: \//);
+  }
 });
 
 if (preview) {

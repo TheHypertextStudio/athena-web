@@ -200,7 +200,7 @@ for (const [product, port] of [
         ).toHaveCount(0);
         await expect(page.locator('.footer-invitation .button')).toHaveAttribute(
           'href',
-          'https://clearthedocket.com/sign-up',
+          'https://clearthedocket.com/open',
         );
       }
       await context.close();

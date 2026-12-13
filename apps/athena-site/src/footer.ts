@@ -48,6 +48,8 @@ function measureReveal(): void {
 }
 
 if (footer && stage && directorySurface) {
+  const invitation = footer.querySelector<HTMLElement>('.closing-invitation');
+  const resizeObserver = new ResizeObserver(measureReveal);
   measureReveal();
   window.addEventListener('scroll', requestReveal, { passive: true });
   window.addEventListener('resize', measureReveal);
@@ -55,9 +57,73 @@ if (footer && stage && directorySurface) {
   window.addEventListener('pageshow', measureReveal);
   reducedMotion.addEventListener('change', measureReveal);
   void document.fonts.ready.then(measureReveal);
-  new ResizeObserver(measureReveal).observe(stage);
+  resizeObserver.observe(stage);
+  if (invitation) resizeObserver.observe(invitation);
+  resizeObserver.observe(directorySurface);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible) requestReveal();
   }).observe(footer);
+}
+
+const waitlistForm = document.querySelector<HTMLFormElement>('[data-waitlist-form]');
+if (waitlistForm) {
+  const emailInput = waitlistForm.querySelector<HTMLInputElement>('input[name="email"]');
+  const submitButton = waitlistForm.querySelector<HTMLButtonElement>('[type="submit"]');
+  const statusEl = waitlistForm.querySelector<HTMLElement>('[data-waitlist-status]');
+  const endpoint = waitlistForm.getAttribute('action') ?? '';
+  const rawLabel = submitButton?.textContent.trim() ?? '';
+  const defaultLabel = rawLabel.length > 0 ? rawLabel : 'Request access';
+
+  const setStatus = (message: string, tone: 'success' | 'info' | 'error'): void => {
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.dataset['tone'] = tone;
+    statusEl.hidden = false;
+  };
+
+  const handleSubmit = async (): Promise<void> => {
+    if (!emailInput || !submitButton) return;
+    const rawEmail = emailInput.value.trim();
+    if (!rawEmail || !emailInput.checkValidity()) {
+      setStatus('Enter a valid email address to join the waitlist.', 'error');
+      emailInput.focus();
+      return;
+    }
+    submitButton.disabled = true;
+    submitButton.textContent = 'Requesting…';
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: rawEmail, product: 'athena', source: 'athena-site' }),
+      });
+      if (!response.ok) {
+        setStatus(
+          response.status === 422 || response.status === 400
+            ? 'Enter a valid email address to join the waitlist.'
+            : 'Unable to save your request right now. Please try again shortly.',
+          'error',
+        );
+        return;
+      }
+      const data = (await response.json()) as { status?: string };
+      if (data.status === 'already_joined') {
+        setStatus('You are already on the Athena waitlist.', 'info');
+      } else {
+        setStatus('You are on the Athena waitlist. We will reach out as spots open.', 'success');
+        emailInput.value = '';
+      }
+    } catch {
+      setStatus('Unable to reach the waitlist service right now. Please try again.', 'error');
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = defaultLabel;
+    }
+  };
+
+  waitlistForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void handleSubmit();
+  });
 }

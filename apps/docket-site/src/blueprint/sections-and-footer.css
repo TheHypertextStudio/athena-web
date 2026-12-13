@@ -210,3 +210,12 @@
 .footer-invitation h2 {
   max-width: 13ch;
 }
+@media (prefers-color-scheme: dark) {
+  .page-footer {
+    background-color: #18394c;
+  }
+  .layer-front {
+    background-color: var(--plane);
+    --ht-credit-background: var(--plane);
+  }
+}

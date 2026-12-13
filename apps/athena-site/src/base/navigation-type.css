@@ -231,9 +231,102 @@ body.type-commissioner :is(.plan-project h2, .plan-request blockquote, .trace-so
   }
 }
 
+@media (max-width: 800px) {
+  .header-navigation {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+  .site-header nav {
+    display: flex;
+  }
+  .site-header nav a {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 640px) {
+  body.type-commissioner .header-navigation {
+    position: static;
+    padding: 8px 12px;
+  }
+  body.type-commissioner .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 12px;
+    color: #f5f7ef;
+    border: 0;
+    border-radius: 16px;
+    background: #193d30;
+    cursor: pointer;
+  }
+  body.type-commissioner .menu-button:hover {
+    background: #294d3c;
+  }
+  .menu-cross,
+  .menu-button[aria-expanded='true'] .menu-lines {
+    display: none;
+  }
+  .menu-button[aria-expanded='true'] .menu-cross {
+    display: block;
+  }
+  body.type-commissioner [data-navigation-ready] nav {
+    display: none;
+  }
+  body.type-commissioner .site-header.menu-open nav {
+    display: grid;
+    position: absolute;
+    inset: 100% 16px auto;
+    padding: 12px;
+    gap: 4px;
+    background: #f5f7ef;
+    color: #263f30;
+    border-radius: 20px;
+    box-shadow: 0 12px 32px #102b2424;
+  }
+  body.type-commissioner .site-header nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 16px;
+    font-size: 16px;
+  }
+  body.type-commissioner .site-header:not([data-navigation-ready]) {
+    height: auto;
+  }
+  body.type-commissioner .site-header:not([data-navigation-ready]) .header-navigation {
+    flex-wrap: wrap;
+  }
+  body.type-commissioner .site-header:not([data-navigation-ready]) nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 370px) {
+  body.type-commissioner .site-header.shell {
+    gap: 8px;
+  }
+  body.type-commissioner .site-header .athena-brand-wordmark {
+    font-size: 28px;
+  }
+  .header-actions {
+    gap: 8px;
+  }
+  body.type-commissioner .site-header.shell .header-actions > .button {
+    min-height: 48px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .header-navigation,
-  .site-header.shell .header-actions > .button {
+  .site-header.shell .header-actions > .button,
+  .button,
+  .menu-button {
     transition: none;
   }
 }

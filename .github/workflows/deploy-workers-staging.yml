@@ -138,3 +138,27 @@ jobs:
           : "${R2_ACCESS_KEY_ID:?Configure the staging cache access key first.}"
           : "${R2_SECRET_ACCESS_KEY:?Configure the staging cache secret key first.}"
           pnpm --dir apps/web deploy:worker --env staging --rclone --no-x-provision --env-file /dev/null
+
+      - name: Build and verify Docket preview site
+        run: |
+          pnpm --filter @docket/docket-site build:preview
+          pnpm --filter @docket/docket-site test:preview
+
+      - name: Deploy Docket preview site
+        working-directory: apps/docket-site
+        env:
+          CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+        run: pnpm exec cf deploy --prebuilt --mode preview
+
+      - name: Build and verify Athena preview site
+        run: |
+          pnpm --filter @docket/athena-site build:preview
+          pnpm --filter @docket/athena-site test:preview
+
+      - name: Deploy Athena preview site
+        working-directory: apps/athena-site
+        env:
+          CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+        run: pnpm exec cf deploy --prebuilt --mode preview

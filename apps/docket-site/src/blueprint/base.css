@@ -38,9 +38,58 @@
   --grid-pattern-size: var(--grid-step) var(--grid-step);
   --md-ref-typeface-brand: Onest;
   --md-ref-typeface-plain: Onest;
+  --motion-short: 160ms;
+  --motion-medium: 260ms;
   color-scheme: light;
   scroll-behavior: smooth;
   scroll-padding-top: 96px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #142e40;
+    --ink: #e3edf3;
+    --muted: #b7cbd7;
+    --sheet: #1c3b50;
+    --blue: #335b72;
+    --footer-rear: #2b5068;
+    --edge: #557d94;
+    --plane: #24475d;
+    --accent: #86b9d4;
+    --grid-line: #9bbdc60c;
+  }
+  .outcome-scene {
+    --muted: #b7cbd7;
+  }
+  .foundation-wash {
+    fill: #7ba7b514;
+  }
+  .foundation-contours {
+    stroke: #93bed16b;
+  }
+  .registration-points {
+    stroke: #93bed1;
+  }
+  .task-state.done::after {
+    border-color: var(--page);
+  }
+  .button:hover {
+    background: #c9dce7;
+    color: var(--page);
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.product-illustration,
+.product-illustration *,
+.constructed-word svg {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.product-illustration {
+  pointer-events: none;
 }
 html {
   container-type: inline-size;
@@ -128,6 +177,9 @@ button {
   min-height: 44px;
   align-items: center;
 }
+.text-link:hover {
+  text-decoration-thickness: 2px;
+}
 .button {
   display: inline-flex;
   align-items: center;
@@ -141,10 +193,25 @@ button {
   font:
     550 14px/20px Onest,
     sans-serif;
-  transition: background 160ms;
+  transition:
+    background var(--motion-short),
+    box-shadow var(--motion-short),
+    transform var(--motion-short);
+}
+.button:active {
+  transform: translateY(1px);
 }
 .button:hover {
   background: #41616c;
+}
+.button-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+}
+.button-secondary:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
 }
 .button-small {
   min-height: 44px;
@@ -170,4 +237,31 @@ button {
   gap: 24px;
   align-items: center;
   flex-wrap: wrap;
+}
+.footer-credit {
+  --ht-credit-hover: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.questions summary {
+  min-height: 48px;
+}
+.questions summary::marker {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:active {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid ButtonText;
+  }
+  .blueprint-surface,
+  .layer-front {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .word-contours path {
+    fill: CanvasText;
+  }
 }

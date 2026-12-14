@@ -123,14 +123,43 @@
   --md-sys-motion-duration-short2: var(--dur-fast);
   --md-sys-motion-easing-standard: var(--ease-out);
 }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
+  }
+  ::view-transition-group(root) {
+    animation-duration: var(--dur-base);
+    animation-timing-function: var(--ease-emphasized-decel);
+  }
+  ::view-transition-old(root) {
+    animation-duration: var(--dur-fast);
+    animation-timing-function: var(--ease-emphasized-accel);
+  }
+  ::view-transition-new(root) {
+    animation-duration: var(--dur-base);
+    animation-timing-function: var(--ease-emphasized-decel);
+  }
+  .page-header {
+    view-transition-name: docket-page-header;
   }
   .brand {
     view-transition-name: docket-brand-mark;
   }
   #header-primary-cta {
     view-transition-name: docket-primary-cta;
+  }
+  ::view-transition-group(docket-page-header),
+  ::view-transition-group(docket-brand-mark),
+  ::view-transition-group(docket-primary-cta) {
+    animation-duration: var(--dur-slow);
+    animation-timing-function: var(--ease-emphasized-decel);
   }
 }

@@ -3,10 +3,9 @@ import { injectAxe, getViolations } from 'axe-playwright';
 
 const DOCKET_ORIGIN = 'http://127.0.0.1:4174';
 const SUBPAGES = [
-  { path: '/developers/', heading: 'Build against the work graph.' },
+  { path: '/download/', heading: 'Download Docket.' },
   { path: '/pricing/', heading: 'One flat organization price. Never per seat.' },
-  { path: '/android/', heading: 'Your workday in your pocket.' },
-  { path: '/security/', heading: 'Narrow authority. Explicit approvals.' },
+  { path: '/developers/', heading: 'Build against the work graph.' },
 ] as const;
 
 for (const subpage of SUBPAGES) {
@@ -30,7 +29,8 @@ for (const subpage of SUBPAGES) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
-        expect(await page.locator('body').innerText()).not.toMatch(/[↗↳↑↓→←↶↖↘↙]/u);
+        expect(await page.locator('body').innerText()).not.toMatch(/[↗↳↑↓→←↶↖↘↙·]/u);
+        await expect(page.locator('.spec-tag, .subpage-summary, .platform-badge')).toHaveCount(0);
         await injectAxe(page);
         const violations = await getViolations(page, undefined, {
           runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
@@ -47,16 +47,24 @@ for (const subpage of SUBPAGES) {
   }
 }
 
-test('Docket homepage routes to standalone pages and keeps hero schematic visible', async ({
+test('Docket homepage routes to standalone pages without decorative overlines or hero ledgers', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(DOCKET_ORIGIN);
-  await expect(page.locator('.hero-schematic')).toBeVisible();
-  await expect(page.locator('#systems')).toContainText('https://api.clearthedocket.com/mcp');
-  await expect(page.locator('#surfaces')).toContainText('Native Android client');
+  await expect(page.locator('.hero-schematic, .spec-tag, .subpage-summary')).toHaveCount(0);
+  expect(await page.locator('body').innerText()).not.toMatch(/·/u);
+  await expect(page.locator('#systems')).toHaveCount(0);
+  await expect(page.locator('#surfaces')).toContainText('Docket for Android');
   await expect(page.locator('#pricing')).not.toContainText('Linear');
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Download' })
+    .click();
+  await expect(page).toHaveURL(`${DOCKET_ORIGIN}/download/`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Download Docket.');
+  await expect(page.locator('#android')).toContainText('Android (Open Beta)');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Pricing' })

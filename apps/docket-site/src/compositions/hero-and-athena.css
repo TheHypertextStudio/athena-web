@@ -15,12 +15,10 @@
   color: var(--athena-ink);
   font-family: Commissioner, Arial, sans-serif;
 }
-.athena-note .spec-tag {
-  background: transparent;
-  color: var(--athena-muted);
-}
 .athena-note .athena-word {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   width: fit-content;
   font:
     650 72px/72px Commissioner,
@@ -28,6 +26,12 @@
   letter-spacing: -0.065em;
   text-decoration: none;
   color: var(--athena-ink);
+}
+.athena-mark {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: block;
 }
 .athena-note h2 {
   font:

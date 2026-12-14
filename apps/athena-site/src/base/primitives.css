@@ -76,7 +76,14 @@ img {
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   flex: none;
+}
+.athena-brand-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: block;
 }
 .brand img {
   width: 112px;

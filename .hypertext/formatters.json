@@ -15,6 +15,7 @@
         "apps/athena-site/public/_headers",
         "apps/athena-site/public/robots.txt",
         "apps/docket-site/public/_headers",
+        "apps/docket-site/public/_redirects",
         "apps/docket-site/public/robots.txt"
       ],
       "argv": ["python3", ".hypertext/formatter-tools/text.py", "{path}"]

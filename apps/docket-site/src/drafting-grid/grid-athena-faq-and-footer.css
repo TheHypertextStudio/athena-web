@@ -107,10 +107,6 @@
   gap: 24px 48px;
   padding-block: 96px;
 }
-.questions-section > .spec-tag {
-  grid-column: 1 / -1;
-  margin-bottom: 0;
-}
 .questions-section > h2,
 .questions-section > .questions {
   grid-area: auto;

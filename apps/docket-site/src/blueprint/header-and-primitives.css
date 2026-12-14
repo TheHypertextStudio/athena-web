@@ -30,11 +30,20 @@
   position: relative;
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 36px;
   font-weight: 650;
   line-height: 40px;
   letter-spacing: -0.075em;
   text-decoration: none;
+}
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: block;
 }
 .header-inner nav {
   display: flex;
@@ -103,28 +112,6 @@
     400 14px/20px Draft,
     monospace;
   color: var(--muted);
-}
-.spec-tag {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 12px;
-  width: fit-content;
-  max-width: 100%;
-  min-width: 0;
-  margin-bottom: 24px;
-  font:
-    600 14px/24px Draft,
-    monospace;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  background: var(--reading-surface, var(--page));
-}
-.spec-tag-code {
-  font-weight: 400;
-  color: var(--accent);
-  max-width: 100%;
-  overflow-wrap: anywhere;
 }
 .object-heading {
   display: flex;

@@ -49,8 +49,8 @@
   --grid-pattern-size: var(--grid-step) var(--grid-step);
   --md-ref-typeface-brand: Onest;
   --md-ref-typeface-plain: Onest;
-  --motion-short: 160ms;
-  --motion-medium: 260ms;
+  --motion-short: var(--dur-fast, 120ms);
+  --motion-medium: var(--dur-slow, 260ms);
   color-scheme: light;
   scroll-behavior: smooth;
   scroll-padding-top: 96px;

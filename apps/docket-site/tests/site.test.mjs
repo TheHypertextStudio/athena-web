@@ -17,13 +17,7 @@ const output =
   preview || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
     ? cloudflareAssets
     : distAssets;
-const pages = [
-  'index.html',
-  'developers/index.html',
-  'pricing/index.html',
-  'android/index.html',
-  'security/index.html',
-];
+const pages = ['index.html', 'download/index.html', 'pricing/index.html', 'developers/index.html'];
 const documents = pages.map((page) => ({
   page,
   html: readFileSync(new URL(page, output), 'utf8'),
@@ -57,24 +51,38 @@ await test('a visitor can read every page and follow destinations without client
     assert.match(content, /<hypertext-studio-credit>/, page);
     assert.match(content, /src="\/studio-credit\/studio-credit\.mjs"/, page);
     assert.match(content, /href="mailto:support@clearthedocket\.com/, page);
-    assert.doesNotMatch(content, /[↗↳↑↓→←↶↖↘↙]/u, page);
+    assert.doesNotMatch(content, /[↗↳↑↓→←↶↖↘↙·]/u, page);
+    assert.doesNotMatch(
+      content,
+      /class="(?:hero-schematic|spec-tag|subpage-summary|platform-badge)"|RELEASE STATUS\s*\/\//i,
+      page,
+    );
     assert.doesNotMatch(
       content,
       /theme-controls|data-appearance|appearance-init|siblings\/index/,
       page,
     );
   }
-  assert.match(html, /class="hero-schematic"/);
+  assert.match(html, /class="outcome-hero wrap"/);
   assert.match(html, /class="athena-briefing-paper"/);
-  assert.match(html, /id="systems"/);
+  assert.doesNotMatch(html, /id="systems"|Streamable HTTP|PKCE|OAuth 2\.1/i);
   assert.match(html, /id="surfaces"/);
   if (playBetaExpected) {
     assert.match(html, /Join Android beta/);
-    assert.match(documents[3].html, /Join Android beta/);
+    assert.match(documents[1].html, /Join Android beta/);
   } else {
     assert.doesNotMatch(html, /Join Android beta/);
-    assert.doesNotMatch(documents[3].html, /Join Android beta/);
+    assert.doesNotMatch(documents[1].html, /Join Android beta/);
   }
+  const redirectsPath = new URL(
+    '_redirects',
+    existsSync(new URL('_redirects', output)) ? output : new URL('../public/', import.meta.url),
+  );
+  assert.match(readFileSync(redirectsPath, 'utf8'), /^\/android\/\s+\/download\/#android\s+301/m);
+  assert.match(
+    readFileSync(redirectsPath, 'utf8'),
+    /^\/security\/\s+\/pricing\/#billing-rules\s+301/m,
+  );
 });
 
 await test('built CSS assets resolve and the artifact meets the static page budgets', () => {

@@ -84,7 +84,7 @@ summary {
   gap: 48px;
 }
 .brand {
-  width: 120px;
+  width: 144px;
   font-size: 36px;
   line-height: 48px;
 }
@@ -94,10 +94,8 @@ summary {
 .header-inner nav a {
   line-height: 24px;
   min-height: 48px;
-  width: 72px;
-}
-.header-inner nav a:nth-child(3) {
-  width: 96px;
+  width: auto;
+  white-space: nowrap;
 }
 .header-actions {
   gap: 24px;
@@ -149,57 +147,34 @@ summary {
   margin-top: 24px;
 }
 .outcome-hero {
-  display: grid;
-  grid-template-columns: round(down, calc((100% - 48px) * 0.54), 24px) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  gap: 24px 48px;
-  padding: 72px 0;
+  display: block;
+  padding: 72px 0 48px;
   min-height: 0;
-  align-items: start;
   background-color: var(--page);
 }
+.product-story > .product-chapter:first-child {
+  padding-top: 48px;
+}
 .outcome-hero > h1 {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: clamp(44px, 4.8vw, 68px);
-  line-height: 72px;
+  font-size: clamp(57px, 6.8vw, 96px);
+  line-height: 96px;
   letter-spacing: -0.045em;
   max-width: none;
   margin: 0;
 }
 .hero-description {
-  grid-column: 1;
-  grid-row: 2;
-  margin: 0;
-  width: 100%;
+  margin: 24px 0 0;
+  width: min(624px, 100%);
   max-width: none;
 }
 .hero-description .lead {
   font-size: 22px;
   line-height: 24px;
-  max-width: 42ch;
+  max-width: none;
 }
 .hero-description .actions {
   margin-top: 24px;
   gap: 24px;
-}
-.hero-schematic {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  margin: 0;
-  padding: 24px;
-}
-.schematic-datum {
-  margin-bottom: 24px;
-}
-.schematic-layers {
-  display: grid;
-  gap: 24px;
-  padding-left: 36px;
-}
-.schematic-card {
-  padding: 12px 24px;
 }
 /* Column widths are rounded, not their contents. The remaining track is also
    a whole number of cells because the wrapper and gap are whole-cell values. */

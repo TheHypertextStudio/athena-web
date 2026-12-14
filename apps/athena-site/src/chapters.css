@@ -96,9 +96,18 @@ body.type-commissioner .shared-work .pitch-lead {
   margin-top: 40px;
 }
 body.type-commissioner .sibling-explanation h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   font: var(--md-sys-typescale-display-large);
   letter-spacing: -2px;
   margin-bottom: 28px;
+}
+.sibling-mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: block;
 }
 .sibling-explanation > div {
   max-width: 440px;

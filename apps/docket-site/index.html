@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Docket — Plan and execute work at any scale.</title>
+    <title>Docket — Every kind of work. One calm system.</title>
     <meta
       name="description"
-      content="The source of truth for work across people, agents, projects, and programs. Plan the outcome, coordinate execution, and keep every team connected to delivery."
+      content="Opinionated speed for every discipline. Plan daily work with estimates, calendar schedules, tracked hours, and shared projects across Web and Android."
     />
     <meta name="theme-color" content="#284653" />
     <link rel="canonical" href="__SITE_URL__" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Docket — Plan and execute work at any scale" />
+    <meta property="og:title" content="Docket — Every kind of work. One calm system." />
     <meta
       property="og:description"
-      content="The source of truth for work across people, agents, projects, and programs. Plan the outcome, coordinate execution, and keep every team connected to delivery."
+      content="Opinionated speed for every discipline. Plan daily work with estimates, calendar schedules, tracked hours, and shared projects across Web and Android."
     />
     <meta property="og:url" content="__SITE_URL__" />
     <meta property="og:site_name" content="Docket" />
@@ -30,12 +30,16 @@
     <header class="page-header" data-site-header>
       <div class="header-inner wrap">
         <div class="header-primary">
-          <a class="brand" href="#top" aria-label="Docket home">docket</a>
+          <a class="brand" href="#top" aria-label="Docket home"
+            ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <use href="/assets/icons.svg#docket-mark" /></svg
+            ><span>docket</span></a
+          >
           <nav id="site-navigation" data-site-nav aria-label="Main navigation">
             <a href="#product">Product</a>
+            <a href="/download/">Download</a>
             <a href="/pricing/">Pricing</a>
             <a href="/developers/">Developers</a>
-            <a href="__SIBLING_URL__">Athena</a>
           </nav>
         </div>
         <div class="header-actions">
@@ -71,113 +75,26 @@
     <main id="main">
       <section class="outcome-hero wrap" aria-labelledby="hero-title">
         <h1 id="hero-title">
-          All your work.<br />
-          One source of truth.
+          Every kind of work.<br />
+          One calm system.
         </h1>
         <div class="hero-description">
           <p class="lead">
-            Plan and execute work across people, agents, projects, and programs. Give every team the
-            same clear view of what matters, who owns it, and what happens next.
+            Opinionated speed for engineering, marketing, design, legal, and operations — with daily
+            planning, calendar scheduling, tracked hours, and native apps built into one workspace.
           </p>
           <div class="actions">
             <a class="button" href="__APP_URL__">Start with Docket</a>
-            <!-- PLAY_BETA_CTA_START -->
-            <a
-              class="button button-secondary"
-              href="__ANDROID_PLAY_STORE_URL__"
-              rel="noopener noreferrer"
-              >Join Android beta</a
-            >
-            <!-- PLAY_BETA_CTA_END -->
+            <a class="button button-secondary" href="/download/">Download apps</a>
             <a class="text-link" href="#planning">See how it works</a>
           </div>
           <p class="hero-entry-note">
-            Free personal workspace. <a href="#pricing">Plans and pricing</a>
+            Start with a free personal workspace, or
+            <a href="/pricing/">$8/org for teams</a>.<!-- PLAY_BETA_CTA_START -->
+            <a href="__ANDROID_PLAY_STORE_URL__" rel="noopener noreferrer">Join Android beta</a
+            >.<!-- PLAY_BETA_CTA_END -->
           </p>
         </div>
-        <figure
-          class="hero-schematic"
-          aria-label="Docket architecture stack from Work Graph through Scoped OAuth 2.1 with PKCE and MCP plus REST 0.1.0 to Web, Android, and Athena."
-        >
-          <svg
-            class="schematic-grid decoration"
-            width="100%"
-            height="100%"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <pattern id="hero-draft-grid" width="96" height="96" patternUnits="userSpaceOnUse">
-                <path
-                  d="M24 0V96M48 0V96M72 0V96M0 24H96M0 48H96M0 72H96"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-opacity="0.07"
-                  stroke-width="1"
-                />
-                <path
-                  d="M96 0H0V96"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-opacity="0.14"
-                  stroke-width="1"
-                />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#hero-draft-grid)" />
-          </svg>
-          <div class="schematic-datum">
-            <span class="spec-tag">00 / ARCHITECTURE STACK</span>
-            <span class="schematic-meta">API 0.1.0 · PKCE S256</span>
-          </div>
-          <ol class="schematic-layers">
-            <svg
-              class="schematic-spine decoration"
-              viewBox="0 0 2 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M1 0V100" pathLength="1" />
-            </svg>
-            <li class="schematic-layer">
-              <div class="schematic-card">
-                <span class="schematic-index">01</span>
-                <div>
-                  <strong>Work Graph</strong>
-                  <span>Projects · Tasks · Decisions</span>
-                </div>
-              </div>
-            </li>
-            <li class="schematic-layer">
-              <div class="schematic-card">
-                <span class="schematic-index">02</span>
-                <div>
-                  <strong>Scoped OAuth 2.1 + PKCE</strong>
-                  <span>work:read · work:write</span>
-                </div>
-              </div>
-            </li>
-            <li class="schematic-layer">
-              <div class="schematic-card">
-                <span class="schematic-index">03</span>
-                <div>
-                  <strong>MCP + REST 0.1.0</strong>
-                  <span>Streamable HTTP · OpenAPI</span>
-                </div>
-              </div>
-            </li>
-            <li class="schematic-layer">
-              <div class="schematic-card">
-                <span class="schematic-index">04</span>
-                <div>
-                  <strong>Web · Android · Athena</strong>
-                  <span>Shared source of truth</span>
-                </div>
-              </div>
-            </li>
-          </ol>
-        </figure>
       </section>
       <div class="product-story" id="product">
         <section
@@ -186,14 +103,14 @@
           aria-labelledby="planning-title"
         >
           <div class="chapter-heading">
-            <span class="spec-tag">01 / SYSTEM OF RECORD</span>
             <h2 id="planning-title">
               Plan the outcome.<br />
               Connect the work.
             </h2>
             <p>
-              Turn a big outcome into projects, owners, and dependencies. Draft with your team or a
-              connected agent, review the plan, then confirm the work that’s ready.
+              Each task carries its estimate, its place on your calendar, and the hours it took —
+              connected directly to shared projects, owners, and dependencies. Draft with your team
+              or a connected agent, review the plan, then confirm what ships.
             </p>
           </div>
           <figure
@@ -245,10 +162,6 @@
         >
           <div class="wrap">
             <div class="chapter-heading">
-              <span class="spec-tag"
-                >02 / PORTFOLIO &amp; DEPENDENCIES
-                <span class="spec-tag-code">SCOPE: work:read</span></span
-              >
               <h2 id="coordination-title">
                 Opinionated speed.<br />
                 For every discipline.
@@ -307,9 +220,6 @@
           aria-labelledby="execution-title"
         >
           <div class="chapter-heading" id="people">
-            <span class="spec-tag"
-              >03 / ACCOUNTABLE EXECUTION <span class="spec-tag-code">SCOPE: work:write</span></span
-            >
             <h2 id="execution-title">
               People and agents.<br />
               One accountable plan.
@@ -386,89 +296,26 @@
           </div>
         </section>
       </div>
-      <section class="chapter systems-chapter" id="systems" aria-labelledby="systems-title">
-        <div class="wrap">
-          <div class="chapter-heading">
-            <span class="spec-tag"
-              >04 / BUILT FOR AGENTS AND SYSTEMS
-              <span class="spec-tag-code">MCP STREAMABLE HTTP · API 0.1.0</span></span
-            >
-            <h2 id="systems-title">
-              Built for agents<br />
-              and systems.
-            </h2>
-            <p>
-              Connect Claude Code, Codex, or your own OAuth 2.1 client directly to Docket’s shared
-              work graph. Every write respects the consenting person’s live workspace permissions
-              and records an undoable change set.
-            </p>
-          </div>
-          <div class="systems-blueprint">
-            <article class="systems-panel">
-              <span class="spec-tag">MCP // STREAMABLE HTTP</span>
-              <h3>Connect an MCP client in one step.</h3>
-              <p>
-                Authorize over OAuth 2.1 with PKCE S256, read workspace context through
-                <span class="inline-mono">docket://</span> resources, and render interactive
-                dependency graphs via <span class="inline-mono">ui://docket/work-graph</span>.
-              </p>
-              <pre class="code-snippet"><code>claude mcp add docket \
-  https://api.clearthedocket.com/mcp</code></pre>
-              <pre class="code-snippet"><code>[mcp_servers.docket]
-url = "https://api.clearthedocket.com/mcp"</code></pre>
-              <ul class="tool-chips" aria-label="Verified MCP capabilities">
-                <li>organize</li>
-                <li>plan_draft</li>
-                <li>plan_commit</li>
-                <li>undo</li>
-                <li>docket://</li>
-                <li>ui://docket/work-graph</li>
-              </ul>
-            </article>
-            <article class="systems-panel">
-              <span class="spec-tag"
-                >AUTHORITY // CONTRACT
-                <span class="spec-tag-code">SCOPE: work:read · work:write · agents:run</span></span
-              >
-              <h3>Scoped OAuth 2.1 and prerelease REST 0.1.0.</h3>
-              <p>
-                Tokens narrow what a client can reach and invalidate immediately on revocation. The
-                REST boundary currently exposes organization discovery at
-                <span class="inline-mono">GET /v1/orgs</span> with OpenAPI schemas at
-                <span class="inline-mono">/v1/docs</span>, while task and plan mutations run over
-                MCP.
-              </p>
-              <p>
-                Honest status: Docket ships one current <span class="inline-mono">0.1.0</span>
-                contract with no static API keys, no outbound webhooks, and no standalone Docket SDK
-                or CLI package.
-              </p>
-              <a class="text-link" href="/developers/">Read the developer platform sheet</a>
-            </article>
-          </div>
-        </div>
-      </section>
       <section class="chapter surfaces-chapter" id="surfaces" aria-labelledby="surfaces-title">
         <div class="wrap">
           <div class="chapter-heading">
-            <span class="spec-tag"
-              >05 / CLIENTS AND SURFACES
-              <span class="spec-tag-code">SURFACES: WEB · ANDROID · CLIENTS</span></span
-            >
             <h2 id="surfaces-title">
-              Every surface reads<br />
-              the same work graph.
+              Every device stays on<br />
+              the same plan.
             </h2>
             <p>
-              Hypertext Studio built Docket as the extensible foundation powering Athena. Capture a
-              note offline on Android, triage projects on the web, or coordinate work from an MCP
-              client against one source of truth.
+              Plan projects on the web, check Today and capture tasks on Android, or connect your
+              team’s own coding assistants and tools when you need them.
             </p>
           </div>
           <div class="surface-grid">
             <article class="surface-card">
-              <span class="spec-tag">SURFACE // WEB</span>
-              <h3>Workspace across organizations</h3>
+              <div class="card-icon-heading">
+                <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#web" />
+                </svg>
+                <h3>Docket on Web</h3>
+              </div>
               <p>
                 Plan outcomes on the canvas, filter views by team or cycle, track time, and switch
                 between personal and shared organizations without losing context.
@@ -478,14 +325,18 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
               </div>
             </article>
             <article class="surface-card">
-              <span class="spec-tag">SURFACE // ANDROID</span>
-              <h3>Native Android client</h3>
+              <div class="card-icon-heading">
+                <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#android" />
+                </svg>
+                <h3>Docket for Android</h3>
+              </div>
               <p>
-                Plan your day from Today, browse and update tasks across My Work, Triage, Projects,
-                and Cycles, capture new work on the go, and keep working offline.
+                Plan your day from Today, browse and update tasks across your workspaces, and
+                capture new work on the go.
               </p>
               <div class="surface-actions">
-                <a class="text-link" href="/android/">Explore Docket for Android</a>
+                <a class="text-link" href="/download/#android">Download apps</a>
                 <!-- PLAY_BETA_CTA_START -->
                 <a class="text-link" href="__ANDROID_PLAY_STORE_URL__" rel="noopener noreferrer"
                   >Join Android beta</a
@@ -494,15 +345,18 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
               </div>
             </article>
             <article class="surface-card">
-              <span class="spec-tag">SURFACE // CLIENTS</span>
-              <h3>MCP &amp; OAuth 2.1 integrations</h3>
+              <div class="card-icon-heading">
+                <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#hub" />
+                </svg>
+                <h3>Connected tools &amp; assistants</h3>
+              </div>
               <p>
-                Connect Claude Code, Codex, or custom OAuth 2.1 + PKCE applications under
-                fine-grained scopes, explicit approval modes, and single-call undo protection.
+                Let your team’s assistants draft plans, check blockers, and update assigned work
+                inside each person’s permissions, with clear review and undo.
               </p>
               <div class="surface-actions">
-                <a class="text-link" href="/developers/">Developer overview</a>
-                <a class="text-link" href="/security/">Security &amp; authority</a>
+                <a class="text-link" href="/developers/">Developer documentation</a>
               </div>
             </article>
           </div>
@@ -511,8 +365,16 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
       <section class="athena-note athena-product" id="athena" aria-labelledby="athena-title">
         <div class="wrap">
           <div class="athena-introduction">
-            <span class="spec-tag">06 / COMPANION · BUILT ON DOCKET</span>
-            <a class="athena-word" href="__SIBLING_URL__" aria-label="Athena home">athena</a>
+            <a class="athena-word" href="__SIBLING_URL__" aria-label="Athena home"
+              ><svg
+                class="athena-mark"
+                viewBox="-25 -25 600 620"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <use href="/assets/icons.svg#athena-mark" /></svg
+              ><span>athena</span></a
+            >
             <h2 id="athena-title">
               Your digital chief of staff.<br />
               Working from the same plan.
@@ -538,7 +400,7 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
             </div>
             <article class="athena-briefing-paper">
               <div class="athena-briefing-header">
-                <p class="athena-briefing-meta">Morning briefing · Tuesday 09:15</p>
+                <p class="athena-briefing-meta">Morning briefing, Tuesday at 09:15</p>
                 <h3>CSV downloads before launch?</h3>
               </div>
               <div class="athena-briefing-body">
@@ -557,16 +419,13 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
             </article>
             <div class="athena-follow-up">
               <span>On approval</span>
-              <strong>Draft Robin’s follow-up · Keep launch scope intact</strong>
+              <strong>Draft Robin’s follow-up and keep launch scope intact</strong>
             </div>
           </div>
         </div>
       </section>
       <section class="chapter pricing-section wrap" id="pricing" aria-labelledby="pricing-title">
         <div class="chapter-heading">
-          <span class="spec-tag"
-            >07 / PRICING <span class="spec-tag-code">$8 / ORG / MONTH</span></span
-          >
           <h2 id="pricing-title">
             Start on your own.<br />
             Bring your team.
@@ -579,7 +438,11 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
         <div class="pricing-options">
           <article class="pricing-option">
             <div class="offer-heading">
-              <h3>Docket</h3>
+              <h3 class="offer-heading-title">
+                <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#user" /></svg
+                ><span>Docket</span>
+              </h3>
               <p class="offer-price">Free</p>
             </div>
             <p>One personal workspace for planning, scheduling, and time tracking.</p>
@@ -587,12 +450,16 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
           </article>
           <article class="pricing-option">
             <div class="offer-heading">
-              <h3>Docket Pro</h3>
+              <h3 class="offer-heading-title">
+                <svg class="card-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <use href="/assets/icons.svg#users" /></svg
+                ><span>Docket Pro</span>
+              </h3>
               <p class="offer-price">$8<span>per organization / month</span></p>
             </div>
             <p>
-              Shared workspaces, teams, integrations, MCP agents, and Athena. One flat price for
-              your entire organization, with a 14-day trial.
+              Shared workspaces, teams, integrations, connected assistants, and Athena. One flat
+              price for your entire organization, with a 14-day trial.
             </p>
             <a class="text-link" href="/pricing/">Full pricing and billing details</a>
           </article>
@@ -609,8 +476,7 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
           </div>
           <p class="studio-positioning">
             Hypertext Studio built Docket as the extensible foundation for managing work across your
-            organization — open for your own agents via MCP, predictable on cost, and exportable
-            anytime.
+            organization — open to your own tools, predictable on cost, and exportable anytime.
           </p>
         </div>
         <p class="entry-expectation">
@@ -619,15 +485,14 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
         </p>
       </section>
       <section class="questions-section wrap" id="questions" aria-labelledby="questions-title">
-        <span class="spec-tag">08 / BEFORE YOU START</span>
         <h2 id="questions-title">Before you start.</h2>
         <div class="questions">
           <details>
-            <summary>Can I plan with my own agent?</summary>
+            <summary>Can I plan with my own assistant?</summary>
             <p>
-              Yes. Docket’s MCP connection lets your agent draft and update work in your workspace.
-              Review and confirm a proposed plan before it becomes assigned work. Connected agents
-              are included with Docket Pro.
+              Yes. Connect your own coding or planning assistant to draft and update work in your
+              workspace, then review and confirm proposed plans before they are assigned. Connected
+              assistants are included with Docket Pro.
             </p>
           </details>
           <details>
@@ -891,8 +756,8 @@ url = "https://api.clearthedocket.com/mcp"</code></pre>
           </nav>
           <nav aria-label="Resources">
             <h3>Resources</h3>
-            <a href="/developers/">Developers</a><a href="/pricing/">Pricing</a
-            ><a href="/android/">Android</a><a href="/security/">Security</a
+            <a href="/download/">Download</a><a href="/pricing/">Pricing</a
+            ><a href="/developers/">Developers</a
             ><a href="https://clearthedocket.com/docs/guides/what-docket-is">Documentation</a>
           </nav>
           <nav aria-label="Athena">

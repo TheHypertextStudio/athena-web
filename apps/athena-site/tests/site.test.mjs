@@ -72,13 +72,20 @@ await test('the whole independent artifact is below one MiB', () => {
   assert.ok(artifactSize(output) <= 1024 * 1024);
 });
 
-await test('robots.txt blocks indexing outside public builds', () => {
+await test('robots.txt blocks indexing outside public builds and headers allow waitlist API', () => {
   const robots = readFileSync(new URL('robots.txt', output), 'utf8');
   if (publicBuild) {
     assert.match(robots, /Allow: \//);
   } else {
     assert.match(robots, /Disallow: \//);
   }
+  const headersPath = new URL(
+    '_headers',
+    existsSync(new URL('_headers', output)) ? output : new URL('../public/', import.meta.url),
+  );
+  const headers = readFileSync(headersPath, 'utf8');
+  assert.match(headers, /connect-src[^;]*https:\/\/api\.clearthedocket\.com/);
+  assert.match(headers, /form-action[^;]*https:\/\/api\.clearthedocket\.com/);
 });
 
 if (preview) {

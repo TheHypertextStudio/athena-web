@@ -27,12 +27,6 @@
   gap: 24px;
   background: var(--page);
 }
-.product-chapter .chapter-heading .spec-tag {
-  margin-bottom: 0;
-}
-.portfolio-chapter .chapter-heading .spec-tag {
-  grid-column: 1 / -1;
-}
 .product-chapter .chapter-heading h2 {
   font-size: clamp(30px, 10cqw, 36px);
   line-height: 48px;

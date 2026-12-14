@@ -4,22 +4,7 @@ initializeNavigation({ collapseAt: 520 });
 
 const footer = document.querySelector<HTMLElement>('.page-footer');
 const wordmark = footer?.querySelector('.constructed-word');
-const schematic = document.querySelector<HTMLElement>('.hero-schematic');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-if (schematic) {
-  const applySchematicMotion = (): void => {
-    schematic.classList.remove('schematic-pending', 'schematic-drawing');
-    if (reducedMotion.matches) return;
-    schematic.classList.add('schematic-pending');
-    window.requestAnimationFrame(() => {
-      schematic.classList.remove('schematic-pending');
-      schematic.classList.add('schematic-drawing');
-    });
-  };
-  applySchematicMotion();
-  reducedMotion.addEventListener('change', applySchematicMotion);
-}
 
 if (footer && wordmark) {
   const observer = new IntersectionObserver(

@@ -50,11 +50,22 @@ export function assertPublicUrls(urls) {
       throw new Error('Public site builds require HTTPS destinations without loopback hosts.');
   }
 }
+/** Collapse indentation outside `<pre>` and script/style blocks to keep built HTML compact. @param {string} html @returns {string} */
+function compactHtml(html) {
+  return html
+    .split(/(<pre\b[\s\S]*?<\/pre>)/gi)
+    .map((chunk, index) =>
+      index % 2 === 1
+        ? chunk
+        : chunk.replace(/>\s*\r?\n\s*</g, '><').replace(/\r?\n[ \t]{2,}/g, ' '),
+    )
+    .join('');
+}
+
 const OPTIONAL_ENTRYPOINTS = {
+  download: 'download/index.html',
   developers: 'developers/index.html',
   pricing: 'pricing/index.html',
-  android: 'android/index.html',
-  security: 'security/index.html',
 };
 
 /** Resolve HTML entrypoints present in the active site directory. @returns {Record<string, string>} */
@@ -141,12 +152,14 @@ export function marketingConfig(product, previewPlugins = () => []) {
                   .replaceAll('<!-- PLAY_BETA_CTA_START -->', '')
                   .replaceAll('<!-- PLAY_BETA_CTA_END -->', '')
               : withRobots.replace(playBlockPattern, '');
-            return withPlayCta
-              .replaceAll('__SITE_URL__', siteRoot)
-              .replaceAll('__SIBLING_URL__', siblingRoot)
-              .replaceAll('__APP_URL__', app)
-              .replaceAll('__API_URL__', api)
-              .replaceAll('__ANDROID_PLAY_STORE_URL__', androidPlayStoreUrl);
+            return compactHtml(
+              withPlayCta
+                .replaceAll('__SITE_URL__', siteRoot)
+                .replaceAll('__SIBLING_URL__', siblingRoot)
+                .replaceAll('__APP_URL__', app)
+                .replaceAll('__API_URL__', api)
+                .replaceAll('__ANDROID_PLAY_STORE_URL__', androidPlayStoreUrl),
+            );
           },
         },
       ],

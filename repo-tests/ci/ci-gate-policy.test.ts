@@ -378,6 +378,9 @@ describe('the real workflows', () => {
       // Ordinary CI and the backend release gate retain their existing ownership.
       '.github/workflows/ci.yml',
       '.github/workflows/deploy-main.yml',
+      // Deploys public static marketing sites independently of GCP backend images;
+      // triggers only on marketing-site path changes on main or manual dispatch.
+      '.github/workflows/deploy-sites.yml',
       '.github/workflows/deploy-workers-staging.yml',
       '.github/workflows/deploy.yml',
       // e2e is a check job that deliberately does not gate the deploy; see e2e.yml for why.
@@ -692,14 +695,12 @@ describe('production carries every environment variable the API requires', () =>
     // absence and quietly retire this gate.
     expect(assigned.size).toBeGreaterThan(0);
 
-    const providedByPlatform = new Set(['PORT']);
-
     const missing = VAR_REGISTRY.filter(
       (entry) =>
         entry.required &&
         entry.targets.includes('api') &&
         entry.sensitive !== true &&
-        !providedByPlatform.has(entry.name) &&
+        entry.name !== 'PORT' &&
         !assigned.has(entry.name),
     ).map((entry) => entry.name);
 

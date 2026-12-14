@@ -101,7 +101,7 @@
   letter-spacing: -0.045em;
 }
 .subpage-hero-copy .lead {
-  font-size: 22px;
+  font-size: 18px;
   line-height: 24px;
   color: var(--muted);
   max-width: 48ch;

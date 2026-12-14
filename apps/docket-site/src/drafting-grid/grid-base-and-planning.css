@@ -168,9 +168,10 @@ summary {
   max-width: none;
 }
 .hero-description .lead {
-  font-size: 22px;
+  font-size: 18px;
   line-height: 24px;
-  max-width: none;
+  color: var(--muted);
+  max-width: 48ch;
 }
 .hero-description .actions {
   margin-top: 24px;

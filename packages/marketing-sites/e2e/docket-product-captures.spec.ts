@@ -43,7 +43,9 @@ test('Docket uses square drafting cells and clear registered reading planes', as
 /** Follow the hero's pricing link and check the stated offer and its entry link. */
 async function expectOffer(page: Page) {
   const hero = page.locator('.outcome-hero');
-  await expect(hero.getByRole('heading', { level: 1 })).toContainText('One calm system.');
+  await expect(hero.getByRole('heading', { level: 1 })).toContainText(
+    'Plan projects and daily work.',
+  );
   const offer = page.locator('#pricing');
   await offer.scrollIntoViewIfNeeded();
   await expect(offer).toContainText('Free');

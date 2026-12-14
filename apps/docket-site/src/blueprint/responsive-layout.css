@@ -24,7 +24,7 @@
     line-height: 44px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 520px) {
   :root {
     --gutter: 24px;
     --cell: calc(var(--content) / 12);

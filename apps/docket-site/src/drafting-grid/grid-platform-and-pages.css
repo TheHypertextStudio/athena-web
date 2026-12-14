@@ -78,6 +78,18 @@
   gap: 24px 48px;
   align-items: start;
 }
+.subpage-band .pricing-options {
+  margin-top: 0;
+}
+@media (min-width: 701px) {
+  .pricing-option:has(> .spec-list) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+}
+.spec-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
 .studio-positioning {
   margin-top: 24px;
   padding-left: 24px;

@@ -5,7 +5,7 @@ const DOCKET_ORIGIN = 'http://127.0.0.1:4174';
 const SUBPAGES = [
   { path: '/developers/', heading: 'Build against the work graph.' },
   { path: '/pricing/', heading: 'One flat organization price. Never per seat.' },
-  { path: '/android/', heading: 'Capture anywhere. Sync when ready.' },
+  { path: '/android/', heading: 'Your workday in your pocket.' },
   { path: '/security/', heading: 'Narrow authority. Explicit approvals.' },
 ] as const;
 
@@ -55,7 +55,20 @@ test('Docket homepage routes to standalone pages and keeps hero schematic visibl
   await page.goto(DOCKET_ORIGIN);
   await expect(page.locator('.hero-schematic')).toBeVisible();
   await expect(page.locator('#systems')).toContainText('https://api.clearthedocket.com/mcp');
-  await expect(page.locator('#surfaces')).toContainText('Offline-first Kotlin & Compose');
+  await expect(page.locator('#surfaces')).toContainText('Native Android client');
+  await expect(page.locator('#pricing')).not.toContainText('Linear');
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Pricing' })
+    .click();
+  await expect(page).toHaveURL(`${DOCKET_ORIGIN}/pricing/`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'One flat organization price. Never per seat.',
+  );
+  await expect(page.locator('main')).toContainText('Docket Pro');
+  await expect(page.locator('main')).toContainText('50% off Docket Pro');
+  await expect(page.locator('main')).not.toContainText(/\bEnterprise\b/);
+  await expect(page.locator('#team-math')).not.toContainText('Linear');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Developers' })

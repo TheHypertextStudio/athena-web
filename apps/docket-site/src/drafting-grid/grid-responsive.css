@@ -248,7 +248,7 @@
     padding: 24px;
   }
   .header-inner nav a,
-  .header-inner nav a:nth-child(2) {
+  .header-inner nav a:nth-child(3) {
     width: 100%;
     min-height: 48px;
   }
@@ -263,12 +263,18 @@
 }
 @media (min-width: 521px) and (max-width: 700px) {
   .header-inner {
-    gap: 24px;
+    gap: 8px;
   }
-  .header-inner nav a {
-    width: 48px;
+  .header-primary {
+    gap: 8px;
   }
-  .header-inner nav a:nth-child(2) {
-    width: 72px;
+  .header-inner nav {
+    gap: 17px;
+  }
+  .header-inner nav a,
+  .header-inner nav a:nth-child(3) {
+    width: auto;
+    font-size: 13px;
+    letter-spacing: -0.01em;
   }
 }

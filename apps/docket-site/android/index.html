@@ -6,7 +6,7 @@
     <title>Docket for Android — Docket</title>
     <meta
       name="description"
-      content="Offline-first Jetpack Compose client with local Room capture, Credential Manager passkeys, work browsing, and opt-in notification indexing."
+      content="Plan your day from Today, browse and update tasks across My Work, Triage, Projects, Cycles, Programs, and Initiatives, and capture work offline."
     />
     <meta name="theme-color" content="#284653" />
     <link rel="canonical" href="__SITE_URL__android/" />
@@ -14,7 +14,7 @@
     <meta property="og:title" content="Docket for Android — Docket" />
     <meta
       property="og:description"
-      content="Native Kotlin and Jetpack Compose client built offline-first around Room, Credential Manager passkeys, and idempotent capture sync."
+      content="Take Docket into your workday with Today planning, quick capture, full workspace browsing, and automatic sync when back online."
     />
     <meta property="og:url" content="__SITE_URL__android/" />
     <meta property="og:site_name" content="Docket" />
@@ -33,6 +33,7 @@
           <a class="brand" href="/" aria-label="Docket home">docket</a>
           <nav id="site-navigation" data-site-nav aria-label="Main navigation">
             <a href="/#product">Product</a>
+            <a href="/pricing/">Pricing</a>
             <a href="/developers/">Developers</a>
             <a href="__SIBLING_URL__">Athena</a>
           </nav>
@@ -73,12 +74,13 @@
           <div class="subpage-hero-copy">
             <span class="spec-tag"
               >01 / DOCKET FOR ANDROID
-              <span class="spec-tag-code">OFFLINE-FIRST · JETPACK COMPOSE</span></span
+              <span class="spec-tag-code">WEB · ANDROID · SHARED WORKSPACES</span></span
             >
-            <h1 id="android-title">Capture anywhere. Sync when ready.</h1>
+            <h1 id="android-title">Your workday in your pocket.</h1>
             <p class="lead">
-              A native Kotlin and Material 3 Compose client designed for fast local capture,
-              Credential Manager passkeys, and clean synchronization with the Docket work graph.
+              Plan your day from Today, browse and update tasks across every project and cycle, and
+              capture new work on the go across your personal and team workspaces — even when your
+              connection drops.
             </p>
             <div class="actions">
               <!-- PLAY_BETA_CTA_START -->
@@ -87,72 +89,69 @@
               >
               <!-- PLAY_BETA_CTA_END -->
               <a class="button button-secondary" href="__APP_URL__">Open Web app</a>
-              <a class="text-link" href="#architecture">Client architecture</a>
+              <a class="text-link" href="#workflows">Daily workflows</a>
             </div>
           </div>
-          <aside class="subpage-summary" aria-label="Android platform floor">
-            <span class="spec-tag">PLATFORM // STUDIO FLOOR</span>
+          <aside class="subpage-summary" aria-label="Android capabilities summary">
+            <span class="spec-tag">WHAT YOU CAN DO</span>
             <dl class="spec-kv">
               <div>
-                <dt>UI &amp; Navigation</dt>
-                <dd>Jetpack Compose, Material 3 Adaptive, Navigation 3</dd>
+                <dt>Today &amp; agenda</dt>
+                <dd>Review daily priorities, schedules, and open commitments at a glance.</dd>
               </div>
               <div>
-                <dt>Storage &amp; Sync</dt>
-                <dd>App-private Room database + WorkManager queues</dd>
+                <dt>Every project &amp; cycle</dt>
+                <dd>Work across My Work, Triage, Projects, Cycles, Programs, and Initiatives.</dd>
               </div>
               <div>
-                <dt>Authentication</dt>
-                <dd>Credential Manager passkeys + AccountManager session state</dd>
+                <dt>Works on the move</dt>
+                <dd>View plans and capture new tasks offline; updates sync when reconnected.</dd>
               </div>
             </dl>
           </aside>
         </div>
       </section>
-      <section class="subpage-band" id="architecture" aria-labelledby="android-arch-title">
+      <section class="subpage-band" id="workflows" aria-labelledby="android-arch-title">
         <div class="wrap">
           <div class="chapter-heading">
-            <span class="spec-tag">02 / OFFLINE-FIRST ARCHITECTURE</span>
-            <h2 id="android-arch-title">Built for phones, tunnels, and intermittent networks.</h2>
+            <span class="spec-tag">02 / EVERYDAY WORKFLOWS</span>
+            <h2 id="android-arch-title">Built for how you actually run your day.</h2>
             <p>
-              Network drops and server errors never wipe valid cached state. Local captures stay on
-              device until you convert them into workspace tasks.
+              Whether you are checking your morning schedule between meetings or updating a team
+              deliverable on a train, Android stays connected to the same plan as the web app.
             </p>
           </div>
           <div class="subpage-grid-2">
             <article class="subpage-card">
-              <span class="spec-tag">ROOM // LOCAL INBOX</span>
-              <h3>Capture before sign-in</h3>
+              <span class="spec-tag">TODAY // DAILY FOCUS</span>
+              <h3>Start with what matters today</h3>
               <p>
-                Home captures text directly to app-private Room storage with Android saved-state
-                preservation. Retrying an interrupted save or promotion preserves its operation ID
-                so tasks are created at most once.
+                Open Today to see your daily brief, top priorities, and scheduled agenda in one calm
+                view without hunting through nested boards.
               </p>
             </article>
             <article class="subpage-card">
-              <span class="spec-tag">CREDENTIAL MANAGER // ACCOUNTMANAGER</span>
-              <h3>Platform passkeys without stored secrets</h3>
+              <span class="spec-tag">WORKSPACES // EVERY TEAM</span>
+              <h3>Browse and update work anywhere</h3>
               <p>
-                Sign in with passkeys, recovery codes, or email verification. Passkey material stays
-                with Android Credential Manager; AccountManager keeps only the session cookie and
-                cached identity.
+                Move cleanly between My Work, Triage, Projects, Cycles, Programs, and Initiatives,
+                and switch between personal and shared team workspaces in one tap.
               </p>
             </article>
             <article class="subpage-card">
-              <span class="spec-tag">WORK BROWSING</span>
-              <h3>Adaptive list-detail workspaces</h3>
+              <span class="spec-tag">QUICK CAPTURE</span>
+              <h3>Add tasks before they slip away</h3>
               <p>
-                Browse organizations, projects, and tasks using Material 3 Adaptive scenes, inspect
-                work details from cache, and update task statuses when connected.
+                Capture new tasks and notes the moment an idea hits or a teammate asks for
+                something, and turn them into tracked work across your workspaces.
               </p>
             </article>
             <article class="subpage-card">
-              <span class="spec-tag">OPT-IN NOTIFICATION INDEXING</span>
-              <h3>Explicitly controlled Athena context</h3>
+              <span class="spec-tag">ADAPTIVE LAYOUTS</span>
+              <h3>Fast on phones, foldables, and tablets</h3>
               <p>
-                Notification indexing starts disabled. When turned on in Settings, selected
-                notifications index into local Room storage and batch via WorkManager under your
-                standing Athena approval controls.
+                Built natively for Android so lists, task details, and agendas adapt smoothly across
+                compact phones, split-screen foldables, and larger displays.
               </p>
             </article>
           </div>
@@ -161,20 +160,20 @@
       <section class="subpage-band" id="availability" aria-labelledby="availability-title">
         <div class="wrap">
           <div class="chapter-heading">
-            <span class="spec-tag">03 / RELEASE STATUS</span>
-            <h2 id="availability-title">Play open testing and shared account continuity.</h2>
+            <span class="spec-tag">03 / BETA ACCESS AND CONTINUITY</span>
+            <h2 id="availability-title">Shared account continuity across web and Android.</h2>
             <p>
-              Your Android client connects to the same Better Auth passkey identity and workspaces
-              you use on the web. Unsynced captures and local databases stay excluded from cloud
-              backups.
+              Create or sign in to your Docket workspace on the web or Android. Included with both
+              Docket Free and Docket Pro organizations.
             </p>
           </div>
           <div class="subpage-card-muted">
-            <span class="spec-tag">TESTING TRACK // PLAY CONSOLE</span>
-            <h3>Available in open testing</h3>
+            <span class="spec-tag">OPEN TESTING // GOOGLE PLAY</span>
+            <h3>Available in Android beta</h3>
             <p>
-              Create or sign in to your Docket workspace first, then enroll in the Android testing
-              track when available for your Google account.
+              Install on Android to carry Today planning, quick capture, and full workspace views on
+              your phone. Native Android client keeps cached work available offline and excludes
+              local drafts from cloud backups.
             </p>
             <div class="surface-actions">
               <!-- PLAY_BETA_CTA_START -->
@@ -182,7 +181,8 @@
                 >Join Android beta</a
               >
               <!-- PLAY_BETA_CTA_END -->
-              <a class="text-link" href="/security/">Review passkey &amp; privacy guarantees</a>
+              <a class="text-link" href="/pricing/">Compare Free and Pro</a>
+              <a class="text-link" href="/security/">Review security &amp; portability</a>
             </div>
           </div>
         </div>

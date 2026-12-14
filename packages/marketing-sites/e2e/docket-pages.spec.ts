@@ -54,6 +54,8 @@ test('Docket homepage routes to standalone pages without decorative overlines or
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(DOCKET_ORIGIN);
   await expect(page.locator('.hero-schematic, .spec-tag, .subpage-summary')).toHaveCount(0);
+  await expect(page.locator('.outcome-hero a')).toHaveCount(2);
+  expect(await page.locator('main').innerText()).not.toMatch(/\bMCP\b/);
   expect(await page.locator('body').innerText()).not.toMatch(/·/u);
   await expect(page.locator('#systems')).toHaveCount(0);
   await expect(page.locator('#surfaces')).toContainText('Docket for Android');

@@ -44,7 +44,7 @@ test('Docket uses square drafting cells and clear registered reading planes', as
 async function expectOffer(page: Page) {
   const hero = page.locator('.outcome-hero');
   await expect(hero.getByRole('heading', { level: 1 })).toContainText(
-    'Plan projects and daily work.',
+    'One platform for every kind of work.',
   );
   const offer = page.locator('#pricing');
   await offer.scrollIntoViewIfNeeded();

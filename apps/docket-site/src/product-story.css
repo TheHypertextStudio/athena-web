@@ -1,12 +1,4 @@
 /* Marketing copy stays outside the actual app's own type, controls and shapes. */
-.hero-entry-note {
-  margin-top: 24px;
-  line-height: 24px;
-  color: var(--muted);
-}
-.hero-entry-note a {
-  color: var(--ink);
-}
 .hero-description .actions > .text-link {
   width: 168px;
   white-space: nowrap;
@@ -258,9 +250,6 @@
 @media (max-width: 700px) {
   .hero-description .actions {
     gap: 0 24px;
-  }
-  .hero-entry-note {
-    max-width: none;
   }
   /* The field reaches through the side gutter; actual UI keeps an inset cell. */
   .app-capture {

@@ -50,6 +50,23 @@ export function assertPublicUrls(urls) {
       throw new Error('Public site builds require HTTPS destinations without loopback hosts.');
   }
 }
+const OPTIONAL_ENTRYPOINTS = {
+  developers: 'developers/index.html',
+  pricing: 'pricing/index.html',
+  android: 'android/index.html',
+  security: 'security/index.html',
+};
+
+/** Resolve HTML entrypoints present in the active site directory. @returns {Record<string, string>} */
+function resolveEntrypoints(cwd = process.cwd()) {
+  /** @type {Record<string, string>} */
+  const input = { main: 'index.html', missing: '404.html' };
+  for (const [name, relativePath] of Object.entries(OPTIONAL_ENTRYPOINTS)) {
+    if (existsSync(resolve(cwd, relativePath))) input[name] = relativePath;
+  }
+  return input;
+}
+
 /** Create a separate static build with explicit destinations.
  * @param {'athena' | 'docket'} product
  * @param {() => import('vite').PluginOption[]} [previewPlugins] Native hosting plugins used only for hosted preview builds.
@@ -60,15 +77,17 @@ export function marketingConfig(product, previewPlugins = () => []) {
     const site = webUrl(
       env['VITE_SITE_URL'] ?? `http://localhost:${product === 'athena' ? 4173 : 4174}/`,
     );
+    const siteRoot = site.endsWith('/') ? site : `${site}/`;
     const sibling = webUrl(
       env['VITE_SIBLING_URL'] ?? `http://localhost:${product === 'athena' ? 4174 : 4173}/`,
     );
+    const siblingRoot = sibling.endsWith('/') ? sibling : `${sibling}/`;
     const app = webUrl(env['VITE_APP_URL'] ?? 'https://clearthedocket.com/open');
     const api = webUrl(env['VITE_API_URL'] ?? 'https://api.clearthedocket.com').replace(/\/+$/, '');
     const androidPlayStoreUrl = resolveAndroidPlayStoreUrl(env['VITE_ANDROID_PLAY_STORE_URL']);
     if (mode === 'public') {
-      assertPublicUrls([site, sibling, app, api]);
-      if (new URL(site).origin === new URL(app).origin)
+      assertPublicUrls([siteRoot, siblingRoot, app, api]);
+      if (new URL(siteRoot).origin === new URL(app).origin)
         throw new Error('The marketing site must not send its primary action back to itself.');
     }
     return {
@@ -78,7 +97,7 @@ export function marketingConfig(product, previewPlugins = () => []) {
       build: {
         outDir: 'dist',
         emptyOutDir: true,
-        rolldownOptions: { input: { main: 'index.html', missing: '404.html' } },
+        rolldownOptions: { input: resolveEntrypoints() },
       },
       plugins: [
         ...(mode === 'preview' || mode === 'public' || mode === 'production'
@@ -123,8 +142,8 @@ export function marketingConfig(product, previewPlugins = () => []) {
                   .replaceAll('<!-- PLAY_BETA_CTA_END -->', '')
               : withRobots.replace(playBlockPattern, '');
             return withPlayCta
-              .replaceAll('__SITE_URL__', site)
-              .replaceAll('__SIBLING_URL__', sibling)
+              .replaceAll('__SITE_URL__', siteRoot)
+              .replaceAll('__SIBLING_URL__', siblingRoot)
               .replaceAll('__APP_URL__', app)
               .replaceAll('__API_URL__', api)
               .replaceAll('__ANDROID_PLAY_STORE_URL__', androidPlayStoreUrl);

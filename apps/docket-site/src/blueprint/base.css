@@ -7,7 +7,16 @@
 }
 @font-face {
   font-family: Draft;
-  src: url('/assets/docket-draft-regular.woff2');
+  src: url('/assets/docket-draft-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Draft;
+  src: url('/assets/docket-draft-semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
   font-display: swap;
 }
 @font-face {
@@ -30,7 +39,9 @@
   --content: min(1280px, calc(100cqw - 2 * var(--gutter)));
   --cell: calc(var(--content) / 20);
   --grid-step: calc(var(--cell) / 2);
-  --grid-line: #496f7c0a;
+  --grid-line: #496f7c12;
+  --grid-major: #496f7c22;
+  --grid-tick: #255e7a44;
   --drawing-origin: max(var(--gutter), calc((100cqw - 1280px) / 2));
   --blueprint-grid:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
@@ -56,7 +67,9 @@
     --edge: #557d94;
     --plane: #24475d;
     --accent: #86b9d4;
-    --grid-line: #9bbdc60c;
+    --grid-line: #9bbdc610;
+    --grid-major: #9bbdc620;
+    --grid-tick: #86b9d442;
   }
   .outcome-scene {
     --muted: #b7cbd7;
@@ -98,6 +111,7 @@ html {
   box-sizing: border-box;
 }
 body {
+  position: relative;
   margin: 0;
   /* The drawing foundation belongs beneath the entire page, never over its surfaces. */
   background-color: var(--page);
@@ -110,6 +124,22 @@ body {
     Arial,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    radial-gradient(circle, var(--grid-tick) 1px, transparent 1px);
+  background-size:
+    calc(4 * var(--grid-step)) calc(4 * var(--grid-step)),
+    calc(4 * var(--grid-step)) calc(4 * var(--grid-step)),
+    calc(2 * var(--grid-step)) calc(2 * var(--grid-step));
+  background-position: var(--drawing-origin) 0;
 }
 h1,
 h2,
@@ -207,7 +237,8 @@ button {
 .button-secondary {
   background: transparent;
   color: var(--ink);
-  border: 1px solid var(--edge);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 .button-secondary:hover {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
@@ -224,9 +255,13 @@ button {
   z-index: 100;
   background: var(--sheet);
   padding: 12px 20px;
+  opacity: 0;
+  pointer-events: none;
   transform: translateY(-200%);
 }
 .skip:focus {
+  opacity: 1;
+  pointer-events: auto;
   transform: none;
 }
 #top {
@@ -253,8 +288,10 @@ button {
   }
 }
 @media (forced-colors: active) {
-  .button {
+  .button,
+  .button-secondary {
     border: 1px solid ButtonText;
+    box-shadow: none;
   }
   .blueprint-surface,
   .layer-front {

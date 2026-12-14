@@ -1,0 +1,240 @@
+/* Grid coordinates for agents/systems, client surfaces, pricing contrast, and subpages. */
+
+.systems-chapter > .wrap,
+.surfaces-chapter > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+.systems-chapter .chapter-heading,
+.surfaces-chapter .chapter-heading,
+.subpage-hero-grid {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+.systems-chapter .chapter-heading .spec-tag,
+.surfaces-chapter .chapter-heading .spec-tag {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.systems-chapter .chapter-heading > p,
+.surfaces-chapter .chapter-heading > p {
+  margin-top: 0;
+  max-width: round(down, 54ch, 24px);
+}
+.systems-blueprint {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.55), 24px) minmax(0, 1fr);
+  gap: 48px;
+  padding: 24px;
+  align-items: start;
+}
+.systems-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.systems-panel .spec-tag,
+.subpage-summary .spec-tag {
+  margin-bottom: 0;
+  background: transparent;
+}
+.systems-panel .text-link {
+  width: fit-content;
+}
+.surface-grid {
+  display: grid;
+  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
+  gap: 48px;
+  align-items: stretch;
+}
+.surface-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  gap: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.surface-card .spec-tag {
+  margin-bottom: 0;
+  background: transparent;
+}
+.surface-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+}
+.pricing-contrast {
+  margin-top: 48px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+.studio-positioning {
+  margin-top: 24px;
+  padding-left: 24px;
+  line-height: 24px;
+  max-width: round(down, 68ch, 24px);
+}
+.pricing-section .chapter-heading .spec-tag {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.subpage-hero {
+  padding-block: 72px;
+}
+.subpage-hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+.subpage-hero-copy .actions > .button,
+.subpage-hero-copy .actions > .text-link {
+  width: auto;
+}
+.subpage-hero-copy .spec-tag {
+  margin-bottom: 0;
+}
+.subpage-hero-copy h1 {
+  font-size: clamp(40px, 4.4vw, 64px);
+  line-height: 72px;
+  letter-spacing: -0.045em;
+}
+.subpage-hero-copy .lead {
+  font-size: 22px;
+  line-height: 24px;
+  color: var(--muted);
+  max-width: 48ch;
+}
+.subpage-summary {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+.subpage-band {
+  padding-block: 72px;
+}
+.subpage-band > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+.subpage-band .chapter-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.subpage-band .chapter-heading .spec-tag {
+  margin-bottom: 0;
+}
+.subpage-grid-2 {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.subpage-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
+  gap: 48px;
+  align-items: stretch;
+}
+.subpage-card,
+.subpage-card-muted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+  align-content: start;
+  min-width: 0;
+}
+.subpage-card .spec-tag,
+.subpage-card-muted .spec-tag {
+  margin-bottom: 0;
+  background: transparent;
+}
+.spec-list {
+  display: grid;
+  gap: 24px;
+}
+.spec-list li > .task-state {
+  margin-top: 4px;
+}
+.spec-kv {
+  display: grid;
+  gap: 0;
+}
+.spec-kv div {
+  display: grid;
+  gap: 0;
+  padding: 12px 0;
+}
+.spec-kv div:first-child {
+  padding-top: 0;
+}
+.spec-kv div:last-child {
+  padding-bottom: 0;
+  box-shadow: none;
+}
+@media (max-width: 1100px) {
+  .systems-blueprint,
+  .surface-grid,
+  .subpage-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 900px) {
+  .systems-chapter .chapter-heading,
+  .surfaces-chapter .chapter-heading,
+  .pricing-contrast,
+  .subpage-hero-grid,
+  .subpage-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .subpage-hero {
+    padding-block: 48px;
+  }
+  .subpage-hero-copy h1 {
+    font-size: 36px;
+    line-height: 48px;
+  }
+  .subpage-hero-copy .lead {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .subpage-band {
+    padding-block: 48px;
+  }
+}
+@media (max-width: 700px) {
+  .systems-blueprint {
+    padding: 12px;
+  }
+  .systems-panel {
+    padding: 24px 16px;
+  }
+  .code-snippet {
+    padding: 12px 10px;
+    font-size: 11px;
+  }
+  .surface-card,
+  .pricing-contrast,
+  .subpage-summary,
+  .subpage-card,
+  .subpage-card-muted {
+    padding: 24px;
+  }
+}

@@ -50,6 +50,12 @@
   display: flex;
   align-items: center;
 }
+.header-inner nav a[aria-current='page'] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
 .header-actions {
   margin-left: auto;
   display: flex;
@@ -97,6 +103,28 @@
     400 14px/20px Draft,
     monospace;
   color: var(--muted);
+}
+.spec-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-bottom: 24px;
+  font:
+    600 14px/24px Draft,
+    monospace;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--reading-surface, var(--page));
+}
+.spec-tag-code {
+  font-weight: 400;
+  color: var(--accent);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .object-heading {
   display: flex;

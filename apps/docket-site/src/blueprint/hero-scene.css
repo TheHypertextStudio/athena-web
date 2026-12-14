@@ -1,91 +1,12 @@
-/* Outcome hero layout, illustration surfaces, and blueprint scene. */
-.outcome-hero {
-  overflow: clip;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: repeat(20, minmax(0, 1fr));
-  grid-template-rows: 160px 1fr;
-  padding-block: 48px 64px;
-}
-.outcome-hero > h1 {
-  grid-column: 1/13;
-  grid-row: 1;
-  z-index: 2;
-  align-self: start;
-}
-.hero-description {
-  grid-column: 1/8;
-  grid-row: 2;
-  align-self: start;
-  z-index: 2;
-  max-width: 34ch;
-}
-.hero-description .lead {
-  font-size: var(--md-sys-typescale-title-large-size);
-  line-height: var(--md-sys-typescale-title-large-line-height);
-  letter-spacing: -0.015em;
-  max-width: 28ch;
-}
-.hero-description .actions {
-  margin-top: 28px;
-  gap: 16px 24px;
-}
-.outcome-scene {
-  --muted: #435f69;
-  position: relative;
-  grid-column: 7/-1;
-  grid-row: 1/3;
-  min-width: 0;
-  height: 660px;
-  margin-top: 0;
-  transform: none;
-  transform-origin: 70% 45%;
-}
-.blueprint-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.foundation-wash {
-  fill: #b7ced333;
-}
-.foundation-contours {
-  stroke: #63889366;
-  stroke-width: 1;
-}
-.registration-points {
-  stroke: #638893;
-  stroke-width: 1;
-}
-.workspace-name {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--ink);
-  font-weight: 500;
-}
-.workspace-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: var(--ink);
-  color: var(--sheet);
-  font-style: normal;
-  border-radius: 4px;
-}
-/* Illustration content is readable to assistive technology but behaves like artwork.
-   Marketing copy and actual links remain selectable outside this scope. */
-.product-illustration {
+/* Hero architectural blueprint schematic, registration nodes, and shared artwork safety. */
+.product-illustration,
+.hero-schematic {
   -webkit-user-select: none;
   user-select: none;
   cursor: default;
 }
-.product-illustration :is(h2, h3, h4, strong) {
+.product-illustration :is(h2, h3, h4, strong),
+.hero-schematic :is(h2, h3, h4, strong) {
   letter-spacing: -0.015em;
   text-wrap: pretty;
 }
@@ -98,163 +19,170 @@
   user-select: none;
   pointer-events: none;
 }
-.blueprint-surface {
-  position: absolute;
-  border: 1px solid #73959e;
-  border-radius: 2px;
-  background: var(--sheet);
+.hero-schematic {
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--blue) 30%, transparent);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
-.blueprint-surface::before {
-  content: '';
+.schematic-grid {
   position: absolute;
-  inset: 7px 7px -8px -8px;
-  z-index: -1;
-  border: 1px solid #73959e;
-  border-radius: inherit;
-  background: var(--blue);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  color: var(--ink);
   pointer-events: none;
-  user-select: none;
 }
-.program-outline {
-  left: calc(3 * var(--cell));
-  right: calc(2 * var(--cell));
-  top: 40px;
-  padding: var(--grid-step);
-  background: var(--plane);
+.schematic-datum {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
 }
-.plan-source {
+.schematic-datum .spec-tag {
+  margin-bottom: 0;
+  background: transparent;
+}
+.schematic-meta {
   font:
-    14px/20px Draft,
+    400 14px/24px Draft,
     monospace;
   color: var(--muted);
-  margin-bottom: 12px;
 }
-.program-outline h2 {
-  font-size: var(--md-sys-typescale-title-large-size);
-  line-height: var(--md-sys-typescale-title-large-line-height);
+.schematic-layers {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
-.related-projects {
+.schematic-spine {
   position: absolute;
-  top: 224px;
-  left: calc(3 * var(--cell));
-  right: 0;
-  display: flex;
-  gap: 12px;
-  align-items: start;
+  left: 12px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  height: calc(100% - 48px);
+  overflow: visible;
+  color: var(--edge);
+  pointer-events: none;
 }
-.related-projects span {
-  padding: 12px 16px;
-  background: var(--blue);
-  border: 1px solid #73959e80;
-  border-radius: 3px;
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 24px;
+.schematic-spine path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
-.outcome-brief {
+.schematic-layer {
+  position: relative;
+}
+.schematic-layer::before {
+  content: '';
   position: absolute;
-  top: 308px;
-  left: var(--cell);
-  right: 0;
-  padding: var(--grid-step);
+  left: 12px;
+  top: 50%;
+  width: 24px;
+  height: 1px;
+  background: var(--edge);
+  transform-origin: 0 50%;
 }
-.launch-workstreams > div {
-  padding: 16px;
-  border-radius: 2px;
-  background: var(--plane);
-  border-top: 1px solid var(--edge);
-  box-shadow: -4px 4px 0 var(--blue);
+.schematic-layer::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: calc(50% - 3px);
+  width: 7px;
+  height: 7px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
-.launch-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 20px;
-  flex-wrap: wrap;
-}
-.outcome-brief h2 {
-  font-size: var(--md-sys-typescale-title-large-size);
-  line-height: var(--md-sys-typescale-title-large-line-height);
-}
-.launch-date {
-  font:
-    14px/20px Draft,
-    monospace;
-}
-.launch-workstreams {
+.schematic-card {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 28px;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: center;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 1px var(--ink),
+    inset 0 0 0 1px var(--edge),
+    -4px 4px 0 color-mix(in srgb, var(--edge) 60%, transparent);
 }
-.launch-workstreams dt {
+.schematic-index {
+  font:
+    600 14px/24px Draft,
+    monospace;
+  color: var(--accent);
+}
+.schematic-card strong {
+  display: block;
   font-size: 16px;
   line-height: 24px;
   font-weight: 550;
+  color: var(--ink);
 }
-.launch-workstreams dd {
-  margin-top: 8px;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--muted);
-}
-.plan-participants {
-  margin-top: 24px;
+.schematic-card span:not(.schematic-index) {
+  display: block;
   font:
-    14px/20px Draft,
+    400 14px/24px Draft,
     monospace;
   color: var(--muted);
 }
-.task-fragment {
-  top: 560px;
-  left: calc(-4 * var(--cell));
-  width: calc(8 * var(--cell));
-  padding: var(--grid-step);
-  display: grid;
-  grid-template-columns: var(--grid-step) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0;
-  background: var(--sheet);
+.schematic-pending .schematic-spine path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
 }
-.task-fragment h3 {
-  font-size: var(--md-sys-typescale-title-large-size);
-  line-height: var(--md-sys-typescale-title-large-line-height);
+.schematic-pending .schematic-layer::before {
+  transform: scaleX(0);
 }
-.task-fragment > div {
-  flex: 1;
-  min-width: 0;
+.schematic-drawing .schematic-spine path {
+  stroke-dasharray: 1;
+  animation: schematic-trace 560ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
 }
-.task-fragment p {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--muted);
+.schematic-drawing .schematic-layer::before {
+  animation: schematic-branch 280ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
 }
-.task-fragment p > span:last-child {
-  margin-left: auto;
-  font:
-    14px/20px Draft,
-    monospace;
+.schematic-drawing .schematic-layer:nth-child(2)::before {
+  animation-delay: 140ms;
 }
-.agent-marker {
-  display: inline-block;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  flex: none;
-  background: var(--blue);
-  position: relative;
+.schematic-drawing .schematic-layer:nth-child(3)::before {
+  animation-delay: 240ms;
 }
-.agent-marker:before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--accent);
+.schematic-drawing .schematic-layer:nth-child(4)::before {
+  animation-delay: 340ms;
+}
+.schematic-drawing .schematic-layer:nth-child(5)::before {
+  animation-delay: 440ms;
+}
+@keyframes schematic-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes schematic-branch {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .schematic-pending .schematic-spine path {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  .schematic-pending .schematic-layer::before {
+    transform: none;
+  }
+  .schematic-drawing .schematic-spine path,
+  .schematic-drawing .schematic-layer::before {
+    animation: none;
+  }
 }

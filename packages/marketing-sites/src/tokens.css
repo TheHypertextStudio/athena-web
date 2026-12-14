@@ -122,34 +122,6 @@
   --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
   --md-sys-motion-duration-short2: var(--dur-fast);
   --md-sys-motion-easing-standard: var(--ease-out);
-  /* Light semantic surface & accent roles aligned with packages/ui */
-  --md-sys-color-primary: oklch(0.52 0.21 264);
-  --md-sys-color-on-primary: oklch(0.985 0 0);
-  --md-sys-color-surface: oklch(0.985 0.002 264);
-  --md-sys-color-surface-container: oklch(0.96 0.003 264);
-  --md-sys-color-on-surface: oklch(0.18 0.004 264);
-  --md-sys-color-on-surface-variant: oklch(0.46 0.008 264);
-  --md-sys-color-outline-variant: oklch(0.89 0.004 264);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --md-sys-color-primary: oklch(0.8 0.11 264);
-    --md-sys-color-on-primary: oklch(0.25 0.07 264);
-    --md-sys-color-surface: oklch(0.18 0.015 240);
-    --md-sys-color-surface-container: oklch(0.22 0.018 240);
-    --md-sys-color-on-surface: oklch(0.92 0.005 240);
-    --md-sys-color-on-surface-variant: oklch(0.76 0.01 240);
-    --md-sys-color-outline-variant: oklch(0.34 0.015 240);
-  }
-}
-:root[data-theme='dark'] {
-  --md-sys-color-primary: oklch(0.8 0.11 264);
-  --md-sys-color-on-primary: oklch(0.25 0.07 264);
-  --md-sys-color-surface: oklch(0.18 0.015 240);
-  --md-sys-color-surface-container: oklch(0.22 0.018 240);
-  --md-sys-color-on-surface: oklch(0.92 0.005 240);
-  --md-sys-color-on-surface-variant: oklch(0.76 0.01 240);
-  --md-sys-color-outline-variant: oklch(0.34 0.015 240);
 }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {

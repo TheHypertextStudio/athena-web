@@ -1,5 +1,9 @@
 /* Responsive grid breakpoints across tablet and mobile widths. */
 @media (max-width: 1100px) {
+  .outcome-hero > h1 {
+    font-size: 44px;
+    line-height: 48px;
+  }
   .header-primary {
     gap: 24px;
   }
@@ -27,6 +31,43 @@
   }
 }
 @media (max-width: 900px) {
+  .outcome-hero {
+    display: block;
+    padding-block: 48px;
+  }
+  .hero-description {
+    margin-top: 24px;
+  }
+  .hero-schematic {
+    margin-top: 24px;
+    padding: 12px 24px;
+  }
+  .schematic-datum {
+    margin-bottom: 24px;
+  }
+  .schematic-layers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding-left: 0;
+    background: var(--sheet);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .schematic-spine,
+  .schematic-layer::before,
+  .schematic-layer::after {
+    display: none;
+  }
+  .schematic-layer {
+    box-shadow: inset 0 1px var(--edge);
+  }
+  .schematic-card {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 12px;
+    background: transparent;
+    box-shadow: none;
+  }
   .planning-chapter,
   .execution-chapter,
   .change-chapter > .wrap,
@@ -112,15 +153,38 @@
     gap: 0;
   }
   .outcome-hero {
-    padding-block: 72px;
+    padding-block: 24px 48px;
   }
   .outcome-hero > h1 {
-    font-size: 45px;
+    font-size: 36px;
     line-height: 48px;
   }
   .hero-description .lead {
     font-size: 16px;
     line-height: 24px;
+  }
+  .outcome-hero .actions > .button {
+    width: auto;
+    padding-inline: 16px;
+  }
+  .hero-description .actions > .text-link {
+    width: auto;
+  }
+  .hero-entry-note {
+    margin-top: 24px;
+  }
+  .hero-schematic {
+    padding: 12px 16px;
+  }
+  .schematic-datum {
+    margin-bottom: 0;
+  }
+  .schematic-layers {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 24px;
+  }
+  .schematic-card {
+    padding: 6px 12px;
   }
   .chapter,
   .athena-note {
@@ -165,6 +229,11 @@
   .athena-note .athena-word {
     font-size: 64px;
     line-height: 72px;
+  }
+}
+@media (max-width: 360px) {
+  .schematic-layers {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 520px) {

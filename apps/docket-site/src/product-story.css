@@ -26,7 +26,12 @@
   container-type: inline-size;
   gap: 24px;
   background: var(--page);
-  box-shadow: 0 0 0 24px var(--page);
+}
+.product-chapter .chapter-heading .spec-tag {
+  margin-bottom: 0;
+}
+.portfolio-chapter .chapter-heading .spec-tag {
+  grid-column: 1 / -1;
 }
 .product-chapter .chapter-heading h2 {
   font-size: clamp(30px, 10cqw, 36px);
@@ -81,7 +86,7 @@
   height: var(--scene-height);
   margin: 0;
   padding: 0;
-  background: color-mix(in srgb, var(--blue) 72%, transparent);
+  background: color-mix(in srgb, var(--blue) 36%, transparent);
   box-shadow: none;
   isolation: isolate;
 }
@@ -90,8 +95,8 @@
   display: block;
   overflow: hidden;
   border-radius: 0;
-  background: #fcfdff;
-  box-shadow: 0 0 0 1px var(--edge);
+  background: #fbfdff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--edge) 60%, transparent);
 }
 .app-capture .scene-main {
   top: var(--main-top);
@@ -105,8 +110,12 @@
   width: var(--detail-width);
   height: var(--detail-height);
   box-shadow:
-    0 0 0 1px var(--edge),
-    -6px 6px 0 var(--edge);
+    0 0 0 1px color-mix(in srgb, var(--edge) 75%, transparent),
+    0 10px 24px -10px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.portfolio-capture .scene-detail,
+.task-capture .scene-detail {
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 .app-capture img {
   display: block;
@@ -169,24 +178,6 @@
 }
 .portfolio-chapter {
   background: none;
-}
-.athena-product > .wrap {
-  align-items: start;
-}
-.athena-product .athena-introduction {
-  container-type: inline-size;
-}
-.athena-product h2 {
-  font-size: clamp(30px, 8cqw, 36px);
-}
-.athena-product-copy p {
-  line-height: 24px;
-}
-.athena-product-copy p + p {
-  margin-top: 24px;
-}
-.athena-product-copy .athena-explore {
-  margin-top: 48px;
 }
 .pricing-section .chapter-heading {
   display: grid;
@@ -269,16 +260,13 @@
   .pricing-section .chapter-heading > p {
     max-width: round(down, 56ch, 24px);
   }
-  .athena-product > .wrap > .athena-product-copy {
-    margin-top: 48px;
-  }
 }
 @media (max-width: 700px) {
   .hero-description .actions {
     gap: 0 24px;
   }
   .hero-entry-note {
-    max-width: 30ch;
+    max-width: none;
   }
   /* The field reaches through the side gutter; actual UI keeps an inset cell. */
   .app-capture {
@@ -309,7 +297,7 @@
     --detail-ratio: calc(328 / 390);
   }
   .portfolio-capture .scene-main {
-    background: #f6f8fd;
+    background: #f6f8fe;
   }
   .pricing-options {
     grid-template-columns: minmax(0, 1fr);
@@ -319,17 +307,14 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
   }
-  .athena-product-copy .athena-explore {
-    margin-top: 24px;
-  }
 }
 @media (prefers-color-scheme: dark) {
   .app-capture picture {
-    background: #22252b;
+    background: #222629;
   }
 }
 @media (max-width: 700px) and (prefers-color-scheme: dark) {
   .portfolio-capture .scene-main {
-    background: #15171c;
+    background: #16171b;
   }
 }

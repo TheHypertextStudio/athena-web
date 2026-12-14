@@ -194,14 +194,17 @@ test('Docket gives Athena a complete companion-product section on phone and desk
     const link = section.getByRole('link', { name: 'Explore Athena', exact: true });
     await expect(link).toHaveAttribute('href', 'http://localhost:4173/');
     const introduction = await section.locator('.athena-introduction').boundingBox();
-    const explanation = await section.locator('.athena-product-copy').boundingBox();
-    if (!introduction || !explanation)
-      throw new Error('Athena needs its own positioning, explanation and action');
-    if (width > 900) expect(introduction.x + introduction.width < explanation.x).toBe(true);
-    else expect(introduction.y + introduction.height < explanation.y).toBe(true);
+    const briefing = await section.locator('.athena-briefing').boundingBox();
+    const paper = section.locator('.athena-briefing-paper');
+    if (!introduction || !briefing)
+      throw new Error('Athena needs its positioning introduction and briefing specimen');
+    if (width > 900) expect(introduction.x + introduction.width < briefing.x).toBe(true);
+    else expect(introduction.y + introduction.height < briefing.y).toBe(true);
     const bounds = await section.boundingBox();
     expect(bounds && bounds.height).toBeGreaterThan(350);
-    await expect(section.locator('.athena-briefing')).toHaveCount(0);
+    await expect(paper).toBeVisible();
+    await expect(paper).toHaveCSS('border-top-right-radius', width > 900 ? '72px' : '72px');
+    await expect(section.locator('.athena-follow-up')).toBeVisible();
     await expect(section.locator('.athena-product-copy')).toContainText('shared source of truth');
     await section.screenshot({ path: `../../.scratch/hosted-sites/athena-companion-${width}.png` });
     await link.focus();

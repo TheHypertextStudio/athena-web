@@ -23,8 +23,14 @@
 }
 .athena-note .athena-introduction p {
   max-width: none;
-  margin-top: 24px;
+  margin: 0;
   line-height: 24px;
+}
+.athena-product-copy {
+  margin-top: 24px;
+}
+.athena-product-copy p + p {
+  margin-top: 24px;
 }
 .athena-explore {
   margin-top: 24px;
@@ -39,7 +45,7 @@
 }
 .athena-source-notes {
   padding: 0;
-  gap: 24px;
+  gap: 0 24px;
   margin: 0 0 24px;
 }
 .athena-source-notes > span {
@@ -51,28 +57,28 @@
 }
 .athena-briefing-paper h3 {
   font-size: 28px;
-  line-height: 48px;
+  line-height: 36px;
   margin: 0;
 }
 .athena-briefing-paper > p {
   margin-top: 24px;
   line-height: 24px;
 }
-.athena-briefing-paper header {
+.athena-briefing-header {
   margin: 0 0 24px;
 }
-.athena-briefing-paper header p {
+.athena-briefing-header p {
   line-height: 24px;
 }
-.athena-briefing-paper section {
+.athena-briefing-body {
   margin-top: 24px;
 }
-.athena-briefing-paper section h4 {
+.athena-briefing-body h4 {
   line-height: 24px;
 }
-.athena-briefing-paper section p {
+.athena-briefing-body p {
   line-height: 24px;
-  margin-top: 24px;
+  margin-top: 0;
 }
 .athena-recommendation {
   padding: 24px;
@@ -98,8 +104,12 @@
 .questions-section {
   display: grid;
   grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
-  gap: 48px;
+  gap: 24px 48px;
   padding-block: 96px;
+}
+.questions-section > .spec-tag {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
 }
 .questions-section > h2,
 .questions-section > .questions {

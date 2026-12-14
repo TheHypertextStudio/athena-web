@@ -3,33 +3,78 @@ import process from 'node:process';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolveAndroidPlayStoreUrl } from '@docket/marketing-sites/config';
+
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
-const output = new URL(
-  preview || publicBuild ? '../.cloudflare/output/v0/workers/default/assets/' : '../dist/',
+const playBetaExpected =
+  resolveAndroidPlayStoreUrl(process.env['VITE_ANDROID_PLAY_STORE_URL']) !== '';
+const cloudflareAssets = new URL(
+  '../.cloudflare/output/v0/workers/default/assets/',
   import.meta.url,
 );
-const html = readFileSync(new URL('index.html', output), 'utf8');
-await test('the independent artifact has resolved metadata and every local resource', () => {
-  assert.match(html, /<link[^>]+rel="canonical"/);
-  assert.doesNotMatch(
-    html,
-    /__SITE_URL__|__SIBLING_URL__|__APP_URL__|__API_URL__|__ANDROID_PLAY_STORE_URL__/,
-  );
-  assert.doesNotMatch(html, /<!-- PLAY_BETA_CTA_START -->|<!-- PLAY_BETA_CTA_END -->/);
-  for (const match of html.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)) {
-    assert.ok(existsSync(new URL('.' + match[1], output)), match[1]);
+const distAssets = new URL('../dist/', import.meta.url);
+const output =
+  preview || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
+    ? cloudflareAssets
+    : distAssets;
+const pages = [
+  'index.html',
+  'developers/index.html',
+  'pricing/index.html',
+  'android/index.html',
+  'security/index.html',
+];
+const documents = pages.map((page) => ({
+  page,
+  html: readFileSync(new URL(page, output), 'utf8'),
+}));
+const html = documents[0].html;
+
+await test('every independent page has resolved metadata and local destinations', () => {
+  for (const { page, html: content } of documents) {
+    assert.match(content, /<link[^>]+rel="canonical"/, page);
+    assert.doesNotMatch(
+      content,
+      /__SITE_URL__|__SIBLING_URL__|__APP_URL__|__API_URL__|__ANDROID_PLAY_STORE_URL__/,
+      page,
+    );
+    assert.doesNotMatch(content, /<!-- PLAY_BETA_CTA_START -->|<!-- PLAY_BETA_CTA_END -->/, page);
+    for (const match of content.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)) {
+      const target = new URL('.' + match[1], output);
+      assert.ok(existsSync(target), `${page} -> ${match[1]}`);
+      if (match[1].endsWith('/')) {
+        assert.ok(existsSync(new URL('index.html', target)), `${page} -> ${match[1]}index.html`);
+      }
+    }
   }
   assert.ok(existsSync(new URL('404.html', output)));
 });
-await test('a visitor can read the product and follow destinations without client rendering', () => {
-  assert.match(html, /<main[^>]*>/);
-  assert.match(html, /<h1[^>]*>/);
-  assert.match(html, /<hypertext-studio-credit>/);
-  assert.match(html, /src="\/studio-credit\/studio-credit.mjs"/);
-  assert.match(html, /href="mailto:support@clearthedocket.com/);
-  assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙]/u);
-  assert.doesNotMatch(html, /theme-controls|data-appearance|appearance-init|siblings\/index/);
+
+await test('a visitor can read every page and follow destinations without client rendering', () => {
+  for (const { page, html: content } of documents) {
+    assert.match(content, /<main[^>]*>/, page);
+    assert.match(content, /<h1[^>]*>/, page);
+    assert.match(content, /<hypertext-studio-credit>/, page);
+    assert.match(content, /src="\/studio-credit\/studio-credit\.mjs"/, page);
+    assert.match(content, /href="mailto:support@clearthedocket\.com/, page);
+    assert.doesNotMatch(content, /[↗↳↑↓→←↶↖↘↙]/u, page);
+    assert.doesNotMatch(
+      content,
+      /theme-controls|data-appearance|appearance-init|siblings\/index/,
+      page,
+    );
+  }
+  assert.match(html, /class="hero-schematic"/);
+  assert.match(html, /class="athena-briefing-paper"/);
+  assert.match(html, /id="systems"/);
+  assert.match(html, /id="surfaces"/);
+  if (playBetaExpected) {
+    assert.match(html, /Join Android beta/);
+    assert.match(documents[3].html, /Join Android beta/);
+  } else {
+    assert.doesNotMatch(html, /Join Android beta/);
+    assert.doesNotMatch(documents[3].html, /Join Android beta/);
+  }
 });
 
 await test('built CSS assets resolve and the artifact meets the static page budgets', () => {
@@ -47,7 +92,7 @@ await test('built CSS assets resolve and the artifact meets the static page budg
     (sum, file) => sum + statSync(new URL('assets/' + file, output)).size,
     0,
   );
-  assert.ok(scriptBytes <= 8 * 1024, 'Optional appearance enhancement exceeds 8 KiB');
+  assert.ok(scriptBytes <= 8 * 1024, 'Optional enhancement script exceeds 8 KiB');
 });
 
 /** Count the files that will actually be deployed. @param {URL} directory @returns {number} */
@@ -96,8 +141,10 @@ await test('robots.txt blocks indexing outside public builds', () => {
 
 if (preview) {
   await test('hosted previews exclude indexing and contain no local destinations', () => {
-    assert.match(html, /name="robots" content="noindex,nofollow"/);
-    assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/);
+    for (const { page, html: content } of documents) {
+      assert.match(content, /name="robots" content="noindex,nofollow"/, page);
+      assert.doesNotMatch(content, /https?:\/\/(?:localhost|127\.0\.0\.1)/, page);
+    }
     assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex"/);
   });
 }

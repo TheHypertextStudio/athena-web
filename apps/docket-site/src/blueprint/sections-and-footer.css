@@ -1,35 +1,4 @@
-/* Athena companion note, FAQ questions section, and Direction 27 footer. */
-.athena-note {
-  background: #e5e8d2;
-  padding-block: 64px;
-}
-.athena-note > .wrap {
-  display: grid;
-  grid-template-columns: 6fr 12fr;
-  gap: calc(2 * var(--cell));
-  align-items: start;
-}
-.athena-word {
-  font:
-    650 57px/64px Commissioner,
-    sans-serif;
-  color: #2c513e;
-  letter-spacing: -0.065em;
-  text-decoration: none;
-}
-.athena-note h2 {
-  font-size: 32px;
-  line-height: 40px;
-  color: #2c513e;
-}
-.athena-note p {
-  max-width: 56ch;
-  color: #4a6453;
-  margin-top: 24px;
-}
-.athena-note .text-link {
-  margin-top: 20px;
-}
+/* FAQ questions section and Direction 27 footer. */
 .questions-section {
   background-color: var(--page);
   display: grid;

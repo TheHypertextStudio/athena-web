@@ -4,10 +4,15 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
-const output = new URL(
-  preview || publicBuild ? '../.cloudflare/output/v0/workers/default/assets/' : '../dist/',
+const cloudflareAssets = new URL(
+  '../.cloudflare/output/v0/workers/default/assets/',
   import.meta.url,
 );
+const distAssets = new URL('../dist/', import.meta.url);
+const output =
+  preview || publicBuild || existsSync(new URL('index.html', cloudflareAssets))
+    ? cloudflareAssets
+    : distAssets;
 const html = readFileSync(new URL('index.html', output), 'utf8');
 await test('the independent artifact has resolved metadata and every local resource', () => {
   assert.match(html, /<link[^>]+rel="canonical"/);

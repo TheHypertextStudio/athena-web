@@ -1,5 +1,5 @@
-# Standalone Cloudflare Workers deploy for public marketing sites (1 Linux runner per main push
-# touching marketing packages or manual dispatch), keeping static site releases independent of GCP.
+# Standalone Cloudflare Workers deploy for public marketing sites (runs on free public
+# GitHub-hosted capacity so static site releases never wait on self-hosted queues).
 name: Deploy marketing sites
 
 on:
@@ -23,9 +23,7 @@ jobs:
   deploy-sites:
     name: Deploy public marketing sites
     if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.DOCKET_SITE_URL != '' && vars.ATHENA_SITE_URL != '' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' }}
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ubuntu-latest
     environment: production
     permissions:
       contents: read

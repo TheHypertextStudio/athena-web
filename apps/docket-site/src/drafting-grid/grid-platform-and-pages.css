@@ -63,7 +63,8 @@
   gap: 24px 48px;
   align-items: start;
 }
-.subpage-band .pricing-options {
+.subpage-band .pricing-options,
+.subpage-band .pricing-contrast {
   margin-top: 0;
 }
 @media (min-width: 701px) {

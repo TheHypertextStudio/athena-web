@@ -4,7 +4,7 @@ import { injectAxe, getViolations } from 'axe-playwright';
 const DOCKET_ORIGIN = 'http://127.0.0.1:4174';
 const SUBPAGES = [
   { path: '/download/', heading: 'Download Docket.' },
-  { path: '/pricing/', heading: 'One flat organization price. Never per seat.' },
+  { path: '/pricing/', heading: 'Simple organization pricing.' },
   { path: '/developers/', heading: 'Build against the work graph.' },
 ] as const;
 
@@ -73,12 +73,13 @@ test('Docket homepage routes to standalone pages without decorative overlines or
     .click();
   await expect(page).toHaveURL(`${DOCKET_ORIGIN}/pricing/`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'One flat organization price. Never per seat.',
+    'Simple organization pricing.',
   );
+  await expect(page.locator('main > section')).toHaveCount(3);
   await expect(page.locator('main')).toContainText('Docket Pro');
   await expect(page.locator('main')).toContainText('50% off Docket Pro');
+  await expect(page.locator('#billing-rules')).toBeVisible();
   await expect(page.locator('main')).not.toContainText(/\bEnterprise\b/);
-  await expect(page.locator('#team-math')).not.toContainText('Linear');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Developers' })

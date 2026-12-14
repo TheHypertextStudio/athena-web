@@ -194,6 +194,7 @@
   display: grid;
   gap: 24px;
 }
+.offer-heading h2,
 .offer-heading h3 {
   font-size: 24px;
   line-height: 24px;

@@ -64,10 +64,11 @@
   align-items: start;
 }
 .subpage-band .pricing-options,
-.subpage-band .pricing-contrast {
+.subpage-band .pricing-contrast,
+.subpage-band .entry-expectation {
   margin-top: 0;
 }
-@media (min-width: 701px) {
+@media (min-width: 1101px) {
   .pricing-option:has(> .spec-list) {
     grid-template-rows: auto auto 1fr auto;
   }

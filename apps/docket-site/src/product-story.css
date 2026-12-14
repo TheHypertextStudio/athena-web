@@ -176,7 +176,7 @@
 }
 .pricing-options {
   display: grid;
-  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
   gap: 48px;
   margin-top: 48px;
 }
@@ -237,6 +237,14 @@
   .product-chapter .chapter-heading > p {
     max-width: round(down, 56ch, 24px);
   }
+  .pricing-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .pricing-option {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
 }
 @media (max-width: 900px) {
   .portfolio-chapter .chapter-heading,
@@ -282,14 +290,6 @@
   }
   .portfolio-capture .scene-main {
     background: #f6f8fe;
-  }
-  .pricing-options {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .pricing-option {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
   }
 }
 @media (prefers-color-scheme: dark) {

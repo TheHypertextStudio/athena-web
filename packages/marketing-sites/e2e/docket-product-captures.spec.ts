@@ -50,10 +50,16 @@ async function expectOffer(page: Page) {
   await offer.scrollIntoViewIfNeeded();
   await expect(offer).toContainText('Free');
   await expect(offer).toContainText('$8');
-  await expect(offer).toContainText('per organization / month');
+  await expect(offer).toContainText('per month');
+  await expect(offer).toContainText('Docket for Teams');
+  await expect(offer).toContainText('From $29');
   await expect(offer.getByRole('link', { name: 'Get started', exact: true })).toHaveAttribute(
     'href',
     /^https:\/\/clearthedocket\.com\/(?:open|sign-up)$/,
+  );
+  await expect(offer.getByRole('link', { name: 'Contact us', exact: true })).toHaveAttribute(
+    'href',
+    'mailto:support@clearthedocket.com?subject=Docket%20for%20Teams',
   );
 }
 

@@ -144,6 +144,14 @@
   color: var(--muted);
   background: var(--plane);
 }
+.spec-table td strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.spec-table td span {
+  color: var(--muted);
+}
 .spec-table code {
   font:
     600 14px/24px Draft,

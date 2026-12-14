@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const output = new URL(
-  preview ? '../.cloudflare/output/v0/workers/default/assets/' : '../dist/',
+  preview || publicBuild ? '../.cloudflare/output/v0/workers/default/assets/' : '../dist/',
   import.meta.url,
 );
 const html = readFileSync(new URL('index.html', output), 'utf8');

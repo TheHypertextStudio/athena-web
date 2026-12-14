@@ -81,7 +81,9 @@ export function marketingConfig(product, previewPlugins = () => []) {
         rolldownOptions: { input: { main: 'index.html', missing: '404.html' } },
       },
       plugins: [
-        ...(mode === 'preview' ? previewPlugins() : []),
+        ...(mode === 'preview' || mode === 'public' || mode === 'production'
+          ? previewPlugins()
+          : []),
         {
           name: 'marketing-destinations',
           configurePreviewServer(server) {

@@ -38,6 +38,29 @@ function unwrapTooltipTrigger(node: React.ReactNode): React.ReactNode {
   return children.length === 1 ? unwrapTooltipTrigger(children[0]) : node;
 }
 
+/** Props for {@link MenuActionRowContent}. */
+interface MenuActionRowContentProps {
+  readonly leading: React.ReactNode;
+  readonly label: string;
+}
+
+/** The leading glyph and truncating label the primary control wraps. */
+function MenuActionRowContent({ leading, label }: MenuActionRowContentProps): React.JSX.Element {
+  return (
+    <>
+      {leading ? (
+        <span
+          aria-hidden="true"
+          className="flex size-[18px] shrink-0 items-center justify-center opacity-70 [&_svg]:size-[18px]!"
+        >
+          {leading}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </>
+  );
+}
+
 /**
  * Render a menu row with a full-width primary control and a separate trailing action.
  *
@@ -59,17 +82,7 @@ export function MenuActionRow({
   const [actionTooltipOpen, setActionTooltipOpen] = React.useState(false);
   const [actionInteracting, setActionInteracting] = React.useState(false);
   const primary = renderPrimary(
-    <>
-      {leading ? (
-        <span
-          aria-hidden="true"
-          className="flex size-[18px] shrink-0 items-center justify-center opacity-70 [&_svg]:size-[18px]!"
-        >
-          {leading}
-        </span>
-      ) : null}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-    </>,
+    <MenuActionRowContent leading={leading} label={label} />,
     cn(
       'flex h-full min-w-0 flex-1 items-center gap-3 rounded-corner-xs outline-none',
       menuFocusRing,
@@ -110,11 +123,15 @@ export function MenuActionRow({
           onMouseLeave={() => {
             setTitleTooltipOpen(false);
           }}
-          onClick={() => {
-            onPrimarySelect?.();
-          }}
         >
-          <TooltipTrigger asChild>{titleTrigger}</TooltipTrigger>
+          <TooltipTrigger
+            asChild
+            onClick={() => {
+              onPrimarySelect?.();
+            }}
+          >
+            {titleTrigger}
+          </TooltipTrigger>
         </span>
         {actionInteracting || !tooltip ? null : <TooltipContent>{label}</TooltipContent>}
       </Tooltip>

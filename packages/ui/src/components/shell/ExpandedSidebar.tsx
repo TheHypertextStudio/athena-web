@@ -120,7 +120,7 @@ function WorkspaceSection({
   readonly hrefForHome: ExpandedSidebarProps['hrefForHome'];
   readonly hrefForWorkspace: ExpandedSidebarProps['hrefForWorkspace'];
   readonly renderLink: ExpandedSidebarProps['renderLink'];
-  readonly onNavActivate: (event: React.MouseEvent<HTMLElement>) => void;
+  readonly onNavActivate: (() => void) | undefined;
 }): React.JSX.Element {
   const hasActiveWorkspaceDest = workspaceDestinations.some((destination) => destination.active);
   const collapseWorkspaceTools = personalWorkspace && Boolean(activeOrgId);
@@ -156,7 +156,7 @@ function WorkspaceSection({
       )}
       {activeOrgId ? (
         showWorkspaceList ? (
-          <nav aria-label="Workspace" className="flex flex-col space-y-0.5" onClick={onNavActivate}>
+          <nav aria-label="Workspace" className="flex flex-col space-y-0.5">
             {workspaceDestinations.map((destination) => {
               const href = destinationHref(destination, activeOrgId, hrefForHome, hrefForWorkspace);
               if (!href) return null;
@@ -166,6 +166,7 @@ function WorkspaceSection({
                   label={destination.label}
                   icon={destination.icon}
                   active={destination.active}
+                  onSelect={onNavActivate}
                   asChild
                 >
                   {renderLink(href, <RowBody icon={destination.icon} label={destination.label} />)}
@@ -218,17 +219,6 @@ function useActiveSidebarRegion(
   return region;
 }
 
-function useNavigationDismiss(
-  dismissDrawer: ReturnType<typeof useShellDrawer>,
-): (event: React.MouseEvent<HTMLElement>) => void {
-  return React.useCallback(
-    (event: React.MouseEvent<HTMLElement>): void => {
-      if (dismissDrawer && (event.target as HTMLElement).closest('a,button')) dismissDrawer();
-    },
-    [dismissDrawer],
-  );
-}
-
 /** The browse-oriented sidebar shown on desktop and inside the mobile drawer. */
 export function ExpandedSidebar({
   workspaces,
@@ -251,7 +241,12 @@ export function ExpandedSidebar({
   const scrollRegion = useActiveSidebarRegion(activeOrgId, loading, catalog);
   const homeDestinations = catalog.filter((destination) => destination.group === 'home');
   const workspaceDestinations = catalog.filter((destination) => destination.group === 'workspace');
-  const handleNavActivate = useNavigationDismiss(dismissDrawer);
+  // Picking any row inside the drawer dismisses it so the destination is visible.
+  const handleNavActivate = dismissDrawer ?? undefined;
+  const handleOpenSearch = React.useCallback((): void => {
+    onOpenSearch();
+    dismissDrawer?.();
+  }, [onOpenSearch, dismissDrawer]);
 
   return (
     <aside
@@ -295,11 +290,7 @@ export function ExpandedSidebar({
         data-testid="sidebar-scroll-region"
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        <nav
-          aria-label="Home"
-          className="flex flex-col space-y-0.5 pt-2"
-          onClick={handleNavActivate}
-        >
+        <nav aria-label="Home" className="flex flex-col space-y-0.5 pt-2">
           {homeDestinations.map((destination) => {
             const href = destinationHref(destination, activeOrgId, hrefForHome, hrefForWorkspace);
             if (destination.group === 'home' && destination.key === 'search') {
@@ -313,7 +304,7 @@ export function ExpandedSidebar({
                   <SidebarNavItem
                     label={destination.label}
                     icon={destination.icon}
-                    onSelect={onOpenSearch}
+                    onSelect={handleOpenSearch}
                     disabled={loading}
                   />
                 </div>
@@ -330,6 +321,7 @@ export function ExpandedSidebar({
                   icon={destination.icon}
                   active={destination.active}
                   {...destinationBadge(destination.id, unreadCount, draftCount)}
+                  onSelect={handleNavActivate}
                   asChild
                 >
                   {renderLink(href, <RowBody icon={destination.icon} label={destination.label} />)}

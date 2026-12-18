@@ -26,6 +26,19 @@ function rowSurfaceTone(_tone: 'tonal'): string {
   return surfaceToneColor('card');
 }
 
+/** Compose a data row's surface, base geometry, and state tone. */
+function entityRowClassName(tone: 'tonal', active: boolean, selected: boolean): string {
+  return cn(
+    rowSurfaceTone(tone),
+    TABLE_ROW_BASE,
+    TABLE_ROW_INTERACTIVE,
+    // Explicit selection takes the indigo tonal fill; the roving keyboard cursor stays neutral
+    // (its inset focus ring already marks it) so a dense table never over-colors.
+    selected && 'bg-secondary-container',
+    active && !selected && 'bg-surface-container-highest',
+  );
+}
+
 /** Resolve row state attributes outside the main renderer's branch budget. */
 function rowStateDataAttributes(
   active: boolean,
@@ -86,6 +99,9 @@ interface RowSemanticInputs {
  * Semantic row attributes, including the merged `style`.
  *
  * @remarks
+ * Each row element writes `role="row"` itself, so the role sits beside the element's own
+ * `tabIndex` and `aria-selected` where accessibility tooling can check them together.
+ *
  * `style` folds in `interaction.rowProps.style` rather than leaving the caller to spread both
  * objects itself: `{...interaction?.rowProps, ...semantics}` would let this function's own
  * `--row-h` custom property fully replace `interaction.rowProps.style` — an object spread
@@ -101,7 +117,6 @@ function rowSemantics({
   interaction,
 }: RowSemanticInputs): {
   readonly id: string | undefined;
-  readonly role: 'row';
   readonly 'aria-rowindex': number | undefined;
   readonly 'aria-level': number | undefined;
   readonly 'aria-posinset': number | undefined;
@@ -113,7 +128,6 @@ function rowSemantics({
 } {
   return {
     id,
-    role: 'row',
     'aria-rowindex': ariaRowIndex,
     'aria-level': rowAria?.level,
     'aria-posinset': rowAria?.posInSet,
@@ -312,15 +326,7 @@ export function EntityTableRow<T>({
   interaction,
   linkColumnKey,
 }: EntityTableRowProps<T>): React.JSX.Element {
-  const rowClassName = cn(
-    rowSurfaceTone(tone),
-    TABLE_ROW_BASE,
-    TABLE_ROW_INTERACTIVE,
-    // Explicit selection takes the indigo tonal fill; the roving keyboard cursor stays neutral
-    // (its inset focus ring already marks it) so a dense table never over-colors.
-    selected && 'bg-secondary-container',
-    active && !selected && 'bg-surface-container-highest',
-  );
+  const rowClassName = entityRowClassName(tone, active, selected);
 
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
@@ -366,6 +372,8 @@ export function EntityTableRow<T>({
         {...semantics}
         {...stateDataAttributes}
         ref={interaction?.interactionRef}
+        role="row"
+        tabIndex={-1}
         aria-current={ariaCurrent}
         className={cn(rowClassName, 'group/row', interaction?.className)}
         onClick={(event) => {
@@ -388,6 +396,7 @@ export function EntityTableRow<T>({
       <>
         {renderRowLink({
           ...semantics,
+          role: 'row',
           href,
           className: rowClassName,
           onClick: handleClick,
@@ -406,6 +415,7 @@ export function EntityTableRow<T>({
       <a
         {...semantics}
         {...stateDataAttributes}
+        role="row"
         href={href}
         aria-current={ariaCurrent}
         aria-selected={selected || undefined}
@@ -425,8 +435,9 @@ export function EntityTableRow<T>({
     <button
       {...semantics}
       {...stateDataAttributes}
+      role="row"
       type="button"
-      aria-pressed={selected || undefined}
+      aria-selected={selected || undefined}
       aria-current={ariaCurrent}
       tabIndex={-1}
       onClick={handleClick}

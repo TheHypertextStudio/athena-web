@@ -58,6 +58,49 @@ export interface MenuOptionProps extends Omit<React.ComponentProps<'li'>, 'onSel
   readonly onSelect?: (() => void) | undefined;
 }
 
+/** Caller-supplied press handlers that {@link useOptionPointerSelect} runs first. */
+interface OptionPressHandlers {
+  readonly onPointerDown: React.PointerEventHandler<HTMLLIElement> | undefined;
+  readonly onMouseDown: React.MouseEventHandler<HTMLLIElement> | undefined;
+}
+
+/** The press listeners an option row attaches. */
+type OptionPressListeners = {
+  readonly [Key in keyof OptionPressHandlers]: NonNullable<OptionPressHandlers[Key]>;
+};
+
+/**
+ * Select an option on press without moving focus, once per press.
+ *
+ * @remarks
+ * Pointer and mouse down both select because some environments emit only one of them;
+ * `pointerSelected` records the selection so the trailing mouse down and click skip it.
+ */
+function useOptionPointerSelect(
+  pointerSelected: React.RefObject<boolean>,
+  onSelect: (() => void) | undefined,
+  handlers: OptionPressHandlers,
+): OptionPressListeners {
+  return {
+    onPointerDown: (event) => {
+      handlers.onPointerDown?.(event);
+      if (event.defaultPrevented) return;
+      // The associated editor or search field owns focus through aria-activedescendant.
+      event.preventDefault();
+      pointerSelected.current = true;
+      onSelect?.();
+    },
+    onMouseDown: (event) => {
+      handlers.onMouseDown?.(event);
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      if (pointerSelected.current) return;
+      pointerSelected.current = true;
+      onSelect?.();
+    },
+  };
+}
+
 /** One MD3 option row for a listbox-driven temporary menu. */
 export function MenuOption({
   active = false,
@@ -77,6 +120,10 @@ export function MenuOption({
   ...props
 }: MenuOptionProps): React.JSX.Element {
   const pointerSelected = React.useRef(false);
+  const pointerHandlers = useOptionPointerSelect(pointerSelected, onSelect, {
+    onPointerDown,
+    onMouseDown,
+  });
   const modality = useInputModality();
   return (
     <li
@@ -97,27 +144,21 @@ export function MenuOption({
         onMouseEnter?.(event);
         onActiveChange?.();
       }}
-      onPointerDown={(event) => {
-        onPointerDown?.(event);
-        if (event.defaultPrevented) return;
-        // The associated editor or search field owns focus through aria-activedescendant.
-        event.preventDefault();
-        pointerSelected.current = true;
-        onSelect?.();
-      }}
-      onMouseDown={(event) => {
-        onMouseDown?.(event);
-        if (event.defaultPrevented) return;
-        event.preventDefault();
-        if (pointerSelected.current) return;
-        pointerSelected.current = true;
-        onSelect?.();
-      }}
+      onPointerDown={pointerHandlers.onPointerDown}
+      onMouseDown={pointerHandlers.onMouseDown}
       onClick={() => {
         if (pointerSelected.current) {
           pointerSelected.current = false;
           return;
         }
+        onSelect?.();
+      }}
+      // The owning field normally drives the keyboard through aria-activedescendant. This covers
+      // the option itself holding focus, which some screen readers do while browsing a listbox.
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
         onSelect?.();
       }}
       {...props}

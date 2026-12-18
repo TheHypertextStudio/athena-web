@@ -36,8 +36,10 @@ export function ExclusiveChoice({
     <div
       role="radiogroup"
       aria-label={label}
+      // Roving focus lives on the radios; -1 keeps the group itself out of the tab order.
+      tabIndex={-1}
       className={cn(
-        'bg-surface-container flex max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-lg p-0.5',
+        'bg-surface-container flex max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-lg p-0.5 outline-none',
         fill && 'w-full',
         className,
       )}

@@ -23,7 +23,6 @@ import { cn } from '../../lib/utils';
 import {
   Button,
   type ControlSize,
-  focusRing,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -109,6 +108,56 @@ function triggerClassName(
   );
 }
 
+/** Props for {@link ReadOnlyEmptyValue}. */
+interface ReadOnlyEmptyValueProps {
+  readonly ariaLabel: string | undefined;
+  readonly className: string | undefined;
+}
+
+/**
+ * The muted em-dash a read-only field shows when it has no value.
+ *
+ * @remarks
+ * A bare dash is label-less, so with an `ariaLabel` it gets a hover tooltip naming the field;
+ * otherwise the row reads as an inscrutable dash. A read-only value is not a control, so it stays
+ * out of the tab order, and the labelled image role names it for screen readers instead.
+ */
+function ReadOnlyEmptyValue({ ariaLabel, className }: ReadOnlyEmptyValueProps): React.JSX.Element {
+  if (!ariaLabel) {
+    return (
+      <span
+        className={cn(
+          'text-on-surface-variant text-body-medium inline-flex items-center',
+          className,
+        )}
+      >
+        <span aria-hidden="true">—</span>
+      </span>
+    );
+  }
+  // Self-contained provider so the tooltip works whether or not the consuming surface has
+  // already mounted one (nesting Radix tooltip providers is safe).
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            role="img"
+            aria-label={ariaLabel}
+            className={cn(
+              'text-on-surface-variant text-body-medium inline-flex items-center rounded-md',
+              className,
+            )}
+          >
+            <span aria-hidden="true">—</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{ariaLabel}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /**
  * The compact picker trigger.
  *
@@ -144,43 +193,7 @@ export const PropertyTrigger = React.forwardRef<HTMLButtonElement, PropertyTrigg
     const hasValue = label !== null && label !== undefined && label !== '';
 
     if (readOnly) {
-      if (!hasValue) {
-        // No value AND no affordance: the bare em-dash is label-less, so give it a hover/focus
-        // tooltip (from the field's ariaLabel) — otherwise the row reads as an inscrutable dash.
-        const dash = (
-          <span
-            className={cn(
-              'text-on-surface-variant text-body-medium inline-flex items-center',
-              className,
-            )}
-          >
-            <span aria-hidden="true">—</span>
-          </span>
-        );
-        if (!ariaLabel) return dash;
-        // Self-contained provider so the tooltip works whether or not the consuming surface has
-        // already mounted one (nesting Radix tooltip providers is safe).
-        return (
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span
-                  tabIndex={0}
-                  aria-label={ariaLabel}
-                  className={cn(
-                    'text-on-surface-variant text-body-medium inline-flex items-center rounded-md',
-                    focusRing,
-                    className,
-                  )}
-                >
-                  <span aria-hidden="true">—</span>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{ariaLabel}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        );
-      }
+      if (!hasValue) return <ReadOnlyEmptyValue ariaLabel={ariaLabel} className={className} />;
       return (
         <span
           className={cn(

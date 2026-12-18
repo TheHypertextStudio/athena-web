@@ -79,6 +79,8 @@ export function GroupHeader({
     <div
       id={id}
       role="row"
+      // The grid's active descendant drives the keyboard; -1 matches the other rows.
+      tabIndex={-1}
       aria-rowindex={ariaRowIndex}
       aria-expanded={expanded}
       data-entry-key={entryKey}

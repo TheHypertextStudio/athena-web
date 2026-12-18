@@ -98,6 +98,24 @@ export interface TimeframePickerProps {
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
+/** Move focus between the precision options with the arrow, Home, and End keys. */
+function handlePrecisionKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  const options = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'),
+  );
+  if (options.length === 0) return;
+  const current = options.findIndex((option) => option === document.activeElement);
+  let next = current;
+  if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % options.length;
+  if (event.key === 'ArrowUp')
+    next = current < 0 ? options.length - 1 : (current - 1 + options.length) % options.length;
+  if (event.key === 'Home') next = 0;
+  if (event.key === 'End') next = options.length - 1;
+  event.preventDefault();
+  options[next]?.focus();
+}
+
 /**
  * Choose a Linear-compatible broad planning period or one precise calendar day.
  *
@@ -154,23 +172,6 @@ export function TimeframePicker({
     setWindowOffset(0);
   };
 
-  const handlePrecisionKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    const options = Array.from(
-      precisionRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [],
-    );
-    if (options.length === 0) return;
-    const current = options.findIndex((option) => option === document.activeElement);
-    let next = current;
-    if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % options.length;
-    if (event.key === 'ArrowUp')
-      next = current < 0 ? options.length - 1 : (current - 1 + options.length) % options.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = options.length - 1;
-    event.preventDefault();
-    options[next]?.focus();
-  };
-
   return (
     <Popover
       open={open}
@@ -203,7 +204,9 @@ export function TimeframePicker({
             ref={precisionRef}
             role="listbox"
             aria-label="Date precision"
-            className="grid gap-0.5"
+            // Roving focus lives on the options; -1 keeps the listbox itself out of the tab order.
+            tabIndex={-1}
+            className="grid gap-0.5 outline-none"
             onKeyDown={handlePrecisionKeyDown}
           >
             {PRECISION_OPTIONS.map((option) => {

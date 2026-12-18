@@ -248,6 +248,8 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
         ref={ref}
         role="tablist"
         aria-label={label}
+        // Roving focus lives on the tabs; -1 keeps the list itself out of the tab order.
+        tabIndex={-1}
         data-layout={scrollable ? 'scrollable' : 'fixed'}
         onKeyDown={(event) => {
           handleTabKey(event, onValueChange);
@@ -257,7 +259,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
             revealTab(event.currentTarget, event.target);
         }}
         className={cn(
-          'relative flex h-12 w-full min-w-0 shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden',
+          'relative flex h-12 w-full min-w-0 shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden outline-none',
           scrollable
             ? '[&>[role=tab]]:flex-none'
             : density === 'compact'

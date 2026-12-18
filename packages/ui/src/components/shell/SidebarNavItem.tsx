@@ -51,7 +51,10 @@ export interface SidebarNavItemProps {
    * `Link`) instead of a native `<button>`.
    */
   asChild?: boolean | undefined;
-  /** Click handler used when not rendering `asChild`. */
+  /**
+   * Activation handler. A button-backed row calls it on click; under `asChild` it runs after the
+   * child's own click handler, so a link still navigates.
+   */
   onSelect?: (() => void) | undefined;
   /** Disable a button-backed row while its action is unavailable. */
   disabled?: boolean | undefined;
@@ -128,6 +131,7 @@ export function SidebarNavItem({
       controlSize="xl"
       aria-current={active ? 'page' : undefined}
       aria-label={ariaLabel}
+      onClick={onSelect}
       className={className}
     >
       {withBadge(children, count > 0 && !collapsed ? <NavBadge count={count} /> : null)}

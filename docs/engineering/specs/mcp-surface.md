@@ -316,6 +316,8 @@ lookup, a filtered query, and a bulk write, and offered none of the three) and w
 | `link_external`   |    F     |      F      |     T      |   **T**   | `connectors:link`                | —               |
 | `run_agent`       |    F     |      F      |     F      |   **T**   | `agents:run`                     | —               |
 | `manage_session`  |    F     |    **T**    |     T      |     F     | `agents:run`                     | —               |
+| `next_work`       |    F     |      F      |     F      |     F     | `work:write`                     | —               |
+| `submit_work`     |    F     |      F      |     F      |     F     | `work:write`                     | —               |
 
 Two more are registered only for a user principal, never a workspace one, because they act on a
 private delegation rather than on shared work:

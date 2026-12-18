@@ -1,0 +1,318 @@
+/** The agent work queue: next_work claims one task per claimant, submit_work closes the claim. */
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { assertDefined } from '@docket/test-utils';
+import { and, eq } from 'drizzle-orm';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+import type * as DbModule from '@docket/db';
+import type { Capability } from '@docket/identity-access/capabilities';
+import type { McpContext } from '../../src/mcp/auth';
+import { resetAuthMocks } from '../support/auth-mock';
+import { getMigratedDb } from '../support/db';
+import { seedMcpUpdateOrg, type McpUpdateSeed } from './mcp-update-tool-fixtures';
+
+let schema!: typeof DbModule;
+const open: { client: Client; server: McpServer }[] = [];
+
+beforeAll(async () => {
+  schema = await getMigratedDb();
+});
+
+afterEach(async () => {
+  while (open.length > 0) {
+    const pair = open.pop();
+    await pair?.client.close();
+    await pair?.server.close();
+  }
+  resetAuthMocks();
+});
+
+/** Connect an MCP client as the seeded caller, through one OAuth client. */
+async function connect(seed: McpUpdateSeed, clientId: string): Promise<Client> {
+  const { buildServer } = await import('../../src/mcp/server');
+  const ctx: McpContext = { ...seed.ctx, clientId, clientName: clientId };
+  const server = buildServer(ctx);
+  const client = new Client({ name: clientId, version: '1' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  open.push({ client, server });
+  return client;
+}
+
+interface TaskSeed {
+  readonly title: string;
+  readonly priority?: 'urgent' | 'high' | 'medium' | 'low' | 'none';
+  readonly delegateId?: string;
+  readonly labels?: readonly string[];
+}
+
+/** Insert a `todo` task, attaching labels by name. */
+async function seedTask(seed: McpUpdateSeed, values: TaskSeed): Promise<string> {
+  const [row] = await schema.db
+    .insert(schema.task)
+    .values({
+      organizationId: seed.orgId,
+      teamId: seed.teamId,
+      title: values.title,
+      priority: values.priority ?? 'none',
+      delegateId: values.delegateId ?? null,
+      state: 'todo',
+      statusId: seed.statusId('task', 'todo'),
+      visibility: 'public',
+    })
+    .returning({ id: schema.task.id });
+  const taskId = assertDefined(row).id;
+  for (const name of values.labels ?? []) {
+    const [existing] = await schema.db
+      .select({ id: schema.label.id })
+      .from(schema.label)
+      .where(and(eq(schema.label.organizationId, seed.orgId), eq(schema.label.name, name)));
+    const labelId =
+      existing?.id ??
+      assertDefined(
+        (
+          await schema.db
+            .insert(schema.label)
+            .values({ organizationId: seed.orgId, name, color: '#888888' })
+            .returning({ id: schema.label.id })
+        )[0],
+      ).id;
+    await schema.db
+      .insert(schema.taskLabel)
+      .values({ taskId, labelId, organizationId: seed.orgId });
+  }
+  return taskId;
+}
+
+interface Work {
+  claimId: string;
+  taskId: string;
+  title: string;
+  renewed: boolean;
+  expiresAt: string;
+}
+
+async function next(client: Client, orgId: string, capabilities?: string[]): Promise<Work | null> {
+  const result = (await client.callTool({
+    name: 'next_work',
+    arguments: { orgId, ...(capabilities ? { capabilities } : {}) },
+  })) as CallToolResult;
+  expect(result.isError ?? false).toBe(false);
+  return (result.structuredContent as { work: Work | null }).work;
+}
+
+async function submit(
+  client: Client,
+  args: Record<string, unknown>,
+): Promise<CallToolResult> {
+  return (await client.callTool({ name: 'submit_work', arguments: args })) as CallToolResult;
+}
+
+async function taskRow(id: string) {
+  const [row] = await schema.db.select().from(schema.task).where(eq(schema.task.id, id));
+  return assertDefined(row);
+}
+
+async function seedOrg(capabilities: readonly Capability[] = ['contribute']) {
+  return seedMcpUpdateOrg(schema.db, schema, capabilities);
+}
+
+describe('next_work', () => {
+  it('claims the highest-priority ready task and starts it', async () => {
+    const seed = await seedOrg();
+    await seedTask(seed, { title: 'Not for agents', priority: 'urgent' });
+    await seedTask(seed, { title: 'Low ready', priority: 'low', labels: ['agent-ready'] });
+    const high = await seedTask(seed, {
+      title: 'High delegated',
+      priority: 'high',
+      delegateId: seed.actorId,
+    });
+    const client = await connect(seed, 'agent-a');
+
+    const work = await next(client, seed.orgId);
+
+    expect(work?.taskId).toBe(high);
+    expect(work?.renewed).toBe(false);
+    expect((await taskRow(high)).state).toBe('in_progress');
+  });
+
+  it('renews the same claim when the same client asks again', async () => {
+    const seed = await seedOrg();
+    await seedTask(seed, { title: 'One', labels: ['agent-ready'] });
+    await seedTask(seed, { title: 'Two', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+
+    const first = await next(client, seed.orgId);
+    const again = await next(client, seed.orgId);
+
+    expect(again?.claimId).toBe(first?.claimId);
+    expect(again?.renewed).toBe(true);
+  });
+
+  it('never hands one task to two concurrent claimants', async () => {
+    const seed = await seedOrg();
+    for (const title of ['A', 'B', 'C']) {
+      await seedTask(seed, { title, labels: ['agent-ready'] });
+    }
+    const clients = await Promise.all(
+      ['agent-1', 'agent-2', 'agent-3', 'agent-4'].map((id) => connect(seed, id)),
+    );
+
+    const results = await Promise.all(clients.map((client) => next(client, seed.orgId)));
+
+    const claimed = results.flatMap((work) => (work ? [work.taskId] : []));
+    expect(claimed).toHaveLength(3);
+    expect(new Set(claimed).size).toBe(3);
+    expect(results.filter((work) => work === null)).toHaveLength(1);
+  });
+
+  it('returns an idle claim to the pool after 30 minutes', async () => {
+    const seed = await seedOrg();
+    const only = await seedTask(seed, { title: 'Only', labels: ['agent-ready'] });
+    const first = await next(await connect(seed, 'agent-a'), seed.orgId);
+    const second = await connect(seed, 'agent-b');
+    expect(await next(second, seed.orgId)).toBeNull();
+
+    await schema.db
+      .update(schema.workClaim)
+      .set({ lastActivityAt: new Date(Date.now() - 31 * 60 * 1000) })
+      .where(eq(schema.workClaim.id, assertDefined(first).claimId));
+    const taken = await next(second, seed.orgId);
+
+    expect(taken?.taskId).toBe(only);
+    const [expired] = await schema.db
+      .select()
+      .from(schema.workClaim)
+      .where(eq(schema.workClaim.id, assertDefined(first).claimId));
+    expect(expired?.outcome).toBe('expired');
+  });
+
+  it('skips blocked tasks and capability work the claimant did not declare', async () => {
+    const seed = await seedOrg();
+    const blocker = await seedTask(seed, { title: 'Blocker' });
+    const blocked = await seedTask(seed, {
+      title: 'Blocked',
+      priority: 'urgent',
+      labels: ['agent-ready'],
+    });
+    await schema.db
+      .insert(schema.taskDependency)
+      .values({ blockingTaskId: blocker, blockedTaskId: blocked, organizationId: seed.orgId });
+    const lattice = await seedTask(seed, {
+      title: 'Needs a build host',
+      priority: 'high',
+      labels: ['agent-ready', 'lattice'],
+    });
+
+    expect(await next(await connect(seed, 'agent-a'), seed.orgId)).toBeNull();
+    const latticeWork = await next(await connect(seed, 'agent-b'), seed.orgId, ['lattice']);
+    expect(latticeWork?.taskId).toBe(lattice);
+  });
+
+  it('hands nothing to a caller who cannot contribute', async () => {
+    const seed = await seedOrg(['view']);
+    await seedTask(seed, { title: 'Ready', labels: ['agent-ready'] });
+
+    expect(await next(await connect(seed, 'agent-a'), seed.orgId)).toBeNull();
+  });
+});
+
+describe('submit_work', () => {
+  it('completes the task, posts the summary, and closes the claim', async () => {
+    const seed = await seedOrg();
+    const id = await seedTask(seed, { title: 'Ship it', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+    const work = assertDefined(await next(client, seed.orgId));
+
+    const result = await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'done',
+      summary: 'Shipped the change.',
+    });
+
+    expect(result.isError ?? false).toBe(false);
+    const out = result.structuredContent as { commentId: string; state: string };
+    expect(out.state).toBe('done');
+    expect((await taskRow(id)).completedAt).not.toBeNull();
+    const [posted] = await schema.db
+      .select()
+      .from(schema.comment)
+      .where(eq(schema.comment.id, out.commentId));
+    expect(posted?.body).toBe('Shipped the change.');
+    expect(posted?.subjectId).toBe(id);
+    const [claim] = await schema.db
+      .select()
+      .from(schema.workClaim)
+      .where(eq(schema.workClaim.id, work.claimId));
+    expect(claim?.outcome).toBe('done');
+    expect(claim?.releasedAt).not.toBeNull();
+  });
+
+  it('leaves needs_review work started for a person', async () => {
+    const seed = await seedOrg();
+    const id = await seedTask(seed, { title: 'Draft', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+    await next(client, seed.orgId);
+
+    const result = await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'needs_review',
+      summary: 'Draft ready.',
+    });
+
+    expect((result.structuredContent as { state: string }).state).toBe('in_progress');
+    expect((await taskRow(id)).completedAt).toBeNull();
+    expect(await next(await connect(seed, 'agent-b'), seed.orgId)).toBeNull();
+  });
+
+  it('requires a reason for blocked work and keeps it out of the queue until it changes', async () => {
+    const seed = await seedOrg();
+    const id = await seedTask(seed, { title: 'Stuck', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+    await next(client, seed.orgId);
+
+    const missing = await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'blocked',
+      summary: 'Tried.',
+    });
+    expect(missing.isError).toBe(true);
+
+    await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'blocked',
+      summary: 'Tried.',
+      blockerReason: 'Needs an API key.',
+    });
+    expect(await next(await connect(seed, 'agent-b'), seed.orgId)).toBeNull();
+
+    await schema.db
+      .update(schema.task)
+      .set({ updatedAt: new Date(Date.now() + 1000) })
+      .where(eq(schema.task.id, id));
+    expect((await next(await connect(seed, 'agent-c'), seed.orgId))?.taskId).toBe(id);
+  });
+
+  it('refuses a submission without a live claim', async () => {
+    const seed = await seedOrg();
+    const id = await seedTask(seed, { title: 'Unclaimed', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+
+    const result = await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'done',
+      summary: 'Done.',
+    });
+
+    expect(result.isError).toBe(true);
+    expect((await taskRow(id)).completedAt).toBeNull();
+  });
+});

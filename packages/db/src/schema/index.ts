@@ -15,6 +15,7 @@ export * from './notion-workspace';
 export * from './work-status';
 export * from './work-template';
 export * from './work';
+export * from './work-claim';
 export * from './joins';
 export * from './agents';
 export * from './athena-chapters';

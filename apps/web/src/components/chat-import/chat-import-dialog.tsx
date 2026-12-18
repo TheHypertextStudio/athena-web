@@ -197,6 +197,77 @@ const STEP_DESCRIPTION: Record<ChatImportStep, string> = {
     'Nothing was imported. Fix these in the answer, or ask the chatbot to correct them, then review again.',
 };
 
+/** Props for {@link StepActions}. */
+interface StepActionsProps {
+  readonly step: ChatImportStep;
+  readonly prompt: ChatImportPrompt;
+  readonly onStep: (step: ChatImportStep) => void;
+  readonly onClose: () => void;
+  readonly onReview: () => void;
+  readonly canReview: boolean;
+  readonly pending: boolean;
+}
+
+/** The one forward action each step offers, with its way back. */
+function StepActions({
+  step,
+  prompt,
+  onStep,
+  onClose,
+  onReview,
+  canReview,
+  pending,
+}: StepActionsProps): JSX.Element {
+  return (
+    <>
+      {step === 'choose' ? (
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <ActionButton
+            label="Copy prompt"
+            doneLabel="Copied"
+            doneMessage={`${prompt.title} prompt copied.`}
+            onAction={async () => {
+              const copied = await writeClipboard({ text: prompt.text, html: '' });
+              if (copied) onStep('paste');
+              return copied;
+            }}
+          />
+        </>
+      ) : step === 'paste' ? (
+        <>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              onStep('choose');
+            }}
+          >
+            Back
+          </Button>
+          <Button onClick={onReview} disabled={!canReview}>
+            {pending ? 'Drafting…' : 'Review as plan'}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              onStep('paste');
+            }}
+          >
+            Edit answer
+          </Button>
+        </>
+      )}
+    </>
+  );
+}
+
 /** The dialog hosted by `ChatImportProvider`. */
 export function ChatImportDialog({
   organizationId,
@@ -224,60 +295,20 @@ export function ChatImportDialog({
         {step === 'choose' ? (
           <ChooseStep prompt={prompt} onPromptChange={setPromptId} />
         ) : step === 'paste' ? (
-          <PasteStep
-            prompt={prompt}
-            text={text}
-            onTextChange={setText}
-            failed={submit.isError}
-          />
+          <PasteStep prompt={prompt} text={text} onTextChange={setText} failed={submit.isError} />
         ) : (
           <ProblemsStep issues={issues} />
         )}
         <DialogFooter>
-          {step === 'choose' ? (
-            <>
-              <Button variant="ghost" onClick={close}>
-                Cancel
-              </Button>
-              <ActionButton
-                label="Copy prompt"
-                doneLabel="Copied"
-                doneMessage={`${prompt.title} prompt copied.`}
-                onAction={async () => {
-                  const copied = await writeClipboard({ text: prompt.text, html: '' });
-                  if (copied) setStep('paste');
-                  return copied;
-                }}
-              />
-            </>
-          ) : step === 'paste' ? (
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setStep('choose');
-                }}
-              >
-                Back
-              </Button>
-              <Button onClick={review} disabled={text.trim().length === 0 || submit.isPending}>
-                {submit.isPending ? 'Drafting…' : 'Review as plan'}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" onClick={close}>
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  setStep('paste');
-                }}
-              >
-                Edit answer
-              </Button>
-            </>
-          )}
+          <StepActions
+            step={step}
+            prompt={prompt}
+            onStep={setStep}
+            onClose={close}
+            onReview={review}
+            canReview={text.trim().length > 0 && !submit.isPending}
+            pending={submit.isPending}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

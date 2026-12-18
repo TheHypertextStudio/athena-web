@@ -104,7 +104,7 @@ describe('Docket skills over MCP', () => {
     const workOn = await client.readResource({ uri: 'docket://skills/work-on' });
     const links = [
       ...(workOn.contents[0] as { text: string }).text.matchAll(/\((docket:\/\/skills\/[^)#]+)/g),
-    ].map((match) => match[1] as string);
+    ].flatMap((match) => (match[1] ? [match[1]] : []));
     expect(links).toContain('docket://skills/files/references/agent-work.md');
     for (const uri of links) {
       const read = await client.readResource({ uri });

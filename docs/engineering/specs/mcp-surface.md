@@ -538,7 +538,7 @@ Listed eagerly (cheap, navigational entry points), org-scoped to what the princi
 | `docket://hub/inbox`     | Notification (all orgs)    | The cross-org Inbox.                                                                          |
 | `docket://hub/portfolio` | Programs+Projects timeline | Cross-org roadmap.                                                                            |
 | `docket://skills`        | Plugin skill index         | Name, description and URI of every skill in `plugins/docket/skills`; needs no scope.          |
-| `docket://skills/{name}` | One plugin skill           | Markdown `SKILL.md` body; links resolve to `docket://skills/...` URIs. Listed per skill.       |
+| `docket://skills/{name}` | One plugin skill           | Markdown `SKILL.md` body; links resolve to `docket://skills/...` URIs. Listed per skill.      |
 
 > Hub resources use the literal `hub` in the `{org}` slot. They are authorized purely by `sub` (Hub is 1:1 with User).
 

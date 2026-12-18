@@ -48,7 +48,10 @@ const LINK = /(\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /** Read `name` and `description` from a single-line YAML front matter block. */
-function parseFrontMatter(path: string, source: string): { fields: Map<string, string>; body: string } {
+function parseFrontMatter(
+  path: string,
+  source: string,
+): { fields: Map<string, string>; body: string } {
   if (!source.startsWith('---\n')) throw new SkillCatalogError(`${path} has no front matter.`);
   const end = source.indexOf('\n---\n', 4);
   if (end === -1) throw new SkillCatalogError(`${path} has an unterminated front matter block.`);
@@ -91,11 +94,34 @@ function resolveLinks(
     if (path.startsWith('../') || path === '..') {
       throw new SkillCatalogError(`${fromPath} links outside the plugin: ${target}`);
     }
-    if (!files.has(path)) throw new SkillCatalogError(`${fromPath} links to a missing file: ${target}`);
+    if (!files.has(path))
+      throw new SkillCatalogError(`${fromPath} links to a missing file: ${target}`);
     linked.push(path);
     return `${open}${uriForPath(path)}${anchor}${close}`;
   });
   return { text: rewritten, linked };
+}
+
+/** Validate one SKILL.md and resolve its links. */
+function readSkill(
+  path: string,
+  directory: string,
+  source: string,
+  files: ReadonlyMap<string, string>,
+): { skill: SkillCatalogSkill; linked: string[] } {
+  const { fields, body } = parseFrontMatter(path, source);
+  const name = fields.get('name');
+  const description = fields.get('description');
+  if (name !== directory || !NAME_PATTERN.test(name)) {
+    throw new SkillCatalogError(`${path} must declare name: ${directory}.`);
+  }
+  if (name === 'files') throw new SkillCatalogError('A skill may not be named "files".');
+  if (!description) throw new SkillCatalogError(`${path} has no description.`);
+  const resolved = resolveLinks(path, body, files);
+  return {
+    skill: { name, description, uri: uriForPath(path), text: resolved.text },
+    linked: resolved.linked,
+  };
 }
 
 /**
@@ -108,29 +134,20 @@ function resolveLinks(
 export function buildSkillCatalog(files: ReadonlyMap<string, string>): SkillCatalog {
   const skills: SkillCatalogSkill[] = [];
   const pending: string[] = [];
-  for (const path of [...files.keys()].sort()) {
-    const match = SKILL_PATH.exec(path);
-    if (!match) continue;
-    const directory = match[1] as string;
-    const { fields, body } = parseFrontMatter(path, files.get(path) as string);
-    const name = fields.get('name');
-    const description = fields.get('description');
-    if (name !== directory || !NAME_PATTERN.test(name)) {
-      throw new SkillCatalogError(`${path} must declare name: ${directory}.`);
-    }
-    if (name === 'files') throw new SkillCatalogError('A skill may not be named "files".');
-    if (!description) throw new SkillCatalogError(`${path} has no description.`);
-    const resolved = resolveLinks(path, body, files);
-    pending.push(...resolved.linked);
-    skills.push({ name, description, uri: uriForPath(path), text: resolved.text });
+  for (const [path, source] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const directory = SKILL_PATH.exec(path)?.[1];
+    if (directory === undefined) continue;
+    const { skill, linked } = readSkill(path, directory, source, files);
+    pending.push(...linked);
+    skills.push(skill);
   }
   if (skills.length === 0) throw new SkillCatalogError('The plugin has no skills.');
 
   const included = new Map<string, SkillCatalogFile>();
-  while (pending.length > 0) {
-    const path = pending.pop() as string;
-    if (SKILL_PATH.test(path) || included.has(path)) continue;
-    const resolved = resolveLinks(path, files.get(path) as string, files);
+  for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
+    const source = files.get(path);
+    if (source === undefined || SKILL_PATH.test(path) || included.has(path)) continue;
+    const resolved = resolveLinks(path, source, files);
     included.set(path, { path, uri: uriForPath(path), text: resolved.text });
     pending.push(...resolved.linked);
   }

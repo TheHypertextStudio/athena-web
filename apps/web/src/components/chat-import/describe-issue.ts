@@ -17,12 +17,38 @@ const FIELD_NEEDS: Readonly<Record<string, string>> = {
   context: 'has a context Docket can’t read',
 };
 
+/** What a broken cross-item reference needs, said without the reply's internal ids. */
+const REFERENCE_NEEDS: Readonly<Record<string, string>> = {
+  id: 'uses the same id as another item',
+  parent: 'has a parent that isn’t a project in this reply',
+  dependsOn: 'depends on an item Docket can’t link it to',
+};
+
 /** One rejection, split into the item it concerns and what that item needs. */
 export interface ImportIssueParts {
-  /** "Item 3", or "The answer" when the problem is not in one item. */
+  /**
+   * The item by its title ("Import the volunteer mailing list"), "Untitled task" when it has none,
+   * or "The reply" when the problem is not in one item.
+   */
   readonly where: string;
   /** What to fix, as the end of a sentence that starts with {@link ImportIssueParts.where}. */
   readonly problem: string;
+}
+
+/** What a person calls the item: its title, else what kind of untitled thing it is. */
+function itemName(issue: DocketImportIssue): string {
+  if (!issue.item) return 'The reply';
+  if (issue.item.title) return issue.item.title;
+  return issue.item.kind === 'project' ? 'Untitled project' : 'Untitled task';
+}
+
+/** How the chatbot finds the item again: its id, with its title when it has one. */
+function chatbotName(issue: DocketImportIssue): string {
+  const [root, index] = issue.path;
+  const position = root === 'items' && typeof index === 'number' ? index + 1 : null;
+  const id = issue.item?.id ? `"${issue.item.id}"` : position ? `number ${String(position)}` : null;
+  if (!id) return 'The block';
+  return issue.item?.title ? `Item ${id} (${issue.item.title})` : `Item ${id}`;
 }
 
 /**
@@ -33,13 +59,14 @@ export interface ImportIssueParts {
  */
 export function importIssueParts(issue: DocketImportIssue): ImportIssueParts {
   if (issue.kind === 'json') {
-    return { where: 'The answer', problem: 'has a docket-import block that isn’t valid JSON' };
+    return { where: 'The reply', problem: 'has a docket-import block that isn’t valid JSON' };
   }
-  const [root, index, field] = issue.path;
-  const where =
-    root === 'items' && typeof index === 'number' ? `Item ${String(index + 1)}` : 'The answer';
-  if (issue.kind === 'reference') return { where, problem: issue.message.replace(/\.$/, '') };
+  const [root, , field] = issue.path;
+  const where = itemName(issue);
   const key = typeof field === 'string' ? field : typeof root === 'string' ? root : '';
+  if (issue.kind === 'reference') {
+    return { where, problem: REFERENCE_NEEDS[key] ?? 'links to other items in a way Docket can’t use' };
+  }
   return { where, problem: FIELD_NEEDS[key] ?? 'has a field Docket can’t read' };
 }
 
@@ -61,7 +88,12 @@ export function describeImportIssue(issue: DocketImportIssue): string {
  * @returns the request text.
  */
 export function fixRequest(issues: readonly DocketImportIssue[]): string {
-  const lines = issues.map((issue) => `- ${describeImportIssue(issue)}`);
+  const lines = issues.map(
+    (issue) =>
+      `- ${chatbotName(issue)}: ${
+        issue.kind === 'reference' ? issue.message.replace(/\.$/, '') : importIssueParts(issue).problem
+      }.`,
+  );
   return [
     'Docket could not import your docket-import block. Please fix these and send the whole answer again, ending with the corrected block:',
     '',

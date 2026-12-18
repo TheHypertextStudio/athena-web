@@ -91,7 +91,7 @@ describe('ChatImportDialog', () => {
     await paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] }));
 
     const problems = screen.getByRole('list', { name: 'Problems in the reply' });
-    expect(problems.textContent).toContain('Item 1');
+    expect(problems.textContent).toContain('Untitled task');
     expect(problems.textContent).toContain('Needs a title.');
     expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
     expect(post).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe('ChatImportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
 
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Item 1: needs a title.'));
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Item "t1": needs a title.'));
     });
   });
 
@@ -124,7 +124,9 @@ describe('ChatImportDialog', () => {
     );
     const list = screen.getByRole('list', { name: 'Problems in the reply' });
     const before = list.textContent;
-    expect(before).toContain('"p9" is not a project in this import.');
+    expect(before).toContain('Write it');
+    expect(before).toContain('Has a parent that isn’t a project in this reply.');
+    expect(before).not.toContain('Item 1');
     expect(before).not.toContain('..');
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
@@ -132,6 +134,9 @@ describe('ChatImportDialog', () => {
 
     expect(screen.getByRole('list', { name: 'Problems in the reply' }).textContent).toBe(before);
     expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('..'));
+    expect(writeText).toHaveBeenLastCalledWith(
+      expect.stringContaining('Item "t1" (Write it): "p9" is not a project in this import.'),
+    );
   });
 
   it('keeps the step tracker on step 2 while the reply needs fixing', async () => {

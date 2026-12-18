@@ -144,14 +144,22 @@ export function PasteStep({ text, onTextChange, failed }: PasteStepProps): JSX.E
 /** Problems that share an item, so each item is named once. */
 function groupByItem(
   issues: readonly DocketImportIssue[],
-): readonly { readonly where: string; readonly problems: readonly string[] }[] {
-  const groups = new Map<string, string[]>();
+): readonly {
+  readonly key: string;
+  readonly where: string;
+  readonly problems: readonly string[];
+}[] {
+  const groups = new Map<string, { where: string; problems: string[] }>();
   for (const issue of issues) {
     const { where, problem } = importIssueParts(issue);
     const sentence = `${problem.charAt(0).toUpperCase()}${problem.slice(1)}.`;
-    groups.set(where, [...(groups.get(where) ?? []), sentence]);
+    const [root, index] = issue.path;
+    const key = root === 'items' && typeof index === 'number' ? `item-${String(index)}` : 'reply';
+    const group = groups.get(key) ?? { where, problems: [] };
+    group.problems.push(sentence);
+    groups.set(key, group);
   }
-  return Array.from(groups, ([where, problems]) => ({ where, problems }));
+  return Array.from(groups, ([key, group]) => ({ key, ...group }));
 }
 
 /** Props for {@link ProblemsStep}. */
@@ -168,17 +176,13 @@ export function ProblemsStep({ issues }: ProblemsStepProps): JSX.Element {
         className="flex flex-col gap-0.5 overflow-hidden rounded-xl"
       >
         {groupByItem(issues).map((group) => (
-          <li key={group.where} className="bg-surface-container flex gap-4 px-4 py-3">
-            <Text token="title-small" className="w-20 shrink-0">
-              {group.where}
-            </Text>
-            <span className="flex min-w-0 flex-col gap-1">
-              {group.problems.map((problem) => (
-                <Text key={problem} token="body-medium">
-                  {problem}
-                </Text>
-              ))}
-            </span>
+          <li key={group.key} className="bg-surface-container flex flex-col gap-1 px-4 py-3">
+            <Text token="title-small">{group.where}</Text>
+            {group.problems.map((problem) => (
+              <Text key={problem} token="body-medium" tone="muted">
+                {problem}
+              </Text>
+            ))}
           </li>
         ))}
       </ul>

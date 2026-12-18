@@ -166,7 +166,7 @@ export default function HubTaskRow({
         {...(className === undefined ? {} : { className })}
         interactive={false}
         leading={<StatusIcon type={task.stateType} />}
-        {...(task.summary === null ? {} : { subtitle: task.summary })}
+        {...(task.summary === null ? {} : { subtitle: task.summary, wrap: true })}
         title={
           <>
             {lead ? (

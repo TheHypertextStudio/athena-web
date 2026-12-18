@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@docket/ui/primitives';
+import { Copy } from '@docket/ui/icons';
 import { type JSX, useState } from 'react';
 
 import { api } from '@/lib/api';
@@ -105,7 +106,7 @@ const STEP_DESCRIPTION: Record<ChatImportStep, string> = {
   choose:
     'Pick what this chat was about. Docket gives you a prompt that turns the chat into tasks and projects.',
   paste:
-    'Paste the chatbot’s whole reply. You review everything as a draft plan before anything is created.',
+    'The prompt is on your clipboard. Paste it into the chat you want to bring over, in ChatGPT, Claude or any chatbot, then paste its whole reply here.',
   problems:
     'Nothing was imported. Ask the chatbot to fix these, or edit the reply yourself, then review again.',
 };
@@ -161,6 +162,14 @@ function StepActions({
           >
             Back
           </Button>
+          <ActionButton
+            variant="secondary"
+            icon={<Copy />}
+            label="Copy prompt again"
+            doneLabel="Copied"
+            doneMessage="Prompt copied."
+            onAction={() => writeClipboard({ text: prompt.text, html: '' })}
+          />
           <Button onClick={onReview} disabled={!canReview}>
             {pending ? 'Drafting…' : 'Review as plan'}
           </Button>
@@ -210,7 +219,7 @@ export function ChatImportDialog({
       }}
     >
       <DialogContent presentation={{ kind: 'centered', size: 'standard' }}>
-        <DialogHeader>
+        <DialogHeader className="gap-3">
           <DialogTitle>Import from chat</DialogTitle>
           <StepTracker step={step} />
           <DialogDescription>{STEP_DESCRIPTION[step]}</DialogDescription>
@@ -218,7 +227,7 @@ export function ChatImportDialog({
         {step === 'choose' ? (
           <ChooseStep prompt={prompt} onPromptChange={setPromptId} />
         ) : step === 'paste' ? (
-          <PasteStep prompt={prompt} text={text} onTextChange={setText} failed={submit.isError} />
+          <PasteStep text={text} onTextChange={setText} failed={submit.isError} />
         ) : (
           <ProblemsStep issues={issues} />
         )}

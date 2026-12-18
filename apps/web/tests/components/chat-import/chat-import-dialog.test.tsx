@@ -54,7 +54,25 @@ describe('ChatImportDialog', () => {
     await copyPrompt('One topic');
 
     expect(writeText).toHaveBeenCalledWith(CHAT_IMPORT_PROMPTS[1]?.text);
-    expect(screen.getByText('One topic prompt copied')).toBeTruthy();
+    expect(screen.getByText(/The prompt is on your clipboard\./)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt again' }));
+    expect(writeText).toHaveBeenLastCalledWith(CHAT_IMPORT_PROMPTS[1]?.text);
+  });
+
+  it('lays out a reply pasted into the empty field', async () => {
+    renderDialog();
+    const answer = (await copyPrompt()) as HTMLTextAreaElement;
+
+    fireEvent.paste(answer, {
+      clipboardData: {
+        getData: () => '  Done.\n\n```docket-import\n{"format":"docket-import/1","items":[]}\n```  ',
+      },
+    });
+
+    expect(answer.value).toBe(
+      'Done.\n\n```docket-import\n{\n  "format": "docket-import/1",\n  "items": []\n}\n```',
+    );
   });
 
   it('stays on the first step when the copy fails', async () => {

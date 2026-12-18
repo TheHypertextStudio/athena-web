@@ -219,6 +219,17 @@ function looseReferenceIssues(json: unknown): DocketImportIssue[] {
   return issues;
 }
 
+/** The item an issue concerns, or -1 for issues about the whole block. */
+function itemIndex(issue: DocketImportIssue): number {
+  const [root, index] = issue.path;
+  return root === 'items' && typeof index === 'number' ? index : -1;
+}
+
+/** Order issues by the item they concern, so each item's fixes read together. */
+function byItem(issues: readonly DocketImportIssue[]): DocketImportIssue[] {
+  return [...issues].sort((a, b) => itemIndex(a) - itemIndex(b));
+}
+
 /** What {@link parseDocketImport} found in pasted text. */
 export type DocketImportParse =
   | { readonly kind: 'block'; readonly value: DocketImport }
@@ -258,6 +269,6 @@ export function parseDocketImport(text: string): DocketImportParse {
   const hasReferenceIssues = issues.some((issue) => issue.kind === 'reference');
   return {
     kind: 'invalid',
-    issues: hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)],
+    issues: byItem(hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)]),
   };
 }

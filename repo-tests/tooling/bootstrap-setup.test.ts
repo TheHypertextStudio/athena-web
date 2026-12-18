@@ -464,7 +464,11 @@ describe('production account-creation deployment contract', () => {
     );
     expect(workflow).toContain('--env-vars-file=${{ runner.temp }}/docket-api-env.yaml');
     expect(workflow).not.toContain('BETTER_AUTH_TRUSTED_ORIGINS=');
-    expect(workflow).toContain('env_vars_update_strategy: overwrite');
+    // `--env-vars-file` replaces every environment variable on the new revision, so a retired
+    // variable cannot survive a deploy. The action's own `env_vars` input must stay unused: it
+    // would add a second, merging source of variables beside the authoritative file. (The
+    // `env_vars_update_strategy: overwrite` this used to expect belonged to the retired admin job.)
+    expect(workflow).not.toMatch(/^\s+env_vars:/m);
     expect(workflow).toContain('secrets_update_strategy: overwrite');
   });
 

@@ -26,6 +26,11 @@ const REQUIRED_NOTION_PROTOCOL_REFERENCES = [
     kind: 'import',
     specifier: '../api-contract',
   },
+  {
+    file: 'domains/connections/src/notion/adapters/notion-workspace-sdk.ts',
+    kind: 'import',
+    specifier: '../api-contract',
+  },
 ] as const satisfies readonly {
   readonly file: string;
   readonly kind: NotionProtocolReferenceKind;
@@ -122,6 +127,13 @@ function canonicalNotionProtocolFixture(
       'domains/connections/src/notion/adapters/notion-sdk-client.ts',
       sourceFor(
         'domains/connections/src/notion/adapters/notion-sdk-client.ts',
+        `import { ${NOTION_API_VERSION_SYMBOL} } from '../api-contract';`,
+      ),
+    ),
+    fixtureSource(
+      'domains/connections/src/notion/adapters/notion-workspace-sdk.ts',
+      sourceFor(
+        'domains/connections/src/notion/adapters/notion-workspace-sdk.ts',
         `import { ${NOTION_API_VERSION_SYMBOL} } from '../api-contract';`,
       ),
     ),

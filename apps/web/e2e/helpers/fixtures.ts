@@ -14,9 +14,11 @@ import { addVirtualAuthenticator } from './webauthn';
 
 /** Base test with a passkey-capable `page` (virtual authenticator auto-installed per test). */
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  // Playwright's own examples call this callback `use`; React's hook rules read that name as a
+  // hook call, so it is named for what it does.
+  page: async ({ page }, provide) => {
     await addVirtualAuthenticator(page);
-    await use(page);
+    await provide(page);
   },
 });
 

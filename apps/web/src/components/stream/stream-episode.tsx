@@ -26,7 +26,7 @@ import { cn } from '@docket/ui';
 import { focusRing } from '@docket/ui/primitives';
 import { useState, type JSX } from 'react';
 
-import { entityGlyph, entityTypeLabel } from '@/components/activity/entity-glyph';
+import { EntityKindGlyph, entityTypeLabel } from '@/components/activity/entity-glyph';
 import Link from '@/components/docket-link';
 import { OrgChip } from '@/components/org-chip';
 
@@ -78,7 +78,6 @@ export function StreamEpisodeView({
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const first = episode.allEvents[0];
   if (!first) return null;
-  const Icon = entityGlyph(first.entityKind);
   const href = streamHref(first);
   const title = first.entityTitle ?? first.title;
   const systems = [...new Set(episode.allEvents.map((event) => event.system))].filter(
@@ -100,7 +99,7 @@ export function StreamEpisodeView({
   return (
     <article className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 py-4">
       <div className="bg-surface-container-high text-on-surface-variant ring-outline-variant flex size-10 items-center justify-center rounded-full ring-1">
-        <Icon className="size-5" aria-hidden="true" />
+        <EntityKindGlyph kind={first.entityKind} className="size-5" />
       </div>
       <div className="min-w-0">
         <header className="mb-1.5 min-w-0">

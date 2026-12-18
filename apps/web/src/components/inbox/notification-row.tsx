@@ -22,7 +22,7 @@ import {
   TemplateReviewReference,
   type NotificationOut,
 } from '@docket/notifications/notification-contract';
-import { Check, Mail, MessageSquare } from '@docket/ui/icons';
+import { Check, type LucideIcon, Mail, MessageSquare } from '@docket/ui/icons';
 import { STRETCHED_LINK } from '@docket/ui/lib/stretched-link';
 import { cn } from '@docket/ui/lib/utils';
 import { Button } from '@docket/ui/primitives';
@@ -46,6 +46,21 @@ const PHONE_SECONDARY_ACTION = {
   variant: 'secondary',
   className: 'relative z-10 whitespace-nowrap',
 } as const;
+
+/** Props for {@link NotificationKindIcon}. */
+interface NotificationKindIconProps {
+  readonly icon: LucideIcon;
+}
+
+/**
+ * The type glyph inside a row's leading tile.
+ *
+ * @param props - The icon from the static notification-kind table.
+ * @returns the icon.
+ */
+function NotificationKindIcon({ icon: Icon }: NotificationKindIconProps): JSX.Element {
+  return <Icon className="h-4 w-4" />;
+}
 
 /** Props for {@link NotificationRow}. */
 export interface NotificationRowProps {
@@ -77,7 +92,7 @@ export function NotificationRow({
   onUndoPhoneChange,
   pending,
 }: NotificationRowProps): JSX.Element {
-  const { icon: Icon, label } = notificationKind(notification.type);
+  const { icon, label } = notificationKind(notification.type);
   const unread = !notification.readAt;
   const approval = ordinaryApproval(notification);
   const phoneAction = phoneNotificationAction(notification);
@@ -107,7 +122,7 @@ export function NotificationRow({
               : 'bg-surface-container text-on-surface-variant',
           )}
         >
-          <Icon className="h-4 w-4" />
+          <NotificationKindIcon icon={icon} />
         </span>
         {unread ? (
           <span

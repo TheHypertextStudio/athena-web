@@ -45,6 +45,27 @@ import { useOnlineStatus } from '@/lib/use-online-status';
  * browser paint without pretending the deferred document has already loaded.
  */
 
+/** Props for {@link LoadedRoute}. */
+interface LoadedRouteProps {
+  /** The route's client component, held by the module cache so its identity is stable per route. */
+  readonly route: ComponentType;
+}
+
+/**
+ * Mount a loaded route component.
+ *
+ * @remarks
+ * Both the warmed and the freshly loaded path render through this one element type, so a route
+ * that moves from "just loaded" to "warmed" on the next render keeps its state instead of
+ * remounting.
+ *
+ * @param props - The route component to mount.
+ * @returns The route's own UI.
+ */
+function LoadedRoute({ route: Route }: LoadedRouteProps): JSX.Element {
+  return <Route />;
+}
+
 /** What the outlet knows about the route it is trying to render. */
 type OutletState =
   | { readonly pathname: string; readonly status: 'loading' }
@@ -78,7 +99,7 @@ export default function OfflineRouteOutlet({
             route.pattern === match.route.pattern && route.navigationContext === navigationContext,
         )
       : undefined;
-  const Warmed = ownedEntry ? loadedAuthenticatedRoute(pathname) : undefined;
+  const warmed = ownedEntry ? loadedAuthenticatedRoute(pathname) : undefined;
 
   useEffect(() => {
     const match = parseAuthenticatedRoute(pathname);
@@ -126,7 +147,7 @@ export default function OfflineRouteOutlet({
     };
   }, [pathname, navigationContext]);
 
-  if (Warmed !== undefined) return <Warmed key={pathname} />;
+  if (warmed !== undefined) return <LoadedRoute key={pathname} route={warmed} />;
   if (state.pathname !== pathname || state.status === 'loading') {
     return snapshot === null ? null : <NavigationSnapshotLoading snapshot={snapshot} />;
   }
@@ -142,7 +163,7 @@ export default function OfflineRouteOutlet({
   }
   // A retained ready state cannot cross layout ownership, even for the same pathname.
   if (!ownedEntry) return null;
-  return <state.Component key={pathname} />;
+  return <LoadedRoute key={pathname} route={state.Component} />;
 }
 
 /** Return the route-correlated identity that the source row seeded before history changed. */

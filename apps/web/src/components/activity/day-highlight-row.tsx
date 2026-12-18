@@ -20,7 +20,7 @@ import { EntityListRow, RowMeta } from '@docket/ui/components';
 import { Button, Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
-import { entityGlyph } from '@/components/activity/entity-glyph';
+import { EntityKindGlyph } from '@/components/activity/entity-glyph';
 import { EditableTitle } from '@/components/editor/editable-title';
 import { ProviderBadge } from '@/components/stream/provider-badge';
 import Link from '@/components/docket-link';
@@ -57,7 +57,7 @@ export function DayHighlightRow({
   timezone,
   actions,
 }: DayHighlightRowProps): JSX.Element {
-  const Glyph = entityGlyph(highlight.entityKind);
+  const kind = highlight.entityKind;
   const subject = highlight.subjectTitle ?? 'Something happened';
   const { text, editable, pending } = narrationView(highlight);
   const href = highlight.events.find((event) => event.permalink !== null)?.permalink ?? null;
@@ -71,7 +71,7 @@ export function DayHighlightRow({
       // impossible to undo and would jump the layout out from under the pointer.
       className={cn('min-h-11', dropped && 'opacity-60')}
       aria-label={subject}
-      leading={<Glyph className="text-on-surface-variant size-5" aria-hidden="true" />}
+      leading={<EntityKindGlyph kind={kind} className="text-on-surface-variant size-5" />}
       title={
         href ? (
           <Link href={href} className="hover:text-primary block truncate">

@@ -12,7 +12,7 @@
  * is interactive beyond navigating onward — the actionable queue lives on the Inbox tab.
  */
 import type { AuditEventOut } from '@docket/connections/activity-contract';
-import { Activity, CheckCircle2, type LucideIcon, XCircle } from '@docket/ui/icons';
+import { Activity, CheckCircle2, XCircle } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import Link from '@/components/docket-link';
 import { type JSX, type ReactNode } from 'react';
@@ -22,16 +22,26 @@ import { OrgChip } from '@/components/org-chip';
 import { relativeTime } from '../agents/format-time';
 import { activityDescription, activityHref } from './notification-meta';
 
-/** The leading glyph + tone for an audit event, keyed off notable event types. */
-function glyphFor(type: AuditEventOut['type']): { icon: LucideIcon; tone: string } {
+/** Props for {@link ActivityGlyph}. */
+interface ActivityGlyphProps {
+  readonly type: AuditEventOut['type'];
+}
+
+/**
+ * The leading glyph + tone for an audit event, keyed off notable event types.
+ *
+ * @param props - The audit event type.
+ * @returns the tinted icon.
+ */
+function ActivityGlyph({ type }: ActivityGlyphProps): JSX.Element {
   switch (type) {
     case 'approved':
-      return { icon: CheckCircle2, tone: 'text-state-completed' };
+      return <CheckCircle2 className="text-state-completed h-4 w-4" />;
     case 'rejected':
     case 'deleted':
-      return { icon: XCircle, tone: 'text-on-surface-variant' };
+      return <XCircle className="text-on-surface-variant h-4 w-4" />;
     default:
-      return { icon: Activity, tone: 'text-on-surface-variant' };
+      return <Activity className="text-on-surface-variant h-4 w-4" />;
   }
 }
 
@@ -47,7 +57,6 @@ export interface ActivityRowProps {
  * A single passive Activity-feed row — a plain-English event line, org-chipped + stamped.
  */
 export function ActivityRow({ event, orgName }: ActivityRowProps): JSX.Element {
-  const { icon: Icon, tone } = glyphFor(event.type);
   const href = activityHref(event);
   const description = activityDescription(event);
 
@@ -57,7 +66,7 @@ export function ActivityRow({ event, orgName }: ActivityRowProps): JSX.Element {
         aria-hidden="true"
         className="bg-surface-container mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
       >
-        <Icon className={cn('h-4 w-4', tone)} />
+        <ActivityGlyph type={event.type} />
       </span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">

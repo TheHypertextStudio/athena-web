@@ -19,36 +19,48 @@ import {
   ListChecks,
   MessageSquare,
   Target,
-  type LucideIcon,
 } from '@docket/ui/icons';
+import type { JSX } from 'react';
+
+/** Props for {@link EntityKindGlyph}. */
+export interface EntityKindGlyphProps {
+  /** The canonical entity kind, or `null` for an event with no resolved subject. */
+  readonly kind: CanonicalEntityKind | null;
+  readonly className?: string;
+}
 
 /**
  * The quiet subject glyph for a canonical entity kind.
  *
- * @param kind - The canonical entity kind, or `null` for an event with no resolved subject.
- * @returns the icon component to render.
+ * @remarks
+ * Decorative: the subject title beside it names the thing, so the glyph is hidden from assistive
+ * technology. Each case renders its icon directly so a row never holds a component chosen during
+ * its own render.
+ *
+ * @param props - The entity kind and the icon's class.
+ * @returns the icon.
  */
-export function entityGlyph(kind: CanonicalEntityKind | null): LucideIcon {
+export function EntityKindGlyph({ kind, className }: EntityKindGlyphProps): JSX.Element {
   switch (kind) {
     case 'work_item':
-      return ListChecks;
+      return <ListChecks className={className} aria-hidden="true" />;
     case 'project':
     case 'program':
-      return FolderKanban;
+      return <FolderKanban className={className} aria-hidden="true" />;
     case 'initiative':
     case 'cycle':
-      return Target;
+      return <Target className={className} aria-hidden="true" />;
     case 'calendar_event':
-      return CalendarToday;
+      return <CalendarToday className={className} aria-hidden="true" />;
     case 'message':
     case 'thread':
-      return MessageSquare;
+      return <MessageSquare className={className} aria-hidden="true" />;
     case 'document':
-      return FileText;
+      return <FileText className={className} aria-hidden="true" />;
     case 'organization':
-      return Building;
+      return <Building className={className} aria-hidden="true" />;
     default:
-      return Activity;
+      return <Activity className={className} aria-hidden="true" />;
   }
 }
 

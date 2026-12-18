@@ -184,8 +184,8 @@ function GroupDraftEditor<TTarget extends ViewTarget>(
           const childIdentity = identity.children[index];
           return childIdentity ? (
             <DraftEditor
-              {...props}
               key={childIdentity.id}
+              {...props}
               draft={child}
               identity={childIdentity}
               path={[...path, index]}

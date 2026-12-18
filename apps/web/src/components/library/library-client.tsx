@@ -86,6 +86,21 @@ function contextIcon(hint: string | undefined): LucideIcon | null {
   return SEARCH_KIND_ICON[hint as SearchDocumentKind];
 }
 
+/** Props for {@link LibraryGlyph}. */
+interface LibraryGlyphProps {
+  readonly icon: LucideIcon;
+}
+
+/**
+ * The quiet leading glyph shared by result names and group headers.
+ *
+ * @param props - The icon picked from the static resource and search-kind tables.
+ * @returns the decorative icon.
+ */
+function LibraryGlyph({ icon: Icon }: LibraryGlyphProps): JSX.Element {
+  return <Icon aria-hidden className="text-on-surface-variant size-4! shrink-0" />;
+}
+
 /** Render the Library. */
 export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Element {
   const { state, setFilters, setGroupBy, setSort, setSearchParam, pushSearchParams } =
@@ -210,12 +225,11 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
         flex: true,
         priority: 'always',
         render: (row) => {
-          const Icon = glyphFor(row);
           const resolved = titleResolved(row);
           const host = resolved ? hostOf(row.externalUrl) : null;
           return (
             <span className="flex min-w-0 items-center gap-2">
-              <Icon aria-hidden className="text-on-surface-variant size-4! shrink-0" />
+              <LibraryGlyph icon={glyphFor(row)} />
               <span
                 className={`min-w-0 truncate ${resolved ? 'text-label-large' : 'text-on-surface-variant'}`}
               >
@@ -285,18 +299,12 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
   const groups: readonly EntityTableGroup<SearchResult>[] = useMemo(
     () =>
       (applied.groups ?? []).map((group) => {
-        const Icon = group.id === EMPTY_GROUP_ID ? null : contextIcon(group.hint);
+        const icon = group.id === EMPTY_GROUP_ID ? null : contextIcon(group.hint);
         return {
           id: group.id,
           label: group.label,
           rows: group.rows,
-          ...(Icon
-            ? {
-                decoration: (
-                  <Icon aria-hidden className="text-on-surface-variant size-4! shrink-0" />
-                ),
-              }
-            : {}),
+          ...(icon ? { decoration: <LibraryGlyph icon={icon} /> } : {}),
         };
       }),
     [applied.groups],

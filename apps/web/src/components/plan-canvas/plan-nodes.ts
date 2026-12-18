@@ -38,8 +38,12 @@ export const PLAN_EDGE_TYPE = {
   dependency: 'default',
 } as const;
 
-/** The initiative card, in canvas units. */
-export const PLAN_INITIATIVE_SIZE = { width: 336, height: 112 } as const;
+/**
+ * The initiative card, in canvas units. Tall enough for its title row, a two-line summary, and
+ * the owner line at their 20px line heights, with the card's gaps and padding, plus room to spare
+ * so a summary's descenders never meet the card edge.
+ */
+export const PLAN_INITIATIVE_SIZE = { width: 336, height: 124 } as const;
 /**
  * The project container's width; its height follows its rows. Wide enough that a row carries its
  * title beside the assignee, the team, and the due date without truncating the title to a word.

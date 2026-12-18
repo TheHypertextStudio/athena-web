@@ -38,7 +38,7 @@ export function importIssueParts(issue: DocketImportIssue): ImportIssueParts {
   const [root, index, field] = issue.path;
   const where =
     root === 'items' && typeof index === 'number' ? `Item ${String(index + 1)}` : 'The answer';
-  if (issue.kind === 'reference') return { where, problem: issue.message };
+  if (issue.kind === 'reference') return { where, problem: issue.message.replace(/\.$/, '') };
   const key = typeof field === 'string' ? field : typeof root === 'string' ? root : '';
   return { where, problem: FIELD_NEEDS[key] ?? 'has a field Docket can’t read' };
 }

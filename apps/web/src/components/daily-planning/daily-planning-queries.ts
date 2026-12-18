@@ -208,11 +208,12 @@ export function useDeferDailyTask(date: string) {
     mutationFn: (input: { taskId: string; organizationId: string; targetDate: string }) =>
       unwrap(
         () =>
-          api.v1['daily-plan'].$post({
+          api.v1['daily-plan'].day[':date'].defer.$post({
+            param: { date },
             json: {
-              refTaskId: input.taskId,
-              refOrganizationId: input.organizationId,
-              date: input.targetDate,
+              taskId: input.taskId,
+              organizationId: input.organizationId,
+              targetDate: input.targetDate,
             },
           }),
         'Could not move this work.',

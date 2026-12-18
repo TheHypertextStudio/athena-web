@@ -35,6 +35,11 @@ import { buildTaskViewFilter, type ViewableTaskParts } from '../routes/task-help
 import { loadDayCandidates, loadDependencyEdges } from '../services/scheduling/day-plan-repository';
 import { planDay } from '../services/scheduling/day-planner';
 import { buildHubSince } from '../services/hub-since';
+import {
+  RepeatedlyDeferredTask,
+  loadPlanningStats,
+  recordPlanningEvents,
+} from '../services/planning-events';
 import { loadDayBlocks, loadSchedulingPreferences } from '../services/scheduling/repository';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
@@ -66,6 +71,58 @@ const PlanUnplaced = z.object({
   title: z.string(),
   reason: z.string().describe('Why it got no timebox. Currently only `day_full`.'),
 });
+
+/** The caller's recent deferral habits, so a planner can respond to them. */
+const PlanningPatterns = z
+  .object({
+    deferredLast7Days: z.number().int().nonnegative(),
+    plannedLast7Days: z.number().int().nonnegative(),
+    repeatedlyDeferred: z.array(RepeatedlyDeferredTask),
+  })
+  .describe(
+    "The caller's own last 7 days: planned and deferred task-days, and tasks deferred on two or more days. Private to the caller.",
+  );
+
+/** Summarize the caller's last week of planning events for `plan_day`. */
+async function planningPatterns(
+  userId: string,
+  hubId: string,
+): Promise<z.infer<typeof PlanningPatterns>> {
+  const { timezone } = await loadSchedulingPreferences(db, hubId);
+  const stats = await loadPlanningStats({ userId, hubId, timezone, days: 7 });
+  return {
+    deferredLast7Days: stats.days.reduce((sum, day) => sum + day.deferred, 0),
+    plannedLast7Days: stats.days.reduce((sum, day) => sum + day.planned, 0),
+    repeatedlyDeferred: stats.repeatedlyDeferred,
+  };
+}
+
+/** Record the planning event a successful `remove` or `complete` edit represents. */
+async function recordEditEvent(input: {
+  hubId: string;
+  userId: string;
+  orgId: string;
+  date: string;
+  edit: PlanEdit;
+}): Promise<void> {
+  const kind =
+    input.edit.action === 'remove'
+      ? 'removed'
+      : input.edit.action === 'complete'
+        ? 'completed'
+        : null;
+  if (!kind) return;
+  await recordPlanningEvents(db, [
+    {
+      hubId: input.hubId,
+      userId: input.userId,
+      date: input.date,
+      taskId: input.edit.taskId,
+      organizationId: input.orgId,
+      kind,
+    },
+  ]);
+}
 
 /** One line of a day's plan as the caller sees it. */
 const PlanItem = z.object({
@@ -211,6 +268,7 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
           .describe(
             'Tasks the planner kept on the day but could not give time to, and why. Empty unless the day was over-full.',
           ),
+        planning: PlanningPatterns,
       },
       _meta: widgetMeta(WIDGET.plan),
       annotations: {
@@ -251,6 +309,7 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
           for (const edit of input.edits) {
             if (await applyEdit(hubId, actorCtx, input.date, edit, canViewEditedTask)) {
               applied += 1;
+              await recordEditEvent({ hubId, userId, orgId: input.orgId, date: input.date, edit });
             }
           }
         }
@@ -260,6 +319,7 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
           applied,
           autoPlanned: auto.autoPlanned,
           unplaced: auto.unplaced,
+          planning: await planningPatterns(userId, hubId),
         });
       }),
   );

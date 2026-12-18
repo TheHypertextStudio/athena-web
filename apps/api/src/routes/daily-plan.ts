@@ -47,6 +47,11 @@ import { loadSchedulingPreferences } from '../services/scheduling/repository';
 import { projectAcceptedDailyPlan } from './daily-plan-confirm-write';
 import { requireLegacyPlanMutation } from '../services/scheduling/daily-plan-compatibility';
 import { dailyPlanningWorkRoutes } from './daily-planning-work';
+import {
+  draftRemovalEvents,
+  planBeforeSave,
+  recordPlanningEvents,
+} from '../services/planning-events';
 
 type DailyPlanItemRow = typeof dailyPlanItem.$inferSelect;
 
@@ -211,6 +216,11 @@ const dailyPlan = new Hono<AppEnv>()
         await requireViewableTask(session.user.id, entry.organizationId, entry.taskId);
       }
       const hubId = await resolveHubId(session.user.id);
+      const [before] = await db
+        .select()
+        .from(dailyPlanDay)
+        .where(and(eq(dailyPlanDay.hubId, hubId), eq(dailyPlanDay.date, date)))
+        .limit(1);
       const row = await saveDailyDraft({
         hubId,
         date,
@@ -218,6 +228,16 @@ const dailyPlan = new Hono<AppEnv>()
         resumeStep: step,
         ...(expectedRevision !== undefined ? { expectedRevision } : {}),
       });
+      await recordPlanningEvents(
+        db,
+        await draftRemovalEvents({
+          hubId,
+          userId: session.user.id,
+          date,
+          previous: planBeforeSave(before),
+          next: draft,
+        }),
+      );
       return ok(c, dayOut, toDayOut(date, row));
     },
   )
@@ -402,7 +422,13 @@ The new item starts with status \`planned\` and appears in \`GET /daily-plan\` a
       const hubId = await resolveHubId(session.user.id);
 
       const existing = await db
-        .select({ id: dailyPlanItem.id, date: dailyPlanItem.date })
+        .select({
+          id: dailyPlanItem.id,
+          date: dailyPlanItem.date,
+          status: dailyPlanItem.status,
+          refTaskId: dailyPlanItem.refTaskId,
+          refOrganizationId: dailyPlanItem.refOrganizationId,
+        })
         .from(dailyPlanItem)
         .where(and(eq(dailyPlanItem.id, id), eq(dailyPlanItem.hubId, hubId)))
         .limit(1);
@@ -426,6 +452,18 @@ The new item starts with status \`planned\` and appears in \`GET /daily-plan\` a
       const row = updated[0];
       /* v8 ignore next -- @preserve defensive: the daily-plan item was verified to exist above */
       if (!row) throw new NotFoundError('Daily plan item not found');
+      if (body.status === 'done' && existing[0].status !== 'done') {
+        await recordPlanningEvents(db, [
+          {
+            hubId,
+            userId: session.user.id,
+            date: row.date,
+            taskId: row.refTaskId,
+            organizationId: row.refOrganizationId,
+            kind: 'completed',
+          },
+        ]);
+      }
       return ok(c, DailyPlanItemOut, toOut(row));
     },
   )

@@ -53,6 +53,8 @@ import { conditionalWriteFor } from './lib/work-schedule-conditional';
 import dailyPlan from './routes/daily-plan';
 import dailyPlanReview from './routes/daily-plan-review';
 import dailyPlanAssessment from './routes/daily-plan-assessment';
+import dailyPlanDefer from './routes/daily-plan-defer';
+import planningStats from './routes/planning-stats';
 import scheduleWeek from './routes/schedule-week';
 import weeklyFocus from './routes/weekly-focus';
 import directiveFeed from './routes/schedule-week-directive';
@@ -247,6 +249,8 @@ const routes = app
   .route('/daily-plan', dailyPlan)
   .route('/daily-plan', dailyPlanReview)
   .route('/daily-plan', dailyPlanAssessment)
+  .route('/daily-plan', dailyPlanDefer)
+  .route('/me/planning', planningStats)
   .route('/schedule-week', scheduleWeek)
   .route('/weekly-focus', weeklyFocus)
   .route('/directive', directiveFeed)

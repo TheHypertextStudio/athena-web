@@ -10,6 +10,7 @@ import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
 import { zJson, zParam } from '../lib/validate';
 import { resolveResourceAccess, resourceAccessKey } from '../permissions/resource-access';
+import { recordPlanningEvents, type PlanningEventInput } from '../services/planning-events';
 
 const param = z.object({ date: z.iso.date() });
 const decision = z.object({
@@ -64,12 +65,39 @@ async function saveTaskReview(
     });
 }
 
-/** Save review decisions and any future day item in one transaction. */
+const REVIEW_EVENT: Record<z.output<typeof decision>['action'], PlanningEventInput['kind']> = {
+  another: 'deferred',
+  today: 'carried_over',
+  backlog: 'removed',
+  done: 'completed',
+};
+
+/** The planning event a review decision records against the earlier item's day. */
+function reviewEvent(
+  owner: { hubId: string; userId: string; date: string },
+  source: typeof dailyPlanItem.$inferSelect,
+  choice: z.output<typeof decision>,
+): PlanningEventInput {
+  const kind = REVIEW_EVENT[choice.action];
+  return {
+    hubId: owner.hubId,
+    userId: owner.userId,
+    date: source.date,
+    taskId: source.refTaskId,
+    organizationId: source.refOrganizationId,
+    kind,
+    destinationDate:
+      kind === 'deferred' ? (choice.targetDate ?? null) : kind === 'carried_over' ? owner.date : null,
+  };
+}
+
+/** Save review decisions, any future day item, and their planning events in one transaction. */
 async function persistReviewChoices(
-  hubId: string,
+  owner: { hubId: string; userId: string; date: string },
   decisions: z.output<typeof decision>[],
   rows: (typeof dailyPlanItem.$inferSelect)[],
 ): Promise<void> {
+  const { hubId } = owner;
   await db.transaction(async (tx) => {
     for (const item of decisions) {
       const source = rows.find((row) => row.id === item.planItemId);
@@ -95,6 +123,7 @@ async function persistReviewChoices(
           });
       }
       await saveTaskReview(tx, hubId, source, item);
+      await recordPlanningEvents(tx, [reviewEvent(owner, source, item)]);
     }
   });
 }
@@ -159,7 +188,7 @@ const dailyPlanReviewRouter = new Hono<AppEnv>().post(
     if (refs.some((ref) => !access.get(resourceAccessKey(ref))?.canView)) {
       throw new NotFoundError('Earlier work not found');
     }
-    await persistReviewChoices(person.id, decisions, rows);
+    await persistReviewChoices({ hubId: person.id, userId: session.user.id, date }, decisions, rows);
     return ok(c, output, { reviewed: decisions.length });
   },
 );

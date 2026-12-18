@@ -27,7 +27,7 @@
  * (e.g. `APP_URL=http://localhost:4200 PASSKEY_RP_ID=localhost`) when portless isn't available.
  *
  * Usage (from `apps/web`):
- *   tsx e2e/tools/dev-session.ts [--label=<label>] [--out=<path>]
+ *   tsx e2e/tools/dev-session.ts [--label=<label>] [--name=<name> --email=<email>] [--out=<path>]
  *
  * Writes:
  *   <out>            — Playwright storageState JSON (cookies + origins)
@@ -37,7 +37,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-import { signUpAndOnboard } from '../helpers/app';
+import { signUpAndOnboard, type TestUser } from '../helpers/app';
 import { ORIGIN } from '../helpers/constants';
 import { createMobileAuditFixture } from '../helpers/mobile-audit-fixture';
 import type { MobileAuditFixture } from '../helpers/mobile-audit-fixture';
@@ -45,6 +45,8 @@ import { addVirtualAuthenticator } from '../helpers/webauthn';
 
 interface CliArgs {
   label: string;
+  /** A display name and email for an account that appears on screen, such as a collateral persona. */
+  persona?: TestUser;
   out: string;
   withMobileAuditFixture: boolean;
 }
@@ -58,15 +60,21 @@ function parseArgs(argv: string[]): CliArgs {
       if (key !== undefined && value !== undefined) flags.set(key, value);
     }
   }
+  const name = flags.get('name');
+  const email = flags.get('email');
+  if ((name === undefined) !== (email === undefined)) {
+    throw new Error('Pass --name and --email together.');
+  }
   return {
     label: flags.get('label') ?? 'dev-audit',
+    ...(name !== undefined && email !== undefined ? { persona: { name, email } } : {}),
     out: resolve(flags.get('out') ?? 'playwright/.auth/dev-session.json'),
     withMobileAuditFixture: argv.includes('--with-mobile-audit-fixture'),
   };
 }
 
 async function main(): Promise<void> {
-  const { label, out, withMobileAuditFixture } = parseArgs(process.argv.slice(2));
+  const { label, persona, out, withMobileAuditFixture } = parseArgs(process.argv.slice(2));
 
   const browser = await chromium.launch();
   const context = await browser.newContext({
@@ -78,7 +86,7 @@ async function main(): Promise<void> {
   await addVirtualAuthenticator(page);
 
   console.log(`[dev-session] signing up against ${ORIGIN} ...`);
-  const { user, orgId } = await signUpAndOnboard(page, label);
+  const { user, orgId } = await signUpAndOnboard(page, label, persona);
   console.log(`[dev-session] signed up as ${user.email}, org ${orgId}`);
   const mobileAuditFixture: MobileAuditFixture | undefined = withMobileAuditFixture
     ? await createMobileAuditFixture(page)

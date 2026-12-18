@@ -18,25 +18,25 @@
           "id": "plan-outcome",
           "kind": "core",
           "path": "/orgs/{orgId}/plans/{planId}",
-          "ready": "text=Ready for paid teams"
+          "ready": "text=Ready for paid teams >> visible=true"
         },
         {
           "id": "portfolio-timeline",
           "kind": "core",
           "path": "/portfolio",
-          "ready": "text=Enterprise onboarding"
+          "ready": "text=Enterprise onboarding >> visible=true"
         },
         {
           "id": "task-brief",
           "kind": "detail",
           "path": "/orgs/{orgId}/tasks/{taskId}",
-          "ready": "text=Acceptance criteria"
+          "ready": "text=Acceptance criteria >> visible=true"
         },
         {
           "id": "plan-day",
           "kind": "home",
           "path": "/today",
-          "ready": "text=Review the CSV export pull request"
+          "ready": "text=Review the CSV export pull request >> visible=true"
         }
       ],
       "stories": [
@@ -44,7 +44,7 @@
           "id": "walk-outcome-plan",
           "kind": "core",
           "path": "/orgs/{orgId}/plans/{planId}",
-          "ready": "text=Ready for paid teams",
+          "ready": "text=Ready for paid teams >> visible=true",
           "fps": 60,
           "min_fps": 30,
           "max_duration_s": 25,

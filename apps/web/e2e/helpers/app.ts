@@ -253,8 +253,8 @@ async function onboardJustMe(page: Page): Promise<string> {
 export async function signUpAndOnboard(
   page: Page,
   label: string,
+  user: TestUser = newUser(label),
 ): Promise<{ user: TestUser; orgId: string }> {
-  const user = newUser(label);
   await signUp(page, user);
   const orgId = await onboardJustMe(page);
   return { user, orgId };

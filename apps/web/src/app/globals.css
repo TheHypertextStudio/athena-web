@@ -83,3 +83,9 @@ html[data-collateral] *,
 html[data-collateral] {
   scrollbar-width: none;
 }
+
+/* The dev server's issue badge reports the hydration difference the collateral tool's fixed browser
+   clock causes against the real server clock; production builds never render it. */
+html[data-collateral] nextjs-portal {
+  display: none;
+}

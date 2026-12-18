@@ -23,7 +23,14 @@ function renderDialog() {
   return { onOpenChange };
 }
 
-function paste(text: string) {
+async function copyPrompt(name = 'Whole conversation') {
+  fireEvent.click(screen.getByRole('radio', { name }));
+  fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
+  return screen.findByLabelText('Chatbot answer');
+}
+
+async function paste(text: string) {
+  await copyPrompt();
   fireEvent.change(screen.getByLabelText('Chatbot answer'), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: 'Review as plan' }));
 }
@@ -31,32 +38,48 @@ function paste(text: string) {
 const block = (json: unknown) => `Summary.\n\n\`\`\`docket-import\n${JSON.stringify(json)}\n\`\`\``;
 
 describe('ChatImportDialog', () => {
+  let writeText: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     push.mockReset();
     post.mockReset();
+    writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
   });
   afterEach(cleanup);
 
-  it('copies the exact versioned prompt text', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+  it('copies the chosen prompt, then asks for the answer', async () => {
     renderDialog();
+    expect(screen.queryByLabelText('Chatbot answer')).toBeNull();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Copy prompt' })[0] as HTMLElement);
+    await copyPrompt('One topic');
 
-    expect(writeText).toHaveBeenCalledWith(CHAT_IMPORT_PROMPTS[0]?.text);
-    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(CHAT_IMPORT_PROMPTS[1]?.text);
+    expect(screen.getByText('One topic prompt copied. Paste it into your chatbot.')).toBeTruthy();
   });
 
-  it('names the failing item and sends nothing for a malformed block', () => {
+  it('stays on the first step when the copy fails', async () => {
+    writeText.mockRejectedValue(new Error('denied'));
     renderDialog();
 
-    paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
 
-    expect(screen.getByRole('alert').textContent).toContain(
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.queryByLabelText('Chatbot answer')).toBeNull();
+  });
+
+  it('shows the problems in place of the answer and sends nothing', async () => {
+    renderDialog();
+
+    await paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] }));
+
+    expect(screen.getByRole('list', { name: 'Problems in the answer' }).textContent).toContain(
       'Item 1: the title is missing or not in the expected form.',
     );
+    expect(screen.queryByLabelText('Chatbot answer')).toBeNull();
     expect(post).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit answer' }));
+    expect((screen.getByLabelText('Chatbot answer') as HTMLTextAreaElement).value).toContain('t1');
   });
 
   it('opens the draft plan after a valid paste', async () => {
@@ -73,7 +96,9 @@ describe('ChatImportDialog', () => {
     );
     const { onOpenChange } = renderDialog();
 
-    paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task', title: 'Ship' }] }));
+    await paste(
+      block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task', title: 'Ship' }] }),
+    );
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1'));
     expect(post).toHaveBeenCalledWith({

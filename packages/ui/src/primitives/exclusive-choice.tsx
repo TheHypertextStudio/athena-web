@@ -93,7 +93,7 @@ function ChoiceRow({ item, selected, onSelect }: ChoiceRowProps): React.JSX.Elem
             'inline-flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-5',
             selected
               ? 'bg-secondary text-on-secondary'
-              : 'bg-surface-container-high text-on-surface-variant',
+              : 'bg-surface-container-highest text-on-surface-variant',
           )}
         >
           <Icon />

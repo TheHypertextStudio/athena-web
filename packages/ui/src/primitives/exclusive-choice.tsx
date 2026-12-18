@@ -18,6 +18,8 @@ export interface ExclusiveChoiceProps {
   readonly value: string;
   readonly onValueChange: (value: string) => void;
   readonly items: readonly ExclusiveChoiceItem[];
+  /** Span the container's width and share it equally, so no empty track trails the last option. */
+  readonly fill?: boolean;
   readonly className?: string;
 }
 /** Choose one mode using radio semantics and native radio keyboard conventions. */
@@ -26,6 +28,7 @@ export function ExclusiveChoice({
   value,
   onValueChange,
   items,
+  fill = false,
   className,
 }: ExclusiveChoiceProps): React.JSX.Element {
   const metrics = CONTROL[useControlSize(undefined, 'xl')];
@@ -35,6 +38,7 @@ export function ExclusiveChoice({
       aria-label={label}
       className={cn(
         'bg-surface-container flex max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-lg p-0.5',
+        fill && 'w-full',
         className,
       )}
       onKeyDown={(event) => {
@@ -75,6 +79,7 @@ export function ExclusiveChoice({
           }}
           className={cn(
             'inline-flex shrink-0 items-center justify-center rounded-md whitespace-nowrap disabled:opacity-50',
+            fill && 'flex-1',
             metrics.minHeight,
             metrics.paddingX,
             metrics.gap,

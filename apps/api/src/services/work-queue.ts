@@ -330,10 +330,7 @@ async function firstStateOfType(
 /** Mark a freshly claimed task as started and, for an agent, delegated to it. */
 async function startClaimedTask(claimant: Claimant, row: TaskRow): Promise<TaskRow> {
   if (claimant.isAgent && row.delegateId === null) {
-    await db
-      .update(task)
-      .set({ delegateId: claimant.actorId })
-      .where(eq(task.id, row.id));
+    await db.update(task).set({ delegateId: claimant.actorId }).where(eq(task.id, row.id));
   }
   const workflows = await teamWorkflows(claimant.organizationId, [row.teamId]);
   const states = workflows.get(row.teamId) ?? [];
@@ -372,11 +369,12 @@ export async function nextWork(input: NextWorkInput): Promise<NextWorkResult> {
   const canView = await buildTaskViewFilter(claimant.organizationId, claimant.actorId);
   for (const row of candidates) {
     if (!canView(row)) continue;
-    const grant = await canActor(claimant.actorId, 'contribute', {
-      kind: 'task',
-      id: row.id,
-      orgId: claimant.organizationId,
-    });
+    const grant = await canActor(
+      claimant.actorId,
+      'contribute',
+      { kind: 'task', id: row.id, orgId: claimant.organizationId },
+      db,
+    );
     if (!grant.allow) continue;
     const claim = await insertClaim(claimant, row.id, now);
     if (!claim) continue;

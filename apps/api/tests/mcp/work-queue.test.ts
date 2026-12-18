@@ -104,10 +104,7 @@ async function next(client: Client, orgId: string, capabilities?: string[]): Pro
   return (result.structuredContent as { work: Work | null }).work;
 }
 
-async function submit(
-  client: Client,
-  args: Record<string, unknown>,
-): Promise<CallToolResult> {
+async function submit(client: Client, args: Record<string, unknown>): Promise<CallToolResult> {
   return (await client.callTool({ name: 'submit_work', arguments: args })) as CallToolResult;
 }
 
@@ -219,8 +216,10 @@ describe('next_work', () => {
       priority: 'urgent',
       labels: ['agent-ready', 'lattice'],
     });
+    const { principal } = seed.ctx;
+    if (principal.kind !== 'user') throw new Error('The seed signs in a person');
     await schema.db.insert(schema.athenaAssignment).values({
-      ownerUserId: seed.ctx.principal.userId,
+      ownerUserId: principal.userId,
       organizationId: seed.orgId,
       entityType: 'task',
       entityId: routed,

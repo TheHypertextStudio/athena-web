@@ -15,11 +15,17 @@ beforeAll(async () => {
   db = schema.db;
 });
 
+/** Whether a seeded task carries the `lattice` label, and its priority. */
+interface AddTaskOptions {
+  labeled: boolean;
+  priority?: 'urgent' | 'high' | 'medium' | 'low';
+}
+
 /** Add a task beside the fixture's target, optionally labeled `lattice`. */
 async function addTask(
   fixture: LatticeFixture,
   title: string,
-  options: { labeled: boolean; priority?: 'urgent' | 'high' | 'medium' | 'low' },
+  options: AddTaskOptions,
 ): Promise<{ id: string }> {
   const target = one(
     await db.select().from(schema.task).where(eq(schema.task.id, fixture.targetTask.id)),
@@ -133,7 +139,10 @@ describe('Lattice routing', () => {
 
   it('waits for a free slot, then routes the next task', async () => {
     const fixture = await seed();
-    const first = await addTask(fixture, 'Write the migration', { labeled: true, priority: 'high' });
+    const first = await addTask(fixture, 'Write the migration', {
+      labeled: true,
+      priority: 'high',
+    });
     const second = await addTask(fixture, 'Review the docs', { labeled: true });
     await route();
 
@@ -143,7 +152,7 @@ describe('Lattice routing', () => {
 
     await db
       .update(schema.agentDelegation)
-      .set({ status: 'completed' })
+      .set({ status: 'canceled', replyKeyCiphertext: null, settledAt: new Date() })
       .where(eq(schema.agentDelegation.connectionId, fixture.connection.id));
     const freed = await route();
 

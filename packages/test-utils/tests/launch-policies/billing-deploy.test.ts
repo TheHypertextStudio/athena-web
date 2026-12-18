@@ -34,20 +34,21 @@ describe('production billing audit policy', () => {
     ? readFileSync(auditWorkflowPath, 'utf8')
     : '';
 
-  it('uses production Workload Identity instead of a personal Google login', () => {
+  it('reads the Cloudflare production Workers with the production environment token', () => {
     expect(auditWorkflow).toContain('workflow_dispatch:');
     expect(auditWorkflow).toContain("cron: '17 * * * *'");
-    expect(auditWorkflow).toContain('id-token: write');
-    expect(auditWorkflow).toContain('google-github-actions/auth@v3');
-    expect(auditWorkflow).toContain('workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}');
-    expect(auditWorkflow).toContain('service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}');
+    expect(auditWorkflow).toContain('environment: production');
+    expect(auditWorkflow).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}');
+    expect(auditWorkflow).toContain('docket-api-production/settings');
+    expect(auditWorkflow).toContain('docket-athena-runner/schedules');
+    expect(auditWorkflow).not.toMatch(/\bgcloud\b/);
+    expect(auditWorkflow).not.toContain('google-github-actions/auth');
   });
 
   it('keeps the production audit read-only and Checkout disabled', () => {
     expect(auditWorkflow).toMatch(/BILLING_ENABLED:\s+['"]?false['"]?/);
     expect(auditWorkflow).toContain('pnpm exec tsx scripts/billing-launch-audit.ts');
-    expect(auditWorkflow).not.toMatch(/gcloud\s+run\s+(deploy|services\s+update)/);
-    expect(auditWorkflow).not.toMatch(/gcloud\s+secrets\s+versions\s+add/);
+    expect(auditWorkflow).not.toMatch(/wrangler\s+(deploy|secret)/);
   });
 
   it('publishes sanitized audit and failed-action diagnostics with bounded retention', () => {
@@ -62,19 +63,11 @@ describe('production billing audit policy', () => {
     expect(auditWorkflow).not.toContain('error.message //');
   });
 
-  it('proves the deployed kill switch, reconciliation mode, and scheduler without printing secrets', () => {
-    expect(auditWorkflow).toContain('gcloud run services describe docket-api');
-    expect(auditWorkflow).toContain('gcloud scheduler jobs describe docket-billing-reconciliation');
-    expect(auditWorkflow).toContain(
-      'EXPECTED_RECONCILIATION_MODE: ${{ vars.BILLING_RECONCILIATION_MODE }}',
-    );
-    expect(auditWorkflow).toContain('--checkout-enabled "$deployed_checkout"');
-    expect(auditWorkflow).toContain('--reconciliation-mode "$deployed_mode"');
-    expect(auditWorkflow).toContain('--scheduler-state "$scheduler_state"');
-    expect(auditWorkflow).toContain('--scheduler-uri "$scheduler_uri"');
-    expect(auditWorkflow).not.toContain(
-      'test "$scheduler_uri" = "$API_URL/internal/cron/billing-reconciliation"',
-    );
-    expect(auditWorkflow).not.toContain('spec.template.spec.containers[0].env.valueFrom');
+  it('proves the deployed kill switch and reconciliation mode against the Worker configuration', () => {
+    expect(auditWorkflow).toContain('--api-config apps/api/wrangler.jsonc');
+    expect(auditWorkflow).toContain('--api-settings "$reads/api-settings.json"');
+    expect(auditWorkflow).toContain('--runner-schedules "$reads/runner-schedules.json"');
+    expect(auditWorkflow).toContain("if: steps.rollout.outputs.observing == 'true'");
+    expect(auditWorkflow).toContain('set +x');
   });
 });

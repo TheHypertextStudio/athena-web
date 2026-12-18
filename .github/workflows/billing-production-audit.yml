@@ -8,11 +8,14 @@ on:
 permissions:
   contents: read
   packages: read
-  id-token: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# Production runs on Cloudflare: the API is the `docket-api-production` Worker configured by
+# apps/api/wrangler.jsonc, and the `docket-athena-runner` Worker cron dispatches scheduled
+# reconciliation. This audit reads both Workers back through the Cloudflare API, compares them with
+# that configuration, and reads Stripe and the billing mirror only while reconciliation is on.
 jobs:
   audit:
     name: Read production billing state
@@ -23,79 +26,67 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v7.0.1
-
-      - uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          persist-credentials: false
 
       - uses: ./.github/actions/setup
         with:
           filter: '--filter @docket/root --filter @docket/api...'
 
       - name: Verify deployed billing rollout
+        id: rollout
         env:
-          EXPECTED_RECONCILIATION_MODE: ${{ vars.BILLING_RECONCILIATION_MODE }}
-          EXPECTED_STRIPE_ACCOUNT_ID: ${{ vars.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID }}
-          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-          GCP_REGION: ${{ vars.GCP_REGION }}
+          API_URL: ${{ vars.API_URL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
           set +x
-          mkdir -p "$RUNNER_TEMP/billing-production-audit"
+          out="$RUNNER_TEMP/billing-production-audit"
+          reads="$(mktemp -d)"
+          trap 'rm -rf "$reads"' EXIT
+          mkdir -p "$out"
 
-          case "$EXPECTED_RECONCILIATION_MODE" in
-            shadow|active) ;;
-            *) echo "Production billing reconciliation must be shadow or active during launch observation." >&2; exit 1 ;;
-          esac
+          cloudflare_read() {
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$1"
+          }
+          cloudflare_read docket-api-production/settings > "$reads/api-settings.json"
+          cloudflare_read docket-athena-runner/settings > "$reads/runner-settings.json"
+          cloudflare_read docket-athena-runner/schedules > "$reads/runner-schedules.json"
+          revision="$(curl --fail --silent --show-error --dump-header - --output /dev/null "$API_URL/v1/health" \
+            | awk -F': ' 'tolower($1) == "docket-revision" { gsub(/\r/, "", $2); print $2 }')"
 
-          service_json="$(gcloud run services describe docket-api \
-            --project="$GCP_PROJECT_ID" \
-            --region="$GCP_REGION" \
-            --format='json(status.latestReadyRevisionName,status.url,spec.template.spec.containers[0].env)')"
-          deployed_checkout="$(jq -r '.spec.template.spec.containers[0].env[] | select(.name == "BILLING_ENABLED") | .value' <<<"$service_json")"
-          deployed_mode="$(jq -r '.spec.template.spec.containers[0].env[] | select(.name == "BILLING_RECONCILIATION_MODE") | .value' <<<"$service_json")"
-          deployed_account="$(jq -r '.spec.template.spec.containers[0].env[] | select(.name == "STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID") | .value' <<<"$service_json")"
-          revision="$(jq -r '.status.latestReadyRevisionName' <<<"$service_json")"
-          service_url="$(jq -r '.status.url' <<<"$service_json")"
-
-          scheduler_json="$(gcloud scheduler jobs describe docket-billing-reconciliation \
-            --project="$GCP_PROJECT_ID" \
-            --location="$GCP_REGION" \
-            --format='json(name,schedule,state,httpTarget.uri,status,lastAttemptTime)')"
-          scheduler_name="$(jq -r '.name' <<<"$scheduler_json")"
-          scheduler_schedule="$(jq -r '.schedule' <<<"$scheduler_json")"
-          scheduler_state="$(jq -r '.state' <<<"$scheduler_json")"
-          scheduler_uri="$(jq -r '.httpTarget.uri' <<<"$scheduler_json")"
-          scheduler_last_attempt="$(jq -r '.lastAttemptTime // null' <<<"$scheduler_json")"
-          scheduler_status_code="$(jq -r 'if .lastAttemptTime == null then "null" else (.status.code // 0) end' <<<"$scheduler_json")"
-
+          set +e
           pnpm exec tsx scripts/billing-runtime-rollout.ts \
-            --out "$RUNNER_TEMP/billing-production-audit/billing-runtime-rollout.json" \
+            --out "$out/billing-runtime-rollout.json" \
             --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --revision "$revision" \
-            --service-url "$service_url" \
-            --checkout-enabled "$deployed_checkout" \
-            --reconciliation-mode "$deployed_mode" \
-            --expected-reconciliation-mode "$EXPECTED_RECONCILIATION_MODE" \
-            --stripe-account-id "$deployed_account" \
-            --expected-stripe-account-id "$EXPECTED_STRIPE_ACCOUNT_ID" \
-            --scheduler-name "$scheduler_name" \
-            --scheduler-schedule "$scheduler_schedule" \
-            --scheduler-state "$scheduler_state" \
-            --scheduler-uri "$scheduler_uri" \
-            --scheduler-last-attempt "$scheduler_last_attempt" \
-            --scheduler-status-code "$scheduler_status_code"
+            --revision "${revision:-unknown}" \
+            --service-url "$API_URL" \
+            --api-config apps/api/wrangler.jsonc \
+            --api-settings "$reads/api-settings.json" \
+            --runner-worker docket-athena-runner \
+            --runner-settings "$reads/runner-settings.json" \
+            --runner-schedules "$reads/runner-schedules.json"
+          rollout_status=$?
+          set -e
+          jq -r '"observing=\(.observing)", "mode=\(.reconciliationMode)"' "$out/billing-runtime-rollout.json" \
+            >> "$GITHUB_OUTPUT"
+          exit "$rollout_status"
 
+      # Reconciliation off means no scheduled pass reads Stripe or the mirror, so there is no
+      # launch state to audit; the rollout check above still proves Checkout stays disabled.
       - name: Read production billing state
         id: billing-audit
+        if: steps.rollout.outputs.observing == 'true'
         env:
-          API_SECRET_BINDINGS: ${{ vars.API_SECRET_BINDINGS }}
           APP_MODE: production
           BILLING_ENABLED: 'false'
-          BILLING_RECONCILIATION_MODE: ${{ vars.BILLING_RECONCILIATION_MODE }}
-          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          BILLING_RECONCILIATION_MODE: ${{ steps.rollout.outputs.mode }}
+          DATABASE_URL: ${{ secrets.BILLING_AUDIT_DATABASE_URL }}
+          STRIPE_SECRET_KEY: ${{ secrets.BILLING_AUDIT_STRIPE_KEY }}
           STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID: ${{ vars.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID }}
           STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT: ${{ vars.STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT }}
           SKIP_ENV_VALIDATION: '1'
@@ -104,28 +95,8 @@ jobs:
           set -euo pipefail
           set +x
           mkdir -p "$RUNNER_TEMP/billing-production-audit"
-
-          read_bound_secret() {
-            local env_name="$1"
-            local binding
-            local secret_name
-            local secret_version
-            local value
-            binding="$(printf '%s\n' "$API_SECRET_BINDINGS" | awk -F'[=:]' -v name="$env_name" '$1 == name { print $2 ":" $3; exit }')"
-            if [ -z "$binding" ]; then
-              echo "Missing production secret binding for $env_name." >&2
-              return 1
-            fi
-            secret_name="${binding%:*}"
-            secret_version="${binding##*:}"
-            value="$(gcloud secrets versions access "$secret_version" \
-              --secret="$secret_name" --project="$GCP_PROJECT_ID" --quiet)"
-            echo "::add-mask::$value"
-            declare -gx "$env_name=$value"
-          }
-
-          read_bound_secret DATABASE_URL
-          read_bound_secret STRIPE_SECRET_KEY
+          : "${DATABASE_URL:?Set the production environment secret BILLING_AUDIT_DATABASE_URL to a read-only Neon URL.}"
+          : "${STRIPE_SECRET_KEY:?Set the production environment secret BILLING_AUDIT_STRIPE_KEY to a restricted read-only Stripe key.}"
 
           set +e
           pnpm exec tsx scripts/billing-launch-audit.ts \
@@ -259,7 +230,7 @@ jobs:
           if-no-files-found: error
 
       - name: Enforce billing audit result
-        if: always()
+        if: always() && steps.rollout.outputs.observing == 'true'
         env:
           AUDIT_STATUS: ${{ steps.billing-audit.outputs.status }}
         run: test "$AUDIT_STATUS" = 0

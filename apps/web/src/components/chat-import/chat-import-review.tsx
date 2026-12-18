@@ -1,87 +1,189 @@
 'use client';
 
 /**
- * The bodies of the Import from a chatbot dialog for a reply that needs work.
+ * The body of the Import from a chatbot dialog for an export with mistakes.
  *
  * @remarks
- * A valid export never shows here: it opens straight on the planning canvas, which already draws
- * its initiative, projects and tasks as what they are. A refused export lists what each item needs,
- * by the item's title. Text with no export is most often part of the conversation itself, which can
- * hold anything, so nothing is sent until the person chooses to have Athena read it.
+ * A valid export never shows here: it opens straight on the planning canvas. A refused export is
+ * shown as the plan it would become, in Docket's own entity rows: the initiative, each project
+ * with its tasks beneath it, and the loose tasks under "Tasks from chat", where the import would
+ * put them. What an item needs sits on that item's row, so the person sees which part of the plan
+ * each mistake is in. Problems with the export as a whole sit on the initiative.
  */
-import {
-  CHAT_IMPORT_PROSE_READ_LIMIT,
-  type DocketImportIssue,
+import type {
+  DocketImportDraft,
+  DocketImportDraftItem,
+  DocketImportIssue,
 } from '@docket/work/chat-import-contract';
+import { EntityList, EntityListRow } from '@docket/ui/components';
+import { cn } from '@docket/ui/lib/utils';
 import { DialogBody, Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
+import { describeObject } from '@/lib/actions/object';
+import { formatCalendarDate } from '@/lib/format-date';
+
 import { importIssueParts } from './describe-issue';
 
-/** Problems that share an item, so each item is named once. */
-function groupByItem(issues: readonly DocketImportIssue[]): readonly {
-  readonly key: string;
-  readonly where: string;
-  readonly problems: readonly string[];
-}[] {
-  const groups = new Map<string, { where: string; problems: string[] }>();
+/** The key problems are filed under: an item's position, or the export as a whole. */
+type ProblemKey = number | 'export';
+
+/** Each item's problems as sentences, and the export's own under `export`. */
+function problemsByItem(issues: readonly DocketImportIssue[]): ReadonlyMap<ProblemKey, string[]> {
+  const problems = new Map<ProblemKey, string[]>();
   for (const issue of issues) {
-    const { where, problem } = importIssueParts(issue);
-    const sentence = `${problem.charAt(0).toUpperCase()}${problem.slice(1)}.`;
+    const { problem } = importIssueParts(issue);
     const [root, index] = issue.path;
-    const key = root === 'items' && typeof index === 'number' ? `item-${String(index)}` : 'reply';
-    const group = groups.get(key) ?? { where, problems: [] };
-    group.problems.push(sentence);
-    groups.set(key, group);
+    const key: ProblemKey = root === 'items' && typeof index === 'number' ? index : 'export';
+    const list = problems.get(key) ?? [];
+    list.push(`${problem.charAt(0).toUpperCase()}${problem.slice(1)}.`);
+    problems.set(key, list);
   }
-  return Array.from(groups, ([key, group]) => ({ key, ...group }));
+  return problems;
 }
 
-/** Props for {@link ProblemsList}. */
-interface ProblemsListProps {
-  readonly issues: readonly DocketImportIssue[];
+/** What kind of Docket entity a preview row becomes. */
+type PreviewKind = 'initiative' | 'project' | 'task';
+
+/** One row of the preview. */
+interface PreviewRow {
+  readonly key: string;
+  readonly kind: PreviewKind;
+  readonly title: string;
+  readonly due?: string;
+  /** How far the row sits in: the initiative, its projects, their tasks. */
+  readonly level: 0 | 1 | 2;
+  readonly problems: readonly string[];
 }
 
-/** Review of a refused export: what each item needs, by its title, in item order. */
-export function ProblemsList({ issues }: ProblemsListProps): JSX.Element {
+/** The names the import gives its initiative and its project for loose tasks. */
+const IMPORT_TITLE = 'Imported from chat';
+const LOOSE_TASKS_TITLE = 'Tasks from chat';
+
+/** A project or task row for one item. */
+function itemRow(
+  item: DocketImportDraftItem,
+  problems: ReadonlyMap<ProblemKey, string[]>,
+): PreviewRow {
+  const kind = item.kind === 'project' ? 'project' : 'task';
+  return {
+    key: `item-${String(item.index)}`,
+    kind,
+    title: item.title ?? (kind === 'project' ? 'Untitled project' : 'Untitled task'),
+    ...(item.due ? { due: item.due } : {}),
+    level: kind === 'project' ? 1 : 2,
+    problems: problems.get(item.index) ?? [],
+  };
+}
+
+/** The tasks that name this project as their parent and have no row yet. */
+function tasksOf(
+  project: DocketImportDraftItem,
+  items: readonly DocketImportDraftItem[],
+  placed: Set<number>,
+): DocketImportDraftItem[] {
+  if (!project.id) return [];
+  const tasks = items.filter(
+    (item) => item.kind !== 'project' && !placed.has(item.index) && item.parent === project.id,
+  );
+  for (const task of tasks) placed.add(task.index);
+  return tasks;
+}
+
+/**
+ * The plan a refused export would become, as rows: the initiative, each project followed by its
+ * tasks, then "Tasks from chat" with the tasks that name no project in the export.
+ */
+function previewRows(
+  draft: DocketImportDraft,
+  problems: ReadonlyMap<ProblemKey, string[]>,
+): PreviewRow[] {
+  const rows: PreviewRow[] = [
+    {
+      key: 'export',
+      kind: 'initiative',
+      title: draft.title ?? IMPORT_TITLE,
+      level: 0,
+      problems: problems.get('export') ?? [],
+    },
+  ];
+  const placed = new Set<number>();
+  for (const project of draft.items.filter((item) => item.kind === 'project')) {
+    rows.push(itemRow(project, problems));
+    rows.push(...tasksOf(project, draft.items, placed).map((task) => itemRow(task, problems)));
+  }
+  const loose = draft.items.filter((item) => item.kind !== 'project' && !placed.has(item.index));
+  if (loose.length > 0) {
+    rows.push({ key: 'loose', kind: 'project', title: LOOSE_TASKS_TITLE, level: 1, problems: [] });
+    rows.push(...loose.map((task) => itemRow(task, problems)));
+  }
+  return rows;
+}
+
+/** Props for {@link RowGlyph}. */
+interface RowGlyphProps {
+  readonly kind: PreviewKind;
+}
+
+/** The glyph Docket gives an entity of this kind, so each row says what it becomes. */
+function RowGlyph({ kind }: RowGlyphProps): JSX.Element {
+  const Icon = describeObject(kind).icon;
+  return <Icon aria-hidden="true" className="text-on-surface-variant size-4" />;
+}
+
+/** Indents a row by one leading glyph and its gap per level. */
+const LEVEL_INDENT: Record<PreviewRow['level'], string> = { 0: '', 1: 'pl-9', 2: 'pl-15' };
+
+/** Props for {@link RowDetails}. */
+interface RowDetailsProps {
+  /** The due date, ready to read. */
+  readonly due: string | null;
+  readonly problems: readonly string[];
+}
+
+/** The lines under a row's title: its due date, then what it needs, one sentence per line. */
+function RowDetails({ due, problems }: RowDetailsProps): JSX.Element {
   return (
-    <DialogBody>
-      <ul
-        aria-label="Problems in the reply"
-        className="flex flex-col gap-0.5 overflow-hidden rounded-xl"
-      >
-        {groupByItem(issues).map((group) => (
-          <li key={group.key} className="bg-surface-container flex flex-col gap-1 px-4 py-3">
-            <Text token="title-small">{group.where}</Text>
-            {group.problems.map((problem) => (
-              <Text key={problem} token="body-medium" tone="muted">
-                {problem}
-              </Text>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </DialogBody>
+    <span className="flex flex-col">
+      {due === null ? null : <span>{`Due ${due}`}</span>}
+      {problems.map((problem) => (
+        <Text key={problem} as="span" token="body-medium" tone="error">
+          {problem}
+        </Text>
+      ))}
+    </span>
   );
 }
 
-/** Props for {@link ProseNotice}. */
-interface ProseNoticeProps {
-  /** How many characters were pasted. */
-  readonly length: number;
+/** Props for {@link ExportProblems}. */
+interface ExportProblemsProps {
+  readonly issues: readonly DocketImportIssue[];
+  /** The export read as far as it goes; absent when its block is not valid JSON. */
+  readonly draft: DocketImportDraft | undefined;
 }
 
-/** Text with no export: what happens to it if the person has Athena read it. */
-export function ProseNotice({ length }: ProseNoticeProps): JSX.Element {
-  const limit =
-    length > CHAT_IMPORT_PROSE_READ_LIMIT
-      ? ` Athena reads the first ${CHAT_IMPORT_PROSE_READ_LIMIT.toLocaleString('en-US')} characters.`
-      : '';
+/** A refused export as the plan it would become, with each mistake on its item. */
+export function ExportProblems({ issues, draft }: ExportProblemsProps): JSX.Element {
+  const rows = previewRows(draft ?? { items: [] }, problemsByItem(issues));
   return (
     <DialogBody>
-      <Text as="p" token="body-medium">
-        {`Docket doesn’t keep pasted text.${limit}`}
-      </Text>
+      <EntityList aria-label="The chatbot’s export">
+        {rows.map((row) => {
+          const due = formatCalendarDate(row.due, { month: 'short', day: 'numeric' });
+          const detailed = due !== null || row.problems.length > 0;
+          return (
+            <EntityListRow
+              key={row.key}
+              interactive={false}
+              className={cn(LEVEL_INDENT[row.level], detailed && 'items-start')}
+              leading={<RowGlyph kind={row.kind} />}
+              title={<span className="min-w-0 break-words whitespace-normal">{row.title}</span>}
+              subtitle={detailed ? <RowDetails due={due} problems={row.problems} /> : undefined}
+              wrap="all"
+            />
+          );
+        })}
+      </EntityList>
     </DialogBody>
   );
 }

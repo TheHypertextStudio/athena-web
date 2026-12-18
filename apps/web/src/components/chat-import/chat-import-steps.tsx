@@ -6,13 +6,13 @@
  */
 import { formatDocketImport } from '@docket/work/chat-import-contract';
 import { Check } from '@docket/ui/icons';
-import { DialogBody, Field, Text, Textarea } from '@docket/ui/primitives';
+import { DialogBody, Text, Textarea } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import type { JSX } from 'react';
 
 /**
- * Where the dialog stands. `review` is a reply that needs work: an export with mistakes, or text
- * that isn't an export. A valid export never reaches it; it opens as a draft plan.
+ * Where the dialog stands. `review` is an export with mistakes, shown as the plan it would become.
+ * A valid export never reaches it; it opens as a draft plan. Text with no export stays on `paste`.
  */
 export type ChatImportStep = 'copy' | 'paste' | 'review';
 
@@ -77,8 +77,10 @@ interface PasteStepProps {
   readonly text: string;
   /** True while a valid export is being opened as a draft plan. */
   readonly opening: boolean;
+  /** True when the text was checked and holds no export; the line above the field says why. */
+  readonly invalid: boolean;
   readonly onTextChange: (text: string) => void;
-  /** A reply pasted into the empty field, laid out; the dialog moves on to the review. */
+  /** A reply pasted into the empty field, laid out, for the dialog to check at once. */
   readonly onPasted: (text: string) => void;
 }
 
@@ -88,30 +90,35 @@ interface PasteStepProps {
  * block indented, and moves on at once: a valid export opens as a draft plan. Typing or pasting
  * into text that is already there edits it in place.
  */
-export function PasteStep({ text, opening, onTextChange, onPasted }: PasteStepProps): JSX.Element {
+export function PasteStep({
+  text,
+  opening,
+  invalid,
+  onTextChange,
+  onPasted,
+}: PasteStepProps): JSX.Element {
   return (
     <DialogBody>
-      <Field label="Chatbot’s reply">
-        <Textarea
-          autoFocus
-          disabled={opening}
-          value={text}
-          rows={12}
-          spellCheck={false}
-          className="text-body-small font-mono"
-          placeholder="Paste the chatbot’s reply here."
-          onPaste={(event) => {
-            if (text.trim().length > 0) return;
-            const pasted = event.clipboardData.getData('text/plain');
-            if (pasted.trim().length === 0) return;
-            event.preventDefault();
-            onPasted(formatDocketImport(pasted));
-          }}
-          onChange={(event) => {
-            onTextChange(event.target.value);
-          }}
-        />
-      </Field>
+      <Textarea
+        aria-label="Chatbot’s reply"
+        aria-invalid={invalid}
+        autoFocus
+        disabled={opening}
+        value={text}
+        rows={12}
+        spellCheck={false}
+        className="text-body-small font-mono"
+        onPaste={(event) => {
+          if (text.trim().length > 0) return;
+          const pasted = event.clipboardData.getData('text/plain');
+          if (pasted.trim().length === 0) return;
+          event.preventDefault();
+          onPasted(formatDocketImport(pasted));
+        }}
+        onChange={(event) => {
+          onTextChange(event.target.value);
+        }}
+      />
     </DialogBody>
   );
 }

@@ -47,6 +47,36 @@ describe('parseDocketImport', () => {
     expect(result.issues[0]?.path).toEqual(['items', 0, 'title']);
   });
 
+  it('reads a refused block as far as it goes, so it can be shown as a plan', () => {
+    const result = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        title: '  Launch prep ',
+        items: [
+          { id: 'p1', kind: 'project', title: 'Beta launch', due: '2026-12-21' },
+          { id: 't1', kind: 'task', title: 'Email testers', parent: 'p1', due: 'Friday' },
+          'not an item',
+          { kind: 'chore', title: '  ' },
+        ],
+      }),
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind !== 'invalid') return;
+    expect(result.draft).toEqual({
+      title: 'Launch prep',
+      items: [
+        { index: 0, id: 'p1', kind: 'project', title: 'Beta launch', due: '2026-12-21' },
+        { index: 1, id: 't1', kind: 'task', title: 'Email testers', parent: 'p1' },
+        { index: 3 },
+      ],
+    });
+  });
+
+  it('has nothing to read when the block is not valid JSON', () => {
+    const result = parseDocketImport('```docket-import\n{"format": \n```');
+    expect(result.kind === 'invalid' && result.draft).toBeUndefined();
+  });
+
   it('reports unknown references alongside field errors, so one paste lists every fix', () => {
     const result = parseDocketImport(
       fence({

@@ -223,21 +223,23 @@ one undoable change set like any other.
 
 The dialog (command palette, "Import from a chatbot") has two stages, Prompt and Reply, each with
 one primary action and one line under the tracker saying what to do. Prompt has no body: "Copy
-prompt" moves to Reply on success, and a failed copy stays put with "Try again". Reply: a reply
-pasted into the empty field is trimmed and its block's JSON indented two spaces
-(`formatDocketImport`); text typed or edited in the field moves on with "Continue". The dialog does
-not redraw the plan's items. A valid block opens straight on the planning canvas as a draft plan,
-where the initiative, projects and tasks appear as the canvas's own entities, and the dialog closes.
-It stays open only for a reply that needs work, and the tracker stays on Reply:
+prompt" moves to Reply on success, and a failed copy stays put with "Try again". Reply is one
+unlabelled field, since that line already says what goes in it. A reply pasted into the empty field
+is trimmed and its block's JSON indented two spaces (`formatDocketImport`); text typed or edited in
+the field moves on with "Continue". A valid block opens straight on the planning canvas as a draft
+plan and the dialog closes. Otherwise the tracker stays on Reply:
 
-- A refused block lists what each item needs, by the item's title, in item order. "Copy fix
-  request" copies a request naming each item by its id for the chatbot and moves to an empty paste
-  field for its new reply; "Back" from there returns to the refused reply.
-- Text with no block is most often part of the conversation, which can hold private material, so
-  nothing is sent while it is on screen, and the dialog says that Docket doesn't keep pasted text.
-  "Copy prompt again" is the primary action. "Draft a task with Athena" is the person's explicit
-  choice: Athena drafts one task from the first `CHAT_IMPORT_PROSE_READ_LIMIT` characters (4,000),
-  and the pasted text is not kept in the plan.
+- A refused block is shown as the plan it would become, in Docket's entity rows with each kind's
+  glyph: the initiative (the block's `title`, or "Imported from chat"), each project with its tasks
+  indented beneath it, and "Tasks from chat" with the tasks that name no project in the block. The
+  parser reads a refused block as far as it goes (`draft` on the `invalid` result) so every item can
+  be shown. Each row lists what that item needs; problems with the block as a whole sit on the
+  initiative. "Copy fix request" copies a request naming each item by its id for the chatbot and
+  moves to an empty paste field for its new reply; "Back" from there returns to the refused reply.
+- Text with no block stays in the field, marked invalid, so the person sees what they pasted, and
+  the line says "No export found. Paste the chatbot's whole reply." Nothing is sent. Editing the
+  text clears the mark, and "Continue" checks it again. The dialog never sends pasted text to
+  Athena; the API's prose path serves MCP clients only.
 
 ## Deferred
 

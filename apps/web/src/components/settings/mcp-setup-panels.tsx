@@ -1,7 +1,9 @@
 'use client';
 
-import { Button, Select } from '@docket/ui/primitives';
-import { type JSX, useCallback, useMemo, useState } from 'react';
+import { ActionButton, Button, Select } from '@docket/ui/primitives';
+import { type JSX, useMemo, useState } from 'react';
+
+import { writeClipboard } from '@/lib/clipboard/write';
 
 import type {
   CliClient,
@@ -13,8 +15,11 @@ import type {
 } from './mcp-clients';
 import { MCP_CLIENTS, detectOS } from './mcp-clients';
 
-/** One grid cell shared by both copy-button labels, so the wider one fixes the button's width. */
-const STACKED_LABEL = 'col-start-1 row-start-1';
+/** Props for {@link CodeBlock}. */
+interface CodeBlockProps {
+  readonly code: string;
+  readonly label?: string;
+}
 
 /**
  * A code snippet with a copy control.
@@ -29,39 +34,24 @@ const STACKED_LABEL = 'col-start-1 row-start-1';
  * `min-w-0` lets the `<pre>` shrink below its intrinsic width so its own `overflow-x-auto` scrolls
  * the code instead of shoving the button out of the container.
  *
- * The two label states are stacked in a single grid cell so the button is always as wide as the
- * longer string. Sizing to the current label instead would make the code area reflow every time the
- * label flipped to "Copied!" — a shift the old overlay avoided only by being out of flow.
+ * `ActionButton` keeps every label state in one grid cell, so the button is always as wide as its
+ * longest label and the code area never reflows when it says "Copied".
  */
-function CodeBlock({ code, label = 'Copy' }: { code: string; label?: string }): JSX.Element {
-  const [copied, setCopied] = useState(false);
-
-  const copy = useCallback(() => {
-    void navigator.clipboard.writeText(code).then(() => {
-      setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-      }, 2000);
-    });
-  }, [code]);
-
+function CodeBlock({ code, label = 'Copy' }: CodeBlockProps): JSX.Element {
   return (
     <div className="bg-surface-container flex items-start gap-2 rounded-md p-3">
       <pre className="text-on-surface text-body-medium min-w-0 flex-1 overflow-x-auto py-1 font-mono">
         <code>{code}</code>
       </pre>
-      <Button
-        type="button"
+      <ActionButton
         variant="ghost"
         size="sm"
-        onClick={copy}
         className="text-body-medium shrink-0"
-      >
-        <span className="grid">
-          <span className={copied ? `invisible ${STACKED_LABEL}` : STACKED_LABEL}>{label}</span>
-          <span className={copied ? STACKED_LABEL : `invisible ${STACKED_LABEL}`}>Copied!</span>
-        </span>
-      </Button>
+        label={label}
+        doneLabel="Copied"
+        doneMessage="Copied."
+        onAction={() => writeClipboard({ text: code, html: '' })}
+      />
     </div>
   );
 }

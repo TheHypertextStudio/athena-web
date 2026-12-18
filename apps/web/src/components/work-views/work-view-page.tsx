@@ -17,10 +17,10 @@ import {
 } from '@docket/work/saved-view-contract';
 import { EmptyState } from '@docket/ui/components';
 import { Plus } from '@docket/ui/icons';
-import { Button, Skeleton } from '@docket/ui/primitives';
+import { ActionButton, Button, Skeleton } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import type { ViewTarget } from '@docket/work/view-contract';
-import { type JSX, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type JSX, type ReactNode, useMemo, useRef, useState } from 'react';
 
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { useActiveOrg } from '@/components/active-org';
@@ -35,6 +35,7 @@ import { openEntity } from '@/lib/local-first-navigation';
 import { transitionNameStyle } from '@/lib/view-transition';
 import { apiQueryOptions, queryKeys, type RpcResponse, useApiQuery } from '@/lib/query';
 import { objectHref } from '@/lib/actions/object';
+import { writeClipboard } from '@/lib/clipboard/write';
 
 import { workBoardOrderInput } from './work-board-order-input';
 import { CARD_GRID_CLASS, CARD_INSET, CARD_MIN_HEIGHT } from './card-styles';
@@ -250,15 +251,8 @@ function externalRootContinuationError(layout: string, error: unknown): unknown 
 /** Render bulk copy and clear controls from the same provider as the active renderer. */
 function WorkViewBulkActions(): JSX.Element | null {
   const selection = useSelection();
-  const [copiedSignature, setCopiedSignature] = useState<string | null>(null);
-  const signature = [...selection.selectedKeys].sort().join('\n');
-  const previousSignatureRef = useRef(signature);
-  useEffect(() => {
-    if (previousSignatureRef.current !== signature) setCopiedSignature(null);
-    previousSignatureRef.current = signature;
-  }, [signature]);
   if (selection.count === 0) return null;
-  const copied = copiedSignature === signature;
+  const signature = [...selection.selectedKeys].sort().join('\n');
   return (
     <div
       role="toolbar"
@@ -266,25 +260,21 @@ function WorkViewBulkActions(): JSX.Element | null {
       className="border-outline-variant bg-surface-container-high text-body-medium flex min-h-12 shrink-0 items-center gap-3 rounded-xl border px-4"
     >
       <span>{selection.count} selected</span>
-      <Button
+      <ActionButton
+        // A new selection is a new set of links; its button starts at rest.
+        key={signature}
         variant="secondary"
-        onClick={() => {
+        label="Copy links"
+        doneLabel="Copied"
+        doneMessage={selection.count === 1 ? 'Link copied.' : `${String(selection.count)} links copied.`}
+        onAction={() => {
           const links = selection.selectedObjects.flatMap((object) => {
             const href = objectHref(object);
             return href === null ? [] : [`${window.location.origin}${href}`];
           });
-          void navigator.clipboard.writeText(links.join('\n')).then(
-            () => {
-              setCopiedSignature(signature);
-            },
-            () => {
-              setCopiedSignature(null);
-            },
-          );
+          return writeClipboard({ text: links.join('\n'), html: '' });
         }}
-      >
-        {copied ? 'Copied' : 'Copy links'}
-      </Button>
+      />
       <Button variant="ghost" onClick={selection.clear}>
         Clear
       </Button>

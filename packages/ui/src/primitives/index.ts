@@ -28,6 +28,15 @@ export {
   type ButtonVariantsOptions,
   type LegacyButtonSize,
 } from './button';
+export {
+  ACTION_FEEDBACK_RESET_MS,
+  type ActionFeedback,
+  type ActionFeedbackState,
+  ActionButton,
+  type ActionButtonProps,
+  type ActionResult,
+  useActionFeedback,
+} from './action-button';
 export { IconButton, type IconButtonProps } from './icon-button';
 export {
   CHIP_TONES,

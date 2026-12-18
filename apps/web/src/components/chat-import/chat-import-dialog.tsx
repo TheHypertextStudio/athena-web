@@ -7,6 +7,7 @@
 import { parseDocketImport, type DocketImportIssue } from '@docket/work/chat-import-contract';
 import { CHAT_IMPORT_PROMPTS, type ChatImportPrompt } from '@docket/work/chat-import-prompts';
 import {
+  ActionButton,
   Button,
   Dialog,
   DialogContent,
@@ -21,6 +22,7 @@ import {
 import { type JSX, useState } from 'react';
 
 import { api } from '@/lib/api';
+import { writeClipboard } from '@/lib/clipboard/write';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
@@ -40,7 +42,6 @@ interface PromptRowProps {
 
 /** One export prompt with its copy button. */
 function PromptRow({ prompt }: PromptRowProps): JSX.Element {
-  const [copied, setCopied] = useState(false);
   return (
     <li className="flex items-center justify-between gap-3">
       <div className="min-w-0">
@@ -51,15 +52,14 @@ function PromptRow({ prompt }: PromptRowProps): JSX.Element {
           {prompt.description}
         </Text>
       </div>
-      <Button
+      <ActionButton
         variant="secondary"
         size="sm"
-        onClick={() => {
-          void navigator.clipboard.writeText(prompt.text).then(() => setCopied(true));
-        }}
-      >
-        {copied ? 'Copied' : 'Copy prompt'}
-      </Button>
+        label="Copy prompt"
+        doneLabel="Copied"
+        doneMessage={`${prompt.title} prompt copied.`}
+        onAction={() => writeClipboard({ text: prompt.text, html: '' })}
+      />
     </li>
   );
 }

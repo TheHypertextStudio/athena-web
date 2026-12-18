@@ -16,6 +16,7 @@
  */
 import { RecoveryCodesOut } from '@docket/identity-access/account-contract';
 import {
+  ActionButton,
   Button,
   Dialog,
   DialogBody,
@@ -29,6 +30,7 @@ import { type JSX, useState } from 'react';
 
 import { presentFailure } from '@/components/feedback';
 import { api } from '@/lib/api';
+import { writeClipboard } from '@/lib/clipboard/write';
 import { unwrap } from '@/lib/query';
 
 import { useReauth } from './use-reauth';
@@ -163,14 +165,12 @@ export function RecoveryCodesDialog({
     }
   }
 
-  async function onCopy(): Promise<void> {
-    if (!codes) return;
-    try {
-      await navigator.clipboard.writeText(codes.join('\n'));
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+  async function onCopy(): Promise<boolean> {
+    if (!codes) return false;
+    const wrote = await writeClipboard({ text: codes.join('\n'), html: '' });
+    // Done unlocks once the codes were saved at least once; the button itself returns to rest.
+    if (wrote) setCopied(true);
+    return wrote;
   }
 
   const revealed = codes !== null;
@@ -197,25 +197,23 @@ export function RecoveryCodesDialog({
         <DialogFooter>
           {revealed ? (
             <>
-              <Button
-                type="button"
+              <ActionButton
                 variant="secondary"
-                onClick={() => {
-                  void onCopy();
-                }}
-              >
-                {copied ? 'Copied' : 'Copy'}
-              </Button>
-              <Button
-                type="button"
+                label="Copy"
+                doneLabel="Copied"
+                doneMessage="Recovery codes copied."
+                onAction={onCopy}
+              />
+              <ActionButton
                 variant="secondary"
-                onClick={() => {
+                label="Download"
+                doneLabel="Downloaded"
+                doneMessage="Recovery codes downloaded."
+                onAction={() => {
                   downloadCodes(codes);
                   setDownloaded(true);
                 }}
-              >
-                Download
-              </Button>
+              />
               <Button
                 type="button"
                 disabled={!copied && !downloaded}

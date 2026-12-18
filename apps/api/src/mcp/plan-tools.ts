@@ -155,7 +155,7 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Brief',
       description:
-        "Read the day plan, what needs the caller's decision, what changed for them, blockers, due work and Inbox across workspaces. Start here to choose work.\n\nRead the caller's day plan, the decisions and agent questions waiting on them (the same Needs you queue as the app), the stories that changed for them since they last looked, blockers, due work and unread Inbox across all their workspaces. Start here when asked what to work on or what is going on. Reading does not mark anything read.",
+        "Read the day plan, what needs the caller's decision, what changed for them, blockers, due work and Inbox across workspaces. Start here to choose work.\n\nRead the caller's day plan, the decisions, agent questions and agent work to review waiting on them (the same Needs you queue as the app), the stories that changed for them since they last looked, blockers, due work and unread Inbox across all their workspaces. Start here when asked what to work on or what is going on. Reading does not mark anything read.",
       inputSchema: {
         date: z.iso
           .date()

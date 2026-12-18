@@ -346,10 +346,11 @@ again from the same session returns the held claim with `renewed: true` and rese
 A claim idle for 30 minutes expires and the task returns to the queue.
 
 `submit_work` posts `summary` (with any `attachmentIds`) as a task comment and closes the claim.
-`done` moves the task to its team's first completed state. `needs_review` leaves it started for a
-person to check. `blocked` requires `blockerReason`. After either, the task stays out of the queue
-until someone changes it. The same queue is available over REST at `POST /v1/orgs/:orgId/work-queue/next` and
-`/submit`.
+`done` moves the task to its team's first completed state. `needs_review` leaves it started and
+puts a review in the Needs you queue of the task's assignee, or its creator when it has no assignee.
+`blocked` requires `blockerReason`. After either, the task stays out of the queue, and a review
+stays in Needs you, until someone changes the task. The same queue is available over REST at
+`POST /v1/orgs/:orgId/work-queue/next` and `/submit`.
 
 ### Scopes per tool
 

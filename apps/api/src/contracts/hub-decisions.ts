@@ -110,10 +110,29 @@ export const HubNeedsYouQuestion = z
   })
   .meta({ id: 'HubNeedsYouQuestion', description: 'A pending agent question in Needs you.' });
 
+/** Work an agent finished and handed back for a person to check. */
+export const HubNeedsYouReview = z
+  .object({
+    kind: z.literal('review').describe('Agent work submitted as `needs_review`, to check.'),
+    claimId: z.string().describe('The work-queue claim the agent closed.'),
+    organizationId: OrganizationId.describe('The workspace the Task belongs to.'),
+    agent: HubDecisionAgent,
+    task: HubDecisionTask,
+    requestedAt: z.string().describe('ISO-8601 instant the agent submitted the work.'),
+    summary: z
+      .string()
+      .nullable()
+      .describe("The agent's summary of what it did, also posted as a comment on the Task."),
+  })
+  .meta({ id: 'HubNeedsYouReview', description: 'Agent work waiting for review in Needs you.' });
+
 /** One thing waiting on the caller. */
 export const HubNeedsYouItem = z
-  .discriminatedUnion('kind', [HubNeedsYouDecision, HubNeedsYouQuestion])
-  .meta({ id: 'HubNeedsYouItem', description: 'A decision or question waiting on the caller.' });
+  .discriminatedUnion('kind', [HubNeedsYouDecision, HubNeedsYouQuestion, HubNeedsYouReview])
+  .meta({
+    id: 'HubNeedsYouItem',
+    description: 'A decision, question, or review waiting on the caller.',
+  });
 /** Needs you item value. */
 export type HubNeedsYouItem = z.infer<typeof HubNeedsYouItem>;
 

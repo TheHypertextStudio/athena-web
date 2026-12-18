@@ -4,7 +4,8 @@
  * @remarks
  * One queue across the caller's personal Athena and every workspace they belong to: pending
  * proposal groups they can decide ({@link buildHubDecisions}) and agent questions addressed to
- * them ({@link pendingElicitationsFor}). Before this read, decisions and questions reached
+ * them ({@link pendingElicitationsFor}), and agent work handed back for review
+ * ({@link reviewItemsFor}). Before this read, decisions and questions reached
  * clients through separate surfaces (`/hub/decisions`, `/hub/today` approvals, the elicitation
  * list, and an "asks you" line in Working now), so every client rebuilt its own idea of what was
  * waiting. Acting stays on the existing routes, so each action keeps one code path.
@@ -16,6 +17,7 @@ import type { z } from 'zod';
 import type { HubNeedsYouItem, HubNeedsYouOut } from '../contracts/hub-decisions';
 import { pendingElicitationsFor, toElicitationOut } from '../services/elicitation-service';
 import { agentCard, buildHubDecisions, loadAgentNames } from './hub-decisions';
+import { reviewItemsFor } from './hub-reviews';
 
 type Item = z.input<typeof HubNeedsYouItem>;
 type ElicitationEntry = Awaited<ReturnType<typeof pendingElicitationsFor>>[number];
@@ -67,7 +69,8 @@ export function compareNeedsYou(a: Item, b: Item): number {
 
 /** A stable id for tie-breaking. */
 function itemId(item: Item): string {
-  return item.kind === 'decision' ? item.proposalGroupId : item.question.id;
+  if (item.kind === 'decision') return item.proposalGroupId;
+  return item.kind === 'question' ? item.question.id : item.claimId;
 }
 
 /**
@@ -75,19 +78,21 @@ function itemId(item: Item): string {
  *
  * @param userId - The authenticated user.
  * @param limit - The most items to return; `total` still counts all of them.
- * @returns Decisions and questions waiting on the caller, in {@link compareNeedsYou} order.
+ * @returns Decisions, questions, and reviews waiting on the caller, in {@link compareNeedsYou} order.
  */
 export async function buildHubNeedsYou(
   userId: string,
   limit: number,
 ): Promise<z.input<typeof HubNeedsYouOut>> {
-  const [decisions, questions] = await Promise.all([
+  const [decisions, questions, reviews] = await Promise.all([
     buildHubDecisions(userId),
     pendingElicitationsFor(userId).then(questionItems),
+    reviewItemsFor(userId),
   ]);
   const items: Item[] = [
     ...decisions.map((decision) => ({ kind: 'decision' as const, ...decision })),
     ...questions,
+    ...reviews,
   ].sort(compareNeedsYou);
   return { items: items.slice(0, limit), total: items.length };
 }
@@ -102,6 +107,7 @@ export async function needsYouTaskIds(userId: string): Promise<string[]> {
   const { items } = await buildHubNeedsYou(userId, Number.MAX_SAFE_INTEGER);
   const ids = items.flatMap((item) => {
     if (item.kind === 'question') return [item.question.task.id];
+    if (item.kind === 'review') return [item.task.id];
     return item.task ? [item.task.id] : [];
   });
   return [...new Set(ids)];

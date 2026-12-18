@@ -53,6 +53,7 @@ import { registerWorkspacesTool } from './workspaces-tool';
 import { registerWriteTools } from './write-tools';
 import { registerWorkDestinationReviewTool } from './work-destination-review-tool';
 import { registerWorkScheduleTools } from './work-schedule-tools';
+import { registerWorkQueueTools } from './work-queue-tools';
 
 /**
  * Register every Docket mutation tool on `server`, bound to the calling user.
@@ -104,6 +105,7 @@ export function registerTools(
   registerRetrospectTools(server, ctx);
   registerRepeatingWorkTools(server, ctx);
   registerWorkScheduleTools(server, ctx);
+  registerWorkQueueTools(server, ctx);
   registerDirectiveTools(server, ctx);
   registerWorkspacesTool(server, ctx);
   registerAthenaAssignmentTools(server, ctx);

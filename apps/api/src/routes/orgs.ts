@@ -40,6 +40,7 @@ import { createOrganizationInTransaction } from '../services/organization-create
 import { initiativeHierarchyDepth } from './initiative-hierarchy';
 import { resolveUniqueSlug, slugify, toOrgOut, workspaceSettingsPatch } from './org-helpers';
 import activity from './activity';
+import workQueue from './work-queue';
 import stream from './stream';
 import agentSessions from './agent-sessions';
 import agents from './agents';
@@ -462,6 +463,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/publications', publications)
   .route('/:orgId/publishing', publishingAddresses)
   .route('/:orgId/activity', activity)
+  .route('/:orgId/work-queue', workQueue)
   .route('/:orgId/provenance', provenance)
   .route('/:orgId/stream', stream)
   .route('/:orgId/time-submissions', timeSubmissions);

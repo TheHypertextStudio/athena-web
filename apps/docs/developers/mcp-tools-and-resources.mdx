@@ -335,7 +335,9 @@ prompts in `domains/work/prompts/chat-import`.
 `next_work` gives an agent one task at a time. It offers open tasks that are delegated to the
 caller or labeled `agent-ready`, whose blocking tasks are all closed and that no one else has
 claimed, ordered by priority, then due date, then age. It skips tasks the caller cannot contribute
-to. Tasks labeled `lattice` go only to a caller that passes `capabilities: ["lattice"]`. Claiming
+to, and tasks Athena is already working on through an active assignment, including tasks Docket
+routed to their owner's Lattice machine. Tasks labeled `lattice` go only to a caller that passes
+`capabilities: ["lattice"]`. Claiming
 moves the task to its team's first started state and, for an agent principal, makes the agent its
 delegate. It does not start a time record.
 

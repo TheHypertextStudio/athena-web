@@ -8,11 +8,12 @@
  * owner, a registered agent's session for any member of its workspace, and a task-bound one only
  * while its Task is visible. Mobile Home and the Working widget read it.
  */
-import { agentSession, db } from '@docket/db';
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { agentDelegation, agentSession, db, latticeConnection } from '@docket/db';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type { HubAgentWorkOut, HubWorkingOut } from '../contracts/hub-decisions';
+import { eligibleLatticeTasks } from '../agent/lattice-routing';
 import { pendingElicitationsFor } from '../services/elicitation-service';
 import {
   agentCard,
@@ -90,6 +91,7 @@ function toWork(
   tasks: ReadonlyMap<string, TaskRef>,
   agents: ReadonlyMap<string, NamedActor>,
   questions: ReadonlyMap<string, string>,
+  lattice: ReadonlyMap<string, LatticeWork>,
 ): z.input<typeof HubAgentWorkOut> {
   return {
     sessionId: row.id,
@@ -102,7 +104,55 @@ function toWork(
     currentStepAt: row.currentStepAt?.toISOString() ?? null,
     startedAt: row.startedAt?.toISOString() ?? null,
     questionId: questions.get(row.id) ?? null,
+    lattice: lattice.get(row.id) ?? null,
   };
+}
+
+/** A session's Lattice delegation, for its card. */
+interface LatticeWork {
+  readonly machineName: string | null;
+  readonly state: 'prepared' | 'submitted' | 'proposed';
+}
+
+const LATTICE_STATES = ['prepared', 'submitted', 'proposed'] as const;
+
+/** The newest live delegation of each shown session, keyed by session id. */
+async function loadLatticeWork(sessionIds: readonly string[]): Promise<Map<string, LatticeWork>> {
+  if (sessionIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      sessionId: agentDelegation.sessionId,
+      status: agentDelegation.status,
+      machineName: latticeConnection.deviceName,
+    })
+    .from(agentDelegation)
+    .leftJoin(latticeConnection, eq(latticeConnection.id, agentDelegation.connectionId))
+    .where(
+      and(
+        inArray(agentDelegation.sessionId, [...sessionIds]),
+        inArray(agentDelegation.status, [...LATTICE_STATES]),
+      ),
+    )
+    .orderBy(desc(agentDelegation.createdAt));
+  const bySession = new Map<string, LatticeWork>();
+  for (const row of rows) {
+    const state = LATTICE_STATES.find((value) => value === row.status);
+    if (state && !bySession.has(row.sessionId)) {
+      bySession.set(row.sessionId, { machineName: row.machineName ?? null, state });
+    }
+  }
+  return bySession;
+}
+
+/** Labeled tasks waiting for a slot on the caller's Lattice machines; zero without one. */
+async function latticeQueueDepth(userId: string): Promise<number> {
+  const [connection] = await db
+    .select({ id: latticeConnection.id })
+    .from(latticeConnection)
+    .where(and(eq(latticeConnection.ownerUserId, userId), eq(latticeConnection.enabled, true)))
+    .limit(1);
+  if (!connection) return 0;
+  return (await eligibleLatticeTasks(userId)).length;
 }
 
 /**
@@ -119,7 +169,8 @@ export async function buildHubWorking(
   const scope = await loadCallerScope(userId);
   const orgIds = [...new Set(scope.callers.map((caller) => caller.organizationId))];
   const candidates = await loadWorkingSessions(userId, orgIds);
-  if (candidates.length === 0) return { items: [], total: 0 };
+  const latticeQueued = await latticeQueueDepth(userId);
+  if (candidates.length === 0) return { items: [], total: 0, latticeQueued };
 
   const tasks = await loadVisibleTasks(candidates, scope.callers);
   const visible = new Set(withinTaskVisibility(candidates, tasks).map((row) => row.id));
@@ -127,9 +178,10 @@ export async function buildHubWorking(
     .filter((row) => visible.has(row.id))
     .sort((a, b) => lastActive(b) - lastActive(a) || a.id.localeCompare(b.id));
   const shown = sessions.slice(0, limit);
-  const [agents, pending] = await Promise.all([
+  const [agents, pending, lattice] = await Promise.all([
     loadAgentNames([...new Set(shown.flatMap((row) => (row.agentId ? [row.agentId] : [])))]),
     pendingElicitationsFor(userId),
+    loadLatticeWork(shown.map((row) => row.id)),
   ]);
   // The oldest open question per session: the one the agent is waiting on first.
   const questions = new Map<string, string>();
@@ -137,7 +189,8 @@ export async function buildHubWorking(
     if (!questions.has(row.sessionId)) questions.set(row.sessionId, row.id);
   }
   return {
-    items: shown.map((row) => toWork(row, tasks, agents, questions)),
+    items: shown.map((row) => toWork(row, tasks, agents, questions, lattice)),
     total: sessions.length,
+    latticeQueued,
   };
 }

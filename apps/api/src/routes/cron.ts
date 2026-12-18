@@ -52,6 +52,7 @@ import { processSearchIndexJobs } from '../search/process-jobs';
 import { processObjectCommandEffectJobs } from '../lib/object-command-effects';
 import { sweepAthenaAssignmentTriggers } from '../agent/assignments';
 import { sweepLatticeDelegations } from '../agent/lattice-delegations';
+import { routeLatticeWork } from '../agent/lattice-routing';
 import { latticeDelegationDependencies } from '../agent/lattice-delegation-runtime';
 import { reapIdleSessions } from '../mcp/session-registry';
 import { runServiceProbes } from '../services/service-probes';
@@ -340,6 +341,9 @@ const cron = new Hono()
     const mailOutbox = await sweepMailOutbox();
     const notificationTriage = await sweepNotificationTriage(now);
     const triggers = await sweepAthenaAssignmentTriggers(now);
+    // Tasks labeled `lattice` become personal assignments on their owner's paired machine, up to
+    // its concurrency limit, on this same five-minute tick.
+    const latticeRouting = await routeLatticeWork();
     const delegations = await sweepLatticeDelegations(
       // Triggered assignments prepare their delegation after the cutoff above was captured.
       // Sweep at the current time so newly prepared work can submit in this same tick.
@@ -350,6 +354,7 @@ const cron = new Hono()
     return c.json({
       swept: true,
       ...triggers,
+      latticeRouting,
       delegations,
       notificationTriage,
       mailIngress,

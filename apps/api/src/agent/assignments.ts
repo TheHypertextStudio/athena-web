@@ -266,13 +266,16 @@ export async function startAssignmentRun(
 }
 
 /** Create a user-owned assignment, personal notice, and initial durable run. */
-export async function createAthenaAssignment(input: {
-  readonly ownerUserId: string;
-  readonly organizationId: string;
-  readonly entityType: AthenaAssignmentEntityType;
-  readonly entityId: string;
-  readonly objective: string;
-}): Promise<AthenaAssignmentRow> {
+export async function createAthenaAssignment(
+  input: {
+    readonly ownerUserId: string;
+    readonly organizationId: string;
+    readonly entityType: AthenaAssignmentEntityType;
+    readonly entityId: string;
+    readonly objective: string;
+  },
+  latticeDeps: LatticeDelegationDependencies = latticeDelegationDependencies,
+): Promise<AthenaAssignmentRow> {
   const access = await resolveAssignmentAccess(input);
   if (!access) throw new NotFoundError('Work not found');
   const created = await db.transaction(async (tx) => {
@@ -297,6 +300,7 @@ export async function createAthenaAssignment(input: {
     access.actorId,
     input.objective,
     `athena-assignment:${created.id}:initial`,
+    latticeDeps,
   );
   return { ...created, activeSessionId: sessionId };
 }

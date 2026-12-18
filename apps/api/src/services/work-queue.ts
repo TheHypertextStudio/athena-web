@@ -14,6 +14,7 @@
  * person's active work.
  */
 import {
+  athenaAssignment,
   comment,
   db,
   label,
@@ -248,6 +249,20 @@ async function candidateTasks(
         ),
       ),
   );
+  // Lattice routing turns a labeled task into its owner's Athena assignment; the queue must not
+  // hand the same task to a second agent while that assignment is running.
+  const activeAssignment = exists(
+    db
+      .select({ one: sql`1` })
+      .from(athenaAssignment)
+      .where(
+        and(
+          eq(athenaAssignment.entityType, 'task'),
+          eq(athenaAssignment.entityId, task.id),
+          eq(athenaAssignment.status, 'active'),
+        ),
+      ),
+  );
   const openBlocker = exists(
     db
       .select({ one: sql`1` })
@@ -273,6 +288,7 @@ async function candidateTasks(
         isNull(task.canceledAt),
         or(eq(task.delegateId, claimant.actorId), agentReady),
         not(liveClaim),
+        not(activeAssignment),
         not(openBlocker),
         not(parkedSinceLastChange),
         not(lacksCapability(capabilities)),
@@ -339,9 +355,9 @@ async function startClaimedTask(claimant: Claimant, row: TaskRow): Promise<TaskR
  * @remarks
  * A claimant that already holds a live claim gets that claim back with its idle clock reset, so
  * calling `next_work` again is how a long-running agent keeps its hold. Otherwise the queue
- * offers open, unclaimed tasks whose blockers are all closed and that are either delegated to the
- * caller or labeled {@link AGENT_READY_LABEL}, ordered by priority, due date, then age. A task
- * the caller cannot contribute to is skipped.
+ * offers open, unclaimed tasks that Athena is not already working on, whose blockers are all
+ * closed, and that are either delegated to the caller or labeled {@link AGENT_READY_LABEL},
+ * ordered by priority, due date, then age. A task the caller cannot contribute to is skipped.
  *
  * @param input - The claimant, its declared capabilities, and the clock.
  * @returns the claimed work, or `{ work: null }` when the queue is empty.

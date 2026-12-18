@@ -212,6 +212,24 @@ describe('next_work', () => {
     expect(latticeWork?.taskId).toBe(lattice);
   });
 
+  it('skips a task Athena is already working on through an assignment', async () => {
+    const seed = await seedOrg();
+    const routed = await seedTask(seed, {
+      title: 'Routed to Lattice',
+      priority: 'urgent',
+      labels: ['agent-ready', 'lattice'],
+    });
+    await schema.db.insert(schema.athenaAssignment).values({
+      ownerUserId: seed.ctx.principal.userId,
+      organizationId: seed.orgId,
+      entityType: 'task',
+      entityId: routed,
+      objective: 'Do this task',
+    });
+
+    expect(await next(await connect(seed, 'agent-c'), seed.orgId, ['lattice'])).toBeNull();
+  });
+
   it('hands nothing to a caller who cannot contribute', async () => {
     const seed = await seedOrg(['view']);
     await seedTask(seed, { title: 'Ready', labels: ['agent-ready'] });

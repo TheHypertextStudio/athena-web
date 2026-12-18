@@ -7,6 +7,12 @@ import { beat, getCollateralSession, pause, signalDone, signalReady } from '@/li
 
 import { COLLATERAL_STORIES, type CollateralStep } from './collateral-stories';
 
+/**
+ * The story this page load already started. React development mode mounts effects twice, and a
+ * second copy of the story would undo every toggle the first one made.
+ */
+let startedStory: string | null = null;
+
 /** How long every query must stay idle before a still counts as fully loaded. */
 const SETTLE_MS = 1_200;
 
@@ -132,7 +138,10 @@ export function CollateralBridge(): JSX.Element | null {
     if (!session) return;
     document.documentElement.dataset.collateral = session.story ?? session.moment ?? '';
     signalReady();
-    if (session.story) void playStory(session.story);
+    if (session.story && startedStory === null) {
+      startedStory = session.story;
+      void playStory(session.story);
+    }
   }, []);
   return null;
 }

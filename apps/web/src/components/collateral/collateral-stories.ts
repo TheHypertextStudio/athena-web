@@ -34,6 +34,11 @@ export const COLLATERAL_STORIES: Readonly<Record<string, readonly CollateralStep
     { do: 'beat', id: 'launch-tasks' },
     {
       do: 'click',
+      selector: '[aria-label^="Northline Pro launch, project"] button[aria-expanded="true"]',
+    },
+    { do: 'pause', seconds: 0.8 },
+    {
+      do: 'click',
       selector: '[aria-label^="Team billing, project"] [data-testid="plan-mini-tasks"]',
     },
     { do: 'pause', seconds: 1.8 },

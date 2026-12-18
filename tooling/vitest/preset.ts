@@ -1,5 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+
+/** The package that ships PGlite's WASM build of Postgres. */
+const PGLITE_PACKAGE = '@electric-sql/pglite';
+
+/** The dependency maps of a package manifest that can put PGlite in a test process. */
+interface PackageManifest {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+}
 
 /**
  * Options for {@link docketVitest}.
@@ -53,13 +65,16 @@ export interface DocketVitestOptions {
   /** Whether separate test files may run concurrently. Defaults to Vitest's parallel behavior. */
   fileParallelism?: boolean;
   /**
-   * Worker isolation model. Defaults to `threads`.
+   * Worker isolation model. Defaults to `forks` for a suite that loads PGlite and `threads` for
+   * every other suite; see {@link defaultPool}.
    *
-   * A package whose tests load a WASM module — PGlite, above all — passes `forks`. V8 keeps one
-   * JIT page registry per process and asserts on it while a thread tears down its WASM
-   * allocations, so a suite that passes every assertion can still abort the run with
-   * `Check failed: jit_page_->allocations_.erase(addr) == 1` and SIGILL. A process per worker
-   * gives each PGlite instance its own registry and nothing to race over.
+   * PGlite is WASM, and V8 shares its WASM code bookkeeping across every isolate in a process.
+   * When PGlite instances tear down on one worker thread while another thread boots one, a suite
+   * that passed every assertion either aborts with
+   * `Check failed: jit_page_->allocations_.erase(addr) == 1` and SIGILL, or leaves a worker thread
+   * that `Worker.terminate()` cannot stop, so Vitest's exit blocks joining it and the run never
+   * ends. A process per worker gives each PGlite instance its own V8 and nothing to race over.
+   * Pass this only to override the choice for a suite the detection cannot see.
    */
   pool?: 'threads' | 'forks';
   /**
@@ -96,7 +111,7 @@ export function docketVitest(options: DocketVitestOptions = {}) {
     testTimeout = 30_000,
     hookTimeout = 180_000,
     fileParallelism = true,
-    pool = 'threads',
+    pool = defaultPool(env),
     include = ['tests/**/*.{test,spec}.{ts,tsx}'],
   } = options;
   return defineConfig({
@@ -108,9 +123,8 @@ export function docketVitest(options: DocketVitestOptions = {}) {
       globalSetup,
       env,
       unstubEnvs: true,
-      // Keep Vitest file parallelism, but avoid fork-worker startup starvation when
-      // Turbo is already running package tests concurrently. A package whose tests load
-      // PGlite overrides this to `forks`; see DocketVitestOptions.pool.
+      // Threads start faster than forks when Turbo already runs package suites concurrently, but
+      // a suite that loads PGlite gets forks; see DocketVitestOptions.pool.
       pool,
       fileParallelism,
       include,
@@ -140,4 +154,31 @@ export function docketVitest(options: DocketVitestOptions = {}) {
       },
     },
   });
+}
+
+/**
+ * Chooses the worker pool for a suite that does not pick one: `forks` when it loads PGlite.
+ *
+ * A suite loads PGlite when its environment selects the embedded driver (`pglite:` in
+ * `DATABASE_URL`) or its package declares PGlite itself, as `@docket/db` does for the database
+ * every migration and schema test boots. Vitest takes the working directory as the project root
+ * unless told otherwise, and Turbo and pnpm run each package's suite from its own directory, so
+ * the default manifest is the package's own.
+ *
+ * @param env - The environment the preset assigns to the test workers
+ * @param packageDir - The directory holding the package's `package.json`
+ * @returns `forks` when the suite's workers boot PGlite, `threads` otherwise
+ */
+export function defaultPool(
+  env: Partial<NodeJS.ProcessEnv>,
+  packageDir: string = process.cwd(),
+): 'threads' | 'forks' {
+  if (env['DATABASE_URL']?.startsWith('pglite:') === true) return 'forks';
+  const manifest = JSON.parse(
+    readFileSync(join(packageDir, 'package.json'), 'utf8'),
+  ) as PackageManifest;
+  const declaresPglite = [manifest.dependencies, manifest.devDependencies].some(
+    (dependencies) => dependencies !== undefined && PGLITE_PACKAGE in dependencies,
+  );
+  return declaresPglite ? 'forks' : 'threads';
 }

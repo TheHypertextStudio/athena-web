@@ -55,6 +55,10 @@ The controls are structural:
   explicit operator dispatch, not one five-job workflow per push and pull request.
 - Agents validate locally and batch finished commits into one push per coherent delivery. Hosted CI
   is release evidence, not an interactive debugger.
+- Every `ci.yml` job declares `timeout-minutes`, set to about two to three times its p95 duration
+  over recent green runs. The `test` shards take theirs from the matrix (api 100, web 35, rest 45).
+  A process that never exits then fails its job and frees the pool runner instead of holding it for
+  GitHub's six-hour default. `repo-tests/ci/ci-job-timeouts.test.ts` fails on an unbounded job.
 
 Any new automatic workflow must record its expected jobs per event and justify why the signal is
 required on every trigger. Do not trade away release integrity to save minutes: change the trigger

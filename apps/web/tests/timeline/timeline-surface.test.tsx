@@ -177,3 +177,22 @@ describe('structure is tonal, not ruled', () => {
     }
   });
 });
+
+describe('a narrow timeline names each row once', () => {
+  it('lets the label column wrap and draws the bar label only in a wide container', () => {
+    const { container } = render(<Fixture rows={[row('a', 0, 10)]} />);
+    const labelCell = [...container.querySelectorAll<HTMLElement>('[role="gridcell"]')].find(
+      (cell) => cell.tagName === 'BUTTON' && cell.closest('[data-timeline-track]') !== null,
+    );
+    if (!labelCell) throw new Error('expected a label-column cell');
+    expect(labelCell.className).toContain('line-clamp-2');
+    expect(labelCell.className).not.toMatch(/(^|\s)truncate(\s|$)/);
+
+    const barLabels = [...container.querySelectorAll<HTMLElement>('[aria-label] > span.relative')];
+    expect(barLabels.length).toBeGreaterThan(0);
+    for (const label of barLabels) {
+      expect(label.className).toContain('hidden');
+      expect(label.className).toContain('@2xl:inline');
+    }
+  });
+});

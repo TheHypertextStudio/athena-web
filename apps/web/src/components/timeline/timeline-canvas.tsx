@@ -87,9 +87,11 @@ import type { TimelineViewport } from './use-timeline-viewport';
  * 390px the names take a proportional slice instead of a fixed 260px that would leave the plot
  * area a useless sliver, and on a wide screen it stops growing at a readable maximum. No device
  * check, no breakpoint prop: the same expression serves every width. Once the user drags the
- * divider their explicit pixel width takes over.
+ * divider their explicit pixel width takes over. The 9rem floor is what fits a ten-letter word
+ * such as "onboarding" beside the row's dot at label size, because below @2xl this column is the
+ * only place a row is named.
  */
-const DEFAULT_LABEL_WIDTH = 'clamp(7rem, 30%, 16rem)';
+const DEFAULT_LABEL_WIDTH = 'clamp(9rem, 36%, 16rem)';
 /** The narrowest the label column may be dragged. */
 const MIN_LABEL_WIDTH = 112;
 /** The widest the label column may be dragged. */
@@ -498,7 +500,9 @@ export default function TimelineCanvas<T>({
                     onClick={() => {
                       activate(track.id);
                     }}
-                    className="text-on-surface text-label-large min-w-0 truncate text-left hover:underline"
+                    // Below @2xl the bars drop their labels, so this column is the only place a
+                    // row is named and it wraps to two lines rather than cutting the name short.
+                    className="text-on-surface text-label-large line-clamp-2 min-w-0 text-left break-words hover:underline @2xl:line-clamp-1"
                   >
                     {catalog.label(track.row)}
                   </button>

@@ -84,6 +84,9 @@ export interface TimelineBarProps {
 /**
  * Render one positioned bar with its progress fill, markers, and drag handles.
  *
+ * Below @2xl the bar is drawn bare, because the label column is the one place a narrow timeline
+ * names a row; repeating the name inside a short bar only cut it to a word.
+ *
  * @param props - The {@link TimelineBarProps}.
  * @returns the rendered bar.
  */
@@ -177,7 +180,7 @@ export default function TimelineBar({
           aria-hidden="true"
           className={cn('absolute inset-y-0 left-0 w-1', TINT_ACCENT_CLASS[tint])}
         />
-        <span className="relative truncate">{label}</span>
+        <span className="relative hidden truncate @2xl:inline">{label}</span>
       </button>
 
       {schedulable ? (

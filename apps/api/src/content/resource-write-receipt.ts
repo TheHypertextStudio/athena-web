@@ -86,6 +86,8 @@ export async function persistResourceWrite(
           fileName: material.fileName,
           mimeType: material.mimeType,
           byteSize: material.byteSize ?? material.bytes?.byteLength,
+          purpose: material.purpose,
+          note: material.note,
         })
         .returning();
       if (!row) throw new Error('Resource attachment insert returned no row');

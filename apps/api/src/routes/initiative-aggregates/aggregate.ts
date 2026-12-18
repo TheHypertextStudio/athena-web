@@ -1,6 +1,7 @@
 /**
  * Full Initiative aggregate document route (`GET /:id/aggregate`).
  */
+import { attachmentOutput } from '../../content/resource-subject';
 import {
   attachment,
   db,
@@ -218,22 +219,7 @@ function formatAggregateLabels(
 function formatAggregateResources(
   resourceRows: AggregateCollections['resourceRows'],
 ): AggregateDetailOut['resources'] {
-  return resourceRows.map((row) => ({
-    id: row.id,
-    organizationId: row.organizationId,
-    subjectType: row.subjectType,
-    subjectId: row.subjectId,
-    kind: row.kind,
-    title: row.title,
-    url: row.url,
-    sourceIntegrationId: row.sourceIntegrationId,
-    externalId: row.externalId,
-    metadata: row.metadata as Record<string, unknown> | null,
-    fileName: row.fileName,
-    mimeType: row.mimeType,
-    byteSize: row.byteSize,
-    createdAt: row.createdAt.toISOString(),
-  }));
+  return resourceRows.map(attachmentOutput);
 }
 
 function buildAggregateParentAndChildren(

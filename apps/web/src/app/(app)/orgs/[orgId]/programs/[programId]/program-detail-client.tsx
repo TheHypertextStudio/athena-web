@@ -16,7 +16,7 @@ import { EditableSubtitle } from '@/components/editor/editable-subtitle';
 import { EntityIconPicker } from '@/components/entity-display/entity-icon-picker';
 import { useEntityDisplay } from '@/components/entity-display/use-entity-display';
 import { useCategoryOf } from '@/components/entity-display/use-work-status';
-import { ProgramResourcesSection } from '@/components/programs/program-resources-section';
+import { WorkResourcesPanel } from '@/components/entity-detail/work-resources-panel';
 import { LatestUpdateSummary } from '@/components/entity-detail/latest-update-summary';
 import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
 import { PageContainer } from '@/components/views/page-layout';
@@ -179,20 +179,11 @@ export default function ProgramDetailPage(): JSX.Element {
     [updates],
   );
 
-  const resolveActor = useMemo<ResolveActor>(() => {
-    const byId = new Map<string, { name: string; kind: 'human' | 'agent' | 'team' }>();
-    for (const author of updatesQ.data?.authors ?? []) {
-      byId.set(author.actorId, { name: author.displayName, kind: author.kind });
-    }
-    const owner = aggregate?.references.owner;
-    if (owner) byId.set(owner.actorId, { name: owner.displayName, kind: 'human' });
-    for (const member of members)
-      byId.set(member.actorId, { name: member.displayName, kind: 'human' });
-    return (actorId) =>
-      actorId
-        ? (byId.get(actorId) ?? { name: 'System', kind: 'human' })
-        : { name: 'System', kind: 'human' };
-  }, [aggregate?.references.owner, members, updatesQ.data?.authors]);
+  const resolveActor = useProgramActorResolver(
+    updatesQ.data?.authors,
+    aggregate?.references.owner,
+    members,
+  );
 
   const { patchProgram, postUpdate, updatePosting } = useProgramMutations(
     orgId,
@@ -481,12 +472,18 @@ export default function ProgramDetailPage(): JSX.Element {
         )}
       />
 
-      <ProgramResourcesSection
-        orgId={orgId}
-        subjectId={programId}
-        active={tab === 'resources'}
-        canEdit={aggregate?.capabilities.contribute ?? false}
-        description={program.description}
+      <TabPanel
+        hidden={!(tab === 'resources')}
+        value="resources"
+        render={() => (
+          <WorkResourcesPanel
+            orgId={orgId}
+            subjectType="program"
+            subjectId={programId}
+            canEdit={aggregate?.capabilities.contribute ?? false}
+            description={program.description}
+          />
+        )}
       />
 
       <ProgramSchedulePanel
@@ -512,4 +509,34 @@ export default function ProgramDetailPage(): JSX.Element {
       />
     </EntityDetailLayout>
   );
+}
+
+interface NamedActor {
+  readonly actorId: string;
+  readonly displayName: string;
+}
+
+interface UpdateAuthor extends NamedActor {
+  readonly kind: 'human' | 'agent' | 'team';
+}
+
+/** Name the actors behind updates, preferring update authors, then the owner, then members. */
+function useProgramActorResolver(
+  authors: readonly UpdateAuthor[] | undefined,
+  owner: NamedActor | null | undefined,
+  members: readonly NamedActor[],
+): ResolveActor {
+  return useMemo<ResolveActor>(() => {
+    const byId = new Map<string, { name: string; kind: 'human' | 'agent' | 'team' }>();
+    for (const author of authors ?? []) {
+      byId.set(author.actorId, { name: author.displayName, kind: author.kind });
+    }
+    if (owner) byId.set(owner.actorId, { name: owner.displayName, kind: 'human' });
+    for (const member of members)
+      byId.set(member.actorId, { name: member.displayName, kind: 'human' });
+    return (actorId) =>
+      actorId
+        ? (byId.get(actorId) ?? { name: 'System', kind: 'human' })
+        : { name: 'System', kind: 'human' };
+  }, [authors, owner, members]);
 }

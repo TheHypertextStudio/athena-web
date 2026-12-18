@@ -210,65 +210,6 @@ export function fetchAllTemplates(
   );
 }
 
-/** Fetch every status Update for one supported subject. */
-export function fetchAllUpdates(
-  client: typeof ApiClient,
-  organizationId: string,
-  subject: {
-    readonly subjectType: 'project' | 'program' | 'initiative';
-    readonly subjectId: string;
-  },
-) {
-  return fetchAllCursorPages((cursor) =>
-    client.v1.orgs[':orgId'].updates.$get({
-      param: { orgId: organizationId },
-      query: { ...subject, ...cursorQuery(cursor) },
-    }),
-  );
-}
-
-/** Fetch every attachment visible on one Task. */
-export function fetchAllTaskAttachments(
-  client: typeof ApiClient,
-  organizationId: string,
-  taskId: string,
-) {
-  return fetchAllCursorPages((cursor) =>
-    client.v1.orgs[':orgId'].tasks[':id'].attachments.$get({
-      param: { orgId: organizationId, id: taskId },
-      query: cursorQuery(cursor),
-    }),
-  );
-}
-
-/** Fetch every URL resource attached to one Project. */
-export function fetchAllProjectResources(
-  client: typeof ApiClient,
-  organizationId: string,
-  projectId: string,
-) {
-  return fetchAllCursorPages((cursor) =>
-    client.v1.orgs[':orgId'].projects[':id'].resources.$get({
-      param: { orgId: organizationId, id: projectId },
-      query: cursorQuery(cursor),
-    }),
-  );
-}
-
-/** Fetch every URL resource attached to one Initiative. */
-export function fetchAllInitiativeResources(
-  client: typeof ApiClient,
-  organizationId: string,
-  initiativeId: string,
-) {
-  return fetchAllCursorPages((cursor) =>
-    client.v1.orgs[':orgId'].initiatives[':id'].resources.$get({
-      param: { orgId: organizationId, id: initiativeId },
-      query: cursorQuery(cursor),
-    }),
-  );
-}
-
 /** Fetch every label attached to one Initiative. */
 export function fetchAllInitiativeLabels(
   client: typeof ApiClient,
@@ -416,22 +357,6 @@ export function fetchAllAthenaMailAttachmentTargets(client: typeof ApiClient, me
 export function fetchAllAthenaMail(client: typeof ApiClient) {
   return fetchAllCursorPages((cursor) =>
     client.v1.me.athena.mail.$get({ query: cursorQuery(cursor) }),
-  );
-}
-
-/** Fetch every Athena message attached to one work item. */
-export function fetchAllAttachedAthenaMail(
-  client: typeof ApiClient,
-  subject: {
-    readonly subjectType: 'task' | 'project' | 'initiative';
-    readonly subjectId: string;
-    readonly organizationId: string;
-  },
-) {
-  return fetchAllCursorPages((cursor) =>
-    client.v1.me.athena.mail.attached.$get({
-      query: { ...subject, ...cursorQuery(cursor) },
-    }),
   );
 }
 

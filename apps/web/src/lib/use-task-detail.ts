@@ -11,7 +11,6 @@
  */
 import { type TaskDetail } from '@docket/work/task-model';
 import { type TaskNavigationSnapshot } from './contracts/entity-navigation';
-import { TaskSubjectRef } from '@docket/work/subject-ref-contract';
 import { type WorkflowState } from '@docket/work/workflow';
 import type { QueryKey } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -24,7 +23,6 @@ import {
   terminalDetailFailure,
   type TerminalDetailFailure,
 } from './detail-aggregate';
-import { useEntityMentions, type EntityMentionsData } from './use-entity-mentions';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery } from './query';
 
 /**
@@ -52,8 +50,6 @@ export interface TaskDetailData {
   snapshot: TaskNavigationSnapshot | null;
   /** A deletion or access-revocation result that must evict cached Task data. */
   terminalFailure: TerminalDetailFailure | null;
-  /** Description references the current viewer can access. */
-  entityMentions: EntityMentionsData;
   /** The stable React Query key for the task detail — mutations invalidate against this. */
   detailKey: QueryKey;
   /** The stable React Query key for the unified Activity history. */
@@ -70,11 +66,6 @@ export type TaskReadState = QueryFailureSource & { readonly isError: boolean };
 export interface TaskDetailOptions {
   /** Whether the aggregate read runs; off once the task is known to be gone. Defaults to on. */
   aggregateEnabled?: boolean;
-  /**
-   * Whether the Resources tab is showing, which is when the description's derived references are
-   * read. Left out, the references are read as soon as the task is.
-   */
-  resourcesOpen?: boolean;
 }
 
 /**
@@ -90,7 +81,6 @@ export function useTaskDetail(
   taskId: string,
   options: TaskDetailOptions = {},
 ): TaskDetailData {
-  const subject = TaskSubjectRef.parse({ subjectType: 'task', subjectId: taskId });
   const detailKey = useMemo<QueryKey>(
     () => queryKeys.taskAggregate(orgId, taskId),
     [orgId, taskId],
@@ -99,7 +89,6 @@ export function useTaskDetail(
     () => queryKeys.taskActivity(orgId, taskId),
     [orgId, taskId],
   );
-  const entityMentions = useEntityMentions(orgId, subject, options.resourcesOpen);
 
   const taskQ = useApiQuery({
     ...taskDetailAggregateDef(orgId, taskId),
@@ -113,7 +102,6 @@ export function useTaskDetail(
     currentActorId: taskQ.data?.viewer.actorId ?? null,
     snapshot: taskQ.data?.snapshot ?? null,
     terminalFailure: terminalDetailFailure(taskQ.error),
-    entityMentions,
     detailKey,
     activityKey,
     isPending: taskQ.isPending,

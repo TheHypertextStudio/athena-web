@@ -355,16 +355,6 @@ export const InitiativeHierarchyLinkOut = z
 /** Initiative hierarchy-link representation. */
 export type InitiativeHierarchyLinkOut = z.infer<typeof InitiativeHierarchyLinkOut>;
 
-/** URL resource attached to an Initiative strategic document. */
-export const InitiativeResourceCreate = z
-  .object({
-    title: z.string().min(1).describe('Human-readable resource title.'),
-    url: z.url().describe('External URL referenced by the Initiative.'),
-  })
-  .meta({ id: 'InitiativeResourceCreate', description: 'Attach a URL to an Initiative.' });
-/** Validated Initiative resource body. */
-export type InitiativeResourceCreate = z.infer<typeof InitiativeResourceCreate>;
-
 /** Compact Initiative reference used by context hierarchy reads. */
 export const InitiativeReference = z.object({
   id: InitiativeId,

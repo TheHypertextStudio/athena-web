@@ -5,6 +5,10 @@ import { attachment, db } from '@docket/db';
 import {
   AttachmentOut,
   AttachmentRemoved,
+  InheritedResourcesOut,
+  ResourceDetailsPatch,
+  ResourceNote,
+  ResourcePurpose,
   WorkResourceSubjectType,
 } from '@docket/work/attachment-contract';
 import { and, asc, eq, isNull } from 'drizzle-orm';
@@ -19,6 +23,9 @@ import {
 import { CursorQuery, pageOf } from '../contracts/pagination';
 import { attachmentOutput, authorizeResourceSubject } from '../content/resource-subject';
 import { loadReadableAttachment } from '../content/attachment-file';
+import { FileDispositionQuery, inlineFileRequested } from '../content/inline-file';
+import { inheritedResources } from '../content/resource-parents';
+import { enqueueSearchUpsert } from '../search/write-through';
 import { removeResourceAttachment } from '../content/resource-removal';
 import { linkedResourceMaterial } from '../content/resource-url';
 import { persistResourceWrite } from '../content/resource-write-receipt';
@@ -39,6 +46,8 @@ const pointer = z.object({
   title: z.string().trim().min(1).max(500),
   url: z.url(),
   requestId: z.string().min(1).max(128),
+  purpose: ResourcePurpose.optional(),
+  note: ResourceNote.optional(),
 });
 const upload = z.object({
   file: z.instanceof(File).refine((file) => file.size > 0 && file.size <= MAX_RESOURCE_BYTES),
@@ -66,7 +75,7 @@ async function persist(
   );
 }
 
-/** Shared attachment management for all work kinds; reads and writes enforce the exact current subject. */
+/** The one resource API for every kind of work; reads and writes enforce the exact current subject. */
 const workResources = new Hono<AppEnv>()
   .get(
     path,
@@ -99,6 +108,23 @@ const workResources = new Hono<AppEnv>()
       );
     },
   )
+  .get(
+    `${path}/inherited`,
+    apiDoc({
+      tag: 'Resources',
+      summary: 'List resources shared from parent work',
+      description:
+        "Returns the resources of the records directly above this work, without copying them: a task's project, a project's program and initiatives, and a program's initiatives. Parents the caller cannot view are left out.",
+      response: InheritedResourcesOut,
+    }),
+    zParam(subjectParam),
+    async (c) => {
+      const { orgId, actorId } = c.get('actorCtx');
+      const subject = { orgId, actorId, ...c.req.valid('param') };
+      await authorizeResourceSubject(subject, 'view');
+      return ok(c, InheritedResourcesOut, { groups: [...(await inheritedResources(subject))] });
+    },
+  )
   .post(
     path,
     apiDoc({
@@ -115,7 +141,11 @@ const workResources = new Hono<AppEnv>()
       await authorizeResourceSubject(subject, 'contribute');
       const input = c.req.valid('json');
       const material = await linkedResourceMaterial(orgId, actorId, input.url, input.title);
-      const { row } = await persist(subject, material, input.requestId);
+      const { row } = await persist(
+        subject,
+        { ...material, purpose: input.purpose, note: input.note },
+        input.requestId,
+      );
       return ok(c, AttachmentOut, attachmentOutput(row));
     },
   )
@@ -150,6 +180,7 @@ const workResources = new Hono<AppEnv>()
     `${path}/:attachmentId/download`,
     apiDoc({ tag: 'Resources', summary: 'Download a work resource file' }),
     zParam(itemParam),
+    zQuery(FileDispositionQuery),
     async (c) => {
       const { orgId, actorId } = c.get('actorCtx');
       const input = c.req.valid('param');
@@ -157,7 +188,45 @@ const workResources = new Hono<AppEnv>()
       const row = await loadReadableAttachment(orgId, actorId, input.attachmentId);
       if (row.subjectType !== input.subjectType || row.subjectId !== input.subjectId)
         throw new NotFoundError();
-      return attachmentStream(row, c.req.header('Range'));
+      return attachmentStream(
+        row,
+        c.req.header('Range'),
+        inlineFileRequested(row, c.req.valid('query').disposition),
+      );
+    },
+  )
+  .patch(
+    `${path}/:attachmentId`,
+    apiDoc({
+      tag: 'Resources',
+      summary: 'Change what a work resource is for',
+      description:
+        'Sets the purpose, the note or both. Work below this record that shows it by reference sees the change.',
+      capability: 'contribute',
+      response: AttachmentOut,
+    }),
+    zParam(itemParam),
+    zJson(ResourceDetailsPatch),
+    async (c) => {
+      const { orgId, actorId } = c.get('actorCtx');
+      const input = c.req.valid('param');
+      await authorizeResourceSubject({ orgId, actorId, ...input }, 'contribute');
+      const [row] = await db
+        .update(attachment)
+        .set({ ...c.req.valid('json'), updatedAt: new Date() })
+        .where(
+          and(
+            eq(attachment.id, input.attachmentId),
+            eq(attachment.organizationId, orgId),
+            eq(attachment.subjectType, input.subjectType),
+            eq(attachment.subjectId, input.subjectId),
+            isNull(attachment.archivedAt),
+          ),
+        )
+        .returning();
+      if (!row) throw new NotFoundError();
+      await enqueueSearchUpsert(orgId, 'attachment', row.id);
+      return ok(c, AttachmentOut, attachmentOutput(row));
     },
   )
   .delete(

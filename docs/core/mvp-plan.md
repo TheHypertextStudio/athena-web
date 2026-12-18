@@ -322,7 +322,7 @@ This is the page you open when you want to understand one effort deeply, and Doc
 - **Project:** a document-like operating brief with one unified people set, health and target in the
   primary header, and secondary properties in an anchored disclosure. Overview keeps the latest
   update, Markdown document, weighted progress, agents, activity, and dependencies together;
-  Tasks, Updates, and URL Resources have dedicated tabs. Projects may support several Initiatives,
+  Tasks, Updates, and Resources have dedicated tabs. Projects may support several Initiatives,
   carry organization-global Labels, and use display metadata stored separately from the work row.
 - **Projects overview:** one filter/group/sort model drives dense List, Task graph, and
   timeline lenses. Medium widths retain the complete roster in a local horizontal scroller rather
@@ -333,6 +333,19 @@ This is the page you open when you want to understand one effort deeply, and Doc
   deduplicated connected Programs/Projects. Connected-work health is a supporting rollup rather
   than the Initiative's status or health. The overview surfaces off-track, at-risk, and stale
   Initiatives before the dense hierarchy roster.
+- **Resources** (the same tab on Tasks, Projects, Programs, and Initiatives): the links, files,
+  and received email that the work depends on. Each resource carries a purpose (guidance, a
+  decision, reference material, or an open question) and an optional note on why it matters
+  here, and anyone who can contribute can change both later. Files and links can be dropped
+  anywhere on the tab. Images open in an in-app viewer, and PDFs open in the browser's own
+  viewer; every other file downloads. Below the work's own resources, the tab lists the resources
+  of the records directly above it, each under the parent's name and linked to it: a Task shows
+  its Project's, a Project shows its Program's and Initiatives', and a Program shows its
+  Initiatives'. Those rows are read from the parent and are edited there. Links mentioned in the
+  work's own description follow, minus any link already listed above.
+  A child reads its parents' resources by reference, so an edit on the parent shows up in every
+  child at once, while attaching a file from the Library copies it, because the copy leaves the
+  Library's owner and becomes the destination's own.
 
 ### 8.5 Cycle detail + Task detail
 

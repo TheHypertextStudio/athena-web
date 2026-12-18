@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { attachmentOutput } from '../content/resource-subject';
 import { uploadBuffered } from '../content/upload-buffered';
 import { attachmentStream } from '../content/attachment-stream';
 /**
@@ -39,8 +40,6 @@ import { deferAfterResponse } from '../lib/after-response';
 import { removeResourceAttachment } from '../content/resource-removal';
 import { assertTaskCapability, buildTaskViewFilter, loadTask } from './task-helpers';
 
-type AttachmentRow = typeof attachment.$inferSelect;
-
 /**
  * Find or create the shared Library row for a direct URL attachment.
  *
@@ -80,26 +79,6 @@ async function resolveAttachmentResource(
     )
     .limit(1);
   return rows[0]?.id ?? null;
-}
-
-/** Project an attachment row into its wire {@link AttachmentOut} shape. */
-function toOut(a: AttachmentRow): z.input<typeof AttachmentOut> {
-  return {
-    id: a.id,
-    organizationId: a.organizationId,
-    subjectType: a.subjectType,
-    subjectId: a.subjectId,
-    kind: a.kind,
-    title: a.title,
-    url: a.url,
-    sourceIntegrationId: a.sourceIntegrationId,
-    externalId: a.externalId,
-    metadata: (a.metadata as Record<string, unknown> | null) ?? null,
-    fileName: a.fileName,
-    mimeType: a.mimeType,
-    byteSize: a.byteSize,
-    createdAt: a.createdAt.toISOString(),
-  };
 }
 
 /** Max size for an uploaded file attachment (bytes). Bounded to limit upload memory and request duration. */
@@ -189,7 +168,7 @@ export const attachmentRoutes = new Hono<AppEnv>()
       return ok(
         c,
         pageOf(AttachmentOut),
-        pageResult(rows.map(toOut), limit, (item) => new Date(item.createdAt)),
+        pageResult(rows.map(attachmentOutput), limit, (item) => new Date(item.createdAt)),
       );
     },
   )
@@ -264,7 +243,7 @@ The \`kind\` determines the required fields, enforced at the schema edge: a \`ur
       });
       await enqueueSearchUpsert(orgId, 'attachment', row.id);
       await enqueueSearchUpsert(orgId, 'task', id);
-      return created(c, AttachmentOut, toOut(row), null);
+      return created(c, AttachmentOut, attachmentOutput(row), null);
     },
   )
   .post(
@@ -297,7 +276,7 @@ The \`kind\` determines the required fields, enforced at the schema edge: a \`ur
         },
         new Uint8Array(await file.arrayBuffer()),
       );
-      return ok(c, AttachmentOut, toOut(row));
+      return ok(c, AttachmentOut, attachmentOutput(row));
     },
   )
   .get(

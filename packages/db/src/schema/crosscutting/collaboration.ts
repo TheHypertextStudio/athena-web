@@ -222,6 +222,12 @@ export const attachment = pgTable(
     draftUploadHash: text('draft_upload_hash'),
     lastEmailStateAction: text('last_email_state_action'),
     lastEmailStateActionAt: timestamp('last_email_state_action_at'),
+    /** What the resource is for in its work: guidance, a decision, reference material or a question. */
+    purpose: text('purpose', { enum: ['guidance', 'decision', 'reference', 'question'] })
+      .notNull()
+      .default('reference'),
+    /** Optional words from a person about why the resource matters to this work. */
+    note: text('note').notNull().default(''),
   },
   (t) => [
     index('attachment_subject_idx').on(t.subjectType, t.subjectId),
@@ -242,6 +248,11 @@ export const attachment = pgTable(
     uniqueIndex('attachment_source_uq')
       .on(t.sourceIntegrationId, t.externalId)
       .where(sql`${t.kind} = 'email'`),
+    check(
+      'attachment_purpose_check',
+      sql`${t.purpose} in ('guidance', 'decision', 'reference', 'question')`,
+    ),
+    check('attachment_note_check', sql`length(${t.note}) <= 4000`),
   ],
 );
 

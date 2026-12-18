@@ -1443,6 +1443,13 @@
       "when": 1793106700017,
       "tag": "0205_retired_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1793106700018,
+      "tag": "0206_resource_purpose",
+      "breakpoints": true
     }
   ]
 }

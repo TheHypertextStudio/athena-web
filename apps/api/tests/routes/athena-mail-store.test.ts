@@ -265,6 +265,51 @@ describe('listAttachmentTargetsPage', () => {
     });
   });
 
+  it('resolves a program attachment with the program’s title', async () => {
+    const { orgId, statusId } = await seedBaseOrg(db, schema);
+    const userId = await seedUserWithHub(db, schema, 'ProgramOwner');
+    const mailbox = await ensureMailbox(userId);
+    const [message] = await db
+      .insert(schema.athenaInboundMessage)
+      .values({
+        organizationId: orgId,
+        ownerUserId: userId,
+        mailboxId: mailbox.id,
+        provider: 'fixture',
+        providerMessageId: `pm_${Math.random().toString(36).slice(2, 8)}`,
+        fromAddress: 'sender@example.com',
+        toAddress: 'key@inbox.athena.docket.localhost',
+        title: 'Program-attached',
+      })
+      .returning();
+    const programId = one(
+      await db
+        .insert(schema.program)
+        .values({
+          organizationId: orgId,
+          name: 'Attachment target program',
+          status: 'active',
+          statusId: statusId('program', 'active'),
+        })
+        .returning({ id: schema.program.id }),
+    ).id;
+    await db.insert(schema.attachment).values({
+      organizationId: orgId,
+      subjectType: 'program',
+      subjectId: programId,
+      kind: 'athena_email',
+      title: 'Program-attached',
+      externalId: assertDefined(message).id,
+    });
+
+    const targets = (await listAttachmentTargetsPage(assertDefined(message).id, 50)).items;
+    expect(targets).toHaveLength(1);
+    expect(targets[0]).toMatchObject({
+      subjectType: 'program',
+      subjectTitle: 'Attachment target program',
+    });
+  });
+
   it('silently drops an attachment whose subject has since been hard-deleted', async () => {
     const { orgId, teamId, statusId } = await seedBaseOrg(db, schema);
     const userId = await seedUserWithHub(db, schema, 'OrphanOwner');

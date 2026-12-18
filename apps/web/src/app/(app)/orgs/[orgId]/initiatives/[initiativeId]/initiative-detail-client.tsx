@@ -30,7 +30,6 @@ import { EditableSubtitle } from '@/components/editor/editable-subtitle';
 import { EditableTitle } from '@/components/editor/editable-title';
 import { DetailUnavailable } from '@/components/entity-detail/detail-unavailable';
 import { WorkResourcesPanel } from '@/components/entity-detail/work-resources-panel';
-import { useEntityMentions } from '@/lib/use-entity-mentions';
 import { UpdatesPanel } from '@/components/entity-detail/updates-panel';
 import { EntityIconPicker } from '@/components/entity-display/entity-icon-picker';
 import { useEntityDisplay } from '@/components/entity-display/use-entity-display';
@@ -160,11 +159,6 @@ export default function InitiativeDetailPage(): JSX.Element {
   const relationships = relationshipsQ.data ?? null;
   const connectedWork = relationships?.connectedWork ?? NO_CONNECTED_WORK;
   const isRelationshipTab = tab === 'subinitiatives' || tab === 'work';
-  const entityMentions = useEntityMentions(
-    orgId,
-    subject,
-    aggregate !== null && tab === 'resources',
-  );
   const planningCalendar = useFiscalYearStartMonth(orgId, targetPickerOpen);
   const membersQ = useApiQuery({ ...orgMembersDef(orgId), enabled: ownerPickerOpen });
   const members = membersQ.data?.items ?? [];
@@ -597,7 +591,6 @@ export default function InitiativeDetailPage(): JSX.Element {
               subjectId={initiativeId}
               canEdit={canEdit}
               description={detail.description}
-              mentions={entityMentions}
             />
           </>
         )}

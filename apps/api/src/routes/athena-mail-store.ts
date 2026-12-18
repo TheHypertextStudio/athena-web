@@ -20,6 +20,7 @@ import {
   attachment,
   db,
   initiative,
+  program,
   project,
   task,
 } from '@docket/db';
@@ -29,6 +30,7 @@ import type {
   AthenaMailMessageOut,
   AthenaMailAttachmentTargetOut,
 } from '@docket/athena/athena-mail-contract';
+import { WorkResourceSubjectType } from '@docket/work/attachment-contract';
 import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 
@@ -335,7 +337,7 @@ export async function listOwnedMessages(
  * @returns the attached messages, newest received first.
  */
 export async function listMessagesAttachedTo(
-  subjectType: 'task' | 'project' | 'initiative',
+  subjectType: WorkResourceSubjectType,
   subjectId: string,
   organizationId: string,
   limit: number,
@@ -391,6 +393,47 @@ export async function loadOwnedMessage(
   return row ?? null;
 }
 
+/** Target ids grouped by the kind of work that holds them. */
+function groupBySubjectType(
+  rows: readonly (typeof attachment.$inferSelect)[],
+): Partial<Record<WorkResourceSubjectType, string[]>> {
+  const groups: Partial<Record<WorkResourceSubjectType, string[]>> = {};
+  for (const row of rows) {
+    const parsed = WorkResourceSubjectType.safeParse(row.subjectType);
+    if (parsed.success) (groups[parsed.data] ??= []).push(row.subjectId);
+  }
+  return groups;
+}
+
+/** Current titles for one kind of attachment target. */
+async function subjectTitles(
+  subjectType: WorkResourceSubjectType,
+  ids: readonly string[],
+): Promise<readonly { id: string; title: string }[]> {
+  switch (subjectType) {
+    case 'task':
+      return db
+        .select({ id: task.id, title: task.title })
+        .from(task)
+        .where(inArray(task.id, [...ids]));
+    case 'project':
+      return db
+        .select({ id: project.id, title: project.name })
+        .from(project)
+        .where(inArray(project.id, [...ids]));
+    case 'program':
+      return db
+        .select({ id: program.id, title: program.name })
+        .from(program)
+        .where(inArray(program.id, [...ids]));
+    case 'initiative':
+      return db
+        .select({ id: initiative.id, title: initiative.name })
+        .from(initiative)
+        .where(inArray(initiative.id, [...ids]));
+  }
+}
+
 /**
  * List the Docket entities one received message is attached to.
  *
@@ -406,34 +449,9 @@ async function projectAttachmentTargets(
   rows: readonly (typeof attachment.$inferSelect)[],
 ): Promise<z.input<typeof AthenaMailAttachmentTargetOut>[]> {
   const titles = new Map<string, string>();
-  const byType = (type: 'task' | 'project' | 'initiative'): string[] =>
-    rows.filter((row) => row.subjectType === type).map((row) => row.subjectId);
-
-  const taskIds = byType('task');
-  if (taskIds.length > 0) {
-    for (const row of await db
-      .select({ id: task.id, title: task.title })
-      .from(task)
-      .where(inArray(task.id, taskIds))) {
-      titles.set(`task:${row.id}`, row.title);
-    }
-  }
-  const projectIds = byType('project');
-  if (projectIds.length > 0) {
-    for (const row of await db
-      .select({ id: project.id, name: project.name })
-      .from(project)
-      .where(inArray(project.id, projectIds))) {
-      titles.set(`project:${row.id}`, row.name);
-    }
-  }
-  const initiativeIds = byType('initiative');
-  if (initiativeIds.length > 0) {
-    for (const row of await db
-      .select({ id: initiative.id, name: initiative.name })
-      .from(initiative)
-      .where(inArray(initiative.id, initiativeIds))) {
-      titles.set(`initiative:${row.id}`, row.name);
+  for (const [subjectType, rowsOfType] of Object.entries(groupBySubjectType(rows))) {
+    for (const entry of await subjectTitles(subjectType as WorkResourceSubjectType, rowsOfType)) {
+      titles.set(`${subjectType}:${entry.id}`, entry.title);
     }
   }
 

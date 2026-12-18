@@ -220,16 +220,6 @@ export const ProjectLabelLinked = z
 /** Project Label-link response value. */
 export type ProjectLabelLinked = z.infer<typeof ProjectLabelLinked>;
 
-/** URL resource attached to a Project's operating record. */
-export const ProjectResourceCreate = z
-  .object({
-    title: z.string().min(1).describe('Human-readable resource title.'),
-    url: z.url().describe('External URL referenced by the Project.'),
-  })
-  .meta({ id: 'ProjectResourceCreate', description: 'Attach a URL to a Project.' });
-/** Validated Project resource body. */
-export type ProjectResourceCreate = z.infer<typeof ProjectResourceCreate>;
-
 /** Full project representation returned by reads. */
 export const ProjectOut = z
   .object({

@@ -15,14 +15,23 @@ import { athenaMailChannel } from './athena-mail-channel';
  * The tenant check on the attach route is membership in the *target* workspace (an active human
  * actor), which is the same boundary every other personal cross-org surface uses.
  */
-import { actor, attachment, athenaInboundMessage, db, initiative, project, task } from '@docket/db';
+import {
+  actor,
+  attachment,
+  athenaInboundMessage,
+  db,
+  initiative,
+  program,
+  project,
+  task,
+} from '@docket/db';
 import {
   AthenaMailAttachBody,
   AthenaMailAttachmentTargetOut,
   AthenaMailboxOut,
   AthenaMailMessageOut,
 } from '@docket/athena/athena-mail-contract';
-import { AttachmentRemoved, AttachmentSubjectType } from '@docket/work/attachment-contract';
+import { AttachmentRemoved, WorkResourceSubjectType } from '@docket/work/attachment-contract';
 import { CursorQuery, pageOf } from '../contracts/pagination';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -55,7 +64,7 @@ const idParam = z.object({ id: z.string() });
 const attachmentParam = z.object({ id: z.string(), attachmentId: z.string() });
 const listQuery = CursorQuery;
 const attachedQuery = CursorQuery.extend({
-  subjectType: AttachmentSubjectType.extract(['task', 'project', 'initiative']),
+  subjectType: WorkResourceSubjectType,
   subjectId: z.string().min(1),
   organizationId: z.string().min(1),
 });
@@ -106,11 +115,11 @@ async function requireMembership(ownerUserId: string, organizationId: string): P
  * @throws {NotFoundError} When it is not that workspace's.
  */
 async function requireSubject(
-  subjectType: 'task' | 'project' | 'initiative',
+  subjectType: WorkResourceSubjectType,
   subjectId: string,
   organizationId: string,
 ): Promise<void> {
-  const table = subjectType === 'task' ? task : subjectType === 'project' ? project : initiative;
+  const table = { task, project, program, initiative }[subjectType];
   const [row] = await db
     .select({ id: table.id })
     .from(table)
@@ -167,7 +176,7 @@ const athenaMail = new Hono<AppEnv>()
       summary: 'List the Athena messages attached to one entity',
       response: pageOf(AthenaMailMessageOut),
       description:
-        'List received messages attached to one task, project, or initiative in receivedAt DESC, id DESC order. Pages default to 50 items, accept at most 100, and omit nextCursor at exhaustion. Reuse a cursor only with the same entity filters.',
+        'List received messages attached to one task, project, program, or initiative in receivedAt DESC, id DESC order. Pages default to 50 items, accept at most 100, and omit nextCursor at exhaustion. Reuse a cursor only with the same entity filters.',
     }),
     zQuery(attachedQuery),
     async (c) => {
@@ -241,7 +250,7 @@ const athenaMail = new Hono<AppEnv>()
       summary: 'Attach a received message to a Docket entity',
       response: AthenaMailAttachmentTargetOut,
       description:
-        'Attach a received message to a task, project, or initiative. The entity’s attachment list then shows the sender and subject and links back to the inbox message. The caller must be an active member of the target workspace, and the target must exist there. Attaching the same message to the same entity twice returns a conflict.',
+        'Attach a received message to a task, project, program, or initiative. The entity’s attachment list then shows the sender and subject and links back to the inbox message. The caller must be an active member of the target workspace, and the target must exist there. Attaching the same message to the same entity twice returns a conflict.',
     }),
     zParam(idParam),
     zJson(AthenaMailAttachBody),

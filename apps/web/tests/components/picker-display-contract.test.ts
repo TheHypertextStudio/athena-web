@@ -10,12 +10,9 @@ function source(path: string): string {
 }
 
 describe('Picker display contract', () => {
-  it('joins configured display rows in direct Project and Task property pickers', () => {
-    const projectDetail = source('apps/web/src/lib/use-project-detail-page.ts');
+  it('joins configured display rows in direct Task property pickers', () => {
     const taskDetail = source('apps/web/src/components/task-detail/use-task-property-model.ts');
 
-    expect(projectDetail).toContain("queryKeys.entityDisplays(orgId, 'initiative')");
-    expect(projectDetail).toContain('toInitiativeOptions(initiatives, initiativeDisplays)');
     // The read is gated on whether the project roster is switched on, so the call names the
     // subject first and the gate after it.
     expect(taskDetail).toContain("useEntityDisplays(orgId, 'project'");

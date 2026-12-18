@@ -11,12 +11,11 @@ import { LazyTabPanels } from '@docket/ui/primitives';
 import type { TaskDetail } from '@docket/work/task-model';
 import type { JSX } from 'react';
 
-import type { EntityMentionsData } from '@/lib/use-entity-mentions';
+import { WorkResourcesPanel } from '@/components/entity-detail/work-resources-panel';
 
 import { TaskGraphTab } from './task-graph-tab';
 import { TASK_TABS, type TaskTab } from './task-masthead-slots';
 import { TaskOverviewPanel, type TaskOverviewMutations } from './task-overview-panel';
-import { TaskResourcesPanel } from './task-resources-panel';
 import type { DescriptionExpansion } from './use-description-expansion';
 
 /** Props for {@link TaskSections}. */
@@ -27,24 +26,23 @@ export interface TaskSectionsProps {
   readonly currentActorId: string | null;
   readonly canEdit: boolean;
   readonly canComment: boolean;
-  readonly mentions: EntityMentionsData;
   readonly projectName: (projectId: string) => string;
   readonly mutations: TaskOverviewMutations;
   readonly expansion: DescriptionExpansion;
 }
 
 /** The section a tab id names, given what the page knows. */
-function ActiveSection({ tab, mentions, ...section }: TaskSectionsProps): JSX.Element {
+function ActiveSection({ tab, ...section }: TaskSectionsProps): JSX.Element {
   const { orgId, task, canEdit } = section;
   switch (tab) {
     case 'resources':
       return (
-        <TaskResourcesPanel
+        <WorkResourcesPanel
           orgId={orgId}
-          taskId={task.id}
+          subjectType="task"
+          subjectId={task.id}
           canEdit={canEdit}
           description={task.description}
-          mentions={mentions}
         />
       );
     case 'graph':

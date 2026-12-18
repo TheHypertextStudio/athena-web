@@ -5,7 +5,7 @@
  *
  * @remarks
  * A received message is a context object, not an email, so this dialog talks about *attaching it
- * to something* rather than about mail: pick a workspace, find the task, project, or initiative,
+ * to something* rather than about mail: pick a workspace, find the task, project, program, or initiative,
  * attach. It is the same shape as any other "link this thing to that thing" flow in the product,
  * which is the point — an Athena email lands in the ordinary attachment list on the entity, so
  * the person who opens that task later needs no idea it came from a mailbox.
@@ -18,7 +18,7 @@ import { OrganizationId } from '@docket/identity-access/ids';
 import type { AthenaMailAttachBody } from '@docket/athena/athena-mail-contract';
 type MailAttachmentSubject = AthenaMailAttachBody['subjectType'];
 import { type SearchOut } from '../../lib/contracts/search';
-import { Folder, Search as SearchIcon, TaskAlt, Target } from '@docket/ui/icons';
+import { Folder, Layers, Search as SearchIcon, TaskAlt, Target } from '@docket/ui/icons';
 import {
   Button,
   ControlGroup,
@@ -77,7 +77,7 @@ function organizationsDef(open: boolean) {
 }
 
 /** The search-result kinds that can host an attachment. */
-const ATTACHABLE_KINDS = new Set(['task', 'project', 'initiative']);
+const ATTACHABLE_KINDS = new Set(['task', 'project', 'program', 'initiative']);
 
 /** Reduce a workspace search response to the entities an attachment can hang off. */
 function toCandidates(result: SearchOut | undefined): readonly AttachCandidate[] {
@@ -103,6 +103,7 @@ function toCandidates(result: SearchOut | undefined): readonly AttachCandidate[]
 /** The leading glyph for each attachable kind. */
 function kindIcon(kind: MailAttachmentSubject): JSX.Element {
   if (kind === 'project') return <Folder aria-hidden="true" className="size-4" />;
+  if (kind === 'program') return <Layers aria-hidden="true" className="size-4" />;
   if (kind === 'initiative') return <Target aria-hidden="true" className="size-4" />;
   return <TaskAlt aria-hidden="true" className="size-4" />;
 }
@@ -111,6 +112,7 @@ function kindIcon(kind: MailAttachmentSubject): JSX.Element {
 const KIND_LABEL: Readonly<Record<MailAttachmentSubject, string>> = {
   task: 'Task',
   project: 'Project',
+  program: 'Program',
   initiative: 'Initiative',
 };
 
@@ -121,7 +123,7 @@ const SEARCH_DEBOUNCE_MS = 180;
 const MIN_SEARCH_CHARS = 2;
 
 /**
- * Attach one received message to a task, project, or initiative.
+ * Attach one received message to a task, project, program, or initiative.
  *
  * @param props - See {@link MailAttachDialogProps}.
  * @returns the attach dialog.
@@ -204,8 +206,8 @@ export function MailAttachDialog({
         <DialogHeader>
           <DialogTitle>Attach to work</DialogTitle>
           <DialogDescription>
-            Attach “{messageTitle}” to a task, project, or initiative so it shows up where the work
-            happens.
+            Attach “{messageTitle}” to a task, project, program, or initiative so it shows up where
+            the work happens.
           </DialogDescription>
         </DialogHeader>
 
@@ -234,7 +236,7 @@ export function MailAttachDialog({
               controlSize="lg"
               variant="filled"
               value={term}
-              placeholder="Search tasks, projects, initiatives"
+              placeholder="Search tasks, projects, programs, initiatives"
               onChange={(e) => {
                 setTerm(e.currentTarget.value);
               }}

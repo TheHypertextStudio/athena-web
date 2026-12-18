@@ -247,9 +247,6 @@ describe('Projects experience contract', () => {
     expect(resources).toContain('useWorkResources(orgId, subjectType, subjectId)');
     expect(resources).toContain('<ResourcesTab');
     expect(resources).toContain('canEdit={canEdit}');
-    expect(resources).toContain(
-      'subject: { type: subjectType, id: subjectId, organizationId: orgId }',
-    );
   });
 
   it('keeps the Resources tab count-free while the panel still receives derived references', () => {
@@ -257,7 +254,6 @@ describe('Projects experience contract', () => {
     expect(detail).not.toMatch(/value: 'resources'[^}]*badge:/);
     const panel = /<WorkResourcesPanel\b[^>]*\/>/.exec(detail)?.[0];
     expect(panel).toContain('description={project.description}');
-    expect(panel).toContain('mentions={entityMentions}');
     const resources = source(workResourcesPanelPath);
     expect(resources).toContain('mentionedExternal={mentions.external}');
     expect(resources).toContain('mentionedEntities={mentions.entities}');

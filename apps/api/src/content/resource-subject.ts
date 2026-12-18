@@ -59,7 +59,7 @@ async function authorizeContainer(
   }
 }
 
-/** Project attachment display fields without exposing its blob key or retry identity. */
+/** The one wire shape for an attachment row, without its blob key or retry identity. */
 export function attachmentOutput(row: typeof attachment.$inferSelect): AttachmentOut {
   return AttachmentOut.parse({
     id: row.id,
@@ -75,6 +75,8 @@ export function attachmentOutput(row: typeof attachment.$inferSelect): Attachmen
     fileName: row.fileName,
     mimeType: row.mimeType,
     byteSize: row.byteSize,
+    purpose: row.purpose,
+    note: row.note,
     createdAt: row.createdAt.toISOString(),
   });
 }

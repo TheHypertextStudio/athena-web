@@ -15,6 +15,7 @@ afterEach(cleanup);
 const ORG_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const TASK_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAW';
 const FILE_ATTACHMENT_ID = '01ARZ3NDEKTSV4RRFFQ69G5FB1';
+const OWNER = { orgId: ORG_ID, subjectType: 'task', subjectId: TASK_ID } as const;
 
 const attachments: readonly AttachmentOut[] = [
   {
@@ -97,7 +98,7 @@ const attachments: readonly AttachmentOut[] = [
     byteSize: 512,
     createdAt: '2026-08-24T12:04:00.000Z',
   },
-].map((attachment) => AttachmentOut.parse(attachment));
+].map((attachment) => AttachmentOut.parse({ purpose: 'reference', note: '', ...attachment }));
 
 const mentionedExternal: readonly EntityMention[] = [
   {
@@ -146,8 +147,11 @@ describe('task Resources', () => {
             code: 'forbidden',
           })
         }
-        onAdd={vi.fn()}
+        owner={OWNER}
+        onAdd={vi.fn(() => Promise.resolve())}
+        onUpdate={vi.fn(() => Promise.resolve())}
         onRemove={vi.fn()}
+        onUpload={vi.fn(() => Promise.resolve())}
         onRetry={vi.fn()}
       />,
     );
@@ -165,8 +169,11 @@ describe('task Resources', () => {
         canEdit={false}
         pending={false}
         error="Could not load resources."
-        onAdd={vi.fn()}
+        owner={OWNER}
+        onAdd={vi.fn(() => Promise.resolve())}
+        onUpdate={vi.fn(() => Promise.resolve())}
         onRemove={vi.fn()}
+        onUpload={vi.fn(() => Promise.resolve())}
         onRetry={retry}
       />,
     );
@@ -176,7 +183,7 @@ describe('task Resources', () => {
   });
 
   it('makes file upload reachable by keyboard and passes the selected file to the action', async () => {
-    const onUpload = vi.fn();
+    const onUpload = vi.fn(() => Promise.resolve());
     const user = userEvent.setup();
     render(
       <ResourcesTab
@@ -184,7 +191,9 @@ describe('task Resources', () => {
         canEdit
         pending={false}
         error={null}
-        onAdd={vi.fn()}
+        owner={OWNER}
+        onAdd={vi.fn(() => Promise.resolve())}
+        onUpdate={vi.fn(() => Promise.resolve())}
         onRemove={vi.fn()}
         onUpload={onUpload}
       />,
@@ -205,9 +214,11 @@ describe('task Resources', () => {
         canEdit
         pending={false}
         error={null}
-        onAdd={vi.fn()}
+        owner={OWNER}
+        onAdd={vi.fn(() => Promise.resolve())}
+        onUpdate={vi.fn(() => Promise.resolve())}
         onRemove={vi.fn()}
-        downloadHref={(attachmentId) => `/download/${attachmentId}`}
+        onUpload={vi.fn(() => Promise.resolve())}
         mentionedExternal={mentionedExternal}
         hasProse
       />,
@@ -216,12 +227,12 @@ describe('task Resources', () => {
     const resources = screen.getByRole('heading', { name: 'Resources' }).closest('div');
     expect(resources).not.toBeNull();
     expect(screen.getAllByRole('link', { name: 'Release plan' })).toHaveLength(1);
-    expect(screen.getByText(/^Email/)).toBeInTheDocument();
-    expect(screen.getByText(/^Calendar/)).toBeInTheDocument();
-    expect(screen.getByText(/^File/)).toBeInTheDocument();
+    expect(screen.getByText(/ · Email · /)).toBeInTheDocument();
+    expect(screen.getByText(/ · Calendar · /)).toBeInTheDocument();
+    expect(screen.getByText(/ · File · /)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download Budget workbook' })).toHaveAttribute(
       'href',
-      `/download/${FILE_ATTACHMENT_ID}`,
+      `/v1/orgs/${ORG_ID}/work-resources/task/${TASK_ID}/${FILE_ATTACHMENT_ID}/download`,
     );
     expect(within(resources as HTMLElement).queryByText('Mentioned in this record')).toBeNull();
   });

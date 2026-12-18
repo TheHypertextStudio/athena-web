@@ -55,11 +55,16 @@ function fileHeaders(row: typeof attachment.$inferSelect, inline: boolean): Head
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
     'Accept-Ranges': 'bytes',
-    ...(inline
-      ? {
-          'Content-Security-Policy':
-            "sandbox; default-src 'none'; img-src 'self'; media-src 'self'",
-        }
-      : {}),
+    ...(inline ? { 'Content-Security-Policy': inlinePolicy(row.mimeType) } : {}),
   });
+}
+
+/**
+ * A sandboxed document cannot load the browser's PDF viewer, so a PDF keeps every other
+ * restriction and may be framed only by the application that serves it.
+ */
+function inlinePolicy(mimeType: string | null): string {
+  if (mimeType?.toLowerCase() === 'application/pdf')
+    return "default-src 'none'; frame-ancestors 'self'";
+  return "sandbox; default-src 'none'; img-src 'self'; media-src 'self'";
 }

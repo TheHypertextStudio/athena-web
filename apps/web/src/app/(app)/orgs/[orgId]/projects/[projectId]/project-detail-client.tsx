@@ -80,7 +80,6 @@ import {
   projectDetailAggregateDef,
   terminalDetailFailure,
 } from '@/lib/detail-aggregate';
-import { useEntityMentions } from '@/lib/use-entity-mentions';
 import { projectWorkSectionsDef } from '@/lib/fetch-project-sections';
 import { useFiscalYearStartMonth } from '@/lib/use-fiscal-year-start-month';
 import { useAppRouter } from '@/lib/interactions/navigation';
@@ -287,11 +286,6 @@ export default function ProjectDetailPage(): JSX.Element {
       'Could not load Project agent sessions.',
       { enabled: aggregate !== null && tab === 'overview' },
     ),
-  );
-  const entityMentions = useEntityMentions(
-    orgId,
-    subject,
-    aggregate !== null && tab === 'resources',
   );
   const mutations = useProjectMutations(orgId, projectId);
   const createLabel = useCreateLabel(orgId);
@@ -852,7 +846,6 @@ export default function ProjectDetailPage(): JSX.Element {
               subjectId={projectId}
               canEdit={canEdit}
               description={project.description}
-              mentions={entityMentions}
             />
           </>
         )}

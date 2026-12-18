@@ -132,6 +132,35 @@ export const AttachmentCreate = z
 /** Validated attachment-create body. */
 export type AttachmentCreate = z.infer<typeof AttachmentCreate>;
 
+/** What a resource is for in its work. */
+export const ResourcePurpose = z
+  .enum(['guidance', 'decision', 'reference', 'question'])
+  .describe(
+    "What the resource is for: 'guidance' to follow, a 'decision' already made, 'reference' material, or an open 'question'.",
+  );
+/** Resource purpose value. */
+export type ResourcePurpose = z.infer<typeof ResourcePurpose>;
+
+/** Longest accepted note on one resource. */
+export const MAX_RESOURCE_NOTE_LENGTH = 4000;
+
+/** A person's account of why one resource matters to its work. */
+export const ResourceNote = z
+  .string()
+  .trim()
+  .max(MAX_RESOURCE_NOTE_LENGTH)
+  .describe('Why the resource matters to this work. An empty string means no note.');
+
+/** Purpose and note changes for one work resource; omitted fields keep their value. */
+export const ResourceDetailsPatch = z
+  .object({ purpose: ResourcePurpose.optional(), note: ResourceNote.optional() })
+  .refine((value) => value.purpose !== undefined || value.note !== undefined, {
+    message: 'Change the purpose, the note or both.',
+  })
+  .meta({ id: 'ResourceDetailsPatch', description: 'Change what a resource is for.' });
+/** Validated resource-details change. */
+export type ResourceDetailsPatch = z.infer<typeof ResourceDetailsPatch>;
+
 /** Full attachment representation returned by reads. */
 export const AttachmentOut = z
   .object({
@@ -172,11 +201,35 @@ export const AttachmentOut = z
       .int()
       .nullable()
       .describe('Size in bytes of a `file` attachment; null for other kinds.'),
+    purpose: ResourcePurpose,
+    note: z.string().describe('Why the resource matters to its work; empty when nobody wrote one.'),
     createdAt: z.string().describe('Creation timestamp (ISO 8601); attachments list oldest-first.'),
   })
   .meta({ id: 'AttachmentOut', description: 'An attachment on a subject.' });
 /** Attachment representation value. */
 export type AttachmentOut = z.infer<typeof AttachmentOut>;
+
+/** Resources a piece of work reads by reference from one parent record. */
+export const InheritedResources = z
+  .object({
+    subjectType: WorkResourceSubjectType.describe('Kind of parent record that owns the resources.'),
+    subjectId: z.string().describe('Id of the parent record.'),
+    name: z.string().describe('Name of the parent record.'),
+    items: z.array(AttachmentOut).describe('The parent record’s resources, oldest first.'),
+  })
+  .meta({
+    id: 'InheritedResources',
+    description: 'One parent record’s resources, shown in its child without copying.',
+  });
+/** Inherited resource group value. */
+export type InheritedResources = z.infer<typeof InheritedResources>;
+
+/** Every readable parent's resources for one piece of work. */
+export const InheritedResourcesOut = z
+  .object({ groups: z.array(InheritedResources) })
+  .meta({ id: 'InheritedResourcesOut', description: 'Resources shared from parent records.' });
+/** Inherited resource response value. */
+export type InheritedResourcesOut = z.infer<typeof InheritedResourcesOut>;
 
 /** Acknowledgement returned when an Attachment is removed. */
 export const AttachmentRemoved = z

@@ -29,7 +29,8 @@ import {
 } from '@docket/ui/primitives';
 import { type JSX, useCallback, useId, useRef, useState } from 'react';
 
-import { api } from '@/lib/api';
+import { transferFile } from '@/lib/resumable-upload';
+import { uploadControl } from '@/lib/upload-control';
 
 /** Errors keyed by the dotted path the server reported them against. */
 export type ElicitationErrorMap = Readonly<Record<string, string>>;
@@ -412,32 +413,24 @@ function FileControl({
         setFailure('This question has no workspace to store a file in.');
         return;
       }
-      setUploading({ name: chosen.name, percent: 10 });
+      setUploading({ name: chosen.name, percent: 0 });
       try {
-        setUploading({ name: chosen.name, percent: 55 });
-        // The file rides as a real multipart part through the typed RPC client, and lands as a
-        // durable task attachment — which is why a file answer survives a reload and why the agent
-        // can read the bytes back through the same attachment route anything else uses.
-        const response = await api.v1.orgs[':orgId'].tasks[':id'].attachments.upload.$post({
-          param: { orgId: uploadTarget.orgId, id: uploadTarget.taskId },
-          form: { file: chosen },
+        // A file answer lands as one of the task's resources through the same transfer every
+        // Resources tab uses, so it survives a reload and the agent reads it back from there.
+        const stored = await transferFile({
+          file: chosen,
+          requestId: crypto.randomUUID(),
+          destination: { kind: 'work', subjectType: 'task', subjectId: uploadTarget.taskId },
+          control: uploadControl(uploadTarget.orgId),
+          onProgress: (percent) => {
+            setUploading({ name: chosen.name, percent });
+          },
         });
-        if (!response.ok) {
-          setFailure('That file could not be uploaded. Try again.');
-          return;
-        }
-        const attachment: {
-          id: string;
-          fileName: string | null;
-          mimeType: string | null;
-          byteSize: number | null;
-        } = await response.json();
-        setUploading({ name: chosen.name, percent: 100 });
         const answer: ElicitationFileAnswer = {
-          attachmentId: attachment.id,
-          fileName: attachment.fileName ?? chosen.name,
-          contentType: attachment.mimeType ?? chosen.type,
-          byteSize: attachment.byteSize ?? chosen.size,
+          attachmentId: stored.id,
+          fileName: stored.fileName,
+          contentType: stored.mimeType,
+          byteSize: stored.byteSize,
         };
         onChange(control.multiple ? [...files, answer] : answer);
       } catch {

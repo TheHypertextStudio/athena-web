@@ -4,6 +4,10 @@ import {
   AttachmentCreate,
   AttachmentOut,
   AttachmentSubjectType,
+  MAX_RESOURCE_NOTE_LENGTH,
+  ResourceDetailsPatch,
+  ResourceNote,
+  ResourcePurpose,
 } from '../src/contracts/attachment';
 import {
   DocumentImageMimeType,
@@ -55,9 +59,21 @@ describe('attachment contracts', () => {
         fileName: null,
         mimeType: null,
         byteSize: null,
+        purpose: 'decision',
+        note: 'Agreed at the review.',
         createdAt: '2026-08-31T12:00:00.000Z',
       }).kind,
     ).toBe('url');
+  });
+
+  it('accepts a purpose or note change and rejects an empty one', () => {
+    expect(ResourceDetailsPatch.parse({ note: '  Read first.  ' })).toEqual({
+      note: 'Read first.',
+    });
+    expect(ResourceDetailsPatch.parse({ purpose: 'question' })).toEqual({ purpose: 'question' });
+    expect(ResourceDetailsPatch.safeParse({}).success).toBe(false);
+    expect(ResourcePurpose.safeParse('whim').success).toBe(false);
+    expect(ResourceNote.safeParse('x'.repeat(MAX_RESOURCE_NOTE_LENGTH + 1)).success).toBe(false);
   });
 
   it('permits only inline-safe raster document images', () => {

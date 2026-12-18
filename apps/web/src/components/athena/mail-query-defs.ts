@@ -80,7 +80,7 @@ export function mailAttachmentsDef(id: string) {
   );
 }
 
-/** Attach a received message to a task, project, or initiative. */
+/** Attach a received message to a task, project, program, or initiative. */
 export function attachMessage(id: string, body: AthenaMailAttachBody) {
   return api.v1.me.athena.mail[':id'].attachments.$post({ param: { id }, json: body });
 }

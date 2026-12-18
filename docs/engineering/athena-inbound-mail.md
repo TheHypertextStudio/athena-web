@@ -179,19 +179,19 @@ operational records rather than hard-coding transient environment status into th
 
 All owner endpoints are under `/v1/me/athena/mail`:
 
-| Route                                                | Behavior                                        |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| `GET /address`                                       | Read/mint address without enabling automation   |
-| `GET /channel`                                       | Read setup and provider-configuration state     |
-| `PUT /channel`                                       | Explicit enrollment/settings change or disable  |
-| `GET /attachments/:messageId/:attachmentId`          | Download an authorized immutable private file   |
-| `GET /channel/outbox`                                | Owner send and delivery state                   |
-| `GET /`                                              | Received messages, newest first                 |
-| `GET /attached?subjectType&subjectId&organizationId` | Messages attached to authorized work            |
-| `GET /:id`                                           | One owned message                               |
-| `GET /:id/attachments`                               | Attached work and titles                        |
-| `POST /:id/attachments`                              | Attach to an authorized task/project/initiative |
-| `DELETE /:id/attachments/:attachmentId`              | Detach without deleting the message             |
+| Route                                                | Behavior                                           |
+| ---------------------------------------------------- | -------------------------------------------------- |
+| `GET /address`                                       | Read/mint address without enabling automation      |
+| `GET /channel`                                       | Read setup and provider-configuration state        |
+| `PUT /channel`                                       | Explicit enrollment/settings change or disable     |
+| `GET /attachments/:messageId/:attachmentId`          | Download an authorized immutable private file      |
+| `GET /channel/outbox`                                | Owner send and delivery state                      |
+| `GET /`                                              | Received messages, newest first                    |
+| `GET /attached?subjectType&subjectId&organizationId` | Messages attached to authorized work               |
+| `GET /:id`                                           | One owned message                                  |
+| `GET /:id/attachments`                               | Attached work and titles                           |
+| `POST /:id/attachments`                              | Attach to authorized work of any of the four kinds |
+| `DELETE /:id/attachments/:attachmentId`              | Detach without deleting the message                |
 
 `/athena/mail` offers setup, copying the address, composing a real test email, inbox and delivery
 state. `/athena/mail/[id]` shows plain text and work attachments. Approval uses the existing

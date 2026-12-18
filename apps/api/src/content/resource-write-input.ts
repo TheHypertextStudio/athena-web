@@ -10,7 +10,7 @@ import type { LibraryRef } from '../contracts/library';
 import type { SearchCaller } from '../search/query';
 import { loadLibrarySource } from './library-reader';
 import { getContainer } from '../container';
-import { MAX_UPLOAD_BYTES } from '@docket/work/attachment-contract';
+import { MAX_UPLOAD_BYTES, type ResourcePurpose } from '@docket/work/attachment-contract';
 import { linkedResourceMaterial } from './resource-url';
 
 /** Validated material for one destination-owned attachment; never carries provider credentials. */
@@ -27,6 +27,9 @@ export interface ResourceMaterial {
   readonly externalResourceId?: string;
   readonly disposition: 'uploaded' | 'copied' | 'linked';
   readonly source?: LibraryRef;
+  /** What the resource is for in its destination; the database default applies when absent. */
+  readonly purpose?: ResourcePurpose | undefined;
+  readonly note?: string | undefined;
 }
 
 /** Decode only canonical bounded base64; Node's otherwise permissive decoder is insufficient. */

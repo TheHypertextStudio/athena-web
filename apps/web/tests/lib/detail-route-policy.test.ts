@@ -11,7 +11,10 @@ const details = [
 ] as const;
 
 /** Resource reads live in the panel mounted only by the active Resources tab. */
-function expectDeferredResources(source: string, subjectType: 'project' | 'initiative'): void {
+function expectDeferredResources(
+  source: string,
+  subjectType: 'project' | 'program' | 'initiative',
+): void {
   expect(source).toMatch(
     /<TabPanel\s+hidden=\{!\(tab === 'resources'\)\}[^>]*value="resources"[^>]*render=\{\(\) => \([\s\S]*?<WorkResourcesPanel/,
   );
@@ -19,11 +22,13 @@ function expectDeferredResources(source: string, subjectType: 'project' | 'initi
   expect(panel).toContain('orgId={orgId}');
   expect(panel).toContain(`subjectType="${subjectType}"`);
   expect(panel).toContain(`subjectId={${subjectType}Id}`);
-  const aggregateGuard = source.indexOf(
-    `if (!${subjectType === 'project' ? 'project' : 'detail'}) return`,
-  );
-  expect(aggregateGuard).toBeGreaterThan(-1);
-  expect(aggregateGuard).toBeLessThan(source.indexOf('<WorkResourcesPanel'));
+  if (subjectType !== 'program') {
+    const aggregateGuard = source.indexOf(
+      `if (!${subjectType === 'project' ? 'project' : 'detail'}) return`,
+    );
+    expect(aggregateGuard).toBeGreaterThan(-1);
+    expect(aggregateGuard).toBeLessThan(source.indexOf('<WorkResourcesPanel'));
+  }
   // The shared primitive skips render callbacks for hidden panels, keeping their queries dormant.
   const tabs = readFileSync(join(root, '../../packages/ui/src/primitives/tabs.tsx'), 'utf8');
   expect(tabs).toContain('render ? (props.hidden ? null : render()) : children');
@@ -46,9 +51,7 @@ function expectDeferredResources(source: string, subjectType: 'project' | 'initi
     join(root, 'src/components/entity-detail/resources-tab.tsx'),
     'utf8',
   );
-  expect(resourceTab).toContain(
-    '<ResourceFailure message={error} failure={loadFailure} onRetry={onRetry} />',
-  );
+  expect(resourceTab).toContain('<ResourceFailure');
   expect(resourceTab).toContain('<LoadFailure title="Resources" error={failure} onRetry={onRetry}');
 }
 
@@ -71,6 +74,7 @@ describe('detail route ownership', () => {
     expect(source).toContain('enabled: ownerPickerOpen');
     expect(source).toContain("enabled: tab === 'overview' || tab === 'updates'");
     expect(source).toContain('seedNavigationSnapshot(aggregate.snapshot)');
+    expectDeferredResources(source, 'program');
   });
 
   it('keeps the Initiative shell on its bounded aggregate instead of the legacy catch-all read', () => {

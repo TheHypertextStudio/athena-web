@@ -122,7 +122,6 @@ function TaskDetailReady({
           currentActorId={detail.currentActorId}
           canEdit={canEdit}
           canComment={detail.capabilities?.comment ?? false}
-          mentions={detail.entityMentions}
           projectName={projectName}
           mutations={mutations}
           expansion={expansion}
@@ -141,10 +140,7 @@ export default function TaskDetailPage(): JSX.Element {
   const navigationSnapshot = useNavigationSnapshot('task', taskId);
   const [aggregateEnabled, setAggregateEnabled] = useState(true);
   const [terminalState, setTerminalState] = useState<TaskTerminalState | null>(null);
-  const detail = useTaskDetail(orgId, taskId, {
-    aggregateEnabled,
-    resourcesOpen: tab === 'resources',
-  });
+  const detail = useTaskDetail(orgId, taskId, { aggregateEnabled });
   const { task, snapshot, detailKey, terminalFailure } = detail;
 
   useTaskPageIdentity(orgId, taskId, task?.title ?? navigationSnapshot?.title);

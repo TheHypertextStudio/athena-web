@@ -34,8 +34,8 @@ vi.mock('../../src/components/task-detail/task-relations', () => ({
 vi.mock('../../src/components/task-detail/task-activity-feed', () => ({
   TaskActivityFeed: () => <div data-testid="activity" />,
 }));
-vi.mock('../../src/components/task-detail/task-resources-panel', () => ({
-  TaskResourcesPanel: () => {
+vi.mock('../../src/components/entity-detail/work-resources-panel', () => ({
+  WorkResourcesPanel: () => {
     mounted.resources();
     return <div data-testid="resources" />;
   },
@@ -92,7 +92,6 @@ function renderSections(tab: TaskSectionsProps['tab']): void {
         currentActorId={null}
         canEdit
         canComment
-        mentions={{ external: [], entities: [], isPending: false }}
         projectName={() => 'Atlas'}
         mutations={{
           patchTask: vi.fn(),

@@ -568,12 +568,9 @@ describe('initiatives context hierarchy', () => {
         .from(schema.initiativeLabel)
         .where(eq(schema.initiativeLabel.initiativeId, root)),
     ).toHaveLength(1);
-    const resource = await writer.request(`/${root}/resources`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ title: 'Board packet', url: 'https://example.com/packet' }),
-    });
-    expect(resource.status).toBe(201);
+    const packet = { title: 'Board packet', kind: 'url' as const, subjectId: root };
+    const resource = { ...packet, organizationId: orgId, subjectType: 'initiative' as const };
+    await db.insert(schema.attachment).values(resource);
 
     const aggregate = await writer.request(`/${root}/aggregate`);
     expect(aggregate.status).toBe(200);

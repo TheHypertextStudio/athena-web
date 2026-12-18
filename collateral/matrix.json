@@ -1,0 +1,57 @@
+{
+  "$schema": "https://raw.githubusercontent.com/TheHypertextStudio/product-standards/main/schemas/collateral-matrix.schema.json",
+  "schema_version": 2,
+  "product": "docket",
+  "default_locale": "en-US",
+  "clock": "2026-01-06T09:41:00",
+  "timezone": "America/Los_Angeles",
+  "targets": [
+    {
+      "platform": "web",
+      "stack": "nextjs",
+      "app": "apps/web",
+      "form_factors": ["desktop", "laptop", "phone"],
+      "appearances": ["light", "dark"],
+      "locales": ["en-US"],
+      "moments": [
+        {
+          "id": "plan-outcome",
+          "kind": "core",
+          "path": "/orgs/{orgId}/plans/{planId}",
+          "ready": "text=Ready for paid teams"
+        },
+        {
+          "id": "portfolio-timeline",
+          "kind": "core",
+          "path": "/portfolio",
+          "ready": "text=Enterprise onboarding"
+        },
+        {
+          "id": "task-brief",
+          "kind": "detail",
+          "path": "/orgs/{orgId}/tasks/{taskId}",
+          "ready": "text=Acceptance criteria"
+        },
+        {
+          "id": "plan-day",
+          "kind": "home",
+          "path": "/today",
+          "ready": "text=Review the CSV export pull request"
+        }
+      ],
+      "stories": [
+        {
+          "id": "walk-outcome-plan",
+          "kind": "core",
+          "path": "/orgs/{orgId}/plans/{planId}",
+          "ready": "text=Ready for paid teams",
+          "fps": 60,
+          "min_fps": 30,
+          "max_duration_s": 25,
+          "formats": ["mp4"],
+          "extract_beats": true
+        }
+      ]
+    }
+  ]
+}

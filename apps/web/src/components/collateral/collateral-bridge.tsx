@@ -1,0 +1,117 @@
+'use client';
+
+import { type JSX, useEffect } from 'react';
+
+import { beat, getCollateralSession, pause, signalDone, signalReady } from '@/lib/collateral';
+
+import { COLLATERAL_STORIES, type CollateralStep } from './collateral-stories';
+
+/** How long a story waits for the element its next step needs before it gives up. */
+const STEP_TIMEOUT_MS = 15_000;
+
+/** How a story step names the element it acts on. */
+interface StepTarget {
+  readonly text?: string;
+  readonly label?: string;
+  readonly selector?: string;
+}
+
+function findTarget(step: StepTarget): HTMLElement | null {
+  if (step.selector) return document.querySelector<HTMLElement>(step.selector);
+  if (step.label) {
+    return document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(step.label)}"]`);
+  }
+  if (step.text) {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+    let match: HTMLElement | null = null;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const element = node as HTMLElement;
+      if (element.childElementCount === 0 && element.textContent.trim() === step.text) {
+        match = element;
+        break;
+      }
+    }
+    return match;
+  }
+  return null;
+}
+
+async function waitForTarget(step: CollateralStep): Promise<HTMLElement> {
+  const deadline = performance.now() + STEP_TIMEOUT_MS;
+  for (;;) {
+    const found = findTarget(step);
+    if (found && found.getClientRects().length > 0) return found;
+    if (performance.now() > deadline) {
+      throw new Error(`Story step never found ${step.label ?? step.text ?? step.selector ?? ''}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+async function runStep(step: CollateralStep): Promise<void> {
+  switch (step.do) {
+    case 'wait':
+      await waitForTarget(step);
+      return;
+    case 'pause':
+      await pause(step.seconds);
+      return;
+    case 'beat':
+      beat(step.id);
+      return;
+    case 'click': {
+      const target = await waitForTarget(step);
+      const clickable =
+        target.closest<HTMLElement>('a,button,[role="button"],[role="link"]') ?? target;
+      clickable.click();
+      return;
+    }
+    case 'reveal': {
+      const target = await waitForTarget(step);
+      target.scrollIntoView({ behavior: 'smooth', block: step.block ?? 'center' });
+      return;
+    }
+  }
+}
+
+/**
+ * Plays a matrix story in the running app, then tells the capture driver it is done.
+ *
+ * @remarks
+ * Each step acts on the real page the way a person would, through ordinary DOM clicks, so the
+ * recording shows Docket's own transitions and data rather than a reconstruction. Stories only
+ * start once their first `wait` target has rendered.
+ */
+async function playStory(id: string): Promise<void> {
+  const story = COLLATERAL_STORIES[id];
+  if (!story) {
+    signalDone('error', `Docket has no collateral story named ${id}`);
+    return;
+  }
+  try {
+    for (const step of story) await runStep(step);
+    signalDone('ok');
+  } catch (error) {
+    signalDone('error', error instanceof Error ? error.message : String(error));
+  }
+}
+
+/**
+ * Connects Docket to a release collateral capture.
+ *
+ * @remarks
+ * Renders nothing and does nothing in a normal browser. Under the collateral tool it hides
+ * scrollbars (which headless Chromium paints over captures), marks the page ready, and plays the
+ * requested motion story. Data comes from the account the demo seed populated, through the same
+ * API every person uses.
+ */
+export function CollateralBridge(): JSX.Element | null {
+  useEffect(() => {
+    const session = getCollateralSession();
+    if (!session) return;
+    document.documentElement.dataset.collateral = session.story ?? session.moment ?? '';
+    signalReady();
+    if (session.story) void playStory(session.story);
+  }, []);
+  return null;
+}

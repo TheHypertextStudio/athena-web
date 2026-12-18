@@ -76,3 +76,10 @@
     animation: none;
   }
 }
+
+/* Release collateral captures run in headless Chromium, which paints classic scrollbars over the
+   frame. Only the collateral tool sets this attribute (see components/collateral). */
+html[data-collateral] *,
+html[data-collateral] {
+  scrollbar-width: none;
+}

@@ -14,6 +14,7 @@ import {
   subscribeOutbox,
 } from '@/components/pwa/outbox';
 import { canQueueWrites } from '@/components/pwa/outbox-store';
+import { CollateralBridge } from '@/components/collateral/collateral-bridge';
 import { probeSession } from '@/lib/auth-client';
 import { createQueryClient } from '@/lib/query';
 import { SessionExpiredError } from '@/lib/query';
@@ -83,6 +84,7 @@ export function Providers({ children }: ProvidersProps): JSX.Element {
               <ServiceWorkerProvider>{children}</ServiceWorkerProvider>
               {/* Notices mount at the root so sign-in and onboarding can report a failure too. */}
               <Toaster />
+              <CollateralBridge />
             </QueryClientProvider>
           </AuthenticationInterlockProvider>
         </TooltipProvider>

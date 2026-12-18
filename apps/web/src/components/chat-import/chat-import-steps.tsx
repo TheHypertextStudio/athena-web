@@ -4,11 +4,10 @@
  * The bodies of the Import from chat dialog. Each step fills the dialog on its own; the tracker in
  * the header is the only thing the steps share.
  */
-import type { DocketImportIssue } from '@docket/work/chat-import-contract';
+import { formatDocketImport, type DocketImportIssue } from '@docket/work/chat-import-contract';
 import { CHAT_IMPORT_PROMPTS, type ChatImportPrompt } from '@docket/work/chat-import-prompts';
-import { Check, CheckCircle2, MessagesSquare, OpenBook, Tag } from '@docket/ui/icons';
+import { Check, MessagesSquare, OpenBook, Tag } from '@docket/ui/icons';
 import {
-  ActionButton,
   DialogBody,
   ExclusiveChoice,
   Field,
@@ -17,8 +16,6 @@ import {
 } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import type { ComponentType, JSX } from 'react';
-
-import { writeClipboard } from '@/lib/clipboard/write';
 
 import { importIssueParts } from './describe-issue';
 
@@ -106,41 +103,35 @@ export function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Ele
 
 /** Props for {@link PasteStep}. */
 interface PasteStepProps {
-  readonly prompt: ChatImportPrompt;
   readonly text: string;
   readonly onTextChange: (text: string) => void;
   readonly failed: boolean;
 }
 
-/** Step 2: confirm the copy, then take the chatbot's reply. */
-export function PasteStep({ prompt, text, onTextChange, failed }: PasteStepProps): JSX.Element {
+/**
+ * Step 2: take the chatbot's reply. A reply pasted into the empty field arrives laid out, with its
+ * import block indented, so the person can read what they are about to review.
+ */
+export function PasteStep({ text, onTextChange, failed }: PasteStepProps): JSX.Element {
   return (
-    <DialogBody className="flex flex-col gap-5">
-      <div className="bg-surface-container flex items-center gap-3 rounded-xl py-2 ps-3 pe-2">
-        <CheckCircle2 aria-hidden="true" className="text-primary size-5 shrink-0" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Text token="title-small">{prompt.title} prompt copied</Text>
-          <Text token="body-small" tone="muted">
-            Paste it into ChatGPT, Claude or any other chatbot.
-          </Text>
-        </div>
-        <ActionButton
-          variant="ghost"
-          size="sm"
-          label="Copy again"
-          doneLabel="Copied"
-          doneMessage={`${prompt.title} prompt copied.`}
-          onAction={() => writeClipboard({ text: prompt.text, html: '' })}
-        />
-      </div>
+    <DialogBody>
       <Field
         label="Chatbot’s reply"
         {...(failed ? { error: 'Docket couldn’t read that reply. Try again.' } : {})}
       >
         <Textarea
           value={text}
-          rows={8}
+          rows={12}
+          spellCheck={false}
+          className="text-body-small font-mono"
           placeholder="Paste the chatbot’s whole reply here."
+          onPaste={(event) => {
+            if (text.trim().length > 0) return;
+            const pasted = event.clipboardData.getData('text/plain');
+            if (pasted.length === 0) return;
+            event.preventDefault();
+            onTextChange(formatDocketImport(pasted));
+          }}
           onChange={(event) => {
             onTextChange(event.target.value);
           }}

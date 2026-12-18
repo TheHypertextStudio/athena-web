@@ -272,3 +272,26 @@ export function parseDocketImport(text: string): DocketImportParse {
     issues: byItem(hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)]),
   };
 }
+
+/**
+ * Lay out the last `docket-import` block in pasted text for reading: its JSON indented two
+ * spaces, and the whole text trimmed. Text without a block, or whose block is not valid JSON, is
+ * only trimmed, so a broken reply keeps exactly what the chatbot wrote.
+ *
+ * @param text - The pasted answer.
+ * @returns the answer with its block reformatted.
+ */
+export function formatDocketImport(text: string): string {
+  const trimmed = text.trim();
+  const last = [...trimmed.matchAll(FENCE)].at(-1);
+  if (!last || last.index === undefined) return trimmed;
+  const fence = last[1] ?? '```';
+  let json: unknown;
+  try {
+    json = JSON.parse(last[2] ?? '');
+  } catch {
+    return trimmed;
+  }
+  const block = `${fence}${DOCKET_IMPORT_FENCE}\n${JSON.stringify(json, null, 2)}\n${fence}`;
+  return `${trimmed.slice(0, last.index)}${block}${trimmed.slice(last.index + last[0].length)}`;
+}

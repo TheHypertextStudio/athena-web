@@ -216,8 +216,11 @@ commits on the canvas, and the commit is one undoable change set like any other.
 
 The dialog runs in steps, each with one primary action. The person picks one prompt and copies it;
 a successful copy moves to the paste step, and a failed copy stays put with "Try again". When a
-pasted block is refused, its problems replace the paste step, in item order, and "Edit answer"
-returns to the pasted text unchanged.
+pasted block is refused, its problems replace the paste step, in item order, and "Edit reply"
+returns to the pasted text unchanged. The paste step offers "Copy prompt again" beside "Review as
+plan". A reply pasted into the empty field is trimmed and its block's JSON indented two spaces
+(`formatDocketImport`), shown in a monospace field; a block that is not valid JSON is kept as
+written.
 
 ## Deferred
 

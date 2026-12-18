@@ -1,7 +1,7 @@
 /** The docket-import/1 block a chatbot writes for Import from chat. */
 import { describe, expect, it } from 'vitest';
 
-import { parseDocketImport } from '../src/contracts/chat-import';
+import { formatDocketImport, parseDocketImport } from '../src/contracts/chat-import';
 
 const fence = (json: unknown): string =>
   `Here is what we decided.\n\n\`\`\`docket-import\n${JSON.stringify(json, null, 2)}\n\`\`\`\n`;
@@ -123,5 +123,21 @@ describe('parseDocketImport', () => {
     );
     expect(wrongTag.kind).toBe('invalid');
     expect(extra.kind).toBe('invalid');
+  });
+});
+
+describe('formatDocketImport', () => {
+  it('indents the block and trims the reply', () => {
+    const text = '\n Summary.\n\n```docket-import\n{"format":"docket-import/1","items":[]}\n```\n';
+
+    expect(formatDocketImport(text)).toBe(
+      'Summary.\n\n```docket-import\n{\n  "format": "docket-import/1",\n  "items": []\n}\n```',
+    );
+  });
+
+  it('keeps a block that is not valid JSON exactly as written', () => {
+    const text = 'Summary.\n\n```docket-import\n{"format": oops}\n```';
+
+    expect(formatDocketImport(` ${text} `)).toBe(text);
   });
 });

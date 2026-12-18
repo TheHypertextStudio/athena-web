@@ -32,8 +32,8 @@ interface ApprovalTreatment {
 /** The tone shared by the two states in which nothing was applied. */
 const ERROR_TONE = 'text-error border-error/40';
 
-/** The tone for proposals that left the queue undecided. */
-const QUIET_TONE = 'text-on-surface-variant border-outline-variant';
+/** Undecided proposals keep the outline badge's own neutral hairline and text. */
+const QUIET_TONE = '';
 
 /** Per-status treatment for every gated-action approval state. */
 const APPROVAL_TREATMENT: Record<

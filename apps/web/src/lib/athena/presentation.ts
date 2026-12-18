@@ -131,7 +131,8 @@ export interface AthenaActivityPresentation {
   /** A tool step whose call ran and did not do what it was asked. */
   readonly failed?: boolean;
   /** The saved approval gate state, when this action went through review. */
-  readonly approvalStatus?: 'proposed' | 'approved' | 'rejected' | 'applied' | 'failed';
+  readonly approvalStatus?:
+    'proposed' | 'approved' | 'rejected' | 'applied' | 'failed' | 'superseded' | 'expired';
   readonly technical?: {
     readonly toolName?: string;
     readonly connection?: string;

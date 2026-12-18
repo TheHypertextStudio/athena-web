@@ -96,6 +96,26 @@ describe('ChatImportDialog', () => {
     });
   });
 
+  it('ends each problem with one period, before and after copying the fix request', async () => {
+    renderDialog();
+    await paste(
+      block({
+        format: 'docket-import/1',
+        items: [{ id: 't1', kind: 'task', title: 'Write it', parent: 'p9' }],
+      }),
+    );
+    const list = screen.getByRole('list', { name: 'Problems in the reply' });
+    const before = list.textContent;
+    expect(before).toContain('"p9" is not a project in this import.');
+    expect(before).not.toContain('..');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
+    await screen.findByRole('button', { name: 'Copied' });
+
+    expect(screen.getByRole('list', { name: 'Problems in the reply' }).textContent).toBe(before);
+    expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('..'));
+  });
+
   it('keeps the step tracker on step 2 while the reply needs fixing', async () => {
     renderDialog();
     expect(screen.getByRole('listitem', { current: 'step' }).textContent).toContain(

@@ -39,6 +39,7 @@ import { createMcpCatalog } from './catalog';
 import type { ProvenanceBase } from '../lib/provenance/context';
 import { type DeclaredClientInfo, mcpProvenance } from './provenance';
 import { registerPrompts } from './prompts';
+import { SKILL_INSTRUCTIONS, registerSkills } from './skills';
 import { withRequestScope } from './request-context';
 import { registerResources } from './resources';
 import { SERVED_ICONS } from '../routes/brand-icons';
@@ -117,7 +118,9 @@ export function buildServer(
   // three lists; only the tool list actually fires one, when a grant change alters what the
   // caller may call.
   const server = new McpServer(serverInfo(), {
-    instructions: `${TEMPLATE_GUIDANCE}
+    instructions: `${SKILL_INSTRUCTIONS}
+
+${TEMPLATE_GUIDANCE}
 
 Use view_work_graph for questions about remaining project work, blockers, upcoming dependencies, or how programs and initiatives fit together. It returns a read-only graph with visible external context and expandable completed work.
 
@@ -138,6 +141,7 @@ Proactively use view_workload during scheduling, daily planning, adding work, an
   registerTools(catalog, ctx, sessionId, provenance);
   registerResources(catalog, ctx);
   registerPrompts(catalog, ctx);
+  registerSkills(catalog);
   catalog.installListHandlers(ctx);
   catalog.installSubscriptionHandlers(ctx, sessionId);
   // Overrides the SDK's own auto-installed tasks/get + tasks/cancel handlers (installed above by

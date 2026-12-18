@@ -58,3 +58,8 @@ apps/web/.open-next/
 apps/athena-site/public/studio-credit/
 apps/docket-site/public/studio-credit/
 docs/design/footer-studies/assets/studio-credit/
+
+# Written verbatim by `apps/api/scripts/generate-skill-catalog.ts` from `plugins/docket/skills`, and
+# `apps/api/tests/mcp/skill-catalog.test.ts` asserts the committed file is byte-identical to what
+# the generator emits. The generator owns this file's shape, as with the files above.
+apps/api/src/mcp/skill-catalog.generated.ts

@@ -6,8 +6,8 @@
  *
  * @remarks
  * Each step owns the whole dialog and has one primary action: choose and copy a prompt, paste the
- * answer, and, when the answer is refused, read its problems before editing it. Problems replace
- * the paste step rather than growing it.
+ * reply, and, when the reply is refused, read what each item needs before editing it. Problems
+ * replace the paste step rather than growing it, and the header tracker keeps the place in view.
  */
 import { parseDocketImport, type DocketImportIssue } from '@docket/work/chat-import-contract';
 import { CHAT_IMPORT_PROMPTS, type ChatImportPrompt } from '@docket/work/chat-import-prompts';
@@ -15,16 +15,11 @@ import {
   ActionButton,
   Button,
   Dialog,
-  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  ExclusiveChoice,
-  Field,
-  Text,
-  Textarea,
 } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
@@ -33,7 +28,14 @@ import { writeClipboard } from '@/lib/clipboard/write';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
-import { describeImportIssue } from './describe-issue';
+import {
+  type ChatImportStep,
+  ChooseStep,
+  PasteStep,
+  ProblemsStep,
+  StepTracker,
+} from './chat-import-steps';
+import { fixRequest } from './describe-issue';
 
 /** Props for {@link ChatImportDialog}. */
 export interface ChatImportDialogProps {
@@ -47,9 +49,6 @@ interface ChatImportInput {
   readonly orgId: string;
   readonly text: string;
 }
-
-/** Where the dialog stands. */
-type ChatImportStep = 'choose' | 'paste' | 'problems';
 
 /** Parse locally first, then draft the plan and open it. */
 function useChatImport(organizationId: string | null, onOpenChange: (open: boolean) => void) {
@@ -65,7 +64,7 @@ function useChatImport(organizationId: string | null, onOpenChange: (open: boole
             param: { orgId: input.orgId },
             json: { text: input.text },
           }),
-        'Could not read that answer. Check the pasted text and try again.',
+        'Docket couldn’t read that reply. Check the pasted text and try again.',
       ),
     invalidateKeys: [['me', 'plans']],
   });
@@ -101,107 +100,21 @@ function useChatImport(organizationId: string | null, onOpenChange: (open: boole
   return { step, setStep, text, setText, issues, submit, close, review };
 }
 
-/** Props for {@link ChooseStep}. */
-interface ChooseStepProps {
-  readonly prompt: ChatImportPrompt;
-  readonly onPromptChange: (id: string) => void;
-}
-
-/** Step 1: pick the one prompt that fits the conversation. */
-function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Element {
-  return (
-    <DialogBody className="flex flex-col gap-3">
-      <ExclusiveChoice
-        label="What to bring over"
-        fill
-        value={prompt.id}
-        onValueChange={onPromptChange}
-        items={CHAT_IMPORT_PROMPTS.map((item) => ({ value: item.id, label: item.title }))}
-      />
-      <Text as="p" token="body-medium" tone="muted">
-        {prompt.description}
-      </Text>
-    </DialogBody>
-  );
-}
-
-/** Props for {@link PasteStep}. */
-interface PasteStepProps {
-  readonly prompt: ChatImportPrompt;
-  readonly text: string;
-  readonly onTextChange: (text: string) => void;
-  readonly failed: boolean;
-}
-
-/** Step 2: paste the chatbot's answer. */
-function PasteStep({ prompt, text, onTextChange, failed }: PasteStepProps): JSX.Element {
-  return (
-    <DialogBody className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <Text as="p" token="body-medium" tone="muted">
-          {prompt.title} prompt copied. Paste it into your chatbot.
-        </Text>
-        <ActionButton
-          variant="ghost"
-          size="sm"
-          label="Copy again"
-          doneLabel="Copied"
-          doneMessage={`${prompt.title} prompt copied.`}
-          onAction={() => writeClipboard({ text: prompt.text, html: '' })}
-        />
-      </div>
-      <Field
-        label="Chatbot answer"
-        {...(failed ? { error: 'Could not read that answer. Try again.' } : {})}
-      >
-        <Textarea
-          value={text}
-          rows={10}
-          placeholder="Paste the whole answer, including the docket-import block."
-          onChange={(event) => {
-            onTextChange(event.target.value);
-          }}
-        />
-      </Field>
-    </DialogBody>
-  );
-}
-
-/** Props for {@link ProblemsStep}. */
-interface ProblemsStepProps {
-  readonly issues: readonly DocketImportIssue[];
-}
-
-/** Step 2, refused: every reason the answer was refused, in item order. */
-function ProblemsStep({ issues }: ProblemsStepProps): JSX.Element {
-  return (
-    <DialogBody>
-      <ul className="flex list-disc flex-col gap-1 pl-5" aria-label="Problems in the answer">
-        {issues.map((issue, index) => (
-          <li key={`${issue.path.join('.')}-${String(index)}`}>
-            <Text as="span" token="body-medium">
-              {describeImportIssue(issue)}
-            </Text>
-          </li>
-        ))}
-      </ul>
-    </DialogBody>
-  );
-}
-
 /** What each step says under the title. */
 const STEP_DESCRIPTION: Record<ChatImportStep, string> = {
-  choose: 'Step 1 of 2. Choose what to bring over, then paste the prompt into any chatbot.',
+  choose:
+    'Pick what this chat was about. Docket gives you a prompt that turns the chat into tasks and projects.',
   paste:
-    'Step 2 of 2. Paste the chatbot’s whole answer. You review it as a draft plan; nothing is created until you commit it.',
+    'Paste the chatbot’s whole reply. You review everything as a draft plan before anything is created.',
   problems:
-    'Nothing was imported. Fix these in the answer, or ask the chatbot to correct them, then review again.',
+    'Nothing was imported. Ask the chatbot to fix these, or edit the reply yourself, then review again.',
 };
 
 /** Props for {@link StepActions}. */
 interface StepActionsProps {
   readonly step: ChatImportStep;
   readonly prompt: ChatImportPrompt;
+  readonly issues: readonly DocketImportIssue[];
   readonly onStep: (step: ChatImportStep) => void;
   readonly onClose: () => void;
   readonly onReview: () => void;
@@ -213,6 +126,7 @@ interface StepActionsProps {
 function StepActions({
   step,
   prompt,
+  issues,
   onStep,
   onClose,
   onReview,
@@ -256,12 +170,19 @@ function StepActions({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
+          <ActionButton
+            variant="secondary"
+            label="Copy fix request"
+            doneLabel="Copied"
+            doneMessage="Fix request copied. Paste it into your chatbot."
+            onAction={() => writeClipboard({ text: fixRequest(issues), html: '' })}
+          />
           <Button
             onClick={() => {
               onStep('paste');
             }}
           >
-            Edit answer
+            Edit reply
           </Button>
         </>
       )}
@@ -290,7 +211,8 @@ export function ChatImportDialog({
     >
       <DialogContent presentation={{ kind: 'centered', size: 'standard' }}>
         <DialogHeader>
-          <DialogTitle>{step === 'problems' ? 'Fix the answer' : 'Import from chat'}</DialogTitle>
+          <DialogTitle>Import from chat</DialogTitle>
+          <StepTracker step={step} />
           <DialogDescription>{STEP_DESCRIPTION[step]}</DialogDescription>
         </DialogHeader>
         {step === 'choose' ? (
@@ -304,6 +226,7 @@ export function ChatImportDialog({
           <StepActions
             step={step}
             prompt={prompt}
+            issues={issues}
             onStep={setStep}
             onClose={close}
             onReview={review}

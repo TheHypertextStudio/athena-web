@@ -26,12 +26,12 @@ function renderDialog() {
 async function copyPrompt(name = 'Whole conversation') {
   fireEvent.click(screen.getByRole('radio', { name }));
   fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
-  return screen.findByLabelText('Chatbot answer');
+  return screen.findByLabelText('Chatbot’s reply');
 }
 
 async function paste(text: string) {
   await copyPrompt();
-  fireEvent.change(screen.getByLabelText('Chatbot answer'), { target: { value: text } });
+  fireEvent.change(screen.getByLabelText('Chatbot’s reply'), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: 'Review as plan' }));
 }
 
@@ -49,12 +49,12 @@ describe('ChatImportDialog', () => {
 
   it('copies the chosen prompt, then asks for the answer', async () => {
     renderDialog();
-    expect(screen.queryByLabelText('Chatbot answer')).toBeNull();
+    expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
 
     await copyPrompt('One topic');
 
     expect(writeText).toHaveBeenCalledWith(CHAT_IMPORT_PROMPTS[1]?.text);
-    expect(screen.getByText('One topic prompt copied. Paste it into your chatbot.')).toBeTruthy();
+    expect(screen.getByText('One topic prompt copied')).toBeTruthy();
   });
 
   it('stays on the first step when the copy fails', async () => {
@@ -64,7 +64,7 @@ describe('ChatImportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
 
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
-    expect(screen.queryByLabelText('Chatbot answer')).toBeNull();
+    expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
   });
 
   it('shows the problems in place of the answer and sends nothing', async () => {
@@ -72,16 +72,41 @@ describe('ChatImportDialog', () => {
 
     await paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] }));
 
-    expect(screen.getByRole('list', { name: 'Problems in the answer' }).textContent).toContain(
-      'Item 1: the title is missing or not in the expected form.',
-    );
-    expect(screen.queryByLabelText('Chatbot answer')).toBeNull();
+    const problems = screen.getByRole('list', { name: 'Problems in the reply' });
+    expect(problems.textContent).toContain('Item 1');
+    expect(problems.textContent).toContain('Needs a title.');
+    expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
     expect(post).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit answer' }));
-    const answer = screen.getByLabelText('Chatbot answer');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit reply' }));
+    const answer = screen.getByLabelText('Chatbot’s reply');
     expect(answer).toBeInstanceOf(HTMLTextAreaElement);
     expect(answer instanceof HTMLTextAreaElement ? answer.value : '').toContain('t1');
+  });
+
+  it('copies a fix request that names each problem', async () => {
+    renderDialog();
+    await paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] }));
+    writeText.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Item 1: needs a title.'));
+    });
+  });
+
+  it('keeps the step tracker on step 2 while the reply needs fixing', async () => {
+    renderDialog();
+    expect(screen.getByRole('listitem', { current: 'step' }).textContent).toContain(
+      'Copy a prompt',
+    );
+
+    await paste(block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] }));
+
+    expect(screen.getByRole('listitem', { current: 'step' }).textContent).toContain(
+      'Paste the reply',
+    );
   });
 
   it('opens the draft plan after a valid paste', async () => {

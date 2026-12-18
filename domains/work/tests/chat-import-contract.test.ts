@@ -49,6 +49,29 @@ describe('parseDocketImport', () => {
     expect(result.issues[0]?.path).toEqual(['items', 0, 'title']);
   });
 
+  it('reports unknown references alongside field errors, so one paste lists every fix', () => {
+    const result = parseDocketImport(
+      fence({
+        ...valid,
+        items: [
+          { id: 't1', kind: 'task', title: 'Draft', parent: 'p9', dependsOn: ['t3'] },
+          { id: 't2', kind: 'task' },
+        ],
+      }),
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind !== 'invalid') return;
+    expect(result.issues).toEqual([
+      expect.objectContaining({ path: ['items', 1, 'title'], kind: 'shape' }),
+      {
+        path: ['items', 0, 'parent'],
+        message: '"p9" is not a project in this import.',
+        kind: 'reference',
+      },
+      { path: ['items', 0, 'dependsOn', 0], message: 'No item has id "t3".', kind: 'reference' },
+    ]);
+  });
+
   it('rejects JSON that does not parse', () => {
     const result = parseDocketImport('```docket-import\n{ "format": \n```');
     expect(result.kind === 'invalid' && result.issues[0]?.message).toMatch(/not valid JSON/);

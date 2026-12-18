@@ -9,6 +9,7 @@ export interface CapabilityExecutor {
     templateId?: string,
   ) => void;
   readonly createWorkspace: () => void;
+  readonly importChat: () => void;
   readonly cycleDensity: () => void;
   readonly signOut: () => void;
 }
@@ -32,6 +33,9 @@ export function executeCapabilityTarget(
       return;
     case 'create-workspace':
       executor.createWorkspace();
+      return;
+    case 'import-chat':
+      executor.importChat();
       return;
     case 'cycle-density':
       executor.cycleDensity();

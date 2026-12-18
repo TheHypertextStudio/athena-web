@@ -11,6 +11,7 @@ function executor(): CapabilityExecutor {
     openPanel: vi.fn(),
     openCreate: vi.fn(),
     createWorkspace: vi.fn(),
+    importChat: vi.fn(),
     cycleDensity: vi.fn(),
     signOut: vi.fn(),
   };
@@ -39,10 +40,12 @@ describe('executeCapabilityTarget', () => {
     const host = executor();
 
     executeCapabilityTarget({ type: 'intent', intent: { type: 'create-workspace' } }, host);
+    executeCapabilityTarget({ type: 'intent', intent: { type: 'import-chat' } }, host);
     executeCapabilityTarget({ type: 'intent', intent: { type: 'cycle-density' } }, host);
     executeCapabilityTarget({ type: 'intent', intent: { type: 'sign-out' } }, host);
 
     expect(host.createWorkspace).toHaveBeenCalledOnce();
+    expect(host.importChat).toHaveBeenCalledOnce();
     expect(host.cycleDensity).toHaveBeenCalledOnce();
     expect(host.signOut).toHaveBeenCalledOnce();
   });

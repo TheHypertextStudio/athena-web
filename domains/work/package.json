@@ -29,6 +29,8 @@
     "./emoji-catalog": "./src/generated/emoji-hexcodes.ts",
     "./label-contract": "./src/contracts/label.ts",
     "./comment-contract": "./src/contracts/comment.ts",
+    "./chat-import-contract": "./src/contracts/chat-import.ts",
+    "./chat-import-prompts": "./src/generated/chat-import-prompts.ts",
     "./attachment-contract": "./src/contracts/attachment.ts",
     "./document-image-contract": "./src/contracts/document-image.ts",
     "./update-contract": "./src/contracts/update.ts",

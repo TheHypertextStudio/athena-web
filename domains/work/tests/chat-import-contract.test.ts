@@ -1,0 +1,103 @@
+/** The docket-import/1 block a chatbot writes for Import from chat. */
+import { describe, expect, it } from 'vitest';
+
+import { parseDocketImport } from '../src/contracts/chat-import';
+
+const fence = (json: unknown): string =>
+  `Here is what we decided.\n\n\`\`\`docket-import\n${JSON.stringify(json, null, 2)}\n\`\`\`\n`;
+
+const valid = {
+  format: 'docket-import/1',
+  title: 'Launch prep',
+  context: 'We agreed to ship the beta on Friday.',
+  items: [
+    { id: 'p1', kind: 'project', title: 'Beta launch' },
+    { id: 't1', kind: 'task', title: 'Write release notes', parent: 'p1', estimateMinutes: 30 },
+    { id: 't2', kind: 'task', title: 'Publish build', parent: 'p1', dependsOn: ['t1'] },
+    { id: 't3', kind: 'task', title: 'Email testers', due: '2026-12-21', labels: ['outreach'] },
+  ],
+};
+
+describe('parseDocketImport', () => {
+  it('returns every item of a valid block', () => {
+    const result = parseDocketImport(fence(valid));
+    expect(result.kind).toBe('block');
+    if (result.kind !== 'block') return;
+    expect(result.value.items.map((item) => item.id)).toEqual(['p1', 't1', 't2', 't3']);
+    expect(result.value.context).toBe(valid.context);
+  });
+
+  it('reads the last block when the answer has several', () => {
+    const earlier = { ...valid, items: [{ id: 'x', kind: 'task', title: 'Old' }] };
+    const result = parseDocketImport(`${fence(earlier)}\n${fence(valid)}`);
+    expect(result.kind === 'block' && result.value.items).toHaveLength(4);
+  });
+
+  it('treats text with no block as prose', () => {
+    expect(parseDocketImport('  Call the venue tomorrow.  ')).toEqual({
+      kind: 'prose',
+      text: 'Call the venue tomorrow.',
+    });
+  });
+
+  it('names the item and field when a required field is missing', () => {
+    const result = parseDocketImport(
+      fence({ ...valid, items: [{ id: 't1', kind: 'task' }] }),
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind !== 'invalid') return;
+    expect(result.issues[0]?.path).toEqual(['items', 0, 'title']);
+  });
+
+  it('rejects JSON that does not parse', () => {
+    const result = parseDocketImport('```docket-import\n{ "format": \n```');
+    expect(result.kind === 'invalid' && result.issues[0]?.message).toMatch(/not valid JSON/);
+  });
+
+  it('rejects a dependency cycle', () => {
+    const result = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        items: [
+          { id: 'a', kind: 'task', title: 'A', dependsOn: ['b'] },
+          { id: 'b', kind: 'task', title: 'B', dependsOn: ['a'] },
+        ],
+      }),
+    );
+    expect(result.kind === 'invalid' && result.issues[0]?.message).toMatch(/cycle/);
+  });
+
+  it('rejects references to unknown ids, wrong parents, and cross-kind dependencies', () => {
+    const result = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        items: [
+          { id: 'p', kind: 'project', title: 'P' },
+          { id: 't', kind: 'task', title: 'T', parent: 't2', dependsOn: ['p', 'ghost'] },
+          { id: 't2', kind: 'task', title: 'T2' },
+          { id: 't2', kind: 'task', title: 'Dup' },
+        ],
+      }),
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind !== 'invalid') return;
+    const messages = result.issues.map((issue) => issue.message);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'Item id "t2" is repeated.',
+        '"t2" is not a project in this import.',
+        'A task can only depend on another task.',
+        'No item has id "ghost".',
+      ]),
+    );
+  });
+
+  it('rejects a wrong format tag and unknown fields', () => {
+    const wrongTag = parseDocketImport(fence({ ...valid, format: 'docket-import/2' }));
+    const extra = parseDocketImport(
+      fence({ ...valid, items: [{ id: 't', kind: 'task', title: 'T', owner: 'me' }] }),
+    );
+    expect(wrongTag.kind).toBe('invalid');
+    expect(extra.kind).toBe('invalid');
+  });
+});

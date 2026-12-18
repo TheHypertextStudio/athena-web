@@ -93,6 +93,7 @@ import {
   writeDensity,
   writeLastOrg,
 } from './app-shell-utils';
+import { ChatImportProvider } from '@/components/chat-import/chat-import-provider';
 
 /** Props for {@link AppShellFrame}. */
 export interface AppShellFrameProps {
@@ -267,6 +268,7 @@ export function AppShellFrame({ children, initialSession }: AppShellFrameProps):
           <CreateObjectProvider>
             {/* The palette's navigate actions are static route pushes, so it is armed as soon as we
               know whose workspace to search — not once every workspace has loaded. */}
+            <ChatImportProvider>
             <CommandPaletteProvider enabled={!identityUnknown}>
               {dailyPlanningEntry(status, isPending, identitySwitching, userId)}
               {/* This is the first place that durable local state can bind to a resolved account. */}
@@ -313,6 +315,7 @@ export function AppShellFrame({ children, initialSession }: AppShellFrameProps):
                 </OpenDocumentsProvider>
               </ResolvedAccountProvider>
             </CommandPaletteProvider>
+            </ChatImportProvider>
           </CreateObjectProvider>
         </ActiveOrgContext>
       </ReachabilityProvider>

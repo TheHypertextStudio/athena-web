@@ -23,6 +23,7 @@ import {
 } from '../lib/view-filter-sql';
 import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
+import { visibleSavedView } from '../lib/saved-views/visibility';
 import { zJson, zQuery } from '../lib/validate';
 import { assertSharedWorkWritable } from '../product-capability';
 
@@ -39,19 +40,21 @@ import streamSubscriptions, { filterMutedStreamRows } from './stream-subscriptio
  * Load a saved view's stored filters.
  *
  * @remarks
- * Org-scoped, so a view id from another workspace reads as absent rather than leaking that it
+ * Scoped by the saved-view visibility rule, so a view id from another workspace, another member's
+ * personal view, or a team view the caller is not on reads as absent rather than leaking that it
  * exists — the same existence-hiding rule the rest of the surface follows.
  *
  * @param orgId - The organization the request is scoped to.
+ * @param actorId - The caller.
  * @param viewId - The saved view named by `?viewId`.
  * @returns its stored filters, which compose (AND) with any inline `?filter`.
- * @throws {NotFoundError} When the view is not this organization's.
+ * @throws {NotFoundError} When the view is not visible to the caller in this organization.
  */
-async function loadViewFilters(orgId: string, viewId: string) {
+async function loadViewFilters(orgId: string, actorId: string, viewId: string) {
   const rows = await db
     .select({ filters: savedView.filters })
     .from(savedView)
-    .where(and(eq(savedView.id, viewId), eq(savedView.organizationId, orgId)))
+    .where(and(eq(savedView.id, viewId), visibleSavedView(orgId, actorId)))
     .limit(1);
   const row = rows[0];
   if (!row) throw new NotFoundError('Saved view not found');
@@ -102,7 +105,7 @@ const stream = new Hono<AppEnv>()
       // passing one got a 200 and an unfiltered feed, which is the worst way for a filter to fail.
       // A view id that names nothing in this org is a not-found rather than a silent no-op, for the
       // same reason.
-      const savedFilters = q.viewId ? await loadViewFilters(orgId, q.viewId) : [];
+      const savedFilters = q.viewId ? await loadViewFilters(orgId, actorId, q.viewId) : [];
 
       const callerUserId = c.get('session')?.user.id ?? null;
       const conds: SQL[] = [

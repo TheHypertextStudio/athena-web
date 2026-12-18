@@ -20,13 +20,14 @@
  * trusted for access.
  */
 import type { ResourceKind } from '@docket/authz';
-import { comment, db, task } from '@docket/db';
+import { comment, db, savedView, task } from '@docket/db';
 import type { McpRegistrar } from './catalog';
 import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ReadResourceResult } from '@modelcontextprotocol/sdk/types.js';
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../error';
+import { visibleSavedView } from '../lib/saved-views/visibility';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { registerApps } from './apps';
 import type { McpActor, McpContext } from './auth';
@@ -225,6 +226,18 @@ export async function authorizeEntity(
       await assertTaskVisible(orgId, actorCtx.actorId, target.subjectId);
       return actorCtx;
     }
+  }
+
+  if (type === 'view') {
+    // A saved view's visibility is scope-based (organization/personal/team). The generic cascade
+    // below only checks org membership, which would expose every member's personal views and
+    // every team's views to the whole org.
+    const [visible] = await db
+      .select({ id: savedView.id })
+      .from(savedView)
+      .where(and(eq(savedView.id, id), visibleSavedView(orgId, actorCtx.actorId)))
+      .limit(1);
+    if (!visible) throw new NotFoundError();
   }
 
   await authorize(actorCtx, 'view', {

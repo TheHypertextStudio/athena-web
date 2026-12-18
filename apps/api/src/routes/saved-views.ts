@@ -30,7 +30,7 @@ import {
   type WorkViewContext,
 } from '@docket/work/work-view-contract';
 import { CursorQuery, type Page, pageOf } from '../contracts/pagination';
-import { and, eq, exists, or, type SQL } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -39,6 +39,7 @@ import { NotFoundError, ValidationError } from '../error';
 import type { JsonRoute } from '../lib/hono-rpc';
 import { created, ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
+import { visibleSavedView } from '../lib/saved-views/visibility';
 import { logStaleStoredDefinition } from '../lib/stored-definition';
 import { zJson, zParam, zQuery } from '../lib/validate';
 import { capabilityGuard } from '../permissions/capability-guard';
@@ -205,40 +206,6 @@ async function assertSharing(
       .limit(1);
     if (!memberships[0]) throw new NotFoundError('Saved view Team not found');
   }
-}
-
-function visibleSavedView(organizationId: string, actorId: string): SQL {
-  const visibility = and(
-    eq(savedView.organizationId, organizationId),
-    or(
-      eq(savedView.scope, 'organization'),
-      and(eq(savedView.scope, 'personal'), eq(savedView.ownerActorId, actorId)),
-      and(
-        eq(savedView.scope, 'team'),
-        exists(
-          db
-            .select({ one: teamMember.teamId })
-            .from(teamMember)
-            .innerJoin(
-              team,
-              and(
-                eq(team.id, teamMember.teamId),
-                eq(team.organizationId, savedView.organizationId),
-              ),
-            )
-            .where(
-              and(
-                eq(teamMember.organizationId, savedView.organizationId),
-                eq(teamMember.actorId, actorId),
-                eq(teamMember.teamId, savedView.teamId),
-              ),
-            ),
-        ),
-      ),
-    ),
-  );
-  if (!visibility) throw new TypeError('Saved-view visibility unexpectedly compiled empty.');
-  return visibility;
 }
 
 type LegacyProjection = ReturnType<typeof projectTaskViewDefinitionToLegacyFallback>;

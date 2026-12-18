@@ -1408,7 +1408,7 @@ describe('hydrated resources', () => {
     });
     const [view] = await db
       .insert(schema.savedView)
-      .values({ organizationId: s.orgId, name: 'My view', createdBy: s.actorId })
+      .values({ organizationId: s.orgId, name: 'V', ownerActorId: s.actorId, createdBy: s.actorId })
       .returning({ id: schema.savedView.id });
 
     const client = await connect(s.ctx);

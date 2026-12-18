@@ -256,6 +256,7 @@ describe('GET /v1/orgs/:orgId/stream (workspace firehose)', () => {
       .values({
         organizationId: orgId,
         name: 'Only GitHub',
+        scope: 'organization',
         filters: [{ field: 'system', op: 'eq', value: 'github' }],
       })
       .returning({ id: schema.savedView.id });
@@ -276,6 +277,7 @@ describe('GET /v1/orgs/:orgId/stream (workspace firehose)', () => {
       .values({
         organizationId: orgId,
         name: 'Only GitHub',
+        scope: 'organization',
         filters: [{ field: 'system', op: 'eq', value: 'github' }],
       })
       .returning({ id: schema.savedView.id });
@@ -302,5 +304,24 @@ describe('GET /v1/orgs/:orgId/stream (workspace firehose)', () => {
     const app = appWithActor(stream, mine.orgId, ['view']);
     const res = await app.request(`/?viewId=${assertDefined(view).id}`);
     expect(res.status).toBe(404);
+  });
+
+  it('404s another member’s personal saved view and serves it to its owner', async () => {
+    const { orgId, humanActorId } = await seedBaseOrg(db, schema);
+    const [view] = await db
+      .insert(schema.savedView)
+      .values({
+        organizationId: orgId,
+        name: 'Mine',
+        scope: 'personal',
+        ownerActorId: humanActorId,
+      })
+      .returning({ id: schema.savedView.id });
+    const url = `/?viewId=${assertDefined(view).id}`;
+
+    expect((await appWithActor(stream, orgId, ['view']).request(url)).status).toBe(404);
+    expect((await appWithActor(stream, orgId, ['view'], humanActorId).request(url)).status).toBe(
+      200,
+    );
   });
 });

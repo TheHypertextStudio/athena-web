@@ -19,6 +19,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../error';
 import { contentOrigin } from '../lib/provenance/authored-content';
+import { visibleSavedView } from '../lib/saved-views/visibility';
 import { queryWorkView } from '../lib/work-views/query';
 import { subjectRefOf } from './hydrated-refs';
 import type { TaskViewFilter } from './resource-work-hydrators';
@@ -284,13 +285,12 @@ interface SavedViewExecutionRow {
   readonly context: unknown;
 }
 
-/** Execute a saved work view for `actorId`, returning an empty slice when unauthenticated or invalid. */
+/** Execute a saved work view for `actorId`, returning an empty slice when its definition is invalid. */
 async function executeSavedView(
   orgId: string,
-  actorId: string | undefined,
+  actorId: string,
   row: SavedViewExecutionRow,
 ): Promise<ViewExecutionResult> {
-  if (!actorId) return { items: [], totalCount: 0, hasMore: false };
   const parsed = WorkViewQueryRequest.safeParse({
     target: row.target,
     definition: row.definition,
@@ -307,12 +307,18 @@ async function executeSavedView(
   return { items: page.rows, totalCount: page.totalCount, hasMore: page.nextCursor !== null };
 }
 
-/** Saved View: returns the stored definition plus bounded live execution results when an actor is supplied. */
-export async function hydrateView(orgId: string, id: string, actorId?: string): Promise<unknown> {
+/**
+ * Saved View: returns the stored definition plus bounded live execution results.
+ *
+ * @remarks
+ * The row is loaded through the saved-view visibility rule, so a personal view of another member or
+ * a team view the caller is not on hydrates as not-found even if a caller skipped `authorizeEntity`.
+ */
+export async function hydrateView(orgId: string, id: string, actorId: string): Promise<unknown> {
   const rows = await db
     .select()
     .from(savedView)
-    .where(and(eq(savedView.id, id), eq(savedView.organizationId, orgId)))
+    .where(and(eq(savedView.id, id), visibleSavedView(orgId, actorId)))
     .limit(1);
   const v = rows[0];
   if (!v) throw new NotFoundError();

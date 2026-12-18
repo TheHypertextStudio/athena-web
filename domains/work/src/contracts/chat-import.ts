@@ -80,6 +80,19 @@ export const DocketImport = DocketImportShape.superRefine((value, ctx) => {
 /** One {@link DocketImport}. */
 export type DocketImport = z.infer<typeof DocketImport>;
 
+/** The cross-item rule a `reference` issue breaks, stable for callers that word their own copy. */
+export const DOCKET_IMPORT_RULES = [
+  'repeated-id',
+  'project-parent',
+  'parent-not-project',
+  'unknown-dependency',
+  'self-dependency',
+  'dependency-kind',
+  'dependency-cycle',
+] as const;
+/** One of {@link DOCKET_IMPORT_RULES}. */
+export type DocketImportRule = (typeof DOCKET_IMPORT_RULES)[number];
+
 /** One reason an import was rejected, naming the item it concerns. */
 export interface DocketImportIssue {
   readonly path: (string | number)[];
@@ -90,6 +103,10 @@ export interface DocketImportIssue {
    * `reference` for Docket's cross-item rules (repeated ids, unknown parents, cycles).
    */
   readonly kind?: 'json' | 'shape' | 'reference';
+  /** For `reference` issues, the rule the item breaks. */
+  readonly rule?: DocketImportRule;
+  /** For `reference` issues, the item `id` the rule concerns, as the chatbot wrote it. */
+  readonly ref?: string;
 }
 
 /** The checks that need the whole item list. */
@@ -98,7 +115,12 @@ function crossItemIssues(items: readonly DocketImportItem[]): DocketImportIssue[
   const byId = new Map<string, DocketImportItem>();
   items.forEach((item, index) => {
     if (byId.has(item.id)) {
-      issues.push({ path: ['items', index, 'id'], message: `Item id "${item.id}" is repeated.` });
+      issues.push({
+        path: ['items', index, 'id'],
+        message: `Item id "${item.id}" is repeated.`,
+        rule: 'repeated-id',
+        ref: item.id,
+      });
     }
     byId.set(item.id, item);
   });
@@ -119,21 +141,34 @@ function referenceIssues(
   if (item.parent !== undefined) {
     const parent = byId.get(item.parent);
     if (item.kind === 'project') {
-      issues.push({ path: ['items', index, 'parent'], message: 'A project has no parent.' });
+      issues.push({
+        path: ['items', index, 'parent'],
+        message: 'A project has no parent.',
+        rule: 'project-parent',
+      });
     } else if (parent?.kind !== 'project') {
       issues.push({
         path: ['items', index, 'parent'],
         message: `"${item.parent}" is not a project in this import.`,
+        rule: 'parent-not-project',
+        ref: item.parent,
       });
     }
   }
   (item.dependsOn ?? []).forEach((ref, refIndex) => {
     const target = byId.get(ref);
     const path = ['items', index, 'dependsOn', refIndex];
-    if (!target) issues.push({ path, message: `No item has id "${ref}".` });
-    else if (ref === item.id) issues.push({ path, message: 'An item cannot depend on itself.' });
-    else if (target.kind !== item.kind) {
-      issues.push({ path, message: `A ${item.kind} can only depend on another ${item.kind}.` });
+    if (!target) {
+      issues.push({ path, message: `No item has id "${ref}".`, rule: 'unknown-dependency', ref });
+    } else if (ref === item.id) {
+      issues.push({ path, message: 'An item cannot depend on itself.', rule: 'self-dependency' });
+    } else if (target.kind !== item.kind) {
+      issues.push({
+        path,
+        message: `A ${item.kind} can only depend on another ${item.kind}.`,
+        rule: 'dependency-kind',
+        ref,
+      });
     }
   });
   return issues;
@@ -159,6 +194,7 @@ function cycleIssues(
     {
       path: ['items', index, 'dependsOn'],
       message: `"${items[index]?.id ?? ''}" is part of a dependency cycle.`,
+      rule: 'dependency-cycle',
     },
   ];
 }
@@ -202,6 +238,8 @@ function looseReferenceIssues(json: unknown): DocketImportIssue[] {
           path: ['items', item.index, 'parent'],
           message: `"${item.parent}" is not a project in this import.`,
           kind: 'reference',
+          rule: 'parent-not-project',
+          ref: item.parent,
         });
       }
     }
@@ -213,6 +251,8 @@ function looseReferenceIssues(json: unknown): DocketImportIssue[] {
         path: ['items', item.index, 'dependsOn', refIndex],
         message: `No item has id "${ref}".`,
         kind: 'reference',
+        rule: 'unknown-dependency',
+        ref,
       });
     });
   }
@@ -258,17 +298,20 @@ export function parseDocketImport(text: string): DocketImportParse {
       issues: [{ path: [], message: 'The docket-import block is not valid JSON.', kind: 'json' }],
     };
   }
-  const parsed = DocketImport.safeParse(json);
-  if (parsed.success) return { kind: 'block', value: parsed.data };
-  const issues: DocketImportIssue[] = parsed.error.issues.map((issue) => ({
+  // The cross-item checks run here rather than through `DocketImport`'s refinement, because a Zod
+  // custom issue would drop the rule code and id that callers word their copy from.
+  const shaped = DocketImportShape.safeParse(json);
+  if (shaped.success) {
+    const references = crossItemIssues(shaped.data.items);
+    if (references.length === 0) return { kind: 'block', value: shaped.data };
+    const issues = references.map((issue): DocketImportIssue => ({ ...issue, kind: 'reference' }));
+    return { kind: 'invalid', issues: byItem(issues) };
+  }
+  const issues: DocketImportIssue[] = shaped.error.issues.map((issue) => ({
     path: issue.path.map((part) => (typeof part === 'symbol' ? String(part) : part)),
     message: issue.message,
-    kind: issue.code === 'custom' ? 'reference' : 'shape',
+    kind: 'shape',
   }));
-  // Zod skips the cross-item refinement when a field is malformed; check references anyway.
-  const hasReferenceIssues = issues.some((issue) => issue.kind === 'reference');
-  return {
-    kind: 'invalid',
-    issues: byItem(hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)]),
-  };
+  // A malformed field fails the shape checks, so look for broken references in the raw block too.
+  return { kind: 'invalid', issues: byItem([...issues, ...looseReferenceIssues(json)]) };
 }

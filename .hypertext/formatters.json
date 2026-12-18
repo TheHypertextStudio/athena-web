@@ -10368,6 +10368,14 @@
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
     },
     {
+      "include": [
+        "apps/api/src/mcp/skill-catalog.generated.ts",
+        "domains/work/src/generated/chat-import-prompts.ts"
+      ],
+      "kind": "generated",
+      "reason": "Written verbatim by its generator and listed in .prettierignore; the skill catalog test compares the committed bytes with the generator's output."
+    },
+    {
       "include": ["plugins/docket/assets/logo.png"],
       "kind": "binary",
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."

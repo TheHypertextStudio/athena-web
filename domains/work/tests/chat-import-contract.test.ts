@@ -1,7 +1,7 @@
 /** The docket-import/1 block a chatbot writes for Import from chat. */
 import { describe, expect, it } from 'vitest';
 
-import { parseDocketImport } from '../src/contracts/chat-import';
+import { DocketImport, parseDocketImport } from '../src/contracts/chat-import';
 
 const fence = (json: unknown): string =>
   `Here is what we decided.\n\n\`\`\`docket-import\n${JSON.stringify(json, null, 2)}\n\`\`\`\n`;
@@ -41,9 +41,7 @@ describe('parseDocketImport', () => {
   });
 
   it('names the item and field when a required field is missing', () => {
-    const result = parseDocketImport(
-      fence({ ...valid, items: [{ id: 't1', kind: 'task' }] }),
-    );
+    const result = parseDocketImport(fence({ ...valid, items: [{ id: 't1', kind: 'task' }] }));
     expect(result.kind).toBe('invalid');
     if (result.kind !== 'invalid') return;
     expect(result.issues[0]?.path).toEqual(['items', 0, 'title']);
@@ -67,8 +65,16 @@ describe('parseDocketImport', () => {
         path: ['items', 0, 'parent'],
         message: '"p9" is not a project in this import.',
         kind: 'reference',
+        rule: 'parent-not-project',
+        ref: 'p9',
       },
-      { path: ['items', 0, 'dependsOn', 0], message: 'No item has id "t3".', kind: 'reference' },
+      {
+        path: ['items', 0, 'dependsOn', 0],
+        message: 'No item has id "t3".',
+        kind: 'reference',
+        rule: 'unknown-dependency',
+        ref: 't3',
+      },
       expect.objectContaining({ path: ['items', 1, 'title'], kind: 'shape' }),
     ]);
   });
@@ -89,6 +95,7 @@ describe('parseDocketImport', () => {
       }),
     );
     expect(result.kind === 'invalid' && result.issues[0]?.message).toMatch(/cycle/);
+    expect(result.kind === 'invalid' && result.issues[0]?.rule).toBe('dependency-cycle');
   });
 
   it('rejects references to unknown ids, wrong parents, and cross-kind dependencies', () => {
@@ -114,6 +121,15 @@ describe('parseDocketImport', () => {
         'No item has id "ghost".',
       ]),
     );
+    // Callers word their own copy from the stable rule and the id it names.
+    expect(result.issues.map((issue) => [issue.kind, issue.rule, issue.ref])).toEqual(
+      expect.arrayContaining([
+        ['reference', 'repeated-id', 't2'],
+        ['reference', 'parent-not-project', 't2'],
+        ['reference', 'dependency-kind', 'p'],
+        ['reference', 'unknown-dependency', 'ghost'],
+      ]),
+    );
   });
 
   it('rejects a wrong format tag and unknown fields', () => {
@@ -123,5 +139,34 @@ describe('parseDocketImport', () => {
     );
     expect(wrongTag.kind).toBe('invalid');
     expect(extra.kind).toBe('invalid');
+  });
+
+  it('rejects a project with a parent and an item that depends on itself', () => {
+    const result = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        items: [
+          { id: 'p', kind: 'project', title: 'P', parent: 'q' },
+          { id: 'q', kind: 'project', title: 'Q' },
+          { id: 't', kind: 'task', title: 'T', dependsOn: ['t'] },
+        ],
+      }),
+    );
+    expect(result.kind === 'invalid' && result.issues.map((issue) => issue.rule)).toEqual([
+      'project-parent',
+      'self-dependency',
+    ]);
+  });
+});
+
+describe('DocketImport', () => {
+  it('applies the same cross-item rules as parseDocketImport', () => {
+    expect(DocketImport.safeParse(valid).success).toBe(true);
+    const repeated = DocketImport.safeParse({
+      ...valid,
+      items: [...valid.items, { id: 't1', kind: 'task', title: 'Again' }],
+    });
+    expect(repeated.success).toBe(false);
+    expect(repeated.error?.issues[0]?.path).toEqual(['items', 4, 'id']);
   });
 });

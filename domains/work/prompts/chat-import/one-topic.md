@@ -21,7 +21,13 @@ End your answer with exactly one fenced code block tagged `docket-import` and no
   "items": [
     { "id": "p1", "kind": "project", "title": "Project name", "description": "Goal and scope" },
     { "id": "t1", "kind": "task", "title": "Do the first thing", "parent": "p1" },
-    { "id": "t2", "kind": "task", "title": "Do the next thing", "parent": "p1", "dependsOn": ["t1"] }
+    {
+      "id": "t2",
+      "kind": "task",
+      "title": "Do the next thing",
+      "parent": "p1",
+      "dependsOn": ["t1"]
+    }
   ]
 }
 ```

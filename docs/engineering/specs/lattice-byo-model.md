@@ -281,6 +281,15 @@ Lovelace → pick a computer), zero text fields for URLs/keys/tokens, zero termi
 recording that measures it is `apps/web/e2e/lattice/capture-lattice-flow.ts`, which counts the
 actions and asserts the input count is 0.
 
+**Routing by label.** A task labeled `lattice` that is assigned to or created by a person with an
+enabled Lattice connection becomes that person's Athena assignment automatically
+(`apps/api/src/agent/lattice-routing.ts`). The five-minute Athena trigger tick runs the routing, so it
+inherits that floor. Each machine runs at most one delegation (`prepared` or `submitted`) at a time;
+the rest wait in priority, due date, then age order. A task is routed once per owner: an existing
+assignment in any status, an open agent claim, or completion keeps it out. The assignment's result
+returns as a proposal in Needs you like any other. `GET /v1/hub/working` shows routed work with its
+machine name and state and reports the waiting count as `latticeQueued`.
+
 ## 8. Independence from Docket's fallback backend
 
 Lattice is selected by the user, not by the deployment. An owner with a connected, enabled device
@@ -381,6 +390,7 @@ the registry without a `link:` or `file:` override.
 | `apps/api/src/routes/lattice-backend.ts`                     | Per-owner backend resolution for the agent loop.                         |
 | `apps/api/src/agent/lattice-delegations.ts`                  | Docket-owned durable job state, polling, proposal, and cancellation.     |
 | `apps/api/src/agent/lattice-delegation-runtime.ts`           | Official relay client and crypto adapter.                                |
+| `apps/api/src/agent/lattice-routing.ts`                      | Label routing to the owner's machine, with per-machine concurrency.      |
 | `apps/web/src/app/(app)/settings/athena/lattice-section.tsx` | The settings surface.                                                    |
 | `apps/web/src/app/(app)/settings/athena/lattice-fedcm.ts`    | The active FedCM request and explicit redirect fallback boundary.        |
 | `apps/web/src/app/(app)/settings/athena/lattice-copy.ts`     | Application-owned copy per reason.                                       |

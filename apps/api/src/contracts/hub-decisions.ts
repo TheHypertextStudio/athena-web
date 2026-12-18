@@ -183,6 +183,18 @@ export const HubAgentWorkOut = z
       .describe(
         'For an agent waiting on the caller, the id of its question in Needs you; otherwise null. The question itself is listed only there.',
       ),
+    lattice: z
+      .object({
+        machineName: z.string().nullable().describe('The paired machine doing the work.'),
+        state: z
+          .enum(['prepared', 'submitted', 'proposed'])
+          .describe(
+            '`prepared` is waiting to be sent, `submitted` is on the machine, `proposed` has a result waiting in Needs you.',
+          ),
+      })
+      .nullable()
+      .optional()
+      .describe("Set when the work runs on the caller's Lattice machine rather than in Docket."),
   })
   .meta({ id: 'HubAgentWorkOut', description: 'An agent session working right now.' });
 /** Working agent value. */
@@ -195,6 +207,14 @@ export const HubWorkingOut = z
       .array(HubAgentWorkOut)
       .describe('Working sessions, most recently active first, at most `limit` of them.'),
     total: z.number().int().nonnegative().describe('How many sessions are working in all.'),
+    latticeQueued: z
+      .number()
+      .int()
+      .nonnegative()
+      .optional()
+      .describe(
+        "Tasks labeled `lattice` waiting for a free slot on the caller's Lattice machines.",
+      ),
   })
   .meta({ id: 'HubWorkingOut', description: 'Agents working across the caller’s workspaces.' });
 /** Working agents value. */

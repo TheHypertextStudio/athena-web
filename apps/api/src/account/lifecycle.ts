@@ -24,6 +24,7 @@ import {
   notificationPreference,
   notificationRecipient,
   organization,
+  planningEvent,
   streamSubscription,
   user,
 } from '@docket/db';
@@ -55,6 +56,9 @@ export const USER_KEYED_NO_FK_TABLES = [
   dailyDigest,
   activityDay,
   idempotencyKey,
+  // `planning_event` also cascades from its hub, but its `user_id` carries no key of its own, so
+  // the purge deletes it by user rather than relying on the hub row going first.
+  planningEvent,
 ] as const;
 
 /** Days a scheduled-deletion account stays recoverable before the purge runs. */

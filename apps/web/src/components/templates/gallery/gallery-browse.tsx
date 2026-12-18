@@ -1,5 +1,5 @@
 'use client';
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import type {
   WorkTemplateGalleryItem,
   WorkTemplateGalleryQuery,
@@ -51,10 +51,16 @@ function CatalogRow({
   readonly onToggle: () => void;
 }): JSX.Element {
   const kind = useVocabulary(item.targetType);
+  const selectId = useId();
   return (
     <li className="flex min-w-0 items-start gap-2 py-3">
-      <label className="flex min-h-10 min-w-10 items-center justify-center">
-        <Checkbox aria-label={`Select ${item.name}`} checked={selected} onChange={onToggle} />
+      <label htmlFor={selectId} className="flex min-h-10 min-w-10 items-center justify-center">
+        <Checkbox
+          id={selectId}
+          aria-label={`Select ${item.name}`}
+          checked={selected}
+          onChange={onToggle}
+        />
       </label>
       <div className="min-w-0 flex-1">
         <Link

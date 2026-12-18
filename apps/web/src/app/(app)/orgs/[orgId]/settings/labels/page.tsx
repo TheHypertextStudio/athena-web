@@ -30,7 +30,7 @@ import { type TeamOut } from '../../../../../../lib/contracts/team';
 import { Button, Checkbox, Skeleton } from '@docket/ui/primitives';
 import { EmptyState } from '@docket/ui/components';
 import { Plus, Tag } from '@docket/ui/icons';
-import { type JSX, useState } from 'react';
+import { type JSX, useId, useState } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
 import { useActiveOrg } from '@/components/active-org';
@@ -393,6 +393,7 @@ function GroupSection({
   onDissolve: () => void;
   renderRow: (label: LabelOut) => JSX.Element;
 }): JSX.Element {
+  const singleChoiceId = useId();
   return (
     <SettingsGroup
       title={group.name}
@@ -406,9 +407,13 @@ function GroupSection({
       action={
         canManage ? (
           <>
-            <label className="text-on-surface-variant text-label-large flex items-center gap-2">
+            <label
+              htmlFor={singleChoiceId}
+              className="text-on-surface-variant text-label-large flex items-center gap-2"
+            >
               Single choice
               <Checkbox
+                id={singleChoiceId}
                 checked={group.exclusive}
                 onChange={() => {
                   onToggleExclusive(!group.exclusive);

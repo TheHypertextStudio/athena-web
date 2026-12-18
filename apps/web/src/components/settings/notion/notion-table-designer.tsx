@@ -32,7 +32,7 @@ import type { JSX } from 'react';
 import { LoadFailure } from '@/components/feedback';
 
 import { SettingsGroup } from '../settings-group';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import {
   REPRESENTATION_CHOICES,
@@ -41,6 +41,53 @@ import {
   excludedRowsNote,
 } from './notion-copy';
 import { type DesignerColumn, useNotionTableDesign } from './use-notion-mirror-controller';
+
+interface RepresentationChoicesProps {
+  readonly field: string;
+  readonly value: NotionPersonRepresentation | undefined;
+  readonly onChange: (representation: NotionPersonRepresentation) => void;
+}
+
+/** The radio group choosing how a person-valued column appears in Notion. */
+function RepresentationChoices({
+  field,
+  value,
+  onChange,
+}: RepresentationChoicesProps): JSX.Element {
+  const id = useId();
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="text-on-surface-variant text-body-medium mb-1">Show the person as</legend>
+      {REPRESENTATION_CHOICES.map((choice) => (
+        <label
+          key={choice.value}
+          htmlFor={`${id}-${choice.value}`}
+          className={cn(
+            'flex cursor-pointer items-start gap-2 rounded-md p-2.5 transition-colors',
+            value === choice.value
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'bg-surface-container hover:bg-surface-container-high',
+          )}
+        >
+          <input
+            id={`${id}-${choice.value}`}
+            type="radio"
+            name={`rep-${field}`}
+            className="accent-primary mt-0.5 size-4"
+            checked={value === choice.value}
+            onChange={() => {
+              onChange(choice.value);
+            }}
+          />
+          <span className="text-on-surface text-body-large flex min-w-0 flex-col">
+            {choice.label}
+            <span className="text-on-surface-variant text-body-medium">{choice.detail}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 /** Props for {@link NotionTableDesigner}. */
 export interface NotionTableDesignerProps {
@@ -90,6 +137,7 @@ export function NotionTableDesigner({
   const [columns, setColumns] = useState<DesignerColumn[]>([]);
   const [openColumn, setOpenColumn] = useState<string | null>(null);
   const [seededFrom, setSeededFrom] = useState<string | null>(null);
+  const fieldId = useId();
 
   // Seed local edit state from the server the first time a design arrives, and again when the
   // server's own version changes (a save landing, or another tab). Adjusted during render rather
@@ -169,9 +217,10 @@ export function NotionTableDesigner({
   return (
     <div className="@container flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <label className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={`${fieldId}-database`} className="flex min-w-0 flex-col gap-1">
           <span className="text-on-surface-variant text-body-medium">Database name in Notion</span>
           <Input
+            id={`${fieldId}-database`}
             disabled={!canManage}
             value={title}
             onChange={(e) => {
@@ -306,9 +355,10 @@ export function NotionTableDesigner({
             </span>
           }
         >
-          <label className="flex flex-col gap-1">
+          <label htmlFor={`${fieldId}-column`} className="flex flex-col gap-1">
             <span className="text-on-surface-variant text-body-medium">Column title in Notion</span>
             <Input
+              id={`${fieldId}-column`}
               disabled={!canManage}
               value={open.title}
               onChange={(e) => {
@@ -324,36 +374,13 @@ export function NotionTableDesigner({
           </label>
 
           {openField.personValued ? (
-            <fieldset className="flex flex-col gap-1.5">
-              <legend className="text-on-surface-variant text-body-medium mb-1">
-                Show the person as
-              </legend>
-              {REPRESENTATION_CHOICES.map((choice) => (
-                <label
-                  key={choice.value}
-                  className={cn(
-                    'flex cursor-pointer items-start gap-2 rounded-md p-2.5 transition-colors',
-                    open.representation === choice.value
-                      ? 'bg-secondary-container text-on-secondary-container'
-                      : 'bg-surface-container hover:bg-surface-container-high',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name={`rep-${open.field}`}
-                    className="accent-primary mt-0.5 size-4"
-                    checked={open.representation === choice.value}
-                    onChange={() => {
-                      setRepresentation(open.field, choice.value);
-                    }}
-                  />
-                  <span className="text-body-medium flex min-w-0 flex-col">
-                    <span className="text-on-surface text-body-large">{choice.label}</span>
-                    <span className="text-on-surface-variant">{choice.detail}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+            <RepresentationChoices
+              field={open.field}
+              value={open.representation}
+              onChange={(representation) => {
+                setRepresentation(open.field, representation);
+              }}
+            />
           ) : null}
 
           {!openField.required && canManage ? (

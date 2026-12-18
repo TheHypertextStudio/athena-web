@@ -26,6 +26,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type JSX,
@@ -280,6 +281,27 @@ interface FigureDetailsProps {
   readonly onSave: (patch: FigureMetadataPatch) => void;
 }
 
+interface DecorativeToggleProps {
+  readonly checked: boolean;
+  readonly onChange: (decorative: boolean) => void;
+}
+
+function DecorativeToggle({ checked, onChange }: DecorativeToggleProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="flex items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+      />
+      <span className="text-body-medium">This image is decorative</span>
+    </label>
+  );
+}
+
 /** Edit accessibility and attribution fields that do not belong on the image itself. */
 function FigureDetails({ open, attrs, onOpenChange, onSave }: FigureDetailsProps): JSX.Element {
   const [alt, setAlt] = useState(attrs.alt);
@@ -346,15 +368,7 @@ function FigureDetails({ open, attrs, onOpenChange, onSave }: FigureDetailsProps
               }}
             />
           </Field>
-          <label className="flex items-center gap-2">
-            <Checkbox
-              checked={decorative}
-              onChange={(event) => {
-                setDecorative(event.target.checked);
-              }}
-            />
-            <span className="text-body-medium">This image is decorative</span>
-          </label>
+          <DecorativeToggle checked={decorative} onChange={setDecorative} />
           <Field label="Credit">
             <Input
               value={creditText}

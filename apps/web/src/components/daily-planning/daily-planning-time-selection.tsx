@@ -13,7 +13,7 @@ import {
   Select,
 } from '@docket/ui/primitives';
 import { InlineBanner } from '@docket/ui/components';
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import type { ScheduleRegionSelection } from '@/components/scheduling';
 import type { ReadyPlanningController } from './daily-planning-controller';
 import { clockValue } from './daily-planning-agenda';
@@ -86,6 +86,8 @@ function TimeSelectionFields({
   readonly plan: ReadyPlanningController;
   readonly form: ReturnType<typeof useTimeSelection>;
 }): JSX.Element {
+  const startId = useId();
+  const minutesId = useId();
   return (
     <>
       <label className="text-body-medium block">
@@ -104,9 +106,10 @@ function TimeSelectionFields({
         </Select>
       </label>
       <div className="flex flex-wrap gap-3">
-        <label className="text-body-medium">
+        <label htmlFor={startId} className="text-body-medium">
           Start time
           <Input
+            id={startId}
             type="time"
             value={form.start}
             onChange={(event) => {
@@ -114,9 +117,10 @@ function TimeSelectionFields({
             }}
           />
         </label>
-        <label className="text-body-medium">
+        <label htmlFor={minutesId} className="text-body-medium">
           Duration in minutes
           <Input
+            id={minutesId}
             type="number"
             min={1}
             max={1440}

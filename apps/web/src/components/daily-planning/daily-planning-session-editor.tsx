@@ -14,7 +14,7 @@ import {
   Input,
   Select,
 } from '@docket/ui/primitives';
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import { clockValue, type EventBlock } from './daily-planning-agenda';
 import { unplacedMinutes } from './daily-planning-model';
 import { newSessionSlot } from './daily-planning-session-defaults';
@@ -267,6 +267,8 @@ function allocationFor(
 /** Edit block placement and every allocation without requiring a drag gesture. */
 export function SessionEditor(props: SessionEditorProps): JSX.Element {
   const form = useSessionForm(props);
+  const startId = useId();
+  const pinnedId = useId();
   const {
     initial,
     start,
@@ -291,9 +293,13 @@ export function SessionEditor(props: SessionEditorProps): JSX.Element {
           <DialogTitle>{initial.existing ? 'Edit block' : 'Schedule task'}</DialogTitle>
         </DialogHeader>
         <DialogBody className="space-y-4">
-          <label className="text-body-medium flex items-center justify-between gap-2">
+          <label
+            htmlFor={startId}
+            className="text-body-medium flex items-center justify-between gap-2"
+          >
             Start
             <Input
+              id={startId}
               className="w-32"
               type="time"
               value={start}
@@ -315,8 +321,9 @@ export function SessionEditor(props: SessionEditorProps): JSX.Element {
               setAllocations([...allocations, allocationFor(props, taskId)]);
             }}
           />
-          <label className="text-body-medium flex items-center gap-2">
+          <label htmlFor={pinnedId} className="text-body-medium flex items-center gap-2">
             <Checkbox
+              id={pinnedId}
               checked={pinned}
               onChange={(event) => {
                 setPinned(event.target.checked);

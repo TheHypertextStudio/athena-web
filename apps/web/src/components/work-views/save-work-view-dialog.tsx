@@ -13,7 +13,7 @@ import {
   Input,
   Select,
 } from '@docket/ui/primitives';
-import { type JSX, useState } from 'react';
+import { type JSX, useId, useState } from 'react';
 
 /** Team option offered when sharing a saved view with a specific team. */
 export interface SaveWorkViewTeamOption {
@@ -51,21 +51,23 @@ function SaveWorkViewFormFields({
   readonly onViewTeamIdChange: (teamId: string) => void;
   readonly teams: readonly SaveWorkViewTeamOption[];
 }): JSX.Element {
+  const fieldId = useId();
   return (
     <DialogBody className="flex flex-col gap-4">
-      <label className="text-label-large flex flex-col gap-2">
+      <label htmlFor={`${fieldId}-name`} className="text-label-large flex flex-col gap-2">
         View name
         <Input
-          autoFocus
+          id={`${fieldId}-name`}
           value={viewName}
           onChange={(event) => {
             onViewNameChange(event.target.value);
           }}
         />
       </label>
-      <label className="text-label-large flex flex-col gap-2">
+      <label htmlFor={`${fieldId}-scope`} className="text-label-large flex flex-col gap-2">
         Share with
         <Select
+          id={`${fieldId}-scope`}
           value={viewScope}
           onChange={(event) => {
             const scope = event.target.value as ViewScope;

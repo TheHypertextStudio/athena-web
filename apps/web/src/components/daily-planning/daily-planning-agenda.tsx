@@ -4,7 +4,7 @@
 import type { DailyPlanSession, DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
 import { instantAt, localMinuteOfDay } from '@docket/planning/zoned-time';
 import { Button, Checkbox, Surface } from '@docket/ui/primitives';
-import type { JSX, ReactNode } from 'react';
+import { useId, type JSX, type ReactNode } from 'react';
 import {
   SchedulingCanvas,
   type ScheduleItem,
@@ -161,6 +161,7 @@ function AllDayContext({
   readonly onOpenEvent?: DailyAgendaProps['onOpenEvent'];
   readonly onToggleAllDayBlocking?: DailyAgendaProps['onToggleAllDayBlocking'];
 }): JSX.Element | null {
+  const blockingId = useId();
   const allDay = events.filter((event) => event.allDay);
   if (!allDay.length) return null;
   return (
@@ -189,8 +190,12 @@ function AllDayContext({
             {event.id &&
             onToggleAllDayBlocking &&
             (event.calendarBlocksTime ?? event.blocksTime) !== false ? (
-              <label className="text-label-medium text-on-surface-variant flex min-h-10 items-center gap-2">
+              <label
+                htmlFor={`${blockingId}-${index}`}
+                className="text-label-medium text-on-surface-variant flex min-h-10 items-center gap-2"
+              >
                 <Checkbox
+                  id={`${blockingId}-${index}`}
                   aria-label={`${event.title} blocks work`}
                   checked={event.blocksTime !== false}
                   onChange={(change) => {

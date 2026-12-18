@@ -1,5 +1,5 @@
 'use client';
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 import { useVocabulary } from '@docket/ui/hooks';
 import { ChevronLeft } from '@docket/ui/icons';
 import { Button, Checkbox, Field, Select } from '@docket/ui/primitives';
@@ -186,10 +186,16 @@ function OptionalFields({
   disabled: boolean;
   onChange: (step: BlueprintStep) => void;
 }): JSX.Element {
+  const optionalId = useId();
+  const selectedByDefaultId = useId();
   return (
     <div className="flex flex-wrap gap-4">
-      <label className="text-body-medium flex min-h-10 items-center gap-2 sm:min-h-0">
+      <label
+        htmlFor={optionalId}
+        className="text-body-medium flex min-h-10 items-center gap-2 sm:min-h-0"
+      >
         <Checkbox
+          id={optionalId}
           checked={step.optional.enabled}
           disabled={disabled}
           onChange={(event) => {
@@ -205,8 +211,12 @@ function OptionalFields({
         Make optional
       </label>
       {step.optional.enabled ? (
-        <label className="text-body-medium flex min-h-10 items-center gap-2 sm:min-h-0">
+        <label
+          htmlFor={selectedByDefaultId}
+          className="text-body-medium flex min-h-10 items-center gap-2 sm:min-h-0"
+        >
           <Checkbox
+            id={selectedByDefaultId}
             disabled={disabled}
             checked={step.optional.selectedByDefault}
             onChange={(event) => {

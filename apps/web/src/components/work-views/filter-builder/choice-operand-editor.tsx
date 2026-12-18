@@ -5,7 +5,7 @@
  */
 import { Button, Checkbox, Input, Stack, Text } from '@docket/ui/primitives';
 import type { ViewTarget } from '@docket/work/view-contract';
-import type { ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 
 import { PartialLoadBanner } from '@/components/feedback';
 
@@ -82,9 +82,11 @@ function CurrentActorOption({
   onOperandChange,
 }: CurrentActorOptionProps): ReactElement {
   const currentActor = { kind: 'current-actor' } as const;
+  const checkboxId = useId();
   return (
-    <label>
+    <label htmlFor={checkboxId}>
       <Checkbox
+        id={checkboxId}
         aria-label="Me"
         checked={selectedOperand(operand, currentActor)}
         onChange={(event) => {

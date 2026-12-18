@@ -18,7 +18,7 @@ import {
   Input,
   Surface,
 } from '@docket/ui/primitives';
-import { type JSX, type SubmitEventHandler, useEffect, useRef, useState } from 'react';
+import { type JSX, type SubmitEventHandler, useEffect, useId, useRef, useState } from 'react';
 
 import { PlaceAddressAutocomplete } from './place-address-autocomplete';
 import { PlaceMapPicker, type PlaceMapPoint } from './place-map-picker';
@@ -196,14 +196,18 @@ function PlaceEditorForm(props: {
   readonly submitText: string;
 }): JSX.Element {
   const { editor } = props;
+  const nameId = useId();
 
   return (
     <form className="contents" onSubmit={editor.submit}>
       <DialogBody className="flex flex-col gap-4">
-        <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+        <label
+          htmlFor={nameId}
+          className="text-on-surface-variant text-label-large flex flex-col gap-1"
+        >
           Name
           <Input
-            autoFocus
+            id={nameId}
             maxLength={120}
             value={editor.name}
             placeholder="Main library"

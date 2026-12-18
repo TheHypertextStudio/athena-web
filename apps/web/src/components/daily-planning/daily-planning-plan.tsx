@@ -5,7 +5,7 @@ import type { DailyPlanSession } from '@docket/planning/daily-plan-flow';
 import { instantAt } from '@docket/planning/zoned-time';
 import { Button, Card, CardContent, Checkbox, IconButton } from '@docket/ui/primitives';
 import { Calendar } from '@docket/ui/icons';
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import { visiblePlanningPanels, type PlanningPanels } from './daily-planning-panels';
 import { useMediaQuery } from '@docket/ui/hooks';
 import { ActivityPanels, InlineBanner } from '@docket/ui/components';
@@ -309,11 +309,16 @@ function PlanFooter({ plan }: { readonly plan: ReadyPlanningController }): JSX.E
 
 function EmptyDayConfirmation({ plan }: { readonly plan: ReadyPlanningController }): JSX.Element {
   const [acknowledged, setAcknowledged] = useState(false);
+  const acknowledgedId = useId();
   return (
     <div className="w-full space-y-2">
       <InlineBanner tone="warning" title="No work is selected for this day." />
-      <label className="text-body-medium inline-flex min-h-10 items-center gap-2">
+      <label
+        htmlFor={acknowledgedId}
+        className="text-body-medium inline-flex min-h-10 items-center gap-2"
+      >
         <Checkbox
+          id={acknowledgedId}
           checked={acknowledged}
           onChange={(event) => {
             setAcknowledged(event.target.checked);

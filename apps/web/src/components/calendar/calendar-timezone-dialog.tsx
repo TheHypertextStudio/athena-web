@@ -29,6 +29,27 @@ function zoneLabel(zone: string): string {
   return zone.split('/').at(-1)?.replaceAll('_', ' ') ?? zone;
 }
 
+interface SeparateZonesToggleProps {
+  readonly checked: boolean;
+  readonly onChange: (separate: boolean) => void;
+}
+
+function SeparateZonesToggle({ checked, onChange }: SeparateZonesToggleProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="text-body-medium flex items-center gap-2 py-1">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+      />
+      Use separate start and end time zones
+    </label>
+  );
+}
+
 /** Focused timezone chooser with local matching by code, name, identifier, or city. */
 export function CalendarTimezoneDialog({
   referenceInstant,
@@ -46,6 +67,7 @@ export function CalendarTimezoneDialog({
   const [activeIndex, setActiveIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxId = useId();
+  const searchId = useId();
   const entries = useMemo(() => buildTimezoneSearchIndex(referenceInstant), [referenceInstant]);
   const results = useMemo(() => {
     if (query.trim()) return searchTimezones(entries, query, 18);
@@ -117,17 +139,13 @@ export function CalendarTimezoneDialog({
         </DialogHeader>
 
         <DialogBody className="flex flex-col gap-4">
-          <label className="text-body-medium flex items-center gap-2 py-1">
-            <Checkbox
-              checked={separate}
-              onChange={(event) => {
-                const next = event.target.checked;
-                setSeparate(next);
-                if (!next) setPendingEnd(pendingStart);
-              }}
-            />
-            Use separate start and end time zones
-          </label>
+          <SeparateZonesToggle
+            checked={separate}
+            onChange={(next) => {
+              setSeparate(next);
+              if (!next) setPendingEnd(pendingStart);
+            }}
+          />
 
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="Time zone field">
             <Button
@@ -161,13 +179,14 @@ export function CalendarTimezoneDialog({
             </Button>
           </div>
 
-          <label className="relative block">
+          <label htmlFor={searchId} className="relative block">
             <span className="sr-only">Search time zones</span>
             <Search
               aria-hidden="true"
               className="text-on-surface-variant pointer-events-none absolute top-2.5 left-3 size-4"
             />
             <Input
+              id={searchId}
               value={query}
               role="combobox"
               aria-autocomplete="list"

@@ -29,12 +29,13 @@ import {
   Select,
   Text,
 } from '@docket/ui/primitives';
-import { type JSX, type SubmitEventHandler, useEffect, useState } from 'react';
+import { type JSX, type SubmitEventHandler, useEffect, useId, useState } from 'react';
 
 import { DatePicker } from '@/components/date-picker';
 
 const DAY_MINUTES = 1_440;
 const MAX_DURATION_MINUTES = DAY_MINUTES * 7;
+const FIELD_LABEL_CLASS = 'text-on-surface-variant text-label-large flex flex-col gap-1';
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: 'UTC' });
 
 /** Return the local day name for one cycle index, or its numbered rotation label. */
@@ -156,6 +157,7 @@ export function WorkScheduleEditorDialog({
   const [timezone, setTimezone] = useState(fallbackTimezone);
   const [days, setDays] = useState<WorkScheduleCycleDay[]>(emptyWeek);
   const [selectedDay, setSelectedDay] = useState(0);
+  const fieldId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -213,9 +215,10 @@ export function WorkScheduleEditorDialog({
         <form className="contents" onSubmit={submit}>
           <DialogBody className="flex min-h-0 flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+              <label htmlFor={`${fieldId}-cycle`} className={FIELD_LABEL_CLASS}>
                 Cycle length
                 <Input
+                  id={`${fieldId}-cycle`}
                   aria-label="Cycle length"
                   type="number"
                   min={1}
@@ -228,7 +231,7 @@ export function WorkScheduleEditorDialog({
                   }}
                 />
               </label>
-              <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
+              <div className={FIELD_LABEL_CLASS}>
                 <span>Schedule applies from</span>
                 <DatePicker
                   ariaLabel="Schedule applies from"
@@ -241,7 +244,7 @@ export function WorkScheduleEditorDialog({
                   }}
                 />
               </div>
-              <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
+              <div className={FIELD_LABEL_CLASS}>
                 <span>Cycle starts</span>
                 <DatePicker
                   ariaLabel="Cycle starts"
@@ -253,9 +256,10 @@ export function WorkScheduleEditorDialog({
                   }}
                 />
               </div>
-              <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+              <label htmlFor={`${fieldId}-timezone`} className={FIELD_LABEL_CLASS}>
                 Time zone
                 <Input
+                  id={`${fieldId}-timezone`}
                   aria-label="Time zone"
                   value={timezone}
                   onChange={(event) => {
@@ -333,60 +337,30 @@ export function WorkScheduleEditorDialog({
 
                 {selected.segments.map((segment, index) => {
                   const end = segment.startMinute + segment.durationMinutes;
-                  const locationValue =
-                    segment.location.type === 'saved_place'
-                      ? `place:${segment.location.placeId}`
-                      : segment.location.type;
                   return (
                     <div
                       key={index}
                       className="bg-surface-container grid gap-3 rounded-xl p-3 sm:grid-cols-[1fr_1fr_5.5rem_minmax(10rem,1.4fr)_auto] sm:items-end"
                     >
-                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-                        Start
-                        <Input
-                          type="time"
-                          value={timeValue(segment.startMinute)}
-                          onChange={(event) => {
-                            updateSegment(index, {
-                              ...segment,
-                              startMinute: parseTime(event.target.value),
-                            });
-                          }}
-                        />
-                      </label>
-                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-                        End
-                        <Input
-                          type="time"
-                          value={timeValue(end)}
-                          onChange={(event) => {
-                            const endMinute = parseTime(event.target.value);
-                            const dayOffset = Math.floor(end / DAY_MINUTES);
-                            let duration =
-                              dayOffset * DAY_MINUTES + endMinute - segment.startMinute;
-                            if (duration <= 0) duration += DAY_MINUTES;
-                            updateSegment(index, {
-                              ...segment,
-                              durationMinutes: Math.min(duration, MAX_DURATION_MINUTES),
-                            });
-                          }}
-                        />
-                      </label>
-                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+                      <SegmentTimeFields
+                        segment={segment}
+                        onChange={(next) => {
+                          updateSegment(index, next);
+                        }}
+                      />
+                      <label className={FIELD_LABEL_CLASS}>
                         End day
                         <Select
                           aria-label={`End day for period ${String(index + 1)}`}
                           value={String(Math.floor(end / DAY_MINUTES))}
                           onChange={(event) => {
                             const dayOffset = Number(event.target.value);
-                            let duration =
-                              dayOffset * DAY_MINUTES + (end % DAY_MINUTES) - segment.startMinute;
-                            if (duration <= 0) duration += DAY_MINUTES;
-                            updateSegment(index, {
-                              ...segment,
-                              durationMinutes: Math.min(duration, MAX_DURATION_MINUTES),
-                            });
+                            const durationMinutes = durationFromEnd(
+                              segment,
+                              end % DAY_MINUTES,
+                              dayOffset,
+                            );
+                            updateSegment(index, { ...segment, durationMinutes });
                           }}
                         >
                           {Array.from({ length: 8 }, (_, offset) => (
@@ -396,21 +370,13 @@ export function WorkScheduleEditorDialog({
                           ))}
                         </Select>
                       </label>
-                      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+                      <label className={FIELD_LABEL_CLASS}>
                         Location
                         <Select
                           aria-label={`Location for period ${String(index + 1)}`}
-                          value={locationValue}
+                          value={segmentLocationValue(segment)}
                           onChange={(event) => {
-                            const value = event.target.value;
-                            const place = places.find(
-                              (candidate) => candidate.id === value.slice('place:'.length),
-                            );
-                            const location: WorkScheduleSegment['location'] = place
-                              ? { type: 'saved_place', placeId: place.id }
-                              : value === 'mobile'
-                                ? { type: 'mobile' }
-                                : { type: 'undecided' };
+                            const location = segmentLocation(event.target.value, places);
                             updateSegment(index, { ...segment, location });
                           }}
                         >
@@ -538,6 +504,58 @@ function durationFromEnd(
   return Math.min(duration, MAX_DURATION_MINUTES);
 }
 
+interface SegmentTimeFieldsProps {
+  readonly segment: WorkScheduleSegment;
+  readonly onChange: (segment: WorkScheduleSegment) => void;
+  /** Names the inputs by period number when several rows share one visible label. */
+  readonly periodIndex?: number;
+}
+
+/** Start and end clock times for one period of a schedule day. */
+function SegmentTimeFields({
+  segment,
+  onChange,
+  periodIndex,
+}: SegmentTimeFieldsProps): JSX.Element {
+  const fieldId = useId();
+  const end = segment.startMinute + segment.durationMinutes;
+  const period = periodIndex === undefined ? null : String(periodIndex + 1);
+  return (
+    <>
+      <label htmlFor={`${fieldId}-start`} className={FIELD_LABEL_CLASS}>
+        Start
+        <Input
+          id={`${fieldId}-start`}
+          aria-label={period === null ? undefined : `Start for period ${period}`}
+          type="time"
+          value={timeValue(segment.startMinute)}
+          onChange={(event) => {
+            onChange({ ...segment, startMinute: parseTime(event.target.value) });
+          }}
+        />
+      </label>
+      <label htmlFor={`${fieldId}-end`} className={FIELD_LABEL_CLASS}>
+        End
+        <Input
+          id={`${fieldId}-end`}
+          aria-label={period === null ? undefined : `End for period ${period}`}
+          type="time"
+          value={timeValue(end)}
+          onChange={(event) => {
+            const endMinute = parseTime(event.target.value);
+            const durationMinutes = durationFromEnd(
+              segment,
+              endMinute,
+              Math.floor(end / DAY_MINUTES),
+            );
+            onChange({ ...segment, durationMinutes });
+          }}
+        />
+      </label>
+    </>
+  );
+}
+
 function DatedSegmentRow(props: {
   readonly index: number;
   readonly segment: WorkScheduleSegment;
@@ -549,36 +567,12 @@ function DatedSegmentRow(props: {
   const dayOffset = Math.floor(end / DAY_MINUTES);
   return (
     <div className="bg-surface-container grid gap-3 rounded-xl p-3 sm:grid-cols-[1fr_1fr_6rem_minmax(10rem,1.4fr)_auto] sm:items-end">
-      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-        Start
-        <Input
-          aria-label={`Start for period ${String(props.index + 1)}`}
-          type="time"
-          value={timeValue(props.segment.startMinute)}
-          onChange={(event) => {
-            props.onChange({ ...props.segment, startMinute: parseTime(event.target.value) });
-          }}
-        />
-      </label>
-      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-        End
-        <Input
-          aria-label={`End for period ${String(props.index + 1)}`}
-          type="time"
-          value={timeValue(end)}
-          onChange={(event) => {
-            props.onChange({
-              ...props.segment,
-              durationMinutes: durationFromEnd(
-                props.segment,
-                parseTime(event.target.value),
-                dayOffset,
-              ),
-            });
-          }}
-        />
-      </label>
-      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+      <SegmentTimeFields
+        segment={props.segment}
+        periodIndex={props.index}
+        onChange={props.onChange}
+      />
+      <label className={FIELD_LABEL_CLASS}>
         End day
         <Select
           aria-label={`End day for period ${String(props.index + 1)}`}
@@ -601,7 +595,7 @@ function DatedSegmentRow(props: {
           ))}
         </Select>
       </label>
-      <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+      <label className={FIELD_LABEL_CLASS}>
         Location
         <Select
           aria-label={`Location for period ${String(props.index + 1)}`}

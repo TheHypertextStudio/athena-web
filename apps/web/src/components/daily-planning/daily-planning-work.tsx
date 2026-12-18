@@ -12,7 +12,7 @@ import {
   Input,
   focusRingInset,
 } from '@docket/ui/primitives';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from '@/components/docket-link';
 import { EditableTitle } from '@/components/editor/editable-title';
 import { useDraggable } from '@/components/dnd/use-draggable';
@@ -212,6 +212,7 @@ function PlannedTime({
   readonly title: string;
 }): JSX.Element {
   const [value, setValue] = useState(String(entry.plannedMinutes));
+  const inputId = useId();
   useEffect(() => {
     setValue(String(entry.plannedMinutes));
   }, [entry.plannedMinutes]);
@@ -234,8 +235,12 @@ function PlannedTime({
     }
   };
   return (
-    <label className="text-on-surface-variant text-body-small inline-flex shrink-0 items-center gap-1 tabular-nums">
+    <label
+      htmlFor={inputId}
+      className="text-on-surface-variant text-body-small inline-flex shrink-0 items-center gap-1 tabular-nums"
+    >
       <Input
+        id={inputId}
         type="number"
         min={1}
         step={1}

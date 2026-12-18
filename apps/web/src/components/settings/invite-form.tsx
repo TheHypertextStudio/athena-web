@@ -15,7 +15,7 @@
 import { Checkbox, Button, Input, Select, Field } from '@docket/ui/primitives';
 import { Plus } from '@docket/ui/icons';
 import type { JSX } from 'react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { InviteEmailMatch } from '@/components/people/invite-email-match';
 
@@ -123,21 +123,37 @@ export function InviteForm({
           </Button>
         </div>
 
-        <label className="text-on-surface-variant text-body-medium flex w-fit cursor-pointer items-center gap-2">
-          <Checkbox
-            className="rounded"
-            checked={asGuest}
-            onChange={(event) => {
-              setAsGuest(event.target.checked);
-            }}
-          />
-          <span>
-            Invite as a <span className="text-on-surface text-label-large">guest</span> — a limited
-            outside collaborator
-          </span>
-        </label>
+        <GuestToggle checked={asGuest} onChange={setAsGuest} />
       </form>
     </SettingsGroup>
+  );
+}
+
+interface GuestToggleProps {
+  readonly checked: boolean;
+  readonly onChange: (asGuest: boolean) => void;
+}
+
+function GuestToggle({ checked, onChange }: GuestToggleProps): JSX.Element {
+  const id = useId();
+  return (
+    <label
+      htmlFor={id}
+      className="text-on-surface-variant text-body-medium flex w-fit cursor-pointer items-center gap-2"
+    >
+      <Checkbox
+        id={id}
+        className="rounded"
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+      />
+      <span>
+        Invite as a <span className="text-on-surface text-label-large">guest</span> — a limited
+        outside collaborator
+      </span>
+    </label>
   );
 }
 

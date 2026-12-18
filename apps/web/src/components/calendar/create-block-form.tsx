@@ -21,10 +21,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
   type PopoverVirtualAnchorRef,
   Select,
-  Textarea,
 } from '@docket/ui/primitives';
 import { type JSX, type SubmitEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -40,6 +38,7 @@ import {
   rebaseCalendarTimeDraft,
   resolveCalendarTimeDraft,
 } from './calendar-time-draft';
+import { CreateBlockDetailsFields, CreateBlockTitleField } from './create-block-fields';
 import { CreateBlockScheduleEditor } from './create-block-schedule-editor';
 import { CreateBlockTypeSelector } from './create-block-type-selector';
 import { useClampedDialogPosition } from './use-clamped-dialog-position';
@@ -285,20 +284,14 @@ export default function CreateBlockForm({
 
   const fields = (
     <>
-      <label className="block">
-        <span className="sr-only">Title</span>
-        <Input
-          ref={titleInputRef}
-          value={title}
-          aria-invalid={!title.trim()}
-          onChange={(event) => {
-            setTitle(event.target.value);
-            setDirty(true);
-          }}
-          placeholder="Add title"
-          className="text-title-large h-11 rounded-none border-x-0 border-t-0 px-0 aria-invalid:ring-0"
-        />
-      </label>
+      <CreateBlockTitleField
+        value={title}
+        inputRef={titleInputRef}
+        onChange={(value) => {
+          setTitle(value);
+          setDirty(true);
+        }}
+      />
 
       <CreateBlockTypeSelector
         intent={intent}
@@ -348,48 +341,24 @@ export default function CreateBlockForm({
       ) : null}
 
       {showDetails ? (
-        <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-label-large text-on-surface-variant">Description</span>
-            <Textarea
-              rows={3}
-              value={description}
-              onChange={(event) => {
-                setDescription(event.target.value);
-                setDirty(true);
-              }}
-              placeholder="Add description"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-label-large text-on-surface-variant">Location</span>
-            <Input
-              value={location}
-              onChange={(event) => {
-                setLocation(event.target.value);
-                setDirty(true);
-              }}
-              placeholder="Add location"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-label-large text-on-surface-variant">Saved place</span>
-            <Select
-              value={workPlaceId}
-              onChange={(event) => {
-                setWorkPlaceId(event.target.value);
-                setDirty(true);
-              }}
-            >
-              <option value="">No saved place</option>
-              {workPlaces.map((place) => (
-                <option key={place.id} value={place.id}>
-                  {place.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-        </div>
+        <CreateBlockDetailsFields
+          description={description}
+          location={location}
+          workPlaceId={workPlaceId}
+          workPlaces={workPlaces}
+          onDescriptionChange={(value) => {
+            setDescription(value);
+            setDirty(true);
+          }}
+          onLocationChange={(value) => {
+            setLocation(value);
+            setDirty(true);
+          }}
+          onWorkPlaceChange={(value) => {
+            setWorkPlaceId(value);
+            setDirty(true);
+          }}
+        />
       ) : null}
     </>
   );

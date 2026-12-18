@@ -14,7 +14,7 @@ import { EmptyState } from '@docket/ui/components';
 import { SettingsGroup } from './settings-group';
 import { CheckCircle2, Mail, MessageSquare, Trash2, X } from '@docket/ui/icons';
 import { Badge, Button, DecorativeIcon, Input } from '@docket/ui/primitives';
-import { type JSX, type SyntheticEvent, useState } from 'react';
+import { type JSX, type SyntheticEvent, useId, useState } from 'react';
 
 /** Props for {@link ContactPointsSection}. */
 export interface ContactPointsSectionProps {
@@ -159,6 +159,55 @@ function ContactPointAddForm({
 }
 
 /** Props for {@link ContactPointGroup}. */
+interface PendingVerificationProps {
+  readonly point: ContactPointOut;
+  readonly code: string;
+  readonly verifying: boolean;
+  readonly onCodeChange: (code: string) => void;
+  readonly onVerify: (id: string, code: string) => Promise<void> | void;
+}
+
+/** The code field and confirm button for a destination that is waiting on verification. */
+function PendingVerification({
+  point,
+  code,
+  verifying,
+  onCodeChange,
+  onVerify,
+}: PendingVerificationProps): JSX.Element {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-end">
+      <label
+        htmlFor={id}
+        className="text-on-surface-variant text-body-medium flex min-w-0 flex-1 flex-col gap-1"
+      >
+        Verification code
+        <Input
+          id={id}
+          value={code}
+          inputMode="numeric"
+          aria-label={`Verification code for ${point.value}`}
+          disabled={verifying}
+          onChange={(event) => {
+            onCodeChange(event.target.value);
+          }}
+        />
+      </label>
+      <Button
+        type="button"
+        size="sm"
+        disabled={verifying || !code.trim()}
+        onClick={() => {
+          void onVerify(point.id, code.trim());
+        }}
+      >
+        Verify {point.value}
+      </Button>
+    </div>
+  );
+}
+
 interface ContactPointGroupProps {
   readonly kind: AddableContactPointType;
   readonly points: readonly ContactPointOut[];
@@ -344,30 +393,15 @@ function ContactPointGroup({
             </div>
 
             {point.status === 'pending' ? (
-              <div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-end">
-                <label className="text-on-surface-variant text-body-medium flex min-w-0 flex-1 flex-col gap-1">
-                  Verification code
-                  <Input
-                    value={codes[point.id] ?? ''}
-                    inputMode="numeric"
-                    aria-label={`Verification code for ${point.value}`}
-                    disabled={verifyingId === point.id}
-                    onChange={(event) => {
-                      setCodes((current) => ({ ...current, [point.id]: event.target.value }));
-                    }}
-                  />
-                </label>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={verifyingId === point.id || !(codes[point.id] ?? '').trim()}
-                  onClick={() => {
-                    void onVerify(point.id, (codes[point.id] ?? '').trim());
-                  }}
-                >
-                  Verify {point.value}
-                </Button>
-              </div>
+              <PendingVerification
+                point={point}
+                code={codes[point.id] ?? ''}
+                verifying={verifyingId === point.id}
+                onCodeChange={(code) => {
+                  setCodes((current) => ({ ...current, [point.id]: code }));
+                }}
+                onVerify={onVerify}
+              />
             ) : null}
           </div>
         ))}

@@ -21,7 +21,7 @@ import {
 } from '@docket/ui/primitives';
 import { Ellipsis, Filter as FilterIcon, Plus, X } from '@docket/ui/icons';
 import { EntityList, EntityListRow, InlineBanner } from '@docket/ui/components';
-import { useRef, useState, type JSX } from 'react';
+import { useId, useRef, useState, type JSX } from 'react';
 import Link from '@/components/docket-link';
 import type { ReadyPlanningController } from './daily-planning-controller';
 import type { DailyWorkScope } from './daily-planning-queries';
@@ -83,6 +83,7 @@ function taskSelection(item: WorkItem) {
 
 function WorkFilters({ plan }: { readonly plan: ReadyPlanningController }): JSX.Element {
   const workspaces = plan.searchQ.data?.pages[0]?.workspaces ?? [];
+  const dueOnlyId = useId();
   const count =
     Number(plan.workScope !== 'mine') +
     Number(Boolean(plan.workOrganization)) +
@@ -133,8 +134,12 @@ function WorkFilters({ plan }: { readonly plan: ReadyPlanningController }): JSX.
               ))}
             </Select>
           </Field>
-          <label className="text-label-large text-on-surface flex min-h-10 items-center gap-2">
+          <label
+            htmlFor={dueOnlyId}
+            className="text-label-large text-on-surface flex min-h-10 items-center gap-2"
+          >
             <Checkbox
+              id={dueOnlyId}
               checked={plan.dueOnly}
               onChange={(event) => {
                 plan.setDueOnly(event.target.checked);
@@ -245,14 +250,19 @@ function WorkRow({
   readonly onSelect: (checked: boolean) => void;
 }): JSX.Element {
   const added = plan.draft.tasks.some((task) => task.taskId === item.id);
+  const selectId = useId();
   return (
     <EntityListRow
       interactive={false}
       className="shrink-0 items-center px-0 py-2"
       leading={
         bulk ? (
-          <label className="inline-flex min-h-10 min-w-10 items-center justify-center">
+          <label
+            htmlFor={selectId}
+            className="inline-flex min-h-10 min-w-10 items-center justify-center"
+          >
             <Checkbox
+              id={selectId}
               aria-label={`Select ${item.title}`}
               checked={added || selected}
               disabled={added}

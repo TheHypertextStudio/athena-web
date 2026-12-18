@@ -20,7 +20,7 @@ import {
 import { cn } from '@docket/ui';
 import { Schedule } from '@docket/ui/icons';
 import { Checkbox, Badge, Input } from '@docket/ui/primitives';
-import { type JSX, useEffect, useRef, useState } from 'react';
+import { type JSX, useEffect, useId, useRef, useState } from 'react';
 
 import { useDebouncedAutosave } from '@/lib/use-debounced-autosave';
 import { SettingsGroup } from './settings-group';
@@ -88,6 +88,70 @@ const QUIET_DAYS: readonly { key: NotificationQuietHours['days'][number]; label:
   { key: 'sun', label: 'Sunday' },
 ];
 
+const QUIET_SWITCH_CLASS =
+  'text-on-surface text-label-large coarse:min-h-10 flex items-center gap-2';
+const URGENT_TILE_CLASS = cn(OPTION_TILE, 'text-body-medium w-fit gap-2');
+
+interface QuietTimeFieldProps {
+  readonly label: string;
+  readonly ariaLabel: string;
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly onChange: (value: string) => void;
+}
+
+/** One end of the quiet-hours window. */
+function QuietTimeField(props: QuietTimeFieldProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="text-on-surface-variant text-label-large flex flex-col gap-1">
+      {props.label}
+      <Input
+        id={id}
+        type="time"
+        aria-label={props.ariaLabel}
+        value={props.value}
+        disabled={props.disabled}
+        onChange={(event) => {
+          props.onChange(event.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
+interface ChannelCheckboxProps {
+  readonly ariaLabel: string;
+  readonly checked: boolean;
+  readonly locked: boolean;
+  readonly disabled: boolean;
+  readonly onChange: (checked: boolean) => void;
+}
+
+/** One category-by-channel cell of the delivery matrix. */
+function ChannelCheckbox(props: ChannelCheckboxProps): JSX.Element {
+  const id = useId();
+  return (
+    // The label is the touch target: it forwards its clicks to the input, so the whole cell is
+    // tappable at the coarse floor while the mark stays 16px.
+    <label
+      htmlFor={id}
+      className="coarse:min-h-10 coarse:min-w-10 inline-flex items-center justify-center px-3 py-3"
+    >
+      <Checkbox
+        id={id}
+        className={cn(props.locked && 'opacity-70')}
+        aria-label={props.ariaLabel}
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={(event) => {
+          props.onChange(event.target.checked);
+        }}
+      />
+    </label>
+  );
+}
+
 /** Props for {@link NotificationPreferencesSection}. */
 export interface NotificationPreferencesSectionProps {
   /** The materialized caller preferences returned by the API. */
@@ -107,6 +171,7 @@ export function NotificationPreferencesSection({
   const [quietHours, setQuietHours] = useState<NotificationQuietHours>(
     preferences.quietHours ?? DEFAULT_QUIET_HOURS,
   );
+  const fieldId = useId();
 
   // The quiet-hours value we last mirrored in from the server; `null` until the first load seeds
   // it. Read at reconcile time via a ref so the effect below doesn't need `quietHours` itself as
@@ -175,8 +240,9 @@ export function NotificationPreferencesSection({
         // gates. As a peer of Start and End it was both a second thing called "Quiet hours" —
         // ambiguous to anything resolving that name — and the reason the grid read out of order.
         action={
-          <label className="text-on-surface text-label-large coarse:min-h-10 flex items-center gap-2">
+          <label htmlFor={`${fieldId}-on`} className={QUIET_SWITCH_CLASS}>
             <Checkbox
+              id={`${fieldId}-on`}
               checked={quietHours.enabled}
               disabled={saving}
               aria-label="Turn quiet hours on"
@@ -191,30 +257,24 @@ export function NotificationPreferencesSection({
         {/* Start and End are a pair and stay one. The previous 2-column step split them across
             rows — "Quiet hours" beside "Start", then "End" beside the save status. */}
         <div className="grid gap-3 @lg:grid-cols-[10rem_10rem_1fr] @lg:items-end">
-          <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-            Start
-            <Input
-              type="time"
-              aria-label="Quiet hours start"
-              value={quietHours.start}
-              disabled={saving || quietOff}
-              onChange={(event) => {
-                setQuietHours((current) => ({ ...current, start: event.target.value }));
-              }}
-            />
-          </label>
-          <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-            End
-            <Input
-              type="time"
-              aria-label="Quiet hours end"
-              value={quietHours.end}
-              disabled={saving || quietOff}
-              onChange={(event) => {
-                setQuietHours((current) => ({ ...current, end: event.target.value }));
-              }}
-            />
-          </label>
+          <QuietTimeField
+            label="Start"
+            ariaLabel="Quiet hours start"
+            value={quietHours.start}
+            disabled={saving || quietOff}
+            onChange={(start) => {
+              setQuietHours((current) => ({ ...current, start }));
+            }}
+          />
+          <QuietTimeField
+            label="End"
+            ariaLabel="Quiet hours end"
+            value={quietHours.end}
+            disabled={saving || quietOff}
+            onChange={(end) => {
+              setQuietHours((current) => ({ ...current, end }));
+            }}
+          />
           <p aria-live="polite" className="text-on-surface-variant text-body-medium h-4">
             {saving ? 'Saving…' : ''}
           </p>
@@ -235,8 +295,9 @@ export function NotificationPreferencesSection({
               </label>
             ))}
           </div>
-          <label className={cn(OPTION_TILE, 'text-body-medium w-fit gap-2')}>
+          <label htmlFor={`${fieldId}-urgent`} className={URGENT_TILE_CLASS}>
             <Checkbox
+              id={`${fieldId}-urgent`}
               checked={quietHours.allowUrgent}
               disabled={saving || quietOff}
               aria-label="Allow urgent notifications"
@@ -292,20 +353,15 @@ export function NotificationPreferencesSection({
                       const checked = preference[channel.key] === true;
                       return (
                         <td key={channel.key} className="p-0 text-center">
-                          {/* The label is the touch target: it forwards its clicks to the input,
-                              so the whole cell is tappable at the coarse floor while the mark
-                              stays 16px. */}
-                          <label className="coarse:min-h-10 coarse:min-w-10 inline-flex items-center justify-center px-3 py-3">
-                            <Checkbox
-                              className={cn(locked && 'opacity-70')}
-                              aria-label={`${channel.label} for ${CATEGORY_LABELS[category]}`}
-                              checked={checked}
-                              disabled={locked || saving}
-                              onChange={(event) => {
-                                patchChannel(category, channel.key, event.target.checked);
-                              }}
-                            />
-                          </label>
+                          <ChannelCheckbox
+                            ariaLabel={`${channel.label} for ${CATEGORY_LABELS[category]}`}
+                            checked={checked}
+                            locked={locked}
+                            disabled={locked || saving}
+                            onChange={(next) => {
+                              patchChannel(category, channel.key, next);
+                            }}
+                          />
                         </td>
                       );
                     })}

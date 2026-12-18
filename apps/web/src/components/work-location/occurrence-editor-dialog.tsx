@@ -18,7 +18,7 @@ import {
   DialogTitle,
   Select,
 } from '@docket/ui/primitives';
-import { type JSX, type SubmitEventHandler, useEffect, useState } from 'react';
+import { type JSX, type SubmitEventHandler, useEffect, useId, useState } from 'react';
 
 import { DatePicker } from '@/components/date-picker';
 import { scheduleInstantAt } from '@/components/scheduling';
@@ -40,6 +40,31 @@ export interface OccurrenceEditorDialogProps {
     input: WorkLocationOccurrenceException,
   ) => void;
   readonly onRestore: (assertionId: WorkLocationAssertionOut['id'], date: string) => void;
+}
+
+interface OccurrenceActionFieldProps {
+  readonly value: OccurrenceAction;
+  readonly onChange: (action: OccurrenceAction) => void;
+}
+
+function OccurrenceActionField({ value, onChange }: OccurrenceActionFieldProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="text-on-surface-variant text-label-large flex flex-col gap-1">
+      Change
+      <Select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value as OccurrenceAction);
+        }}
+      >
+        <option value="replace">Work somewhere else</option>
+        <option value="cancel">No expected location</option>
+        <option value="restore">Restore the weekly schedule</option>
+      </Select>
+    </label>
+  );
 }
 
 /** Render one date, one action choice, and one save action for a weekly occurrence. */
@@ -118,19 +143,7 @@ export function OccurrenceEditorDialog({
                 }}
               />
             </div>
-            <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-              Change
-              <Select
-                value={action}
-                onChange={(event) => {
-                  setAction(event.target.value as OccurrenceAction);
-                }}
-              >
-                <option value="replace">Work somewhere else</option>
-                <option value="cancel">No expected location</option>
-                <option value="restore">Restore the weekly schedule</option>
-              </Select>
-            </label>
+            <OccurrenceActionField value={action} onChange={setAction} />
             {action === 'replace' ? (
               <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
                 Place

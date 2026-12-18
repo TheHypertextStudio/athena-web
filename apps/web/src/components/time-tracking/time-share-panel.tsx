@@ -29,11 +29,34 @@ import type {
   TimeShareTokenCreated,
   TimeShareTokenOut,
 } from '@docket/planning/time-share-contract';
-import { type JSX, useState } from 'react';
+import { type JSX, type ReactNode, useId, useState } from 'react';
 
 import { api } from '@/lib/api';
 import { STALE, apiQueryOptions, queryKeys, useApiMutation, useApiQuery } from '@/lib/query';
 import { userErrorMessage } from '@/lib/problem';
+
+interface ShareOptionProps {
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+  readonly children: ReactNode;
+}
+
+/** One detail a share key may reveal, toggled before the key is created. */
+function ShareOption({ checked, onChange, children }: ShareOptionProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="flex items-center gap-3">
+      <Checkbox
+        id={id}
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+      />
+      <Text token="body-medium">{children}</Text>
+    </label>
+  );
+}
 
 /**
  * Mint, review and revoke current-task share tokens.
@@ -107,24 +130,12 @@ export function TimeSharePanel(): JSX.Element {
             }}
           />
         </Field>
-        <label className="flex items-center gap-3">
-          <Checkbox
-            checked={includeTitle}
-            onChange={(event) => {
-              setIncludeTitle(event.target.checked);
-            }}
-          />
-          <Text token="body-medium">Show the task’s name</Text>
-        </label>
-        <label className="flex items-center gap-3">
-          <Checkbox
-            checked={includeWorkspace}
-            onChange={(event) => {
-              setIncludeWorkspace(event.target.checked);
-            }}
-          />
-          <Text token="body-medium">Show which workspace it belongs to</Text>
-        </label>
+        <ShareOption checked={includeTitle} onChange={setIncludeTitle}>
+          Show the task’s name
+        </ShareOption>
+        <ShareOption checked={includeWorkspace} onChange={setIncludeWorkspace}>
+          Show which workspace it belongs to
+        </ShareOption>
         <Text as="p" token="body-medium" tone="muted">
           The key is shown once, right after you create it, and cannot be recovered afterwards.
         </Text>

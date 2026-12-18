@@ -79,6 +79,32 @@ function ScheduleValidationError(props: {
   );
 }
 
+interface ScheduleModeFieldProps {
+  readonly value: ScheduleMode;
+  readonly onChange: (mode: ScheduleMode) => void;
+}
+
+function ScheduleModeField({ value, onChange }: ScheduleModeFieldProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="text-on-surface-variant text-label-large flex flex-col gap-1">
+      Schedule
+      <Select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value as ScheduleMode);
+        }}
+      >
+        <option value="one_off_all_day">One day · all day</option>
+        <option value="one_off_timed">One day · part day</option>
+        <option value="weekly_all_day">Weekly · all day</option>
+        <option value="weekly_timed">Weekly · part day</option>
+      </Select>
+    </label>
+  );
+}
+
 function WeekdaysFieldset(props: {
   readonly weekdays: readonly number[];
   readonly onChange: (weekdays: number[]) => void;
@@ -263,21 +289,13 @@ export function ScheduleEditorDialog({
                 ))}
               </Select>
             </label>
-            <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
-              Schedule
-              <Select
-                value={mode}
-                onChange={(event) => {
-                  setMode(event.target.value as ScheduleMode);
-                  setError(null);
-                }}
-              >
-                <option value="one_off_all_day">One day · all day</option>
-                <option value="one_off_timed">One day · part day</option>
-                <option value="weekly_all_day">Weekly · all day</option>
-                <option value="weekly_timed">Weekly · part day</option>
-              </Select>
-            </label>
+            <ScheduleModeField
+              value={mode}
+              onChange={(next) => {
+                setMode(next);
+                setError(null);
+              }}
+            />
             <div className="text-on-surface-variant text-label-large flex flex-col gap-1">
               <span>{dateLabel}</span>
               <DatePicker

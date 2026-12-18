@@ -1,5 +1,5 @@
 import { Checkbox } from '@docket/ui/primitives';
-import type { JSX, ReactNode } from 'react';
+import { useId, type JSX, type ReactNode } from 'react';
 
 /** Props for {@link MarkdownTaskItem}. */
 export interface MarkdownTaskItemProps {
@@ -14,12 +14,13 @@ export interface MarkdownTaskItemProps {
  * same box/tick treatment used everywhere else in the product, kept current for free.
  */
 export function MarkdownTaskItem({ checked, children }: MarkdownTaskItemProps): JSX.Element {
+  const id = useId();
   return (
     <li data-type="taskItem" data-checked={checked}>
-      <label>
-        <Checkbox checked={checked} readOnly />
+      <label htmlFor={`${id}-box`}>
+        <Checkbox id={`${id}-box`} aria-labelledby={`${id}-text`} checked={checked} readOnly />
       </label>
-      <div>{children}</div>
+      <div id={`${id}-text`}>{children}</div>
     </li>
   );
 }

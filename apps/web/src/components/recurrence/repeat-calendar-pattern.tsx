@@ -1,5 +1,5 @@
 'use client';
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
 import type {
   CalendarRecurrenceSchedule,
   MonthlyPattern,
@@ -91,6 +91,7 @@ export function YearlyRepeatPattern({
     >,
   ) => void;
 }): JSX.Element {
+  const dayId = useId();
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
@@ -110,9 +111,10 @@ export function YearlyRepeatPattern({
             ))}
           </Select>
         </label>
-        <label className={labelClass}>
+        <label htmlFor={dayId} className={labelClass}>
           Day
           <Input
+            id={dayId}
             aria-label="Repeat day"
             type="number"
             min={1}
@@ -142,11 +144,13 @@ export function MonthlyRepeatPattern({
   readonly value: MonthlyPattern;
   readonly onChange: (pattern: MonthlyPattern) => void;
 }): JSX.Element {
+  const fieldId = useId();
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <label className={labelClass}>
+      <label htmlFor={`${fieldId}-kind`} className={labelClass}>
         On
         <Select
+          id={`${fieldId}-kind`}
           aria-label="Monthly repeat pattern"
           value={pattern.kind}
           onChange={(event) => {
@@ -165,9 +169,10 @@ export function MonthlyRepeatPattern({
         <MonthlyWeekdayFields pattern={pattern} onChange={change} />
       ) : (
         <>
-          <label className={labelClass}>
+          <label htmlFor={`${fieldId}-day`} className={labelClass}>
             Day
             <Input
+              id={`${fieldId}-day`}
               aria-label="Monthly day"
               type="number"
               min={1}
@@ -197,10 +202,12 @@ function OverflowField({
   readonly value: 'skip' | 'last_day';
   readonly onChange: (value: 'skip' | 'last_day') => void;
 }): JSX.Element {
+  const overflowId = useId();
   return (
-    <label className={labelClass}>
+    <label htmlFor={overflowId} className={labelClass}>
       If that date does not exist
       <Select
+        id={overflowId}
         aria-label="Short month behavior"
         value={value}
         onChange={(event) => {

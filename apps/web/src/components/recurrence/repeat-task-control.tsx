@@ -22,7 +22,7 @@ import {
   Select,
   Surface,
 } from '@docket/ui/primitives';
-import { type JSX, useState } from 'react';
+import { type JSX, useId, useState } from 'react';
 
 import type { RelativeCalendarRecurrenceSchedule } from '@docket/work/work-schedule-defaults';
 import { DatePicker } from '@/components/date-picker';
@@ -87,6 +87,8 @@ const SHORT_WEEKDAY: Readonly<Record<RecurrenceWeekday, string>> = {
   saturday: 'Sat',
   sunday: 'Sun',
 };
+
+const REPEAT_LABEL_CLASS = 'text-label-large text-on-surface flex flex-col gap-1.5';
 
 /** Resolve a calendar date's weekday without allowing the browser timezone to shift its day. */
 function weekdayFor(date: string): RecurrenceWeekday {
@@ -245,15 +247,17 @@ function RepeatFields({
   disabled = false,
 }: RepeatTaskControlProps): JSX.Element {
   const [showOptions, setShowOptions] = useState(false);
+  const fieldId = useId();
   const cadence = value.kind === 'calendar' ? value.schedule.kind : value.kind;
   const updateCalendar = (next: CalendarRecurrenceSchedule): void => {
     if (value.kind === 'calendar') onChange({ ...value, schedule: next });
   };
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4">
-      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
+      <label htmlFor={`${fieldId}-cadence`} className={REPEAT_LABEL_CLASS}>
         Repeats
         <Select
+          id={`${fieldId}-cadence`}
           aria-label="Repeat cadence"
           value={cadence}
           onChange={(event) => {
@@ -291,10 +295,11 @@ function RepeatFields({
                 triggerClassName="w-full justify-between"
               />
             </div>
-            <label className="text-label-large text-on-surface flex flex-col gap-1.5">
+            <label htmlFor={`${fieldId}-interval`} className={REPEAT_LABEL_CLASS}>
               Every
               <span className="flex items-center gap-2">
                 <Input
+                  id={`${fieldId}-interval`}
                   className="w-16"
                   type="number"
                   aria-label="Repeat interval"
@@ -327,46 +332,7 @@ function RepeatFields({
       ) : null}
 
       {value.kind === 'after_completion' ? (
-        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
-          <label className="text-label-large text-on-surface flex flex-col gap-1.5">
-            Wait
-            <Input
-              type="number"
-              aria-label="Wait after completion"
-              min={1}
-              value={value.schedule.interval}
-              onChange={(event) => {
-                onChange({
-                  kind: 'after_completion',
-                  schedule: {
-                    ...value.schedule,
-                    interval: Math.max(1, Number(event.target.value)),
-                  },
-                });
-              }}
-            />
-          </label>
-          <label className="text-label-large text-on-surface flex flex-col gap-1.5">
-            Unit
-            <Select
-              aria-label="Completion interval unit"
-              value={value.schedule.unit}
-              onChange={(event) => {
-                onChange({
-                  kind: 'after_completion',
-                  schedule: {
-                    ...value.schedule,
-                    unit: event.target.value as AfterCompletionSchedule['unit'],
-                  },
-                });
-              }}
-            >
-              <option value="day">Days</option>
-              <option value="week">Weeks</option>
-              <option value="month">Months</option>
-            </Select>
-          </label>
-        </div>
+        <AfterCompletionFields value={value} onChange={onChange} />
       ) : null}
 
       <Button
@@ -382,6 +348,56 @@ function RepeatFields({
         {showOptions ? 'Fewer options' : 'More options'}
       </Button>
     </fieldset>
+  );
+}
+
+interface AfterCompletionFieldsProps {
+  readonly value: CompletionTaskRepeatDraft;
+  readonly onChange: (next: TaskRepeatDraft) => void;
+}
+
+function AfterCompletionFields({ value, onChange }: AfterCompletionFieldsProps): JSX.Element {
+  const fieldId = useId();
+  return (
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3">
+      <label htmlFor={`${fieldId}-wait`} className={REPEAT_LABEL_CLASS}>
+        Wait
+        <Input
+          id={`${fieldId}-wait`}
+          type="number"
+          aria-label="Wait after completion"
+          min={1}
+          value={value.schedule.interval}
+          onChange={(event) => {
+            onChange({
+              kind: 'after_completion',
+              schedule: { ...value.schedule, interval: Math.max(1, Number(event.target.value)) },
+            });
+          }}
+        />
+      </label>
+      <label htmlFor={`${fieldId}-unit`} className={REPEAT_LABEL_CLASS}>
+        Unit
+        <Select
+          id={`${fieldId}-unit`}
+          aria-label="Completion interval unit"
+          value={value.schedule.unit}
+          onChange={(event) => {
+            onChange({
+              kind: 'after_completion',
+              schedule: {
+                ...value.schedule,
+                unit: event.target.value as AfterCompletionSchedule['unit'],
+              },
+            });
+          }}
+        >
+          <option value="day">Days</option>
+          <option value="week">Weeks</option>
+          <option value="month">Months</option>
+        </Select>
+      </label>
+    </div>
   );
 }
 
@@ -411,11 +427,13 @@ function RepeatWeekdays({
 }
 
 function RepeatEnd({ value, updateCalendar, disabled }: CalendarFieldsProps): JSX.Element {
+  const fieldId = useId();
   return (
     <div className="grid grid-cols-2 gap-3">
-      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
+      <label htmlFor={`${fieldId}-ends`} className={REPEAT_LABEL_CLASS}>
         Ends
         <Select
+          id={`${fieldId}-ends`}
           aria-label="Repeat ends"
           value={value.schedule.end.kind}
           onChange={(event) => {
@@ -454,9 +472,10 @@ function RepeatEnd({ value, updateCalendar, disabled }: CalendarFieldsProps): JS
         </div>
       ) : null}
       {value.schedule.end.kind === 'after_count' ? (
-        <label className="text-label-large text-on-surface flex flex-col gap-1.5">
+        <label htmlFor={`${fieldId}-count`} className={REPEAT_LABEL_CLASS}>
           Occurrences
           <Input
+            id={`${fieldId}-count`}
             type="number"
             aria-label="Number of occurrences"
             min={1}
@@ -483,11 +502,13 @@ function RepeatOptions({
   readonly value: CalendarTaskRepeatDraft;
   readonly onChange: (next: TaskRepeatDraft) => void;
 }): JSX.Element {
+  const fieldId = useId();
   return (
     <Surface tone="card" shape="medium" pad="comfortable" className="flex flex-col gap-3">
-      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
+      <label htmlFor={`${fieldId}-missed`} className={REPEAT_LABEL_CLASS}>
         When an occurrence is missed
         <Select
+          id={`${fieldId}-missed`}
           aria-label="When an occurrence is missed"
           value={value.missedPolicy}
           onChange={(event) => {
@@ -502,9 +523,10 @@ function RepeatOptions({
           <option value="resolve">Ask what to do</option>
         </Select>
       </label>
-      <label className="text-label-large text-on-surface flex flex-col gap-1.5">
+      <label htmlFor={`${fieldId}-ahead`} className={REPEAT_LABEL_CLASS}>
         Schedule ahead
         <Select
+          id={`${fieldId}-ahead`}
           aria-label="Schedule ahead"
           value={value.materialization.horizonDays}
           onChange={(event) => {

@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
   Input,
 } from '@docket/ui/primitives';
-import { type JSX, useState } from 'react';
+import { type JSX, useId, useState } from 'react';
 
 import type { ConversationChapter } from '@/lib/athena/chapters';
 
@@ -25,6 +25,37 @@ export interface ChapterActions {
   readonly onStart: (activityId: string, text: string) => void;
   readonly onEnd: (activityId: string) => void;
   readonly onRemove: (chapterId: string) => void;
+}
+
+interface ChapterNameFieldProps {
+  readonly title: string;
+  readonly onChange: (title: string) => void;
+}
+
+/** The name a new chapter is saved under, typed inside the marker menu. */
+function ChapterNameField({ title, onChange }: ChapterNameFieldProps): JSX.Element {
+  const nameId = useId();
+  return (
+    <label
+      htmlFor={nameId}
+      className="text-label-medium text-on-surface-variant flex flex-col gap-1 px-2 py-1"
+    >
+      Name
+      <Input
+        id={nameId}
+        value={title}
+        maxLength={80}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          // Keeps the menu's typeahead from taking the letters typed into the name.
+          event.stopPropagation();
+        }}
+        aria-label="Name this place"
+      />
+    </label>
+  );
 }
 
 /** A message's start or end marker, visible on focus and touch as well as hover. */
@@ -61,22 +92,7 @@ export function ChapterMarkerMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {!active && !startingHere ? (
-          <label className="text-label-medium text-on-surface-variant flex flex-col gap-1 px-2 py-1">
-            Name
-            <Input
-              value={title}
-              maxLength={80}
-              onChange={(event) => {
-                setTitle(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                event.stopPropagation();
-              }}
-              aria-label="Name this place"
-            />
-          </label>
-        ) : null}
+        {!active && !startingHere ? <ChapterNameField title={title} onChange={setTitle} /> : null}
         {startingHere ? (
           <DropdownMenuItem
             onSelect={() => {

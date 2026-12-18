@@ -184,9 +184,13 @@ export function PlaceAddressAutocomplete({
   const menuVisible = searchValue.trim().length >= 3 && (search.pending || candidates.length > 0);
 
   return (
-    <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
+    <label
+      htmlFor={`${listboxId}-input`}
+      className="text-on-surface-variant text-label-large flex flex-col gap-1"
+    >
       Address (optional)
       <Input
+        id={`${listboxId}-input`}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={menuVisible}

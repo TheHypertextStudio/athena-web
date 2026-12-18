@@ -3,7 +3,7 @@
 import { Schedule } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import { Button, Checkbox, CRITICAL_PAINT, Select, Surface } from '@docket/ui/primitives';
-import { type JSX, useState } from 'react';
+import { type JSX, useId, useState } from 'react';
 
 import { DatePicker } from '@/components/date-picker';
 
@@ -69,23 +69,60 @@ function compactZone(zone: string): string {
   return zone.split('/').at(-1)?.replaceAll('_', ' ') ?? zone;
 }
 
-/** The collapsed summary button, ringed when the schedule is invalid. */
-const SUMMARY_BUTTON_CLASS = cn(
-  CRITICAL_PAINT.ringWhenInvalid,
-  'hover:bg-surface-container-high focus-visible:ring-ring flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left focus-visible:ring-2 focus-visible:outline-none aria-invalid:ring-2',
-);
+/**
+ * The collapsed summary button, ringed when the schedule is invalid. A button does not support
+ * `aria-invalid`, so the ring keys off the schedule state instead of
+ * {@link CRITICAL_PAINT.ringWhenInvalid}.
+ */
+function summaryButtonClass(invalid: boolean): string {
+  return cn(
+    'hover:bg-surface-container-high focus-visible:ring-ring flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left focus-visible:ring-2 focus-visible:outline-none',
+    invalid && [CRITICAL_PAINT.ring, 'ring-2'],
+  );
+}
 
 function CreateBlockRepeatField(): JSX.Element {
+  const repeatId = useId();
   return (
-    <label className="flex flex-col gap-1">
+    <label htmlFor={repeatId} className="flex flex-col gap-1">
       <span className="text-label-large text-on-surface-variant">Repeat</span>
-      <Select aria-label="Repeat" value="none" disabled>
+      <Select id={repeatId} aria-label="Repeat" value="none" disabled>
         <option value="none">Does not repeat</option>
       </Select>
       <span className="text-body-medium text-on-surface-variant">
         Single blocks do not repeat; use recurring work on a project or task for repeating
         schedules.
       </span>
+    </label>
+  );
+}
+
+interface CreateBlockAllDayFieldProps {
+  readonly draft: CalendarTimeDraft;
+  readonly allDay: boolean;
+  readonly onAllDayChange: (draft: CalendarAllDayDraft | null) => void;
+}
+
+function CreateBlockAllDayField({
+  draft,
+  allDay,
+  onAllDayChange,
+}: CreateBlockAllDayFieldProps): JSX.Element {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="text-body-medium flex items-center gap-2">
+      <Checkbox
+        id={id}
+        checked={allDay}
+        onChange={(event) => {
+          onAllDayChange(
+            event.target.checked
+              ? { start: draft.start.date, end: shiftDate(draft.end.date, 1) }
+              : null,
+          );
+        }}
+      />
+      All day
     </label>
   );
 }
@@ -111,11 +148,10 @@ export function CreateBlockScheduleEditor({
         type="button"
         aria-label={`Edit schedule, ${summary}`}
         aria-expanded="false"
-        aria-invalid={Boolean(invalidField)}
         onClick={() => {
           setExpanded(true);
         }}
-        className={SUMMARY_BUTTON_CLASS}
+        className={summaryButtonClass(invalidField !== null)}
       >
         <Schedule className="text-on-surface-variant mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
@@ -255,19 +291,11 @@ export function CreateBlockScheduleEditor({
         </div>
       )}
 
-      <label className="text-body-medium flex items-center gap-2">
-        <Checkbox
-          checked={Boolean(allDayDraft)}
-          onChange={(event) => {
-            onAllDayChange(
-              event.target.checked
-                ? { start: draft.start.date, end: shiftDate(draft.end.date, 1) }
-                : null,
-            );
-          }}
-        />
-        All day
-      </label>
+      <CreateBlockAllDayField
+        draft={draft}
+        allDay={Boolean(allDayDraft)}
+        onAllDayChange={onAllDayChange}
+      />
 
       <CreateBlockRepeatField />
 

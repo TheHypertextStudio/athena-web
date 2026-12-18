@@ -12,7 +12,7 @@ import {
   PopoverHeader,
   PopoverTrigger,
 } from '@docket/ui/primitives';
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import type { ReadyPlanningController } from './daily-planning-controller';
 import { clock, clockValue } from './daily-planning-agenda';
 
@@ -42,10 +42,12 @@ function WorkdayTimeInput({
 }
 
 function WorkdayBuffer({ plan }: { readonly plan: ReadyPlanningController }): JSX.Element {
+  const bufferId = useId();
   return (
-    <label className="text-body-medium">
+    <label htmlFor={bufferId} className="text-body-medium">
       Buffer %
       <Input
+        id={bufferId}
         controlSize="sm"
         className="w-16"
         type="number"

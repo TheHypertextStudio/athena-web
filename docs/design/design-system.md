@@ -589,6 +589,23 @@ Use `wrapLabel` for actions that must fit a narrow surface or enlarged text. It 
 control-size minimum and lets the full label wrap as the button grows vertically. Icon-only
 controls remain square. Both `<Button asChild>` and `buttonVariants` support the same option.
 
+### Action feedback
+
+A button whose action has no other visible result (copy, download, resend, save one setting) says
+the action happened on the button itself, then returns to its resting label after three seconds.
+A failed action says "Try again" on the same button. Use `ActionButton` from
+`@docket/ui/primitives`; it holds the state, the timer, the polite live-region announcement, and a
+single grid cell for every label so the button never changes width. Pass the resting `label`, the
+past-tense `doneLabel` ("Copied", "Downloaded", "Sent"), and an application-owned `doneMessage`.
+`onAction` returns `false` or throws when the action did not happen.
+
+Do not hand-roll a `copied` flag and a `setTimeout`. A flow that also needs to know the action
+happened at least once (a Done button that unlocks after the codes were saved) keeps its own sticky
+flag and sets it inside `onAction`; the button still returns to rest. A button whose action
+navigates, closes its surface, or visibly changes the content beside it uses `Button`, because
+that change is the feedback. Copy controls that are not buttons (a copyable value, a context-menu
+item) use `useCopyFeedback` in the web app, which follows the same states and timing.
+
 ---
 
 ## 6. Menus

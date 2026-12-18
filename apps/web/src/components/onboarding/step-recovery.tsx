@@ -3,12 +3,12 @@
 /**
  * `onboarding/step-recovery` — generate and present single-use recovery codes right after sign-up.
  */
-import { Check } from '@docket/ui/icons/check';
 import { Copy, Download } from '@docket/ui/icons';
-import { Button, Skeleton, Surface, Text } from '@docket/ui/primitives';
+import { ActionButton, Skeleton, Surface, Text } from '@docket/ui/primitives';
 import { type JSX, useEffect, useState } from 'react';
 
 import { api } from '@/lib/api';
+import { writeClipboard } from '@/lib/clipboard/write';
 
 /** Props for {@link StepRecovery}. */
 export interface StepRecoveryProps {
@@ -79,19 +79,12 @@ function RecoveryStatusCard({ title, body }: RecoveryStatusCardProps): JSX.Eleme
 
 interface RecoveryCodeGridProps {
   readonly codes: readonly string[];
-  readonly downloaded: boolean;
-  readonly copied: boolean;
   readonly onDownload: () => void;
-  readonly onCopy: () => void;
+  /** Copy the codes; resolves `false` when the clipboard refused the write. */
+  readonly onCopy: () => Promise<boolean>;
 }
 
-function RecoveryCodeGrid({
-  codes,
-  downloaded,
-  copied,
-  onDownload,
-  onCopy,
-}: RecoveryCodeGridProps): JSX.Element {
+function RecoveryCodeGrid({ codes, onDownload, onCopy }: RecoveryCodeGridProps): JSX.Element {
   return (
     <div className="max-w-lg space-y-4">
       <Surface tone="card" shape="large" pad="roomy">
@@ -112,14 +105,24 @@ function RecoveryCodeGrid({
         </div>
       </Surface>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={onDownload}>
-          {downloaded ? <Check className="size-4" /> : <Download className="size-4" />}
-          {downloaded ? 'Downloaded .txt' : 'Download .txt'}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onCopy}>
-          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
+        <ActionButton
+          variant="secondary"
+          size="sm"
+          icon={<Download className="size-4" />}
+          label="Download .txt"
+          doneLabel="Downloaded .txt"
+          doneMessage="Recovery codes downloaded."
+          onAction={onDownload}
+        />
+        <ActionButton
+          variant="ghost"
+          size="sm"
+          icon={<Copy className="size-4" />}
+          label="Copy"
+          doneLabel="Copied"
+          doneMessage="Recovery codes copied."
+          onAction={onCopy}
+        />
       </div>
     </div>
   );
@@ -137,8 +140,6 @@ export function StepRecovery({
   const [loading, setLoading] = useState(codes === null);
   const [alreadyEnabled, setAlreadyEnabled] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (codes !== null) {
@@ -193,21 +194,14 @@ export function StepRecovery({
   return (
     <RecoveryCodeGrid
       codes={codes}
-      downloaded={downloaded}
-      copied={copied}
       onDownload={() => {
         downloadCodesFile(codes);
-        setDownloaded(true);
         onSavedChange?.(true);
       }}
-      onCopy={() => {
-        void navigator.clipboard
-          .writeText(codes.join('\n'))
-          .then(() => {
-            setCopied(true);
-            onSavedChange?.(true);
-          })
-          .catch(() => undefined);
+      onCopy={async () => {
+        const wrote = await writeClipboard({ text: codes.join('\n'), html: '' });
+        if (wrote) onSavedChange?.(true);
+        return wrote;
       }}
     />
   );

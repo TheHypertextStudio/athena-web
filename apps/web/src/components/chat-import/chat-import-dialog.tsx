@@ -11,13 +11,13 @@
  * and the person pastes that back. The raw conversation stays in the chatbot.
  *
  * Each step owns the whole dialog and has one primary action: copy the prompt, then paste the
- * reply. A valid export opens straight on the planning canvas, which draws its initiative, projects
- * and tasks as the entities they will become; the dialog does not redraw them. Only a reply that
- * needs work keeps the dialog open: a refused export lists what each item needs and copies a fix
- * request for the chatbot, and text with no export is sent nowhere until the person chooses to
- * have Athena read it.
+ * reply. A valid export opens straight on the planning canvas as a draft plan. Only a reply that
+ * needs work keeps the dialog open. A refused export is shown as the plan it would become, in
+ * Docket's entity rows with each mistake on its item, and copies a fix request for the chatbot.
+ * Text with no export stays in the field, where the person can see what they pasted, and is sent
+ * nowhere.
  */
-import { parseDocketImport, type DocketImportParse } from '@docket/work/chat-import-contract';
+import { parseDocketImport } from '@docket/work/chat-import-contract';
 import { Copy } from '@docket/ui/icons';
 import {
   ActionButton,
@@ -36,7 +36,7 @@ import { writeClipboard } from '@/lib/clipboard/write';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
-import { ProblemsList, ProseNotice } from './chat-import-review';
+import { ExportProblems } from './chat-import-review';
 import { type ChatImportStep, PasteStep, StepTracker } from './chat-import-steps';
 import { fixRequest } from './describe-issue';
 import { exportPromptText } from './export-prompt';
@@ -57,18 +57,22 @@ interface ChatImportInput {
 /** What the paste step waits for: the answer to the prompt, or to a fix request. */
 type ChatImportAwaiting = 'prompt' | 'fix';
 
-/** What the dialog shows: the step, and for a reply that needs work, what is wrong with it. */
-type ChatImportView = 'copy' | 'paste' | 'repaste' | 'problems' | 'prose';
+/**
+ * What the dialog shows: the step, and for a reply that needs work, what is wrong with it.
+ * `missing` is the paste step holding text that has no export in it.
+ */
+type ChatImportView = 'copy' | 'paste' | 'repaste' | 'missing' | 'problems';
 
-/** The view for a step and, for a reply that needs work, the parsed reply. */
+/** The view for a step, what the paste step waits for, and whether its text lacks an export. */
 function viewOf(
   step: ChatImportStep,
   awaiting: ChatImportAwaiting,
-  parsed: DocketImportParse,
+  missing: boolean,
 ): ChatImportView {
   if (step === 'copy') return 'copy';
-  if (step === 'paste') return awaiting === 'fix' ? 'repaste' : 'paste';
-  return parsed.kind === 'invalid' ? 'problems' : 'prose';
+  if (step === 'review') return 'problems';
+  if (missing) return 'missing';
+  return awaiting === 'fix' ? 'repaste' : 'paste';
 }
 
 /** Draft the plan from the pasted reply and open it. */
@@ -104,6 +108,7 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
   const [text, setText] = useState('');
   const [fixText, setFixText] = useState('');
   const [rejected, setRejected] = useState('');
+  const [missing, setMissing] = useState(false);
   const parsed = useMemo(() => parseDocketImport(text), [text]);
   const draft = useOpenDraft();
 
@@ -113,6 +118,7 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
     setText('');
     setFixText('');
     setRejected('');
+    setMissing(false);
     draft.reset();
     onOpenChange(false);
   }
@@ -127,12 +133,14 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
     }
     setAwaiting(next);
     setText('');
+    setMissing(false);
     setStep('paste');
     return true;
   }
 
   /** One step back; leaving a fix request's paste step brings the refused reply back. */
   function back(): void {
+    setMissing(false);
     if (step === 'review') {
       setStep('paste');
     } else if (awaiting === 'fix') {
@@ -144,22 +152,34 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
     }
   }
 
-  /** A valid export opens as a draft plan; anything else is shown for the person to deal with. */
+  /**
+   * A valid export opens as a draft plan, a refused one is shown as the plan it would become, and
+   * text with no export stays in the field with what to do about it.
+   */
   function advance(value: string): void {
     setText(value);
-    if (parseDocketImport(value).kind !== 'block') {
+    const kind = parseDocketImport(value).kind;
+    if (kind === 'prose') {
+      setMissing(true);
+    } else if (kind === 'invalid') {
       setStep('review');
     } else if (organizationId) {
       draft.open({ orgId: organizationId, text: value }, close);
     }
   }
 
+  /** Editing the field clears what was said about the text before the edit. */
+  function edit(value: string): void {
+    setText(value);
+    setMissing(false);
+  }
+
   return {
     step,
-    view: viewOf(step, awaiting, parsed),
+    view: viewOf(step, awaiting, missing),
     awaiting,
     text,
-    setText,
+    edit,
     parsed,
     fixText,
     pending: draft.pending,
@@ -170,22 +190,19 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
     review: () => {
       advance(text);
     },
-    open: () => {
-      if (organizationId) draft.open({ orgId: organizationId, text }, close);
-    },
   };
 }
 
 /** Everything a step's body and actions read. */
 type ChatImportFlow = ReturnType<typeof useChatImportFlow>;
 
-/** What each view says under the title. */
+/** What each view says under the title: what to do, and for a reply that needs work, why. */
 const VIEW_DESCRIPTION: Record<ChatImportView, string> = {
   copy: 'For chatbots that can’t connect to Docket, like Gemini in NotebookLM. Send this prompt in the chat you want to import.',
   paste: 'Copy the chatbot’s reply and paste it here.',
   repaste: 'Send the fix request in the same chat, then paste its reply here.',
-  problems: 'The chatbot’s export has mistakes.',
-  prose: 'This isn’t the chatbot’s export.',
+  missing: 'No export found. Paste the chatbot’s whole reply.',
+  problems: 'Some items have mistakes. Copy the fix request into the same chat.',
 };
 
 /** Props shared by a view's body and actions. */
@@ -196,42 +213,17 @@ interface ViewProps {
 /** The body of the current view. The copy step has none: its description says it all. */
 function ViewBody({ flow }: ViewProps): JSX.Element | null {
   const { parsed } = flow;
-  switch (flow.view) {
-    case 'copy':
-      return null;
-    case 'paste':
-    case 'repaste':
-      return (
-        <PasteStep
-          text={flow.text}
-          opening={flow.pending}
-          onTextChange={flow.setText}
-          onPasted={flow.pasted}
-        />
-      );
-    default:
-      if (parsed.kind === 'invalid') return <ProblemsList issues={parsed.issues} />;
-      return <ProseNotice length={flow.text.trim().length} />;
+  if (flow.view === 'copy') return null;
+  if (flow.view === 'problems' && parsed.kind === 'invalid') {
+    return <ExportProblems issues={parsed.issues} draft={parsed.draft} />;
   }
-}
-
-/** Props for {@link CopyPromptButton}. */
-interface CopyPromptButtonProps extends ViewProps {
-  readonly label: string;
-  /** Take focus when the step opens, so Enter copies. */
-  readonly autoFocus?: boolean;
-}
-
-/** Copy the prompt and move on to the paste step. */
-function CopyPromptButton({ flow, label, autoFocus = false }: CopyPromptButtonProps): JSX.Element {
   return (
-    <ActionButton
-      autoFocus={autoFocus}
-      icon={<Copy />}
-      label={label}
-      doneLabel="Copied"
-      doneMessage="Prompt copied. Paste it into your chatbot."
-      onAction={() => flow.copyFor('prompt', exportPromptText())}
+    <PasteStep
+      text={flow.text}
+      opening={flow.pending}
+      invalid={flow.view === 'missing'}
+      onTextChange={flow.edit}
+      onPasted={flow.pasted}
     />
   );
 }
@@ -252,7 +244,14 @@ function CopyActions({ flow }: ViewProps): JSX.Element {
       <Button variant="ghost" onClick={flow.close}>
         Cancel
       </Button>
-      <CopyPromptButton flow={flow} label="Copy prompt" autoFocus />
+      <ActionButton
+        autoFocus
+        icon={<Copy />}
+        label="Copy prompt"
+        doneLabel="Copied"
+        doneMessage="Prompt copied. Paste it into your chatbot."
+        onAction={() => flow.copyFor('prompt', exportPromptText())}
+      />
     </>
   );
 }
@@ -295,19 +294,6 @@ function ProblemsActions({ flow }: ViewProps): JSX.Element {
   );
 }
 
-/** Text with no export: send the prompt again, or choose to have Athena draft a task from it. */
-function ProseActions({ flow }: ViewProps): JSX.Element {
-  return (
-    <>
-      <BackButton flow={flow} />
-      <Button variant="secondary" onClick={flow.open} disabled={flow.pending}>
-        {flow.pending ? 'Drafting…' : 'Draft a task with Athena'}
-      </Button>
-      <CopyPromptButton flow={flow} label="Copy prompt again" />
-    </>
-  );
-}
-
 /** The actions of the current view: its way back, then its one primary action. */
 function ViewActions({ flow }: ViewProps): JSX.Element {
   switch (flow.view) {
@@ -315,11 +301,10 @@ function ViewActions({ flow }: ViewProps): JSX.Element {
       return <CopyActions flow={flow} />;
     case 'paste':
     case 'repaste':
+    case 'missing':
       return <PasteActions flow={flow} />;
     case 'problems':
       return <ProblemsActions flow={flow} />;
-    case 'prose':
-      return <ProseActions flow={flow} />;
   }
 }
 

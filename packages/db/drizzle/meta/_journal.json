@@ -1429,6 +1429,13 @@
       "when": 1793106700015,
       "tag": "0203_work_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1793106800015,
+      "tag": "0204_retired_proposals",
+      "breakpoints": true
     }
   ]
 }

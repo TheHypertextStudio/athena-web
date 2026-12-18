@@ -8,7 +8,9 @@ import { pgEnum } from 'drizzle-orm/pg-core';
 
 /**
  * Approval state of a gated agent action. `failed` is terminal: the action was approved and run,
- * its tool reported an error, and nothing changed.
+ * its tool reported an error, and nothing changed. `superseded` and `expired` are terminal too:
+ * nobody decided the proposal before a newer Athena run on the same task replaced it, or before it
+ * aged out. Both keep the row as history and never apply.
  */
 export const approvalStatus = pgEnum('approval_status', [
   'proposed',
@@ -17,4 +19,6 @@ export const approvalStatus = pgEnum('approval_status', [
   'rejected',
   'applied',
   'failed',
+  'superseded',
+  'expired',
 ]);

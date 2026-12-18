@@ -9,7 +9,8 @@
  * @remarks
  * Tone follows the session lifecycle vocabulary: `proposed` borrows the `primary` accent (it
  * is the one state still needing a human), settled-positive states use `state-completed`, and
- * `rejected` uses `destructive`. The only thing that varies between the two call sites is
+ * `rejected` uses `destructive`. `superseded` and `expired` were never decided, so they read as
+ * quiet history. The only thing that varies between the two call sites is
  * density, expressed via the {@link ApprovalStatusBadgeProps.size | size} prop.
  */
 import type { SessionActivityOut } from '@docket/athena/agent-contract';
@@ -30,6 +31,9 @@ interface ApprovalTreatment {
 
 /** The tone shared by the two states in which nothing was applied. */
 const ERROR_TONE = 'text-error border-error/40';
+
+/** The tone for proposals that left the queue undecided. */
+const QUIET_TONE = 'text-on-surface-variant border-outline-variant';
 
 /** Per-status treatment for every gated-action approval state. */
 const APPROVAL_TREATMENT: Record<
@@ -60,6 +64,17 @@ const APPROVAL_TREATMENT: Record<
     label: 'Failed',
     Glyph: XCircle,
     tone: ERROR_TONE,
+  },
+  // Nobody decided these; they are history, not failures, so they take the quiet tone.
+  superseded: {
+    label: 'Replaced by a newer run',
+    Glyph: CircleDot,
+    tone: QUIET_TONE,
+  },
+  expired: {
+    label: 'Expired',
+    Glyph: CircleDot,
+    tone: QUIET_TONE,
   },
 };
 

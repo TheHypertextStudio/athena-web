@@ -54,8 +54,16 @@ function proposalExecutionFailed(body: unknown): boolean {
   );
 }
 
+/** Undecided outcomes that close a Lattice delegation without applying its result. */
+const UNAPPLIED_STEP: Readonly<Record<string, string>> = {
+  rejected: 'The Lattice result was rejected',
+  superseded: 'A newer Athena run on this task replaced the Lattice result',
+  expired: 'The Lattice result expired after 14 days without a decision',
+};
+
 function buildReconcileUpdates(approvalStatus: string | null, executionFailed: boolean, now: Date) {
-  if (approvalStatus === 'rejected') {
+  const unappliedStep = approvalStatus === null ? undefined : UNAPPLIED_STEP[approvalStatus];
+  if (unappliedStep !== undefined) {
     return {
       delegation: {
         status: 'canceled' as const,
@@ -66,7 +74,7 @@ function buildReconcileUpdates(approvalStatus: string | null, executionFailed: b
       },
       session: {
         status: 'canceled' as const,
-        currentStep: 'The Lattice result was rejected',
+        currentStep: unappliedStep,
         currentStepAt: now,
         endedAt: now,
       },
@@ -108,8 +116,9 @@ function buildReconcileUpdates(approvalStatus: string | null, executionFailed: b
 }
 
 async function reconcileOneProposal(row: DecidedProposalRow, now: Date): Promise<void> {
-  if (!['applied', 'failed', 'rejected'].includes(row.approvalStatus ?? '')) return;
-  const executionFailed = row.approvalStatus !== 'rejected' && proposalExecutionFailed(row.body);
+  const status = row.approvalStatus ?? '';
+  if (!['applied', 'failed', 'rejected', 'superseded', 'expired'].includes(status)) return;
+  const executionFailed = ['applied', 'failed'].includes(status) && proposalExecutionFailed(row.body);
   const updates = buildReconcileUpdates(row.approvalStatus, executionFailed, now);
 
   const settled = await db.transaction(async (tx) => {

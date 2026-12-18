@@ -2,6 +2,7 @@
 
 import type { SourcePersonReferenceOut } from '@docket/connections/integration-contract';
 import { ActorAvatar } from '@docket/ui/components';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import {
   Button,
   Input,
@@ -201,12 +202,14 @@ function ResolutionConfirmation({
   source: SourcePersonReferenceOut;
   state: ResolutionState;
 }): JSX.Element {
+  const nameRef = useFocusOnMount<HTMLInputElement>();
+  const confirmRef = useFocusOnMount<HTMLButtonElement>(state.decision !== 'create_actor');
   return (
     <>
       <Text token="body-medium">{resolutionMessage(source, state)}</Text>
       {state.decision === 'create_actor' ? (
         <Input
-          autoFocus
+          ref={nameRef}
           aria-label="Person name"
           value={state.personName}
           maxLength={120}
@@ -224,8 +227,8 @@ function ResolutionConfirmation({
       ) : null}
       <div className="flex gap-2">
         <Button
+          ref={confirmRef}
           type="button"
-          autoFocus={state.decision !== 'create_actor'}
           disabled={
             state.resolve.isPending ||
             (state.decision === 'create_actor' && !state.personName.trim())

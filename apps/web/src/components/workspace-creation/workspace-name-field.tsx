@@ -1,5 +1,6 @@
 'use client';
 
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Input } from '@docket/ui/primitives/field';
 import type { JSX } from 'react';
 
@@ -27,15 +28,18 @@ export function WorkspaceNameField({
   onSubmit,
   canSubmit,
 }: WorkspaceNameFieldProps): JSX.Element {
+  // The person reached this field by choosing to create a workspace, and it is the only thing
+  // to fill in.
+  const nameRef = useFocusOnMount<HTMLInputElement>();
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor="workspace-name" className="text-on-surface text-body-medium-emphasized">
         Workspace name
       </label>
       <Input
+        ref={nameRef}
         id="workspace-name"
         type="text"
-        autoFocus
         autoComplete="organization"
         required
         value={value}

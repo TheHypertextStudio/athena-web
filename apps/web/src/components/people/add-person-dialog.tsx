@@ -215,7 +215,6 @@ export function AddPersonDialog({ orgId, open, onOpenChange }: AddPersonDialogPr
               <Input
                 controlSize="lg"
                 value={name}
-                autoFocus
                 autoComplete="off"
                 placeholder="Priya Raman"
                 disabled={busy}

@@ -118,7 +118,6 @@ export function StatusEditorDialog({
           <DialogBody className="flex flex-col gap-4">
             <Field label="Name">
               <Input
-                autoFocus
                 value={name}
                 maxLength={60}
                 onChange={(event) => {

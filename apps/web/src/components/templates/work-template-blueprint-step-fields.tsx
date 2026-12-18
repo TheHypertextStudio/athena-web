@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Field, Input, Select, fieldSurface } from '@docket/ui/primitives';
 import { LabelsPicker } from '@docket/ui/components';
 import type { BlueprintStep } from '@docket/work/work-template-blueprint';
@@ -23,6 +24,8 @@ export function WorkTemplateBlueprintStepFields({
   onChange,
 }: StepProps): JSX.Element {
   const title = step.kind === 'task' ? step.fields.title : step.fields.name;
+  // These fields appear when the person opens one child of the blueprint to edit it.
+  const titleRef = useFocusOnMount<HTMLInputElement>();
   const patch = (fields: Readonly<Record<string, unknown>>): void => {
     onChange(patchBlueprintStepFields(step, fields));
   };
@@ -30,7 +33,7 @@ export function WorkTemplateBlueprintStepFields({
     <>
       <Field label={step.kind === 'task' ? 'Title' : 'Name'}>
         <Input
-          autoFocus
+          ref={titleRef}
           disabled={disabled}
           value={title}
           onChange={(event) => {

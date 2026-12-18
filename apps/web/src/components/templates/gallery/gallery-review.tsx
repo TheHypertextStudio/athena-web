@@ -2,6 +2,7 @@
 import type { TemplateCopyReview } from './gallery-review-types';
 import { useEffect, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
 import type { WorkTemplateGalleryItem } from '@docket/work/template-gallery-contract';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Button, Field, Select, Surface } from '@docket/ui/primitives';
 import { InlineBanner, type InlineBannerAction } from '@docket/ui/components';
 import type { GalleryAcceptance } from './use-gallery-acceptance';
@@ -194,13 +195,14 @@ function GalleryFocusedReview({
   readonly preview: TemplateCopyReview;
   readonly onBack: () => void;
 }): JSX.Element {
+  const backRef = useFocusOnMount<HTMLButtonElement>();
   return (
     <section aria-label={`Review ${copy.name}`} className="flex min-w-0 flex-col gap-3">
       <Button
+        ref={backRef}
         wrapLabel
         variant="ghost"
         className="self-start px-3 sm:px-0"
-        autoFocus
         onClick={onBack}
       >
         Back to review

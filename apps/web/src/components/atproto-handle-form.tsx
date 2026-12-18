@@ -10,6 +10,7 @@
  * handle first and, when it is a bare host that is no handle, as a server address, whose own
  * account picker then asks who they are. There is no mode to choose first.
  */
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Button, Field, Input, RichTooltip } from '@docket/ui/primitives';
 import { type JSX, type ReactNode, useState } from 'react';
 
@@ -109,6 +110,8 @@ export function AtprotoHandleForm({
   description = ATPROTO_FIELD_DESCRIPTION,
 }: AtprotoHandleFormProps): JSX.Element {
   const form = useAccountForm(start, initialError);
+  // Both callers show this form because the person chose ATProto, and the handle is its only field.
+  const handleRef = useFocusOnMount<HTMLInputElement>();
 
   return (
     <form
@@ -125,13 +128,13 @@ export function AtprotoHandleForm({
         {...(form.error ? { error: form.error } : describe ? { description } : {})}
       >
         <Input
+          ref={handleRef}
           type="text"
           inputMode="url"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          autoFocus
           placeholder="you.bsky.social"
           value={form.value}
           disabled={form.pending}

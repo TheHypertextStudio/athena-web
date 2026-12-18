@@ -166,7 +166,7 @@ interface OneLineFormProps {
   readonly onFieldFocus?: (() => void) | undefined;
   readonly onFieldBlur?: (() => void) | undefined;
   /** Focus the field on mount — true when the person just asked for it. */
-  readonly autoFocus?: boolean | undefined;
+  readonly focusOnMount?: boolean | undefined;
 }
 
 /** A one-line mention-aware field and its Send button. */
@@ -177,14 +177,14 @@ function OneLineForm({
   onSubmit,
   onFieldFocus,
   onFieldBlur,
-  autoFocus = false,
+  focusOnMount = false,
 }: OneLineFormProps): JSX.Element {
   const [draft, setDraft] = useState('');
   const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
-    if (autoFocus) formRef.current?.querySelector('textarea')?.focus();
-  }, [autoFocus]);
+    if (focusOnMount) formRef.current?.querySelector('textarea')?.focus();
+  }, [focusOnMount]);
 
   function submit(event: SyntheticEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -239,7 +239,7 @@ export function JobReplyForm({ pending, mentionOrgId, onSend }: JobReplyFormProp
       pending={pending}
       mentionOrgId={mentionOrgId}
       onSubmit={onSend}
-      autoFocus
+      focusOnMount
     />
   );
 }

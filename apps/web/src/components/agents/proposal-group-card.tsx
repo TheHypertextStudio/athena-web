@@ -16,6 +16,7 @@
  * identifier a `ProposalItemOut` carries in `.tool`.
  */
 import type { ProposalGroupOut, ProposalItemOut } from '@docket/athena/agent-contract';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { cn } from '@docket/ui/lib/utils';
 import { Button, Checkbox, Skeleton, Surface, surfaceToneColor } from '@docket/ui/primitives';
 import { type JSX, useMemo, useState } from 'react';
@@ -250,6 +251,7 @@ function ProposalRowTitle({
 }: ProposalRowTitleProps): JSX.Element {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.ghost?.title ?? '');
+  const titleRef = useFocusOnMount<HTMLInputElement>();
   const ghost = item.ghost;
 
   const commitEdit = (): void => {
@@ -265,9 +267,9 @@ function ProposalRowTitle({
   if (ghost && editing) {
     return (
       <input
+        ref={titleRef}
         aria-label="Edit the proposed title"
         value={title}
-        autoFocus
         disabled={pending}
         onChange={(event) => {
           setTitle(event.target.value);

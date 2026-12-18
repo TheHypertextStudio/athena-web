@@ -117,7 +117,6 @@ export function RenamePasskeyDialog({
               id={nameId}
               value={name}
               autoComplete="off"
-              autoFocus
               onFocus={(event) => {
                 if (isNew) event.target.select();
               }}

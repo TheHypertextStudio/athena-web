@@ -26,7 +26,7 @@ import {
   Input,
 } from '@docket/ui/primitives';
 import { LabelChip } from '@docket/ui/components';
-import { type JSX, useEffect, useState } from 'react';
+import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { LabelColorPicker } from './label-color-picker';
 import { findNameCollision, useCreateLabel, useMergeLabel, useUpdateLabel } from './queries';
@@ -45,6 +45,41 @@ export interface LabelEditorDialogProps {
   open: boolean;
   /** Report an open-state change. */
   onOpenChange: (open: boolean) => void;
+}
+
+/** The name field's ref, and the Back action that leaves the merge offer for the edit form. */
+interface BackFromMerge {
+  readonly nameRef: RefObject<HTMLInputElement | null>;
+  readonly backToEdit: () => void;
+}
+
+/**
+ * Leave the merge offer and put focus back in the name field.
+ *
+ * @remarks
+ * The dialog places focus only when it opens. Going Back from the merge offer unmounts the Back
+ * button, so the name the person is about to change takes focus instead of the page body.
+ *
+ * @param mergeTarget - The label the merge offer names, or null on the edit form.
+ * @param setMergeTarget - Sets the merge offer's target.
+ * @returns The ref for the name field and the Back action.
+ */
+function useBackFromMerge(
+  mergeTarget: LabelOut | null,
+  setMergeTarget: (target: LabelOut | null) => void,
+): BackFromMerge {
+  const nameRef = useRef<HTMLInputElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (mergeTarget !== null || !returning.current) return;
+    returning.current = false;
+    nameRef.current?.focus();
+  }, [mergeTarget]);
+  const backToEdit = (): void => {
+    returning.current = true;
+    setMergeTarget(null);
+  };
+  return { nameRef, backToEdit };
 }
 
 /**
@@ -70,6 +105,7 @@ export function LabelEditorDialog({
   // Validation of the name control alone; a refused save is presented by the mutation itself.
   const [nameError, setNameError] = useState<string | undefined>();
   const [mergeTarget, setMergeTarget] = useState<LabelOut | null>(null);
+  const { nameRef, backToEdit } = useBackFromMerge(mergeTarget, setMergeTarget);
 
   // Reset when the dialog opens onto a different label, so a previous edit never bleeds into
   // the next one.
@@ -144,14 +180,7 @@ export function LabelEditorDialog({
               <LabelChip name={mergeTarget.name} color={mergeTarget.color} />
             </div>
             <DialogFooter>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setMergeTarget(null);
-                }}
-                disabled={pending}
-              >
+              <Button type="button" variant="ghost" onClick={backToEdit} disabled={pending}>
                 Back
               </Button>
               <Button type="button" onClick={confirmMerge} disabled={pending}>
@@ -173,9 +202,9 @@ export function LabelEditorDialog({
             <div className="flex flex-col gap-4">
               <Field label="Name" {...(nameError === undefined ? {} : { error: nameError })}>
                 <Input
+                  ref={nameRef}
                   value={name}
                   aria-invalid={nameError !== undefined}
-                  autoFocus
                   onChange={(event) => {
                     setName(event.target.value);
                   }}

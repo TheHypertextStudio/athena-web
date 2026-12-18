@@ -11,6 +11,7 @@ import {
   Tabs,
   type TabsActivation,
 } from '@docket/ui/primitives';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { cn } from '@docket/ui/lib/utils';
 import { type JSX, type ReactNode, type RefObject } from 'react';
 
@@ -242,7 +243,6 @@ function ComposerDocumentIdentityFields({
         value={title}
         ref={titleInputRef}
         disabled={editDisabled}
-        autoFocus
         onChange={(event) => {
           onTitleChange(event.target.value);
         }}
@@ -276,14 +276,16 @@ function ComposerIdentityFields({
   summaryMaxLength,
   editDisabled,
 }: IdentityFieldsProps): JSX.Element {
+  // The form presentation mounts when the person moves to the step that holds it, after the
+  // surrounding dialog has already placed focus.
+  const titleRef = useFocusOnMount<HTMLInputElement>(true, titleInputRef);
   return (
     <div className={cn('grid min-w-0 gap-4', onSummaryChange && 'sm:grid-cols-2')}>
       <Field label={titlePlaceholder}>
         <Input
           value={title}
-          ref={titleInputRef}
+          ref={titleRef}
           disabled={editDisabled}
-          autoFocus
           onChange={(event) => {
             onTitleChange(event.target.value);
           }}

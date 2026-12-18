@@ -24,7 +24,7 @@ export interface CommitTextProps {
   readonly placeholder: string;
   readonly disabled: boolean;
   /** Take focus on mount with the text selected, so typing replaces it. */
-  readonly autoFocus?: boolean;
+  readonly focusOnMount?: boolean;
   /** Also commit while typing, after a short pause, so the canvas shows the new text as it forms. */
   readonly live?: boolean;
   readonly onCommit: (next: string) => void;
@@ -86,17 +86,17 @@ export function CommitText({
   multiline = false,
   placeholder,
   disabled,
-  autoFocus = false,
+  focusOnMount = false,
   live = false,
   onCommit,
 }: CommitTextProps): JSX.Element {
   const field = useCommitDraft(value, live, onCommit);
   const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useEffect(() => {
-    if (!autoFocus || disabled) return;
+    if (!focusOnMount || disabled) return;
     fieldRef.current?.focus();
     fieldRef.current?.select();
-  }, [autoFocus, disabled, id]);
+  }, [focusOnMount, disabled, id]);
   const shared = {
     id,
     value: field.draft,

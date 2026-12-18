@@ -29,6 +29,7 @@ import { PersonDuplicateSuggestions } from './person-duplicate-suggestions';
  * @see {@link file://../../../../../docs/engineering/specs/people.md}
  */
 import { ActorAvatar } from '@docket/ui/components';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { FolderKanban, ListChecks, Target } from '@docket/ui/icons';
 import { Badge, Button, Input, Skeleton, Text } from '@docket/ui/primitives';
 import Link from '@/components/docket-link';
@@ -121,6 +122,53 @@ function profileActionActorId(
   return profile?.actorId ?? routeActorId;
 }
 
+/** Props for {@link PersonNameForm}. */
+interface PersonNameFormProps {
+  readonly draftName: string;
+  readonly pending: boolean;
+  readonly onDraftChange: (next: string) => void;
+  readonly onSave: (next: string) => void;
+  readonly onCancel: () => void;
+}
+
+/** The inline rename form that replaces the person's name when Rename is pressed. */
+function PersonNameForm({
+  draftName,
+  pending,
+  onDraftChange,
+  onSave,
+  onCancel,
+}: PersonNameFormProps): JSX.Element {
+  const nameFieldRef = useFocusOnMount<HTMLInputElement>();
+  return (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(draftName);
+      }}
+    >
+      <Input
+        ref={nameFieldRef}
+        aria-label="Name"
+        controlSize="lg"
+        value={draftName}
+        maxLength={120}
+        disabled={pending}
+        onChange={(event) => {
+          onDraftChange(event.target.value);
+        }}
+      />
+      <Button type="submit" controlSize="lg" disabled={draftName.trim().length === 0 || pending}>
+        {pending ? 'Saving…' : 'Save'}
+      </Button>
+      <Button type="button" variant="ghost" controlSize="lg" disabled={pending} onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
 /**
  * The person profile surface.
  *
@@ -204,44 +252,18 @@ export function PersonProfileView({
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {editing ? (
-              <form
-                className="flex items-center gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void saveName(draftName);
+              <PersonNameForm
+                draftName={draftName}
+                pending={rename.isPending}
+                onDraftChange={setDraftName}
+                onSave={(next) => {
+                  void saveName(next);
                 }}
-              >
-                <Input
-                  aria-label="Name"
-                  controlSize="lg"
-                  value={draftName}
-                  autoFocus
-                  maxLength={120}
-                  disabled={rename.isPending}
-                  onChange={(event) => {
-                    setDraftName(event.target.value);
-                  }}
-                />
-                <Button
-                  type="submit"
-                  controlSize="lg"
-                  disabled={draftName.trim().length === 0 || rename.isPending}
-                >
-                  {rename.isPending ? 'Saving…' : 'Save'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  controlSize="lg"
-                  disabled={rename.isPending}
-                  onClick={() => {
-                    setDraftName(null);
-                    setRenameError(null);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </form>
+                onCancel={() => {
+                  setDraftName(null);
+                  setRenameError(null);
+                }}
+              />
             ) : (
               <div className="flex min-w-0 items-center gap-3">
                 <Text as="h1" token="headline-small" truncate>

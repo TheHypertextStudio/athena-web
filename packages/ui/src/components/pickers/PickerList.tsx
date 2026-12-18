@@ -40,6 +40,7 @@ import {
   menuSupporting,
 } from '../../primitives/menu-styles';
 
+import { PickerSearchField } from './PickerSearchField';
 import { type PickerOption, optionMatches } from './types';
 
 /**
@@ -503,27 +504,19 @@ export function PickerList<TValue extends string = string>({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {searchable ? (
-        <div className="flex items-center gap-3 px-4 py-2">
-          <Search aria-hidden="true" className="text-on-surface-variant size-5 shrink-0" />
-          <input
-            // A bare input (not the boxed Input primitive) so the search field reads as part
-            // of the popover chrome, like Linear's command-style pickers.
-            type="text"
-            autoFocus
-            value={query}
-            onChange={(event) => {
-              activeSyncMode.current = 'query';
-              setQuery(event.target.value);
-              setActiveRowKey(null);
-            }}
-            onKeyDown={onKeyDown}
-            aria-label={ariaLabel ? `Search ${ariaLabel}` : 'Search'}
-            aria-controls={listId}
-            aria-activedescendant={activeRowId}
-            placeholder={searchPlaceholder}
-            className="placeholder:text-on-surface-variant text-on-surface text-label-large h-7 w-full bg-transparent outline-none"
-          />
-        </div>
+        <PickerSearchField
+          query={query}
+          onQueryChange={(next) => {
+            activeSyncMode.current = 'query';
+            setQuery(next);
+            setActiveRowKey(null);
+          }}
+          onKeyDown={onKeyDown}
+          ariaLabel={ariaLabel}
+          listId={listId}
+          activeRowId={activeRowId}
+          placeholder={searchPlaceholder}
+        />
       ) : null}
 
       <ul

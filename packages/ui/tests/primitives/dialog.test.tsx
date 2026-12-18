@@ -30,7 +30,7 @@ function ControlledDialog(): React.JSX.Element {
           <DialogTitle>New project</DialogTitle>
           <DialogDescription>Give it a name to get started.</DialogDescription>
         </DialogHeader>
-        <Input aria-label="Project name" autoFocus />
+        <Input aria-label="Project name" />
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
@@ -160,7 +160,7 @@ describe('Dialog family', () => {
     expect(dialog).not.toHaveClass('touch-pan-y');
   });
 
-  it('moves focus into the dialog on open (the autoFocused primary field)', async () => {
+  it('moves focus to the primary field when the dialog opens', async () => {
     render(<ControlledDialog />);
     fireEvent.click(screen.getByText('Open dialog'));
     await screen.findByRole('dialog');

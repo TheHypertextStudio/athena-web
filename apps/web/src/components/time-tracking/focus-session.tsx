@@ -13,6 +13,7 @@
  * before the clock will run at all. Naming an unanchored session is what creates its ordinary
  * Docket task, so the field is the same control whether it is anchoring or renaming.
  */
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { CircleStop, Edit, Ellipsis, OpenInNew, Pause, Play } from '@docket/ui/icons';
 import {
   Button,
@@ -76,6 +77,56 @@ export interface FocusSessionProps {
 function provenanceLine(fromPlan: boolean, unanchored: boolean): string | null {
   if (unanchored) return 'Not linked to a task yet';
   return fromPlan ? 'Started from your calendar' : null;
+}
+
+/** Props for {@link SessionNameInput}. */
+interface SessionNameInputProps {
+  readonly draft: string;
+  /** True when the field appears because the person asked to rename an anchored session. */
+  readonly focusOnMount: boolean;
+  readonly onDraftChange: (next: string) => void;
+  /** Save the draft: Enter, or leaving the field for anything but a timer control. */
+  readonly onCommit: () => void;
+  /** Escape: drop the draft. */
+  readonly onRevert: () => void;
+}
+
+/** The in-place field that names or renames the session. */
+function SessionNameInput({
+  draft,
+  focusOnMount,
+  onDraftChange,
+  onCommit,
+  onRevert,
+}: SessionNameInputProps): JSX.Element {
+  const renameRef = useFocusOnMount<HTMLInputElement>(focusOnMount);
+  return (
+    <input
+      ref={renameRef}
+      type="text"
+      value={draft}
+      aria-label="What you are working on"
+      placeholder="What are you working on?"
+      onChange={(event) => {
+        onDraftChange(event.target.value);
+      }}
+      onBlur={(event) => {
+        const related = event.relatedTarget as HTMLElement | null;
+        if (related?.dataset['testid']?.startsWith('timer-')) return;
+        onCommit();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          onCommit();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          onRevert();
+        }
+      }}
+      className="text-on-surface text-body-medium focus-visible:outline-primary min-h-10 w-full min-w-0 rounded-sm bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2"
+    />
+  );
 }
 
 /** The running or paused session card. */
@@ -174,31 +225,17 @@ export default function FocusSession({
             {title}
           </Link>
         ) : (
-          <input
-            type="text"
-            value={renameDraft}
-            aria-label="What you are working on"
-            placeholder="What are you working on?"
-            autoFocus={taskHref !== null}
-            onChange={(event) => {
-              setRenameDraft(event.target.value);
-            }}
-            onBlur={(event) => {
-              const related = event.relatedTarget as HTMLElement | null;
-              if (related?.dataset['testid']?.startsWith('timer-')) return;
+          <SessionNameInput
+            draft={renameDraft}
+            focusOnMount={taskHref !== null}
+            onDraftChange={setRenameDraft}
+            onCommit={() => {
               void renameSession();
             }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void renameSession();
-              } else if (event.key === 'Escape') {
-                event.preventDefault();
-                setRenameDraft(title);
-                if (taskHref) setEditing(false);
-              }
+            onRevert={() => {
+              setRenameDraft(title);
+              if (taskHref) setEditing(false);
             }}
-            className="text-on-surface text-body-medium focus-visible:outline-primary min-h-10 w-full min-w-0 rounded-sm bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2"
           />
         )}
       </div>

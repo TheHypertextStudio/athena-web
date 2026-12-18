@@ -1,5 +1,6 @@
 'use client';
 
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Button, Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -22,6 +23,7 @@ export function PersonCreateConfirmation({
   onConfirm,
   onCancel,
 }: PersonCreateConfirmationProps): JSX.Element {
+  const confirmRef = useFocusOnMount<HTMLButtonElement>();
   return (
     <div className="flex flex-col gap-3 p-3" role="group" aria-label="Add person confirmation">
       <Text token="title-small">
@@ -37,7 +39,7 @@ export function PersonCreateConfirmation({
         <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="button" autoFocus disabled={busy} onClick={onConfirm}>
+        <Button ref={confirmRef} type="button" disabled={busy} onClick={onConfirm}>
           {busy ? 'Adding…' : 'Add and select'}
         </Button>
       </div>

@@ -254,7 +254,7 @@ function DraftText({ node, focusTitle = false, canEdit, setField }: DraftProps):
     <>
       <CommitText
         id={`plan-title-${node.ref}`}
-        autoFocus={focusTitle}
+        focusOnMount={focusTitle}
         live
         label="Title"
         value={node.fields.title}

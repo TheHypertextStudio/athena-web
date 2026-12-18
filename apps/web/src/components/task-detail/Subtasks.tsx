@@ -12,6 +12,7 @@
  */
 import type { TaskDetail, TaskRef } from '@docket/work/task-model';
 import { StatusIcon } from '@docket/ui/components';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Link as LinkIcon, Plus } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import { Button, focusRing, Input } from '@docket/ui/primitives';
@@ -136,6 +137,7 @@ interface SubtaskComposerProps {
 function SubtaskComposer({ onAdd, onClose }: SubtaskComposerProps): JSX.Element {
   const landing = useStatusRegistry().defaultOf('task')?.category ?? 'backlog';
   const [title, setTitle] = useState('');
+  const titleRef = useFocusOnMount<HTMLInputElement>();
 
   const add = (): void => {
     const trimmed = title.trim();
@@ -157,7 +159,7 @@ function SubtaskComposer({ onAdd, onClose }: SubtaskComposerProps): JSX.Element 
         }}
       >
         <Input
-          autoFocus
+          ref={titleRef}
           aria-label="New subtask title"
           placeholder="Subtask title"
           value={title}

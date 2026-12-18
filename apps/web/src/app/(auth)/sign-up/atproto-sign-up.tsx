@@ -154,7 +154,6 @@ export function AtprotoSignUp(): JSX.Element {
             type="text"
             autoComplete="name"
             required
-            autoFocus
             value={form.name}
             onChange={(event) => {
               form.setName(event.target.value);

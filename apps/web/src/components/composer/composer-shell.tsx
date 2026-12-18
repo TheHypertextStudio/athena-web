@@ -210,6 +210,42 @@ function errorTitle(draftCommitted: boolean): string {
   return draftCommitted ? 'A step after creating did not finish' : 'Could not create this';
 }
 
+/** Whether the draft holds typed text or supplemental input; default property picks do not count. */
+function hasTypedDraft(
+  title: string,
+  summary: string | undefined,
+  body: string,
+  supplementalSections: readonly ComposerSupplementalSection[],
+): boolean {
+  return (
+    title.trim().length > 0 ||
+    (summary ?? '').trim().length > 0 ||
+    body.trim().length > 0 ||
+    supplementalSections.some((section) => section.dirty === true)
+  );
+}
+
+/**
+ * The dialog's open-focus handler, which hands focus to the title field.
+ *
+ * @remarks
+ * The expand toggle comes before the title in the DOM, so the dialog's default would focus it.
+ * Focusing the title from this handler, rather than when the field mounts, keeps the dialog's
+ * record of its opener so focus returns there on close. A missing or disabled title leaves the
+ * dialog's default in place.
+ *
+ * @param titleRef - The composer's title field.
+ * @returns The handler for `DialogContent`'s `onOpenAutoFocus`.
+ */
+function focusTitleOnOpen(titleRef: RefObject<HTMLInputElement | null>): (event: Event) => void {
+  return (event) => {
+    const titleField = titleRef.current;
+    if (!titleField || titleField.disabled) return;
+    event.preventDefault();
+    titleField.focus();
+  };
+}
+
 /**
  * The shared create-composer dialog shell.
  *
@@ -266,12 +302,7 @@ export function ComposerShell({
   const hasContents = bodyPlaceholder !== undefined && documentContents.headings.length >= 2;
 
   // A draft worth protecting has typed text or supplemental input; default property picks are not.
-  const isDirty =
-    !draftCommitted &&
-    (title.trim().length > 0 ||
-      (summary ?? '').trim().length > 0 ||
-      body.trim().length > 0 ||
-      supplementalSections.some((section) => section.dirty === true));
+  const isDirty = !draftCommitted && hasTypedDraft(title, summary, body, supplementalSections);
   // The hook decides when the draft is locked. It is locked while its own create is in flight,
   // and that is the correct behavior for a one-draft composer: this request is *about* these
   // values, so a field edited after submitting would show a change the created object does not
@@ -351,6 +382,7 @@ export function ComposerShell({
           // no way to tell that apart from a form that is simply not editable.
           aria-busy={creating}
           onEscapeKeyDown={prompt.onEscapeKeyDown}
+          onOpenAutoFocus={focusTitleOnOpen(prompt.titleRef)}
           onKeyDownCapture={(event) => {
             handleContinueChord(event, continuation, submittable);
           }}

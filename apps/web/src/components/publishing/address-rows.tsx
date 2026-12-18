@@ -17,6 +17,7 @@
 import { PublicSlug } from '@docket/work/slug-contract';
 import { type WorkspaceDomainOut } from '@docket/work/publish-contract';
 import { RelativeTime } from '@docket/ui/components';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Check, Edit, Globe, Trash2, X } from '@docket/ui/icons';
 import { Badge, Button, Input, Text } from '@docket/ui/primitives';
 import { useEffect, useState, type JSX } from 'react';
@@ -152,6 +153,46 @@ function defaultAddressBadge(
   return url === undefined ? 'Not reachable' : 'Default';
 }
 
+/** Props for {@link AddressDraftField}. */
+interface AddressDraftFieldProps {
+  readonly draft: string;
+  readonly invalid: boolean;
+  readonly briefHost: string | undefined;
+  readonly onDraftChange: (next: string) => void;
+}
+
+/**
+ * The in-row rename field, focused as soon as the person chooses to rename.
+ *
+ * @param props - The {@link AddressDraftFieldProps}.
+ * @returns The field.
+ */
+function AddressDraftField({
+  draft,
+  invalid,
+  briefHost,
+  onDraftChange,
+}: AddressDraftFieldProps): JSX.Element {
+  const draftRef = useFocusOnMount<HTMLInputElement>();
+  return (
+    <div className="min-w-0 flex-1">
+      <Input
+        ref={draftRef}
+        value={draft}
+        maxLength={64}
+        spellCheck={false}
+        autoComplete="off"
+        aria-label="Workspace address"
+        aria-invalid={invalid}
+        {...(briefHost === undefined ? {} : { prefix: `${briefHost}/` })}
+        onChange={(event) => {
+          onDraftChange(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'));
+        }}
+      />
+    </div>
+  );
+}
+
 /**
  * The address every workspace has: the shared host plus its identity slug.
  *
@@ -201,21 +242,12 @@ export function DefaultAddressRow({
         <Globe aria-hidden className="text-on-surface-variant size-4 shrink-0" />
 
         {editing ? (
-          <div className="min-w-0 flex-1">
-            <Input
-              autoFocus
-              value={draft}
-              maxLength={64}
-              spellCheck={false}
-              autoComplete="off"
-              aria-label="Workspace address"
-              aria-invalid={invalid}
-              {...(briefHost === undefined ? {} : { prefix: `${briefHost}/` })}
-              onChange={(event) => {
-                setDraft(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'));
-              }}
-            />
-          </div>
+          <AddressDraftField
+            draft={draft}
+            invalid={invalid}
+            briefHost={briefHost}
+            onDraftChange={setDraft}
+          />
         ) : (
           <DefaultAddressLabel
             address={address}

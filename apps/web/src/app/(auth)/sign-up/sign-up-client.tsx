@@ -1,5 +1,6 @@
 'use client';
 
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Fingerprint } from '@docket/ui/icons';
 import { Button, Input, Surface, Text } from '@docket/ui/primitives';
 import Link from 'next/link';
@@ -53,6 +54,8 @@ interface SignUpStepFieldsProps {
 }
 
 function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
+  // Sending the code replaces the email form, so the code field takes the focus it leaves behind.
+  const codeRef = useFocusOnMount<HTMLInputElement>();
   if (flow.step === 'collect') {
     return (
       <>
@@ -99,12 +102,12 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
             Verification code
           </label>
           <Input
+            ref={codeRef}
             id="code"
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
             required
-            autoFocus
             value={flow.code}
             onChange={(e) => {
               flow.setCode(e.target.value);

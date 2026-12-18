@@ -4,6 +4,7 @@
  * Loaded anchored popover editor for selecting an entity's glyph (symbol or emoji) and color.
  */
 
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { SearchRounded } from '@docket/ui/icons';
 import {
   LazyTabPanels,
@@ -57,6 +58,7 @@ function PickerSearchHeader({
   search,
   onSearchChange,
 }: PickerSearchHeaderProps): JSX.Element {
+  const focusSearchRef = useFocusOnMount<HTMLInputElement>(true, searchRef);
   return (
     <label
       data-testid="entity-glyph-search-header"
@@ -67,8 +69,7 @@ function PickerSearchHeader({
         className="text-on-surface-variant pointer-events-none size-4 shrink-0"
       />
       <input
-        ref={searchRef}
-        autoFocus
+        ref={focusSearchRef}
         type="search"
         aria-label={searchLabel}
         value={search}

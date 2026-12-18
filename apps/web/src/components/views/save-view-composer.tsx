@@ -23,6 +23,7 @@ import type {
   ViewScope,
   ViewSort,
 } from '@docket/work/saved-view-contract';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { ChevronDown } from '@docket/ui/icons';
 import {
   Button,
@@ -64,6 +65,34 @@ export interface SaveViewComposerProps {
   onCancel: () => void;
 }
 
+/** Props for {@link ViewNameField}. */
+interface ViewNameFieldProps {
+  readonly value: string;
+  readonly onChange: (next: string) => void;
+}
+
+/** The view's name, which takes focus when the panel opens. */
+function ViewNameField({ value, onChange }: ViewNameFieldProps): JSX.Element {
+  const nameId = useId();
+  const nameRef = useFocusOnMount<HTMLInputElement>();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={nameId} className="text-label-large">
+        View name
+      </label>
+      <Input
+        ref={nameRef}
+        id={nameId}
+        value={value}
+        placeholder="e.g. Urgent &amp; unassigned"
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+    </div>
+  );
+}
+
 /**
  * The inline "save this view" panel.
  *
@@ -80,7 +109,6 @@ export function SaveViewComposer({
   onSave,
   onCancel,
 }: SaveViewComposerProps): JSX.Element {
-  const nameId = useId();
   const [name, setName] = useState('');
   const [scope, setScope] = useState<ViewScope>('personal');
 
@@ -110,20 +138,7 @@ export function SaveViewComposer({
           }}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={nameId} className="text-label-large">
-              View name
-            </label>
-            <Input
-              id={nameId}
-              value={name}
-              autoFocus
-              placeholder="e.g. Urgent &amp; unassigned"
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-          </div>
+          <ViewNameField value={name} onChange={setName} />
 
           <div className="flex flex-col gap-1.5">
             <span className="text-label-large">Who can see this view</span>

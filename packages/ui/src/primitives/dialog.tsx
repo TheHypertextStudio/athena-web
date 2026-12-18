@@ -39,7 +39,7 @@
  *       <DialogTitle>New project</DialogTitle>
  *       <DialogDescription>Give it a name to get started.</DialogDescription>
  *     </DialogHeader>
- *     <Input autoFocus placeholder="Project name" />
+ *     <Input placeholder="Project name" />
  *     <DialogFooter>
  *       <DialogClose asChild>
  *         <Button variant="ghost">Cancel</Button>

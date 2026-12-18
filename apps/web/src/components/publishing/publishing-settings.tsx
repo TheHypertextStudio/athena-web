@@ -21,6 +21,7 @@
  * domain controls, so the gate holds even if someone types the URL.
  */
 import { env } from '@docket/env/web';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Globe, Plus } from '@docket/ui/icons';
 import { Button, Input, Skeleton, Text } from '@docket/ui/primitives';
 import { useState, type JSX, type SyntheticEvent } from 'react';
@@ -52,6 +53,40 @@ export interface PublishingSettingsProps {
 
 interface PublishingBodyProps extends PublishingSettingsProps {
   readonly metadata: PublishingRuntimeMetadata;
+}
+
+/** Props for {@link AddDomainForm}. */
+interface AddDomainFormProps {
+  readonly host: string;
+  readonly pending: boolean;
+  readonly onHostChange: (next: string) => void;
+  readonly onSubmit: (event: SyntheticEvent<HTMLFormElement>) => void;
+}
+
+/** The domain field that Add domain reveals, with its submit button. */
+function AddDomainForm({ host, pending, onHostChange, onSubmit }: AddDomainFormProps): JSX.Element {
+  const hostRef = useFocusOnMount<HTMLInputElement>();
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
+      <div className="min-w-0 flex-1">
+        <Input
+          ref={hostRef}
+          value={host}
+          spellCheck={false}
+          autoComplete="off"
+          inputMode="url"
+          placeholder="updates.yourcompany.com"
+          aria-label="Domain to add"
+          onChange={(event) => {
+            onHostChange(event.target.value);
+          }}
+        />
+      </div>
+      <Button type="submit" variant="secondary" disabled={pending || host.trim().length === 0}>
+        {pending ? 'Adding…' : 'Add domain'}
+      </Button>
+    </form>
+  );
 }
 
 /**
@@ -139,32 +174,12 @@ function PublishingSettingsBody({ orgId, metadata }: PublishingBodyProps): JSX.E
         }
       >
         {adding ? (
-          <form
+          <AddDomainForm
+            host={host}
+            pending={addDomain.isPending}
+            onHostChange={setHost}
             onSubmit={submitDomain}
-            className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center"
-          >
-            <div className="min-w-0 flex-1">
-              <Input
-                autoFocus
-                value={host}
-                spellCheck={false}
-                autoComplete="off"
-                inputMode="url"
-                placeholder="updates.yourcompany.com"
-                aria-label="Domain to add"
-                onChange={(event) => {
-                  setHost(event.target.value);
-                }}
-              />
-            </div>
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={addDomain.isPending || host.trim().length === 0}
-            >
-              {addDomain.isPending ? 'Adding…' : 'Add domain'}
-            </Button>
-          </form>
+          />
         ) : null}
 
         <ul className="flex flex-col gap-2">

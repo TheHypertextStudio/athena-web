@@ -1,5 +1,6 @@
 'use client';
 
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Filter } from '@docket/ui/icons';
 import {
   Button,
@@ -157,13 +158,14 @@ interface ValueEntryProps {
 
 function ValueEntry({ placeholder, type, onCommit }: ValueEntryProps): JSX.Element {
   const [value, setValue] = useState('');
+  const valueRef = useFocusOnMount<HTMLInputElement>();
   return (
     <Input
+      ref={valueRef}
       type={type}
       value={value}
       placeholder={placeholder}
       aria-label={placeholder}
-      autoFocus
       className="h-8"
       onChange={(event) => {
         setValue(event.target.value);

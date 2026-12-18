@@ -56,13 +56,26 @@ export interface CalendarGridProps {
   readonly ariaLabel: string;
   /** A second day to mark as part of the same range (the other end of a start→end pair). */
   readonly rangeEnd?: string | null;
-  /** Take DOM focus on mount — used when the grid opens inside a popover. */
-  readonly autoFocus?: boolean;
+  /** Move focus to the highlighted day on mount, for a grid that opens inside a popover. */
+  readonly focusOnMount?: boolean;
 }
 
 /** Shared geometry for one day cell: MD3's 40dp round target on a 7-column track. */
 const DAY_CELL =
   'text-body-medium relative flex size-10 items-center justify-center rounded-full tabular-nums';
+
+/**
+ * Order the two ends of a marked range, earliest first.
+ *
+ * @returns Both ends, or two nulls when either end is missing.
+ */
+function orderedRange(
+  value: string | null,
+  rangeEnd: string | null,
+): readonly [string, string] | readonly [null, null] {
+  if (!value || !rangeEnd) return [null, null];
+  return compareIso(value, rangeEnd) <= 0 ? [value, rangeEnd] : [rangeEnd, value];
+}
 
 /**
  * A keyboard-operable month calendar.
@@ -77,7 +90,7 @@ export function CalendarGrid({
   max = CALENDAR_MAX_DAY,
   ariaLabel,
   rangeEnd = null,
-  autoFocus = false,
+  focusOnMount = false,
 }: CalendarGridProps): React.JSX.Element {
   const today = React.useMemo(() => todayIso(), []);
   const weekStart = React.useMemo(() => localeWeekStart(), []);
@@ -89,7 +102,7 @@ export function CalendarGrid({
    * disabled cell.
    */
   const [focused, setFocused] = React.useState(() => clampIso(value ?? today, min, max));
-  const [shouldFocusCell, setShouldFocusCell] = React.useState(autoFocus);
+  const [shouldFocusCell, setShouldFocusCell] = React.useState(focusOnMount);
   const gridRef = React.useRef<HTMLDivElement | null>(null);
 
   // Follow the committed value when the host changes it (e.g. the range picker's other field).
@@ -141,9 +154,7 @@ export function CalendarGrid({
     }
   };
 
-  const rangeLow = value && rangeEnd ? (compareIso(value, rangeEnd) <= 0 ? value : rangeEnd) : null;
-  const rangeHigh =
-    value && rangeEnd ? (compareIso(value, rangeEnd) <= 0 ? rangeEnd : value) : null;
+  const [rangeLow, rangeHigh] = orderedRange(value, rangeEnd);
 
   const step = (delta: number): void => {
     moveTo(addMonths(focused, delta));
@@ -189,7 +200,9 @@ export function CalendarGrid({
         ref={gridRef}
         role="grid"
         aria-label={ariaLabel}
-        className="grid grid-cols-7"
+        // Roving focus lives on the day buttons; -1 keeps the grid itself out of the tab order.
+        tabIndex={-1}
+        className="grid grid-cols-7 outline-none"
         onKeyDown={handleKeyDown}
       >
         <div role="row" className="contents">
@@ -210,7 +223,6 @@ export function CalendarGrid({
               const isSelected = cell.iso === value || cell.iso === rangeEnd;
               const isInRange =
                 rangeLow !== null &&
-                rangeHigh !== null &&
                 compareIso(cell.iso, rangeLow) > 0 &&
                 compareIso(cell.iso, rangeHigh) < 0;
               const isDisabled = disabled(cell.iso);

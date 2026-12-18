@@ -181,7 +181,7 @@ export function DatePicker({
             min={min}
             max={max}
             ariaLabel={ariaLabel}
-            autoFocus
+            focusOnMount
           />
           <PickerFooter
             todayDisabled={compareIso(today, min) < 0 || compareIso(today, max) > 0}

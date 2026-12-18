@@ -9,6 +9,7 @@
  * blur with nothing typed. The change is a change of element, never a size that moves under the
  * pointer, so the bar around it keeps still.
  */
+import { useFocusOnMount } from '@docket/ui/hooks';
 import { Search } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import { Button, Input } from '@docket/ui/primitives';
@@ -33,6 +34,7 @@ export default function CanvasSearchField({
   className,
 }: CanvasSearchFieldProps): JSX.Element {
   const [opened, setOpened] = useState(false);
+  const fieldRef = useFocusOnMount<HTMLInputElement>();
   // A query opens the field and keeps it open until a blur finds it empty, so clearing the text
   // does not snap the field away under the pointer.
   if (value.length > 0 && !opened) setOpened(true);
@@ -60,10 +62,10 @@ export default function CanvasSearchField({
         className="text-on-surface-variant pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
       />
       <Input
+        ref={fieldRef}
         aria-label={label}
         placeholder={placeholder}
         value={value}
-        autoFocus
         onChange={(event) => {
           onChange(event.target.value);
         }}

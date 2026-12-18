@@ -2,6 +2,7 @@
 
 import { useState, type JSX } from 'react';
 import { ActorId } from '@docket/identity-access/ids';
+import { useFocusOnMount } from '@docket/ui/hooks';
 import {
   Button,
   Popover,
@@ -135,6 +136,7 @@ function ConsolidationChoices({
   );
 }
 function ConsolidationConfirmation({ state }: { state: ConsolidationState }): JSX.Element | null {
+  const confirmRef = useFocusOnMount<HTMLButtonElement>();
   const data = state.preview.data;
   if (!data) return null;
   return (
@@ -160,8 +162,8 @@ function ConsolidationConfirmation({ state }: { state: ConsolidationState }): JS
         ))}
       </ul>
       <Button
+        ref={confirmRef}
         type="button"
-        autoFocus
         disabled={state.merge.isPending}
         onClick={() => {
           void state.confirm();

@@ -2,11 +2,13 @@
  * Import from chat: turn a chatbot's answer into a planning-canvas draft.
  *
  * @remarks
- * A person copies one of the export prompts into a chatbot that has no Docket access and pastes
- * the answer back. A `docket-import/1` block becomes a plan draft holding every item, its
- * hierarchy and its dependencies; an answer with no block goes through Athena's task drafting and
- * becomes a one-task draft. Nothing exists in the workspace until the person commits the draft on
- * the canvas, and an invalid block writes nothing at all.
+ * A person copies the export prompt into a chatbot that has no Docket access and pastes the answer
+ * back. A `docket-import/1` block becomes a plan draft holding every item, its hierarchy and its
+ * dependencies. Text with no block goes through Athena's task drafting and becomes a one-task
+ * draft; the web dialog sends it only when the person chooses to have Athena read it. That text is
+ * often a raw conversation that can hold private material, so it is only read to draft the task:
+ * the draft holds Athena's task, and the pasted text is not kept. Nothing exists in the workspace
+ * until the person commits the draft on the canvas, and an invalid block writes nothing at all.
  *
  * A plan's structure needs an initiative at the root and a project around every task, so the draft
  * gets an initiative named after the import, whose description holds the conversation summary
@@ -15,7 +17,11 @@
  */
 import { db, label } from '@docket/db';
 import { OrganizationId } from '@docket/identity-access/ids';
-import { parseDocketImport, type DocketImport } from '@docket/work/chat-import-contract';
+import {
+  CHAT_IMPORT_PROSE_READ_LIMIT,
+  parseDocketImport,
+  type DocketImport,
+} from '@docket/work/chat-import-contract';
 import type { PlanOp } from '@docket/work/plan-draft-contract';
 import { LabelId } from '@docket/work/ids';
 import type { TaskSynthesizer } from '@docket/work/task-drafting';
@@ -108,14 +114,13 @@ async function draftFromProse(input: ChatImportInput, text: string): Promise<Doc
     () =>
       input.synthesizer.synthesize({
         subject: firstLine,
-        snippet: text.slice(0, 4000),
+        snippet: text.slice(0, CHAT_IMPORT_PROSE_READ_LIMIT),
         sender: 'a pasted chat',
       }),
   );
   return {
     format: 'docket-import/1',
     title: 'Imported from chat',
-    context: text,
     items: [
       {
         id: 't1',

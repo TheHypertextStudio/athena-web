@@ -257,6 +257,15 @@ export type { TurnContentBlock, TurnMessage } from '@docket/athena/turn-protocol
 export interface SessionActivityBody {
   /** Free text (thought/response/elicitation/error). */
   readonly text?: string | undefined;
+  /** Why a proposal left the approval queue undecided (`superseded` or `expired`), and when. */
+  readonly retired?:
+    | {
+        readonly reason: 'superseded' | 'expired';
+        readonly at: string;
+        /** For `superseded`: the newer Athena session that proposed on the same Task. */
+        readonly bySessionId?: string | undefined;
+      }
+    | undefined;
   /** The caller-validated focus attached to a user-authored personal Athena message. */
   readonly context?:
     | {

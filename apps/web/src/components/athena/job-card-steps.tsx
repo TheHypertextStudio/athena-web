@@ -188,6 +188,8 @@ function StepPresentation({ entry }: StepDetailsProps): JSX.Element | null {
 function stepState(entry: AthenaActivityPresentation): string {
   if (entry.failed || entry.approvalStatus === 'failed') return 'Failed';
   if (entry.approvalStatus === 'rejected') return 'Declined';
+  if (entry.approvalStatus === 'superseded') return 'Replaced by a newer run';
+  if (entry.approvalStatus === 'expired') return 'Expired';
   if (entry.approvalStatus === 'proposed') return 'Needs review';
   if (entry.approvalStatus === 'approved') return 'Applying';
   if (entry.approvalStatus === 'applied' || entry.detail) return 'Done';

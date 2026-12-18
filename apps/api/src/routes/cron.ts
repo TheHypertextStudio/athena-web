@@ -53,6 +53,7 @@ import { processObjectCommandEffectJobs } from '../lib/object-command-effects';
 import { sweepAthenaAssignmentTriggers } from '../agent/assignments';
 import { sweepLatticeDelegations } from '../agent/lattice-delegations';
 import { routeLatticeWork } from '../agent/lattice-routing';
+import { retireStaleProposals } from '../agent/proposal-retirement';
 import { latticeDelegationDependencies } from '../agent/lattice-delegation-runtime';
 import { reapIdleSessions } from '../mcp/session-registry';
 import { runServiceProbes } from '../services/service-probes';
@@ -344,6 +345,9 @@ const cron = new Hono()
     // Tasks labeled `lattice` become personal assignments on their owner's paired machine, up to
     // its concurrency limit, on this same five-minute tick.
     const latticeRouting = await routeLatticeWork();
+    // Undecided proposals a newer run replaced, or that waited 14 days, leave Needs you as history.
+    // This runs before the delegation sweep so a retired Lattice result settles in the same tick.
+    const proposals = await retireStaleProposals(now);
     const delegations = await sweepLatticeDelegations(
       // Triggered assignments prepare their delegation after the cutoff above was captured.
       // Sweep at the current time so newly prepared work can submit in this same tick.
@@ -355,6 +359,7 @@ const cron = new Hono()
       swept: true,
       ...triggers,
       latticeRouting,
+      proposals,
       delegations,
       notificationTriage,
       mailIngress,

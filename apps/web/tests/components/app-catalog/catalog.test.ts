@@ -49,6 +49,7 @@ describe('capability catalog integrity', () => {
       'action:new:project',
       'action:new:initiative',
       'action:new:program',
+      'action:import-chat',
       'action:new-org',
       'action:density',
       'action:sign-out',

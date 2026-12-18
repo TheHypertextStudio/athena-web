@@ -1,7 +1,15 @@
 'use client';
 
 /** Opens Import from chat from anywhere in the shell, such as the command palette. */
-import { createContext, type JSX, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  type JSX,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 
 import { ChatImportDialog } from './chat-import-dialog';
 
@@ -20,7 +28,9 @@ export interface ChatImportProviderProps {
 /** Hosts the single Import from chat dialog for the shell. */
 export function ChatImportProvider({ children }: ChatImportProviderProps): JSX.Element {
   const [organizationId, setOrganizationId] = useState<string | null>(null);
-  const openChatImport = useCallback((id: string) => setOrganizationId(id), []);
+  const openChatImport = useCallback((id: string) => {
+    setOrganizationId(id);
+  }, []);
   const value = useMemo(() => ({ openChatImport }), [openChatImport]);
   return (
     <ChatImportContext.Provider value={value}>

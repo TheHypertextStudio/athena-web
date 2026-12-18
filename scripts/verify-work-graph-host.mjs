@@ -1,3 +1,4 @@
+/* global document, window */
 /** Standard MCP host sizing exercised by the graph acceptance sandbox. */
 export const HOST_LAYOUT = String.raw`
 const maxWidth=Number(query.get('maxWidth'))||null;

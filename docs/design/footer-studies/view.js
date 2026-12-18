@@ -1,3 +1,4 @@
+/* global document, history, location */
 import { studies } from './studies.js?v=construction';
 const refs = await fetch('references.json').then((r) => r.json());
 const p = new URLSearchParams(location.search);

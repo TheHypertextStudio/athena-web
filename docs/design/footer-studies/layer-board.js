@@ -1,3 +1,4 @@
+/* global document */
 import { studies } from './studies.js?v=construction';
 const grid = document.querySelector('#layer-grid');
 grid.innerHTML = studies

@@ -1,3 +1,4 @@
+/* global document, window, HTMLFieldSetElement, HTMLInputElement */
 import {
   parseAppearance,
   readAppearance,

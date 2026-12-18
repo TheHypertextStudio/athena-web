@@ -1,3 +1,4 @@
+/* global document, history, location */
 const refs = await fetch('references.json').then((r) => r.json());
 const direct = await fetch('direct.json')
   .then((r) => r.json())

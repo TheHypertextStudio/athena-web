@@ -1,3 +1,4 @@
+/* global document, location */
 import { studies } from './studies.js?v=construction';
 import { layerTemplate, setupLayerMotion } from './layer-motion.js?v=construction';
 const params = new URLSearchParams(location.search);

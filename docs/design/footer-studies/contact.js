@@ -1,3 +1,4 @@
+/* global document, location, MutationObserver, ResizeObserver */
 import { studies } from './studies.js?v=construction';
 const params = new URLSearchParams(location.search),
   phone = params.get('mode') === 'phone',

@@ -1,3 +1,4 @@
+/* global document, window */
 /** Enhance ordinary navigation with a responsive, nonmodal menu.
  * Content remains reachable when JavaScript is disabled.
  * @param {{ collapseAt?: number }} [options] Collapsed-navigation viewport width;

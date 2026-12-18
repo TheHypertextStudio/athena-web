@@ -1,3 +1,4 @@
+/* global IntersectionObserver, matchMedia */
 const contours = await fetch('assets/docket-contours.json').then((response) => response.json());
 
 let disposeMotion;

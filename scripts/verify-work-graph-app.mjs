@@ -1,3 +1,4 @@
+/* global document, window, requestAnimationFrame */
 /** Render the production MCP resource and project real synthetic graph data through a sandbox host. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

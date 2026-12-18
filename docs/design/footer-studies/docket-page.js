@@ -1,3 +1,4 @@
+/* global document, window, IntersectionObserver */
 import { constructedWordmark, setupLayerMotion } from './layer-motion.js';
 
 const header = document.querySelector('.page-header');

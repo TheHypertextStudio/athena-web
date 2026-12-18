@@ -1,3 +1,4 @@
+/* global document, window */
 import { openWorkDetails, graphAction } from './verify-work-graph-actions.mjs';
 /** Verify restoration of the graph view that preceded an explicit search jump. */
 export async function verifySearchReturn(app, priorView, priorGroups, settleLayout) {

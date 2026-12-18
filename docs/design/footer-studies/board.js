@@ -1,3 +1,4 @@
+/* global document, location */
 import { studies } from './studies.js?v=construction';
 const params = new URLSearchParams(location.search);
 let brand = params.get('brand') || 'all';

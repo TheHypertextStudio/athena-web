@@ -1,3 +1,4 @@
+/* global document, window, getComputedStyle, innerWidth, fixtures */
 /** Render the actual MCP resource with persisted test-account results through a local MCP host. */
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';

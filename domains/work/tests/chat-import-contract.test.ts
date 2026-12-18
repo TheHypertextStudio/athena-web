@@ -41,9 +41,7 @@ describe('parseDocketImport', () => {
   });
 
   it('names the item and field when a required field is missing', () => {
-    const result = parseDocketImport(
-      fence({ ...valid, items: [{ id: 't1', kind: 'task' }] }),
-    );
+    const result = parseDocketImport(fence({ ...valid, items: [{ id: 't1', kind: 'task' }] }));
     expect(result.kind).toBe('invalid');
     if (result.kind !== 'invalid') return;
     expect(result.issues[0]?.path).toEqual(['items', 0, 'title']);

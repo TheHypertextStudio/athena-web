@@ -1,37 +1,22 @@
 'use client';
 
 /**
- * The bodies of the Import from chat dialog. Each step fills the dialog on its own; the tracker in
- * the header is the only thing the steps share.
+ * The first two bodies of the Import from a chatbot dialog, and the tracker in its header. Each
+ * step fills the dialog on its own; the review bodies are in `chat-import-review.tsx`.
  */
-import { formatDocketImport, type DocketImportIssue } from '@docket/work/chat-import-contract';
-import { CHAT_IMPORT_PROMPTS, type ChatImportPrompt } from '@docket/work/chat-import-prompts';
-import { Check, MessagesSquare, OpenBook, Tag } from '@docket/ui/icons';
-import {
-  DialogBody,
-  ExclusiveChoice,
-  Field,
-  Text,
-  Textarea,
-} from '@docket/ui/primitives';
+import { formatDocketImport } from '@docket/work/chat-import-contract';
+import { Check } from '@docket/ui/icons';
+import { DialogBody, Field, Input, Text, Textarea } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
-import type { ComponentType, JSX } from 'react';
+import type { JSX } from 'react';
 
-import { importIssueParts } from './describe-issue';
-
-/** Where the dialog stands. Problems belong to the paste step: the reply is what needs work. */
-export type ChatImportStep = 'choose' | 'paste' | 'problems';
-
-/** A glyph that tells the three prompts apart at a glance. */
-const PROMPT_ICONS: Readonly<Record<string, ComponentType<{ className?: string }>>> = {
-  'whole-conversation': MessagesSquare,
-  'one-topic': Tag,
-  'research-thread': OpenBook,
-};
+/** Where the dialog stands. What the review shows depends on what was pasted. */
+export type ChatImportStep = 'copy' | 'paste' | 'review';
 
 const TRACKER = [
-  { number: 1, label: 'Copy a prompt' },
-  { number: 2, label: 'Paste the reply' },
+  { step: 'copy', number: 1, label: 'Copy the prompt' },
+  { step: 'paste', number: 2, label: 'Paste the reply' },
+  { step: 'review', number: 3, label: 'Review' },
 ] as const;
 
 /** Props for {@link StepTracker}. */
@@ -39,11 +24,11 @@ interface StepTrackerProps {
   readonly step: ChatImportStep;
 }
 
-/** Two numbered steps, so the person always knows how far along they are and what is left. */
+/** Three numbered steps, so the person always knows how far along they are and what is left. */
 export function StepTracker({ step }: StepTrackerProps): JSX.Element {
-  const current = step === 'choose' ? 1 : 2;
+  const current = TRACKER.find((item) => item.step === step)?.number ?? 1;
   return (
-    <ol className="flex items-center gap-2" aria-label="Import steps">
+    <ol className="flex flex-wrap items-center gap-2" aria-label="Import steps">
       {TRACKER.map((item, index) => {
         const done = item.number < current;
         const active = item.number === current;
@@ -75,28 +60,28 @@ export function StepTracker({ step }: StepTrackerProps): JSX.Element {
   );
 }
 
-/** Props for {@link ChooseStep}. */
-interface ChooseStepProps {
-  readonly prompt: ChatImportPrompt;
-  readonly onPromptChange: (id: string) => void;
+/** Props for {@link CopyStep}. */
+interface CopyStepProps {
+  readonly topic: string;
+  readonly onTopicChange: (topic: string) => void;
 }
 
-/** Step 1: pick the one prompt that fits the conversation. */
-export function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Element {
+/** Step 1: the one prompt, which the person can limit to a topic before copying it. */
+export function CopyStep({ topic, onTopicChange }: CopyStepProps): JSX.Element {
   return (
     <DialogBody>
-      <ExclusiveChoice
-        label="What to bring over"
-        layout="list"
-        value={prompt.id}
-        onValueChange={onPromptChange}
-        items={CHAT_IMPORT_PROMPTS.map((item) => ({
-          value: item.id,
-          label: item.title,
-          description: item.description,
-          ...(PROMPT_ICONS[item.id] ? { icon: PROMPT_ICONS[item.id] } : {}),
-        }))}
-      />
+      <Field
+        label="Limit to a topic (optional)"
+        description="Leave it empty to bring over the whole conversation."
+      >
+        <Input
+          value={topic}
+          placeholder="For example, the beta launch"
+          onChange={(event) => {
+            onTopicChange(event.target.value);
+          }}
+        />
+      </Field>
     </DialogBody>
   );
 }
@@ -105,87 +90,37 @@ export function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Ele
 interface PasteStepProps {
   readonly text: string;
   readonly onTextChange: (text: string) => void;
-  readonly failed: boolean;
+  /** A reply pasted into the empty field, laid out; the dialog moves on to the review. */
+  readonly onPasted: (text: string) => void;
 }
 
 /**
- * Step 2: take the chatbot's reply. A reply pasted into the empty field arrives laid out, with its
- * import block indented, so the person can read what they are about to review.
+ * Step 2: take the chatbot's reply. A reply pasted into the empty field is laid out, with its
+ * import block indented, and goes straight to the review. Typing or pasting into text that is
+ * already there edits it in place.
  */
-export function PasteStep({ text, onTextChange, failed }: PasteStepProps): JSX.Element {
+export function PasteStep({ text, onTextChange, onPasted }: PasteStepProps): JSX.Element {
   return (
     <DialogBody>
-      <Field
-        label="Chatbot’s reply"
-        {...(failed ? { error: 'Docket couldn’t read that reply. Try again.' } : {})}
-      >
+      <Field label="Chatbot’s reply">
         <Textarea
           value={text}
           rows={12}
           spellCheck={false}
           className="text-body-small font-mono"
-          placeholder="Paste the chatbot’s whole reply here."
+          placeholder="Paste the chatbot’s reply here."
           onPaste={(event) => {
             if (text.trim().length > 0) return;
             const pasted = event.clipboardData.getData('text/plain');
-            if (pasted.length === 0) return;
+            if (pasted.trim().length === 0) return;
             event.preventDefault();
-            onTextChange(formatDocketImport(pasted));
+            onPasted(formatDocketImport(pasted));
           }}
           onChange={(event) => {
             onTextChange(event.target.value);
           }}
         />
       </Field>
-    </DialogBody>
-  );
-}
-
-/** Problems that share an item, so each item is named once. */
-function groupByItem(
-  issues: readonly DocketImportIssue[],
-): readonly {
-  readonly key: string;
-  readonly where: string;
-  readonly problems: readonly string[];
-}[] {
-  const groups = new Map<string, { where: string; problems: string[] }>();
-  for (const issue of issues) {
-    const { where, problem } = importIssueParts(issue);
-    const sentence = `${problem.charAt(0).toUpperCase()}${problem.slice(1)}.`;
-    const [root, index] = issue.path;
-    const key = root === 'items' && typeof index === 'number' ? `item-${String(index)}` : 'reply';
-    const group = groups.get(key) ?? { where, problems: [] };
-    group.problems.push(sentence);
-    groups.set(key, group);
-  }
-  return Array.from(groups, ([key, group]) => ({ key, ...group }));
-}
-
-/** Props for {@link ProblemsStep}. */
-interface ProblemsStepProps {
-  readonly issues: readonly DocketImportIssue[];
-}
-
-/** Step 2, refused: what each item of the reply needs, in item order. */
-export function ProblemsStep({ issues }: ProblemsStepProps): JSX.Element {
-  return (
-    <DialogBody>
-      <ul
-        aria-label="Problems in the reply"
-        className="flex flex-col gap-0.5 overflow-hidden rounded-xl"
-      >
-        {groupByItem(issues).map((group) => (
-          <li key={group.key} className="bg-surface-container flex flex-col gap-1 px-4 py-3">
-            <Text token="title-small">{group.where}</Text>
-            {group.problems.map((problem) => (
-              <Text key={problem} token="body-medium" tone="muted">
-                {problem}
-              </Text>
-            ))}
-          </li>
-        ))}
-      </ul>
     </DialogBody>
   );
 }

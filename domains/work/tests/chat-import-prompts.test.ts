@@ -23,12 +23,9 @@ describe('chat import prompts', () => {
     }
   });
 
-  it('offers the whole-conversation, one-topic and research-thread variants', () => {
-    expect(CHAT_IMPORT_PROMPTS.map((prompt) => prompt.id)).toEqual([
-      'whole-conversation',
-      'one-topic',
-      'research-thread',
-    ]);
+  it('offers one export prompt, which keeps research findings as context', () => {
+    expect(CHAT_IMPORT_PROMPTS.map((prompt) => prompt.id)).toEqual(['export']);
+    expect(CHAT_IMPORT_PROMPTS[0]?.text).toContain('`context`');
   });
 
   it('does not itself contain a block the importer would read', () => {

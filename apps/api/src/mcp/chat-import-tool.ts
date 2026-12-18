@@ -3,7 +3,7 @@
  *
  * @remarks
  * Ada, Athena and other hosts can hand Docket a conversation's outcome in the same
- * `docket-import/1` format the copy-paste prompts ask chatbots for. The tool only drafts: it
+ * `docket-import/1` format the copy-paste export prompt asks chatbots for. The tool only drafts: it
  * returns a plan the person reviews and commits on the planning canvas (or with `plan_commit`).
  */
 import { z } from 'zod';

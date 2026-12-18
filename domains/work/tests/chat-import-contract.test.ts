@@ -61,14 +61,15 @@ describe('parseDocketImport', () => {
     );
     expect(result.kind).toBe('invalid');
     if (result.kind !== 'invalid') return;
+    // Issues read in item order, so each item's fixes sit together.
     expect(result.issues).toEqual([
-      expect.objectContaining({ path: ['items', 1, 'title'], kind: 'shape' }),
       {
         path: ['items', 0, 'parent'],
         message: '"p9" is not a project in this import.',
         kind: 'reference',
       },
       { path: ['items', 0, 'dependsOn', 0], message: 'No item has id "t3".', kind: 'reference' },
+      expect.objectContaining({ path: ['items', 1, 'title'], kind: 'shape' }),
     ]);
   });
 

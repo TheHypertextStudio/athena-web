@@ -43,9 +43,7 @@ jobs:
       packages: read
       id-token: write
     name: Build the app
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     env:
       # `NEXT_PUBLIC_*` are inlined into the client bundle at build time, so the build must see
       # the same values the shards will serve under. Kept byte-identical to the `env:` block on
@@ -102,9 +100,7 @@ jobs:
       packages: read
     name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: build
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     # Each shard is a separate runner with its own stack and its own embedded database, which is
     # what lets `workers: 1` (playwright.config.ts — the specs share one mutable database) coexist
     # with real parallelism. `fail-fast: false` so one shard's failure keeps the others' results.

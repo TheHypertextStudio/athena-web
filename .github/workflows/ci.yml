@@ -58,9 +58,7 @@ jobs:
       packages: read
       id-token: write
     name: Lint (${{ matrix.group }})
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -100,9 +98,7 @@ jobs:
       packages: read
       id-token: write
     name: Types (${{ matrix.group }})
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -162,9 +158,7 @@ jobs:
       contents: read
       packages: read
     name: Secret scan
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 15
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -215,9 +209,7 @@ jobs:
       packages: read
       id-token: write
     name: Test (${{ matrix.group }})
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     # Per shard, about 2-2.5x each shard's p95 over recent green runs (api 48m, web 14m, rest 18m).
     # A suite that never exits otherwise holds a pool runner for GitHub's six-hour default.
     timeout-minutes: ${{ matrix.timeout }}
@@ -316,9 +308,7 @@ jobs:
       packages: read
       id-token: write
     name: Build
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 20
     env:
       # Production credentials are validated at deployment; CI verifies every build artifact
@@ -358,9 +348,7 @@ jobs:
       id-token: write
     name: Core screen acceptance
     needs: build
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 30
     env:
       # Test mode keeps the non-production sign-up code echo and mock providers without starting
@@ -498,9 +486,7 @@ jobs:
   build-images:
     if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/ci.yml@refs/heads/main' }}
     name: Build deploy images / Build ${{ matrix.image }} image
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     # A healthy image builds in minutes. Without a bound, a hung build holds a runner slot for
     # GitHub's 6-hour default and stalls every other Studio job behind it.
     timeout-minutes: 30
@@ -588,9 +574,7 @@ jobs:
     if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/ci.yml@refs/heads/main' }}
     name: Release ready
     needs: [lint, typecheck, secret-scan, test, build, core-screen-smoke, build-images]
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 5
     steps:
       - run: echo "Validated $GITHUB_SHA and built its release images."

@@ -30,9 +30,7 @@ jobs:
   # comes from repository variables — so there is nothing to sequence them for.
   build:
     name: Build ${{ matrix.image }} image
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     environment: production
     permissions:
       contents: read

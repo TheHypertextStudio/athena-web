@@ -26,9 +26,7 @@ jobs:
   still-latest:
     name: Confirm validated commit is still main
     if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-main.yml@refs/heads/main' }}
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     permissions:
       contents: read
       actions: read

@@ -35,9 +35,7 @@ jobs:
   verify-docs:
     name: Verify documentation site
     if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_call' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-main.yml@refs/heads/main')) && (github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/verify-docs.yml@refs/heads/main' || github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-main.yml@refs/heads/main') }}
-    runs-on:
-      group: studio-linux
-      labels: [self-hosted, Linux, ARM64, studio-linux]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     # Backstop, not the expected duration: a healthy site settles on the first probe in seconds, and
     # the retry loop's own ceiling is four and a half minutes. This bounds the billed cost of a
     # verifier that stops making progress rather than letting it run to the six-hour default.

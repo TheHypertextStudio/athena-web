@@ -221,22 +221,23 @@ written into the item's description. An invalid block is rejected with one issue
 and writes nothing. Nothing is created until the person commits on the canvas, and the commit is
 one undoable change set like any other.
 
-The dialog (command palette, "Import from a chatbot") has three steps, each with one primary
-action. Its tracker names the stages (Prompt, Reply, Review); the description under it says what to
-do. Prompt has no body: "Copy prompt" moves to Reply on success, and a failed copy stays put with
-"Try again". Reply: a reply pasted into the empty field is trimmed, its block's JSON indented two
-spaces (`formatDocketImport`), and the dialog moves straight to Review; text typed or edited in the
-field moves on with "Continue". Review shows what the reply turned out to be:
+The dialog (command palette, "Import from a chatbot") has two stages, Prompt and Reply, each with
+one primary action and one line under the tracker saying what to do. Prompt has no body: "Copy
+prompt" moves to Reply on success, and a failed copy stays put with "Try again". Reply: a reply
+pasted into the empty field is trimmed and its block's JSON indented two spaces
+(`formatDocketImport`); text typed or edited in the field moves on with "Continue". The dialog does
+not redraw the plan's items. A valid block opens straight on the planning canvas as a draft plan,
+where the initiative, projects and tasks appear as the canvas's own entities, and the dialog closes.
+It stays open only for a reply that needs work, and the tracker stays on Reply:
 
-- A valid block is previewed by full title, projects with their tasks and due dates, then the loose
-  tasks, and "Open draft plan" drafts the plan and opens it.
 - A refused block lists what each item needs, by the item's title, in item order. "Copy fix
   request" copies a request naming each item by its id for the chatbot and moves to an empty paste
-  step for its new reply; "Back" from there returns to the refused reply.
+  field for its new reply; "Back" from there returns to the refused reply.
 - Text with no block is most often part of the conversation, which can hold private material, so
-  nothing is sent while it is on screen. "Copy prompt again" is the primary action. "Have Athena
-  read it" is the person's explicit choice: Athena drafts one task from the first
-  `CHAT_IMPORT_PROSE_READ_LIMIT` characters (4,000), and the pasted text is not kept in the plan.
+  nothing is sent while it is on screen, and the dialog says that Docket doesn't keep pasted text.
+  "Copy prompt again" is the primary action. "Draft a task with Athena" is the person's explicit
+  choice: Athena drafts one task from the first `CHAT_IMPORT_PROSE_READ_LIMIT` characters (4,000),
+  and the pasted text is not kept in the plan.
 
 ## Deferred
 

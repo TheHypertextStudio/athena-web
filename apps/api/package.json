@@ -82,6 +82,7 @@
     "postgres": "catalog:",
     "tsx": "^4.23.1",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "wrangler": "4.148.0"
   }
 }

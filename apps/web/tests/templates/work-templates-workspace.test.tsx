@@ -3,8 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WorkTemplatesWorkspace } from '@/components/templates/work-templates-workspace';
 vi.mock('@/components/docket-link', () => ({
-  default: ({ navigation, ...props }: ComponentProps<'a'> & { navigation?: string }) => (
-    <a {...props} data-navigation={navigation} />
+  default: ({ navigation, children, ...props }: ComponentProps<'a'> & { navigation?: string }) => (
+    <a {...props} data-navigation={navigation}>
+      {children}
+    </a>
   ),
 }));
 vi.mock('@/lib/query', () => ({

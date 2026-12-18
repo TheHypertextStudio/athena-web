@@ -13,7 +13,7 @@ import { BlueprintStep } from '@docket/work/work-template-blueprint';
 import { galleryFixture } from './gallery-fixture';
 import { GalleryCopyResult } from '@/components/templates/gallery/gallery-copy-result';
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 afterEach(cleanup);
 const orgId = '01ARZ3NDEKTSV4RRFFQ69G5FAX',

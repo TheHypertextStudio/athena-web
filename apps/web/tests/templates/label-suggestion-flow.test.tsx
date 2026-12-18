@@ -21,7 +21,7 @@ const orgId = id('V'),
   workId = id('Y'),
   requestId = id('Z');
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 vi.mock('@/components/active-org', () => ({ useOptionalActiveOrg: () => ({ orgs: [] }) }));
 vi.mock('@/lib/auth-client', () => ({

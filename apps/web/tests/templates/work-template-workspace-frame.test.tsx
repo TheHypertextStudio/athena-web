@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WorkTemplateWorkspaceFrame } from '@/components/templates/work-template-workspace-frame';
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 afterEach(cleanup);
 const orgId = '01ARZ3NDEKTSV4RRFFQ69G5FAX';

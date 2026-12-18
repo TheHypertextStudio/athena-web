@@ -13,7 +13,9 @@ vi.mock('../../src/components/daily-planning/daily-planning-missed', () => ({
   MissedBlock: () => null,
 }));
 vi.mock('../../src/components/docket-link', () => ({
-  default: (props: { href: string; children: React.ReactNode }) => <a {...props} />,
+  default: ({ children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
 }));
 vi.mock('../../src/components/date-picker', () => ({
   formatDay: (value: string) => value,

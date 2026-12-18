@@ -14,9 +14,11 @@ const items: readonly ObjectRef[] = [
 ];
 
 function Row({ object }: { object: ObjectRef }): React.JSX.Element {
-  const { rowProps } = useSelectableRow(object);
+  const {
+    rowProps: { 'aria-selected': selected, ...rowProps },
+  } = useSelectableRow(object);
   return (
-    <div role="treeitem" {...rowProps}>
+    <div role="treeitem" aria-selected={selected} {...rowProps}>
       {object.title}
     </div>
   );

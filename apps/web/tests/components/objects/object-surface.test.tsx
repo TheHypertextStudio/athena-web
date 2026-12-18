@@ -30,6 +30,7 @@ describe('ObjectSurface', () => {
       <ObjectSurface object={initiative} onActivate={onActivate} onDragStart={onDragStart}>
         <div
           data-testid="activatable-row"
+          role="presentation"
           onClick={(event) => {
             onChildClick(event.defaultPrevented);
           }}
@@ -67,7 +68,7 @@ describe('ObjectSurface', () => {
     const onActivate = vi.fn();
     render(
       <ObjectSurface object={initiative} onActivate={onActivate}>
-        <div data-testid="keyboard-row" tabIndex={0}>
+        <div data-testid="keyboard-row" role="row" tabIndex={0}>
           <button type="button">Edit</button>
         </div>
       </ObjectSurface>,

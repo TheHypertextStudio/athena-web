@@ -7,7 +7,7 @@ import { TemplateProposalReviewPage } from '@/components/templates/template-prop
 const id = (last: string) => `01ARZ3NDEKTSV4RRFFQ69G5FA${last}`;
 const mocks = vi.hoisted(() => ({ published: true }));
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 vi.mock('@/components/active-org', () => ({ useOptionalActiveOrg: () => ({ orgs: [] }) }));
 vi.mock('@/lib/interactions/navigation', () => ({ useAppRouter: () => ({ push: vi.fn() }) }));

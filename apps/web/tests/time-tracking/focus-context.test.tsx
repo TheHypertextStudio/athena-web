@@ -4,7 +4,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { TaskDetail } from '@docket/work/task-model';
 import FocusTaskContext from '../../src/components/time-tracking/focus-task-context';
 vi.mock('../../src/components/docket-link', () => ({
-  default: (props: { href: string; children: React.ReactNode }) => <a {...props} />,
+  default: ({ children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
 }));
 afterEach(cleanup);
 const task = {

@@ -130,7 +130,7 @@ vi.mock('../../../src/components/canvas/canvas', () => ({
       <div data-testid="canvas">
         {nodes.map(({ id }) => (
           <div key={id} className="react-flow__node" data-id={id}>
-            <button type="button" role="treeitem" data-object-id={id}>
+            <button type="button" role="treeitem" aria-selected={false} data-object-id={id}>
               {id}
             </button>
           </div>

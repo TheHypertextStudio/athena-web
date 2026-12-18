@@ -7,8 +7,9 @@ import { useGalleryWorkspace } from '@/components/templates/gallery/gallery-work
 vi.mock('@/components/docket-link', () => ({
   default: ({
     navigation: _navigation,
+    children,
     ...props
-  }: ComponentProps<'a'> & { navigation?: string }) => <a {...props} />,
+  }: ComponentProps<'a'> & { navigation?: string }) => <a {...props}>{children}</a>,
 }));
 const location = vi.hoisted(() => ({ search: '' }));
 vi.mock('@/lib/auth-client', () => ({

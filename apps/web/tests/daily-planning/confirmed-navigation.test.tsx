@@ -11,7 +11,9 @@ vi.mock('../../src/components/daily-planning/daily-planning-agenda', () => ({
   clock: (instant: string) => instant.slice(11, 16),
 }));
 vi.mock('../../src/components/docket-link', () => ({
-  default: (props: { href: string; children: React.ReactNode }) => <a {...props} />,
+  default: ({ children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
 }));
 
 const originalLocation = window.location;

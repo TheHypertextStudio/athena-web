@@ -9,8 +9,10 @@ import { PlanSurface } from '@/components/scheduling-plan/plan-surface';
 const state = vi.hoisted(() => ({ dayStart: undefined as DayStartOut | undefined }));
 
 vi.mock('@/components/docket-link', () => ({
-  default: ({ navigation, ...props }: ComponentProps<'a'> & { navigation?: string }) => (
-    <a {...props} data-navigation={navigation} />
+  default: ({ navigation, children, ...props }: ComponentProps<'a'> & { navigation?: string }) => (
+    <a {...props} data-navigation={navigation}>
+      {children}
+    </a>
   ),
 }));
 vi.mock('@/lib/app-location', async (importOriginal) => ({

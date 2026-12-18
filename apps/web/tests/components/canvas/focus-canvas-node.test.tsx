@@ -15,14 +15,24 @@ describe('focusCanvasNode', () => {
       <>
         <div data-selection-surface="canvas-a">
           <div className="react-flow__node" data-id="shared-node">
-            <button type="button" role="treeitem" data-object-id="shared-node">
+            <button
+              type="button"
+              role="treeitem"
+              aria-selected={false}
+              data-object-id="shared-node"
+            >
               First canvas node
             </button>
           </div>
         </div>
         <div data-selection-surface="canvas-b">
           <div className="react-flow__node" data-id="shared-node">
-            <button type="button" role="treeitem" data-object-id="shared-node">
+            <button
+              type="button"
+              role="treeitem"
+              aria-selected={false}
+              data-object-id="shared-node"
+            >
               Second canvas node
             </button>
           </div>

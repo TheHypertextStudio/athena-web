@@ -11,7 +11,7 @@ const reads = vi.hoisted(() => ({
   versions: [] as { id: string; number: number }[],
 }));
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 vi.mock('@/lib/query', () => ({
   useApiQuery: (definition: { enabled: boolean }) => {

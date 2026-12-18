@@ -6,8 +6,10 @@ import { galleryFixture } from './gallery-fixture';
 import { WorkTemplateOut } from '@docket/work/work-template-contract';
 import { WorkTemplateLibrary } from '@/components/templates/gallery/work-template-library';
 vi.mock('@/components/docket-link', () => ({
-  default: ({ navigation, ...props }: ComponentProps<'a'> & { navigation?: string }) => (
-    <a {...props} data-navigation={navigation} />
+  default: ({ navigation, children, ...props }: ComponentProps<'a'> & { navigation?: string }) => (
+    <a {...props} data-navigation={navigation}>
+      {children}
+    </a>
   ),
 }));
 afterEach(cleanup);

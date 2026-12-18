@@ -228,7 +228,7 @@ describe('editing a Markdown table', () => {
     const onChange = vi.fn<(next: string) => void>();
     const { wrapper: Wrapper } = makeQueryWrapper();
     render(
-      <div onKeyDown={onHostKeyDown}>
+      <div role="presentation" onKeyDown={onHostKeyDown}>
         <Wrapper>
           <FreeformTextEditor
             value={TABLE}

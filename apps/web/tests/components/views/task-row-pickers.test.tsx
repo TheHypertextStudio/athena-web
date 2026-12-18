@@ -73,7 +73,7 @@ describe('TaskTimeCell', () => {
   it('opens the time-estimate popover from the estimate without activating the row', () => {
     const onRowClick = vi.fn();
     render(
-      <div onClick={onRowClick}>
+      <div role="presentation" onClick={onRowClick}>
         <TaskTimeCell task={taskRow(null)} editable />
       </div>,
     );

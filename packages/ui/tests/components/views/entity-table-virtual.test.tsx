@@ -350,7 +350,11 @@ describe('EntityTable virtualization', () => {
         getRowKey={(row) => row.id}
         rowHref={(row) => `/resources/${row.id}`}
         rowLinkColumnKey="name"
-        renderRowLink={(props) => <a {...props} onClick={onLinkClick} />}
+        renderRowLink={({ href, children, ...props }) => (
+          <a href={href} {...props} onClick={onLinkClick}>
+            {children}
+          </a>
+        )}
         virtualized
       />,
     );

@@ -32,8 +32,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/components/docket-link', () => ({
   default: ({
     navigation: _navigation,
+    children,
     ...props
-  }: ComponentProps<'a'> & { navigation?: string }) => <a {...props} />,
+  }: ComponentProps<'a'> & { navigation?: string }) => <a {...props}>{children}</a>,
 }));
 vi.mock('@/lib/auth-client', () => ({
   useSession: () => ({ data: { user: { id: 'person' }, session: { id: mocks.sessionId } } }),

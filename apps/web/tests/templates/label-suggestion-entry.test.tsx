@@ -5,8 +5,9 @@ import { LibraryDefineEntry } from '@/components/templates/gallery/work-template
 vi.mock('@/components/docket-link', () => ({
   default: ({
     navigation: _navigation,
+    children,
     ...props
-  }: ComponentProps<'a'> & { navigation?: string }) => <a {...props} />,
+  }: ComponentProps<'a'> & { navigation?: string }) => <a {...props}>{children}</a>,
 }));
 it('offers an explicit label-example suggestion activity without replacing manual starting points', () => {
   const orgId = '01ARZ3NDEKTSV4RRFFQ69G5FAV';

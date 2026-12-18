@@ -18,7 +18,7 @@ import {
   fullStartupPreview,
 } from './gallery-fixture';
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 vi.mock('@/components/editor/static-markdown', () => ({
   StaticMarkdown: ({ value }: { value: string }) => <p>{value}</p>,

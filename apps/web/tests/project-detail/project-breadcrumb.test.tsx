@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { ProjectBreadcrumb } from '@/components/project-detail/project-breadcrumb';
 
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 
 describe('ProjectBreadcrumb', () => {

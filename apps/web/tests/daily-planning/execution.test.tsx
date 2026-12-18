@@ -32,7 +32,9 @@ vi.mock('../../src/components/time-tracking/time-add-past-dialog', () => ({
     ) : null,
 }));
 vi.mock('../../src/components/docket-link', () => ({
-  default: (props: { href: string; children: React.ReactNode }) => <a {...props} />,
+  default: ({ children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
 }));
 
 const sessions = [

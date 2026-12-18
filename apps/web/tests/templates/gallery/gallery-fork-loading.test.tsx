@@ -39,7 +39,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/query', () => ({ useApiQuery: () => read }));
 vi.mock('@/lib/interactions/navigation', () => ({ useAppRouter: () => navigation }));
 vi.mock('@/components/docket-link', () => ({
-  default: (props: ComponentProps<'a'>) => <a {...props} />,
+  default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
 vi.mock('@/components/templates/work-template-gallery-queries', () => ({
   templateGalleryForkDef: () => ({}),

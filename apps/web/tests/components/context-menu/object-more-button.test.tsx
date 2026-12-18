@@ -34,7 +34,7 @@ describe('ObjectMoreButton', () => {
     const onRowClick = vi.fn();
     render(
       <InteractionProvider registry={registry(run)}>
-        <div {...objectTargetProps(task)} onClick={onRowClick}>
+        <div role="presentation" {...objectTargetProps(task)} onClick={onRowClick}>
           <ObjectMoreButton title={task.title} />
         </div>
       </InteractionProvider>,

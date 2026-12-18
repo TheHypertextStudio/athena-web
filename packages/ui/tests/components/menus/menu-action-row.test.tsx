@@ -210,7 +210,7 @@ describe('MenuActionRow', () => {
     const onAncestorClick = vi.fn();
     render(
       <TooltipProvider delayDuration={400}>
-        <div onClick={onAncestorClick}>
+        <div role="presentation" onClick={onAncestorClick}>
           <MenuActionRow {...DEFAULT_PROPS} onPrimarySelect={onPrimarySelect} onAction={onAction} />
         </div>
       </TooltipProvider>,

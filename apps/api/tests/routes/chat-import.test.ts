@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
+import { CHAT_IMPORT_PROSE_READ_LIMIT } from '@docket/work/chat-import-contract';
 import type { PlanCommitOut, PlanDraftOut } from '@docket/work/plan-draft-contract';
 
 import {
@@ -167,5 +168,19 @@ describe('POST /v1/orgs/:orgId/chat-import', () => {
     expect(result.source).toBe('prose');
     const plan = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
     expect(plan.document.nodes.filter((entry) => entry.kind === 'task')).toHaveLength(1);
+    // A pasted conversation is only read to draft the task; it is not kept as the plan's notes.
+    const root = plan.document.nodes.find((entry) => entry.ref === 'chat-import');
+    expect(root?.fields.description).toBeUndefined();
+  });
+
+  it('reads only the start of a long pasted conversation', async () => {
+    const owner = await seedOwner();
+    const text = `${'a '.repeat(CHAT_IMPORT_PROSE_READ_LIMIT / 2)}Never read this.`;
+    const res = await paste(owner.importApp, text);
+    expect(res.status).toBe(200);
+    const result = (await res.json()) as { planId: string };
+    const plan = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
+    const task = plan.document.nodes.find((entry) => entry.kind === 'task');
+    expect(JSON.stringify(task?.fields)).not.toContain('Never read this.');
   });
 });

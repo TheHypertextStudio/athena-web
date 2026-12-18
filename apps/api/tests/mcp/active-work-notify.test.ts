@@ -11,9 +11,8 @@ vi.mock('../../src/mcp/notify', async (importOriginal) => ({
 
 const { default: time } = await import('../../src/routes/time');
 const { ACTIVE_WORK_URI } = await import('../../src/mcp/active-work-notify');
-const { addMember, appWithSession, fakeSession, getDb, seedOrg, seedUserWithHub } = await import(
-  '../support/routes-harness'
-);
+const { addMember, appWithSession, fakeSession, getDb, seedOrg, seedUserWithHub } =
+  await import('../support/routes-harness');
 
 const J = { 'Content-Type': 'application/json' };
 

@@ -25,9 +25,9 @@ describe('daily planning storage', () => {
 
   it('keeps planning events on the owning Hub, indexed by day and by task', () => {
     const events = getTableConfig(planningEvent);
-    expect(events.foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name)).toEqual(
-      ['hub'],
-    );
+    expect(
+      events.foreignKeys.map((key) => getTableConfig(key.reference().foreignTable).name),
+    ).toEqual(['hub']);
     expect(events.indexes.map((index) => index.config.name).sort()).toEqual([
       'planning_event_hub_date_idx',
       'planning_event_hub_task_idx',

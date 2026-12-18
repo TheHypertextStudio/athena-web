@@ -62,7 +62,7 @@ const workQueueRouter = new Hono<AppEnv>()
       summary: 'Claim the next task',
       response: NextWorkResult,
       description:
-        'Claim the best open task delegated to the caller or labeled `agent-ready`: unblocked, unclaimed, ordered by priority, due date, then age. The task moves to its team\'s first started state. A caller that already holds a claim gets it back with its 30-minute idle clock reset. Returns `{ work: null }` when nothing is ready.',
+        "Claim the best open task delegated to the caller or labeled `agent-ready`: unblocked, unclaimed, ordered by priority, due date, then age. The task moves to its team's first started state. A caller that already holds a claim gets it back with its 30-minute idle clock reset. Returns `{ work: null }` when nothing is ready.",
     }),
     zJson(nextBody),
     async (c) => {
@@ -81,7 +81,7 @@ const workQueueRouter = new Hono<AppEnv>()
       summary: 'Submit claimed work',
       response: SubmitWorkResult,
       description:
-        'Close the caller\'s claim on a task. `done` completes the task, `needs_review` leaves it started for a person, and `blocked` (with `blockerReason`) keeps it out of the queue until the task changes. The summary is posted as a task comment with any deliverables.',
+        "Close the caller's claim on a task. `done` completes the task, `needs_review` leaves it started for a person, and `blocked` (with `blockerReason`) keeps it out of the queue until the task changes. The summary is posted as a task comment with any deliverables.",
     }),
     zJson(submitBody),
     async (c) => {

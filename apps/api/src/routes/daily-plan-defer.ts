@@ -46,7 +46,11 @@ const dailyPlanDeferRouter = new Hono<AppEnv>().post(
     if (body.targetDate <= date) {
       throw new ValidationError([{ path: ['targetDate'], message: 'Choose a later date' }]);
     }
-    const [person] = await db.select({ id: hub.id }).from(hub).where(eq(hub.userId, userId)).limit(1);
+    const [person] = await db
+      .select({ id: hub.id })
+      .from(hub)
+      .where(eq(hub.userId, userId))
+      .limit(1);
     if (!person) throw new NotFoundError('Hub not found');
     const ref = { id: body.taskId, organizationId: body.organizationId, kind: 'task' as const };
     const access = await resolveResourceAccess(userId, [ref]);

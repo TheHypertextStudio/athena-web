@@ -130,7 +130,12 @@ async function events(p: Planner) {
 
 interface StatsBody {
   days: { date: string; planned: number; completed: number; deferred: number }[];
-  repeatedlyDeferred: { taskId: string; title: string | null; deferrals: number; dates: string[] }[];
+  repeatedlyDeferred: {
+    taskId: string;
+    title: string | null;
+    deferrals: number;
+    dates: string[];
+  }[];
 }
 
 async function readStats(p: Planner, days = 7): Promise<StatsBody> {
@@ -250,13 +255,14 @@ describe('planning usage data', () => {
     });
     expect(response.status).toBe(200);
     const recorded = await events(p);
-    expect(recorded.map(({ kind, date, destinationDate }) => ({ kind, date, destinationDate })))
-      .toEqual(
-        expect.arrayContaining([
-          { kind: 'deferred', date: yesterday, destinationDate: later },
-          { kind: 'carried_over', date: yesterday, destinationDate: p.today },
-        ]),
-      );
+    expect(
+      recorded.map(({ kind, date, destinationDate }) => ({ kind, date, destinationDate })),
+    ).toEqual(
+      expect.arrayContaining([
+        { kind: 'deferred', date: yesterday, destinationDate: later },
+        { kind: 'carried_over', date: yesterday, destinationDate: p.today },
+      ]),
+    );
   });
 
   it('keeps stats private to the person and rejects invalid deferrals', async () => {

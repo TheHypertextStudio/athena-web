@@ -167,7 +167,15 @@ export interface CanonicalAgentActivity {
   readonly type: 'thought' | 'action' | 'response' | 'elicitation' | 'error';
   readonly body: CanonicalActivityBody;
   readonly approvalStatus:
-    'proposed' | 'approved' | 'executing' | 'rejected' | 'applied' | 'failed' | null;
+    | 'proposed'
+    | 'approved'
+    | 'executing'
+    | 'rejected'
+    | 'applied'
+    | 'failed'
+    | 'superseded'
+    | 'expired'
+    | null;
   readonly control?: CanonicalAgentControl;
   readonly ephemeral: boolean;
   readonly updatedAt: Date;

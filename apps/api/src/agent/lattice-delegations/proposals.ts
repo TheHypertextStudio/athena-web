@@ -118,7 +118,8 @@ function buildReconcileUpdates(approvalStatus: string | null, executionFailed: b
 async function reconcileOneProposal(row: DecidedProposalRow, now: Date): Promise<void> {
   const status = row.approvalStatus ?? '';
   if (!['applied', 'failed', 'rejected', 'superseded', 'expired'].includes(status)) return;
-  const executionFailed = ['applied', 'failed'].includes(status) && proposalExecutionFailed(row.body);
+  const executionFailed =
+    ['applied', 'failed'].includes(status) && proposalExecutionFailed(row.body);
   const updates = buildReconcileUpdates(row.approvalStatus, executionFailed, now);
 
   const settled = await db.transaction(async (tx) => {

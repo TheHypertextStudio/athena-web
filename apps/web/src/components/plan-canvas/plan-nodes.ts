@@ -45,6 +45,13 @@ export const PLAN_EDGE_TYPE = {
  */
 export const PLAN_INITIATIVE_SIZE = { width: 336, height: 124 } as const;
 /**
+ * In a portrait board, the x offset from the initiative's left edge where membership links leave
+ * it and run down as one spine; the containers sit to the right of the spine.
+ */
+export const PLAN_SPINE_X = 16;
+/** How far right of the initiative a portrait board's containers start, clear of the spine. */
+export const PLAN_SPINE_INDENT = 36;
+/**
  * The project container's width; its height follows its rows. Wide enough that a row carries its
  * title beside the assignee, the team, and the due date without truncating the title to a word.
  */

@@ -15,6 +15,7 @@ import {
   PLAN_PROJECT_HEADER,
   PLAN_PROJECT_PADDING,
   PLAN_PROJECT_WIDTH,
+  PLAN_SPINE_X,
   PLAN_TASK_GAP,
   PLAN_TASK_SIZE,
   miniTaskListHeight,
@@ -175,7 +176,7 @@ describe('projectContainerHeight', () => {
 });
 
 describe('layoutPlan in a portrait host', () => {
-  it('runs the containers down one column beneath a centred initiative', () => {
+  it('runs the containers down one column beneath the initiative, right of the link spine', () => {
     const { nodes, bounds } = layoutPlan(NODES, 'column');
     const init = mustFind(nodes, 'init');
     const p1 = mustFind(nodes, 'p1');
@@ -186,10 +187,10 @@ describe('layoutPlan in a portrait host', () => {
     expect(p1.position.y).toBeLessThan(p2.position.y);
     expect(overlaps(init, p1)).toBe(false);
     expect(overlaps(p1, p2)).toBe(false);
-    // Centred over the stack, so the whole board is only as wide as its wider column.
-    const initMid = init.position.x + PLAN_INITIATIVE_SIZE.width / 2;
-    expect(Math.abs(initMid - (p1.position.x + PLAN_PROJECT_WIDTH / 2))).toBeLessThan(1);
-    expect(bounds.width).toBe(Math.max(PLAN_INITIATIVE_SIZE.width, PLAN_PROJECT_WIDTH));
+    // Links run down a spine at the initiative's left and turn into each container, so every
+    // container starts right of the spine and no link has to cross a container above its own.
+    expect(init.position.x + PLAN_SPINE_X).toBeLessThan(p1.position.x);
+    expect(bounds.width).toBe(p1.position.x + PLAN_PROJECT_WIDTH);
   });
 
   it('keeps six containers in a single column', () => {
@@ -247,7 +248,7 @@ describe('orientPlanEdges', () => {
     },
   ];
 
-  it('lands membership links on the header top in a portrait board and leaves dependencies alone', () => {
+  it('lands membership links on the header in either orientation and leaves dependencies alone', () => {
     const oriented = orientPlanEdges(edges, 'column');
     expect(oriented[0]?.targetHandle).toBe(PLAN_LINK_HANDLE.column);
     expect(oriented[1]).toEqual(edges[1]);

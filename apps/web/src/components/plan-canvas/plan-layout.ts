@@ -10,10 +10,12 @@
  *
  * So the board has two orientations. In a landscape host the initiative cards stand in a column on
  * the left and the project containers stack in document order in short columns beside them. In a
- * portrait host the initiative cards sit in a row on top and the containers run down a single
- * column beneath, so a phone shows the whole plan at full scale and the person scrolls it like a
- * page. Either way each container is sized to the task rows it holds, membership links run from
- * the initiative into a container's header, and dependencies run from a container's bottom edge
+ * portrait host the initiative cards stack on top and the containers run down a single column
+ * beneath them, indented past a spine: membership links leave the initiative's bottom-left corner,
+ * run down the spine, and turn into each container's header from the left, so every link joins
+ * its own container instead of crossing the ones above it. A phone shows the whole plan at full
+ * scale and the person scrolls it like a page. Either way each container is sized to the task rows
+ * it holds, membership links run from the initiative into a container's header, and dependencies run from a container's bottom edge
  * into the next container's top edge, so a sequence still reads as a sequence without spending
  * width on it. The geometry is memoised on structure, so a field edit never moves anything.
  */
@@ -29,6 +31,7 @@ import {
   PLAN_PROJECT_HEADER,
   PLAN_PROJECT_PADDING,
   PLAN_PROJECT_WIDTH,
+  PLAN_SPINE_INDENT,
   PLAN_SUBTASK_INDENT,
   PLAN_TASK_GAP,
   PLAN_TASK_SIZE,
@@ -40,7 +43,7 @@ import {
 /** Gap between the initiative column and the first project column. */
 const INITIATIVE_GUTTER = 72;
 /** Gap between the initiative row and the first container in a portrait board. */
-const INITIATIVE_ROW_GUTTER = 56;
+const INITIATIVE_ROW_GUTTER = 40;
 /** Gap between project columns. */
 const COLUMN_GAP = 56;
 /** Vertical gap between stacked containers, and between stacked initiative cards. */
@@ -54,10 +57,13 @@ export const PLAN_MAX_PER_COLUMN = 4;
 /** Which way the board runs: containers beside the initiative, or beneath it. */
 export type PlanOrientation = 'row' | 'column';
 
-/** The container handle a membership link lands on, per orientation. */
+/**
+ * The container handle a membership link lands on, per orientation. Both land on the header's
+ * left edge: in a portrait board the link turns into it off the spine.
+ */
 export const PLAN_LINK_HANDLE: Record<PlanOrientation, string> = {
   row: 'link',
-  column: 'link-top',
+  column: 'link',
 };
 
 /** A positioned plan. */
@@ -176,18 +182,18 @@ function placeBoard(
 } {
   const card = PLAN_INITIATIVE_SIZE;
   if (orientation === 'column') {
-    // Initiatives in a row on top, centred over the stack; the stack centred under them.
-    const rowWidth = initiativeCount * card.width + Math.max(0, initiativeCount - 1) * STACK_GAP;
-    const rowHeight = initiativeCount > 0 ? card.height : 0;
-    const width = Math.max(rowWidth, stack.width);
-    const stackTop = initiativeCount > 0 ? rowHeight + INITIATIVE_ROW_GUTTER : 0;
+    // Initiatives stacked on top, flush left; the containers beneath, indented past the spine.
+    const columnHeight =
+      initiativeCount * card.height + Math.max(0, initiativeCount - 1) * STACK_GAP;
+    const stackTop = initiativeCount > 0 ? columnHeight + INITIATIVE_ROW_GUTTER : 0;
+    const stackLeft = initiativeCount > 0 && stack.width > 0 ? PLAN_SPINE_INDENT : 0;
     return {
-      initiativeAt: (index) => ({
-        x: (width - rowWidth) / 2 + index * (card.width + STACK_GAP),
-        y: 0,
-      }),
-      stackOrigin: { x: (width - stack.width) / 2, y: stackTop },
-      bounds: { width, height: stackTop + stack.height },
+      initiativeAt: (index) => ({ x: 0, y: index * (card.height + STACK_GAP) }),
+      stackOrigin: { x: stackLeft, y: stackTop },
+      bounds: {
+        width: Math.max(card.width, stackLeft + stack.width),
+        height: stackTop + stack.height,
+      },
     };
   }
   // Initiatives in a column on the left, centred against the stack's height.

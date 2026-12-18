@@ -20,7 +20,7 @@ import { memo, type JSX } from 'react';
 import { formatCalendarDate } from '@/lib/format-date';
 
 import { usePlanCanvasActions } from './plan-canvas-context';
-import { PLAN_INITIATIVE_SIZE, type PlanInitiativeNodeData } from './plan-nodes';
+import { PLAN_INITIATIVE_SIZE, PLAN_SPINE_X, type PlanInitiativeNodeData } from './plan-nodes';
 import {
   PlanField,
   PlanOpenLink,
@@ -154,6 +154,8 @@ function PlanInitiativeNodeComponent({
       <Handle
         type="source"
         position={sourcePosition ?? Position.Right}
+        // A portrait board's links leave from the spine, not the card's middle.
+        style={sourcePosition === Position.Bottom ? { left: PLAN_SPINE_X } : undefined}
         className={planHandleClasses('!size-2')}
       />
     </div>

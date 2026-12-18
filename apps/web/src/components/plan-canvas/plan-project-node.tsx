@@ -16,7 +16,7 @@ import { Handle, type NodeProps, Position } from '@xyflow/react';
 import { memo, type JSX } from 'react';
 
 import { usePlanCanvasActions } from './plan-canvas-context';
-import { PLAN_PROJECT_HEADER, PLAN_PROJECT_PADDING, type PlanProjectNodeData } from './plan-nodes';
+import { PLAN_PROJECT_HEADER, type PlanProjectNodeData } from './plan-nodes';
 import { PlanProjectHeader } from './plan-project-header';
 import { PlanProjectBody } from './plan-project-tasks';
 import {
@@ -63,13 +63,6 @@ function PlanProjectNodeComponent({ id, data, selected, dragging }: NodeProps): 
         type="target"
         position={Position.Left}
         style={{ top: PLAN_PROJECT_HEADER / 2 }}
-        className={planHandleClasses('!size-2')}
-      />
-      <Handle
-        id="link-top"
-        type="target"
-        position={Position.Top}
-        style={{ left: PLAN_PROJECT_PADDING * 2 }}
         className={planHandleClasses('!size-2')}
       />
       <PlanDependencyHandle id="dep-in" type="target" position={Position.Top} size="!size-2" />

@@ -65,7 +65,10 @@ export function importIssueParts(issue: DocketImportIssue): ImportIssueParts {
   const where = itemName(issue);
   const key = typeof field === 'string' ? field : typeof root === 'string' ? root : '';
   if (issue.kind === 'reference') {
-    return { where, problem: REFERENCE_NEEDS[key] ?? 'links to other items in a way Docket can’t use' };
+    return {
+      where,
+      problem: REFERENCE_NEEDS[key] ?? 'links to other items in a way Docket can’t use',
+    };
   }
   return { where, problem: FIELD_NEEDS[key] ?? 'has a field Docket can’t read' };
 }
@@ -91,7 +94,9 @@ export function fixRequest(issues: readonly DocketImportIssue[]): string {
   const lines = issues.map(
     (issue) =>
       `- ${chatbotName(issue)}: ${
-        issue.kind === 'reference' ? issue.message.replace(/\.$/, '') : importIssueParts(issue).problem
+        issue.kind === 'reference'
+          ? issue.message.replace(/\.$/, '')
+          : importIssueParts(issue).problem
       }.`,
   );
   return [

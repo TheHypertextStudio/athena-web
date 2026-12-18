@@ -50,9 +50,17 @@ export const ACTION_CAPABILITIES: readonly AppCapability[] = [
   },
   {
     id: 'action:import-chat',
-    label: 'Import from chat',
-    description: 'Copy a prompt into any chatbot and turn its answer into a draft plan.',
-    aliases: ['import from chatgpt', 'import from claude', 'paste chat', 'import conversation'],
+    label: 'Import from a chatbot',
+    description:
+      'For chatbots that can’t connect to Docket: copy a prompt in, paste the export back.',
+    aliases: [
+      'import from chat',
+      'import from gemini',
+      'import from notebooklm',
+      'import from chatgpt',
+      'paste chat',
+      'import conversation',
+    ],
     icon: MessageSquare,
     scope: 'workspace',
     target: { type: 'intent', intent: { type: 'import-chat' } },

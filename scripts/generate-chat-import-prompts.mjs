@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL('../domains/work/prompts/chat-import/', impor
 const out = fileURLToPath(
   new URL('../domains/work/src/generated/chat-import-prompts.ts', import.meta.url),
 );
-const ORDER = ['whole-conversation', 'one-topic', 'research-thread'];
+const ORDER = ['export'];
 
 /** Split one prompt file into its front matter fields and copy text. */
 function parse(name, source) {

@@ -67,6 +67,17 @@ Today derives Now and following work from individual accepted allocations. Recor
 
 Accepted shared-agenda entries retain their session identity. Legacy inline bounds controls and item removal cannot mutate them; Adjust plan opens the revision flow. The API rejects legacy timebox edits and removal on accepted days. A pending move to tomorrow guards confirmation and navigation, applies removal against the latest draft only after success, and retains the edited task on failure.
 
+## Planning usage data
+
+Docket records what happens to planned work so planning can respond to habits such as repeated deferral. Each decision writes one `planning_event` row (`hubId`, `userId`, `date`, `taskId`, `organizationId`, `kind`, `destinationDate`, `at`). The kinds are `deferred`, `removed`, `carried_over` and `completed`. The row's date is the day the task was planned for.
+
+- `POST /v1/daily-plan/day/:date/defer` puts the task on a later day, once, and records `deferred` with that destination in the same transaction. It leaves the day's draft and accepted plan alone; the client saves its draft without the task. Web's Move to tomorrow and Android's defer swipe both use it.
+- `PUT /day/:date/draft` records `removed` for each task the save drops, except a task already deferred from that day, because that save is the same deferral.
+- The review of earlier work records `deferred` for Another date, `carried_over` for Today (destination: the review day), `removed` for Backlog and `completed` for Done, in the review's transaction.
+- Marking a plan item done, through `PATCH /v1/daily-plan/:id` or `plan_day`, records `completed` once. `plan_day`'s `remove` records `removed`.
+
+`GET /v1/me/planning/stats?days=N` (default 14, at most 90) returns one entry per day ending today in the Hub timezone, with distinct planned, completed and deferred tasks, and the tasks deferred on two or more of those days. Planned counts the original accepted commitment plus any task with an event that day. Completed also counts a planned task whose `completedAt` falls on that day, so completions made outside planning still count. `plan_day` returns the last seven days as its `planning` field. The data is private to the person: only their own session or token reads it, and no workspace or admin surface does. Migration `0202` backfills events from review decisions and from tasks dropped between an accepted plan's original and current revisions.
+
 ## Release acceptance
 
 The existing core-screen acceptance job runs the daily-planning browser journeys through `test:e2e:release`. This adds sixteen cases to the existing single browser worker and adds no workflow trigger or runner. The October 6 local artifact run took about five minutes for these cases, including signup rate-limit waits and visual evidence. The signal belongs on each delivery because the planner spans confirmation, recorded work, and accepted-history mutations.

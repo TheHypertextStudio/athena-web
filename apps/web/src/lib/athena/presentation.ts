@@ -5,6 +5,7 @@
  * These intentionally sit between the personal API and React. The personal API lane can replace
  * the structural transport types without changing the rail, job card, or work-ledger components.
  */
+import type { SessionActivityOut } from '@docket/athena/agent-contract';
 import type { McpAppPresentation } from '@docket/integrations/mcp-apps-contract';
 
 import { describeToolActivity } from './describe-proposal';
@@ -90,7 +91,7 @@ export type PersonalAthenaActivity =
       /** A gated change that was approved and landed. */
       readonly applied?: boolean;
       /** The saved approval gate state, when this action went through review. */
-      readonly approvalStatus?: 'proposed' | 'approved' | 'rejected' | 'applied' | 'failed';
+      readonly approvalStatus?: NonNullable<SessionActivityOut['approvalStatus']>;
       readonly technical?: {
         readonly toolName?: string;
         readonly connection?: string;

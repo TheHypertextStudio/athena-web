@@ -7,8 +7,11 @@
  * Captures render the real app with the browser clock fixed at 2026-01-06 09:41 in
  * America/Los_Angeles, a Tuesday. Every date below is therefore written relative to that day and
  * not to the server's clock, so due dates, project windows, and the daily plan read as current in
- * the capture. Records the server stamps itself (creation and update times) still carry the real
- * date, and nothing in the public API can move them.
+ * the capture. The server stamps creation and update times, activity, and plan confirmations with
+ * the real time of the seed, and nothing in the public API can move them. The last step therefore
+ * calls the local-only `/internal/demo/orgs/:orgId/backdate` route, which maps every stamp written
+ * since the workspace was created onto the four weeks before the capture morning, in their original
+ * order. The API registers that route only when `APP_MODE` is `local` or `test`.
  *
  * The script writes only through the authenticated HTTP API, as
  * `docs/engineering/ui-verification.md` ("Seeding data") describes: the session cookie from the
@@ -20,7 +23,7 @@
  *
  * It runs once per fresh account and refuses to run when the account already belongs to a
  * workspace named Northline. It also refuses any non-local origin, because it activates the paid
- * plan through the local billing webhook.
+ * plan through the local billing webhook and rewrites history through the local demo route.
  *
  * Usage (from `apps/web`, with the dev stack's environment):
  *   APP_URL=... API_URL=... tsx e2e/tools/collateral-seed.ts --session=playwright/.auth/x.json
@@ -233,6 +236,9 @@ const DAY_BLOCKS: readonly (readonly [string, string, string])[] = [
 ];
 const DAY_START = '09:00';
 const DAY_FINISH = '17:30';
+/** The seeded history appears to span four weeks, ending just before Jordan's first block. */
+const HISTORY_START = '2025-12-08T09:00:00-08:00';
+const HISTORY_END = '08:55';
 
 interface OrgCreated {
   readonly organization: { readonly id: string };
@@ -278,10 +284,10 @@ function idOf(ids: ReadonlyMap<string, string>, ref: string): string {
   return id;
 }
 
-/** Authenticated JSON calls against the API origin, carrying the browser session. */
-function apiClient(apiOrigin: string, webOrigin: string, cookie: string): Api {
+/** Authenticated JSON calls under one API prefix, carrying the browser session. */
+function apiClient(apiOrigin: string, webOrigin: string, cookie: string, prefix = '/v1'): Api {
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(`${apiOrigin}/v1${path}`, {
+    const response = await fetch(`${apiOrigin}${prefix}${path}`, {
       method,
       headers: {
         accept: 'application/json',
@@ -531,6 +537,21 @@ async function planJordansDay({ api, orgId, ids }: Seeding): Promise<void> {
   await api('POST', `/daily-plan/day/${HUB_DATE}/confirm`, { expectedRevision: saved.revision });
 }
 
+/**
+ * Move every stamp the seed made onto the weeks before the capture day, so creation dates and the
+ * activity feed agree with the demo clock. Runs last, once every record exists.
+ */
+async function backdateHistory(demoApi: Api, orgId: string): Promise<void> {
+  log('moving the seeded history onto the weeks before the capture day');
+  const moved = await demoApi<{ tables: Record<string, number>; skipped: Record<string, string> }>(
+    'POST',
+    `/orgs/${orgId}/backdate`,
+    { startAt: HISTORY_START, endAt: localInstant(HISTORY_END) },
+  );
+  const rows = Object.values(moved.tables).reduce((sum, count) => sum + count, 0);
+  log(`moved ${String(rows)} rows across ${String(Object.keys(moved.tables).length)} tables`);
+}
+
 async function main(): Promise<void> {
   const session = process.argv
     .slice(2)
@@ -552,6 +573,7 @@ async function main(): Promise<void> {
   const planId = await buildOutcomePlan(seeding);
   await addOtherWork(seeding);
   await planJordansDay(seeding);
+  await backdateHistory(apiClient(apiOrigin, webOrigin, cookie, '/internal/demo'), seeding.orgId);
 
   const { ids } = seeding;
   const result = {

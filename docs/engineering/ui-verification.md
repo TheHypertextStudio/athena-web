@@ -280,6 +280,15 @@ Three things that will bite:
   not showing and the plan renders empty. Read the timezone from `GET /v1/hub/preferences` and
   format with `toLocaleDateString('en-CA', { timeZone })`.
 
+The API stamps creation and update times with the real clock, so a seed written for a fixed demo
+day still shows "Created" dates and activity from the day it ran. When the capture pins the browser
+clock to a past day, finish the seed with `POST /internal/demo/orgs/:orgId/backdate` and a body of
+`{ startAt, endAt }`, both ISO instants before the workspace was created. The route maps every
+timestamp the workspace's rows received between the workspace's creation and the call onto that
+window, in order, and leaves dates outside that stretch (due dates, plan blocks, expiries) alone.
+The caller must be an owner of the workspace. The API registers the route only when `APP_MODE` is
+`local` or `test`. `apps/web/e2e/tools/collateral-seed.ts` shows the call.
+
 ---
 
 ## The database is shared with the API test suite

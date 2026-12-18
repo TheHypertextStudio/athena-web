@@ -53,6 +53,7 @@ import ingestLinearAgent from './routes/ingest-linear-agent';
 import ingestAgentSurface from './routes/ingest-agent-surface';
 import twilioVoice from './routes/twilio-voice';
 import { dispatchRelayUpgrade } from './routes/twilio-relay-socket';
+import internalDemo from './routes/internal-demo';
 import internalNotifications from './routes/internal-notifications';
 import internalAthenaExecution from './routes/internal-athena-execution';
 import { meAccountExportDownload } from './routes/me-account';
@@ -211,6 +212,9 @@ server.route('/internal/cron', cron);
 // gate is a second, independent line of defense on top of this one.
 if (env.APP_MODE === 'local' || env.APP_MODE === 'test') {
   server.route('/api/auth-test/oauth-stub', oauthStubProvider);
+  // Demo tooling that rewrites a seeded workspace's history for release captures. Same gate, for
+  // the same reason, and `routes/internal-demo.ts` re-checks it per request.
+  server.route('/internal/demo', internalDemo);
 }
 // Provider push-notification webhooks: NOT under `/internal` (Docket registers this exact URL
 // directly with each provider, e.g. Google's `channels.watch`, rather than calling it itself),

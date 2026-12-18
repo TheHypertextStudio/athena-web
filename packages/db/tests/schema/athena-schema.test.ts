@@ -261,6 +261,8 @@ describe('athena schema additions', () => {
       'rejected',
       'applied',
       'failed',
+      'superseded',
+      'expired',
     ]);
 
     const [run] = await db

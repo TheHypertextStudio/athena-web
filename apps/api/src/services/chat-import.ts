@@ -14,8 +14,10 @@
  * The person can rename, move or drop any of them before committing.
  */
 import { db, label } from '@docket/db';
+import { OrganizationId } from '@docket/identity-access/ids';
 import { parseDocketImport, type DocketImport } from '@docket/work/chat-import-contract';
 import type { PlanOp } from '@docket/work/plan-draft-contract';
+import { LabelId } from '@docket/work/ids';
 import type { TaskSynthesizer } from '@docket/work/task-drafting';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -78,7 +80,7 @@ export async function importFromChat(input: ChatImportInput): Promise<ChatImport
   const block = parsed.kind === 'block' ? parsed.value : await draftFromProse(input, parsed.text);
   const labels = await labelIdsByName(input.organizationId);
   const plan = await createOrReopenPlan(input.ownerUserId, {
-    organizationId: input.organizationId,
+    organizationId: OrganizationId.parse(input.organizationId),
     title: block.title ?? 'Imported from chat',
   });
   const ops = planOps(block, labels);
@@ -153,7 +155,10 @@ function describe(item: ImportItem, unknownLabels: readonly string[]): string | 
 /** The `upsert_node` op for one imported item. */
 function itemOp(item: ImportItem, labels: ReadonlyMap<string, string>): PlanOp {
   const names = item.labels ?? [];
-  const labelIds = names.flatMap((name) => labels.get(name.toLowerCase()) ?? []);
+  const labelIds = names.flatMap((name) => {
+    const id = labels.get(name.toLowerCase());
+    return id === undefined ? [] : [LabelId.parse(id)];
+  });
   const unknown = names.filter((name) => !labels.has(name.toLowerCase()));
   const description = describe(item, unknown);
   const parentRef = item.kind === 'project' ? ROOT : (item.parent ?? LOOSE_TASKS);
@@ -215,7 +220,11 @@ function planOps(block: DocketImport, labels: ReadonlyMap<string, string>): Plan
       ]
     : [];
   const edges: PlanOp[] = items.flatMap((item) =>
-    (item.dependsOn ?? []).map((from) => ({ op: 'add_edge' as const, fromRef: from, toRef: item.id })),
+    (item.dependsOn ?? []).map((from) => ({
+      op: 'add_edge' as const,
+      fromRef: from,
+      toRef: item.id,
+    })),
   );
   return [
     root,

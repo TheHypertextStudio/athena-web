@@ -29,6 +29,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "openapi:export": "tsx scripts/export-openapi.ts",
+    "skills:generate": "tsx scripts/generate-skill-catalog.ts",
     "clean": "rm -rf dist .turbo *.tsbuildinfo",
     "test:coverage": "vitest run --coverage --exclude tests/work-views/performance.test.ts",
     "test:performance": "vitest run tests/work-views/performance.test.ts --maxWorkers=1"

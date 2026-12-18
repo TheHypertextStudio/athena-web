@@ -534,6 +534,8 @@ Listed eagerly (cheap, navigational entry points), org-scoped to what the princi
 | `docket://hub/today`     | Daily Plan (today)         | Hub-scoped; cross-org; `{org}` literal `hub`.                                                 |
 | `docket://hub/inbox`     | Notification (all orgs)    | The cross-org Inbox.                                                                          |
 | `docket://hub/portfolio` | Programs+Projects timeline | Cross-org roadmap.                                                                            |
+| `docket://skills`        | Plugin skill index         | Name, description and URI of every skill in `plugins/docket/skills`; needs no scope.          |
+| `docket://skills/{name}` | One plugin skill           | Markdown `SKILL.md` body; links resolve to `docket://skills/...` URIs. Listed per skill.       |
 
 > Hub resources use the literal `hub` in the `{org}` slot. They are authorized purely by `sub` (Hub is 1:1 with User).
 
@@ -631,7 +633,7 @@ On `initialize`, the RS advertises:
 ```
 
 - **`tools.listChanged: true`** — the available tool set is **principal- and org-aware**: a client whose token lacks `agents:run` does not see the agent tools; connectors not yet linked hide `link_external` for unsupported subjects. When grants/connectors change mid-session, the RS emits `notifications/tools/list_changed`.
-- **`prompts`:** advertised (`prompts.listChanged: true`) — the implementation registers workspace-context bootstrap prompts (`apps/api/src/mcp/prompts.ts`), superseding this spec's original "deferred in v1" stance.
+- **`prompts`:** advertised (`prompts.listChanged: true`) — the implementation registers workspace-context bootstrap prompts (`apps/api/src/mcp/prompts.ts`), superseding this spec's original "deferred in v1" stance. It also registers one prompt per plugin skill (`apps/api/src/mcp/skills.ts`), generated from `plugins/docket/skills` into `skill-catalog.generated.ts` by `pnpm --filter @docket/api skills:generate`. The same text is served as `docket://skills/{name}` resources (plus `docket://skills/files/{path}` for every plugin file a skill links to) and by the read-only `get_skill` tool, so hosts without plugins, without prompt support, or with tools only all get Docket's skills. `tests/mcp/skill-catalog.test.ts` fails when the committed catalog disagrees with the plugin.
 - **`completions: {}`** — implement `completion/complete` for: resource-template `{id}` vars (return matching entities the principal can see, by recent/active), `{org}` (the principal's org slugs), and tool enum args (e.g. `team`, `state` from the team's `workflow_states`, `provider`).
 - **`logging: {}`** — **RESOLVED: shipped.** `logging/setLevel` persists to `mcp_session.log_level` and `notifications/message` frames go out over the session's stream ([`mcp-notifications.md`](mcp-notifications.md) §4.6). Never log tokens, credentials, or another principal's data.
 - **`tasks`** — declare `tasks.requests.tools.call` so clients MAY augment `run_agent` / `list_work` calls as tasks. Tasks are **authorization-context-bound** (spec security): `tasks/get|result|cancel|list` MUST reject task IDs not owned by the requestor's token context. Adopt behind a feature flag (open issue: experimental churn).

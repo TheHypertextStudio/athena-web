@@ -23,6 +23,10 @@ planning, retries, and redundant checks so the agent can finish that work. When 
 unavailable, a previously retrieved task snapshot supports provisional recovery with its unrefreshed
 status made explicit.
 
+Hosts that connect to Docket's MCP server without this plugin get the same skills from the server:
+as prompts, as `docket://skills/{name}` resources, and through the `get_skill` tool. These skill
+files are the single source for both; the server's copy is regenerated from them.
+
 ## Connect your account
 
 The plugin connects to Docket's remote Streamable HTTP MCP server at

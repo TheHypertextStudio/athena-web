@@ -492,6 +492,20 @@ and resource results. Results from the `get_*` tools and `update` can include
 `_meta["docket/render"]`, a display model the app draws from. Clients that do not render apps can
 ignore it.
 
+## Skills
+
+Docket's agent skills (`work-on`, `plan-day`, `capture-work`, `plan-work`, `update-work`,
+`review-work`, `get-back-on-track`, `onboard` and `connect`) are served to every MCP client, so a
+host needs no plugin install. Each skill is available three ways, with identical text:
+
+- as a prompt with the skill's name, through `prompts/get`;
+- as a Markdown resource at `docket://skills/{name}`, with the index at `docket://skills`;
+- through the read-only `get_skill` tool, for hosts that only call tools.
+
+Links inside a skill point to `docket://skills/{name}` or `docket://skills/files/{path}` resources
+that the same server serves. The server instructions ask a client to call `get_skill` with
+`work-on` before substantive work.
+
 ## Prompts and notifications
 
 The server registers `docket_system`, `task_brief`, and `standup` prompts. It supports resource

@@ -4,9 +4,10 @@
  * @remarks
  * Needs you must list exactly what the caller's buttons would be allowed to act on: decisions in
  * their own Athena and in registered agents where they hold `assign` and can see the bound Task,
- * and the questions addressed to them. Each case seeds its own user and workspaces so the
+ * the questions addressed to them, and agent work handed back for their review. Each case seeds its own user and workspaces so the
  * assertions read the whole queue.
  */
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
@@ -424,6 +425,92 @@ describe('GET /hub/needs-you questions', () => {
     const res = await appWithSession(hub, fakeSession(userId)).request('/working');
     const work = (await res.json()) as HubWorkingOut;
     expect(work.items.find((item) => item.sessionId === asking)?.questionId).toBe(calm);
+  });
+});
+
+describe('GET /hub/needs-you reviews', () => {
+  /** An agent's closed claim on `taskId`, submitted at `releasedAt`. */
+  async function submitted(
+    org: Org,
+    taskId: string,
+    claimantActorId: string,
+    outcome: 'done' | 'needs_review',
+    releasedAt: Date,
+    claimedAt = at(1),
+  ): Promise<string> {
+    return one(
+      await db
+        .insert(schema.workClaim)
+        .values({
+          organizationId: org.orgId,
+          taskId,
+          claimantActorId,
+          clientName: 'Claude Code',
+          claimedAt,
+          lastActivityAt: releasedAt,
+          releasedAt,
+          outcome,
+          summary: `Finished ${taskId}`,
+        })
+        .returning({ id: schema.workClaim.id }),
+    ).id;
+  }
+
+  it('asks the assignee to review work an agent handed back, until the Task changes', async () => {
+    const userId = await seedUser();
+    const org = await seedBaseOrg(db, schema);
+    const me = await join(org, userId, ['contribute']);
+    const other = await join(org, await seedUser(), ['contribute']);
+    const agentActor = one(
+      await db
+        .insert(schema.actor)
+        .values({ organizationId: org.orgId, kind: 'agent', displayName: 'Builder' })
+        .returning({ id: schema.actor.id }),
+    ).id;
+    const seedOpen = (title: string, assigneeId: string) =>
+      seedTask(db, schema, org.statusId, {
+        organizationId: org.orgId,
+        teamId: org.teamId,
+        title,
+        state: 'in_progress',
+        assigneeId,
+        updatedAt: T0,
+      });
+    const review = await seedOpen('Check the migration', me);
+    const done = await seedOpen('Already finished', me);
+    const theirs = await seedOpen('Someone else reviews', other);
+    const touched = await seedOpen('Reviewed already', me);
+    const reclaimed = await seedOpen('Picked up again', me);
+    const claimId = await submitted(org, review.id, agentActor, 'needs_review', at(30));
+    await submitted(org, done.id, agentActor, 'done', at(30));
+    await submitted(org, theirs.id, agentActor, 'needs_review', at(30));
+    await submitted(org, touched.id, agentActor, 'needs_review', at(30));
+    await db
+      .update(schema.task)
+      .set({ updatedAt: at(40) })
+      .where(eq(schema.task.id, touched.id));
+    await submitted(org, reclaimed.id, agentActor, 'needs_review', at(30));
+    await db.insert(schema.workClaim).values({
+      organizationId: org.orgId,
+      taskId: reclaimed.id,
+      claimantActorId: agentActor,
+      claimedAt: at(45),
+    });
+
+    const out = await needsYou(userId);
+
+    expect(out.items).toEqual([
+      {
+        kind: 'review',
+        claimId,
+        organizationId: org.orgId,
+        agent: { actorId: agentActor, name: 'Claude Code', spawnLabel: null },
+        task: { id: review.id, organizationId: org.orgId, title: 'Check the migration' },
+        requestedAt: at(30).toISOString(),
+        summary: `Finished ${review.id}`,
+      },
+    ]);
+    expect(out.total).toBe(1);
   });
 });
 

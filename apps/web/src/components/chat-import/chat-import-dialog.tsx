@@ -113,6 +113,7 @@ function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Element {
     <DialogBody className="flex flex-col gap-3">
       <ExclusiveChoice
         label="What to bring over"
+        fill
         value={prompt.id}
         onValueChange={onPromptChange}
         items={CHAT_IMPORT_PROMPTS.map((item) => ({ value: item.id, label: item.title }))}

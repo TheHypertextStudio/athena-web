@@ -36,7 +36,7 @@ import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
 import { ExportPreview, ProblemsList, ProseNotice } from './chat-import-review';
-import { type ChatImportStep, CopyStep, PasteStep, StepTracker } from './chat-import-steps';
+import { type ChatImportStep, PasteStep, StepTracker } from './chat-import-steps';
 import { fixRequest } from './describe-issue';
 import { exportPromptText } from './export-prompt';
 
@@ -101,7 +101,6 @@ function useOpenDraft() {
 function useChatImportFlow(organizationId: string | null, onOpenChange: (open: boolean) => void) {
   const [step, setStep] = useState<ChatImportStep>('copy');
   const [awaiting, setAwaiting] = useState<ChatImportAwaiting>('prompt');
-  const [topic, setTopic] = useState('');
   const [text, setText] = useState('');
   const [fixText, setFixText] = useState('');
   const [rejected, setRejected] = useState('');
@@ -111,7 +110,6 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
   function close(): void {
     setStep('copy');
     setAwaiting('prompt');
-    setTopic('');
     setText('');
     setFixText('');
     setRejected('');
@@ -150,8 +148,6 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
     step,
     view: viewOf(step, awaiting, parsed),
     awaiting,
-    topic,
-    setTopic,
     text,
     setText,
     parsed,
@@ -195,12 +191,12 @@ interface ViewProps {
   readonly flow: ChatImportFlow;
 }
 
-/** The body of the current view. */
-function ViewBody({ flow }: ViewProps): JSX.Element {
+/** The body of the current view. The copy step has none: its description says it all. */
+function ViewBody({ flow }: ViewProps): JSX.Element | null {
   const { parsed } = flow;
   switch (flow.view) {
     case 'copy':
-      return <CopyStep topic={flow.topic} onTopicChange={flow.setTopic} />;
+      return null;
     case 'paste':
     case 'repaste':
       return <PasteStep text={flow.text} onTextChange={flow.setText} onPasted={flow.pasted} />;
@@ -214,17 +210,20 @@ function ViewBody({ flow }: ViewProps): JSX.Element {
 /** Props for {@link CopyPromptButton}. */
 interface CopyPromptButtonProps extends ViewProps {
   readonly label: string;
+  /** Take focus when the step opens, so Enter copies. */
+  readonly autoFocus?: boolean;
 }
 
 /** Copy the prompt and move on to the paste step. */
-function CopyPromptButton({ flow, label }: CopyPromptButtonProps): JSX.Element {
+function CopyPromptButton({ flow, label, autoFocus = false }: CopyPromptButtonProps): JSX.Element {
   return (
     <ActionButton
+      autoFocus={autoFocus}
       icon={<Copy />}
       label={label}
       doneLabel="Copied"
       doneMessage="Prompt copied. Paste it into your chatbot."
-      onAction={() => flow.copyFor('prompt', exportPromptText(flow.topic))}
+      onAction={() => flow.copyFor('prompt', exportPromptText())}
     />
   );
 }
@@ -245,7 +244,7 @@ function CopyActions({ flow }: ViewProps): JSX.Element {
       <Button variant="ghost" onClick={flow.close}>
         Cancel
       </Button>
-      <CopyPromptButton flow={flow} label="Copy prompt" />
+      <CopyPromptButton flow={flow} label="Copy prompt" autoFocus />
     </>
   );
 }
@@ -262,9 +261,7 @@ function PasteActions({ flow }: ViewProps): JSX.Element {
         label={fix ? 'Copy fix request again' : 'Copy prompt again'}
         doneLabel="Copied"
         doneMessage={fix ? 'Fix request copied.' : 'Prompt copied.'}
-        onAction={() =>
-          writeClipboard({ text: fix ? flow.fixText : exportPromptText(flow.topic), html: '' })
-        }
+        onAction={() => writeClipboard({ text: fix ? flow.fixText : exportPromptText(), html: '' })}
       />
       <Button onClick={flow.review} disabled={flow.text.trim().length === 0}>
         Continue

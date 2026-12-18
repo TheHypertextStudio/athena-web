@@ -211,8 +211,7 @@ The prompt is versioned in `domains/work/prompts/chat-import/export.md` and gene
 whole conversation, summarize what was decided, put what a reader of the plan needs (decisions,
 findings with sources, open questions) into the block's `context`, and end its answer with a
 fenced `docket-import` block in the `docket-import/1` format (`@docket/work/chat-import-contract`).
-Research follow-ups become tasks. The person can limit the export to one topic, which leads the
-prompt with a line naming it.
+Research follow-ups become tasks.
 
 A valid block becomes a new plan through `POST /v1/orgs/:orgId/chat-import`: an initiative named by
 the block's `title` whose description is its `context`, each project under that initiative, each
@@ -223,10 +222,11 @@ and writes nothing. Nothing is created until the person commits on the canvas, a
 one undoable change set like any other.
 
 The dialog (command palette, "Import from a chatbot") has three steps, each with one primary
-action. Copy the prompt: a successful copy moves to the paste step, and a failed copy stays put with
-"Try again". Paste the reply: a reply pasted into the empty field is trimmed, its block's JSON
-indented two spaces (`formatDocketImport`), and the dialog moves straight to the review; text typed
-or edited in the field moves on with "Continue". Review shows what the reply turned out to be:
+action. Its tracker names the stages (Prompt, Reply, Review); the description under it says what to
+do. Prompt has no body: "Copy prompt" moves to Reply on success, and a failed copy stays put with
+"Try again". Reply: a reply pasted into the empty field is trimmed, its block's JSON indented two
+spaces (`formatDocketImport`), and the dialog moves straight to Review; text typed or edited in the
+field moves on with "Continue". Review shows what the reply turned out to be:
 
 - A valid block is previewed by full title, projects with their tasks and due dates, then the loose
   tasks, and "Open draft plan" drafts the plan and opens it.

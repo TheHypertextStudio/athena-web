@@ -1,4 +1,4 @@
-/** Import from a chatbot: copy the prompt, paste the reply, review it, and open the draft plan. */
+/** Import from a chatbot: copy the prompt, paste the reply, and land on the draft plan. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CHAT_IMPORT_PROMPTS } from '@docket/work/chat-import-prompts';
@@ -82,7 +82,7 @@ describe('ChatImportDialog', () => {
     expect(writeText).toHaveBeenCalledWith(PROMPT);
     expect(currentStep()).toContain('Reply');
     expect(document.activeElement).toBe(replyField());
-    expect(screen.getByText(/use the copy button on its reply/)).toBeTruthy();
+    expect(screen.getByText('Copy the chatbot’s reply and paste it here.')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy prompt again' }));
     await waitFor(() => {
@@ -101,19 +101,20 @@ describe('ChatImportDialog', () => {
     expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
   });
 
-  it('reviews a reply as soon as it is pasted, and keeps it laid out for editing', async () => {
+  it('shows a reply that needs work as soon as it is pasted, laid out for editing', async () => {
     renderDialog();
 
     await paste('  Done.\n\n```docket-import\n{"format":"docket-import/1","items":[]}\n```  ');
 
-    expect(currentStep()).toContain('Review');
+    expect(screen.getByText('The chatbot’s export has mistakes.')).toBeTruthy();
+    expect(currentStep()).toContain('Reply');
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(replyField().value).toBe(
       'Done.\n\n```docket-import\n{\n  "format": "docket-import/1",\n  "items": []\n}\n```',
     );
   });
 
-  it('previews a valid export by title and opens it as a draft plan', async () => {
+  it('opens a valid export as a draft plan as soon as it is pasted', async () => {
     post.mockResolvedValue(planResponse());
     const { onOpenChange } = renderDialog();
 
@@ -121,28 +122,12 @@ describe('ChatImportDialog', () => {
       block({
         format: 'docket-import/1',
         title: 'Beta launch',
-        context: '# Decisions',
         items: [
           { id: 'p1', kind: 'project', title: 'Prepare the beta' },
           { id: 't1', kind: 'task', title: 'Write the invite email', parent: 'p1' },
-          { id: 't2', kind: 'task', title: 'Book the venue', due: '2027-01-15' },
         ],
       }),
     );
-
-    expect(screen.getByRole('heading', { name: 'Beta launch' })).toBeTruthy();
-    expect(screen.getByText(/1 project and 2 tasks\./).textContent).toContain(
-      'The chatbot’s notes become the plan’s description.',
-    );
-    const found = screen.getByRole('list', { name: 'What the chatbot found' }).textContent ?? '';
-    expect(found).toContain('Prepare the beta');
-    expect(found).toContain('Write the invite email');
-    expect(found).toContain('Tasks from chat');
-    expect(found).toContain('Book the venue');
-    expect(found).toContain('Due Jan 15');
-    expect(post).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open draft plan' }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1');
@@ -152,6 +137,26 @@ describe('ChatImportDialog', () => {
       json: { text: expect.stringContaining('docket-import') as string },
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('opens a valid export typed or edited into the field with Continue', async () => {
+    post.mockResolvedValue(planResponse());
+    renderDialog();
+    await copyPrompt();
+
+    fireEvent.change(replyField(), {
+      target: {
+        value: block({
+          format: 'docket-import/1',
+          items: [{ id: 't1', kind: 'task', title: 'Ship' }],
+        }),
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1');
+    });
   });
 
   it('lists what a refused export needs, sends nothing, and goes back to the reply', async () => {
@@ -176,7 +181,9 @@ describe('ChatImportDialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
 
-    expect(await screen.findByText(/Paste the fix request into the same chat\./)).toBeTruthy();
+    expect(
+      await screen.findByText('Send the fix request in the same chat, then paste its reply here.'),
+    ).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Item "t1": needs a title.'));
     expect(replyField().value).toBe('');
 
@@ -221,12 +228,12 @@ describe('ChatImportDialog', () => {
 
     await paste('You: can we ship Friday?\nGemini: Yes, after the invite email goes out.');
 
-    expect(screen.getByText(/This isn’t the chatbot’s export\./)).toBeTruthy();
-    expect(screen.getByText(/Docket doesn’t keep the pasted text/)).toBeTruthy();
-    expect(screen.queryByText(/first 4,000 characters/)).toBeNull();
+    expect(screen.getByText('This isn’t the chatbot’s export.')).toBeTruthy();
+    expect(screen.getByText('Docket doesn’t keep pasted text.')).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
     expect(post).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Have Athena read it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Draft a task with Athena' }));
 
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1');
@@ -241,7 +248,7 @@ describe('ChatImportDialog', () => {
     renderDialog();
     await paste('word '.repeat(1200));
 
-    expect(screen.getByText(/Athena reads only the first 4,000 characters\./)).toBeTruthy();
+    expect(screen.getByText(/Athena reads the first 4,000 characters\./)).toBeTruthy();
     writeText.mockClear();
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy prompt again' }));
@@ -252,7 +259,7 @@ describe('ChatImportDialog', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('moves the step tracker through prompt, reply and review', async () => {
+  it('keeps the tracker on Reply while a reply needs work', async () => {
     renderDialog();
     expect(currentStep()).toContain('Prompt');
 
@@ -261,6 +268,7 @@ describe('ChatImportDialog', () => {
 
     fireEvent.change(replyField(), { target: { value: untitled } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(currentStep()).toContain('Review');
+    expect(screen.getByRole('list', { name: 'Problems in the reply' })).toBeTruthy();
+    expect(currentStep()).toContain('Reply');
   });
 });

@@ -28,17 +28,19 @@ interface StepTrackerProps {
 export function StepTracker({ step }: StepTrackerProps): JSX.Element {
   const current = TRACKER.find((item) => item.step === step)?.number ?? 1;
   return (
-    <ol className="flex flex-wrap items-center gap-2" aria-label="Import steps">
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Import steps">
       {TRACKER.map((item, index) => {
         const done = item.number < current;
         const active = item.number === current;
         return (
           <li
             key={item.number}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 max-sm:pe-2"
             aria-current={active ? 'step' : undefined}
           >
-            {index > 0 ? <span aria-hidden="true" className="bg-outline-variant h-px w-6" /> : null}
+            {index > 0 ? (
+              <span aria-hidden="true" className="bg-outline-variant hidden h-px w-6 sm:block" />
+            ) : null}
             <span
               aria-hidden="true"
               className={cn(
@@ -48,7 +50,13 @@ export function StepTracker({ step }: StepTrackerProps): JSX.Element {
                   : 'bg-surface-container-highest text-on-surface-variant',
               )}
             >
-              {done ? <Check /> : <Text token="label-medium">{item.number}</Text>}
+              {done ? (
+                <Check />
+              ) : (
+                <Text token="label-medium" tone="inherit">
+                  {item.number}
+                </Text>
+              )}
             </span>
             <Text token="label-large" tone={active ? 'default' : 'muted'}>
               {item.label}

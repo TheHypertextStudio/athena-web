@@ -214,6 +214,11 @@ block is rejected with one issue per item and field and writes nothing. Text wit
 through Athena's task drafting and becomes a one-task plan. Nothing is created until the person
 commits on the canvas, and the commit is one undoable change set like any other.
 
+The dialog runs in steps, each with one primary action. The person picks one prompt and copies it;
+a successful copy moves to the paste step, and a failed copy stays put with "Try again". When a
+pasted block is refused, its problems replace the paste step, in item order, and "Edit answer"
+returns to the pasted text unchanged.
+
 ## Deferred
 
 Programs as containers, plans rooted on a project or program, cycles and milestones on draft

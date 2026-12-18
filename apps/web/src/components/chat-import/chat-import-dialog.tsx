@@ -3,6 +3,11 @@
 /**
  * Import from chat: copy an export prompt into any chatbot, paste its answer back, and review the
  * result as a planning-canvas draft. Nothing is created until the draft is committed.
+ *
+ * @remarks
+ * Each step owns the whole dialog and has one primary action: choose and copy a prompt, paste the
+ * answer, and, when the answer is refused, read its problems before editing it. Problems replace
+ * the paste step rather than growing it.
  */
 import { parseDocketImport, type DocketImportIssue } from '@docket/work/chat-import-contract';
 import { CHAT_IMPORT_PROMPTS, type ChatImportPrompt } from '@docket/work/chat-import-prompts';
@@ -16,11 +21,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ExclusiveChoice,
   Field,
   Text,
   Textarea,
 } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
 import { type JSX, useState } from 'react';
 
 import { api } from '@/lib/api';
@@ -37,63 +42,19 @@ export interface ChatImportDialogProps {
   readonly onOpenChange: (open: boolean) => void;
 }
 
-/** Props for {@link PromptRow}. */
-interface PromptRowProps {
-  readonly prompt: ChatImportPrompt;
-}
-
-/** One export prompt with its copy button. */
-function PromptRow({ prompt }: PromptRowProps): JSX.Element {
-  return (
-    <li className="flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <Text as="p" token="label-large">
-          {prompt.title}
-        </Text>
-        <Text as="p" token="body-small" tone="muted">
-          {prompt.description}
-        </Text>
-      </div>
-      <ActionButton
-        variant="secondary"
-        size="sm"
-        label="Copy prompt"
-        doneLabel="Copied"
-        doneMessage={`${prompt.title} prompt copied.`}
-        onAction={() => writeClipboard({ text: prompt.text, html: '' })}
-      />
-    </li>
-  );
-}
-
 /** The answer the person pasted and the workspace it goes to. */
 interface ChatImportInput {
   readonly orgId: string;
   readonly text: string;
 }
 
-/** Props for {@link ImportIssues}. */
-interface ImportIssuesProps {
-  readonly issues: readonly DocketImportIssue[];
-}
-
-/** Every reason a pasted answer was refused, in one critical banner. */
-function ImportIssues({ issues }: ImportIssuesProps): JSX.Element | null {
-  if (issues.length === 0) return null;
-  return (
-    <InlineBanner tone="critical" title="Nothing was imported. Fix these and paste again:">
-      <ul className="list-disc pl-5">
-        {issues.map((issue, index) => (
-          <li key={`${issue.path.join('.')}-${String(index)}`}>{describeImportIssue(issue)}</li>
-        ))}
-      </ul>
-    </InlineBanner>
-  );
-}
+/** Where the dialog stands. */
+type ChatImportStep = 'choose' | 'paste' | 'problems';
 
 /** Parse locally first, then draft the plan and open it. */
 function useChatImport(organizationId: string | null, onOpenChange: (open: boolean) => void) {
   const router = useRouter();
+  const [step, setStep] = useState<ChatImportStep>('choose');
   const [text, setText] = useState('');
   const [issues, setIssues] = useState<readonly DocketImportIssue[]>([]);
   const submit = useApiMutation({
@@ -110,6 +71,7 @@ function useChatImport(organizationId: string | null, onOpenChange: (open: boole
   });
 
   function close(): void {
+    setStep('choose');
     setText('');
     setIssues([]);
     submit.reset();
@@ -121,6 +83,7 @@ function useChatImport(organizationId: string | null, onOpenChange: (open: boole
     const parsed = parseDocketImport(text);
     if (parsed.kind === 'invalid') {
       setIssues(parsed.issues);
+      setStep('problems');
       return;
     }
     setIssues([]);
@@ -135,18 +98,117 @@ function useChatImport(organizationId: string | null, onOpenChange: (open: boole
     );
   }
 
-  return { text, setText, issues, submit, close, review };
+  return { step, setStep, text, setText, issues, submit, close, review };
 }
+
+/** Props for {@link ChooseStep}. */
+interface ChooseStepProps {
+  readonly prompt: ChatImportPrompt;
+  readonly onPromptChange: (id: string) => void;
+}
+
+/** Step 1: pick the one prompt that fits the conversation. */
+function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Element {
+  return (
+    <DialogBody className="flex flex-col gap-3">
+      <ExclusiveChoice
+        label="What to bring over"
+        value={prompt.id}
+        onValueChange={onPromptChange}
+        items={CHAT_IMPORT_PROMPTS.map((item) => ({ value: item.id, label: item.title }))}
+      />
+      <Text as="p" token="body-medium" tone="muted">
+        {prompt.description}
+      </Text>
+    </DialogBody>
+  );
+}
+
+/** Props for {@link PasteStep}. */
+interface PasteStepProps {
+  readonly prompt: ChatImportPrompt;
+  readonly text: string;
+  readonly onTextChange: (text: string) => void;
+  readonly failed: boolean;
+}
+
+/** Step 2: paste the chatbot's answer. */
+function PasteStep({ prompt, text, onTextChange, failed }: PasteStepProps): JSX.Element {
+  return (
+    <DialogBody className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <Text as="p" token="body-medium" tone="muted">
+          {prompt.title} prompt copied. Paste it into your chatbot.
+        </Text>
+        <ActionButton
+          variant="ghost"
+          size="sm"
+          label="Copy again"
+          doneLabel="Copied"
+          doneMessage={`${prompt.title} prompt copied.`}
+          onAction={() => writeClipboard({ text: prompt.text, html: '' })}
+        />
+      </div>
+      <Field
+        label="Chatbot answer"
+        {...(failed ? { error: 'Could not read that answer. Try again.' } : {})}
+      >
+        <Textarea
+          value={text}
+          rows={10}
+          placeholder="Paste the whole answer, including the docket-import block."
+          onChange={(event) => {
+            onTextChange(event.target.value);
+          }}
+        />
+      </Field>
+    </DialogBody>
+  );
+}
+
+/** Props for {@link ProblemsStep}. */
+interface ProblemsStepProps {
+  readonly issues: readonly DocketImportIssue[];
+}
+
+/** Step 2, refused: every reason the answer was refused, in item order. */
+function ProblemsStep({ issues }: ProblemsStepProps): JSX.Element {
+  return (
+    <DialogBody>
+      <ul className="flex list-disc flex-col gap-1 pl-5" aria-label="Problems in the answer">
+        {issues.map((issue, index) => (
+          <li key={`${issue.path.join('.')}-${String(index)}`}>
+            <Text as="span" token="body-medium">
+              {describeImportIssue(issue)}
+            </Text>
+          </li>
+        ))}
+      </ul>
+    </DialogBody>
+  );
+}
+
+/** What each step says under the title. */
+const STEP_DESCRIPTION: Record<ChatImportStep, string> = {
+  choose: 'Step 1 of 2. Choose what to bring over, then paste the prompt into any chatbot.',
+  paste:
+    'Step 2 of 2. Paste the chatbot’s whole answer. You review it as a draft plan; nothing is created until you commit it.',
+  problems:
+    'Nothing was imported. Fix these in the answer, or ask the chatbot to correct them, then review again.',
+};
 
 /** The dialog hosted by `ChatImportProvider`. */
 export function ChatImportDialog({
   organizationId,
   onOpenChange,
 }: ChatImportDialogProps): JSX.Element {
-  const { text, setText, issues, submit, close, review } = useChatImport(
+  const { step, setStep, text, setText, issues, submit, close, review } = useChatImport(
     organizationId,
     onOpenChange,
   );
+  const [promptId, setPromptId] = useState(CHAT_IMPORT_PROMPTS[0]?.id ?? '');
+  const prompt = CHAT_IMPORT_PROMPTS.find((item) => item.id === promptId) ?? CHAT_IMPORT_PROMPTS[0];
+  if (!prompt) throw new Error('Import from chat has no prompts.');
   return (
     <Dialog
       open={organizationId !== null}
@@ -156,40 +218,66 @@ export function ChatImportDialog({
     >
       <DialogContent presentation={{ kind: 'centered', size: 'standard' }}>
         <DialogHeader>
-          <DialogTitle>Import from chat</DialogTitle>
-          <DialogDescription>
-            Copy a prompt into any chatbot, then paste its answer here. You review the tasks and
-            projects as a draft plan; nothing is created until you commit it.
-          </DialogDescription>
+          <DialogTitle>{step === 'problems' ? 'Fix the answer' : 'Import from chat'}</DialogTitle>
+          <DialogDescription>{STEP_DESCRIPTION[step]}</DialogDescription>
         </DialogHeader>
-        <DialogBody className="flex flex-col gap-6">
-          <ul className="flex flex-col gap-3" aria-label="Prompts">
-            {CHAT_IMPORT_PROMPTS.map((prompt) => (
-              <PromptRow key={prompt.id} prompt={prompt} />
-            ))}
-          </ul>
-          <Field
-            label="Chatbot answer"
-            {...(submit.isError ? { error: 'Could not read that answer. Try again.' } : {})}
-          >
-            <Textarea
-              value={text}
-              rows={8}
-              placeholder="Paste the whole answer, including the docket-import block."
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-            />
-          </Field>
-          <ImportIssues issues={issues} />
-        </DialogBody>
+        {step === 'choose' ? (
+          <ChooseStep prompt={prompt} onPromptChange={setPromptId} />
+        ) : step === 'paste' ? (
+          <PasteStep
+            prompt={prompt}
+            text={text}
+            onTextChange={setText}
+            failed={submit.isError}
+          />
+        ) : (
+          <ProblemsStep issues={issues} />
+        )}
         <DialogFooter>
-          <Button variant="ghost" onClick={close}>
-            Cancel
-          </Button>
-          <Button onClick={review} disabled={text.trim().length === 0 || submit.isPending}>
-            {submit.isPending ? 'Drafting…' : 'Review as plan'}
-          </Button>
+          {step === 'choose' ? (
+            <>
+              <Button variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <ActionButton
+                label="Copy prompt"
+                doneLabel="Copied"
+                doneMessage={`${prompt.title} prompt copied.`}
+                onAction={async () => {
+                  const copied = await writeClipboard({ text: prompt.text, html: '' });
+                  if (copied) setStep('paste');
+                  return copied;
+                }}
+              />
+            </>
+          ) : step === 'paste' ? (
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setStep('choose');
+                }}
+              >
+                Back
+              </Button>
+              <Button onClick={review} disabled={text.trim().length === 0 || submit.isPending}>
+                {submit.isPending ? 'Drafting…' : 'Review as plan'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  setStep('paste');
+                }}
+              >
+                Edit answer
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

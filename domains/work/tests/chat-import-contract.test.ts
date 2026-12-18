@@ -67,8 +67,14 @@ describe('parseDocketImport', () => {
         path: ['items', 0, 'parent'],
         message: '"p9" is not a project in this import.',
         kind: 'reference',
+        item: { title: 'Draft', id: 't1', kind: 'task' },
       },
-      { path: ['items', 0, 'dependsOn', 0], message: 'No item has id "t3".', kind: 'reference' },
+      {
+        path: ['items', 0, 'dependsOn', 0],
+        message: 'No item has id "t3".',
+        kind: 'reference',
+        item: { title: 'Draft', id: 't1', kind: 'task' },
+      },
       expect.objectContaining({ path: ['items', 1, 'title'], kind: 'shape' }),
     ]);
   });
@@ -139,5 +145,27 @@ describe('formatDocketImport', () => {
     const text = 'Summary.\n\n```docket-import\n{"format": oops}\n```';
 
     expect(formatDocketImport(` ${text} `)).toBe(text);
+  });
+});
+
+describe('parseDocketImport issue items', () => {
+  it('names the item each issue concerns by its title, id and kind', () => {
+    const parsed = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        items: [
+          { id: 'p1', kind: 'project', title: 'Beta launch' },
+          { id: 't2', kind: 'task', title: '  Mail the list  ', due: 'Friday' },
+          { id: 't3', kind: 'task' },
+        ],
+      }),
+    );
+
+    expect(parsed.kind).toBe('invalid');
+    const items = parsed.kind === 'invalid' ? parsed.issues.map((issue) => issue.item) : [];
+    expect(items).toEqual([
+      { title: 'Mail the list', id: 't2', kind: 'task' },
+      { id: 't3', kind: 'task' },
+    ]);
   });
 });

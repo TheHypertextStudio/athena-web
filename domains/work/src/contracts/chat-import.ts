@@ -90,6 +90,43 @@ export interface DocketImportIssue {
    * `reference` for Docket's cross-item rules (repeated ids, unknown parents, cycles).
    */
   readonly kind?: 'json' | 'shape' | 'reference';
+  /**
+   * The item the issue concerns, as the reply wrote it, so the person can recognize it by name
+   * rather than by its position in the block. Present for issues under `items`.
+   */
+  readonly item?: DocketImportIssueItem;
+}
+
+/** How a pasted item reads, for naming it in an issue. */
+export interface DocketImportIssueItem {
+  /** Its title, when the reply gave it a non-empty one. */
+  readonly title?: string;
+  /** Its id, when the reply gave it one. */
+  readonly id?: string;
+  /** `task` or `project`, when the reply gave one of those. */
+  readonly kind?: 'task' | 'project';
+}
+
+/** Name the item each issue concerns from the raw block. */
+function withItems(issues: readonly DocketImportIssue[], json: unknown): DocketImportIssue[] {
+  const items: unknown =
+    typeof json === 'object' && json !== null && 'items' in json ? json.items : undefined;
+  return issues.map((issue) => {
+    const [root, index] = issue.path;
+    if (root !== 'items' || typeof index !== 'number' || !Array.isArray(items)) return issue;
+    const raw: unknown = items[index];
+    if (typeof raw !== 'object' || raw === null) return issue;
+    const fields: Record<string, unknown> = Object.fromEntries(Object.entries(raw));
+    const title = typeof fields['title'] === 'string' ? fields['title'].trim() : '';
+    const id = typeof fields['id'] === 'string' ? fields['id'] : '';
+    const kind = fields['kind'] === 'task' || fields['kind'] === 'project' ? fields['kind'] : null;
+    const item: DocketImportIssueItem = {
+      ...(title ? { title } : {}),
+      ...(id ? { id } : {}),
+      ...(kind ? { kind } : {}),
+    };
+    return { ...issue, item };
+  });
 }
 
 /** The checks that need the whole item list. */
@@ -269,7 +306,10 @@ export function parseDocketImport(text: string): DocketImportParse {
   const hasReferenceIssues = issues.some((issue) => issue.kind === 'reference');
   return {
     kind: 'invalid',
-    issues: byItem(hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)]),
+    issues: withItems(
+      byItem(hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)]),
+      json,
+    ),
   };
 }
 

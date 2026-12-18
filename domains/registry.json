@@ -271,7 +271,9 @@
         "./schedule-legacy-title",
         "./schedule-legacy-completion",
         "./work-schedule-import-receipt",
-        "./schedule-import-receipt"
+        "./schedule-import-receipt",
+        "./chat-import-contract",
+        "./chat-import-prompts"
       ],
       "allowedRuntimeDependencies": [
         "@docket/automation",

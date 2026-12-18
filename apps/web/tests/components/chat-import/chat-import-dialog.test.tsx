@@ -75,12 +75,13 @@ describe('ChatImportDialog', () => {
   it('copies the one export prompt, then asks for the reply', async () => {
     renderDialog();
     expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
 
     await copyPrompt();
 
     expect(writeText).toHaveBeenCalledWith(PROMPT);
-    expect(currentStep()).toContain('Paste the reply');
+    expect(currentStep()).toContain('Reply');
+    expect(document.activeElement).toBe(replyField());
     expect(screen.getByText(/use the copy button on its reply/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy prompt again' }));
@@ -88,19 +89,6 @@ describe('ChatImportDialog', () => {
       expect(writeText).toHaveBeenCalledTimes(2);
     });
     expect(writeText).toHaveBeenLastCalledWith(PROMPT);
-  });
-
-  it('limits the prompt to a topic when the person names one', async () => {
-    renderDialog();
-
-    fireEvent.change(screen.getByLabelText('Limit to a topic (optional)'), {
-      target: { value: '  the beta launch ' },
-    });
-    await copyPrompt();
-
-    expect(writeText).toHaveBeenCalledWith(
-      `Only export what this conversation said about this topic, and leave out the rest: the beta launch\n\n${PROMPT}`,
-    );
   });
 
   it('stays on the first step when the copy fails', async () => {
@@ -264,12 +252,12 @@ describe('ChatImportDialog', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('moves the step tracker through copy, paste and review', async () => {
+  it('moves the step tracker through prompt, reply and review', async () => {
     renderDialog();
-    expect(currentStep()).toContain('Copy the prompt');
+    expect(currentStep()).toContain('Prompt');
 
     await copyPrompt();
-    expect(currentStep()).toContain('Paste the reply');
+    expect(currentStep()).toContain('Reply');
 
     fireEvent.change(replyField(), { target: { value: untitled } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));

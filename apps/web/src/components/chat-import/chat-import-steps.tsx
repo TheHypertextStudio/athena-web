@@ -1,21 +1,22 @@
 'use client';
 
 /**
- * The first two bodies of the Import from a chatbot dialog, and the tracker in its header. Each
- * step fills the dialog on its own; the review bodies are in `chat-import-review.tsx`.
+ * The paste step's body and the tracker in the header of the Import from a chatbot dialog. The
+ * copy step needs no body; the review bodies are in `chat-import-review.tsx`.
  */
 import { formatDocketImport } from '@docket/work/chat-import-contract';
 import { Check } from '@docket/ui/icons';
-import { DialogBody, Field, Input, Text, Textarea } from '@docket/ui/primitives';
+import { DialogBody, Field, Text, Textarea } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import type { JSX } from 'react';
 
 /** Where the dialog stands. What the review shows depends on what was pasted. */
 export type ChatImportStep = 'copy' | 'paste' | 'review';
 
+/** Each step is named for the stage it stands for; the description under it says what to do. */
 const TRACKER = [
-  { step: 'copy', number: 1, label: 'Copy the prompt' },
-  { step: 'paste', number: 2, label: 'Paste the reply' },
+  { step: 'copy', number: 1, label: 'Prompt' },
+  { step: 'paste', number: 2, label: 'Reply' },
   { step: 'review', number: 3, label: 'Review' },
 ] as const;
 
@@ -68,32 +69,6 @@ export function StepTracker({ step }: StepTrackerProps): JSX.Element {
   );
 }
 
-/** Props for {@link CopyStep}. */
-interface CopyStepProps {
-  readonly topic: string;
-  readonly onTopicChange: (topic: string) => void;
-}
-
-/** Step 1: the one prompt, which the person can limit to a topic before copying it. */
-export function CopyStep({ topic, onTopicChange }: CopyStepProps): JSX.Element {
-  return (
-    <DialogBody>
-      <Field
-        label="Limit to a topic (optional)"
-        description="Leave it empty to bring over the whole conversation."
-      >
-        <Input
-          value={topic}
-          placeholder="For example, the beta launch"
-          onChange={(event) => {
-            onTopicChange(event.target.value);
-          }}
-        />
-      </Field>
-    </DialogBody>
-  );
-}
-
 /** Props for {@link PasteStep}. */
 interface PasteStepProps {
   readonly text: string;
@@ -103,15 +78,17 @@ interface PasteStepProps {
 }
 
 /**
- * Step 2: take the chatbot's reply. A reply pasted into the empty field is laid out, with its
- * import block indented, and goes straight to the review. Typing or pasting into text that is
- * already there edits it in place.
+ * Step 2: take the chatbot's reply. The field takes focus, so the person can paste as soon as they
+ * come back from the chatbot. A reply pasted into the empty field is laid out, with its import
+ * block indented, and goes straight to the review. Typing or pasting into text that is already
+ * there edits it in place.
  */
 export function PasteStep({ text, onTextChange, onPasted }: PasteStepProps): JSX.Element {
   return (
     <DialogBody>
       <Field label="Chatbot’s reply">
         <Textarea
+          autoFocus
           value={text}
           rows={12}
           spellCheck={false}

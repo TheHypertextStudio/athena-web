@@ -38,7 +38,7 @@
  *     --base-url=http://<prefix>.admin.docket.localhost:1355 --out=.data/admin /users /audit
  */
 import { chromium } from '@playwright/test';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, BrowserContextOptions, Page } from '@playwright/test';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { visitBlueprintDailyPlanner } from '../helpers/work-template-blueprints';
@@ -505,6 +505,25 @@ async function captureSelectedCases({
   return failureCount;
 }
 
+/**
+ * Options both capture contexts share.
+ *
+ * @remarks
+ * This is an online product audit. A persisted service worker can serve its offline fallback after
+ * the local dev process restarts, which turns a capture into recovery-UI evidence instead of the
+ * route it was asked to inspect. Offline behavior has its own dedicated browser suite. Headless
+ * Chromium never answers the clipboard permission prompt, so without the grant a copy action stays
+ * pending and its confirmation can never be captured.
+ */
+function captureContextOptions(pixelRatio: number): BrowserContextOptions {
+  return {
+    deviceScaleFactor: pixelRatio,
+    ignoreHTTPSErrors: true,
+    serviceWorkers: 'block',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  };
+}
+
 async function main(): Promise<void> {
   const options = parseCaptureArgs(process.argv.slice(2));
   const { session, outDir, baseURL, audit, start, limit, frameStart, frameLimit } = options;
@@ -541,20 +560,11 @@ async function main(): Promise<void> {
   // page DOM and its bounding rectangles are correct. Audit evidence must show the rendered page,
   // not that compositor corruption, so use Chromium's software path for every captured frame.
   const browser = await chromium.launch({ args: ['--disable-gpu', '--disable-gpu-compositing'] });
-  // This is an online product audit. A persisted service worker can serve its offline fallback
-  // after the local dev process restarts, which turns a capture into recovery-UI evidence instead
-  // of the route it was asked to inspect. Offline behavior has its own dedicated browser suite.
   const context = await browser.newContext({
-    deviceScaleFactor: options.pixelRatio,
+    ...captureContextOptions(options.pixelRatio),
     storageState: session,
-    ignoreHTTPSErrors: true,
-    serviceWorkers: 'block',
   });
-  const anonymousContext = await browser.newContext({
-    deviceScaleFactor: options.pixelRatio,
-    ignoreHTTPSErrors: true,
-    serviceWorkers: 'block',
-  });
+  const anonymousContext = await browser.newContext(captureContextOptions(options.pixelRatio));
   let sharedOrgId = await resolveSharedWorkspace({
     context,
     meta,

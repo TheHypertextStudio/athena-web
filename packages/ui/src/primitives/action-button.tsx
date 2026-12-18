@@ -29,15 +29,16 @@ export type ActionFeedbackState = 'idle' | 'pending' | 'done' | 'failed';
 
 /**
  * What an action reports: `false` or a thrown error means it failed; anything else means it
- * happened.
+ * happened, awaited if it is a promise. It is `unknown` so an action that returns nothing, or the
+ * value or promise of the call it wraps, needs no adapter.
  */
-export type ActionResult = boolean | void;
+export type ActionResult = unknown;
 
 /** What {@link useActionFeedback} exposes. */
 export interface ActionFeedback {
   readonly state: ActionFeedbackState;
   /** Run an action once (repeat presses while it runs are ignored) and acknowledge the outcome. */
-  readonly run: (action: () => ActionResult | Promise<ActionResult>) => Promise<void>;
+  readonly run: (action: () => ActionResult) => Promise<void>;
 }
 
 /**
@@ -65,30 +66,26 @@ export function useActionFeedback(resetMs: number = ACTION_FEEDBACK_RESET_MS): A
       window.clearTimeout(timeout);
     };
   }, [state, resetMs]);
-  const run = React.useCallback(
-    async (action: () => ActionResult | Promise<ActionResult>): Promise<void> => {
-      if (running.current) return;
-      running.current = true;
-      setState('pending');
-      let ok: boolean;
-      try {
-        ok = (await action()) !== false;
-      } catch {
-        ok = false;
-      }
-      running.current = false;
-      if (mounted.current) setState(ok ? 'done' : 'failed');
-    },
-    [],
-  );
+  const run = React.useCallback(async (action: () => ActionResult): Promise<void> => {
+    if (running.current) return;
+    running.current = true;
+    setState('pending');
+    let ok: boolean;
+    try {
+      ok = (await action()) !== false;
+    } catch {
+      ok = false;
+    }
+    running.current = false;
+    if (mounted.current) setState(ok ? 'done' : 'failed');
+  }, []);
   return { state, run };
 }
 
 /** Props for {@link ActionButton}. */
-export interface ActionButtonProps
-  extends Omit<ButtonProps, 'onClick' | 'children' | 'asChild'> {
+export interface ActionButtonProps extends Omit<ButtonProps, 'onClick' | 'children' | 'asChild'> {
   /** The action. Return `false` or throw when it did not happen. */
-  readonly onAction: () => ActionResult | Promise<ActionResult>;
+  readonly onAction: () => ActionResult;
   /** The resting label, such as "Copy prompt". */
   readonly label: React.ReactNode;
   /** The label after the action happened, such as "Copied". */

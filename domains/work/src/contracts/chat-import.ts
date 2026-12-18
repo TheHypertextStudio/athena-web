@@ -163,6 +163,62 @@ function cycleIssues(
   ];
 }
 
+/** The fields the reference checks read, from an item that failed the shape checks. */
+interface LooseItem {
+  readonly index: number;
+  readonly id: string;
+  readonly kind: 'task' | 'project' | null;
+  readonly parent: unknown;
+  readonly dependsOn: unknown;
+}
+
+/** Items with a usable `id`, read from a block that failed the shape checks. */
+function looseItems(json: unknown): LooseItem[] {
+  if (typeof json !== 'object' || json === null || !('items' in json)) return [];
+  const items: unknown = json.items;
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((raw: unknown, index): LooseItem[] => {
+    if (typeof raw !== 'object' || raw === null) return [];
+    const item: Record<string, unknown> = Object.fromEntries(Object.entries(raw));
+    if (typeof item['id'] !== 'string') return [];
+    const kind = item['kind'] === 'task' || item['kind'] === 'project' ? item['kind'] : null;
+    return [{ index, id: item['id'], kind, parent: item['parent'], dependsOn: item['dependsOn'] }];
+  });
+}
+
+/**
+ * Unknown parents and dependencies in a block that also failed the shape checks, so one paste
+ * reports every fix at once. Checks that need an item's kind run only when both kinds are known.
+ */
+function looseReferenceIssues(json: unknown): DocketImportIssue[] {
+  const items = looseItems(json);
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const issues: DocketImportIssue[] = [];
+  for (const item of items) {
+    if (typeof item.parent === 'string' && item.kind !== 'project') {
+      const parent = byId.get(item.parent);
+      if (!parent || parent.kind === 'task') {
+        issues.push({
+          path: ['items', item.index, 'parent'],
+          message: `"${item.parent}" is not a project in this import.`,
+          kind: 'reference',
+        });
+      }
+    }
+    const dependsOn: unknown = item.dependsOn;
+    if (!Array.isArray(dependsOn)) continue;
+    dependsOn.forEach((ref: unknown, refIndex) => {
+      if (typeof ref !== 'string' || byId.has(ref)) return;
+      issues.push({
+        path: ['items', item.index, 'dependsOn', refIndex],
+        message: `No item has id "${ref}".`,
+        kind: 'reference',
+      });
+    });
+  }
+  return issues;
+}
+
 /** What {@link parseDocketImport} found in pasted text. */
 export type DocketImportParse =
   | { readonly kind: 'block'; readonly value: DocketImport }
@@ -193,12 +249,15 @@ export function parseDocketImport(text: string): DocketImportParse {
   }
   const parsed = DocketImport.safeParse(json);
   if (parsed.success) return { kind: 'block', value: parsed.data };
+  const issues: DocketImportIssue[] = parsed.error.issues.map((issue) => ({
+    path: issue.path.map((part) => (typeof part === 'symbol' ? String(part) : part)),
+    message: issue.message,
+    kind: issue.code === 'custom' ? 'reference' : 'shape',
+  }));
+  // Zod skips the cross-item refinement when a field is malformed; check references anyway.
+  const hasReferenceIssues = issues.some((issue) => issue.kind === 'reference');
   return {
     kind: 'invalid',
-    issues: parsed.error.issues.map((issue) => ({
-      path: issue.path.map((part) => (typeof part === 'symbol' ? String(part) : part)),
-      message: issue.message,
-      kind: issue.code === 'custom' ? 'reference' : 'shape',
-    })),
+    issues: hasReferenceIssues ? issues : [...issues, ...looseReferenceIssues(json)],
   };
 }

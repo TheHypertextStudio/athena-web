@@ -181,6 +181,13 @@ const ROW_INTERACTIVE = cn(
   focusRingInset,
 );
 
+/** The subtitle's classes for one {@link EntityListRowProps.wrap} setting. */
+function subtitleClass(wrap: EntityListRowProps['wrap']): string {
+  const base = 'text-on-surface-variant text-body-medium min-w-0';
+  if (wrap === 'all') return `${base} break-words`;
+  return wrap ? `${base} line-clamp-2 break-words` : `${base} truncate`;
+}
+
 /**
  * The canonical, customizable entity list row.
  *
@@ -258,18 +265,7 @@ export function EntityListRow({
           {title}
         </span>
         {subtitle !== undefined && subtitle !== null ? (
-          <span
-            className={cn(
-              'text-on-surface-variant min-w-0',
-              wrap === 'all'
-                ? 'text-body-medium break-words'
-                : wrap
-                  ? 'text-body-medium line-clamp-2 break-words'
-                  : 'text-body-medium truncate',
-            )}
-          >
-            {subtitle}
-          </span>
+          <span className={subtitleClass(wrap)}>{subtitle}</span>
         ) : null}
       </span>
       {meta !== undefined && meta !== null ? (

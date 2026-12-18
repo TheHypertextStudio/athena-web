@@ -29,6 +29,7 @@ export type CapabilityIntent =
       readonly templateId?: string;
     }
   | { readonly type: 'create-workspace' }
+  | { readonly type: 'import-chat' }
   | { readonly type: 'cycle-density' }
   | { readonly type: 'sign-out' };
 

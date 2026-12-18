@@ -1,0 +1,160 @@
+/** Import from chat: a pasted chatbot answer becomes a plan draft, and committing creates it. */
+import { eq } from 'drizzle-orm';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import type * as DbModule from '@docket/db';
+import type { PlanCommitOut, PlanDraftOut } from '@docket/work/plan-draft-contract';
+
+import {
+  addMember,
+  appWithActor,
+  appWithSession,
+  fakeSession,
+  getDb,
+  seedBaseOrg,
+  seedUserWithHub,
+} from '../support/routes-harness';
+import type chatImportRouter from '../../src/routes/chat-import';
+import type mePlansRouter from '../../src/routes/me-plans';
+import type meAthenaChangesRouter from '../../src/routes/me-athena-undo';
+
+let schema!: typeof DbModule;
+let db!: typeof DbModule.db;
+let importRouter!: typeof chatImportRouter;
+let plansRouter!: typeof mePlansRouter;
+let undoRouter!: typeof meAthenaChangesRouter;
+
+beforeAll(async () => {
+  schema = await getDb();
+  db = schema.db;
+  importRouter = (await import('../../src/routes/chat-import')).default;
+  plansRouter = (await import('../../src/routes/me-plans')).default;
+  undoRouter = (await import('../../src/routes/me-athena-undo')).default;
+});
+
+const J = { 'content-type': 'application/json' };
+
+async function seedOwner() {
+  const base = await seedBaseOrg(db, schema);
+  const userId = await seedUserWithHub(db, schema, 'Importer');
+  const actorId = await addMember(db, schema, base.orgId, userId, 'owner');
+  await db
+    .insert(schema.teamMember)
+    .values({ organizationId: base.orgId, teamId: base.teamId, actorId });
+  await db.insert(schema.grant).values({
+    organizationId: base.orgId,
+    subjectKind: 'actor',
+    subjectId: actorId,
+    resourceKind: 'organization',
+    resourceId: base.orgId,
+    capabilities: ['contribute'],
+    effect: 'allow',
+    cascades: true,
+  });
+  await db.insert(schema.label).values({ organizationId: base.orgId, name: 'Writing', color: '#888' });
+  const session = fakeSession(userId);
+  return {
+    orgId: base.orgId,
+    userId,
+    importApp: appWithActor(importRouter, base.orgId, ['contribute'], actorId, session),
+    plans: appWithSession(plansRouter, session),
+    undo: appWithSession(undoRouter, session),
+  };
+}
+
+const answer = (json: unknown) =>
+  `We settled the launch plan.\n\n\`\`\`docket-import\n${JSON.stringify(json)}\n\`\`\`\n`;
+
+const block = {
+  format: 'docket-import/1',
+  title: 'Beta launch',
+  context: 'Ship the beta Friday; testers get an email first.',
+  items: [
+    { id: 'p1', kind: 'project', title: 'Release' },
+    { id: 't1', kind: 'task', title: 'Write release notes', parent: 'p1', labels: ['writing', 'docs'] },
+    { id: 't2', kind: 'task', title: 'Publish build', parent: 'p1', dependsOn: ['t1'] },
+    { id: 't3', kind: 'task', title: 'Email testers', estimateMinutes: 20 },
+  ],
+};
+
+async function paste(app: ReturnType<typeof appWithActor>, text: string) {
+  return app.request('/', { method: 'POST', headers: J, body: JSON.stringify({ text }) });
+}
+
+describe('POST /v1/orgs/:orgId/chat-import', () => {
+  it('drafts every item with its hierarchy and dependencies, and creates nothing yet', async () => {
+    const owner = await seedOwner();
+    const res = await paste(owner.importApp, answer(block));
+    expect(res.status).toBe(200);
+    const result = (await res.json()) as { planId: string; source: string; items: number };
+    expect(result).toMatchObject({ source: 'block', items: 4 });
+
+    const plan = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
+    const node = (ref: string) => plan.document.nodes.find((entry) => entry.ref === ref);
+    expect(node('chat-import')?.fields.description).toBe(block.context);
+    expect(node('p1')?.parentRef).toBe('chat-import');
+    expect(node('t1')?.parentRef).toBe('p1');
+    expect(node('t1')?.fields.labelIds).toHaveLength(1);
+    expect(node('t1')?.fields.description).toContain('Labels from chat: docs');
+    expect(node('t3')?.parentRef).toBe('chat-import-tasks');
+    expect(node('t3')?.fields.description).toContain('Estimate: 20 minutes');
+    expect(plan.document.edges).toEqual([{ fromRef: 't1', toRef: 't2', kind: 'blocks' }]);
+    expect(plan.document.nodes.every((entry) => entry.status === 'draft')).toBe(true);
+    const tasks = await db.select().from(schema.task).where(eq(schema.task.organizationId, owner.orgId));
+    expect(tasks).toHaveLength(0);
+  });
+
+  it('commits the draft as one change set that undo reverses', async () => {
+    const owner = await seedOwner();
+    const { planId } = (await (await paste(owner.importApp, answer(block))).json()) as {
+      planId: string;
+    };
+    const committed = await owner.plans.request(`/${planId}/commit`, {
+      method: 'POST',
+      headers: J,
+      body: JSON.stringify({ refs: ['t2', 't3'] }),
+    });
+    expect(committed.status).toBe(200);
+    const out = (await committed.json()) as PlanCommitOut;
+    expect(out.createdCounts.tasks).toBe(2);
+    const titles = async () =>
+      (
+        await db
+          .select({ title: schema.task.title, archivedAt: schema.task.archivedAt })
+          .from(schema.task)
+          .where(eq(schema.task.organizationId, owner.orgId))
+      ).filter((row) => row.archivedAt === null);
+    expect((await titles()).map((row) => row.title).sort()).toEqual([
+      'Email testers',
+      'Publish build',
+      'Write release notes',
+    ]);
+
+    const undone = await owner.undo.request(`/${out.changeSetId ?? ''}/undo`, { method: 'POST' });
+    expect(undone.status).toBe(200);
+    expect(await titles()).toHaveLength(0);
+  });
+
+  it('names the failing item and writes nothing when the block is malformed', async () => {
+    const owner = await seedOwner();
+    const broken = { ...block, items: [...block.items, { id: 't4', kind: 'task' }] };
+    const res = await paste(owner.importApp, answer(broken));
+    expect(res.status).toBe(422);
+    expect(JSON.stringify(await res.json())).toContain('items.4.title');
+    const plans = await db
+      .select()
+      .from(schema.planDraft)
+      .where(eq(schema.planDraft.ownerUserId, owner.userId));
+    expect(plans).toHaveLength(0);
+  });
+
+  it('drafts one task from prose with no block', async () => {
+    const owner = await seedOwner();
+    const res = await paste(owner.importApp, 'Remember to renew the domain before it lapses.');
+    expect(res.status).toBe(200);
+    const result = (await res.json()) as { planId: string; source: string };
+    expect(result.source).toBe('prose');
+    const plan = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
+    expect(plan.document.nodes.filter((entry) => entry.kind === 'task')).toHaveLength(1);
+  });
+});

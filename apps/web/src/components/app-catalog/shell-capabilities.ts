@@ -49,6 +49,16 @@ export const ACTION_CAPABILITIES: readonly AppCapability[] = [
     available: (context) => context.activeOrgId !== null,
   },
   {
+    id: 'action:import-chat',
+    label: 'Import from chat',
+    description: 'Copy a prompt into any chatbot and turn its answer into a draft plan.',
+    aliases: ['import from chatgpt', 'import from claude', 'paste chat', 'import conversation'],
+    icon: MessageSquare,
+    scope: 'workspace',
+    target: { type: 'intent', intent: { type: 'import-chat' } },
+    available: (context) => context.activeOrgId !== null,
+  },
+  {
     id: 'action:new-org',
     label: 'Create workspace',
     description: 'Create another shared workspace.',

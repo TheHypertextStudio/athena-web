@@ -1,0 +1,204 @@
+/**
+ * `domain packages` — the `docket-import/1` format a chatbot writes for Import from chat.
+ *
+ * @remarks
+ * A person copies an export prompt into a chatbot that has no Docket access. The chatbot answers
+ * in Markdown whose last block is a fenced code block tagged `docket-import` holding JSON in this
+ * shape. Docket turns a valid block into a planning-canvas draft; nothing is created until the
+ * person commits it. Items reference each other by local `id` only: `parent` places a task in a
+ * project from the same block, and `dependsOn` names items of the same kind that must finish first.
+ */
+import { z } from 'zod';
+
+/** The format tag every block carries. */
+export const DOCKET_IMPORT_FORMAT = 'docket-import/1';
+/** The fence info string that marks the block. */
+export const DOCKET_IMPORT_FENCE = 'docket-import';
+/** The most items one import may carry. */
+export const DOCKET_IMPORT_MAX_ITEMS = 200;
+
+/** One proposed task or project. */
+export const DocketImportItem = z
+  .object({
+    id: z
+      .string()
+      .min(1)
+      .max(64)
+      .regex(/^[A-Za-z0-9_.-]+$/, 'Use letters, digits, ".", "_" or "-".')
+      .describe('A handle unique within this import, such as "t1".'),
+    kind: z.enum(['task', 'project']).describe('What the item becomes.'),
+    title: z.string().trim().min(1).max(500).describe('A short, imperative title.'),
+    description: z.string().max(20_000).optional().describe('Markdown detail and decisions.'),
+    parent: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('Tasks only: the `id` of a project in this import that contains it.'),
+    due: z.iso
+      .date()
+      .optional()
+      .describe('`YYYY-MM-DD`, only when the conversation stated the date.'),
+    estimateMinutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(100_000)
+      .optional()
+      .describe('Expected effort in minutes, only when stated.'),
+    labels: z.array(z.string().trim().min(1).max(80)).max(20).optional().describe('Label names.'),
+    dependsOn: z
+      .array(z.string().min(1))
+      .max(50)
+      .optional()
+      .describe('`id`s of items of the same kind that must finish first.'),
+  })
+  .strict()
+  .meta({ id: 'DocketImportItem', description: 'One task or project proposed by a chatbot.' });
+/** One {@link DocketImportItem}. */
+export type DocketImportItem = z.infer<typeof DocketImportItem>;
+
+/** A whole `docket-import/1` block, before the cross-item checks. */
+const DocketImportShape = z
+  .object({
+    format: z.literal(DOCKET_IMPORT_FORMAT),
+    title: z.string().trim().min(1).max(200).optional().describe('A name for the whole import.'),
+    context: z
+      .string()
+      .max(100_000)
+      .optional()
+      .describe('A Markdown summary of the conversation, saved to the Library on commit.'),
+    items: z.array(DocketImportItem).min(1).max(DOCKET_IMPORT_MAX_ITEMS),
+  })
+  .strict();
+
+/** The validated block: item ids unique, references resolvable, and no dependency cycle. */
+export const DocketImport = DocketImportShape.superRefine((value, ctx) => {
+  for (const issue of crossItemIssues(value.items)) {
+    ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+  }
+}).meta({ id: 'DocketImport', description: 'A `docket-import/1` block.' });
+/** One {@link DocketImport}. */
+export type DocketImport = z.infer<typeof DocketImport>;
+
+/** One reason an import was rejected, naming the item it concerns. */
+export interface DocketImportIssue {
+  readonly path: (string | number)[];
+  /** Docket's own explanation; for `shape` issues, the validator's message. */
+  readonly message: string;
+  /**
+   * `json` when the block does not parse, `shape` when a field is missing or the wrong type, and
+   * `reference` for Docket's cross-item rules (repeated ids, unknown parents, cycles).
+   */
+  readonly kind?: 'json' | 'shape' | 'reference';
+}
+
+/** The checks that need the whole item list. */
+function crossItemIssues(items: readonly DocketImportItem[]): DocketImportIssue[] {
+  const issues: DocketImportIssue[] = [];
+  const byId = new Map<string, DocketImportItem>();
+  items.forEach((item, index) => {
+    if (byId.has(item.id)) {
+      issues.push({ path: ['items', index, 'id'], message: `Item id "${item.id}" is repeated.` });
+    }
+    byId.set(item.id, item);
+  });
+  items.forEach((item, index) => {
+    issues.push(...referenceIssues(item, index, byId));
+  });
+  if (issues.length === 0) issues.push(...cycleIssues(items, byId));
+  return issues;
+}
+
+/** Problems with one item's `parent` and `dependsOn`. */
+function referenceIssues(
+  item: DocketImportItem,
+  index: number,
+  byId: ReadonlyMap<string, DocketImportItem>,
+): DocketImportIssue[] {
+  const issues: DocketImportIssue[] = [];
+  if (item.parent !== undefined) {
+    const parent = byId.get(item.parent);
+    if (item.kind === 'project') {
+      issues.push({ path: ['items', index, 'parent'], message: 'A project has no parent.' });
+    } else if (parent?.kind !== 'project') {
+      issues.push({
+        path: ['items', index, 'parent'],
+        message: `"${item.parent}" is not a project in this import.`,
+      });
+    }
+  }
+  (item.dependsOn ?? []).forEach((ref, refIndex) => {
+    const target = byId.get(ref);
+    const path = ['items', index, 'dependsOn', refIndex];
+    if (!target) issues.push({ path, message: `No item has id "${ref}".` });
+    else if (ref === item.id) issues.push({ path, message: 'An item cannot depend on itself.' });
+    else if (target.kind !== item.kind) {
+      issues.push({ path, message: `A ${item.kind} can only depend on another ${item.kind}.` });
+    }
+  });
+  return issues;
+}
+
+/** A dependency cycle, reported on the first item found on it. */
+function cycleIssues(
+  items: readonly DocketImportItem[],
+  byId: ReadonlyMap<string, DocketImportItem>,
+): DocketImportIssue[] {
+  const state = new Map<string, 'visiting' | 'done'>();
+  const visit = (id: string): boolean => {
+    if (state.get(id) === 'done') return false;
+    if (state.get(id) === 'visiting') return true;
+    state.set(id, 'visiting');
+    const cyclic = (byId.get(id)?.dependsOn ?? []).some(visit);
+    state.set(id, 'done');
+    return cyclic;
+  };
+  const index = items.findIndex((item) => visit(item.id));
+  if (index === -1) return [];
+  return [
+    {
+      path: ['items', index, 'dependsOn'],
+      message: `"${items[index]?.id ?? ''}" is part of a dependency cycle.`,
+    },
+  ];
+}
+
+/** What {@link parseDocketImport} found in pasted text. */
+export type DocketImportParse =
+  | { readonly kind: 'block'; readonly value: DocketImport }
+  | { readonly kind: 'invalid'; readonly issues: readonly DocketImportIssue[] }
+  | { readonly kind: 'prose'; readonly text: string };
+
+const FENCE = /^(`{3,}|~{3,})[ \t]*docket-import[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gm;
+
+/**
+ * Find and validate the last `docket-import` block in a chatbot's answer.
+ *
+ * @param text - The pasted answer.
+ * @returns the validated block, the reasons it is invalid, or the text as prose when it has no
+ *   block.
+ */
+export function parseDocketImport(text: string): DocketImportParse {
+  const blocks = [...text.matchAll(FENCE)];
+  const last = blocks.at(-1);
+  if (!last) return { kind: 'prose', text: text.trim() };
+  let json: unknown;
+  try {
+    json = JSON.parse(last[2] ?? '');
+  } catch {
+    return {
+      kind: 'invalid',
+      issues: [{ path: [], message: 'The docket-import block is not valid JSON.', kind: 'json' }],
+    };
+  }
+  const parsed = DocketImport.safeParse(json);
+  if (parsed.success) return { kind: 'block', value: parsed.data };
+  return {
+    kind: 'invalid',
+    issues: parsed.error.issues.map((issue) => ({
+      path: issue.path.map((part) => (typeof part === 'symbol' ? String(part) : part)),
+      message: issue.message,
+      kind: issue.code === 'custom' ? 'reference' : 'shape',
+    })),
+  };
+}

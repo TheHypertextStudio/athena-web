@@ -21,6 +21,7 @@ import {
   type CapabilityContext,
   type CapabilityTarget,
 } from '@/components/app-catalog';
+import { useChatImport } from '@/components/chat-import/chat-import-provider';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { useOptionalAuthenticationInterlock } from '@/components/authentication-interlock';
 import { SETTINGS_CAPABILITIES } from '@/components/settings/settings-capabilities';
@@ -101,6 +102,7 @@ export function useCapabilityItems({
   const { activeOrgId, density, setDensity } = useContextState();
   const { orgs, orgName } = useActiveOrg();
   const { openCreate } = useCreateObject();
+  const { openChatImport } = useChatImport();
   const { canManage } = useCanManageOrg(activeOrgId ?? '', { enabled: open });
   const task = useVocabulary('task');
   const initiative = useVocabulary('initiative', { plural: true });
@@ -136,6 +138,9 @@ export function useCapabilityItems({
       },
       createWorkspace: () => {
         router.push(CREATE_WORKSPACE_PATH);
+      },
+      importChat: () => {
+        if (activeOrgId) openChatImport(activeOrgId);
       },
       cycleDensity: () => {
         const index = DENSITIES.indexOf(density);
@@ -180,6 +185,7 @@ export function useCapabilityItems({
     density,
     initiative,
     onOpenPanel,
+    openChatImport,
     openCreate,
     orgName,
     orgs,

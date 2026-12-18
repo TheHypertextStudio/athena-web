@@ -63,3 +63,4 @@ docs/design/footer-studies/assets/studio-credit/
 # `apps/api/tests/mcp/skill-catalog.test.ts` asserts the committed file is byte-identical to what
 # the generator emits. The generator owns this file's shape, as with the files above.
 apps/api/src/mcp/skill-catalog.generated.ts
+domains/work/src/generated/chat-import-prompts.ts

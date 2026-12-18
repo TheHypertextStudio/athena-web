@@ -318,6 +318,7 @@ lookup, a filtered query, and a bulk write, and offered none of the three) and w
 | `manage_session`  |    F     |    **T**    |     T      |     F     | `agents:run`                     | —               |
 | `next_work`       |    F     |      F      |     F      |     F     | `work:write`                     | —               |
 | `submit_work`     |    F     |      F      |     F      |     F     | `work:write`                     | —               |
+| `import_work`     |    F     |      F      |     F      |     F     | `work:write`                     | —               |
 
 Two more are registered only for a user principal, never a workspace one, because they act on a
 private delegation rather than on shared work:

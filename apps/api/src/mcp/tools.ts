@@ -54,6 +54,7 @@ import { registerWriteTools } from './write-tools';
 import { registerWorkDestinationReviewTool } from './work-destination-review-tool';
 import { registerWorkScheduleTools } from './work-schedule-tools';
 import { registerWorkQueueTools } from './work-queue-tools';
+import { registerChatImportTool } from './chat-import-tool';
 
 /**
  * Register every Docket mutation tool on `server`, bound to the calling user.
@@ -106,6 +107,7 @@ export function registerTools(
   registerRepeatingWorkTools(server, ctx);
   registerWorkScheduleTools(server, ctx);
   registerWorkQueueTools(server, ctx);
+  registerChatImportTool(server, ctx);
   registerDirectiveTools(server, ctx);
   registerWorkspacesTool(server, ctx);
   registerAthenaAssignmentTools(server, ctx);

@@ -197,6 +197,23 @@ Every canvas keeps one bar of viewport commands at the bottom-left corner (`Canv
 `TaskGraphPanel`'s `floatingChrome`, with `GraphViewBar` in its compact form and the bulk
 selection's actions (`BulkSelectionActions`) in the selection slot; its inspector stays docked.
 
+## Import from chat
+
+A plan can also start from a chatbot that has no Docket access. Import from chat (command palette,
+`POST /v1/orgs/:orgId/chat-import`, MCP `import_work`) offers three copy-paste prompts, versioned in
+`domains/work/prompts/chat-import/*.md` and generated into `@docket/work/chat-import-prompts` by
+`pnpm chat-import:generate`: whole conversation, one topic, and research thread. Each asks the
+chatbot to end its answer with a fenced `docket-import` block in the `docket-import/1` format
+(`@docket/work/chat-import-contract`).
+
+A valid block becomes a new plan: an initiative named by the block's `title` whose description is
+its `context`, each project under that initiative, each task under its `parent` project or under a
+"Tasks from chat" project, and a `blocks` edge per `dependsOn`. Label names resolve to workspace
+labels; unknown names and `estimateMinutes` are written into the item's description. An invalid
+block is rejected with one issue per item and field and writes nothing. Text with no block goes
+through Athena's task drafting and becomes a one-task plan. Nothing is created until the person
+commits on the canvas, and the commit is one undoable change set like any other.
+
 ## Deferred
 
 Programs as containers, plans rooted on a project or program, cycles and milestones on draft

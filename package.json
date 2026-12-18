@@ -44,6 +44,7 @@
     "placeholders:check": "tsx scripts/placeholder-inventory.ts --check",
     "icons": "pnpm --filter @docket/brand icons",
     "glyphs:generate": "node scripts/generate-entity-glyph-catalog.mjs",
+    "chat-import:generate": "node scripts/generate-chat-import-prompts.mjs",
     "glyphs:verify-bundle": "node scripts/verify-entity-glyph-bundle.mjs",
     "bootstrap": "./bootstrap",
     "bootstrap:project": "tsx scripts/bootstrap.ts",

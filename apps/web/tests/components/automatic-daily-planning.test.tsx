@@ -251,6 +251,11 @@ describe('automatic daily planning', () => {
     mount();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+  it('stays quiet on a plan canvas the person just opened', () => {
+    state.pathname = '/orgs/org-1/plans/plan-1';
+    mount();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
   it('records entry only after the destination commits and suppresses a remount', () => {
     const view = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Plan now' }));

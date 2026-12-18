@@ -42,6 +42,16 @@ function isDailyPlanner(pathname: string, search: URLSearchParams): boolean {
   return pathname === '/plan/day' || (pathname === '/plan' && search.get('view') === 'day');
 }
 
+// A plan canvas is already planning work, often opened on purpose seconds earlier (for example
+// right after Import from chat), so pulling the person to the daily planner would undo that step.
+function isPlanCanvas(pathname: string): boolean {
+  return /^\/orgs\/[^/]+\/plans\/[^/]+\/?$/.test(pathname);
+}
+
+function isPlanningSurface(pathname: string, search: URLSearchParams): boolean {
+  return isDailyPlanner(pathname, search) || isPlanCanvas(pathname);
+}
+
 function remainingSeconds(countdown: { remaining: number } | null): number {
   return countdown ? countdown.remaining : 5;
 }
@@ -72,7 +82,7 @@ export function AutomaticDailyPlanning({
     clock.active &&
     date === today &&
     hasUnacceptedWorkday(preferences, day, clock.now) &&
-    !dailyPlanner &&
+    !isPlanningSurface(pathname, search) &&
     !hasEnteredDailyPlanning(key) &&
     requestedFrom !== `${key}:${pathname}` &&
     !dailyPlanningOwnsInput();

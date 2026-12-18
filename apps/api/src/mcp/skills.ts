@@ -59,6 +59,13 @@ export function getSkillResult(catalog: SkillCatalog, name: string): CallToolRes
  * @param catalog - The catalog to serve; the generated plugin catalog unless a test supplies one.
  */
 export function registerSkills(server: McpRegistrar, catalog: SkillCatalog = SKILL_CATALOG): void {
+  registerSkillPrompts(server, catalog);
+  registerSkillIndex(server, catalog);
+  registerGetSkill(server, catalog);
+}
+
+/** Serve each skill as a prompt and a resource, and each linked file as a resource. */
+function registerSkillPrompts(server: McpRegistrar, catalog: SkillCatalog): void {
   for (const skill of catalog.skills) {
     server.registerPrompt(
       skill.name,
@@ -71,7 +78,11 @@ export function registerSkills(server: McpRegistrar, catalog: SkillCatalog = SKI
     server.registerResource(
       `skill-${skill.name}`,
       skill.uri,
-      { title: `Docket skill: ${skill.name}`, description: skill.description, mimeType: 'text/markdown' },
+      {
+        title: `Docket skill: ${skill.name}`,
+        description: skill.description,
+        mimeType: 'text/markdown',
+      },
       () => markdownRead(skill.uri, skill.text),
     );
   }
@@ -84,7 +95,10 @@ export function registerSkills(server: McpRegistrar, catalog: SkillCatalog = SKI
       () => markdownRead(file.uri, file.text),
     );
   }
+}
 
+/** Serve the `docket://skills` index that names the entry skill and lists the rest. */
+function registerSkillIndex(server: McpRegistrar, catalog: SkillCatalog): void {
   server.registerResource(
     'skills',
     SKILL_INDEX_URI,
@@ -101,7 +115,11 @@ export function registerSkills(server: McpRegistrar, catalog: SkillCatalog = SKI
           text: JSON.stringify(
             {
               entry: ENTRY_SKILL,
-              skills: catalog.skills.map(({ name, description, uri }) => ({ name, description, uri })),
+              skills: catalog.skills.map(({ name, description, uri }) => ({
+                name,
+                description,
+                uri,
+              })),
             },
             null,
             2,
@@ -110,7 +128,10 @@ export function registerSkills(server: McpRegistrar, catalog: SkillCatalog = SKI
       ],
     }),
   );
+}
 
+/** Serve `get_skill`, for hosts that read neither prompts nor resources. */
+function registerGetSkill(server: McpRegistrar, catalog: SkillCatalog): void {
   server.registerTool(
     'get_skill',
     {

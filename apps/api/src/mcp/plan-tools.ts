@@ -35,14 +35,10 @@ import { buildTaskViewFilter, type ViewableTaskParts } from '../routes/task-help
 import { loadDayCandidates, loadDependencyEdges } from '../services/scheduling/day-plan-repository';
 import { planDay } from '../services/scheduling/day-planner';
 import { buildHubSince } from '../services/hub-since';
-import {
-  RepeatedlyDeferredTask,
-  loadPlanningStats,
-  recordPlanningEvents,
-} from '../services/planning-events';
 import { loadDayBlocks, loadSchedulingPreferences } from '../services/scheduling/repository';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
+import { PlanningPatterns, planningPatterns, recordEditEvent } from './plan-patterns';
 import { WIDGET, widgetMeta } from './apps';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
 import { orgIdParam } from './tools-shared';
@@ -63,7 +59,7 @@ const PlanEdit = z.object({
     .describe('When the timebox ends. Required for `timebox`, ignored otherwise.'),
 });
 /** One edit to a day's plan. */
-type PlanEdit = z.infer<typeof PlanEdit>;
+export type PlanEdit = z.infer<typeof PlanEdit>;
 
 /** A task the planner kept on the day but had no time for. */
 const PlanUnplaced = z.object({
@@ -71,58 +67,6 @@ const PlanUnplaced = z.object({
   title: z.string(),
   reason: z.string().describe('Why it got no timebox. Currently only `day_full`.'),
 });
-
-/** The caller's recent deferral habits, so a planner can respond to them. */
-const PlanningPatterns = z
-  .object({
-    deferredLast7Days: z.number().int().nonnegative(),
-    plannedLast7Days: z.number().int().nonnegative(),
-    repeatedlyDeferred: z.array(RepeatedlyDeferredTask),
-  })
-  .describe(
-    "The caller's own last 7 days: planned and deferred task-days, and tasks deferred on two or more days. Private to the caller.",
-  );
-
-/** Summarize the caller's last week of planning events for `plan_day`. */
-async function planningPatterns(
-  userId: string,
-  hubId: string,
-): Promise<z.infer<typeof PlanningPatterns>> {
-  const { timezone } = await loadSchedulingPreferences(db, hubId);
-  const stats = await loadPlanningStats({ userId, hubId, timezone, days: 7 });
-  return {
-    deferredLast7Days: stats.days.reduce((sum, day) => sum + day.deferred, 0),
-    plannedLast7Days: stats.days.reduce((sum, day) => sum + day.planned, 0),
-    repeatedlyDeferred: stats.repeatedlyDeferred,
-  };
-}
-
-/** Record the planning event a successful `remove` or `complete` edit represents. */
-async function recordEditEvent(input: {
-  hubId: string;
-  userId: string;
-  orgId: string;
-  date: string;
-  edit: PlanEdit;
-}): Promise<void> {
-  const kind =
-    input.edit.action === 'remove'
-      ? 'removed'
-      : input.edit.action === 'complete'
-        ? 'completed'
-        : null;
-  if (!kind) return;
-  await recordPlanningEvents(db, [
-    {
-      hubId: input.hubId,
-      userId: input.userId,
-      date: input.date,
-      taskId: input.edit.taskId,
-      organizationId: input.orgId,
-      kind,
-    },
-  ]);
-}
 
 /** One line of a day's plan as the caller sees it. */
 const PlanItem = z.object({

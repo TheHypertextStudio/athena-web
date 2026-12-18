@@ -51,9 +51,36 @@ import {
   draftRemovalEvents,
   planBeforeSave,
   recordPlanningEvents,
+  type PlanningEventInput,
 } from '../services/planning-events';
 
 type DailyPlanItemRow = typeof dailyPlanItem.$inferSelect;
+
+/** The columns a daily-plan item PATCH writes: only the keys present in the body. */
+function itemUpdateSet(body: z.infer<typeof DailyPlanItemUpdate>) {
+  return {
+    ...(body.status !== undefined ? { status: body.status } : {}),
+    ...(body.sort !== undefined ? { sort: body.sort } : {}),
+    ...(body.timeboxStartsAt !== undefined
+      ? { timeboxStartsAt: body.timeboxStartsAt ? new Date(body.timeboxStartsAt) : null }
+      : {}),
+    ...(body.timeboxEndsAt !== undefined
+      ? { timeboxEndsAt: body.timeboxEndsAt ? new Date(body.timeboxEndsAt) : null }
+      : {}),
+  };
+}
+
+/** The planning event recorded when a plan item is first marked done. */
+function completionEvent(hubId: string, userId: string, row: DailyPlanItemRow): PlanningEventInput {
+  return {
+    hubId,
+    userId,
+    date: row.date,
+    taskId: row.refTaskId,
+    organizationId: row.refOrganizationId,
+    kind: 'completed',
+  };
+}
 
 function changesTimebox(body: z.infer<typeof DailyPlanItemUpdate>): boolean {
   return body.timeboxStartsAt !== undefined || body.timeboxEndsAt !== undefined;
@@ -437,32 +464,14 @@ The new item starts with status \`planned\` and appears in \`GET /daily-plan\` a
 
       const updated = await db
         .update(dailyPlanItem)
-        .set({
-          ...(body.status !== undefined ? { status: body.status } : {}),
-          ...(body.sort !== undefined ? { sort: body.sort } : {}),
-          ...(body.timeboxStartsAt !== undefined
-            ? { timeboxStartsAt: body.timeboxStartsAt ? new Date(body.timeboxStartsAt) : null }
-            : {}),
-          ...(body.timeboxEndsAt !== undefined
-            ? { timeboxEndsAt: body.timeboxEndsAt ? new Date(body.timeboxEndsAt) : null }
-            : {}),
-        })
+        .set(itemUpdateSet(body))
         .where(and(eq(dailyPlanItem.id, id), eq(dailyPlanItem.hubId, hubId)))
         .returning();
       const row = updated[0];
       /* v8 ignore next -- @preserve defensive: the daily-plan item was verified to exist above */
       if (!row) throw new NotFoundError('Daily plan item not found');
       if (body.status === 'done' && existing[0].status !== 'done') {
-        await recordPlanningEvents(db, [
-          {
-            hubId,
-            userId: session.user.id,
-            date: row.date,
-            taskId: row.refTaskId,
-            organizationId: row.refOrganizationId,
-            kind: 'completed',
-          },
-        ]);
+        await recordPlanningEvents(db, [completionEvent(hubId, session.user.id, row)]);
       }
       return ok(c, DailyPlanItemOut, toOut(row));
     },

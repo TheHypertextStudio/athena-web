@@ -59,6 +59,15 @@ export async function recordPlanningEvents(
   );
 }
 
+/** A draft save: the hub and day, the plan before the save, and the saved draft. */
+export interface DraftSave {
+  readonly hubId: string;
+  readonly userId: string;
+  readonly date: string;
+  readonly previous: DailyPlanSnapshot | null;
+  readonly next: DailyPlanSnapshot;
+}
+
 /**
  * The tasks a draft save drops from the day, excluding tasks deferred from that day.
  *
@@ -70,13 +79,7 @@ export async function recordPlanningEvents(
  * @param input - The hub and day, the plan before the save, and the saved draft.
  * @returns one `removed` event per dropped task.
  */
-export async function draftRemovalEvents(input: {
-  readonly hubId: string;
-  readonly userId: string;
-  readonly date: string;
-  readonly previous: DailyPlanSnapshot | null;
-  readonly next: DailyPlanSnapshot;
-}): Promise<PlanningEventInput[]> {
+export async function draftRemovalEvents(input: DraftSave): Promise<PlanningEventInput[]> {
   if (!input.previous) return [];
   const kept = new Set(input.next.tasks.map((entry) => entry.taskId));
   const dropped = input.previous.tasks.filter((entry) => !kept.has(entry.taskId));
@@ -132,10 +135,7 @@ export const PlanningDayStats = z.object({
 export const RepeatedlyDeferredTask = z.object({
   taskId: z.string(),
   organizationId: z.string(),
-  title: z
-    .string()
-    .nullable()
-    .describe('Null when the caller can no longer view the task.'),
+  title: z.string().nullable().describe('Null when the caller can no longer view the task.'),
   deferrals: z.number().int().positive().describe('Distinct days the task was deferred from.'),
   dates: z.array(z.iso.date()).describe('The days it was deferred from, oldest first.'),
 });
@@ -167,7 +167,11 @@ async function loadWindow(hubId: string, from: string, to: string) {
       .select({ date: dailyPlanDay.date, accepted: dailyPlanDay.accepted })
       .from(dailyPlanDay)
       .where(
-        and(eq(dailyPlanDay.hubId, hubId), gte(dailyPlanDay.date, from), lte(dailyPlanDay.date, to)),
+        and(
+          eq(dailyPlanDay.hubId, hubId),
+          gte(dailyPlanDay.date, from),
+          lte(dailyPlanDay.date, to),
+        ),
       ),
     db
       .select({
@@ -188,97 +192,145 @@ async function loadWindow(hubId: string, from: string, to: string) {
   return { days, events };
 }
 
+/** The caller, their Hub and timezone, the window length, and `now` for tests. */
+export interface PlanningStatsQuery {
+  readonly userId: string;
+  readonly hubId: string;
+  readonly timezone: string;
+  readonly days: number;
+  readonly now?: Date;
+}
+
+type Window = Awaited<ReturnType<typeof loadWindow>>;
+
+/** Task ids per day for each count, plus each task's organization and deferral days. */
+interface Tally {
+  readonly planned: Map<string, Set<string>>;
+  readonly completed: Map<string, Set<string>>;
+  readonly deferred: Map<string, Set<string>>;
+  readonly orgOf: Map<string, string>;
+  readonly deferralDates: Map<string, Set<string>>;
+}
+
+/** Count planned, completed and deferred tasks per day from accepted plans and events. */
+function tallyWindow({ days, events }: Window): Tally {
+  const tally: Tally = {
+    planned: new Map(),
+    completed: new Map(),
+    deferred: new Map(),
+    orgOf: new Map(),
+    deferralDates: new Map(),
+  };
+  for (const day of days) {
+    if (!day.accepted) continue;
+    for (const entry of AcceptedDailyPlan.parse(day.accepted).original.snapshot.tasks) {
+      addTo(tally.planned, day.date, entry.taskId);
+      tally.orgOf.set(entry.taskId, entry.organizationId);
+    }
+  }
+  for (const event of events) {
+    addTo(tally.planned, event.date, event.taskId);
+    tally.orgOf.set(event.taskId, event.organizationId);
+    if (event.kind === 'completed') addTo(tally.completed, event.date, event.taskId);
+    if (event.kind === 'deferred') {
+      addTo(tally.deferred, event.date, event.taskId);
+      addTo(tally.deferralDates, event.taskId, event.date);
+    }
+  }
+  return tally;
+}
+
+/** Load the planned tasks' titles and completion times, keyed by id. */
+async function loadPlannedTasks(planned: Map<string, Set<string>>) {
+  const ids = [...new Set([...planned.values()].flatMap((set) => [...set]))];
+  const rows =
+    ids.length === 0
+      ? []
+      : await db
+          .select({ id: task.id, title: task.title, completedAt: task.completedAt })
+          .from(task)
+          .where(inArray(task.id, ids));
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+/** Count a planned task as completed on a day when it was completed on that local day. */
+function addCompletions(
+  tally: Tally,
+  byId: Map<string, { completedAt: Date | null }>,
+  timezone: string,
+): void {
+  for (const [date, ids] of tally.planned) {
+    for (const id of ids) {
+      const completedAt = byId.get(id)?.completedAt;
+      if (completedAt && localDateString(completedAt, timezone) === date) {
+        addTo(tally.completed, date, id);
+      }
+    }
+  }
+}
+
+/** One count row per day from `from` to `to`, oldest first. */
+function dayCounts(tally: Tally, from: string, to: string): z.infer<typeof PlanningDayStats>[] {
+  const list: z.infer<typeof PlanningDayStats>[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    list.push({
+      date,
+      planned: tally.planned.get(date)?.size ?? 0,
+      completed: tally.completed.get(date)?.size ?? 0,
+      deferred: tally.deferred.get(date)?.size ?? 0,
+    });
+  }
+  return list;
+}
+
+/** Tasks deferred on more than one day, titled only where the caller can still view them. */
+async function repeatedDeferrals(
+  userId: string,
+  tally: Tally,
+  byId: Map<string, { title: string }>,
+): Promise<z.infer<typeof RepeatedlyDeferredTask>[]> {
+  const repeated = [...tally.deferralDates.entries()]
+    .filter(([, dates]) => dates.size > 1)
+    .map(([taskId, dates]) => ({
+      dates,
+      ref: { id: taskId, organizationId: tally.orgOf.get(taskId) ?? '', kind: 'task' as const },
+    }));
+  const access = await resolveResourceAccess(
+    userId,
+    repeated.map(({ ref }) => ref),
+  );
+  return repeated
+    .map(({ dates, ref }) => {
+      const taskId = ref.id;
+      const canView = access.get(resourceAccessKey(ref))?.canView === true;
+      return {
+        taskId,
+        organizationId: ref.organizationId,
+        title: canView ? (byId.get(taskId)?.title ?? null) : null,
+        deferrals: dates.size,
+        dates: [...dates].sort(),
+      };
+    })
+    .sort((a, b) => b.deferrals - a.deferrals || (a.taskId < b.taskId ? -1 : 1));
+}
+
 /**
  * Read one person's planning stats for the last `days` days, ending today in their timezone.
  *
  * @param input - The caller, their Hub and timezone, the window length, and `now` for tests.
  * @returns per-day counts and the tasks deferred more than once.
  */
-export async function loadPlanningStats(input: {
-  readonly userId: string;
-  readonly hubId: string;
-  readonly timezone: string;
-  readonly days: number;
-  readonly now?: Date;
-}): Promise<PlanningStats> {
+export async function loadPlanningStats(input: PlanningStatsQuery): Promise<PlanningStats> {
   const to = localDateString(input.now ?? new Date(), input.timezone);
   const from = addDays(to, 1 - input.days);
-  const { days, events } = await loadWindow(input.hubId, from, to);
-
-  const planned = new Map<string, Set<string>>();
-  const completed = new Map<string, Set<string>>();
-  const deferred = new Map<string, Set<string>>();
-  const orgOf = new Map<string, string>();
-  for (const day of days) {
-    if (!day.accepted) continue;
-    for (const entry of AcceptedDailyPlan.parse(day.accepted).original.snapshot.tasks) {
-      addTo(planned, day.date, entry.taskId);
-      orgOf.set(entry.taskId, entry.organizationId);
-    }
-  }
-  const deferralDates = new Map<string, Set<string>>();
-  for (const event of events) {
-    addTo(planned, event.date, event.taskId);
-    orgOf.set(event.taskId, event.organizationId);
-    if (event.kind === 'completed') addTo(completed, event.date, event.taskId);
-    if (event.kind === 'deferred') {
-      addTo(deferred, event.date, event.taskId);
-      addTo(deferralDates, event.taskId, event.date);
-    }
-  }
-
-  const plannedIds = [...new Set([...planned.values()].flatMap((set) => [...set]))];
-  const taskRows =
-    plannedIds.length === 0
-      ? []
-      : await db
-          .select({ id: task.id, title: task.title, completedAt: task.completedAt })
-          .from(task)
-          .where(inArray(task.id, plannedIds));
-  const byId = new Map(taskRows.map((row) => [row.id, row]));
-  for (const [date, ids] of planned) {
-    for (const id of ids) {
-      const completedAt = byId.get(id)?.completedAt;
-      if (completedAt && localDateString(completedAt, input.timezone) === date) {
-        addTo(completed, date, id);
-      }
-    }
-  }
-
-  const repeated = [...deferralDates.entries()].filter(([, dates]) => dates.size > 1);
-  const refs = repeated.map(([taskId]) => ({
-    id: taskId,
-    organizationId: orgOf.get(taskId) ?? '',
-    kind: 'task' as const,
-  }));
-  const access = await resolveResourceAccess(input.userId, refs);
-
-  const dayList: z.infer<typeof PlanningDayStats>[] = [];
-  for (let date = from; date <= to; date = addDays(date, 1)) {
-    dayList.push({
-      date,
-      planned: planned.get(date)?.size ?? 0,
-      completed: completed.get(date)?.size ?? 0,
-      deferred: deferred.get(date)?.size ?? 0,
-    });
-  }
+  const tally = tallyWindow(await loadWindow(input.hubId, from, to));
+  const byId = await loadPlannedTasks(tally.planned);
+  addCompletions(tally, byId, input.timezone);
   return {
     from,
     to,
     timezone: input.timezone,
-    days: dayList,
-    repeatedlyDeferred: repeated
-      .map(([taskId, dates], index) => {
-        const ref = refs[index] as (typeof refs)[number];
-        const canView = access.get(resourceAccessKey(ref))?.canView === true;
-        return {
-          taskId,
-          organizationId: ref.organizationId,
-          title: canView ? (byId.get(taskId)?.title ?? null) : null,
-          deferrals: dates.size,
-          dates: [...dates].sort(),
-        };
-      })
-      .sort((a, b) => b.deferrals - a.deferrals || (a.taskId < b.taskId ? -1 : 1)),
+    days: dayCounts(tally, from, to),
+    repeatedlyDeferred: await repeatedDeferrals(input.userId, tally, byId),
   };
 }

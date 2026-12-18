@@ -43,7 +43,11 @@ describe('buildSkillCatalog', () => {
       text: 'Read [guide](docket://skills/files/references/guide.md#start), [beta](docket://skills/beta), [local](docket://skills/files/skills/alpha/references/notes.md) and [web](https://example.com/x).\n',
     });
     expect(catalog.files).toEqual([
-      { path: 'references/guide.md', uri: 'docket://skills/files/references/guide.md', text: 'Guide.\n' },
+      {
+        path: 'references/guide.md',
+        uri: 'docket://skills/files/references/guide.md',
+        text: 'Guide.\n',
+      },
       {
         path: 'skills/alpha/references/notes.md',
         uri: 'docket://skills/files/skills/alpha/references/notes.md',
@@ -53,8 +57,16 @@ describe('buildSkillCatalog', () => {
   });
 
   it.each([
-    ['a link to a missing file', { 'skills/a/SKILL.md': SKILL('a', '[x](gone.md)') }, 'missing file'],
-    ['a link outside the plugin', { 'skills/a/SKILL.md': SKILL('a', '[x](../../../x.md)') }, 'outside'],
+    [
+      'a link to a missing file',
+      { 'skills/a/SKILL.md': SKILL('a', '[x](gone.md)') },
+      'missing file',
+    ],
+    [
+      'a link outside the plugin',
+      { 'skills/a/SKILL.md': SKILL('a', '[x](../../../x.md)') },
+      'outside',
+    ],
     ['a name that differs from its directory', { 'skills/a/SKILL.md': SKILL('b', '') }, 'name: a'],
     ['no front matter', { 'skills/a/SKILL.md': '# A\n' }, 'no front matter'],
     ['no skills at all', { 'README.md': '# Plugin\n' }, 'no skills'],

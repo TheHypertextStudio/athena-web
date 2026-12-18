@@ -72,9 +72,16 @@ const REVIEW_EVENT: Record<z.output<typeof decision>['action'], PlanningEventInp
   done: 'completed',
 };
 
+/** Whose review is being saved, and the day it is saved from. */
+interface ReviewOwner {
+  hubId: string;
+  userId: string;
+  date: string;
+}
+
 /** The planning event a review decision records against the earlier item's day. */
 function reviewEvent(
-  owner: { hubId: string; userId: string; date: string },
+  owner: ReviewOwner,
   source: typeof dailyPlanItem.$inferSelect,
   choice: z.output<typeof decision>,
 ): PlanningEventInput {
@@ -87,13 +94,17 @@ function reviewEvent(
     organizationId: source.refOrganizationId,
     kind,
     destinationDate:
-      kind === 'deferred' ? (choice.targetDate ?? null) : kind === 'carried_over' ? owner.date : null,
+      kind === 'deferred'
+        ? (choice.targetDate ?? null)
+        : kind === 'carried_over'
+          ? owner.date
+          : null,
   };
 }
 
 /** Save review decisions, any future day item, and their planning events in one transaction. */
 async function persistReviewChoices(
-  owner: { hubId: string; userId: string; date: string },
+  owner: ReviewOwner,
   decisions: z.output<typeof decision>[],
   rows: (typeof dailyPlanItem.$inferSelect)[],
 ): Promise<void> {
@@ -188,7 +199,11 @@ const dailyPlanReviewRouter = new Hono<AppEnv>().post(
     if (refs.some((ref) => !access.get(resourceAccessKey(ref))?.canView)) {
       throw new NotFoundError('Earlier work not found');
     }
-    await persistReviewChoices({ hubId: person.id, userId: session.user.id, date }, decisions, rows);
+    await persistReviewChoices(
+      { hubId: person.id, userId: session.user.id, date },
+      decisions,
+      rows,
+    );
     return ok(c, output, { reviewed: decisions.length });
   },
 );

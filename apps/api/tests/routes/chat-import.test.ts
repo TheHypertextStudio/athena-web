@@ -51,7 +51,9 @@ async function seedOwner() {
     effect: 'allow',
     cascades: true,
   });
-  await db.insert(schema.label).values({ organizationId: base.orgId, name: 'Writing', color: '#888' });
+  await db
+    .insert(schema.label)
+    .values({ organizationId: base.orgId, name: 'Writing', color: '#888' });
   const session = fakeSession(userId);
   return {
     orgId: base.orgId,
@@ -71,7 +73,13 @@ const block = {
   context: 'Ship the beta Friday; testers get an email first.',
   items: [
     { id: 'p1', kind: 'project', title: 'Release' },
-    { id: 't1', kind: 'task', title: 'Write release notes', parent: 'p1', labels: ['writing', 'docs'] },
+    {
+      id: 't1',
+      kind: 'task',
+      title: 'Write release notes',
+      parent: 'p1',
+      labels: ['writing', 'docs'],
+    },
     { id: 't2', kind: 'task', title: 'Publish build', parent: 'p1', dependsOn: ['t1'] },
     { id: 't3', kind: 'task', title: 'Email testers', estimateMinutes: 20 },
   ],
@@ -100,7 +108,10 @@ describe('POST /v1/orgs/:orgId/chat-import', () => {
     expect(node('t3')?.fields.description).toContain('Estimate: 20 minutes');
     expect(plan.document.edges).toEqual([{ fromRef: 't1', toRef: 't2', kind: 'blocks' }]);
     expect(plan.document.nodes.every((entry) => entry.status === 'draft')).toBe(true);
-    const tasks = await db.select().from(schema.task).where(eq(schema.task.organizationId, owner.orgId));
+    const tasks = await db
+      .select()
+      .from(schema.task)
+      .where(eq(schema.task.organizationId, owner.orgId));
     expect(tasks).toHaveLength(0);
   });
 
@@ -112,11 +123,11 @@ describe('POST /v1/orgs/:orgId/chat-import', () => {
     const committed = await owner.plans.request(`/${planId}/commit`, {
       method: 'POST',
       headers: J,
-      body: JSON.stringify({ refs: ['t2', 't3'] }),
+      body: JSON.stringify({ refs: ['t1', 't2', 't3'] }),
     });
     expect(committed.status).toBe(200);
     const out = (await committed.json()) as PlanCommitOut;
-    expect(out.createdCounts.tasks).toBe(2);
+    expect(out.createdCounts.tasks).toBe(3);
     const titles = async () =>
       (
         await db

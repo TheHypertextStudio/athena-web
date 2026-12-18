@@ -128,6 +128,10 @@ export const TOOL_SCOPE: Readonly<Record<string, McpScope>> = {
   people: 'work:read',
   pause_athena_assignment_trigger: 'work:write',
   remove_athena_assignment_trigger: 'work:write',
+  // The agent work queue claims and closes tasks, and Import from chat drafts a plan.
+  next_work: 'work:write',
+  submit_work: 'work:write',
+  import_work: 'work:write',
   // connectors:link — external linking
   link_external: 'connectors:link',
   // agents:run — agent session lifecycle
@@ -161,6 +165,9 @@ export const TOOL_SCOPE: Readonly<Record<string, McpScope>> = {
   brief: 'work:read',
   retrospect: 'work:read',
   workspaces: 'work:read',
+  // Skills read no workspace data, but every connecting client consents to `work:read`, and a
+  // time-only token is held to `work:read` for unlisted tools anyway.
+  get_skill: 'work:read',
 } as const;
 
 /** The scope every `docket://` resource read requires (all reads are `work:read`). */

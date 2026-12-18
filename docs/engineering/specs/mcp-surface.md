@@ -294,6 +294,7 @@ lookup, a filtered query, and a bulk write, and offered none of the three) and w
 | Tool              | readOnly | destructive | idempotent | openWorld | Scope                            | Widget          |
 | ----------------- | :------: | :---------: | :--------: | :-------: | -------------------------------- | --------------- |
 | `workspaces`      |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
+| `get_skill`       |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
 | `list_templates`  |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
 | `list_work`       |  **T**   |      F      |     T      |     F     | `work:read`                      | `work-list`     |
 | `find`            |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |

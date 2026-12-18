@@ -136,7 +136,7 @@ function registerGetSkill(server: McpRegistrar, catalog: SkillCatalog): void {
     'get_skill',
     {
       title: 'Get a Docket skill',
-      description: `Read a Docket skill's instructions. Call with "${ENTRY_SKILL}" before substantive work. Links inside point to docket://skills resources.`,
+      description: `Read a Docket skill's instructions. Call with "${ENTRY_SKILL}" before substantive work.\n\nLinks inside point to docket://skills resources.`,
       inputSchema: {
         name: z
           .string()

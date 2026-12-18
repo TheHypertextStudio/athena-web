@@ -15,8 +15,10 @@ export function registerWorkGraphTool(server: McpRegistrar, ctx: McpContext): vo
     'view_work_graph',
     {
       title: 'View work graph',
+      // Local models read only the first paragraph, which keeps the shared toolbox under its
+      // prompt ceiling; MCP hosts still read the search and totals rules after the break.
       description:
-        'See remaining work, what it needs first, and what depends on it. A read-only graph for connected work, a project, a program, or an initiative. Search includes completed work and items inside projects that are not open. Related work from elsewhere provides context. Totals cover the selected work, including items that are not currently displayed.',
+        'See remaining work, what it needs first, and what depends on it. A read-only graph for connected work, a project, a program, or an initiative.\n\nSearch includes completed work and items inside projects that are not open. Related work from elsewhere provides context. Totals cover the selected work, including items that are not currently displayed.',
       inputSchema: {
         ...GraphInput.shape,
         focusFilter: z.object(listWorkFilters).strict().optional(),

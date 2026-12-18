@@ -22,8 +22,9 @@ export function registerChatImportTool(server: McpRegistrar, ctx: McpContext): v
     'import_work',
     {
       title: 'Import work from a conversation',
+      // Local models read only the first paragraph, so the block format sits after the break.
       description:
-        'Draft tasks and projects from text into a new plan for the person to review; creates nothing until plan_commit. Pass a Markdown answer ending in a fenced ```docket-import block (format docket-import/1: items with id, kind task|project, title, optional description, parent, due YYYY-MM-DD, estimateMinutes, labels, dependsOn, plus optional title and context). Without a block, Athena drafts one task from the text. Returns the plan id and canvas link.',
+        'Draft tasks and projects from a conversation into a plan to review; plan_commit creates them.\n\nPass a Markdown answer ending in a fenced ```docket-import block (format docket-import/1: items with id, kind task|project, title, optional description, parent, due YYYY-MM-DD, estimateMinutes, labels, dependsOn, plus optional title and context). Without a block, Athena drafts one task from the text. Returns the plan id and canvas link.',
       inputSchema: {
         orgId: orgIdParam,
         text: z.string().min(1).max(200_000).describe('The conversation outcome to import.'),

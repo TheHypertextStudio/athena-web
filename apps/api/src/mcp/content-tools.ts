@@ -173,8 +173,10 @@ export function registerContentTools(server: McpRegistrar, ctx: McpContext): voi
     'report_status',
     {
       title: 'Report status',
+      // Local models read only the first paragraph, which keeps the shared toolbox under its
+      // prompt ceiling; MCP hosts still read how attachments work after the break.
       description:
-        'Explain project/program/initiative status in prose with optional health rating, which becomes its current health. Attach private draft IDs from upload_deliverable/create_deliverable_upload_session as attachmentIds for file metadata and download URLs. For tasks, use comment. Use this to explain health; update sets the field without explaining why.',
+        'Explain project/program/initiative status in prose with optional health rating, which becomes its current health. For tasks, use comment. Use this to explain health; update sets the field without explaining why.\n\nAttach private draft IDs from upload_deliverable/create_deliverable_upload_session as attachmentIds for file metadata and download URLs.',
       inputSchema: {
         orgId: orgIdParam,
         subjectType: z

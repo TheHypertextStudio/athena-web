@@ -2,6 +2,7 @@
 // Do not edit: change the SKILL.md files and regenerate. See scripts/skill-catalog-policy.ts.
 import type { SkillCatalog } from './skill-catalog';
 
+/** Docket's plugin skills and their linked files, as `src/mcp/skills.ts` serves them. */
 export const SKILL_CATALOG: SkillCatalog = {
   "skills": [
     {

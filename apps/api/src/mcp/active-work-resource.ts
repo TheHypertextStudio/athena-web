@@ -6,6 +6,7 @@ import type { ReadResourceResult } from '@modelcontextprotocol/sdk/types.js';
 import { desc, eq, sql } from 'drizzle-orm';
 
 import { ActiveWorkOut, type ActiveWorkOut as ActiveWorkPayload } from '../contracts/active-work';
+import { ACTIVE_WORK_URI } from './active-work-notify';
 import { loadVisibleTaskContext } from './active-work-task-context';
 import type { McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
@@ -87,7 +88,7 @@ async function readActiveWork(ctx: McpContext): Promise<ActiveWorkPayload> {
 export function registerActiveWorkResource(server: McpRegistrar, ctx: McpContext): void {
   server.registerResource(
     'hub-active-work',
-    'docket://hub/active-work',
+    ACTIVE_WORK_URI,
     {
       title: 'Hub - active work',
       description: "The caller's current Time Ledger record and visible task context.",

@@ -41,6 +41,7 @@ import { runAutomationsForEvent } from '../lib/automation/runtime';
 import { enqueueSearchIndexJobs } from '../search/enqueue';
 import { eventSearchReindexTarget } from '../search/event-log';
 import { publishEvent } from './stream-helpers';
+import { announceActiveWorkChanged } from '../mcp/active-work-notify';
 
 /**
  * The Docket entity an internal event is about.
@@ -363,6 +364,7 @@ export async function emitTimerEvent(input: TimerEventInput): Promise<void> {
     dedupeToken: input.timeRecordId,
     directRecipients: new Map([[input.userId, 'owned']]),
   });
+  await announceActiveWorkChanged(input.userId);
 }
 
 /** Input to {@link emitInboundEmail}. */

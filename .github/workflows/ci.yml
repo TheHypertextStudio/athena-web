@@ -9,11 +9,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# A newer push replaces stale validation. Production publication is an operator action
-# after this workflow succeeds, so cancellation cannot interrupt a deployment.
+# A running validation finishes, and only the newest waiting push runs after it. Main takes a
+# push every few minutes and a full run takes about 20, so cancelling the running validation
+# left no commit with a green run for the operator to release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 # Signed artifacts are shared through the Studio's private Workers/R2 cache. Each cache
 # job mints an audience-bound Google ID token after installation, immediately before its Turbo task.

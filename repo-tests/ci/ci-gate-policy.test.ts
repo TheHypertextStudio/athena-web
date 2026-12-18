@@ -423,13 +423,13 @@ describe('the real workflows', () => {
     expect(Object.keys(triggers)).toEqual(['workflow_dispatch']);
   });
 
-  it('cancels stale validation without cancelling an active production release', () => {
+  it('lets running validation finish and never cancels an active production release', () => {
     const ciSource = readFileSync(join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
     const ciDocument = parseYaml(ciSource) as Record<string, unknown>;
     const ciConcurrency = ciDocument['concurrency'] as Record<string, unknown>;
     const ciJobs = ciDocument['jobs'] as Record<string, unknown>;
 
-    expect(ciConcurrency['cancel-in-progress']).toBe(true);
+    expect(ciConcurrency['cancel-in-progress']).toBe(false);
     expect(ciJobs['deploy-production']).toBeUndefined();
     expect(ciJobs['release-ready']).toBeDefined();
 

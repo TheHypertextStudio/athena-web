@@ -136,10 +136,12 @@ export function SchedulingItemBody(props: SchedulingItemBodyProps): JSX.Element 
   // No `overflow-hidden` on a labelled body: it would establish a scrollport of its own and strand
   // the sticky label at the item's top edge (see {@link STICKY_LABEL_STYLE}). The label's own
   // `truncate` clips instead, and the canvas clips everything past its edges.
+  // A compact card can be as short as 24px, and its one 20px line plus `py-1` needs 28px, so the
+  // line's descenders ran under the card's bottom edge. Compact keeps 2px of top room instead.
   const bodyClassName =
     density === 'marker'
       ? 'text-(--schedule-item-foreground) focus-visible:ring-ring relative z-10 flex size-full min-w-0 flex-col justify-center rounded-sm px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset'
-      : 'text-(--schedule-item-foreground) text-label-large focus-visible:ring-ring relative z-10 flex size-full min-w-0 flex-col rounded-sm px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset';
+      : `text-(--schedule-item-foreground) text-label-large focus-visible:ring-ring relative z-10 flex size-full min-w-0 flex-col rounded-sm px-1.5 ${density === 'compact' ? 'py-0.5' : 'py-1'} text-left outline-none focus-visible:ring-2 focus-visible:ring-inset`;
   const describedBy = !editable && item.readOnlyLabel ? readOnlyDescriptionId : undefined;
   const title = `${item.title} · ${timeRange}`;
   const children = <ItemBodyContent {...props} />;

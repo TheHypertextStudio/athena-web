@@ -46,13 +46,18 @@ function findTarget(step: StepTarget): HTMLElement | null {
   return null;
 }
 
-async function waitForTarget(step: CollateralStep): Promise<HTMLElement> {
+/** What a failed step was looking for, for the error the capture driver reports. */
+function describeStep(step: StepTarget & CollateralStep): string {
+  return step.label ?? step.text ?? step.selector ?? step.do;
+}
+
+async function waitForTarget(step: StepTarget & CollateralStep): Promise<HTMLElement> {
   const deadline = performance.now() + STEP_TIMEOUT_MS;
   for (;;) {
     const found = findTarget(step);
     if (found && found.getClientRects().length > 0) return found;
     if (performance.now() > deadline) {
-      throw new Error(`Story step never found ${step.label ?? step.text ?? step.selector ?? ''}`);
+      throw new Error(`Story step never found ${describeStep(step)}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -89,8 +94,10 @@ async function runStep(step: CollateralStep): Promise<void> {
  *
  * @remarks
  * Each step acts on the real page the way a person would, through ordinary DOM clicks, so the
- * recording shows Docket's own transitions and data rather than a reconstruction. Stories only
- * start once their first `wait` target has rendered.
+ * recording shows Docket's own transitions and data rather than a reconstruction. A story signals
+ * `ready` only after its first step has resolved, which is its opening `wait` for the page's own
+ * content, so the capture driver can trim the recording to start there rather than on the loading
+ * shell.
  */
 async function playStory(id: string): Promise<void> {
   const story = COLLATERAL_STORIES[id];
@@ -99,7 +106,14 @@ async function playStory(id: string): Promise<void> {
     return;
   }
   try {
-    for (const step of story) await runStep(step);
+    let readySignalled = false;
+    for (const step of story) {
+      await runStep(step);
+      if (!readySignalled) {
+        readySignalled = true;
+        signalReady();
+      }
+    }
     signalDone('ok');
   } catch (error) {
     signalDone('error', error instanceof Error ? error.message : String(error));
@@ -123,11 +137,11 @@ export function CollateralBridge(): JSX.Element | null {
     const root = document.documentElement;
     if (!getCollateralSession()) return;
     if (fetching > 0) {
-      delete root.dataset.collateralSettled;
+      delete root.dataset['collateralSettled'];
       return;
     }
     const timer = window.setTimeout(() => {
-      root.dataset.collateralSettled = '';
+      root.dataset['collateralSettled'] = '';
     }, SETTLE_MS);
     return () => {
       window.clearTimeout(timer);
@@ -136,8 +150,10 @@ export function CollateralBridge(): JSX.Element | null {
   useEffect(() => {
     const session = getCollateralSession();
     if (!session) return;
-    document.documentElement.dataset.collateral = session.story ?? session.moment ?? '';
-    signalReady();
+    document.documentElement.dataset['collateral'] = session.story ?? session.moment ?? '';
+    // A still is ready once it mounts (its capture waits for the settled flag); a story is
+    // ready once its opening step resolves, inside `playStory`.
+    if (!session.story) signalReady();
     if (session.story && startedStory === null) {
       startedStory = session.story;
       void playStory(session.story);

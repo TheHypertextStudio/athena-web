@@ -24,6 +24,7 @@ import {
   type TimeRecordRow,
   type TimeTx,
 } from './shared';
+import { announceActiveWorkChanged } from '../../mcp/active-work-notify';
 
 type TimeIntervalRow = typeof timeInterval.$inferSelect;
 
@@ -87,6 +88,9 @@ export async function updateTimeRecord(
   });
   /* v8 ignore next -- @preserve defensive: insert/update always returns a row */
   if (!updated) throw new NotFoundError('Time record not found');
+  if (updated.status === 'open' || updated.status === 'paused') {
+    await announceActiveWorkChanged(userId);
+  }
   return toTimeRecordOut(updated, userId);
 }
 

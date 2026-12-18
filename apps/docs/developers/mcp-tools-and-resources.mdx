@@ -499,6 +499,11 @@ Use these caller-scoped resources for discovery and Hub views:
 | `docket://hub/portfolio`   | Every workspace's programs and projects                                       |
 | `docket://hub/active-work` | Your current running or paused timer and its permission-filtered task context |
 
+Subscribe to `docket://hub/active-work` to hear when your work changes instead of polling it. Docket
+sends `notifications/resources/updated` to your own sessions when a timer starts, switches,
+resumes, pauses, or stops (including the stop when its task completes) and when the live record's
+title or task changes. Re-read the resource to get the new state.
+
 Read one entity through:
 
 ```text

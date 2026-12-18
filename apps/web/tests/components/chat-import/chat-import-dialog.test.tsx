@@ -79,7 +79,9 @@ describe('ChatImportDialog', () => {
     expect(post).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit answer' }));
-    expect((screen.getByLabelText('Chatbot answer') as HTMLTextAreaElement).value).toContain('t1');
+    const answer = screen.getByLabelText('Chatbot answer');
+    expect(answer).toBeInstanceOf(HTMLTextAreaElement);
+    expect(answer instanceof HTMLTextAreaElement ? answer.value : '').toContain('t1');
   });
 
   it('opens the draft plan after a valid paste', async () => {
@@ -100,7 +102,9 @@ describe('ChatImportDialog', () => {
       block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task', title: 'Ship' }] }),
     );
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1'));
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1');
+    });
     expect(post).toHaveBeenCalledWith({
       param: { orgId: 'org_1' },
       json: { text: expect.stringContaining('docket-import') as string },

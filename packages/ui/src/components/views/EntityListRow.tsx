@@ -66,14 +66,16 @@ export interface EntityListRowProps {
    */
   meta?: React.ReactNode;
   /**
-   * Let the subtitle wrap to two lines instead of truncating to one.
+   * Let the subtitle wrap to two lines instead of truncating to one, or pass `'all'` to show every
+   * line.
    *
    * @remarks
    * Off by default, which is the right shape when a subtitle is supporting metadata. Turn it on when
    * the subtitle IS the row's content — a narrated sentence truncated to one line at `text-xs` says
-   * almost nothing, which defeats the row entirely.
+   * almost nothing, which defeats the row entirely. Use `'all'` when the person decides from the
+   * subtitle, such as an agent's note on work it handed back.
    */
-  wrap?: boolean;
+  wrap?: boolean | 'all';
   /**
    * The trailing slot, pinned to the row's end: a status badge, secondary count, or actions.
    * Combine with {@link EntityListRowProps.revealTrailingOnHover} to reveal hover actions.
@@ -259,7 +261,11 @@ export function EntityListRow({
           <span
             className={cn(
               'text-on-surface-variant min-w-0',
-              wrap ? 'text-body-medium line-clamp-2 break-words' : 'text-body-medium truncate',
+              wrap === 'all'
+                ? 'text-body-medium break-words'
+                : wrap
+                  ? 'text-body-medium line-clamp-2 break-words'
+                  : 'text-body-medium truncate',
             )}
           >
             {subtitle}

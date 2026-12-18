@@ -10,6 +10,7 @@ import {
   ActionButton,
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -19,6 +20,7 @@ import {
   Text,
   Textarea,
 } from '@docket/ui/primitives';
+import { InlineBanner } from '@docket/ui/components';
 import { type JSX, useState } from 'react';
 
 import { api } from '@/lib/api';
@@ -64,13 +66,38 @@ function PromptRow({ prompt }: PromptRowProps): JSX.Element {
   );
 }
 
-/** The dialog hosted by `ChatImportProvider`. */
-export function ChatImportDialog({ organizationId, onOpenChange }: ChatImportDialogProps): JSX.Element {
+/** The answer the person pasted and the workspace it goes to. */
+interface ChatImportInput {
+  readonly orgId: string;
+  readonly text: string;
+}
+
+/** Props for {@link ImportIssues}. */
+interface ImportIssuesProps {
+  readonly issues: readonly DocketImportIssue[];
+}
+
+/** Every reason a pasted answer was refused, in one critical banner. */
+function ImportIssues({ issues }: ImportIssuesProps): JSX.Element | null {
+  if (issues.length === 0) return null;
+  return (
+    <InlineBanner tone="critical" title="Nothing was imported. Fix these and paste again:">
+      <ul className="list-disc pl-5">
+        {issues.map((issue, index) => (
+          <li key={`${issue.path.join('.')}-${String(index)}`}>{describeImportIssue(issue)}</li>
+        ))}
+      </ul>
+    </InlineBanner>
+  );
+}
+
+/** Parse locally first, then draft the plan and open it. */
+function useChatImport(organizationId: string | null, onOpenChange: (open: boolean) => void) {
   const router = useRouter();
   const [text, setText] = useState('');
   const [issues, setIssues] = useState<readonly DocketImportIssue[]>([]);
   const submit = useApiMutation({
-    mutationFn: (input: { readonly orgId: string; readonly text: string }) =>
+    mutationFn: (input: ChatImportInput) =>
       unwrap(
         () =>
           api.v1.orgs[':orgId']['chat-import'].$post({
@@ -108,8 +135,25 @@ export function ChatImportDialog({ organizationId, onOpenChange }: ChatImportDia
     );
   }
 
+  return { text, setText, issues, submit, close, review };
+}
+
+/** The dialog hosted by `ChatImportProvider`. */
+export function ChatImportDialog({
+  organizationId,
+  onOpenChange,
+}: ChatImportDialogProps): JSX.Element {
+  const { text, setText, issues, submit, close, review } = useChatImport(
+    organizationId,
+    onOpenChange,
+  );
   return (
-    <Dialog open={organizationId !== null} onOpenChange={(open) => (open ? undefined : close())}>
+    <Dialog
+      open={organizationId !== null}
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
       <DialogContent presentation={{ kind: 'centered', size: 'standard' }}>
         <DialogHeader>
           <DialogTitle>Import from chat</DialogTitle>
@@ -118,38 +162,27 @@ export function ChatImportDialog({ organizationId, onOpenChange }: ChatImportDia
             projects as a draft plan; nothing is created until you commit it.
           </DialogDescription>
         </DialogHeader>
-        <ul className="flex flex-col gap-3" aria-label="Prompts">
-          {CHAT_IMPORT_PROMPTS.map((prompt) => (
-            <PromptRow key={prompt.id} prompt={prompt} />
-          ))}
-        </ul>
-        <Field
-          label="Chatbot answer"
-          error={submit.isError ? 'Could not read that answer. Try again.' : undefined}
-        >
-          <Textarea
-            value={text}
-            rows={8}
-            placeholder="Paste the whole answer, including the docket-import block."
-            onChange={(event) => setText(event.target.value)}
-          />
-        </Field>
-        {issues.length > 0 ? (
-          <div role="alert" className="flex flex-col gap-1">
-            <Text as="p" token="label-large">
-              Nothing was imported. Fix these and paste again:
-            </Text>
-            <ul className="list-disc pl-5">
-              {issues.map((issue, index) => (
-                <li key={`${issue.path.join('.')}-${String(index)}`}>
-                  <Text as="span" token="body-small">
-                    {describeImportIssue(issue)}
-                  </Text>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <DialogBody className="flex flex-col gap-6">
+          <ul className="flex flex-col gap-3" aria-label="Prompts">
+            {CHAT_IMPORT_PROMPTS.map((prompt) => (
+              <PromptRow key={prompt.id} prompt={prompt} />
+            ))}
+          </ul>
+          <Field
+            label="Chatbot answer"
+            {...(submit.isError ? { error: 'Could not read that answer. Try again.' } : {})}
+          >
+            <Textarea
+              value={text}
+              rows={8}
+              placeholder="Paste the whole answer, including the docket-import block."
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </Field>
+          <ImportIssues issues={issues} />
+        </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={close}>
             Cancel

@@ -246,6 +246,16 @@ describe('DayPlan', () => {
     expect(screen.getAllByRole('link')).toHaveLength(7);
   });
 
+  it('wraps a long task title instead of cutting it without an ellipsis', () => {
+    const title = 'Update the offline sync help article for the new conflict screen';
+    render(
+      <DayPlan plan={[planItem({ id: 't1', title, sort: 0 })]} orgName={orgName} loading={false} />,
+    );
+    // A textarea cannot draw an ellipsis, so `truncate` on it only ever cut the title mid-word.
+    const field = screen.getByText(title, { selector: 'span, textarea' });
+    expect(field).not.toHaveClass('truncate');
+  });
+
   it('promotes the current item and does not repeat it as a row', () => {
     const now = planItem({ id: 't1', title: 'One', sort: 0 });
     render(

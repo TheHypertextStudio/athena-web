@@ -128,7 +128,13 @@ function TaskRowMeta({
   );
 }
 
-/** One cross-workspace task row, draggable onto the calendar and linking into the task. */
+/**
+ * One cross-workspace task row, draggable onto the calendar and linking into the task.
+ *
+ * @remarks
+ * The title carries no `truncate`: it is a textarea, which cannot draw an ellipsis, so on a phone
+ * a long title was cut mid-word. It wraps onto a second line instead.
+ */
 export default function HubTaskRow({
   task,
   orgLabel,
@@ -181,7 +187,7 @@ export default function HubTaskRow({
               }}
               canEdit={canRename}
               ariaLabel={`Task title: ${visibleTitle}`}
-              className="text-on-surface text-title-medium min-w-0 truncate"
+              className="text-on-surface text-title-medium min-w-0"
             />
           </>
         }

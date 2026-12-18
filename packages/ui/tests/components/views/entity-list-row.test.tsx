@@ -85,6 +85,19 @@ describe('EntityListRow', () => {
     expect(screen.getByTestId('trail')).toBeInTheDocument();
   });
 
+  it('centres the leading glyph on the first title line', () => {
+    render(
+      <EntityListRow
+        title="Review the CSV export pull request"
+        leading={<span data-testid="lead">L</span>}
+      />,
+    );
+    const slot = screen.getByTestId('lead').parentElement;
+    // One 24px title line tall, glyph centred in it, and anchored to the top of a wrapped title.
+    expect(slot).toHaveClass('min-h-6', 'items-center', 'self-start');
+    expect(slot).not.toHaveClass('pt-px');
+  });
+
   it('omits the optional slots entirely when not provided', () => {
     const { container } = render(<EntityListRow title="Bare" />);
     // Only the title column wrapper is present (no leading/subtitle/meta/trailing spans).

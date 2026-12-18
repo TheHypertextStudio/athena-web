@@ -299,7 +299,9 @@ export function EntityListRow({
   const body = (
     <>
       {leading !== undefined && leading !== null ? (
-        <span className="flex shrink-0 items-center self-start pt-px">{leading}</span>
+        // The slot is one title line tall (title-medium's 24px line box), so a glyph sits on the
+        // first line's centre whether the title wraps, carries a subtitle, or is a taller field.
+        <span className="flex min-h-6 shrink-0 items-center self-start">{leading}</span>
       ) : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={titleClass(wrap)}>{title}</span>

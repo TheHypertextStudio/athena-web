@@ -1,10 +1,14 @@
 'use client';
 
+import { useIsFetching } from '@tanstack/react-query';
 import { type JSX, useEffect } from 'react';
 
 import { beat, getCollateralSession, pause, signalDone, signalReady } from '@/lib/collateral';
 
 import { COLLATERAL_STORIES, type CollateralStep } from './collateral-stories';
+
+/** How long every query must stay idle before a still counts as fully loaded. */
+const SETTLE_MS = 1_200;
 
 /** How long a story waits for the element its next step needs before it gives up. */
 const STEP_TIMEOUT_MS = 15_000;
@@ -106,6 +110,23 @@ async function playStory(id: string): Promise<void> {
  * API every person uses.
  */
 export function CollateralBridge(): JSX.Element | null {
+  const fetching = useIsFetching();
+  // Stills wait for `html[data-collateral-settled]`, so a capture never catches a rail or an
+  // activity list that is still loading after the page's own content appeared.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!getCollateralSession()) return;
+    if (fetching > 0) {
+      delete root.dataset.collateralSettled;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      root.dataset.collateralSettled = '';
+    }, SETTLE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [fetching]);
   useEffect(() => {
     const session = getCollateralSession();
     if (!session) return;

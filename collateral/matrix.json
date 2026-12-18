@@ -18,25 +18,45 @@
           "id": "plan-outcome",
           "kind": "core",
           "path": "/orgs/{orgId}/plans/{planId}",
-          "ready": "text=Ready for paid teams >> visible=true"
+          "ready": "html[data-collateral-settled]",
+          "actions": [
+            {
+              "wait": "text=Ready for paid teams >> visible=true"
+            }
+          ]
         },
         {
           "id": "portfolio-timeline",
           "kind": "core",
           "path": "/portfolio",
-          "ready": "text=Enterprise onboarding >> visible=true"
+          "ready": "html[data-collateral-settled]",
+          "actions": [
+            {
+              "wait": "text=Enterprise onboarding >> visible=true"
+            }
+          ]
         },
         {
           "id": "task-brief",
           "kind": "detail",
           "path": "/orgs/{orgId}/tasks/{taskId}",
-          "ready": "text=Acceptance criteria >> visible=true"
+          "ready": "html[data-collateral-settled]",
+          "actions": [
+            {
+              "wait": "text=Sam Rivera >> visible=true"
+            }
+          ]
         },
         {
           "id": "plan-day",
           "kind": "home",
           "path": "/today",
-          "ready": "text=Review the CSV export pull request >> visible=true"
+          "ready": "html[data-collateral-settled]",
+          "actions": [
+            {
+              "wait": "text=Review the CSV export pull request >> visible=true"
+            }
+          ]
         }
       ],
       "stories": [

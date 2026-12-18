@@ -266,7 +266,9 @@ function WorkViewBulkActions(): JSX.Element | null {
         variant="secondary"
         label="Copy links"
         doneLabel="Copied"
-        doneMessage={selection.count === 1 ? 'Link copied.' : `${String(selection.count)} links copied.`}
+        doneMessage={
+          selection.count === 1 ? 'Link copied.' : `${String(selection.count)} links copied.`
+        }
         onAction={() => {
           const links = selection.selectedObjects.flatMap((object) => {
             const href = objectHref(object);

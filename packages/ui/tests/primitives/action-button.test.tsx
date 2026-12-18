@@ -21,15 +21,23 @@ async function press(name: string): Promise<void> {
 }
 
 it('says the action happened, announces it, then returns to rest after the timeout', async () => {
-  const action = vi.fn(async () => {});
+  const action = vi.fn(async () => true);
   render(
-    <ActionButton label="Copy prompt" doneLabel="Copied" doneMessage="Prompt copied." onAction={action} />,
+    <ActionButton
+      label="Copy prompt"
+      doneLabel="Copied"
+      doneMessage="Prompt copied."
+      onAction={action}
+    />,
   );
 
   await press('Copy prompt');
 
   expect(action).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Copied' })).toHaveAttribute('data-action-state', 'done');
+  expect(screen.getByRole('button', { name: 'Copied' })).toHaveAttribute(
+    'data-action-state',
+    'done',
+  );
   expect(screen.getByText('Prompt copied.')).toBeInTheDocument();
 
   act(() => {
@@ -66,7 +74,14 @@ it('says the action failed when it returns false or throws', async () => {
 });
 
 it('keeps every label in one cell so the button width does not change', async () => {
-  render(<ActionButton label="Copy links" doneLabel="Copied" doneMessage="Copied." onAction={() => true} />);
+  render(
+    <ActionButton
+      label="Copy links"
+      doneLabel="Copied"
+      doneMessage="Copied."
+      onAction={() => true}
+    />,
+  );
   const button = screen.getByRole('button', { name: 'Copy links' });
   const layers = [...button.children];
 
@@ -77,7 +92,7 @@ it('keeps every label in one cell so the button width does not change', async ()
 });
 
 it('ignores repeat presses while the action is still running', async () => {
-  let finish: () => void = () => {};
+  let finish: () => void = () => undefined;
   const action = vi.fn(
     () =>
       new Promise<void>((resolve) => {

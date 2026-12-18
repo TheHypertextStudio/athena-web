@@ -59,7 +59,7 @@ jobs:
       id-token: write
     name: Lint (${{ matrix.group }})
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +78,8 @@ jobs:
       - uses: ./.github/actions/setup
 
       # A cold apps shard must first build API and Admin dependencies before Web ESLint starts.
-      # The old 180-second cap killed Web lint at startup whenever remote Turbo caching was down.
+      # On a hosted ubuntu-24.04-arm runner a cold api or apps shard runs past 300 seconds, so the
+      # cap leaves room for a cache miss and still stops a hung ESLint well inside the job bound.
       - uses: TheHypertextStudio/release-engineering/actions/turbo-cache@31fd2b9bcf4a971f4d013e5b0f1aa576ad12b760
         with:
           workload-identity-provider: ${{ vars.GCP_TURBO_CACHE_WIF_PROVIDER }}
@@ -86,7 +87,7 @@ jobs:
           api: ${{ vars.TURBO_API }}
           team: ${{ vars.TURBO_TEAM }}
 
-      - run: timeout --signal=TERM --kill-after=10s 300s pnpm turbo run lint ${{ matrix.filter }} --concurrency=1
+      - run: timeout --signal=TERM --kill-after=10s 900s pnpm turbo run lint ${{ matrix.filter }} --concurrency=1
 
   # Sharded for the same reason as lint, and with the same memory ceiling intact: `tsc` holds a
   # whole program in memory per package, so each runner still typechecks one at a time. 26 packages

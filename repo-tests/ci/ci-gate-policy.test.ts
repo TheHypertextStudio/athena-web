@@ -534,7 +534,7 @@ describe('the real workflows', () => {
     const lint = ci?.jobs.find((job) => job.id === 'lint');
     const lintCommand = lint?.steps.find((step) => step.run?.includes('turbo run lint'))?.run;
 
-    expect(lintCommand).toContain('timeout --signal=TERM --kill-after=10s 300s');
+    expect(lintCommand).toContain('timeout --signal=TERM --kill-after=10s 900s');
   });
 
   it('runs the complete release directory against PostgreSQL', () => {

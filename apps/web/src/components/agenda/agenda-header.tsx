@@ -9,7 +9,7 @@
  * directly. The Today shortcut uses the same display-zone day as Agenda.
  */
 import { DatePicker } from '@docket/ui/components';
-import { type JSX, type KeyboardEvent, useRef } from 'react';
+import { type JSX, useEffect, useRef } from 'react';
 
 import { formatDay } from '@/components/date-picker';
 
@@ -32,30 +32,42 @@ function formatAgendaMonth(iso: string): string {
 export default function AgendaHeader(): JSX.Element {
   const { date, today, goToDate, goToPreviousDay, goToNextDay, goToToday } = useAgenda();
   const datePickerHostRef = useRef<HTMLDivElement>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      goToPreviousDay();
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      goToNextDay();
-    } else if (event.key.toLowerCase() === 't') {
-      event.preventDefault();
-      goToToday();
-    } else if (event.key.toLowerCase() === 'g') {
-      event.preventDefault();
-      datePickerHostRef.current?.querySelector('button')?.click();
-    }
-  }
+  // The day shortcuts belong to whichever control inside the group has focus, so the group
+  // listens for them as they bubble rather than becoming a control itself. A native listener
+  // also keeps keys typed in the portalled date picker from moving the day.
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return undefined;
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goToPreviousDay();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goToNextDay();
+      } else if (event.key.toLowerCase() === 't') {
+        event.preventDefault();
+        goToToday();
+      } else if (event.key.toLowerCase() === 'g') {
+        event.preventDefault();
+        datePickerHostRef.current?.querySelector('button')?.click();
+      }
+    };
+    group.addEventListener('keydown', handleKeyDown);
+    return () => {
+      group.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [goToPreviousDay, goToNextDay, goToToday]);
 
   return (
     <div
+      ref={groupRef}
       role="group"
       aria-label="Agenda date navigation"
       className="flex min-w-0 shrink-0 flex-col gap-1"
-      onKeyDown={handleKeyDown}
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div ref={datePickerHostRef} className="min-w-0 flex-1">

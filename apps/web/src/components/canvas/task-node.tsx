@@ -157,7 +157,6 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
   };
   const selection = useSelectableRow(object);
   const { onClick: selectionClick, ref: selectionRef, ...selectionRowProps } = selection.rowProps;
-  void selectionClick;
   const relation = useCanvasRelationDropTarget(object);
   return (
     <ObjectSurface
@@ -170,6 +169,7 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
         role="treeitem"
         aria-level={taskHierarchyLevel(hierarchyDepth)}
         {...selectionRowProps}
+        aria-selected={selection.selected}
         ref={(element) => {
           selectionRef(element);
           relation.dropProps.ref(element);

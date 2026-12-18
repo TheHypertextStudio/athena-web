@@ -278,7 +278,7 @@ function useGeometryReports({
 function useInspectorFocus(
   open: boolean,
   mode: InspectorMode,
-  pane: RefObject<HTMLDivElement | null>,
+  pane: RefObject<HTMLElement | null>,
   canvasColumn: RefObject<HTMLDivElement | null>,
 ): void {
   const openerRef = useRef<HTMLElement | null>(null);
@@ -346,29 +346,35 @@ function DockedColumn({
  * ref — and the pane needs one to take focus when it covers the canvas. Its z-index sits above
  * `CanvasOverlayPanel`'s `--z-canvas-chrome`, the layer the canvas keeps its own chrome on: a pane that
  * covers the canvas has to cover the minimap, the zoom controls, and the viewport toolbar too.
+ *
+ * It is a non-modal `<dialog>` because it behaves as one: it makes the canvas inert, takes focus,
+ * and closes on Escape. React renders it already `open`, so no browser dialog focus or Escape
+ * behavior runs; `size-auto` undoes the `fit-content` size browsers give a dialog, so the insets
+ * stretch it over the canvas.
  */
 function CoveringPane({
   pane,
   onKeyDown,
   children,
 }: {
-  readonly pane: RefObject<HTMLDivElement | null>;
+  readonly pane: RefObject<HTMLDialogElement | null>;
   readonly onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <div
+    <dialog
+      open
       ref={pane}
       tabIndex={-1}
       aria-label="Selection details"
       onKeyDown={onKeyDown}
       className={cn(
         surfaceToneColor('card'),
-        'animate-in fade-in-0 @container absolute inset-0 z-(--z-canvas-cover) flex min-h-0 flex-col duration-(--dur-base) outline-none',
+        'animate-in fade-in-0 @container absolute inset-0 z-(--z-canvas-cover) flex size-auto min-h-0 flex-col duration-(--dur-base) outline-none',
       )}
     >
       {children}
-    </div>
+    </dialog>
   );
 }
 
@@ -387,7 +393,7 @@ export function GraphInspectorHost({
   const [row, attachRow] = useForwardedRowRef(hostRef);
   const pinnedRef = useRef<HTMLDivElement | null>(null);
   const [floatingWidth, setFloatingWidth] = useState(0);
-  const paneRef = useRef<HTMLDivElement | null>(null);
+  const paneRef = useRef<HTMLDialogElement | null>(null);
   const canvasColumnRef = useRef<HTMLDivElement | null>(null);
   const wide = useWideHost(row);
   const open = aside !== null;
@@ -428,11 +434,7 @@ export function GraphInspectorHost({
             onWidthChange={setFloatingWidth}
             className="w-[clamp(16rem,22%,20rem)]"
           >
-            <div
-              ref={paneRef}
-              data-presentation="floating"
-              className="flex h-full min-h-0 flex-col"
-            >
+            <div data-presentation="floating" className="flex h-full min-h-0 flex-col">
               <div ref={pinnedRef} className="flex h-full min-h-0 w-full flex-col">
                 {aside}
               </div>

@@ -572,10 +572,10 @@ export function WorkLocationTimedLaneContext({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span
-                    tabIndex={0}
+                    role="img"
                     aria-label={`${region.label} work location`}
                     aria-describedby={descriptionId}
-                    className="focus-visible:outline-primary pointer-events-auto absolute -top-5 -left-2 flex size-10 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
+                    className="pointer-events-auto absolute -top-5 -left-2 flex size-10 items-center justify-center rounded-full"
                   >
                     <span
                       data-work-location-marker-kind={region.isHome ? 'home' : 'place'}

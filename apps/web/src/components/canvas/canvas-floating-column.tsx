@@ -45,7 +45,7 @@ function focusIsLost(): boolean {
  *
  * @returns the focus and blur handlers for the column, which remember the last control focused
  * inside it; after every render, a remembered control that has left the document while focus is
- * lost hands focus to the column itself.
+ * lost hands focus to the column's landmark.
  */
 function useRetainedFocus(column: React.RefObject<HTMLDivElement | null>): {
   onFocus: (event: React.FocusEvent<HTMLDivElement>) => void;
@@ -56,7 +56,8 @@ function useRetainedFocus(column: React.RefObject<HTMLDivElement | null>): {
     const last = lastFocused.current;
     if (last === null || last.isConnected || !focusIsLost()) return;
     lastFocused.current = null;
-    column.current?.focus({ preventScroll: true });
+    const landmark = column.current?.firstElementChild;
+    if (landmark instanceof HTMLElement) landmark.focus({ preventScroll: true });
   });
   const onFocus = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
     lastFocused.current = event.target;
@@ -109,27 +110,28 @@ export default function CanvasFloatingColumn({
     <div
       ref={ref}
       data-testid="canvas-floating-column"
-      tabIndex={-1}
       onFocus={retained.onFocus}
       onBlur={retained.onBlur}
-      onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || !onEscape) return;
-        event.stopPropagation();
-        onEscape();
-      }}
       className={cn(
-        'absolute top-2 bottom-2 z-(--z-canvas-chrome) flex min-h-0 flex-col outline-none',
+        'absolute top-2 bottom-2 z-(--z-canvas-chrome) flex min-h-0 flex-col',
         'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-2 motion-safe:duration-(--dur-base)',
         className,
       )}
       style={{ right: CANVAS_OVERLAY_GUTTER + offsetRight }}
     >
+      {/* The landmark, not its positioning wrapper, takes retained focus and answers Escape. */}
       <Surface
         as="aside"
         tone="floating"
         shape="small"
         aria-label={label}
-        className="@container flex h-full min-h-0 w-full flex-col overflow-hidden"
+        tabIndex={-1}
+        onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
+          if (event.key !== 'Escape' || event.defaultPrevented || !onEscape) return;
+          event.stopPropagation();
+          onEscape();
+        }}
+        className="@container flex h-full min-h-0 w-full flex-col overflow-hidden outline-none"
       >
         {children}
       </Surface>

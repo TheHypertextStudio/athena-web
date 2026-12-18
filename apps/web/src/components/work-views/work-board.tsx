@@ -248,7 +248,6 @@ function WorkBoardCard<TTarget extends ViewTarget>({
   const card = (
     <article
       ref={relation.dropProps.ref}
-      role="article"
       aria-label={workViewRowTitle(row)}
       data-drop-state={relation.dropState}
       data-selecting={selectionActive || selected}
@@ -468,7 +467,6 @@ export function WorkBoard<TTarget extends ViewTarget>({
         {columns.map((column) => (
           <section
             key={column.key}
-            role="region"
             aria-label={`${column.label} column`}
             className="bg-surface-container-low flex min-h-0 w-72 flex-col rounded-xl"
           >

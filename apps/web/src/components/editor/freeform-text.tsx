@@ -14,7 +14,7 @@ import { Markdown } from '@tiptap/markdown';
 import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import type { JSX, MouseEvent as ReactMouseEvent } from 'react';
+import type { JSX } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@docket/ui/lib/utils';
@@ -50,6 +50,7 @@ import { createTaskListShortcutExtension } from './task-list-shortcut';
 import { TableControls } from './table-controls';
 import type { SlashCommand } from './slash-commands';
 import { useDocumentFigureUploads } from './use-document-figure-uploads';
+import { usePlaceCaretFromInset } from './use-place-caret-from-inset';
 
 /** Props for {@link FreeformTextEditor}. */
 export interface FreeformTextEditorProps {
@@ -132,21 +133,30 @@ function EmptyDocumentPrompt({
   placeholder,
   contributions,
 }: EmptyDocumentPromptProps): JSX.Element | null {
+  const promptRef = useRef<HTMLDivElement>(null);
+  // The prompt is a pointer shortcut into the editor, which keyboard users already reach
+  // directly, so it forwards a press on its text without becoming a control itself.
+  useEffect(() => {
+    const prompt = promptRef.current;
+    if (!prompt) return undefined;
+    const focusEditor = (event: MouseEvent): void => {
+      if (event.target instanceof Element && event.target.closest('button, a, [role="menuitem"]')) {
+        return;
+      }
+      event.preventDefault();
+      editor.commands.focus('end');
+    };
+    prompt.addEventListener('mousedown', focusEditor);
+    return () => {
+      prompt.removeEventListener('mousedown', focusEditor);
+    };
+  }, [editor, visible]);
   if (!visible) return null;
   return (
     <div
+      ref={promptRef}
       data-editor-empty-actions=""
       className="text-on-surface-variant text-body-medium z-10 flex w-fit max-w-full flex-col items-start gap-1.5 self-start"
-      onMouseDown={(event) => {
-        if (
-          event.target instanceof Element &&
-          event.target.closest('button, a, [role="menuitem"]')
-        ) {
-          return;
-        }
-        event.preventDefault();
-        editor.commands.focus('end');
-      }}
     >
       <span>{placeholder}</span>
       {contributions.map((contribution) => (
@@ -503,48 +513,13 @@ export function FreeformTextEditor({
     setIsEmpty(value.trim().length === 0);
   }, [editor, value, mentions.suppressReconcile]);
 
-  if (!editor) return null;
+  usePlaceCaretFromInset(surfaceRef, editor, isEditingEnabled);
 
-  /**
-   * Put a caret wherever the reader clicked, including the surface's own inset.
-   *
-   * @remarks
-   * A host paints this element and pads it, so its inset is part of the box a reader sees as the
-   * writing area — and every click that landed there used to do nothing at all. Resolving the
-   * click through `posAtCoords` is what makes that safe: the caret goes to the position nearest
-   * the pointer, so clicking beside the first line lands on the first line. An earlier attempt
-   * focused the document's end instead, which scrolled a long body to the bottom and threw away a
-   * caret the reader had already placed; that is the behavior this must not bring back.
-   */
-  const placeCaretFromInset = (event: ReactMouseEvent<HTMLDivElement>): void => {
-    if (!isEditingEnabled || event.target !== event.currentTarget) return;
-    event.preventDefault();
-    try {
-      // Clamp into the content box before asking. `posAtCoords` answers null for a point outside
-      // it, and the inset is entirely outside it — so asking with the raw coordinates returns
-      // nothing for exactly the clicks this handler exists to serve. Clamping keeps the axis the
-      // reader aimed with: a click level with the first line stays level with the first line.
-      const content = editor.view.dom.getBoundingClientRect();
-      const found = editor.view.posAtCoords({
-        left: Math.min(Math.max(event.clientX, content.left + 1), content.right - 1),
-        top: Math.min(Math.max(event.clientY, content.top + 1), content.bottom - 1),
-      });
-      if (found) {
-        editor.chain().focus().setTextSelection(found.pos).run();
-        return;
-      }
-      editor.commands.focus(event.clientY < content.top ? 'start' : 'end');
-    } catch {
-      // `posAtCoords` reads layout, which a test environment does not have. Focusing without a
-      // position is still better than swallowing the click.
-      editor.commands.focus();
-    }
-  };
+  if (!editor) return null;
 
   return (
     <div
       ref={surfaceRef}
-      onMouseDown={placeCaretFromInset}
       data-editor-surface=""
       className={cn(
         'relative flex min-h-0 max-w-[75ch] flex-1 flex-col [&_.ProseMirror]:min-h-10 [&_.ProseMirror]:flex-1 [&_.ProseMirror]:outline-none [&_.ProseMirror_.is-editor-empty:first-child::before]:hidden [&_.tableWrapper[data-table-controls-visible]]:mt-16 sm:[&_.tableWrapper[data-table-controls-visible]]:mt-14',

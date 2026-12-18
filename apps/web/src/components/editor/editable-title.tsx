@@ -30,7 +30,7 @@
  * so the double-click can pre-empt the open.
  */
 import { cn } from '@docket/ui/lib/utils';
-import { type JSX, useEffect, useRef, useState } from 'react';
+import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { useDebouncedAutosave } from '@/lib/use-debounced-autosave';
 
@@ -59,6 +59,46 @@ export interface EditableTitleProps {
   placeholder?: string;
 }
 
+/**
+ * Run a row's open action from a single click on its resting title, after a delay a double-click
+ * can cancel.
+ *
+ * @remarks
+ * The resting title is not a control of its own; the row around it is. For a pointer, a click on
+ * the title races a double-click, so the title claims the row's single click as it bubbles and
+ * defers the open. The native listener stops the click before React's root sees it, so neither
+ * the row's onClick nor an `<a href>` ancestor acts on it.
+ *
+ * @param title - The resting title, when it is rendered.
+ * @param openTimer - The pending open, shared with the double-click that cancels it.
+ * @param onActivate - The row's open action; without one the click is left to the row.
+ * @param resting - Whether the resting title is on screen, so the listener follows its mounts.
+ */
+function useDeferredRowOpen(
+  title: RefObject<HTMLSpanElement | null>,
+  openTimer: RefObject<ReturnType<typeof setTimeout> | null>,
+  onActivate: (() => void) | undefined,
+  resting: boolean,
+): void {
+  useEffect(() => {
+    const element = title.current;
+    if (!resting || !element || !onActivate) return undefined;
+    const openAfterSingleClick = (event: MouseEvent): void => {
+      event.stopPropagation();
+      event.preventDefault();
+      if (openTimer.current) clearTimeout(openTimer.current);
+      openTimer.current = setTimeout(() => {
+        openTimer.current = null;
+        onActivate();
+      }, OPEN_AFTER_SINGLE_CLICK_MS);
+    };
+    element.addEventListener('click', openAfterSingleClick);
+    return () => {
+      element.removeEventListener('click', openAfterSingleClick);
+    };
+  }, [title, openTimer, onActivate, resting]);
+}
+
 /** A single-line title that edits in place. */
 export function EditableTitle({
   value,
@@ -73,6 +113,7 @@ export function EditableTitle({
   const [draft, setDraft] = useState(value);
   const [focused, setFocused] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The most recent value we've asked `onSave` to persist, so a forced Enter-save doesn't get
   // re-sent a second time when the debounce it pre-empted fires afterward.
@@ -106,6 +147,9 @@ export function EditableTitle({
     [],
   );
 
+  const resting = canEdit && activate === 'doubleClick' && !focused;
+  useDeferredRowOpen(titleRef, openTimer, onActivate, resting);
+
   // Focus + select the whole title when a doubleClick-mode row swaps its span for the field.
   useEffect(() => {
     if (!focused) return;
@@ -138,20 +182,7 @@ export function EditableTitle({
     if (!focused) {
       return (
         <span
-          onClick={(event) => {
-            // Own the title's click so the row can't open behind us; defer the open so a
-            // double-click (edit) can cancel it. Clicks elsewhere on the row open immediately.
-            if (!onActivate) return;
-            // stopPropagation blocks a row's onClick; preventDefault blocks an <a href> ancestor's
-            // navigation — so the title owns the gesture whether the row opens via handler or link.
-            event.stopPropagation();
-            event.preventDefault();
-            clearOpenTimer();
-            openTimer.current = setTimeout(() => {
-              openTimer.current = null;
-              onActivate();
-            }, OPEN_AFTER_SINGLE_CLICK_MS);
-          }}
+          ref={titleRef}
           onDoubleClick={(event) => {
             event.stopPropagation();
             clearOpenTimer();

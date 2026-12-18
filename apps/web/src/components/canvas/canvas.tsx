@@ -32,7 +32,6 @@ import { cn } from '@docket/ui/lib/utils';
 import { surfaceToneColor, surfaceToneVariable } from '@docket/ui/primitives';
 import {
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -68,13 +67,10 @@ import { useControlledFlow, useFitViewOnChange } from './use-controlled-flow';
 import { deriveGraphInitialFrame } from './graph-initial-frame';
 import { type CanvasDensity, type LayoutDirection, useDagreLayout } from './use-dagre-layout';
 import { useGraphHighlight } from './use-graph-highlight';
-import {
-  edgeKind,
-  type GraphInteractionHandlers,
-  useGraphInteractions,
-} from './use-graph-interactions';
+import { type GraphInteractionHandlers, useGraphInteractions } from './use-graph-interactions';
 import { LodProvider, useLodValue } from './use-lod';
 import { isCanvasEditableTarget } from './canvas-keyboard';
+import { useDeleteSelectedDependencies } from './use-delete-selected-dependencies';
 
 /** Keep handle taps in connection mode rather than opening a covering inspector. */
 function nodeInspectHandler(select: CanvasProps['onSelectNode']): NodeMouseHandler {
@@ -296,27 +292,13 @@ function CanvasInner({
   const lod = useLodValue();
   const initialFrame = useMemo(() => deriveGraphInitialFrame(nodes, edges), [nodes, edges]);
   const areaSelecting = shiftSelecting || oneShotSelecting;
-  const handleCanvasKeyDown = useCallback(
-    (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-      if (
-        !interactive ||
-        onDeleteEdge === undefined ||
-        isCanvasEditableTarget(event.target) ||
-        (event.key !== 'Delete' && event.key !== 'Backspace') ||
-        nodes.some(({ selected }) => selected)
-      ) {
-        return;
-      }
-      const selectedDependencies = edges.filter(
-        (edge) => edge.selected === true && edgeKind(edge) !== 'subtask',
-      );
-      if (selectedDependencies.length === 0) return;
-      event.preventDefault();
-      event.stopPropagation();
-      for (const edge of selectedDependencies) onDeleteEdge(edge);
-    },
-    [edges, interactive, nodes, onDeleteEdge],
-  );
+  useDeleteSelectedDependencies({
+    container: containerRef,
+    interactive,
+    nodes,
+    edges,
+    onDeleteEdge,
+  });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -452,7 +434,6 @@ function CanvasInner({
       <div
         ref={containerRef}
         tabIndex={-1}
-        onKeyDown={handleCanvasKeyDown}
         className={cn('relative h-full min-h-0 w-full focus:outline-none', className)}
       >
         <div ref={viewportRef} data-testid="canvas-viewport" className="absolute inset-0 min-h-0">

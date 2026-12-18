@@ -49,7 +49,7 @@ describe('CanvasFloatingColumn', () => {
         <p>Created</p>
       </CanvasFloatingColumn>,
     );
-    const column = screen.getByTestId('canvas-floating-column');
+    const column = screen.getByRole('complementary', { name: 'Selection details' });
     expect(document.activeElement).toBe(column);
     fireEvent.keyDown(column, { key: 'Escape' });
     expect(onEscape).toHaveBeenCalledTimes(1);

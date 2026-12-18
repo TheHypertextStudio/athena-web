@@ -128,7 +128,6 @@ function ProjectNodeComponent({ id, data, selected, isConnectable }: NodeProps):
   };
   const selection = useSelectableRow(object);
   const { onClick: selectionClick, ref: selectionRef, ...selectionRowProps } = selection.rowProps;
-  void selectionClick;
   const relation = useCanvasRelationDropTarget(object);
 
   return (
@@ -137,6 +136,7 @@ function ProjectNodeComponent({ id, data, selected, isConnectable }: NodeProps):
         role="treeitem"
         aria-level={1}
         {...selectionRowProps}
+        aria-selected={selection.selected}
         ref={(element) => {
           selectionRef(element);
           relation.dropProps.ref(element);

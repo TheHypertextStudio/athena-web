@@ -805,6 +805,7 @@ function LabelRow({
   const row = (
     <div
       role="row"
+      tabIndex={-1}
       data-timeline-track="row"
       className={cn(
         'absolute inset-x-0 flex items-center gap-2 transition-colors',
@@ -849,12 +850,11 @@ const SPAN_FORMAT = new Intl.DateTimeFormat(undefined, {
 
 /** Build the accessible description for a bar: name, status, and span. */
 function describe<T>(catalog: TimelineCatalog<T>, row: T, span: TimelineSpan): string {
-  const fmt = SPAN_FORMAT;
   const semanticRange = catalog.spanLabel?.(row) ?? null;
   const range =
     semanticRange ??
     (span.start === span.end
-      ? fmt.format(new Date(span.start))
-      : `${fmt.format(new Date(span.start))} to ${fmt.format(new Date(span.end))}`);
+      ? SPAN_FORMAT.format(new Date(span.start))
+      : `${SPAN_FORMAT.format(new Date(span.start))} to ${SPAN_FORMAT.format(new Date(span.end))}`);
   return `${catalog.label(row)} — ${catalog.statusLabel(row)}, ${range}`;
 }

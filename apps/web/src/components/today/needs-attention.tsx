@@ -4,8 +4,12 @@
  * `today/needs-attention` — work that needs a decision today and is not on the plan.
  *
  * @remarks
- * Three groups, each answering a different question, none of them repeating the plan below:
+ * Four groups, each answering a different question, none of them repeating the plan below:
  *
+ * - **Review** — an agent finished work and handed it back. Each row names the agent and the first
+ *   line of what it says it did, because that is what a person checks. These come out of the
+ *   approvals list (see `agent-reviews.ts`), so "Approvals" only means an agent holding for a
+ *   signature.
  * - **Approvals** — an agent paused and is holding for a signature. The DTO calls this "the most
  *   urgent pane" (`apps/api/src/contracts/hub.ts`), and the product doctrine backs it: an agent never
  *   quietly changes things on someone's behalf. A signature outranks anything self-scheduled, so
@@ -37,6 +41,8 @@ import { TodaySection } from './today-section';
 
 /** Props for {@link NeedsAttention}. */
 export interface NeedsAttentionProps {
+  /** Tasks an agent handed back for review, each captioned with the agent and its summary. */
+  readonly reviews?: readonly HubTaskItem[];
   /** Tasks behind agent sessions awaiting this person's approval. */
   readonly approvals: readonly HubTaskItem[];
   /** Tasks blocked by an incomplete dependency. */
@@ -76,21 +82,23 @@ function Group({
   );
 }
 
-/** Approvals, blockers, and unplanned deadlines — none of which the plan below covers. */
+/** Reviews, approvals, blockers, and unplanned deadlines — none of which the plan below covers. */
 export default function NeedsAttention({
+  reviews = [],
   approvals,
   blocked,
   dueToday,
   orgName,
 }: NeedsAttentionProps): JSX.Element | null {
-  const total = approvals.length + blocked.length + dueToday.length;
+  const total = reviews.length + approvals.length + blocked.length + dueToday.length;
   if (total === 0) return null;
   // With a single group showing, its count and the section's are the same number printed twice.
-  const groups = [approvals, blocked, dueToday].filter((group) => group.length > 0).length;
+  const groups = [reviews, approvals, blocked, dueToday].filter((group) => group.length > 0).length;
   const showCount = groups > 1;
   return (
     <TodaySection id="needs-attention-heading" heading="Needs attention" count={total}>
       <Stack gap={4}>
+        <Group heading="Review" tasks={reviews} orgName={orgName} showCount={showCount} />
         <Group heading="Approvals" tasks={approvals} orgName={orgName} showCount={showCount} />
         <Group heading="Blocked" tasks={blocked} orgName={orgName} showCount={showCount} />
         <Group heading="Due today" tasks={dueToday} orgName={orgName} showCount={showCount} />

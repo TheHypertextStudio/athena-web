@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 
 import NeedsAttention from '../../src/components/today/needs-attention';
+import { reviewSubtitle, splitReviews } from '../../src/components/today/agent-reviews';
 import DayPlan from '../../src/components/today/day-plan';
 import type * as DailyQueries from '../../src/components/daily-planning/daily-planning-queries';
 
@@ -185,6 +186,51 @@ describe('NeedsAttention', () => {
     );
     expect(screen.queryByRole('heading', { name: /approval/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: /blocked/i })).toBeInTheDocument();
+  });
+
+  it('lists agent reviews in their own group, naming the agent and what it did', () => {
+    const review = task({ id: 'r1', title: 'Summarize volunteer survey responses' });
+    const approval = task({ id: 'a1', title: 'Send the donor notes' });
+    const split = splitReviews(
+      [review, approval],
+      [
+        {
+          kind: 'review',
+          agent: { name: 'Survey bot' },
+          task: { id: review.id },
+          summary: '\nGrouped 42 responses into five themes.\nDetails in the comment.',
+        },
+        { kind: 'question' },
+      ],
+    );
+    render(
+      <NeedsAttention
+        reviews={split.reviews}
+        approvals={split.approvals}
+        blocked={[]}
+        dueToday={[]}
+        orgName={orgName}
+      />,
+    );
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(['Review1', 'Approvals1']);
+    const reviews = screen.getByLabelText('Review');
+    expect(reviews).toHaveTextContent('Summarize volunteer survey responses');
+    expect(reviews).toHaveTextContent('Survey bot: Grouped 42 responses into five themes.');
+    expect(reviews).not.toHaveTextContent('Details in the comment.');
+    expect(screen.getByLabelText('Approvals')).not.toHaveTextContent('Summarize');
+  });
+
+  it('still names the agent when it left no summary', () => {
+    expect(
+      reviewSubtitle({
+        kind: 'review',
+        agent: { name: 'Survey bot' },
+        task: { id: 'x' },
+        summary: null,
+      }),
+    ).toBe('Survey bot finished this');
   });
 });
 

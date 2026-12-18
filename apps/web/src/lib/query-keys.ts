@@ -290,6 +290,8 @@ export const queryKeys = {
   workLocationAssertions: () => ['me', 'work-location', 'assertions'] as const,
   workLocationSync: () => ['me', 'work-location', 'sync-state'] as const,
   hubPreferences: () => ['me', 'hub-preferences'] as const,
+  /** Decisions, questions and reviews waiting on the caller, across workspaces. */
+  hubNeedsYou: () => ['me', 'hub-needs-you'] as const,
   /** Every composer draft the person can return to, across workspaces. */
   drafts: () => ['me', 'drafts'] as const,
   draft: (draftId: string) => ['me', 'drafts', draftId] as const,

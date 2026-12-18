@@ -30,6 +30,11 @@ export function describeImportIssue(issue: DocketImportIssue): string {
   const where =
     root === 'items' && typeof index === 'number' ? `Item ${String(index + 1)}` : 'The block';
   if (issue.kind === 'reference') return `${where}: ${issue.message}`;
-  const name = typeof field === 'string' ? FIELD_NAMES[field] : typeof root === 'string' ? FIELD_NAMES[root] : undefined;
+  const name =
+    typeof field === 'string'
+      ? FIELD_NAMES[field]
+      : typeof root === 'string'
+        ? FIELD_NAMES[root]
+        : undefined;
   return `${where}: ${name ? `the ${name}` : 'a field'} is missing or not in the expected form.`;
 }

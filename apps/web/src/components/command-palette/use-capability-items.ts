@@ -88,6 +88,25 @@ interface CapabilityItemsInput {
   readonly sessionOwnerUserId: string | null;
 }
 
+/** Sign out and purge this account's local data, reporting either failure to the interlock. */
+function signOutFromPalette(
+  queryClient: ReturnType<typeof useQueryClient>,
+  sessionOwnerUserId: string | null,
+  authentication: ReturnType<typeof useOptionalAuthenticationInterlock>,
+): void {
+  if (sessionOwnerUserId === null) {
+    authentication?.reportSignOutFailure();
+    return;
+  }
+  void signOutAndPurge(queryClient, sessionOwnerUserId).catch((error: unknown) => {
+    if (error instanceof SignOutCleanupError) {
+      authentication?.reportSessionCleanupFailure();
+      return;
+    }
+    authentication?.reportSignOutFailure();
+  });
+}
+
 /** Resolve feature-owned application capabilities into executable palette rows. */
 export function useCapabilityItems({
   open,
@@ -147,17 +166,7 @@ export function useCapabilityItems({
         setDensity(DENSITIES[(index + 1) % DENSITIES.length] ?? 'comfortable');
       },
       signOut: () => {
-        if (sessionOwnerUserId === null) {
-          authentication?.reportSignOutFailure();
-          return;
-        }
-        void signOutAndPurge(queryClient, sessionOwnerUserId).catch((error: unknown) => {
-          if (error instanceof SignOutCleanupError) {
-            authentication?.reportSessionCleanupFailure();
-            return;
-          }
-          authentication?.reportSignOutFailure();
-        });
+        signOutFromPalette(queryClient, sessionOwnerUserId, authentication);
       },
     };
 

@@ -266,61 +266,60 @@ export function AppShellFrame({ children, initialSession }: AppShellFrameProps):
           {/* Creation state belongs above the palette so commands and page launchers converge on
             one request. Kind-specific bodies are mounted into this seam as they migrate. */}
           <CreateObjectProvider>
-            {/* The palette's navigate actions are static route pushes, so it is armed as soon as we
-              know whose workspace to search — not once every workspace has loaded. */}
             <ChatImportProvider>
-            <CommandPaletteProvider enabled={!identityUnknown}>
-              {dailyPlanningEntry(status, isPending, identitySwitching, userId)}
-              {/* This is the first place that durable local state can bind to a resolved account. */}
-              <OfflineSyncRuntime userId={userId} />
-              <SessionSnapshotPersistence
-                identity={
-                  status === 'authenticated' && session
-                    ? {
-                        userId: session.user.id,
-                        name: session.user.name,
-                        email: session.user.email,
-                        image: session.user.image ?? null,
+              {/* The palette's navigate actions are static route pushes, so it is armed as soon as
+                we know whose workspace to search — not once every workspace has loaded. */}
+              <CommandPaletteProvider enabled={!identityUnknown}>
+                {dailyPlanningEntry(status, isPending, identitySwitching, userId)}
+                {/* This is the first place that durable local state can bind to a resolved account. */}
+                <OfflineSyncRuntime userId={userId} />
+                <SessionSnapshotPersistence identity={snapshotIdentity(status, session)} />
+                <ResolvedAccountProvider userId={renderedStorageUserId}>
+                  <OpenDocumentsProvider userId={renderedStorageUserId}>
+                    <AppShellInner
+                      accountIdentity={renderedAccountIdentity}
+                      identityUnknown={identityUnknown}
+                      workspacesUnknown={workspacesUnknown}
+                      sessionRejected={sessionRejected}
+                      settingsSurface={settingsSurface}
+                      calendarSurface={calendarSurface}
+                      routeOrgId={routeOrgId}
+                      userId={renderedStorageUserId}
+                      offline={
+                        status === 'unreachable'
+                          ? {
+                              online,
+                              onRetry: () => {
+                                void refetch();
+                              },
+                            }
+                          : null
                       }
-                    : null
-                }
-              />
-              <ResolvedAccountProvider userId={renderedStorageUserId}>
-                <OpenDocumentsProvider userId={renderedStorageUserId}>
-                  <AppShellInner
-                    accountIdentity={renderedAccountIdentity}
-                    identityUnknown={identityUnknown}
-                    workspacesUnknown={workspacesUnknown}
-                    sessionRejected={sessionRejected}
-                    settingsSurface={settingsSurface}
-                    calendarSurface={calendarSurface}
-                    routeOrgId={routeOrgId}
-                    userId={renderedStorageUserId}
-                    offline={
-                      status === 'unreachable'
-                        ? {
-                            online,
-                            onRetry: () => {
-                              void refetch();
-                            },
-                          }
-                        : null
-                    }
-                    unavailable={unavailable}
-                    workspaceKey={workspaceKeyFromPath(pathname)}
-                    homeKey={homeKeyFromPath(pathname)}
-                  >
-                    {children}
-                  </AppShellInner>
-                </OpenDocumentsProvider>
-              </ResolvedAccountProvider>
-            </CommandPaletteProvider>
+                      unavailable={unavailable}
+                      workspaceKey={workspaceKeyFromPath(pathname)}
+                      homeKey={homeKeyFromPath(pathname)}
+                    >
+                      {children}
+                    </AppShellInner>
+                  </OpenDocumentsProvider>
+                </ResolvedAccountProvider>
+              </CommandPaletteProvider>
             </ChatImportProvider>
           </CreateObjectProvider>
         </ActiveOrgContext>
       </ReachabilityProvider>
     </ContextProvider>
   );
+}
+
+/** The identity to remember for offline starts, once the live session is confirmed. */
+function snapshotIdentity(
+  status: ReturnType<typeof resolveSessionStatus>,
+  session: ReturnType<typeof useAuthenticatedIdentity>['session'],
+): Parameters<typeof SessionSnapshotPersistence>[0]['identity'] {
+  if (status !== 'authenticated' || !session) return null;
+  const { id, name, email, image } = session.user;
+  return { userId: id, name, email, image: image ?? null };
 }
 
 function dailyPlanningEntry(

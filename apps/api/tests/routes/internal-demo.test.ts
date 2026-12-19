@@ -7,7 +7,7 @@
  * anonymous callers, non-owners, and a second call on a workspace it already moved.
  */
 import { Hono } from 'hono';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type * as DbModule from '@docket/db';
@@ -221,6 +221,121 @@ describe('demo backdate', () => {
   });
 });
 
+/** Athena's staged work: requested at 09:18 demo time, two notes since. */
+const WORK = {
+  prompt: 'Get large CSV exports under 30 seconds',
+  startedAt: '2026-01-06T09:18:00-08:00',
+  steps: [
+    { at: '2026-01-06T09:19:00-08:00', text: 'Profiling the export on the largest workspace.' },
+    { at: '2026-01-06T09:34:00-08:00', text: 'Batching the comment lookup per page.' },
+  ],
+};
+
+async function stageWork(
+  session: AuthSession | null,
+  orgId: string,
+  body: object,
+): Promise<Response> {
+  return await appWithSession(internalDemo, session).request(`/orgs/${orgId}/athena-work`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify(body),
+  });
+}
+
+/** Let the workspace's owners see its work, as a workspace created through the API does. */
+async function grantOwnersView(orgId: string): Promise<void> {
+  const owner = one(
+    await schema.db
+      .select({ id: schema.role.id })
+      .from(schema.role)
+      .where(and(eq(schema.role.organizationId, orgId), eq(schema.role.key, 'owner'))),
+  );
+  await schema.db.insert(schema.grant).values({
+    organizationId: orgId,
+    subjectKind: 'role',
+    subjectId: owner.id,
+    resourceKind: 'organization',
+    resourceId: orgId,
+    capabilities: ['view', 'contribute'],
+    effect: 'allow',
+  });
+}
+
+describe('demo Athena work', () => {
+  it('leaves Athena running on the task with its history in demo time', async () => {
+    const { orgId, userId, taskId } = await seededWorkspace();
+    await grantOwnersView(orgId);
+    const response = await stageWork(fakeSession(userId), orgId, { ...WORK, taskId });
+    expect(response.status).toBe(201);
+    const { sessionId } = (await response.json()) as { sessionId: string };
+
+    const session = one(
+      await schema.db
+        .select()
+        .from(schema.agentSession)
+        .where(eq(schema.agentSession.id, sessionId)),
+    );
+    expect(session).toMatchObject({
+      executorKind: 'athena',
+      ownerUserId: userId,
+      contextOrganizationId: orgId,
+      taskId,
+      workLinkage: 'task',
+      kind: 'job',
+      status: 'running',
+      currentStep: 'Batching the comment lookup per page.',
+    });
+    expect(session.createdAt.getTime()).toBe(Date.parse(WORK.startedAt));
+    expect(session.startedAt?.getTime()).toBe(Date.parse(WORK.startedAt));
+
+    const activity = await schema.db
+      .select()
+      .from(schema.sessionActivity)
+      .where(eq(schema.sessionActivity.sessionId, sessionId))
+      .orderBy(schema.sessionActivity.createdAt);
+    expect(activity.map((row) => [row.body.author, row.body.text])).toEqual([
+      ['user', WORK.prompt],
+      ['athena', 'Profiling the export on the largest workspace.'],
+      ['athena', 'Batching the comment lookup per page.'],
+    ]);
+    // The task page finds its delegated work through the request's source.
+    expect(activity[0]?.body.context?.source).toEqual({ type: 'task', id: taskId });
+    expect(activity.map((row) => row.createdAt.toISOString())).toEqual(
+      [WORK.startedAt, ...WORK.steps.map((step) => step.at)].map((at) =>
+        new Date(at).toISOString(),
+      ),
+    );
+  });
+
+  it('refuses a task from another workspace', async () => {
+    const { orgId, userId } = await seededWorkspace();
+    const other = await seededWorkspace();
+    const response = await stageWork(fakeSession(userId), orgId, {
+      ...WORK,
+      taskId: other.taskId,
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it('refuses a caller who does not own the workspace', async () => {
+    const { orgId, taskId } = await seededWorkspace();
+    const memberId = await seedUserWithHub(schema.db, schema, 'Member');
+    await addMember(schema.db, schema, orgId, memberId, 'member');
+    expect((await stageWork(fakeSession(memberId), orgId, { ...WORK, taskId })).status).toBe(403);
+  });
+
+  it('refuses notes written before the request', async () => {
+    const { orgId, userId, taskId } = await seededWorkspace();
+    const response = await stageWork(fakeSession(userId), orgId, {
+      ...WORK,
+      taskId,
+      steps: [...WORK.steps].reverse(),
+    });
+    expect(response.status).toBe(422);
+  });
+});
+
 describe('demo backdate outside local development', () => {
   afterEach(() => {
     vi.doUnmock('../../src/env');
@@ -235,6 +350,18 @@ describe('demo backdate outside local development', () => {
       method: 'POST',
       headers: J,
       body: JSON.stringify(DEMO),
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it('does not stage Athena work either', async () => {
+    vi.resetModules();
+    vi.doMock('../../src/env', () => ({ env: { APP_MODE: 'production' } }));
+    const { default: gated } = await import('../../src/routes/internal-demo');
+    const response = await gated.request('/orgs/org_1/athena-work', {
+      method: 'POST',
+      headers: J,
+      body: JSON.stringify({ ...WORK, taskId: 'task_1' }),
     });
     expect(response.status).toBe(404);
   });

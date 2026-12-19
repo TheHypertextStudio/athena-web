@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, type KeyObject } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { resolve } from 'node:path';
@@ -221,7 +221,7 @@ export async function registerPublicClient(): Promise<RegisteredClient> {
     type: 'native',
   });
   const text = await response.text();
-  expect(response.status, text).toBe(200);
+  expect(response.status, text).toBe(201);
   const body = JSON.parse(text) as { client_id?: unknown; client_secret?: unknown };
   expect(body.client_id).toEqual(expect.any(String));
   expect(body.client_secret).toBeUndefined();
@@ -243,7 +243,7 @@ export async function registerConfidentialClient(): Promise<ConfidentialRegister
     sessionCookies,
   );
   const text = await response.text();
-  expect(response.status, text).toBe(200);
+  expect(response.status, text).toBe(201);
   const body = JSON.parse(text) as { client_id?: unknown; client_secret?: unknown };
   expect(body.client_id).toEqual(expect.any(String));
   expect(body.client_secret).toEqual(expect.any(String));
@@ -395,9 +395,49 @@ async function composeServer(): Promise<void> {
   });
 }
 
+/** The pre-cutover signing key that `signClaimlessMcpToken` signs held legacy tokens with. */
+export interface LegacySigningKey {
+  readonly kid: string;
+  readonly privateKey: KeyObject;
+}
+
+let legacyKey: LegacySigningKey | undefined;
+
+/** The suite's pre-cutover signing key, published since before the first token was verified. */
+export function legacySigningKey(): LegacySigningKey {
+  return required(legacyKey, 'The legacy signing key is published during suite setup.');
+}
+
+/**
+ * Publish a retired Better Auth 1.6 signing key before any resource server reads the key set.
+ *
+ * @remarks
+ * A held pre-cutover token was signed by a key the key set has carried for its whole life, so the
+ * resource server already holds it. Minting a key per token instead makes each token a newly
+ * rotated-in `kid`, and Better Auth 1.7 refetches the key set for an unknown `kid` at most once per
+ * 30 seconds. The row keeps the 1.6 shape (no `alg`, no `crv`), and its past `expiresAt` retires it
+ * from signing while the key set still publishes it through Better Auth's grace period.
+ */
+async function publishLegacySigningKey(): Promise<void> {
+  const kid = `postgres-legacy-${randomUUID()}`;
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  await sql`
+    insert into jwks (id, public_key, private_key, created_at, expires_at)
+    values (
+      ${kid},
+      ${JSON.stringify(publicKey.export({ format: 'jwk' }))},
+      ${JSON.stringify(privateKey.export({ format: 'jwk' }))},
+      ${new Date(0)},
+      ${new Date(Date.now() - 60_000)}
+    )
+  `;
+  legacyKey = { kid, privateKey };
+}
+
 async function setupCeremony(): Promise<void> {
   await configureRuntime();
   await initializeDatabase();
+  await publishLegacySigningKey();
   await composeServer();
   sessionCookies = await signInWithRecoveryCode();
   await seedOrganization();

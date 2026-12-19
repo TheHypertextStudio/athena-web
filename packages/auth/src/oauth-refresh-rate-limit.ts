@@ -58,7 +58,8 @@ export async function oauthTokenRateLimit(request: Request): Promise<false | typ
       and(
         eq(oauthRefreshToken.token, await hashOAuthToken(body.refresh_token)),
         eq(oauthRefreshToken.clientId, body.client_id),
-        eq(oauthClient.public, true),
+        // Better Auth 1.7 retired `public`; a client without a secret authenticates with `none`.
+        eq(oauthClient.tokenEndpointAuthMethod, 'none'),
         or(eq(oauthClient.disabled, false), isNull(oauthClient.disabled)),
         gt(oauthRefreshToken.expiresAt, new Date()),
         isNull(oauthResourceGrant.revokedAt),

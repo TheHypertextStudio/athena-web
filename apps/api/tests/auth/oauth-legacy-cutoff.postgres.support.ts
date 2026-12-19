@@ -126,7 +126,7 @@ async function registerFreshClient(origin: string): Promise<RegisteredClient> {
     type: 'native',
   });
   const text = await response.text();
-  expect(response.status, text).toBe(200);
+  expect(response.status, text).toBe(201);
   const body = JSON.parse(text) as { client_id?: unknown; client_secret?: unknown };
   expect(body.client_id).toEqual(expect.any(String));
   expect(body.client_secret).toBeUndefined();

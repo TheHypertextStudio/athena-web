@@ -6,6 +6,7 @@ import {
   controlA,
   controlB,
   jsonRequest,
+  legacySigningKey,
   origin,
   raceBehindClientLock,
   registerConfidentialClient,
@@ -32,7 +33,7 @@ import {
 } from './oauth-ceremony.postgres.protocol';
 
 async function installTransactionTrace(): Promise<void> {
-  await controlB`delete from jwks`;
+  await controlB`delete from jwks where id <> ${legacySigningKey().kid}`;
   await controlB.unsafe(`
     create table docket_test_oauth_transaction_trace (
       event text not null, backend_pid integer not null, transaction_id bigint not null
@@ -85,7 +86,12 @@ function assertAdapterTrace(
   trace: readonly OAuthAdapterTraceEntry[],
   models: readonly string[],
 ): void {
-  expect(trace.some((entry) => entry.kind === 'base')).toBe(false);
+  // `registerResourcesBeforeOAuthEndpoints` checks Docket's two resource rows before every OAuth
+  // endpoint, deliberately outside the request transaction. Nothing else may use the base adapter.
+  const outsideTransaction = trace
+    .filter((entry) => entry.kind === 'base')
+    .map((entry) => `${entry.method}:${entry.model ?? ''}`);
+  expect(outsideTransaction).toEqual(['findOne:oauthResource', 'findOne:oauthResource']);
   for (const model of models) {
     expect(
       trace.some((entry) => entry.model === model && entry.method.startsWith('find')),
@@ -329,10 +335,10 @@ it('serializes trusted claimless-token adoption and retains a revocation tombsto
       docketLegacyTrusted: true,
     })
     .where(eq(oauthClient.clientId, adoptionClient.clientId));
-  const adoptionTokens = await Promise.all([
+  const adoptionTokens = [
     signClaimlessMcpToken(adoptionClient.clientId, userId, adoptionCutoff),
     signClaimlessMcpToken(adoptionClient.clientId, userId, adoptionCutoff),
-  ]);
+  ];
 
   const adopted = await raceBehindClientLock(adoptionClient.clientId, () =>
     adoptionTokens.map((token) => introspectToken(adoptionClient, token)),
@@ -367,10 +373,10 @@ it('serializes trusted claimless-token adoption and retains a revocation tombsto
       docketLegacyTrusted: true,
     })
     .where(eq(oauthClient.clientId, revokeClient.clientId));
-  const revokeTokens = await Promise.all([
+  const revokeTokens = [
     signClaimlessMcpToken(revokeClient.clientId, userId, revokeCutoff),
     signClaimlessMcpToken(revokeClient.clientId, userId, revokeCutoff),
-  ]);
+  ] as const;
   const [introspection, deletion] = await raceBehindClientLock(revokeClient.clientId, () => [
     introspectToken(revokeClient, revokeTokens[0]),
     request(
@@ -437,7 +443,7 @@ it('rolls back late JWKS failure and leaves the authorization code redeemable', 
   const resource = `${origin}/v1`;
   const ceremony = await authorizationCode(client, resource, 'jwks-rollback', true);
   const identifier = createHash('sha256').update(ceremony.code).digest('base64url');
-  await controlB`delete from jwks`;
+  await controlB`delete from jwks where id <> ${legacySigningKey().kid}`;
   await controlB.unsafe(`
       create function docket_test_reject_jwks() returns trigger language plpgsql as $$
       begin raise exception 'injected JWKS failure'; end;

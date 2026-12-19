@@ -1,10 +1,11 @@
-import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { createHash, randomUUID, sign } from 'node:crypto';
 
 import { expect } from 'vitest';
 
 import {
   isConfidentialClient,
   jsonRequest,
+  legacySigningKey,
   origin,
   redirectTarget,
   request,
@@ -184,24 +185,10 @@ export async function introspectToken(
   });
 }
 
-export async function signClaimlessMcpToken(
-  clientId: string,
-  subject: string,
-  cutoff: Date,
-): Promise<string> {
-  const { db, jwks } = await import('@docket/db');
-  const keyId = `postgres-legacy-${randomUUID()}`;
-  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
-  await db.insert(jwks).values({
-    id: keyId,
-    publicKey: JSON.stringify(publicKey.export({ format: 'jwk' })),
-    privateKey: JSON.stringify(privateKey.export({ format: 'jwk' })),
-    // Better Auth signs with the newest stored key. Keep this verification-only fixture older
-    // than every provider-managed key so its deliberately unencrypted private half is never used.
-    createdAt: new Date(0),
-  });
+export function signClaimlessMcpToken(clientId: string, subject: string, cutoff: Date): string {
+  const { kid, privateKey } = legacySigningKey();
   const issuedAt = Math.floor(cutoff.getTime() / 1000) - 1;
-  const header = Buffer.from(JSON.stringify({ alg: 'EdDSA', kid: keyId })).toString('base64url');
+  const header = Buffer.from(JSON.stringify({ alg: 'EdDSA', kid })).toString('base64url');
   const payload = Buffer.from(
     JSON.stringify({
       iss: `${origin}/api/auth`,

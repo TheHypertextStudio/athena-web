@@ -99,7 +99,7 @@ async function issueSiblingCeremonies(fixture: RestCeremony): Promise<{
     connectedCode,
     fixture.restResource,
   );
-  const mcpCode = await authorizationCode(fixture.client, fixture.mcpResource, 'mcp-state', false);
+  const mcpCode = await authorizationCode(fixture.client, fixture.mcpResource, 'mcp-state', true);
   const mcpTokens = await exchangeCode(fixture.client, mcpCode, fixture.mcpResource);
   expect((await initializeMcp(mcpTokens.accessToken)).status).toBe(200);
   expect((await readOrganizations(mcpTokens.accessToken)).status).toBe(401);
@@ -177,7 +177,7 @@ async function issueIntrospectionFixture(): Promise<IntrospectionFixture> {
   const mcpResource = `${origin}/mcp`;
   const restCode = await authorizationCode(client, restResource, 'introspection-rest', true);
   const restTokens = await exchangeCode(client, restCode, restResource);
-  const mcpCode = await authorizationCode(client, mcpResource, 'introspection-mcp', false);
+  const mcpCode = await authorizationCode(client, mcpResource, 'introspection-mcp', true);
   const mcpTokens = await exchangeCode(client, mcpCode, mcpResource);
   return { client, restResource, mcpResource, restTokens, mcpTokens };
 }
@@ -329,7 +329,7 @@ it('makes a removed user inactive across REST, MCP, and introspection', async ()
     cookies,
   );
   const restTokens = await exchangeCode(client, restCode, restResource);
-  const mcpCode = await authorizationCode(client, mcpResource, 'removed-user-mcp', false, cookies);
+  const mcpCode = await authorizationCode(client, mcpResource, 'removed-user-mcp', true, cookies);
   const mcpTokens = await exchangeCode(client, mcpCode, mcpResource);
   await db.delete(user).where(eq(user.id, identity.userId));
   expect(await (await introspectToken(client, restTokens.accessToken)).json()).toEqual({
@@ -349,7 +349,7 @@ it('keeps concurrent REST and MCP issuance state isolated', async () => {
   const restResource = `${origin}/v1`;
   const mcpResource = `${origin}/mcp`;
   const restCode = await authorizationCode(client, restResource, 'parallel-rest', true);
-  const mcpCode = await authorizationCode(client, mcpResource, 'parallel-mcp', false);
+  const mcpCode = await authorizationCode(client, mcpResource, 'parallel-mcp', true);
 
   const [restTokens, mcpTokens] = await raceBehindClientLock(client.clientId, () => [
     exchangeCode(client, restCode, restResource),

@@ -164,6 +164,7 @@ it('resumes a valid post-login authorization and exchanges its code', async () =
     clientId: client.clientId,
     userId: identity.userId,
     scopes: ['work:read', 'offline_access'],
+    resources: [resource],
   });
   const challenge = await jsonRequest(
     '/api/auth/two-factor/recovery-challenge',

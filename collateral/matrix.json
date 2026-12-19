@@ -21,7 +21,7 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "text=Ready for paid teams >> visible=true"
+              "wait": "[data-collateral-subset=\"plan-spine\"] >> visible=true"
             }
           ],
           "subsets": [
@@ -44,7 +44,7 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "text=Enterprise onboarding >> visible=true"
+              "wait": "[data-collateral-subset=\"portfolio-bars\"] >> visible=true"
             }
           ],
           "subsets": [
@@ -121,7 +121,7 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "text=Review the CSV export pull request >> visible=true"
+              "wait": "[data-collateral-subset=\"today-plan-list\"] >> visible=true"
             }
           ],
           "subsets": [

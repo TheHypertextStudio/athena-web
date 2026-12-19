@@ -160,6 +160,7 @@ spills into a second column.
 The canvas route lives in the independent activity layout. `ImmersiveShell` owns the full
 window and `useOwnPageScroll` leaves panning to React Flow. Ordinary workspace navigation and
 utility rails are absent. The floating bar keeps the way back, title, search and context actions.
+It is only as wide as what it holds, so the rest of the top edge is canvas.
 The inspector remains plan-local.
 
 Ask Athena opens the real workspace conversation in an optional responsive sheet scoped to this

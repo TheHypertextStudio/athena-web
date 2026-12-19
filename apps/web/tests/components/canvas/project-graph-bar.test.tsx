@@ -109,8 +109,10 @@ describe('ProjectGraphBar', () => {
     const onHeightChange = vi.fn();
     renderBar({ counts: { projects: 0, dependencies: 0 }, insetRight: 292, onHeightChange });
 
-    const wrapper = screen.getByRole('region', { name: 'Project dependencies' }).parentElement;
-    expect(wrapper?.style.right).toBe('300px');
+    const room = screen
+      .getByRole('region', { name: 'Project dependencies' })
+      .closest<HTMLElement>('[style]');
+    expect(room?.style.right).toBe('300px');
     expect(onHeightChange).toHaveBeenCalledWith(expect.any(Number));
   });
 });

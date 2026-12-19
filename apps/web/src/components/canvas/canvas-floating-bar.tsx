@@ -9,8 +9,8 @@
  * give way to the selection's actions in the same row, so no second bar ever floats over the
  * graph and covers a node. While something is selected the bar is the selection's bar: a clear
  * button where the way back was, the count and labeled actions, and nothing else competing for
- * the row. The bar spans the width the floating columns leave it and reports its height so the
- * canvas can keep its frame below it.
+ * the row. The bar is only as wide as what it holds; the width the floating columns leave is the
+ * most it may take, and it reports its height so the canvas can keep its frame below it.
  */
 import { AppBar } from '@docket/ui/components';
 import { X } from '@docket/ui/icons';
@@ -162,7 +162,6 @@ export default function CanvasFloatingBar({
             {actions}
           </>
         }
-        className="pointer-events-auto w-full"
       />
     </div>
   );

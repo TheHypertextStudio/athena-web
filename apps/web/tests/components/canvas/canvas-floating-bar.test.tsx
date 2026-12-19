@@ -64,8 +64,9 @@ describe('CanvasFloatingBar', () => {
         onHeightChange={onHeightChange}
       />,
     );
-    const wrapper = screen.getByRole('region', { name: 'Plan' }).parentElement;
-    expect(wrapper?.style.right).toBe('300px');
+    // The room the bar may take stops short of the columns; the bar itself only hugs its content.
+    const room = screen.getByRole('region', { name: 'Plan' }).closest<HTMLElement>('[style]');
+    expect(room?.style.right).toBe('300px');
     expect(onHeightChange).toHaveBeenCalledWith(expect.any(Number));
   });
 });

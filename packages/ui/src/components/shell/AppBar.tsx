@@ -17,13 +17,18 @@
  *    overflow into a menu. A bar whose height depends on the viewport reflows the page under it.
  *
  * A surface that runs edge to edge underneath its chrome, such as a canvas, asks for the
- * `floating` presentation instead: one row on the floating tone, controls beside the title, placed
- * by the caller over the surface. In that row the title keeps its full text down to a floor wide
- * enough for a short name, then truncates; `controls` and `actions` never shrink. The `fill`
- * slot is the one flexible region, for a group that scrolls inside its own box when the row runs
- * short. The floor itself narrows on a bar under 28rem, where a phone-width row has to fit a way
- * back, a view switch, and an action beside the name. The bar is a container, so a slot can
- * collapse its own labels against the bar's width rather than the window's.
+ * `floating` presentation instead: one row on the floating tone, controls beside the title, over
+ * the surface. The caller gives it a box, the room the bar may take; the bar hugs its content at
+ * the leading edge of that box and never stretches across it, because a hovering bar as wide as
+ * the window reads as a band with nothing in most of it. The room, not the bar, is the size
+ * container: a bar whose width comes from its content cannot also be the width its slots measure,
+ * so a slot collapses its own labels against the room available. The rest of the room lets
+ * pointer events through to the surface.
+ *
+ * In that row the title keeps its full text up to a share of the room, then truncates;
+ * `controls` and `actions` never shrink. The `fill` slot is the one flexible region, for a group
+ * that scrolls inside its own box when the row runs short. A title that opens the row takes the
+ * same inset as the text that closes it, since no navigation icon brings its own.
  *
  * ## The navigation slot is an icon, not a sentence
  *
@@ -80,9 +85,10 @@ export interface AppBarProps {
    * @remarks
    * `band` (the default) is the persistent chrome band above a surface: a title row and an
    * optional controls row on the `card` tone. `floating` is one row on the `floating` tone, for a
-   * surface that runs edge to edge underneath it, such as a canvas; the caller positions it, and
-   * `controls` shares the row with the title. A floating bar is a region landmark, so it needs an
-   * accessible name.
+   * surface that runs edge to edge underneath it, such as a canvas. The caller positions a box
+   * with a width, the room the bar may take, and the bar hugs its content at that box's leading
+   * edge; `controls` shares the row with the title. A floating bar is a region landmark, so it
+   * needs an accessible name.
    */
   presentation?: 'band' | 'floating';
   /** The landmark name of a floating bar. Required when `presentation` is `floating`. */
@@ -124,33 +130,39 @@ export function AppBar({
     titleTransitionName === undefined ? undefined : { viewTransitionName: titleTransitionName };
   if (presentation === 'floating') {
     return (
-      <Surface
-        as="section"
-        tone="floating"
-        elevation="floating"
-        shape="small"
-        aria-label={ariaLabel}
-        className={cn('@container flex min-w-0 flex-nowrap items-center gap-2 p-0.5', className)}
-      >
-        {navigation}
-        {typeof title === 'string' ? (
-          <h1
-            style={titleStyle}
-            className="text-on-surface text-title-medium min-w-24 shrink truncate @md:min-w-40"
-          >
-            {title}
-          </h1>
-        ) : (
-          title
-        )}
-        {controls ? (
-          <div className="flex shrink-0 flex-nowrap items-center gap-2">{controls}</div>
-        ) : null}
-        {fill ? <div className="flex min-w-0 flex-nowrap items-center gap-2">{fill}</div> : null}
-        {actions ? (
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">{actions}</div>
-        ) : null}
-      </Surface>
+      <div className="@container pointer-events-none min-w-0">
+        <Surface
+          as="section"
+          tone="floating"
+          elevation="floating"
+          shape="small"
+          aria-label={ariaLabel}
+          className={cn(
+            'pointer-events-auto flex w-fit max-w-full min-w-0 flex-nowrap items-center gap-2 p-0.5',
+            className,
+          )}
+        >
+          {navigation}
+          {typeof title === 'string' ? (
+            <h1
+              style={titleStyle}
+              // `first:pl-2` matches the trailing slot's text inset when no navigation icon leads.
+              className="text-on-surface text-title-medium max-w-[min(20rem,40cqw)] min-w-0 shrink truncate first:pl-2"
+            >
+              {title}
+            </h1>
+          ) : (
+            title
+          )}
+          {controls ? (
+            <div className="flex shrink-0 flex-nowrap items-center gap-2">{controls}</div>
+          ) : null}
+          {fill ? <div className="flex min-w-0 flex-nowrap items-center gap-2">{fill}</div> : null}
+          {actions ? (
+            <div className="flex shrink-0 flex-nowrap items-center gap-2">{actions}</div>
+          ) : null}
+        </Surface>
+      </div>
     );
   }
   const heading =

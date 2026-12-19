@@ -8,7 +8,6 @@
  * and Markdown shortcuts work in place; the host only receives serialized Markdown on save.
  */
 import Link from '@tiptap/extension-link';
-import { TaskItem, TaskList } from '@tiptap/extension-list';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react';
@@ -46,6 +45,7 @@ import { createDocumentFigureExtension, DOCUMENT_FIGURE_NODE } from './document-
 import type { EditorContribution } from './editor-contribution';
 import { createMarkdownClipboardExtension } from './markdown-clipboard';
 import { MarkdownTableKit } from './markdown-table-extension';
+import { TaskItem, TaskList } from './checklist-nodes';
 import { createTaskListShortcutExtension } from './task-list-shortcut';
 import { TableControls } from './table-controls';
 import type { SlashCommand } from './slash-commands';

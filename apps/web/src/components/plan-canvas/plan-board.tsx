@@ -8,8 +8,14 @@
  * a frame anchored to the board's left edge and kept clear of the floating chrome, and the start
  * overlay while there is no board to read. Everything it does on a gesture comes in as a callback.
  */
-import type { Edge, Node, OnNodeDrag, ReactFlowInstance } from '@xyflow/react';
-import type { JSX } from 'react';
+import {
+  type Edge,
+  type Node,
+  type OnNodeDrag,
+  type ReactFlowInstance,
+  ViewportPortal,
+} from '@xyflow/react';
+import { type JSX, useMemo } from 'react';
 import { Surface, Text } from '@docket/ui/primitives';
 import CanvasOverlayPanel from '@/components/canvas/canvas-overlay-panel';
 
@@ -63,6 +69,76 @@ export interface PlanBoardProps {
   readonly bottomNotice: JSX.Element | undefined;
 }
 
+/** A rectangle in flow coordinates. */
+interface FlowRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The box around the board's outcome cards and project containers, in flow coordinates.
+ *
+ * @remarks
+ * Task rows are children of their container and sit inside it, so the top-level nodes alone span
+ * the outcome-to-projects column. Sizes come from the layout's `style`, which is set before React
+ * Flow measures anything, so the box is right on the first paint.
+ *
+ * @param nodes - The positioned plan nodes.
+ * @returns the bounding box, or `null` while the board has no sized top-level node.
+ */
+export function planSpineRect(nodes: readonly Node[]): FlowRect | null {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const node of nodes) {
+    if (node.parentId !== undefined) continue;
+    const width = Number(node.style?.width ?? node.width ?? 0);
+    const height = Number(node.style?.height ?? node.height ?? 0);
+    if (!(width > 0 && height > 0)) continue;
+    left = Math.min(left, node.position.x);
+    top = Math.min(top, node.position.y);
+    right = Math.max(right, node.position.x + width);
+    bottom = Math.max(bottom, node.position.y + height);
+  }
+  if (left === Infinity) return null;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** Props for {@link PlanSpineFrame}. */
+interface PlanSpineFrameProps {
+  readonly nodes: readonly Node[];
+}
+
+/**
+ * An empty box over the outcome and its projects that moves and scales with the board.
+ *
+ * @remarks
+ * React Flow positions every node on its own, so no element holds just the outcome and its
+ * projects. Release captures crop to that column, and this box gives them one element to find.
+ * It draws nothing and takes no pointer input.
+ */
+function PlanSpineFrame({ nodes }: PlanSpineFrameProps): JSX.Element | null {
+  const rect = useMemo(() => planSpineRect(nodes), [nodes]);
+  if (rect === null) return null;
+  return (
+    <ViewportPortal>
+      <div
+        aria-hidden="true"
+        data-collateral-subset="plan-spine"
+        className="pointer-events-none absolute"
+        style={{
+          transform: `translate(${String(rect.x)}px, ${String(rect.y)}px)`,
+          width: rect.width,
+          height: rect.height,
+        }}
+      />
+    </ViewportPortal>
+  );
+}
+
 /** The plan's canvas. */
 export function PlanBoard(props: PlanBoardProps): JSX.Element {
   return (
@@ -93,6 +169,7 @@ export function PlanBoard(props: PlanBoardProps): JSX.Element {
       onRelayout={props.onRelayout}
       bottomNotice={props.bottomNotice}
     >
+      <PlanSpineFrame nodes={props.nodes} />
       {props.search.focusOn?.length === 0 ? (
         <CanvasOverlayPanel position="top-center" className="!top-1/2 !-translate-y-1/2">
           <Surface tone="card" pad="comfortable" shape="medium" role="status">

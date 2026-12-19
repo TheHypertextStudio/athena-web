@@ -81,6 +81,7 @@ function TaskDetailReady({
     <TaskRelationsProvider writes={relationWrites}>
       <EntityDetailLayout
         object={taskObjectRef(task, orgId)}
+        headerSubset="task-header"
         printSummary={
           <TaskPrintSummary task={task} members={rosters.members} projectName={project} />
         }

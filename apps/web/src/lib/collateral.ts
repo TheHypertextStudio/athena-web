@@ -96,3 +96,15 @@ export async function pause(seconds: number): Promise<void> {
   const pace = Math.max(0.1, getCollateralSession()?.pace ?? 1);
   await new Promise((resolve) => setTimeout(resolve, (seconds * 1000) / pace));
 }
+
+/** A page region a capture can crop to. Each id marks exactly one element on its page. */
+export type CollateralSubset =
+  | 'acceptance-criteria'
+  | 'task-header'
+  | 'plan-spine'
+  | 'today-plan-list'
+  | 'portfolio-bars'
+  | 'agent-activity';
+
+/** The attribute a capture looks for, as a selector `[data-collateral-subset="<id>"]`. */
+export const COLLATERAL_SUBSET_ATTRIBUTE = 'data-collateral-subset';

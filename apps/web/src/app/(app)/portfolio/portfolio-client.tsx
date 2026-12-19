@@ -19,8 +19,12 @@ import {
 } from '@/components/portfolio/hub-timeline-catalog';
 import { OrgFilterChips } from '@/components/portfolio/org-filter-chips';
 import TimelineCanvas from '@/components/timeline/timeline-canvas';
-import { useTimelineViewport } from '@/components/timeline/use-timeline-viewport';
+import {
+  type TimelineViewport,
+  useTimelineViewport,
+} from '@/components/timeline/use-timeline-viewport';
 import TimelineDisplaySections from '@/components/timeline/timeline-display-sections';
+import type { ViewDisplayState } from '@/components/views/field-catalog';
 import { useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
@@ -170,26 +174,11 @@ export default function PortfolioClient(): JSX.Element {
         />
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <div className="flex items-center justify-end">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="secondary" size="sm" className="min-h-10 gap-1.5 @2xl:min-h-8">
-                  <TuneRounded className="size-4" aria-hidden="true" />
-                  <span className="hidden @2xl:inline">Display</span>
-                  <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" width="md">
-                <TimelineDisplaySections
-                  display={display}
-                  onDisplayChange={setDisplay}
-                  onToday={viewport.resetToToday}
-                  onZoomIn={viewport.zoomIn}
-                  onZoomOut={viewport.zoomOut}
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          <PortfolioDisplayMenu
+            display={display}
+            onDisplayChange={setDisplay}
+            viewport={viewport}
+          />
           {orgFilterOptions.length > 1 ? (
             <OrgFilterChips
               options={orgFilterOptions}
@@ -197,25 +186,68 @@ export default function PortfolioClient(): JSX.Element {
               onFocus={setFocusedOrgId}
             />
           ) : null}
-          <TimelineCanvas
-            applied={applied}
-            catalog={catalog}
-            display={display}
-            viewport={viewport}
-            noun="Project"
-            pluralNoun="Projects"
-            canSchedule={false}
-            onReschedule={noop}
-            onApplyCascade={noop}
-            applyingCascade={false}
-            onActivate={(projectId) => {
-              const row = applied.rows.find((entry) => entry.bar.id === projectId);
-              if (row) router.push(`/orgs/${row.bar.organizationId}/projects/${row.bar.id}`);
-            }}
-            onPrefetch={noop}
-          />
+          {/* Release captures crop to the axis, row labels and bars, without the controls above. */}
+          <div
+            data-collateral-subset="portfolio-bars"
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+          >
+            <TimelineCanvas
+              applied={applied}
+              catalog={catalog}
+              display={display}
+              viewport={viewport}
+              noun="Project"
+              pluralNoun="Projects"
+              canSchedule={false}
+              onReschedule={noop}
+              onApplyCascade={noop}
+              applyingCascade={false}
+              onActivate={(projectId) => {
+                const row = applied.rows.find((entry) => entry.bar.id === projectId);
+                if (row) router.push(`/orgs/${row.bar.organizationId}/projects/${row.bar.id}`);
+              }}
+              onPrefetch={noop}
+            />
+          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Props for {@link PortfolioDisplayMenu}. */
+interface PortfolioDisplayMenuProps {
+  readonly display: ViewDisplayState;
+  readonly onDisplayChange: (display: ViewDisplayState) => void;
+  readonly viewport: TimelineViewport;
+}
+
+/** The Display menu: the timeline's scale, today, and zoom controls. */
+function PortfolioDisplayMenu({
+  display,
+  onDisplayChange,
+  viewport,
+}: PortfolioDisplayMenuProps): JSX.Element {
+  return (
+    <div className="flex items-center justify-end">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" size="sm" className="min-h-10 gap-1.5 @2xl:min-h-8">
+            <TuneRounded className="size-4" aria-hidden="true" />
+            <span className="hidden @2xl:inline">Display</span>
+            <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" width="md">
+          <TimelineDisplaySections
+            display={display}
+            onDisplayChange={onDisplayChange}
+            onToday={viewport.resetToToday}
+            onZoomIn={viewport.zoomIn}
+            onZoomOut={viewport.zoomOut}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

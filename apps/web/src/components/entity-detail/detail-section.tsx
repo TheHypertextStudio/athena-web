@@ -14,6 +14,8 @@
 import { cn } from '@docket/ui/lib/utils';
 import type { JSX, ReactNode } from 'react';
 
+import type { CollateralSubset } from '@/lib/collateral';
+
 /** Props for {@link DetailSection}. */
 export interface DetailSectionProps {
   /** Names the section; the heading carries the id `${id}-heading`. */
@@ -26,6 +28,8 @@ export interface DetailSectionProps {
   /** The section's rows. Omit for an empty section. */
   readonly children?: ReactNode;
   readonly className?: string;
+  /** The capture region this section holds, when a release capture crops to it. */
+  readonly subset?: CollateralSubset | undefined;
 }
 
 /**
@@ -41,12 +45,14 @@ export function DetailSection({
   actions,
   children,
   className,
+  subset,
 }: DetailSectionProps): JSX.Element {
   const headingId = `${id}-heading`;
   return (
     <section
       aria-labelledby={headingId}
       data-detail-section={id}
+      data-collateral-subset={subset}
       className={cn('flex min-w-0 flex-col gap-2', className)}
     >
       <div className="flex h-9 min-w-0 items-center gap-2">

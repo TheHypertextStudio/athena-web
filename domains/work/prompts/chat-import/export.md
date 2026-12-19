@@ -1,13 +1,15 @@
 ---
-id: research-thread
+id: export
 version: 1
-title: Research thread
-description: Keep the findings as a document and turn next steps into tasks.
+title: Export for Docket
+description: Ask a chatbot to export its conversation as tasks, projects and notes Docket can import.
 ---
 
-This conversation was research. I want to keep what we learned and act on it in my task manager, Docket.
+Read this entire conversation from the start, including any files or sources it used. I want to move its outcomes into my task manager, Docket, and I can't copy this chat out myself, so you write the export.
 
-Put the findings in the block's `context` field as a Markdown document: the question, what we found with sources and links, what is uncertain, and the recommendation. Write it so someone who did not read this chat can use it. Then list the follow-up work as tasks: things to verify, decide, try or build next. Include only follow-ups the research supports. Do not invent work, owners or dates. Your visible answer can be one short paragraph; the document belongs in `context`.
+First, in two to five sentences, summarize what we decided and what is still open. Then put the work that is left into the block below as tasks, grouped into projects where it helps. Include only work someone agreed to do or that clearly follows from a decision. Do not invent work, owners or dates.
+
+Put what someone who did not read this chat needs into the block's `context` field as a Markdown document: what we decided and why, what we found with sources and links, and what is still uncertain. If the conversation was research, this is where the findings go, and the follow-ups (things to verify, decide, try or build) become tasks.
 
 End your answer with exactly one fenced code block tagged `docket-import` and nothing after it. The block holds JSON in this shape:
 

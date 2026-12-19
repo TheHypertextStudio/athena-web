@@ -197,27 +197,53 @@ Every canvas keeps one bar of viewport commands at the bottom-left corner (`Canv
 `TaskGraphPanel`'s `floatingChrome`, with `GraphViewBar` in its compact form and the bulk
 selection's actions (`BulkSelectionActions`) in the selection slot; its inspector stays docked.
 
-## Import from chat
+## Import from a chatbot
 
-A plan can also start from a chatbot that has no Docket access. Import from chat (command palette,
-`POST /v1/orgs/:orgId/chat-import`, MCP `import_work`) offers three copy-paste prompts, versioned in
-`domains/work/prompts/chat-import/*.md` and generated into `@docket/work/chat-import-prompts` by
-`pnpm chat-import:generate`: whole conversation, one topic, and research thread. Each asks the
-chatbot to end its answer with a fenced `docket-import` block in the `docket-import/1` format
-(`@docket/work/chat-import-contract`).
+A plan can also start from a chatbot that can't connect to Docket, such as Gemini in NotebookLM.
+Chatbots with Docket's MCP connector call `import_work` or the plan tools themselves; this is the
+fallback for the rest. Such a chatbot holds the whole conversation, with its files and sources,
+which the person often can't copy out of its interface. So Docket hands the person one prompt to
+send in that chat, the chatbot writes a small structured export, and the person pastes the export
+back. The raw conversation stays in the chatbot.
 
-A valid block becomes a new plan: an initiative named by the block's `title` whose description is
-its `context`, each project under that initiative, each task under its `parent` project or under a
-"Tasks from chat" project, and a `blocks` edge per `dependsOn`. Label names resolve to workspace
-labels; unknown names and `estimateMinutes` are written into the item's description. An invalid
-block is rejected with one issue per item and field and writes nothing. Text with no block goes
-through Athena's task drafting and becomes a one-task plan. Nothing is created until the person
-commits on the canvas, and the commit is one undoable change set like any other.
+The prompt is versioned in `domains/work/prompts/chat-import/export.md` and generated into
+`@docket/work/chat-import-prompts` by `pnpm chat-import:generate`. It asks the chatbot to read the
+whole conversation, summarize what was decided, put what a reader of the plan needs (decisions,
+findings with sources, open questions) into the block's `context`, and end its answer with a
+fenced `docket-import` block in the `docket-import/1` format (`@docket/work/chat-import-contract`).
+Research follow-ups become tasks.
 
-The dialog runs in steps, each with one primary action. The person picks one prompt and copies it;
-a successful copy moves to the paste step, and a failed copy stays put with "Try again". When a
-pasted block is refused, its problems replace the paste step, in item order, and "Edit answer"
-returns to the pasted text unchanged.
+A valid block becomes a new plan through `POST /v1/orgs/:orgId/chat-import`: an initiative named by
+the block's `title` whose description is its `context`, each project under that initiative, each
+task under its `parent` project or under a "Tasks from chat" project, and a `blocks` edge per
+`dependsOn`. Label names resolve to workspace labels; unknown names and `estimateMinutes` are
+written into the item's description. An invalid block is rejected with one issue per item and field
+and writes nothing. Nothing is created until the person commits on the canvas, and the commit is
+one undoable change set like any other.
+
+The dialog (command palette, "Import from a chatbot") has three stages, Prompt, Reply and Review.
+Each step has two actions, the way back and one primary action, and one line under the tracker
+saying what to do. The dialog opens with focus on "Copy prompt"; after that, each step's field or
+primary action takes focus as the step appears, so Enter or a paste moves the flow on. Prompt has no body: "Copy prompt" moves to Reply on success, and a failed copy
+stays put with "Try again". Reply is one unlabelled field, since that line already says what goes
+in it. A reply pasted into the empty field is trimmed and its block's JSON indented two spaces
+(`formatDocketImport`); text typed or edited in the field moves on with "Continue". A valid block
+opens straight on the planning canvas as a draft plan, which is where it is reviewed, and the
+dialog closes. A reply that needs work moves on to Review rather than changing Reply in place:
+
+- A refused block is shown as the plan it would become, in Docket's entity rows with each kind's
+  glyph: the initiative (the block's `title`, or "Imported from chat"), each project with its tasks
+  one step in beneath it, and "Tasks from chat" with the tasks that name no project in the block.
+  The parser reads a refused block as far as it goes (`draft` on the `invalid` result) so every
+  item can be shown. Each row lists what that item needs, worded from the issue's field or rule
+  code and never from the validator's message, and without the block's internal ids; problems
+  with the block as a whole sit on the initiative. "Copy fix request" copies a request naming each
+  item by its id and title, with the ids a broken reference names, and moves to an empty Reply
+  field for its new reply; "Back" from there returns to the refused reply.
+- Text with no block gets one line, "That text has no export", and no body. Nothing is sent.
+  "Copy prompt again" copies the prompt and returns to an empty Reply field; "Back" returns the text
+  to the field to fix. The dialog never sends pasted text to Athena; the API's prose path serves
+  MCP clients only.
 
 ## Deferred
 

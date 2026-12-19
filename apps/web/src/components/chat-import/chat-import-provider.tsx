@@ -1,6 +1,6 @@
 'use client';
 
-/** Opens Import from chat from anywhere in the shell, such as the command palette. */
+/** Opens Import from a chatbot from anywhere in the shell, such as the command palette. */
 import {
   createContext,
   type JSX,
@@ -25,7 +25,7 @@ export interface ChatImportProviderProps {
   readonly children: ReactNode;
 }
 
-/** Hosts the single Import from chat dialog for the shell. */
+/** Hosts the single Import from a chatbot dialog for the shell. */
 export function ChatImportProvider({ children }: ChatImportProviderProps): JSX.Element {
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const openChatImport = useCallback((id: string) => {
@@ -45,7 +45,7 @@ export function ChatImportProvider({ children }: ChatImportProviderProps): JSX.E
   );
 }
 
-/** Open Import from chat; a no-op outside the shell. */
+/** Open Import from a chatbot; a no-op outside the shell. */
 export function useChatImport(): ChatImportContextValue {
   return useContext(ChatImportContext) ?? { openChatImport: () => undefined };
 }

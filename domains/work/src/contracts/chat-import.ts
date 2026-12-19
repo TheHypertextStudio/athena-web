@@ -71,7 +71,9 @@ const DocketImportShape = z
       .string()
       .max(100_000)
       .optional()
-      .describe('A Markdown summary of the conversation, saved to the Library on commit.'),
+      .describe(
+        'A Markdown summary of the conversation, kept as the description of the plan’s top item.',
+      ),
     items: z.array(DocketImportItem).min(1).max(DOCKET_IMPORT_MAX_ITEMS),
   })
   .strict();
@@ -112,6 +114,111 @@ export interface DocketImportIssue {
   readonly rule?: DocketImportRule;
   /** For `reference` issues, the item `id` the rule concerns, as the chatbot wrote it. */
   readonly ref?: string;
+  /**
+   * The item the issue concerns, as the reply wrote it, so the person can recognize it by name
+   * rather than by its position in the block. Present for issues under `items`.
+   */
+  readonly item?: DocketImportIssueItem;
+}
+
+/** How a pasted item reads, for naming it in an issue. */
+export interface DocketImportIssueItem {
+  /** Its title, when the reply gave it a non-empty one. */
+  readonly title?: string;
+  /** Its id, when the reply gave it one. */
+  readonly id?: string;
+  /** `task` or `project`, when the reply gave one of those. */
+  readonly kind?: 'task' | 'project';
+}
+
+/**
+ * One item of a refused block, read as far as it goes, so the person can see it in place with
+ * what it needs.
+ */
+export interface DocketImportDraftItem {
+  /** Its position in the block's `items`, which is how issues name it. */
+  readonly index: number;
+  /** Its id, when the reply gave it one. */
+  readonly id?: string;
+  /** `task` or `project`, when the reply gave one of those. */
+  readonly kind?: 'task' | 'project';
+  /** Its title, when the reply gave it a non-empty one. */
+  readonly title?: string;
+  /** The id of the project it names as its parent, when it names one. */
+  readonly parent?: string;
+  /** Its due date, when the reply wrote one as `YYYY-MM-DD`. */
+  readonly due?: string;
+}
+
+/** A refused block read as far as it goes: what the plan would hold, problems and all. */
+export interface DocketImportDraft {
+  /** The block's name for the whole import, when it gave a non-empty one. */
+  readonly title?: string;
+  /** Every item that is an object, in block order. */
+  readonly items: readonly DocketImportDraftItem[];
+}
+
+/** A string field of a raw item, trimmed, when it is a non-empty string. */
+function textField(fields: Readonly<Record<string, unknown>>, key: string): string | undefined {
+  const value = fields[key];
+  if (typeof value !== 'string') return undefined;
+  return value.trim() || undefined;
+}
+
+/** One raw item as far as it reads, or null when it is not an object. */
+function readDraftItem(raw: unknown, index: number): DocketImportDraftItem | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const fields: Record<string, unknown> = Object.fromEntries(Object.entries(raw));
+  const kind = fields['kind'] === 'task' || fields['kind'] === 'project' ? fields['kind'] : null;
+  const title = textField(fields, 'title');
+  const id = textField(fields, 'id');
+  const parent = textField(fields, 'parent');
+  const due = textField(fields, 'due');
+  return {
+    index,
+    ...(id ? { id } : {}),
+    ...(kind ? { kind } : {}),
+    ...(title ? { title } : {}),
+    ...(parent ? { parent } : {}),
+    ...(due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? { due } : {}),
+  };
+}
+
+/**
+ * Read a block that failed validation as far as it goes.
+ *
+ * @param json - The block's parsed JSON.
+ * @returns its title and every item that is an object.
+ */
+function readDraft(json: unknown): DocketImportDraft {
+  if (typeof json !== 'object' || json === null) return { items: [] };
+  const fields: Record<string, unknown> = Object.fromEntries(Object.entries(json));
+  const raw = fields['items'];
+  const items = Array.isArray(raw)
+    ? raw.flatMap((item: unknown, index) => readDraftItem(item, index) ?? [])
+    : [];
+  const title = textField(fields, 'title');
+  return { ...(title ? { title } : {}), items };
+}
+
+/** Name the item each issue concerns from the block read as a draft. */
+function withItems(
+  issues: readonly DocketImportIssue[],
+  draft: DocketImportDraft,
+): DocketImportIssue[] {
+  const byIndex = new Map(draft.items.map((item) => [item.index, item]));
+  return issues.map((issue) => {
+    const [root, index] = issue.path;
+    if (root !== 'items' || typeof index !== 'number') return issue;
+    const read = byIndex.get(index);
+    if (!read) return issue;
+    const item: DocketImportIssueItem = {
+      ...(read.title ? { title: read.title } : {}),
+      ...(read.id ? { id: read.id } : {}),
+      ...(read.kind ? { kind: read.kind } : {}),
+    };
+    return { ...issue, item };
+  });
 }
 
 /** The checks that need the whole item list. */
@@ -278,7 +385,12 @@ function byItem(issues: readonly DocketImportIssue[]): DocketImportIssue[] {
 /** What {@link parseDocketImport} found in pasted text. */
 export type DocketImportParse =
   | { readonly kind: 'block'; readonly value: DocketImport }
-  | { readonly kind: 'invalid'; readonly issues: readonly DocketImportIssue[] }
+  | {
+      readonly kind: 'invalid';
+      readonly issues: readonly DocketImportIssue[];
+      /** The block read as far as it goes; absent when the block is not valid JSON. */
+      readonly draft?: DocketImportDraft;
+    }
   | { readonly kind: 'prose'; readonly text: string };
 
 const FENCE = /^(`{3,}|~{3,})[ \t]*docket-import[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gm;
@@ -287,8 +399,8 @@ const FENCE = /^(`{3,}|~{3,})[ \t]*docket-import[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t
  * Find and validate the last `docket-import` block in a chatbot's answer.
  *
  * @param text - The pasted answer.
- * @returns the validated block, the reasons it is invalid, or the text as prose when it has no
- *   block.
+ * @returns the validated block; the reasons it is invalid with the block read as far as it goes;
+ *   or the text as prose when it has no block.
  */
 export function parseDocketImport(text: string): DocketImportParse {
   const blocks = [...text.matchAll(FENCE)];
@@ -310,7 +422,8 @@ export function parseDocketImport(text: string): DocketImportParse {
     const references = crossItemIssues(shaped.data.items);
     if (references.length === 0) return { kind: 'block', value: shaped.data };
     const issues = references.map((issue): DocketImportIssue => ({ ...issue, kind: 'reference' }));
-    return { kind: 'invalid', issues: byItem(issues) };
+    const draft = readDraft(json);
+    return { kind: 'invalid', issues: withItems(byItem(issues), draft), draft };
   }
   const issues: DocketImportIssue[] = shaped.error.issues.map((issue) => ({
     path: issue.path.map((part) => (typeof part === 'symbol' ? String(part) : part)),
@@ -318,5 +431,33 @@ export function parseDocketImport(text: string): DocketImportParse {
     kind: 'shape',
   }));
   // A malformed field fails the shape checks, so look for broken references in the raw block too.
-  return { kind: 'invalid', issues: byItem([...issues, ...looseReferenceIssues(json)]) };
+  const draft = readDraft(json);
+  return {
+    kind: 'invalid',
+    issues: withItems(byItem([...issues, ...looseReferenceIssues(json)]), draft),
+    draft,
+  };
+}
+
+/**
+ * Lay out the last `docket-import` block in pasted text for reading: its JSON indented two
+ * spaces, and the whole text trimmed. Text without a block, or whose block is not valid JSON, is
+ * only trimmed, so a broken reply keeps exactly what the chatbot wrote.
+ *
+ * @param text - The pasted answer.
+ * @returns the answer with its block reformatted.
+ */
+export function formatDocketImport(text: string): string {
+  const trimmed = text.trim();
+  const last = [...trimmed.matchAll(FENCE)].at(-1);
+  if (!last) return trimmed;
+  const fence = last[1] ?? '```';
+  let json: unknown;
+  try {
+    json = JSON.parse(last[2] ?? '');
+  } catch {
+    return trimmed;
+  }
+  const block = `${fence}${DOCKET_IMPORT_FENCE}\n${JSON.stringify(json, null, 2)}\n${fence}`;
+  return `${trimmed.slice(0, last.index)}${block}${trimmed.slice(last.index + last[0].length)}`;
 }

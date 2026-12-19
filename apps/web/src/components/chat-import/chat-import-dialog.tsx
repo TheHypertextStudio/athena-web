@@ -1,39 +1,46 @@
 'use client';
 
 /**
- * Import from chat: copy an export prompt into any chatbot, paste its answer back, and review the
- * result as a planning-canvas draft. Nothing is created until the draft is committed.
+ * Import from a chatbot: bring a conversation's outcome into Docket from a chatbot that can't
+ * connect to it, such as Gemini in NotebookLM.
  *
  * @remarks
- * Each step owns the whole dialog and has one primary action: choose and copy a prompt, paste the
- * answer, and, when the answer is refused, read its problems before editing it. Problems replace
- * the paste step rather than growing it.
+ * A chatbot with Docket's MCP connector drafts plans itself. One without it still holds the whole
+ * conversation, with its files and sources, which the person often can't copy out. So Docket gives
+ * the person one prompt to send in that chat; the chatbot writes a small `docket-import` export,
+ * and the person pastes that back. The raw conversation stays in the chatbot.
+ *
+ * Each step owns the whole dialog and has two actions: the way back and one primary action. Copy
+ * the prompt, then paste the reply. A valid export opens straight on the planning canvas as a draft
+ * plan. A reply that needs work moves on to its own Review step rather than changing the Reply
+ * step in place. A refused export is shown there as the plan it would become, in Docket's entity
+ * rows with each mistake on its item, and copies a fix request for the chatbot. Text with no export
+ * is sent nowhere; Back returns it to the field.
  */
-import { parseDocketImport, type DocketImportIssue } from '@docket/work/chat-import-contract';
-import { CHAT_IMPORT_PROMPTS, type ChatImportPrompt } from '@docket/work/chat-import-prompts';
+import { parseDocketImport, type DocketImportParse } from '@docket/work/chat-import-contract';
+import { useFocusOnMount } from '@docket/ui/hooks';
+import { Copy } from '@docket/ui/icons';
 import {
   ActionButton,
   Button,
   Dialog,
-  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  ExclusiveChoice,
-  Field,
-  Text,
-  Textarea,
 } from '@docket/ui/primitives';
-import { type JSX, useState } from 'react';
+import { type JSX, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
 import { writeClipboard } from '@/lib/clipboard/write';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
-import { describeImportIssue } from './describe-issue';
+import { ExportProblems } from './chat-import-review';
+import { type ChatImportStep, PasteStep, StepTracker } from './chat-import-steps';
+import { fixRequest } from './describe-issue';
+import { exportPromptText } from './export-prompt';
 
 /** Props for {@link ChatImportDialog}. */
 export interface ChatImportDialogProps {
@@ -42,21 +49,32 @@ export interface ChatImportDialogProps {
   readonly onOpenChange: (open: boolean) => void;
 }
 
-/** The answer the person pasted and the workspace it goes to. */
+/** The reply the person pasted and the workspace it goes to. */
 interface ChatImportInput {
   readonly orgId: string;
   readonly text: string;
 }
 
-/** Where the dialog stands. */
-type ChatImportStep = 'choose' | 'paste' | 'problems';
+/** What the paste step waits for: the answer to the prompt, or to a fix request. */
+type ChatImportAwaiting = 'prompt' | 'fix';
 
-/** Parse locally first, then draft the plan and open it. */
-function useChatImport(organizationId: string | null, onOpenChange: (open: boolean) => void) {
+/** What the dialog shows: the step, and for a reply that needs work, what is wrong with it. */
+type ChatImportView = 'copy' | 'paste' | 'repaste' | 'problems' | 'missing';
+
+/** The view for a step, what the paste step waits for, and the parsed reply. */
+function viewOf(
+  step: ChatImportStep,
+  awaiting: ChatImportAwaiting,
+  parsed: DocketImportParse,
+): ChatImportView {
+  if (step === 'copy') return 'copy';
+  if (step === 'paste') return awaiting === 'fix' ? 'repaste' : 'paste';
+  return parsed.kind === 'invalid' ? 'problems' : 'missing';
+}
+
+/** Draft the plan from the pasted reply and open it. */
+function useOpenDraft() {
   const router = useRouter();
-  const [step, setStep] = useState<ChatImportStep>('choose');
-  const [text, setText] = useState('');
-  const [issues, setIssues] = useState<readonly DocketImportIssue[]>([]);
   const submit = useApiMutation({
     mutationFn: (input: ChatImportInput) =>
       unwrap(
@@ -65,208 +83,232 @@ function useChatImport(organizationId: string | null, onOpenChange: (open: boole
             param: { orgId: input.orgId },
             json: { text: input.text },
           }),
-        'Could not read that answer. Check the pasted text and try again.',
+        'Docket couldn’t open the draft plan. Try again.',
       ),
     invalidateKeys: [['me', 'plans']],
   });
+  function open(input: ChatImportInput, onOpened: () => void): void {
+    submit.mutate(input, {
+      onSuccess: (result) => {
+        onOpened();
+        router.push(result.href);
+      },
+    });
+  }
+  return { open, pending: submit.isPending, reset: submit.reset };
+}
+
+/** The dialog's state and the moves between its steps. */
+function useChatImportFlow(organizationId: string | null, onOpenChange: (open: boolean) => void) {
+  const [step, setStep] = useState<ChatImportStep>('copy');
+  const [awaiting, setAwaiting] = useState<ChatImportAwaiting>('prompt');
+  const [text, setText] = useState('');
+  const [rejected, setRejected] = useState('');
+  // False until the person leaves the first step. The dialog places focus when it opens; after
+  // that, each step's main control takes focus as it appears.
+  const [moved, setMoved] = useState(false);
+  const openFocus = useRef<HTMLButtonElement>(null);
+  const parsed = useMemo(() => parseDocketImport(text), [text]);
+  const draft = useOpenDraft();
 
   function close(): void {
-    setStep('choose');
+    setStep('copy');
+    setAwaiting('prompt');
     setText('');
-    setIssues([]);
-    submit.reset();
+    setRejected('');
+    setMoved(false);
+    draft.reset();
     onOpenChange(false);
   }
 
-  function review(): void {
-    if (!organizationId) return;
-    const parsed = parseDocketImport(text);
-    if (parsed.kind === 'invalid') {
-      setIssues(parsed.issues);
-      setStep('problems');
-      return;
-    }
-    setIssues([]);
-    submit.mutate(
-      { orgId: organizationId, text },
-      {
-        onSuccess: (result) => {
-          close();
-          router.push(result.href);
-        },
-      },
-    );
+  /** Copy text for the chatbot, then wait for its answer in an empty paste field. */
+  async function copyFor(next: ChatImportAwaiting, value: string): Promise<boolean> {
+    const copied = await writeClipboard({ text: value, html: '' });
+    if (!copied) return false;
+    if (next === 'fix') setRejected(text);
+    setAwaiting(next);
+    setText('');
+    setStep('paste');
+    setMoved(true);
+    return true;
   }
 
-  return { step, setStep, text, setText, issues, submit, close, review };
+  /** One step back; leaving a fix request's paste step brings the refused reply back. */
+  function back(): void {
+    setMoved(true);
+    if (step === 'review') {
+      setStep('paste');
+    } else if (awaiting === 'fix') {
+      setText(rejected);
+      setAwaiting('prompt');
+      setStep('review');
+    } else {
+      setStep('copy');
+    }
+  }
+
+  /** A valid export opens as a draft plan; a reply that needs work moves on to Review. */
+  function advance(value: string): void {
+    setText(value);
+    if (parseDocketImport(value).kind !== 'block') {
+      setStep('review');
+      setMoved(true);
+    } else if (organizationId) {
+      draft.open({ orgId: organizationId, text: value }, close);
+    }
+  }
+
+  return {
+    step,
+    view: viewOf(step, awaiting, parsed),
+    text,
+    setText,
+    parsed,
+    pending: draft.pending,
+    moved,
+    openFocus,
+    close,
+    copyFor,
+    back,
+    pasted: advance,
+    review: () => {
+      advance(text);
+    },
+  };
 }
 
-/** Props for {@link ChooseStep}. */
-interface ChooseStepProps {
-  readonly prompt: ChatImportPrompt;
-  readonly onPromptChange: (id: string) => void;
-}
+/** Everything a step's body and actions read. */
+type ChatImportFlow = ReturnType<typeof useChatImportFlow>;
 
-/** Step 1: pick the one prompt that fits the conversation. */
-function ChooseStep({ prompt, onPromptChange }: ChooseStepProps): JSX.Element {
-  return (
-    <DialogBody className="flex flex-col gap-3">
-      <ExclusiveChoice
-        label="What to bring over"
-        fill
-        value={prompt.id}
-        onValueChange={onPromptChange}
-        items={CHAT_IMPORT_PROMPTS.map((item) => ({ value: item.id, label: item.title }))}
-      />
-      <Text as="p" token="body-medium" tone="muted">
-        {prompt.description}
-      </Text>
-    </DialogBody>
-  );
-}
-
-/** Props for {@link PasteStep}. */
-interface PasteStepProps {
-  readonly prompt: ChatImportPrompt;
-  readonly text: string;
-  readonly onTextChange: (text: string) => void;
-  readonly failed: boolean;
-}
-
-/** Step 2: paste the chatbot's answer. */
-function PasteStep({ prompt, text, onTextChange, failed }: PasteStepProps): JSX.Element {
-  return (
-    <DialogBody className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <Text as="p" token="body-medium" tone="muted">
-          {prompt.title} prompt copied. Paste it into your chatbot.
-        </Text>
-        <ActionButton
-          variant="ghost"
-          size="sm"
-          label="Copy again"
-          doneLabel="Copied"
-          doneMessage={`${prompt.title} prompt copied.`}
-          onAction={() => writeClipboard({ text: prompt.text, html: '' })}
-        />
-      </div>
-      <Field
-        label="Chatbot answer"
-        {...(failed ? { error: 'Could not read that answer. Try again.' } : {})}
-      >
-        <Textarea
-          value={text}
-          rows={10}
-          placeholder="Paste the whole answer, including the docket-import block."
-          onChange={(event) => {
-            onTextChange(event.target.value);
-          }}
-        />
-      </Field>
-    </DialogBody>
-  );
-}
-
-/** Props for {@link ProblemsStep}. */
-interface ProblemsStepProps {
-  readonly issues: readonly DocketImportIssue[];
-}
-
-/** Step 2, refused: every reason the answer was refused, in item order. */
-function ProblemsStep({ issues }: ProblemsStepProps): JSX.Element {
-  return (
-    <DialogBody>
-      <ul className="flex list-disc flex-col gap-1 pl-5" aria-label="Problems in the answer">
-        {issues.map((issue, index) => (
-          <li key={`${issue.path.join('.')}-${String(index)}`}>
-            <Text as="span" token="body-medium">
-              {describeImportIssue(issue)}
-            </Text>
-          </li>
-        ))}
-      </ul>
-    </DialogBody>
-  );
-}
-
-/** What each step says under the title. */
-const STEP_DESCRIPTION: Record<ChatImportStep, string> = {
-  choose: 'Step 1 of 2. Choose what to bring over, then paste the prompt into any chatbot.',
-  paste:
-    'Step 2 of 2. Paste the chatbot’s whole answer. You review it as a draft plan; nothing is created until you commit it.',
-  problems:
-    'Nothing was imported. Fix these in the answer, or ask the chatbot to correct them, then review again.',
+/** What each view says under the title: what to do, and for a reply that needs work, why. */
+const VIEW_DESCRIPTION: Record<ChatImportView, string> = {
+  copy: 'For chatbots that can’t connect to Docket, like Gemini in NotebookLM. Send this prompt in the chat you want to import.',
+  paste: 'Copy the chatbot’s reply and paste it here.',
+  repaste: 'Send the fix request in the same chat, then paste its reply here.',
+  problems: 'Some items have mistakes. Copy the fix request into the same chat.',
+  missing: 'That text has no export. Paste the chatbot’s whole reply, or copy the prompt again.',
 };
 
-/** Props for {@link StepActions}. */
-interface StepActionsProps {
-  readonly step: ChatImportStep;
-  readonly prompt: ChatImportPrompt;
-  readonly onStep: (step: ChatImportStep) => void;
-  readonly onClose: () => void;
-  readonly onReview: () => void;
-  readonly canReview: boolean;
-  readonly pending: boolean;
+/** Props shared by a view's body and actions. */
+interface ViewProps {
+  readonly flow: ChatImportFlow;
 }
 
-/** The one forward action each step offers, with its way back. */
-function StepActions({
-  step,
-  prompt,
-  onStep,
-  onClose,
-  onReview,
-  canReview,
-  pending,
-}: StepActionsProps): JSX.Element {
+/** The body of the current view. The copy step has none: its description says it all. */
+function ViewBody({ flow }: ViewProps): JSX.Element | null {
+  const { parsed } = flow;
+  if (flow.view === 'copy' || flow.view === 'missing') return null;
+  if (parsed.kind === 'invalid' && flow.view === 'problems') {
+    return <ExportProblems issues={parsed.issues} draft={parsed.draft} />;
+  }
+  return (
+    <PasteStep
+      text={flow.text}
+      opening={flow.pending}
+      onTextChange={flow.setText}
+      onPasted={flow.pasted}
+    />
+  );
+}
+
+/** The way back from every view but the first. */
+function BackButton({ flow }: ViewProps): JSX.Element {
+  return (
+    <Button variant="ghost" onClick={flow.back}>
+      Back
+    </Button>
+  );
+}
+
+/** Props for {@link CopyPromptButton}. */
+interface CopyPromptButtonProps extends ViewProps {
+  readonly label: string;
+}
+
+/**
+ * Copy the prompt and move on to the paste step. It takes focus when its step appears, so Enter
+ * copies; when the dialog opens on it, the dialog's open handling focuses it through `openFocus`.
+ */
+function CopyPromptButton({ flow, label }: CopyPromptButtonProps): JSX.Element {
+  const focusRef = useFocusOnMount(flow.moved, flow.openFocus);
+  return (
+    <ActionButton
+      ref={focusRef}
+      icon={<Copy />}
+      label={label}
+      doneLabel="Copied"
+      doneMessage="Prompt copied. Paste it into your chatbot."
+      onAction={() => flow.copyFor('prompt', exportPromptText())}
+    />
+  );
+}
+
+/** The first step: copy the prompt. */
+function CopyActions({ flow }: ViewProps): JSX.Element {
   return (
     <>
-      {step === 'choose' ? (
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <ActionButton
-            label="Copy prompt"
-            doneLabel="Copied"
-            doneMessage={`${prompt.title} prompt copied.`}
-            onAction={async () => {
-              const copied = await writeClipboard({ text: prompt.text, html: '' });
-              if (copied) onStep('paste');
-              return copied;
-            }}
-          />
-        </>
-      ) : step === 'paste' ? (
-        <>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onStep('choose');
-            }}
-          >
-            Back
-          </Button>
-          <Button onClick={onReview} disabled={!canReview}>
-            {pending ? 'Drafting…' : 'Review as plan'}
-          </Button>
-        </>
-      ) : (
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              onStep('paste');
-            }}
-          >
-            Edit answer
-          </Button>
-        </>
-      )}
+      <Button variant="ghost" onClick={flow.close}>
+        Cancel
+      </Button>
+      <CopyPromptButton flow={flow} label="Copy prompt" />
     </>
   );
+}
+
+/** The paste step: open what was typed or edited. Copying again is one step back. */
+function PasteActions({ flow }: ViewProps): JSX.Element {
+  return (
+    <>
+      <BackButton flow={flow} />
+      <Button onClick={flow.review} disabled={flow.pending || flow.text.trim().length === 0}>
+        {flow.pending ? 'Opening…' : 'Continue'}
+      </Button>
+    </>
+  );
+}
+
+/** A refused export: copy what the chatbot needs to fix, then wait for its new reply. */
+function ProblemsActions({ flow }: ViewProps): JSX.Element {
+  const issues = flow.parsed.kind === 'invalid' ? flow.parsed.issues : [];
+  const focusRef = useFocusOnMount<HTMLButtonElement>();
+  return (
+    <>
+      <BackButton flow={flow} />
+      <ActionButton
+        ref={focusRef}
+        icon={<Copy />}
+        label="Copy fix request"
+        doneLabel="Copied"
+        doneMessage="Fix request copied. Paste it into your chatbot."
+        onAction={() => flow.copyFor('fix', fixRequest(issues))}
+      />
+    </>
+  );
+}
+
+/** Text with no export: go back to fix the paste, or send the prompt again. */
+function MissingActions({ flow }: ViewProps): JSX.Element {
+  return (
+    <>
+      <BackButton flow={flow} />
+      <CopyPromptButton flow={flow} label="Copy prompt again" />
+    </>
+  );
+}
+
+/** The actions of the current view: its way back, then its one primary action. */
+function ViewActions({ flow }: ViewProps): JSX.Element {
+  switch (flow.view) {
+    case 'copy':
+      return <CopyActions flow={flow} />;
+    case 'paste':
+    case 'repaste':
+      return <PasteActions flow={flow} />;
+    case 'problems':
+      return <ProblemsActions flow={flow} />;
+    case 'missing':
+      return <MissingActions flow={flow} />;
+  }
 }
 
 /** The dialog hosted by `ChatImportProvider`. */
@@ -274,42 +316,33 @@ export function ChatImportDialog({
   organizationId,
   onOpenChange,
 }: ChatImportDialogProps): JSX.Element {
-  const { step, setStep, text, setText, issues, submit, close, review } = useChatImport(
-    organizationId,
-    onOpenChange,
-  );
-  const [promptId, setPromptId] = useState(CHAT_IMPORT_PROMPTS[0]?.id ?? '');
-  const prompt = CHAT_IMPORT_PROMPTS.find((item) => item.id === promptId) ?? CHAT_IMPORT_PROMPTS[0];
-  if (!prompt) throw new Error('Import from chat has no prompts.');
+  const flow = useChatImportFlow(organizationId, onOpenChange);
   return (
     <Dialog
       open={organizationId !== null}
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) flow.close();
       }}
     >
-      <DialogContent presentation={{ kind: 'centered', size: 'standard' }}>
-        <DialogHeader>
-          <DialogTitle>{step === 'problems' ? 'Fix the answer' : 'Import from chat'}</DialogTitle>
-          <DialogDescription>{STEP_DESCRIPTION[step]}</DialogDescription>
+      <DialogContent
+        presentation={{ kind: 'centered', size: 'standard' }}
+        onOpenAutoFocus={(event) => {
+          // The dialog's own open focus would land on its close button; start on Copy prompt so
+          // Enter copies, and keep the record of the opener so focus returns there on close.
+          const button = flow.openFocus.current;
+          if (!button) return;
+          event.preventDefault();
+          button.focus();
+        }}
+      >
+        <DialogHeader className="gap-3">
+          <DialogTitle>Import from a chatbot</DialogTitle>
+          <StepTracker step={flow.step} />
+          <DialogDescription>{VIEW_DESCRIPTION[flow.view]}</DialogDescription>
         </DialogHeader>
-        {step === 'choose' ? (
-          <ChooseStep prompt={prompt} onPromptChange={setPromptId} />
-        ) : step === 'paste' ? (
-          <PasteStep prompt={prompt} text={text} onTextChange={setText} failed={submit.isError} />
-        ) : (
-          <ProblemsStep issues={issues} />
-        )}
+        <ViewBody flow={flow} />
         <DialogFooter>
-          <StepActions
-            step={step}
-            prompt={prompt}
-            onStep={setStep}
-            onClose={close}
-            onReview={review}
-            canReview={text.trim().length > 0 && !submit.isPending}
-            pending={submit.isPending}
-          />
+          <ViewActions flow={flow} />
         </DialogFooter>
       </DialogContent>
     </Dialog>

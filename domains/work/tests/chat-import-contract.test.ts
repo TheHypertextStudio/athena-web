@@ -1,7 +1,7 @@
 /** The docket-import/1 block a chatbot writes for Import from chat. */
 import { describe, expect, it } from 'vitest';
 
-import { DocketImport, parseDocketImport } from '../src/contracts/chat-import';
+import { DocketImport, formatDocketImport, parseDocketImport } from '../src/contracts/chat-import';
 
 const fence = (json: unknown): string =>
   `Here is what we decided.\n\n\`\`\`docket-import\n${JSON.stringify(json, null, 2)}\n\`\`\`\n`;
@@ -47,6 +47,56 @@ describe('parseDocketImport', () => {
     expect(result.issues[0]?.path).toEqual(['items', 0, 'title']);
   });
 
+  it('reads a refused block as far as it goes, so it can be shown as a plan', () => {
+    const result = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        title: '  Launch prep ',
+        items: [
+          { id: 'p1', kind: 'project', title: 'Beta launch', due: '2026-12-21' },
+          { id: 't1', kind: 'task', title: 'Email testers', parent: 'p1', due: 'Friday' },
+          'not an item',
+          { kind: 'chore', title: '  ' },
+        ],
+      }),
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind !== 'invalid') return;
+    expect(result.draft).toEqual({
+      title: 'Launch prep',
+      items: [
+        { index: 0, id: 'p1', kind: 'project', title: 'Beta launch', due: '2026-12-21' },
+        { index: 1, id: 't1', kind: 'task', title: 'Email testers', parent: 'p1' },
+        { index: 3 },
+      ],
+    });
+  });
+
+  it('reads a block whose fields are right but whose links are broken, naming each item', () => {
+    const result = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        items: [{ id: 't1', kind: 'task', title: 'Write it', parent: 'p9' }],
+      }),
+    );
+    expect(result.kind).toBe('invalid');
+    if (result.kind !== 'invalid') return;
+    expect(result.draft?.items).toEqual([
+      { index: 0, id: 't1', kind: 'task', title: 'Write it', parent: 'p9' },
+    ]);
+    expect(result.issues).toEqual([
+      expect.objectContaining({
+        rule: 'parent-not-project',
+        item: { title: 'Write it', id: 't1', kind: 'task' },
+      }),
+    ]);
+  });
+
+  it('has nothing to read when the block is not valid JSON', () => {
+    const result = parseDocketImport('```docket-import\n{"format": \n```');
+    expect(result.kind === 'invalid' && result.draft).toBeUndefined();
+  });
+
   it('reports unknown references alongside field errors, so one paste lists every fix', () => {
     const result = parseDocketImport(
       fence({
@@ -67,6 +117,7 @@ describe('parseDocketImport', () => {
         kind: 'reference',
         rule: 'parent-not-project',
         ref: 'p9',
+        item: { title: 'Draft', id: 't1', kind: 'task' },
       },
       {
         path: ['items', 0, 'dependsOn', 0],
@@ -74,6 +125,7 @@ describe('parseDocketImport', () => {
         kind: 'reference',
         rule: 'unknown-dependency',
         ref: 't3',
+        item: { title: 'Draft', id: 't1', kind: 'task' },
       },
       expect.objectContaining({ path: ['items', 1, 'title'], kind: 'shape' }),
     ]);
@@ -168,5 +220,43 @@ describe('DocketImport', () => {
     });
     expect(repeated.success).toBe(false);
     expect(repeated.error?.issues[0]?.path).toEqual(['items', 4, 'id']);
+  });
+});
+
+describe('formatDocketImport', () => {
+  it('indents the block and trims the reply', () => {
+    const text = '\n Summary.\n\n```docket-import\n{"format":"docket-import/1","items":[]}\n```\n';
+
+    expect(formatDocketImport(text)).toBe(
+      'Summary.\n\n```docket-import\n{\n  "format": "docket-import/1",\n  "items": []\n}\n```',
+    );
+  });
+
+  it('keeps a block that is not valid JSON exactly as written', () => {
+    const text = 'Summary.\n\n```docket-import\n{"format": oops}\n```';
+
+    expect(formatDocketImport(` ${text} `)).toBe(text);
+  });
+});
+
+describe('parseDocketImport issue items', () => {
+  it('names the item each issue concerns by its title, id and kind', () => {
+    const parsed = parseDocketImport(
+      fence({
+        format: 'docket-import/1',
+        items: [
+          { id: 'p1', kind: 'project', title: 'Beta launch' },
+          { id: 't2', kind: 'task', title: '  Mail the list  ', due: 'Friday' },
+          { id: 't3', kind: 'task' },
+        ],
+      }),
+    );
+
+    expect(parsed.kind).toBe('invalid');
+    const items = parsed.kind === 'invalid' ? parsed.issues.map((issue) => issue.item) : [];
+    expect(items).toEqual([
+      { title: 'Mail the list', id: 't2', kind: 'task' },
+      { id: 't3', kind: 'task' },
+    ]);
   });
 });

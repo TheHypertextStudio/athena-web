@@ -23,6 +23,18 @@
             {
               "wait": "text=Ready for paid teams >> visible=true"
             }
+          ],
+          "subsets": [
+            {
+              "id": "plan-spine",
+              "locator": {
+                "selector": "[data-collateral-subset=\"plan-spine\"]"
+              },
+              "form_factor": "laptop",
+              "padding": 32,
+              "background": "auto",
+              "scale": 3
+            }
           ]
         },
         {
@@ -34,6 +46,18 @@
             {
               "wait": "text=Enterprise onboarding >> visible=true"
             }
+          ],
+          "subsets": [
+            {
+              "id": "portfolio-bars",
+              "locator": {
+                "selector": "[data-collateral-subset=\"portfolio-bars\"]"
+              },
+              "form_factor": "laptop",
+              "padding": 32,
+              "background": "auto",
+              "scale": 3
+            }
           ]
         },
         {
@@ -43,7 +67,50 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "text=Sam Rivera >> visible=true"
+              "wait": "[data-collateral-subset=\"task-header\"] >> visible=true"
+            }
+          ],
+          "subsets": [
+            {
+              "id": "task-header",
+              "locator": {
+                "selector": "[data-collateral-subset=\"task-header\"]"
+              },
+              "form_factor": "laptop",
+              "padding": 32,
+              "background": "auto",
+              "scale": 3
+            },
+            {
+              "id": "acceptance-criteria",
+              "locator": {
+                "selector": "[data-collateral-subset=\"acceptance-criteria\"]"
+              },
+              "form_factor": "laptop",
+              "padding": 32,
+              "background": "auto",
+              "scale": 3,
+              "variants": {
+                "state": [
+                  {
+                    "id": "open",
+                    "path": "/orgs/{orgId}/tasks/{openTaskId}"
+                  },
+                  {
+                    "id": "half-done"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "agent-activity",
+              "locator": {
+                "selector": "[data-collateral-subset=\"agent-activity\"]"
+              },
+              "form_factor": "laptop",
+              "padding": 32,
+              "background": "auto",
+              "scale": 3
             }
           ]
         },
@@ -55,6 +122,18 @@
           "actions": [
             {
               "wait": "text=Review the CSV export pull request >> visible=true"
+            }
+          ],
+          "subsets": [
+            {
+              "id": "today-plan-list",
+              "locator": {
+                "selector": "[data-collateral-subset=\"today-plan-list\"]"
+              },
+              "form_factor": "laptop",
+              "padding": 32,
+              "background": "auto",
+              "scale": 3
             }
           ]
         }

@@ -361,8 +361,10 @@ export function DialogBody({
  * Actions row at the bottom of the dialog (primary + Cancel).
  *
  * @remarks
- * Right-aligns its children on wide viewports and stacks them (reversed, primary last) on
- * narrow ones, matching the shadcn dialog footer convention.
+ * One right-aligned row on every width, the way of Material 3 dialog actions: the way back, then
+ * the primary action at the trailing edge. On a phone a stack of full-width buttons reads as a pile
+ * of equal choices and pushes the dialog's content up, so the row stays a row and only wraps when
+ * its buttons cannot fit side by side.
  */
 export function DialogFooter({
   className,
@@ -372,7 +374,7 @@ export function DialogFooter({
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        'flex shrink-0 flex-wrap items-center justify-end gap-2',
         overlayInsetClass(inset, 'footer'),
         className,
       )}

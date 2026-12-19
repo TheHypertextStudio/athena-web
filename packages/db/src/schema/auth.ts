@@ -240,7 +240,7 @@ export const twoFactor = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     verified: boolean('verified').notNull().default(true),
     failedVerificationCount: integer('failed_verification_count').default(0),
-    lockedUntil: timestamp('locked_until'),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
     backupCodesGeneratedAt: timestamp('backup_codes_generated_at').notNull().defaultNow(),
   },
   (t) => [
@@ -346,9 +346,9 @@ export const oauthRefreshToken = pgTable(
     authorizationCodeId: text('authorization_code_id'),
     resources: text('resources').array(),
     requestedUserInfoClaims: text('requested_user_info_claims').array(),
-    rotatedAt: timestamp('rotated_at'),
+    rotatedAt: timestamp('rotated_at', { withTimezone: true }),
     rotationReplayResponse: text('rotation_replay_response'),
-    rotationReplayExpiresAt: timestamp('rotation_replay_expires_at'),
+    rotationReplayExpiresAt: timestamp('rotation_replay_expires_at', { withTimezone: true }),
     confirmation: jsonb('confirmation'),
     /** Docket-owned resource grant shared by this refresh token and its rotations. */
     docketGrantId: text('docket_grant_id'),
@@ -402,7 +402,7 @@ export const oauthAccessToken = pgTable(
     authorizationCodeId: text('authorization_code_id'),
     resources: text('resources').array(),
     requestedUserInfoClaims: text('requested_user_info_claims').array(),
-    revoked: timestamp('revoked'),
+    revoked: timestamp('revoked', { withTimezone: true }),
     confirmation: jsonb('confirmation'),
   },
   (t) => [
@@ -565,8 +565,8 @@ export const oauthResource = pgTable('oauth_resource', {
   customClaims: jsonb('custom_claims'),
   dpopBoundAccessTokensRequired: boolean('dpop_bound_access_tokens_required').default(false),
   disabled: boolean('disabled').default(false),
-  createdAt: timestamp('created_at'),
-  updatedAt: timestamp('updated_at'),
+  createdAt: timestamp('created_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }),
   policyVersion: integer('policy_version').default(1),
   metadata: jsonb('metadata'),
 });
@@ -583,7 +583,7 @@ export const oauthClientResource = pgTable(
       .notNull()
       .references(() => oauthResource.identifier, { onDelete: 'cascade' }),
     metadata: jsonb('metadata'),
-    createdAt: timestamp('created_at'),
+    createdAt: timestamp('created_at', { withTimezone: true }),
   },
   (t) => [
     index('oauth_client_resource_client_id_idx').on(t.clientId),
@@ -597,7 +597,7 @@ export const oauthClientAssertion = pgTable(
   'oauth_client_assertion',
   {
     id: text('id').primaryKey(),
-    expiresAt: timestamp('expires_at').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (t) => [index('oauth_client_assertion_expires_at_idx').on(t.expiresAt)],
 );

@@ -289,6 +289,13 @@ window, in order, and leaves dates outside that stretch (due dates, plan blocks,
 The caller must be an owner of the workspace. The API registers the route only when `APP_MODE` is
 `local` or `test`. `apps/web/e2e/tools/collateral-seed.ts` shows the call.
 
+Locally Athena runs against a scripted model inside the request that starts it, so no public route
+leaves Athena working on a task. To capture Athena mid-task, call
+`POST /internal/demo/orgs/:orgId/athena-work` with `{ taskId, prompt, startedAt, steps: [{ at, text }] }`
+before the backdate. It opens the session through the same dispatcher the companion uses, links it
+to the task, writes the request and Athena's notes at those demo instants, and leaves it `running`.
+It has the same gate and owner check as the backdate route.
+
 ---
 
 ## The database is shared with the API test suite

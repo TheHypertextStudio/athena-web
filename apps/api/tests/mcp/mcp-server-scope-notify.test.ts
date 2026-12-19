@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as DbModule from '@docket/db';
 
 import type { mcpHandler as McpHandler } from '../../src/mcp/server';
-import { resetAuthMocks, verifyAccessToken } from '../support/auth-mock';
+import { resetAuthMocks, verifyBearerToken } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { seedConsentedClient } from '../support/oauth-grant';
 import { assertDefined } from '@docket/test-utils';
@@ -88,7 +88,7 @@ describe('scope step-up notifies a live session about the tool it lost', () => {
   it('warns the notification stream with the required scope when a session is already open', async () => {
     const seed = await seedOrg();
     const { clientId } = await seedConsentedClient(schema, seed.userId, ['work:read']);
-    verifyAccessToken.mockResolvedValue(
+    verifyBearerToken.mockResolvedValue(
       mcpClaims({ sub: seed.userId, azp: clientId, scope: 'work:read' }),
     );
     const bearerHeaders = {

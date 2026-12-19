@@ -100,12 +100,10 @@ function sessionCookie(response: Response): string {
 
 async function seedUser(auth: Auth, email: string, did?: string): Promise<string> {
   const ctx = await auth.$context;
-  const user = await ctx.internalAdapter.createUser({
-    name: email,
-    email,
-    emailVerified: true,
-    ...(did ? { did } : {}),
-  });
+  const user = await ctx.internalAdapter.createUser(
+    { name: email, email, emailVerified: true, ...(did ? { did } : {}) },
+    { method: 'test' },
+  );
   return user.id;
 }
 

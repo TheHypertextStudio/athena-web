@@ -10,11 +10,12 @@
 import { env } from '@docket/env/api';
 import { buildMailerFromEnv, type Mailer } from '@docket/mail';
 import { betterAuth } from 'better-auth';
-import { verifyAccessToken } from 'better-auth/oauth2';
+import { verifyBearerToken } from 'better-auth/oauth2';
 
 import { buildAuthOptions } from './auth-builder';
 import { resolveDemoSignIn } from './demo-access';
 import { createGoogleDirectory } from './google-directory';
+import { createLinkedAccountTokenFetcher } from './linked-account-token';
 import { withOAuthRateLimitResponse } from './oauth-rate-limit-response';
 
 export {
@@ -25,12 +26,13 @@ export {
 } from './backup-codes';
 export { pruneUndecryptableJwks } from './jwks-recovery';
 /**
- * Locally verify an OAuth Bearer access token (JWT, `jose`-based signature check against
- * the AS's own `/jwks` endpoint — no DB round-trip). Re-exported so callers outside this
+ * Locally verify an OAuth Bearer access token (JWT, `jose`-based signature, audience and issuer
+ * check against the AS's own `/jwks` endpoint — no DB round-trip). It rejects a DPoP-bound token,
+ * because a bare token string cannot prove possession of the bound key. Re-exported so callers outside this
  * package (the MCP resource server in `apps/api`) never import `better-auth` directly —
  * `@docket/auth` stays the single boundary around the Better Auth configuration.
  */
-export { verifyAccessToken };
+export { verifyBearerToken };
 export {
   effectiveOAuthClientScopes,
   hashOAuthToken,
@@ -61,6 +63,11 @@ export {
   type TrustedLegacyGrantInput,
 } from './oauth-lifecycle';
 export { generateAppleClientSecret, type AppleClientSecretInput } from './apple-secret';
+export {
+  LinkedAccountNotFoundError,
+  type LinkedAccountToken,
+  type LinkedAccountTokenRequest,
+} from './linked-account-token';
 export {
   createGoogleDirectory,
   staticGoogleDirectory,
@@ -169,6 +176,15 @@ export const auth = {
 
 /** The inferred type of the configured Better Auth instance. */
 export type Auth = typeof auth;
+
+/**
+ * Fetch a current access token for one linked provider account, refreshing it when it expired.
+ * Rejects when the user has no such account, several of them, or the provider refresh fails.
+ */
+export const getLinkedAccountAccessToken = createLinkedAccountTokenFetcher({
+  findAccounts: async (userId) => (await auth.$context).internalAdapter.findAccounts(userId),
+  getAccessToken: (selection) => auth.api.getAccessToken({ body: selection }),
+});
 
 export {
   consumeDemoBudget,

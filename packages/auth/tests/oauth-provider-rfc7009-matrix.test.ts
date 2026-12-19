@@ -154,22 +154,27 @@ describe('Docket RFC 7009 revocation matrix', () => {
   it('accepts confidential HTTP Basic authentication without form credentials', async () => {
     const { db, oauthJwtRevocation } = await import('@docket/db');
     const owner = await signInWithRecoveryCode();
-    const client = await registerConfidentialClient(owner.cookie);
+    const client = await registerConfidentialClient(owner.cookie, 'client_secret_basic');
     const credential = await seedConsentRefresh({
       clientId: client.clientId,
       userId: owner.userId,
       resourceUri: mcpResource,
     });
-    const exchange = await formRequest('/oauth2/token', {
-      grant_type: 'refresh_token',
-      client_id: client.clientId,
-      client_secret: client.clientSecret,
-      refresh_token: credential.refreshToken,
-      resource: mcpResource,
+    const basic = Buffer.from(`${client.clientId}:${client.clientSecret}`).toString('base64');
+    const exchange = await authRequest('/oauth2/token', {
+      method: 'POST',
+      headers: {
+        authorization: `Basic ${basic}`,
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: credential.refreshToken,
+        resource: mcpResource,
+      }),
     });
     expect(exchange.status, await exchange.clone().text()).toBe(200);
     const issued = (await exchange.json()) as { access_token: string };
-    const basic = Buffer.from(`${client.clientId}:${client.clientSecret}`).toString('base64');
 
     const revoked = await authRequest('/oauth2/revoke', {
       method: 'POST',
@@ -237,7 +242,7 @@ describe('Docket RFC 7009 revocation matrix', () => {
     expect(afterRepeat?.revokedAt).toEqual(revoked?.revokedAt);
   });
 
-  it('preserves client errors and lets HTTP Basic override conflicting form credentials', async () => {
+  it('preserves client errors and refuses a request that mixes HTTP Basic and form credentials', async () => {
     const { db, oauthClient, oauthResourceGrant } = await import('@docket/db');
     const owner = await signInWithRecoveryCode();
     const disabledClient = await registerConfidentialClient(owner.cookie);
@@ -280,7 +285,7 @@ describe('Docket RFC 7009 revocation matrix', () => {
     expect(deleted.status, await deleted.clone().text()).toBe(400);
     expect(await deleted.json()).toMatchObject({ error: 'invalid_client' });
 
-    const basicClient = await registerConfidentialClient(owner.cookie);
+    const basicClient = await registerConfidentialClient(owner.cookie, 'client_secret_basic');
     const basicCredential = await seedConsentRefresh({
       clientId: basicClient.clientId,
       userId: owner.userId,
@@ -302,12 +307,13 @@ describe('Docket RFC 7009 revocation matrix', () => {
         token: basicCredential.refreshToken,
       }),
     });
-    expect(conflicting.status, await conflicting.clone().text()).toBe(200);
+    expect(conflicting.status, await conflicting.clone().text()).toBe(400);
+    expect(await conflicting.json()).toMatchObject({ error: 'invalid_request' });
     const [basicGrant] = await db
       .select({ revokedAt: oauthResourceGrant.revokedAt })
       .from(oauthResourceGrant)
       .where(eq(oauthResourceGrant.id, basicCredential.grantId));
-    expect(basicGrant?.revokedAt).toBeInstanceOf(Date);
+    expect(basicGrant?.revokedAt).toBeNull();
 
     const protectedCredential = await seedConsentRefresh({
       clientId: formClient.clientId,
@@ -321,11 +327,7 @@ describe('Docket RFC 7009 revocation matrix', () => {
         authorization: `Basic ${wrongBasic}`,
         'content-type': 'application/x-www-form-urlencoded',
       },
-      body: new URLSearchParams({
-        client_id: formClient.clientId,
-        client_secret: formClient.clientSecret,
-        token: protectedCredential.refreshToken,
-      }),
+      body: new URLSearchParams({ token: protectedCredential.refreshToken }),
     });
     expect(rejected.status, await rejected.clone().text()).toBe(401);
     expect(await rejected.json()).toMatchObject({ error: 'invalid_client' });

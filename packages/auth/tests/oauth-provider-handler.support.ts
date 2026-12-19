@@ -142,7 +142,10 @@ export async function signInWithRecoveryCode(): Promise<{ cookie: string; userId
   return { cookie, userId: created.id };
 }
 
-export async function registerConfidentialClient(cookie: string): Promise<{
+export async function registerConfidentialClient(
+  cookie: string,
+  tokenEndpointAuthMethod: 'client_secret_basic' | 'client_secret_post' = 'client_secret_post',
+): Promise<{
   clientId: string;
   clientSecret: string;
 }> {
@@ -156,7 +159,7 @@ export async function registerConfidentialClient(cookie: string): Promise<{
     body: JSON.stringify({
       client_name: 'Docket introspection acceptance client',
       redirect_uris: ['http://127.0.0.1/callback'],
-      token_endpoint_auth_method: 'client_secret_post',
+      token_endpoint_auth_method: tokenEndpointAuthMethod,
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
       type: 'web',
@@ -164,7 +167,7 @@ export async function registerConfidentialClient(cookie: string): Promise<{
     }),
   });
   const text = await response.text();
-  expect(response.status, text).toBe(200);
+  expect(response.status, text).toBe(201);
   const parsed = JSON.parse(text) as { client_id?: unknown; client_secret?: unknown };
   expect(parsed.client_id).toEqual(expect.any(String));
   expect(parsed.client_secret).toEqual(expect.any(String));
@@ -331,6 +334,8 @@ export function isolatedProviderAuth(
     readonly plugins?: readonly BetterAuthPlugin[];
     readonly providerOptions?: Partial<OAuthOptions<string[]>>;
     readonly rateLimit?: BetterAuthOptions['rateLimit'];
+    /** Replaces access-token signing, the provider's access branch that runs beside refresh. */
+    readonly signAccessToken?: (payload: Record<string, unknown>) => Promise<string>;
   } = {},
 ) {
   return betterAuth({
@@ -340,7 +345,18 @@ export function isolatedProviderAuth(
     ...(instrumentation.rateLimit ? { rateLimit: instrumentation.rateLimit } : {}),
     plugins: [
       ...(instrumentation.plugins ?? []),
-      jwt({ jwt: { issuer: 'http://localhost:4000/api/auth' } }),
+      instrumentation.signAccessToken
+        ? jwt({
+            jwt: {
+              issuer: 'http://localhost:4000/api/auth',
+              sign: instrumentation.signAccessToken,
+            },
+            jwks: {
+              remoteUrl: 'http://localhost:4000/api/auth/jwks',
+              keyPairConfig: { alg: 'EdDSA' },
+            },
+          })
+        : jwt({ jwt: { issuer: 'http://localhost:4000/api/auth' } }),
       createDocketOAuthProvider(
         {
           loginPage: 'http://localhost:3000/sign-in',
@@ -378,4 +394,10 @@ export function exchangeStoredCode(
       }),
     }),
   );
+}
+
+/** An unsigned JWT carrying `payload`, for a test signer whose tokens are only decoded. */
+export function unsignedJwt(payload: Record<string, unknown>): string {
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${encode({ alg: 'EdDSA', typ: 'at+jwt' })}.${encode(payload)}.c2ln`;
 }

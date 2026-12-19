@@ -235,7 +235,7 @@ production release environment.
 
 Private shared packages `0.0.1` remain in the genuine accepted registry lock. GitHub Actions installs
 with its ephemeral `github.token` and package-read grants, not a classic personal token. The
-maintained development-only Better Auth schema CLI is `auth@1.6.19`, matching the runtime;
+maintained development-only Better Auth schema CLI is `auth@1.7.30`, matching the runtime;
 `pnpm --filter @docket/auth exec auth generate` remains available with an explicit scratch
 config/output. Native source checks do not establish Workers runtime, staging auth or provider
 acceptance.

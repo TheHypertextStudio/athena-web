@@ -22,37 +22,7 @@ function provider() {
 }
 
 describe('Docket OAuth provider composition', () => {
-  it('retains and defaults the canonical resource on the original authorize endpoint', async () => {
-    const plugin = provider();
-    const authorize = plugin.endpoints?.['oauth2Authorize'];
-    expect(authorize).toBeDefined();
-
-    const schema = authorize?.options.query;
-    expect(await schema?.['~standard'].validate({ client_id: 'client_1' })).toMatchObject({
-      value: { client_id: 'client_1', resource: MCP },
-    });
-    expect(
-      await schema?.['~standard'].validate({ client_id: 'client_1', resource: REST }),
-    ).toMatchObject({ value: { client_id: 'client_1', resource: REST } });
-  });
-
-  it.each([
-    ['empty', ''],
-    ['comma-separated', `${REST},${MCP}`],
-    ['unknown', 'https://api.example.test/v1'],
-    ['trailing slash', `${REST}/`],
-    ['repeated equal', [REST, REST]],
-    ['repeated different', [REST, MCP]],
-  ])(
-    'rejects %s authorize resources before the provider serializes them',
-    async (_name, resource) => {
-      const schema = provider().endpoints?.['oauth2Authorize']?.options.query;
-      const result = await schema?.['~standard'].validate({ client_id: 'client_1', resource });
-      expect(result).toHaveProperty('issues');
-    },
-  );
-
-  it('pins the shared token digest and both resource audiences in provider options', async () => {
+  it('pins the shared token digest and leaves resource registration to Docket', async () => {
     const options = provider().options ?? {};
     const storeTokens = options['storeTokens'] as {
       hash(token: string, type: string): Promise<string>;
@@ -61,7 +31,8 @@ describe('Docket OAuth provider composition', () => {
     await expect(storeTokens.hash('secret-token', 'refresh_token')).resolves.toBe(
       'kwu9xRtq7VwqVnj9bije56BeiktkPPwLRCfD77hsDZQ',
     );
-    expect(options['validAudiences']).toEqual([MCP, REST]);
+    expect(options['resources']).toBeUndefined();
+    expect(options['enforcePerClientResources']).toBe(false);
     expect(options['prefix']).toBeUndefined();
     expect(options['formatRefreshToken']).toBeUndefined();
   });

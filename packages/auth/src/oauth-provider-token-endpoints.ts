@@ -6,7 +6,7 @@ import {
   type AuthEndpointContext,
 } from '@better-auth/core/context';
 import type { DBAdapter, DBTransactionAdapter } from '@better-auth/core/db/adapter';
-import { createAuthEndpoint } from 'better-auth/api';
+import { createAuthEndpoint, isAPIError } from 'better-auth/api';
 
 import { settleRefreshRetry } from './oauth-refresh-settlement';
 
@@ -38,7 +38,6 @@ import {
   type OAuthRefreshRecord,
   type PreparedIssuance,
   type ProviderEndpoint,
-  type ProviderEndpointInput,
   type RevokeBody,
   type TokenBody,
   type TokenPreparation,
@@ -46,8 +45,8 @@ import {
   committedTokenErrorMarker,
   delegateTokenToProvider,
   isProviderMissingIntrospectionToken,
-  issuanceState,
   isProviderTokenFailureAfterAuthentication,
+  issuanceState,
   oauthError,
   oauthServerError,
   savepointState,
@@ -57,6 +56,36 @@ import {
 } from './oauth-provider-types';
 import { hashOAuthToken } from './oauth-resource-contract';
 import { rememberRefreshResponse } from './oauth-refresh-retry';
+
+/**
+ * Whether the provider refused this exchange because of the request itself.
+ *
+ * Better Auth 1.7 keeps an authorization code after a wrong PKCE verifier, a disabled client or a
+ * malformed binding so the client can retry. Docket spends the code on any such refusal instead,
+ * so a code that has failed one exchange cannot be tried again. A server error leaves the code.
+ */
+function providerRefusedCode(error: unknown): boolean {
+  return isAPIError(error) && error.statusCode >= 400 && error.statusCode < 500;
+}
+
+/** Whether the provider deleted the authorization code row before it failed. */
+async function codeAlreadySpent(
+  adapter: DBTransactionAdapter,
+  verificationIdentifier: string,
+): Promise<boolean> {
+  try {
+    const remaining = await adapter.findMany({
+      model: 'verification',
+      where: [{ field: 'identifier', value: verificationIdentifier }],
+      limit: 1,
+    });
+    return remaining.length === 0;
+  } catch {
+    // A failed SQL statement aborts this savepoint. Preserve the original failure and let the
+    // outer transaction restore the code instead of guessing its phase.
+    return false;
+  }
+}
 
 async function invokeCodeProviderInSavepoint(
   ctx: AuthEndpointContext,
@@ -110,17 +139,9 @@ async function invokeCodeProviderInSavepoint(
           return response;
         } catch (error) {
           if (!(await codeIssuanceReachedState.get())) {
-            try {
-              const remaining = await nested.findMany({
-                model: 'verification',
-                where: [{ field: 'identifier', value: verificationIdentifier }],
-                limit: 1,
-              });
-              consumption.committed = remaining.length === 0;
-            } catch {
-              // A failed SQL statement aborts this savepoint. Preserve the original failure and
-              // let the outer transaction restore the code instead of guessing its phase.
-            }
+            consumption.committed =
+              providerRefusedCode(error) ||
+              (await codeAlreadySpent(nested, verificationIdentifier));
           }
           throw error;
         }
@@ -293,7 +314,7 @@ export function wrapTokenEndpoint(
       return raw(ctx as unknown as Parameters<ProviderEndpoint>[0]);
     }
     const endpointContext = ctx as unknown as AuthEndpointContext;
-    const coordinator = coordinatingAdapter(ctx.context['options']);
+    const coordinator = coordinatingAdapter(ctx.context.options);
     const result = await runWithTransaction(coordinator, async () => {
       const adapter = await getCurrentAdapter(coordinator);
       return runTokenTransaction(endpointContext, adapter, body, dependencies);
@@ -412,41 +433,6 @@ async function applyExactRevocation(
   await revokePresentedJwt(adapter, resources, target);
 }
 
-function introspectionProviderInput(
-  ctx: AuthEndpointContext,
-  adapter: DBTransactionAdapter,
-  body: IntrospectionBody,
-): Parameters<ProviderEndpoint>[0] {
-  const input = rawInput(ctx, adapter, body as unknown as Record<string, unknown>);
-  const context = input.context as unknown as Record<string, unknown>;
-  const rawGetPlugin = context['getPlugin'];
-  if (typeof rawGetPlugin !== 'function') return input;
-  const getPlugin = rawGetPlugin as (pluginId: string) => unknown;
-  const jwtPlugin = getPlugin('jwt');
-  if (!jwtPlugin || typeof jwtPlugin !== 'object') return input;
-  const endpoints = Reflect.get(jwtPlugin, 'endpoints') as unknown;
-  if (!endpoints || typeof endpoints !== 'object') return input;
-  const rawGetJwks = Reflect.get(endpoints, 'getJwks') as unknown;
-  if (typeof rawGetJwks !== 'function') return input;
-  const getJwks = rawGetJwks as (input: ProviderEndpointInput) => Promise<unknown>;
-  const compatibleJwtPlugin = {
-    ...jwtPlugin,
-    endpoints: {
-      ...endpoints,
-      getJwks: (nestedInput: ProviderEndpointInput) =>
-        getJwks({ ...nestedInput, asResponse: false, returnHeaders: true }),
-    },
-  };
-  return {
-    ...input,
-    context: {
-      ...context,
-      getPlugin: (pluginId: string) =>
-        pluginId === 'jwt' ? compatibleJwtPlugin : getPlugin(pluginId),
-    },
-  };
-}
-
 /** Wrap RFC 7009 revocation with provider-exact client authentication and exact-token mutation. */
 export function wrapRevokeEndpoint(
   raw: ProviderEndpoint,
@@ -459,7 +445,7 @@ export function wrapRevokeEndpoint(
     const body = ctx.body as RevokeBody;
     const clientId = clientIdFromRequest(ctx as unknown as AuthEndpointContext, body);
     if (!clientId) return raw(ctx as unknown as Parameters<ProviderEndpoint>[0]);
-    const coordinator = coordinatingAdapter(ctx.context['options']);
+    const coordinator = coordinatingAdapter(ctx.context.options);
     await runWithTransaction(coordinator, async () => {
       const adapter = await getCurrentAdapter(coordinator);
       const transaction = await savepointState.get();
@@ -492,7 +478,7 @@ export function wrapIntrospectionEndpoint(
     const body = ctx.body as IntrospectionBody;
     const clientId = clientIdFromRequest(ctx as unknown as AuthEndpointContext, body);
     if (!clientId) return raw(ctx as unknown as Parameters<ProviderEndpoint>[0]);
-    const coordinator = coordinatingAdapter(ctx.context['options']);
+    const coordinator = coordinatingAdapter(ctx.context.options);
     const response = await runWithTransaction(coordinator, async () => {
       const adapter = await getCurrentAdapter(coordinator);
       const transaction = await savepointState.get();
@@ -507,7 +493,11 @@ export function wrapIntrospectionEndpoint(
       let rawResponse: unknown;
       try {
         rawResponse = await raw(
-          introspectionProviderInput(ctx as unknown as AuthEndpointContext, adapter, providerBody),
+          rawInput(
+            ctx as unknown as AuthEndpointContext,
+            adapter,
+            providerBody as unknown as Record<string, unknown>,
+          ),
         );
       } catch (error) {
         if (!isProviderMissingIntrospectionToken(error)) throw error;

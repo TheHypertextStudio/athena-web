@@ -13,6 +13,12 @@ import { clearPendingCookie, readPendingCookie } from '../cookies';
 import type { AtprotoIdentity } from '../identity';
 import { consumeParkedIdentity, peekParkedIdentity } from '../pending';
 
+/**
+ * How a DID sign-up reaches Better Auth's user-creation gate. The person's own ATProto server
+ * proved the DID, which none of Better Auth's built-in methods describes, so it has its own name.
+ */
+const ATPROTO_SIGN_UP_SOURCE = { method: 'atproto' } as const;
+
 /** The body of `POST /atproto/sign-up`. */
 const SignUpBody = z.object({ name: z.string().trim().min(1).max(200) });
 
@@ -50,12 +56,15 @@ async function signUpWithDid(
   }
   const identity = await takePending(ctx);
   const adapter = ctx.context.internalAdapter;
-  const user = await adapter.createUser({
-    name: body.name,
-    email: await noEmailAddress(identity.did),
-    emailVerified: false,
-    [DID_FIELD]: identity.did,
-  });
+  const user = await adapter.createUser(
+    {
+      name: body.name,
+      email: await noEmailAddress(identity.did),
+      emailVerified: false,
+      [DID_FIELD]: identity.did,
+    },
+    ATPROTO_SIGN_UP_SOURCE,
+  );
   const session = await adapter.createSession(user.id);
   await setSessionCookie(ctx, { session, user });
   return { handle: identity.handle };

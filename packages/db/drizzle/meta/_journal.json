@@ -1450,6 +1450,13 @@
       "when": 1793106700018,
       "tag": "0206_resource_purpose",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1793106700019,
+      "tag": "0207_better_auth_1_7",
+      "breakpoints": true
     }
   ]
 }

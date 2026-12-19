@@ -26,7 +26,7 @@ import type { mcpHandler as McpHandler } from '../../src/mcp/server';
 import type * as ScopeModule from '../../src/mcp/scope';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import type { sweepDirectivePosture as SweepDirectivePosture } from '../../src/routes/directive-sweep';
-import { resetAuthMocks, verifyAccessToken } from '../support/auth-mock';
+import { resetAuthMocks, verifyBearerToken } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { mcpClaims, seedSkipConsentClient } from '../support/oauth-grant';
 import { assertDefined } from '@docket/test-utils';
@@ -415,7 +415,7 @@ function app(): Hono {
 /** Authenticate the next `mcpHandler` call with a verified OAuth bearer token. */
 function authAs(seed: Seed): void {
   const scope = 'work:read work:write agents:run connectors:link';
-  verifyAccessToken.mockResolvedValue(mcpClaims({ sub: seed.userId, azp: seed.clientId, scope }));
+  verifyBearerToken.mockResolvedValue(mcpClaims({ sub: seed.userId, azp: seed.clientId, scope }));
 }
 
 function authorization(seed: Seed): string {

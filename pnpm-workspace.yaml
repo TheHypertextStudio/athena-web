@@ -18,10 +18,10 @@ overrides:
   # Next has its own bundler). @vitejs/plugin-react@6 requires vite ^8 (it imports
   # vite/internal), and vitest 4 supports vite 8 — so pin the one shared vite to 8 (latest).
   vite: ^8.0.0
-  # better-auth@1.6.19 and its OAuth provider require better-call@1.3.6. The
+  # better-auth@1.7.30 and its OAuth provider require better-call@1.4.6. The
   # maintained auth CLI shares this version; the override keeps every
   # runtime endpoint and context implementation on the provider's exact peer version.
-  better-call: 1.3.6
+  better-call: 1.4.6
 
 # @types/node ships frequent same-day patch releases; exempt it from the supply-chain
 # release-age cooldown so the pinned 24.x typings resolve cleanly. The cooldown stays
@@ -47,7 +47,7 @@ minimumReleaseAgeExclude:
 # across every package (FROZEN: DECISIONS.md "turbo+node+pnpm pins" / pnpm catalog).
 # Every package.json references these via `catalog:`, never a literal range,
 # which is what mechanically guarantees the single Hono version the Hono RPC
-# AppType contract depends on, and the single Better Auth 1.6.19 used everywhere.
+# AppType contract depends on, and the single Better Auth 1.7.30 used everywhere.
 catalog:
   # Hono RPC contract — one byte-identical version everywhere the API contract is inferred.
   hono: ^4.12.23
@@ -64,23 +64,23 @@ catalog:
   # a mention the server does not extract is a mention that never reaches a Resources tab.
   marked: ^17.0.6
 
-  # Better Auth — pinned EXACT 1.6.19 (not a range), incl. every runtime plugin package.
-  better-auth: 1.6.19
-  '@better-auth/core': 1.6.19
-  '@better-fetch/fetch': 1.3.1
+  # Better Auth — pinned EXACT 1.7.30 (not a range), incl. every runtime plugin package.
+  better-auth: 1.7.30
+  '@better-auth/core': 1.7.30
+  '@better-fetch/fetch': 1.3.3
   # Passkey (WebAuthn) is the primary, passwordless credential. It ships as a SEPARATE
   # runtime plugin package, so per DECISIONS.md §pins ("every @better-auth/* PLUGIN
-  # =1.6.19") it is pinned EXACT to the same 1.6.19 as core. Its WebAuthn peer
+  # =1.7.30") it is pinned EXACT to the same 1.7.30 as core. Its WebAuthn peer
   # (@simplewebauthn/server) is a major-line range (v13) — the version core declares.
-  '@better-auth/passkey': 1.6.19
+  '@better-auth/passkey': 1.7.30
   # OAuth 2.1 provider plugin — the successor to the deprecated `mcp()`/`oidc-provider()`
   # pair (both retired upstream in favor of this single plugin, which absorbs MCP support
   # natively). Same exact-pin rule as every other @better-auth/* runtime plugin.
-  '@better-auth/oauth-provider': 1.6.19
+  '@better-auth/oauth-provider': 1.7.30
   '@simplewebauthn/server': ^13.0.0
   # Official maintained schema CLI, renamed from @better-auth/cli. Match the
   # production runtime without retaining an older incompatible core peer tree.
-  auth: 1.6.19
+  auth: 1.7.30
 
   # Database — Drizzle + Neon serverless / node-postgres driver
   drizzle-orm: ^0.45.2
@@ -163,7 +163,7 @@ allowBuilds:
   vue-demi: true
 
 patchedDependencies:
-  '@better-auth/oauth-provider@1.6.19': patches/@better-auth__oauth-provider.patch
+  '@better-auth/oauth-provider@1.7.30': patches/@better-auth__oauth-provider.patch
 
 # Mintlify CLI pins React 19.2.3 but omits its matching ReactDOM peer.
 packageExtensions:

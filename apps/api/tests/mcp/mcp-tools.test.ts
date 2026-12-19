@@ -13,7 +13,7 @@ import type { McpContext } from '../../src/mcp/auth';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import type { registerResources as RegisterResources } from '../../src/mcp/resources';
 import type { mcpHandler as McpHandler } from '../../src/mcp/server';
-import { resetAuthMocks, verifyAccessToken } from '../support/auth-mock';
+import { resetAuthMocks, verifyBearerToken } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { mcpClaims, seedSkipConsentClient } from '../support/oauth-grant';
 import type { seedStatuses as SeedStatuses, StatusIdLookup } from '../support/routes-harness';
@@ -664,7 +664,7 @@ describe('resources', () => {
 describe('mcpHandler success path (authenticated)', () => {
   function authorization(seed: Seed): string {
     const scope = 'work:read work:write agents:run connectors:link';
-    verifyAccessToken.mockResolvedValue(mcpClaims({ sub: seed.userId, azp: seed.clientId, scope }));
+    verifyBearerToken.mockResolvedValue(mcpClaims({ sub: seed.userId, azp: seed.clientId, scope }));
     return 'Bearer test-token';
   }
 
@@ -765,7 +765,7 @@ describe('mcpHandler success path (authenticated)', () => {
   });
 
   it('returns a 401 problem without exposing token-verification failures', async () => {
-    verifyAccessToken.mockRejectedValueOnce(new Error('boom'));
+    verifyBearerToken.mockRejectedValueOnce(new Error('boom'));
     const app = new Hono();
     app.on(['POST', 'GET'], '/mcp', mcpHandler);
     const res = await app.request('/mcp', {

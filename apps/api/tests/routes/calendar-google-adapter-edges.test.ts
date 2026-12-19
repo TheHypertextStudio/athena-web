@@ -1,21 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { auth } from '@docket/auth';
-
 import {
   GoogleCalendarApiError,
   captureGoogleScopeState,
   createGoogleCalendarAdapter,
   createGoogleCalendarSyncModule,
-  createGoogleCredentialResolver,
   type GoogleFetchJson,
 } from '../../src/routes/calendar-google-adapter';
 import type { DiscoveredCalendarConnection } from '../../src/routes/calendar-sync-engine';
 import { getDb } from '../support/routes-harness';
 
 /**
- * Direct unit tests for `calendar-google-adapter.ts`'s real-HTTP seams (`defaultFetchJson`,
- * `defaultGetAccessToken`) and the adapter-function branches `calendar-sync-engine.test.ts`
+ * Direct unit tests for `calendar-google-adapter.ts`'s real-HTTP seam (`defaultFetchJson`) and the adapter-function branches `calendar-sync-engine.test.ts`
  * and `calendar-write-back.test.ts` don't reach (those suites inject a fake `fetchJson`, which
  * proves the ADAPTER logic but never exercises the real `fetch()` wrapper itself; and neither
  * pushes an unlisted/non-409/non-410 error status, watch registration, or pagination).
@@ -112,48 +108,6 @@ describe('defaultFetchJson (via createGoogleCalendarAdapter() with no injected f
     await expect(
       stopWatch({ credentials, channelId: 'chan-1', resourceId: 'res-1' }),
     ).resolves.toBeUndefined();
-  });
-});
-
-describe('defaultGetAccessToken (via createGoogleCredentialResolver() with no injected fetcher)', () => {
-  const connection: DiscoveredCalendarConnection = {
-    externalAccountId: 'acct-1',
-    accountEmail: null,
-    accountName: null,
-    accountPictureUrl: null,
-    raw: { userId: 'user_1', accountId: 'acct-1', scope: 'calendar' },
-  };
-
-  it("delegates to Better Auth's auth.api.getAccessToken with the provider/user/account", async () => {
-    const spy = vi
-      .spyOn(auth.api, 'getAccessToken')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Better Auth's real return type carries fields this test doesn't need
-      .mockResolvedValue({ accessToken: 'fresh-token' } as any);
-
-    const resolveCredentials = createGoogleCredentialResolver();
-    const result = await resolveCredentials(connection);
-
-    expect(result).toEqual({ accessToken: 'fresh-token' });
-    expect(spy).toHaveBeenCalledWith({
-      body: { providerId: 'google', userId: 'user_1', accountId: 'acct-1' },
-    });
-  });
-
-  it('throws CalendarReauthRequiredError when getAccessToken resolves with no token', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see above
-    vi.spyOn(auth.api, 'getAccessToken').mockResolvedValue({ accessToken: null } as any);
-    const resolveCredentials = createGoogleCredentialResolver();
-    await expect(resolveCredentials(connection)).rejects.toThrow(
-      'Google account needs reauthorization',
-    );
-  });
-
-  it('throws CalendarReauthRequiredError when getAccessToken itself throws', async () => {
-    vi.spyOn(auth.api, 'getAccessToken').mockRejectedValue(new Error('refresh failed'));
-    const resolveCredentials = createGoogleCredentialResolver();
-    await expect(resolveCredentials(connection)).rejects.toThrow(
-      'Google account needs reauthorization',
-    );
   });
 });
 

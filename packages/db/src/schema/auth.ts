@@ -2,10 +2,10 @@
  * `@docket/db` — Better Auth tables (core + passkey + oidc/mcp oauth tables).
  *
  * @remarks
- * Owned by `@docket/db` (the single SQL owner). These mirror the Better Auth 1.6
+ * Owned by `@docket/db` (the single SQL owner). These mirror the Better Auth 1.7
  * drizzle schema for the enabled plugin set. Docket auth is PASSWORDLESS: the
  * {@link passkey} table (WebAuthn credentials) is the primary sign-in credential, backing
- * the always-mounted `@better-auth/passkey` 1.6.14 plugin — email/password is removed, so
+ * the always-mounted `@better-auth/passkey` plugin — email/password is removed, so
  * `account.password` is only ever written by social-provider linking. Social providers
  * (Google/GitHub/Linear) and account linking reuse the core `account` table (no new
  * tables). The `oauthProvider` plugin (Docket's OAuth 2.1 / MCP authorization server) adds
@@ -239,6 +239,8 @@ export const twoFactor = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     verified: boolean('verified').notNull().default(true),
+    failedVerificationCount: integer('failed_verification_count').default(0),
+    lockedUntil: timestamp('locked_until'),
     backupCodesGeneratedAt: timestamp('backup_codes_generated_at').notNull().defaultNow(),
   },
   (t) => [
@@ -288,11 +290,23 @@ export const oauthClient = pgTable(
     tokenEndpointAuthMethod: text('token_endpoint_auth_method'),
     grantTypes: text('grant_types').array(),
     responseTypes: text('response_types').array(),
+    /** Retired by Better Auth 1.7, kept so a rollback to 1.6 still finds its columns. */
     public: boolean('public'),
+    /** Retired by Better Auth 1.7, kept so a rollback to 1.6 still finds its columns. */
     type: text('type'),
     requirePKCE: boolean('require_pkce'),
     referenceId: text('reference_id'),
     metadata: jsonb('metadata'),
+    clientDiscoveryId: text('client_discovery_id'),
+    clientCredentialsScopes: text('client_credentials_scopes')
+      .array()
+      .default(sql`'{}'::text[]`),
+    backchannelLogoutUri: text('backchannel_logout_uri'),
+    backchannelLogoutSessionRequired: boolean('backchannel_logout_session_required'),
+    applicationType: text('application_type'),
+    jwks: text('jwks'),
+    jwksUri: text('jwks_uri'),
+    dpopBoundAccessTokens: boolean('dpop_bound_access_tokens').default(false),
     /** Immutable migration cutoff for accepting pre-grant MCP access tokens. */
     docketLegacyBefore: timestamp('docket_legacy_before', { withTimezone: true }),
     /** Immutable record that this client was trusted for skip-consent MCP access at cutover. */
@@ -329,6 +343,13 @@ export const oauthRefreshToken = pgTable(
     revoked: timestamp('revoked'),
     authTime: timestamp('auth_time'),
     scopes: text('scopes').array().notNull(),
+    authorizationCodeId: text('authorization_code_id'),
+    resources: text('resources').array(),
+    requestedUserInfoClaims: text('requested_user_info_claims').array(),
+    rotatedAt: timestamp('rotated_at'),
+    rotationReplayResponse: text('rotation_replay_response'),
+    rotationReplayExpiresAt: timestamp('rotation_replay_expires_at'),
+    confirmation: jsonb('confirmation'),
     /** Docket-owned resource grant shared by this refresh token and its rotations. */
     docketGrantId: text('docket_grant_id'),
   },
@@ -337,6 +358,7 @@ export const oauthRefreshToken = pgTable(
     index('oauth_refresh_token_session_id_idx').on(t.sessionId),
     index('oauth_refresh_token_user_id_idx').on(t.userId),
     index('oauth_refresh_token_docket_grant_id_idx').on(t.docketGrantId),
+    index('oauth_refresh_token_authorization_code_id_idx').on(t.authorizationCodeId),
     foreignKey({
       name: 'oauth_refresh_token_grant_owner_fk',
       columns: [t.docketGrantId, t.clientId, t.userId],
@@ -377,9 +399,15 @@ export const oauthAccessToken = pgTable(
     expiresAt: timestamp('expires_at'),
     createdAt: timestamp('created_at'),
     scopes: text('scopes').array().notNull(),
+    authorizationCodeId: text('authorization_code_id'),
+    resources: text('resources').array(),
+    requestedUserInfoClaims: text('requested_user_info_claims').array(),
+    revoked: timestamp('revoked'),
+    confirmation: jsonb('confirmation'),
   },
   (t) => [
     index('oauth_access_token_client_id_idx').on(t.clientId),
+    index('oauth_access_token_authorization_code_id_idx').on(t.authorizationCodeId),
     index('oauth_access_token_session_id_idx').on(t.sessionId),
     index('oauth_access_token_user_id_idx').on(t.userId),
     index('oauth_access_token_refresh_id_idx').on(t.refreshId),
@@ -408,6 +436,8 @@ export const oauthConsent = pgTable(
     scopes: text('scopes').array().notNull(),
     createdAt: timestamp('created_at'),
     updatedAt: timestamp('updated_at'),
+    resources: text('resources').array(),
+    requestedUserInfoClaims: text('requested_user_info_claims').array(),
   },
   (t) => [
     index('oauth_consent_client_id_idx').on(t.clientId),
@@ -511,7 +541,66 @@ export const jwks = pgTable('jwks', {
   privateKey: text('private_key').notNull(),
   createdAt: timestamp('created_at').notNull(),
   expiresAt: timestamp('expires_at'),
+  alg: text('alg'),
+  crv: text('crv'),
 });
+
+/**
+ * An RFC 8707 protected resource the `oauthProvider` plugin may issue access tokens for.
+ *
+ * @remarks
+ * Better Auth 1.7 refuses a `resource` parameter that names no row here. Docket seeds exactly its
+ * MCP and REST resources from configuration; {@link oauthResourceGrant} still binds each ceremony
+ * to one of them. Mirrors the plugin's `oauthResource` model.
+ */
+export const oauthResource = pgTable('oauth_resource', {
+  id: text('id').primaryKey().$defaultFn(genId),
+  identifier: text('identifier').notNull().unique('oauth_resource_identifier_uq'),
+  name: text('name').notNull(),
+  accessTokenTtl: integer('access_token_ttl'),
+  refreshTokenTtl: integer('refresh_token_ttl'),
+  signingAlgorithm: text('signing_algorithm'),
+  signingKeyId: text('signing_key_id'),
+  allowedScopes: text('allowed_scopes').array(),
+  customClaims: jsonb('custom_claims'),
+  dpopBoundAccessTokensRequired: boolean('dpop_bound_access_tokens_required').default(false),
+  disabled: boolean('disabled').default(false),
+  createdAt: timestamp('created_at'),
+  updatedAt: timestamp('updated_at'),
+  policyVersion: integer('policy_version').default(1),
+  metadata: jsonb('metadata'),
+});
+
+/** A link that lets one {@link oauthClient} request tokens for one {@link oauthResource}. */
+export const oauthClientResource = pgTable(
+  'oauth_client_resource',
+  {
+    id: text('id').primaryKey().$defaultFn(genId),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: 'cascade' }),
+    resourceId: text('resource_id')
+      .notNull()
+      .references(() => oauthResource.identifier, { onDelete: 'cascade' }),
+    metadata: jsonb('metadata'),
+    createdAt: timestamp('created_at'),
+  },
+  (t) => [
+    index('oauth_client_resource_client_id_idx').on(t.clientId),
+    index('oauth_client_resource_resource_id_idx').on(t.resourceId),
+    uniqueIndex('oauth_client_resource_client_id_resource_id_uq').on(t.clientId, t.resourceId),
+  ],
+);
+
+/** A spent `private_key_jwt` client assertion, kept until it expires so it cannot be replayed. */
+export const oauthClientAssertion = pgTable(
+  'oauth_client_assertion',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: timestamp('expires_at').notNull(),
+  },
+  (t) => [index('oauth_client_assertion_expires_at_idx').on(t.expiresAt)],
+);
 
 /**
  * Better Auth's request rate-limit counter (one row per limiter key).

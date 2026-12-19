@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { readFile, realpath } from 'node:fs/promises';
+import { readdir, readFile, realpath } from 'node:fs/promises';
 
 import { describe, expect, it } from 'vitest';
 
@@ -14,9 +14,20 @@ describe('pinned OAuth provider runtime patch', () => {
     const metadata = JSON.parse(await readFile(resolve(packageRoot, 'package.json'), 'utf8')) as {
       version: string;
     };
-    const installed = await readFile(providerEntry, 'utf8');
+    // The provider bundles `createUserTokens` into a hashed chunk, so find the one file defining it.
+    const distDir = dirname(providerEntry);
+    const chunks = await Promise.all(
+      (await readdir(distDir))
+        .filter((name) => name.endsWith('.mjs'))
+        .map(async (name) => readFile(resolve(distDir, name), 'utf8')),
+    );
+    const defining = chunks.filter((source) =>
+      source.includes('async function createUserTokens(ctx, opts, params)'),
+    );
+    expect(defining).toHaveLength(1);
+    const installed = defining[0] ?? '';
 
-    expect(metadata.version).toBe('1.6.19');
+    expect(metadata.version).toBe('1.7.30');
     expect(installed).toContain('const tokenOutcome = Promise.all(tokenPromises)');
     expect(installed).toContain('await Promise.allSettled(tokenPromises)');
     expect(installed).toContain('if ("error" in outcome) throw outcome.error');

@@ -8,7 +8,7 @@ import { assertDefined } from '@docket/test-utils';
 
 import type { mcpHandler as McpHandler } from '../../src/mcp/server';
 import type { resetNotifications as ResetNotifications } from '../../src/mcp/notify';
-import { resetAuthMocks, verifyAccessToken } from '../support/auth-mock';
+import { resetAuthMocks, verifyBearerToken } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { seedSkipConsentClient } from '../support/oauth-grant';
 import type {
@@ -117,7 +117,7 @@ function app(): Hono {
 
 /** Authenticate the next `mcpHandler` call as `seed`'s user. */
 function authAs(seed: Seed): void {
-  verifyAccessToken.mockResolvedValue(
+  verifyBearerToken.mockResolvedValue(
     mcpClaims({
       sub: seed.userId,
       azp: seed.clientId,

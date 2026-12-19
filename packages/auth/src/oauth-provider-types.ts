@@ -6,9 +6,12 @@ import {
   jwks,
   oauthAccessToken,
   oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
   oauthConsent,
   oauthJwtRevocation,
   oauthRefreshToken,
+  oauthResource,
   oauthResourceGrant,
   passkey,
   rateLimit,
@@ -40,9 +43,12 @@ export const DOCKET_AUTH_DATABASE_SCHEMA = {
   twoFactor,
   rateLimit,
   oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
   oauthAccessToken,
   oauthRefreshToken,
   oauthConsent,
+  oauthResource,
   oauthResourceGrant,
   oauthJwtRevocation,
   jwks,
@@ -317,11 +323,19 @@ export function providerErrorHeader(error: Partial<APIError>, name: string): str
   return typeof value === 'string' ? value : null;
 }
 
-/** Test whether a revoke probe reached token lookup after successful client authentication. */
+/**
+ * Test whether the revocation probe got past client authentication. The provider answers the probe's
+ * unknown token with `token not found` only after it authenticated the client; it refuses every
+ * other request, such as one mixing HTTP Basic and form credentials, with its own error.
+ */
 export function isProviderTokenFailureAfterAuthentication(error: unknown): boolean {
   const candidate = error as Partial<APIError> | null;
   const body = candidate?.body as Record<string, unknown> | undefined;
-  return candidate?.statusCode === 400 && body?.['error'] === 'invalid_request';
+  return (
+    candidate?.statusCode === 400 &&
+    body?.['error'] === 'invalid_request' &&
+    body['error_description'] === 'token not found'
+  );
 }
 
 /** Test whether introspection authenticated the client but could not resolve a token. */

@@ -2,6 +2,7 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { verifyProviderIdToken } from 'better-auth/oauth2';
 import { apple } from 'better-auth/social-providers';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -40,7 +41,8 @@ describe('native Apple identity token verification', () => {
       clientSecret: 'test-secret',
     });
 
-    const result = await provider.verifyIdToken(
+    const result = await verifyProviderIdToken(
+      provider,
       appleToken('studio.hypertext.apps.docket', hashedNonce),
       rawNonce,
     );
@@ -59,13 +61,15 @@ describe('native Apple identity token verification', () => {
     });
 
     await expect(
-      provider.verifyIdToken(
+      verifyProviderIdToken(
+        provider,
         appleToken('studio.hypertext.other', 'raw-native-nonce'),
         'raw-native-nonce',
       ),
     ).resolves.toBe(false);
     await expect(
-      provider.verifyIdToken(
+      verifyProviderIdToken(
+        provider,
         appleToken('studio.hypertext.apps.docket', 'different-nonce'),
         'raw-native-nonce',
       ),
@@ -81,7 +85,7 @@ describe('native Apple identity token verification', () => {
     });
 
     await expect(
-      provider.verifyIdToken(appleToken('studio.hypertext.docket', hashedNonce), rawNonce),
+      verifyProviderIdToken(provider, appleToken('studio.hypertext.docket', hashedNonce), rawNonce),
     ).resolves.toBe(false);
   });
 });

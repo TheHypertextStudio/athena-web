@@ -36,7 +36,7 @@ import type { McpContext } from '../../src/mcp/auth';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import type * as ScopeModule from '../../src/mcp/scope';
 import type * as ServerModule from '../../src/mcp/server';
-import { getSession, resetAuthMocks, verifyAccessToken } from '../support/auth-mock';
+import { getSession, resetAuthMocks, verifyBearerToken } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { seedConsentedClient } from '../support/oauth-grant';
 import type * as RoutesHarness from '../support/routes-harness';
@@ -353,7 +353,7 @@ describe('a credential that was never granted agents:run or connectors:link', ()
   it('gets a 403 with the stable insufficient_scope code over HTTP, for both permissions', async () => {
     const ws = await seedWorkspace(['contribute', 'assign']);
     const { clientId } = await seedConsentedClient(schema, ws.userId, ['work:read']);
-    verifyAccessToken.mockResolvedValue({ sub: ws.userId, azp: clientId, scope: 'work:read' });
+    verifyBearerToken.mockResolvedValue({ sub: ws.userId, azp: clientId, scope: 'work:read' });
 
     for (const [tool, required, args] of [
       ['run_agent', 'agents:run', { orgId: ws.orgId, agentId: ws.agentId }],
@@ -437,7 +437,7 @@ describe('an invalid or expired credential', () => {
     // the resource server answers the same way: 401 plus the document that tells the client how to
     // get a good credential. Anything less specific leaves a connector stuck with no recovery.
     getSession.mockResolvedValue(null);
-    verifyAccessToken.mockRejectedValue(new Error('"exp" claim timestamp check failed'));
+    verifyBearerToken.mockRejectedValue(new Error('"exp" claim timestamp check failed'));
 
     const res = await mcpRequest(toolCall('list_work', { orgId: 'x', entity: 'task' }), 'expired');
     expect(res.status).toBe(401);
@@ -447,7 +447,7 @@ describe('an invalid or expired credential', () => {
   });
 
   it('is refused at the resolver too, so no path treats it as anonymous-but-allowed', async () => {
-    verifyAccessToken.mockRejectedValueOnce(new Error('signature verification failed'));
+    verifyBearerToken.mockRejectedValueOnce(new Error('signature verification failed'));
     const headers = new Headers({ authorization: 'Bearer forged' });
     await expect(authMod.resolveMcpContext(headers)).rejects.toMatchObject({ status: 401 });
   });
@@ -575,7 +575,7 @@ describe('revoking the grant from the user’s own settings', () => {
     // (the verifier keeps resolving it), so the only thing that can change the answer is the grant.
     const ws = await seedWorkspace(['view']);
     const clientId = await seedGrant(ws.userId);
-    verifyAccessToken.mockResolvedValue({
+    verifyBearerToken.mockResolvedValue({
       sub: ws.userId,
       azp: clientId,
       scope: 'work:read work:write',

@@ -37,10 +37,9 @@ import { hasRecoveryCodes } from './backup-codes';
 const TWO_FACTOR_COOKIE_NAME = 'two_factor';
 
 /**
- * Challenge-cookie / verification-token lifetime, in seconds. Only needs internal self-consistency
- * (the cookie `maxAge` and the verification `expiresAt` use the same value) — `verifyTwoFactor`
- * reads whatever identifier the cookie carries with no TTL cross-check. 10 minutes mirrors the
- * plugin's own `twoFactorCookieMaxAge` default for familiarity.
+ * Challenge-cookie / verification-token lifetime, in seconds. The cookie `maxAge`, the challenge
+ * row and its attempt counter share it, and `verifyTwoFactor` refuses the challenge once its row
+ * expires. 10 minutes matches the plugin's own `twoFactorCookieMaxAge` default.
  */
 const CHALLENGE_TTL_S = 600;
 
@@ -83,10 +82,19 @@ export function recoveryChallenge(): BetterAuthPlugin {
               maxAge: CHALLENGE_TTL_S,
             });
             const identifier = `2fa-${randomBytes(20).toString('base64url')}`;
+            const expiresAt = new Date(Date.now() + CHALLENGE_TTL_S * 1000);
             await ctx.context.internalAdapter.createVerificationValue({
               value: user.id,
               identifier,
-              expiresAt: new Date(Date.now() + CHALLENGE_TTL_S * 1000),
+              expiresAt,
+            });
+            // `verifyTwoFactor` refuses a challenge without its attempt counter, and voids the
+            // challenge after five wrong backup codes. The key and starting value match the
+            // counter the plugin arms beside its own challenge.
+            await ctx.context.internalAdapter.createVerificationValue({
+              value: '0',
+              identifier: `2fa-attempts-${identifier}`,
+              expiresAt,
             });
             await ctx.setSignedCookie(
               cookie.name,
@@ -106,9 +114,8 @@ export function recoveryChallenge(): BetterAuthPlugin {
         window: 60,
         max: 10,
       },
-      // Throttle backup-code guessing during recovery. better-auth 1.6.14 has no account lockout,
-      // so this is the brute-force ceiling on the locked-out verify path (high code entropy already
-      // makes guessing infeasible; this is defense in depth).
+      // Throttle backup-code guessing across challenges. Each challenge already dies after five
+      // wrong codes, but a caller can arm a fresh one, so this caps guesses per client.
       {
         pathMatcher: (path) => path === '/two-factor/verify-backup-code',
         window: 60,

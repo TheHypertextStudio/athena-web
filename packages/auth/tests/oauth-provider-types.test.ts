@@ -53,9 +53,18 @@ describe('OAuth provider protocol helpers', () => {
     expect(
       isProviderTokenFailureAfterAuthentication({
         statusCode: 400,
-        body: { error: 'invalid_request' },
+        body: { error: 'invalid_request', error_description: 'token not found' },
       }),
     ).toBe(true);
+    expect(
+      isProviderTokenFailureAfterAuthentication({
+        statusCode: 400,
+        body: {
+          error: 'invalid_request',
+          error_description: 'A request must use only one client authentication method',
+        },
+      }),
+    ).toBe(false);
     expect(isProviderTokenFailureAfterAuthentication(null)).toBe(false);
     expect(isProviderTokenFailureAfterAuthentication({ statusCode: 401 })).toBe(false);
     expect(

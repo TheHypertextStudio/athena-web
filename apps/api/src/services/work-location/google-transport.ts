@@ -1,5 +1,5 @@
 /** Production Google Calendar HTTP transport for canonical work-location sync. */
-import { auth } from '@docket/auth';
+import { getLinkedAccountAccessToken } from '@docket/auth';
 
 import { addCalendarDays } from '@docket/planning/calendar-date';
 import { instantAt, localDateString } from '@docket/planning/zoned-time';
@@ -59,8 +59,9 @@ async function defaultFetchJson<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+// Looked up per call, so loading this module never reads `@docket/auth`'s exports.
 const defaultGetAccessToken: GoogleWorkLocationTokenFetcher = (input) =>
-  auth.api.getAccessToken({ body: input });
+  getLinkedAccountAccessToken(input);
 
 interface GoogleEventsPage {
   readonly items?: GoogleWorkingLocationEvent[];

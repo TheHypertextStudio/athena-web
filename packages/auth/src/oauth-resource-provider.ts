@@ -34,6 +34,7 @@ import {
   OAUTH_GRANT_CLAIM,
   parseAuthorizationResource,
 } from './oauth-resource-contract';
+import { registerResourcesBeforeOAuthEndpoints } from './oauth-resource-registry';
 
 /** Create the transaction-capable Better Auth database adapter used by Docket. */
 export { createDocketAuthDatabase } from './oauth-provider-transaction';
@@ -41,21 +42,6 @@ export { createDocketAuthDatabase } from './oauth-provider-transaction';
 export { DOCKET_AUTH_DATABASE_SCHEMA } from './oauth-provider-types';
 /** Canonical issuer and protected-resource identities supplied to the provider wrapper. */
 export type { DocketOAuthResources } from './oauth-provider-types';
-function extendAuthorizeResource(
-  endpoint: ProviderEndpoint,
-  resources: DocketOAuthResources,
-): void {
-  const query = endpoint.options.query;
-  if (!(query instanceof z.ZodObject)) {
-    throw new Error('The installed OAuth provider authorize schema is not a Zod object.');
-  }
-  endpoint.options.query = query.extend({
-    resource: z
-      .enum([resources.mcpResource, resources.restResource])
-      .default(resources.mcpResource),
-  });
-}
-
 function extendProviderSchema(plugin: BetterAuthPlugin): void {
   const schema = plugin.schema;
   if (!schema?.['oauthClient'] || !schema['oauthRefreshToken']) {
@@ -179,7 +165,10 @@ export function createDocketOAuthProvider(
   const suppliedFields = options.customTokenResponseFields;
   const plugin: BetterAuthPlugin = oauthProvider({
     ...options,
-    validAudiences: [resources.mcpResource, resources.restResource],
+    // `registerResourcesBeforeOAuthEndpoints` writes the two resource rows. Dynamically registered
+    // clients carry no per-resource links, and the authorize wrapper already limits every ceremony
+    // to these two resources.
+    enforcePerClientResources: false,
     storeTokens: {
       hash: (token: string, _type: StoreTokenType) => hashOAuthToken(token),
     },
@@ -192,13 +181,22 @@ export function createDocketOAuthProvider(
     },
     customAccessTokenClaims: async (info) => {
       const state = await issuanceState.get();
-      if (!state || info.resource !== state.resource || info.user?.id !== state.userId) {
+      // The provider accepts several RFC 8707 resources per token; Docket binds each token to
+      // exactly the one audience its grant names, so any other count is refused.
+      const resources = info.resources ?? [];
+      if (
+        !state ||
+        resources.length !== 1 ||
+        resources[0] !== state.resource ||
+        info.user?.id !== state.userId
+      ) {
         oauthServerError();
       }
       const extra = suppliedClaims ? await suppliedClaims(info) : {};
       return { ...extra, [OAUTH_GRANT_CLAIM]: state.grantId, jti: randomUUID() };
     },
   });
+  registerResourcesBeforeOAuthEndpoints(plugin, resources);
   const endpoints = plugin.endpoints;
   if (!endpoints) throw new Error('The installed OAuth provider is missing endpoints.');
   const authorize = requiredProviderEndpoint(plugin, 'oauth2Authorize');
@@ -209,7 +207,6 @@ export function createDocketOAuthProvider(
   const revoke = requiredProviderEndpoint(plugin, 'oauth2Revoke');
   const updateConsent = requiredProviderEndpoint(plugin, 'updateOAuthConsent');
   const deleteConsent = requiredProviderEndpoint(plugin, 'deleteOAuthConsent');
-  extendAuthorizeResource(authorize, resources);
   wrapPostLoginAuthorizeHook(plugin, resources);
   endpoints['oauth2Authorize'] = wrapAuthorizeEndpoint(authorize, resources);
   endpoints['oauth2Consent'] = wrapConsentEndpoint(

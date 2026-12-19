@@ -10,7 +10,7 @@ import type { McpContext } from '../../src/mcp/auth';
 import type * as ScopeModule from '../../src/mcp/scope';
 import type * as ServerModule from '../../src/mcp/server';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
-import { resetAuthMocks, verifyAccessToken } from '../support/auth-mock';
+import { resetAuthMocks, verifyBearerToken } from '../support/auth-mock';
 import { seedConsentedClient } from '../support/oauth-grant';
 import { getMigratedDb } from '../support/db';
 import { seedStatuses, type StatusIdLookup } from '../support/routes-harness';
@@ -163,7 +163,7 @@ describe('time goal progress', () => {
     const s = await seedOrg();
     const taskId = await seedTask(s, 'Scoped task');
     const { clientId } = await seedConsentedClient(schema, s.userId, ['time:progress']);
-    verifyAccessToken.mockResolvedValue({ sub: s.userId, azp: clientId, scope: 'time:progress' });
+    verifyBearerToken.mockResolvedValue({ sub: s.userId, azp: clientId, scope: 'time:progress' });
     async function call(name: string, args: Record<string, unknown>) {
       return mcpApp().request('/mcp', {
         method: 'POST',

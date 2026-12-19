@@ -1,6 +1,6 @@
 import { account, actor, db, integration } from '@docket/db';
 import type { task } from '@docket/db';
-import { auth } from '@docket/auth';
+import { getLinkedAccountAccessToken } from '@docket/auth';
 import type { IdentityOut, IdentityProvider } from '@docket/identity-access/identity-contract';
 import type { IntegrationOut } from '@docket/connections/integration-contract';
 import type { TaskOut } from '@docket/work/task-model';
@@ -168,7 +168,7 @@ export type ConnectorTokenResult =
  * @remarks
  * Isolated as an injectable seam so {@link resolveLiveConnectorToken} can be exercised in
  * tests without a real Better Auth instance or network — the default delegates to
- * `auth.api.getAccessToken`, which transparently refreshes an expired token via the stored
+ * `getLinkedAccountAccessToken`, which transparently refreshes an expired token via the stored
  * refresh token.
  */
 export type AccessTokenFetcher = (input: {
@@ -183,8 +183,8 @@ export type AccessTokenFetcher = (input: {
 }) => Promise<{ readonly accessToken?: string | null }>;
 
 /** The production {@link AccessTokenFetcher}: Better Auth's server-side token endpoint. */
-const defaultAccessTokenFetcher: AccessTokenFetcher = (input) =>
-  auth.api.getAccessToken({ body: input });
+// Looked up per call, so loading this module never reads `@docket/auth`'s exports.
+const defaultAccessTokenFetcher: AccessTokenFetcher = (input) => getLinkedAccountAccessToken(input);
 
 /**
  * Resolve a fresh OAuth access token for a connector provider on behalf of an Actor —

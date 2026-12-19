@@ -120,9 +120,9 @@ export function buildAuthOptions(e: AuthEnv, deps: AuthDeps): BetterAuthOptions 
     session: {
       expiresIn: SESSION_EXPIRES_IN_S,
       freshAge: SESSION_FRESH_AGE_S,
-      // Better Auth 1.6.19 does not bind `session_data` to the current `session_token`. A late
-      // account-A response can otherwise pair A's signed cache with B's token and report A as the
-      // active user. Reads stay authoritative until the framework provides a bound cache format.
+      // A late account-A response can pair A's signed `session_data` cache with B's
+      // `session_token` and report A as the active user. Better Auth 1.7 compares the cached token
+      // on some reads, but every read stays authoritative so no response path can mix accounts.
       disableSessionRefresh: true,
       cookieCache: { enabled: false },
     },

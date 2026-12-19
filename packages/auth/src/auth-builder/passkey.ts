@@ -16,6 +16,13 @@ import type { AuthDeps, AuthEnv, PasskeyUserAdapter, ResolvedPasskeyUser } from 
 
 const PASSKEY_USER_VERIFICATION_REQUIRED = 'passkey_user_verification_required';
 
+/**
+ * How a passwordless sign-up reaches Better Auth's user-creation gate. The account is created as
+ * its first passkey registers, after the sign-up challenge proved the email, which none of Better
+ * Auth's built-in methods describes.
+ */
+export const PASSKEY_SIGN_UP_SOURCE = { method: 'passkey' } as const;
+
 /** What a person is told when {@link canRemovePasskey} refuses, on every surface that asks. */
 export const LAST_PASSKEY_MESSAGE =
   'Add a recovery code or a linked sign-in provider before removing your last passkey.';
@@ -154,7 +161,8 @@ export function buildPasskeyPlugin(
               ctx.context.internalAdapter.deleteVerificationByIdentifier(id),
             findUserByEmail: (email, options) =>
               ctx.context.internalAdapter.findUserByEmail(email, options),
-            createUser: (data) => ctx.context.internalAdapter.createUser(data),
+            createUser: (data) =>
+              ctx.context.internalAdapter.createUser(data, PASSKEY_SIGN_UP_SOURCE),
             countPasskeys: async (userId) => {
               const rows = await db
                 .select({ id: passkeyTable.id })

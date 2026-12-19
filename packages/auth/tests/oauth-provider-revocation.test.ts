@@ -389,7 +389,7 @@ describe('Docket OAuth provider handler preservation', () => {
       refresh_token: first.refreshToken,
       resource: 'http://localhost:4000/mcp',
     });
-    expect(unauthenticatedRetry.status).toBe(401);
+    expect(unauthenticatedRetry.status).toBe(400);
     expect(await unauthenticatedRetry.json()).toMatchObject({ error: 'invalid_client' });
     const replay = await formRequest('/oauth2/token', {
       grant_type: 'refresh_token',
@@ -486,7 +486,7 @@ describe('Docket OAuth provider handler preservation', () => {
       refresh_token: fixture.refreshToken,
       resource: 'http://localhost:4000/mcp',
     });
-    expect(replay.status).toBe(401);
+    expect(replay.status).toBe(400);
     expect(await replay.json()).toMatchObject({ error: 'invalid_client' });
     const [grant] = await db
       .select({ revokedAt: oauthResourceGrant.revokedAt })

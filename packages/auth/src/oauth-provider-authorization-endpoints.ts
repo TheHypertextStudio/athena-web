@@ -88,6 +88,10 @@ async function probeAuthorization(
         headers.set('accept', 'application/json');
         const input = {
           ...rawInput(ctx, nested, {}),
+          // The probe replays the stored authorization query. The provider reads a POSTed
+          // authorization request from its body, and the consent request that triggers the probe
+          // is a POST, so the replay must present itself as the GET it stands for.
+          method: 'GET' as const,
           headers,
           query: authorizationQuery(rawQuery),
         };
@@ -205,15 +209,39 @@ async function invokeWithClientLock(
   return outcome.value;
 }
 
+/** The request fields from which the provider reads authorization parameters. */
+interface AuthorizationRequestSlots {
+  readonly method?: unknown;
+  body?: unknown;
+  query?: unknown;
+}
+
+/**
+ * The mutable parameter record the provider will read for this authorization request.
+ *
+ * The provider takes a POSTed authorization request from its form body and every other request
+ * from its query string, so the resource policy must inspect and default the same record.
+ */
+function authorizationParameters(ctx: AuthorizationRequestSlots): Record<string, unknown> {
+  const slot = ctx.method === 'POST' ? 'body' : 'query';
+  const current = ctx[slot];
+  const parameters: Record<string, unknown> =
+    current && typeof current === 'object' ? (current as Record<string, unknown>) : {};
+  ctx[slot] = parameters;
+  return parameters;
+}
+
 /** Wrap initial authorization with resource policy and a transaction-held client lock. */
 export function wrapAuthorizeEndpoint(
   raw: ProviderEndpoint,
   resources: DocketOAuthResources,
 ): ProviderEndpoint {
   return createAuthEndpoint(raw.path, raw.options, async (ctx) => {
-    const query = ctx.query as Record<string, unknown>;
-    const clientId = typeof query['client_id'] === 'string' ? query['client_id'] : '';
-    const resource = typeof query['resource'] === 'string' ? query['resource'] : '';
+    const parameters = authorizationParameters(ctx);
+    // A request without a resource names the MCP server, the resource every MCP client means.
+    parameters['resource'] ??= resources.mcpResource;
+    const clientId = typeof parameters['client_id'] === 'string' ? parameters['client_id'] : '';
+    const resource = typeof parameters['resource'] === 'string' ? parameters['resource'] : '';
     if (resource !== resources.mcpResource && resource !== resources.restResource) {
       oauthError('invalid_request');
     }
@@ -245,9 +273,7 @@ export function wrapConsentEndpoint(
   return createAuthEndpoint(raw.path, raw.options, async (ctx) => {
     const body = ctx.body as { readonly accept?: boolean };
     if (body.accept !== true) {
-      return raw(
-        rawInput(ctx as unknown as AuthEndpointContext, ctx.context['adapter'] as DBAdapter, body),
-      );
+      return raw(rawInput(ctx as unknown as AuthEndpointContext, ctx.context.adapter, body));
     }
     const current = await currentAuthorizationRequest(resources);
     return invokeWithClientLock(
@@ -297,9 +323,7 @@ export function wrapContinueEndpoint(
       readonly selected?: boolean;
     };
     if (body.created !== true && body.postLogin !== true && body.selected !== true) {
-      return raw(
-        rawInput(ctx as unknown as AuthEndpointContext, ctx.context['adapter'] as DBAdapter, body),
-      );
+      return raw(rawInput(ctx as unknown as AuthEndpointContext, ctx.context.adapter, body));
     }
     const current = await currentAuthorizationRequest(resources);
     return invokeWithClientLock(
@@ -433,7 +457,7 @@ export function wrapConsentRecordEndpoint(
     const body = ctx.body as { readonly id?: string };
     if (!body.id) return raw(ctx as unknown as Parameters<ProviderEndpoint>[0]);
     const consentId = body.id;
-    const coordinator = coordinatingAdapter(ctx.context['options']);
+    const coordinator = coordinatingAdapter(ctx.context.options);
     return runWithTransaction(coordinator, async () => {
       const adapter = await getCurrentAdapter(coordinator);
       const snapshots = await adapter.findMany<OAuthConsentRecord>({

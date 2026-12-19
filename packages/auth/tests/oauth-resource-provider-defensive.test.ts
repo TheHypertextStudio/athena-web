@@ -96,17 +96,6 @@ describe('Docket OAuth provider defensive composition', () => {
       'The installed OAuth provider is missing oauth2Token.',
     );
 
-    providerControl.factory = () => {
-      const plugin = fakePlugin();
-      const authorize = plugin.endpoints['oauth2Authorize'];
-      if (!authorize) throw new Error('Missing fake authorize endpoint.');
-      authorize.options['query'] = 'not-a-schema';
-      return plugin;
-    };
-    expect(() => createDocketOAuthProvider(options() as never, RESOURCES)).toThrow(
-      'The installed OAuth provider authorize schema is not a Zod object.',
-    );
-
     providerControl.factory = () => ({ ...fakePlugin(), schema: {} });
     expect(() => createDocketOAuthProvider(options() as never, RESOURCES)).toThrow(
       'The installed OAuth provider schema is missing required models.',
@@ -190,10 +179,24 @@ describe('Docket OAuth provider defensive composition', () => {
     ) => Promise<Record<string, unknown>>;
 
     await runWithRequestState(new WeakMap(), async () => {
-      await expect(claims({ resource: MCP, user: { id: 'user_1' } })).rejects.toMatchObject({
+      await expect(claims({ resources: [MCP], user: { id: 'user_1' } })).rejects.toMatchObject({
         body: expect.objectContaining({ error: 'server_error' }),
       });
     });
+    for (const resources of [undefined, [], [MCP, REST], [REST]]) {
+      await runWithRequestState(new WeakMap(), async () => {
+        await issuanceState.set({
+          kind: 'refresh_token',
+          clientId: 'client_1',
+          userId: 'user_1',
+          resource: MCP,
+          grantId: 'grant_1',
+        });
+        await expect(claims({ resources, user: { id: 'user_1' } })).rejects.toMatchObject({
+          body: expect.objectContaining({ error: 'server_error' }),
+        });
+      });
+    }
     await runWithRequestState(new WeakMap(), async () => {
       await issuanceState.set({
         kind: 'refresh_token',
@@ -202,7 +205,7 @@ describe('Docket OAuth provider defensive composition', () => {
         resource: MCP,
         grantId: 'grant_1',
       });
-      await expect(claims({ resource: MCP, user: { id: 'user_1' } })).resolves.toMatchObject({
+      await expect(claims({ resources: [MCP], user: { id: 'user_1' } })).resolves.toMatchObject({
         custom_claim: true,
         [OAUTH_GRANT_CLAIM]: 'grant_1',
         jti: expect.any(String),

@@ -18,11 +18,10 @@ describe('Docket OAuth provider handler preservation', () => {
       { headers: { accept: 'application/json' } },
     );
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      message: '[query.client_id] Invalid input: expected string, received undefined',
-      code: 'VALIDATION_ERROR',
-    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { redirect?: unknown; url?: unknown };
+    expect(body.redirect).toBe(true);
+    expect(new URL(String(body.url)).searchParams.get('error')).toBe('invalid_request');
   });
 
   it('preserves unsupported_grant_type for a grant disabled by Docket', async () => {
@@ -95,7 +94,7 @@ describe('Docket OAuth provider handler preservation', () => {
         name: 'form wrong secret',
         headers: {},
         fields: { client_id: client.clientId, client_secret: 'wrong-secret' },
-        status: 401,
+        status: 400,
       },
       {
         name: 'Basic missing secret',
@@ -103,7 +102,7 @@ describe('Docket OAuth provider handler preservation', () => {
           authorization: `Basic ${Buffer.from(`${client.clientId}:`).toString('base64')}`,
         },
         fields: {},
-        status: 400,
+        status: 401,
       },
       {
         name: 'Basic wrong secret',
@@ -160,7 +159,7 @@ describe('Docket OAuth provider handler preservation', () => {
         body: new URLSearchParams({ token: 'unknown' }),
       });
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(401);
       expect(await response.json()).toMatchObject({ error: 'invalid_client' });
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(response.headers.get('pragma')).toBe('no-cache');
@@ -216,8 +215,8 @@ describe('Docket OAuth provider handler preservation', () => {
       token_type_hint: 'access_token',
     });
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: 'invalid_request' });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ active: false });
   });
 
   it('preserves the provider error for an empty introspection token', async () => {

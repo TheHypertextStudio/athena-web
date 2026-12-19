@@ -147,7 +147,7 @@ function bearerToken(headers: Headers): string | null {
  * checks (audience + issuer binding + scope availability) of mcp-surface.md §2.5.
  *
  * @remarks
- * Verifies the token as a locally-checkable JWT via Better Auth's `verifyAccessToken`
+ * Verifies the token as a locally-checkable JWT via Better Auth's `verifyBearerToken`
  * (`jose`-based signature check against the AS's own `/jwks` endpoint, cached).
  * `audience`/`issuer` are checked against `MCP_RESOURCE_URL`/`MCP_ISSUER_URL` — a token minted for
  * any other resource or by any other issuer fails verification outright, which IS the RFC 8707

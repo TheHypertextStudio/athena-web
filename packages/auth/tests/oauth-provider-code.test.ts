@@ -118,7 +118,7 @@ describe('Docket OAuth provider handler preservation', () => {
     const first = await exchange();
     expect(first.status, await first.clone().text()).toBe(200);
     const replay = await exchange();
-    expect(replay.status).toBe(401);
+    expect(replay.status).toBe(400);
     expect(await replay.json()).toMatchObject({ error: 'invalid_grant' });
     expect(replay.headers.get('cache-control')).toBe('no-store');
     expect(replay.headers.get('pragma')).toBe('no-cache');
@@ -160,7 +160,7 @@ describe('Docket OAuth provider handler preservation', () => {
       redirect_uri: 'http://127.0.0.1/callback',
       resource: 'http://localhost:4000/mcp',
     });
-    expect(replay.status).toBe(401);
+    expect(replay.status).toBe(400);
     expect(await replay.json()).toMatchObject({ error: 'invalid_grant' });
   });
 
@@ -183,7 +183,7 @@ describe('Docket OAuth provider handler preservation', () => {
       resource: 'http://localhost:4000/mcp',
     });
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: 'invalid_grant' });
     await expect(
       db.select().from(verification).where(eq(verification.identifier, identifier)),
@@ -292,8 +292,8 @@ describe('Docket OAuth provider handler preservation', () => {
       redirect_uri: 'http://127.0.0.1/callback',
       resource: 'http://localhost:4000/mcp',
     });
-    expect(wrongVerifier.status).toBe(401);
-    expect(await wrongVerifier.json()).toMatchObject({ error: 'invalid_request' });
+    expect(wrongVerifier.status).toBe(400);
+    expect(await wrongVerifier.json()).toMatchObject({ error: 'invalid_grant' });
     expect(wrongVerifier.headers.get('cache-control')).toBe('no-store');
     expect(wrongVerifier.headers.get('pragma')).toBe('no-cache');
 
@@ -305,7 +305,7 @@ describe('Docket OAuth provider handler preservation', () => {
       redirect_uri: 'http://127.0.0.1/callback',
       resource: 'http://localhost:4000/mcp',
     });
-    expect(retry.status).toBe(401);
+    expect(retry.status).toBe(400);
     expect(await retry.json()).toMatchObject({ error: 'invalid_grant' });
   });
 
@@ -326,8 +326,8 @@ describe('Docket OAuth provider handler preservation', () => {
       redirect_uri: 'http://127.0.0.1/callback',
       resource: 'http://localhost:4000/mcp',
     });
-    expect(wrongVerifier.status).toBe(401);
-    expect(await wrongVerifier.json()).toMatchObject({ error: 'invalid_request' });
+    expect(wrongVerifier.status).toBe(400);
+    expect(await wrongVerifier.json()).toMatchObject({ error: 'invalid_grant' });
 
     const retry = await formRequest('/oauth2/token', {
       grant_type: 'authorization_code',
@@ -337,11 +337,11 @@ describe('Docket OAuth provider handler preservation', () => {
       redirect_uri: 'http://127.0.0.1/callback',
       resource: 'http://localhost:4000/mcp',
     });
-    expect(retry.status).toBe(401);
+    expect(retry.status).toBe(400);
     expect(await retry.json()).toMatchObject({ error: 'invalid_grant' });
   });
 
-  it("preserves invalid_client before evaluating another client's stale grant", async () => {
+  it("delegates another client's refresh to the provider before evaluating its stale grant", async () => {
     const { db, oauthResourceGrant } = await import('@docket/db');
     const owner = await signInWithRecoveryCode();
     const sourceClient = await registerConfidentialClient(owner.cookie);
@@ -364,7 +364,7 @@ describe('Docket OAuth provider handler preservation', () => {
       resource: 'http://localhost:4000/mcp',
     });
     expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: 'invalid_client' });
+    expect(await response.json()).toMatchObject({ error: 'invalid_grant' });
   });
 
   it('rejects reference-scoped authorization state before creating Docket credentials', async () => {

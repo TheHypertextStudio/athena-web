@@ -91,6 +91,7 @@ function adapter(findResults: unknown[][] = []) {
 
 function context(
   input: {
+    method?: string;
     query?: Record<string, unknown>;
     body?: Record<string, unknown>;
     baseURL?: unknown;
@@ -98,6 +99,7 @@ function context(
   } = {},
 ) {
   return {
+    method: input.method ?? 'GET',
     query: input.query ?? {},
     body: input.body,
     headers: input.headers,
@@ -140,21 +142,54 @@ beforeEach(() => {
 });
 
 describe('OAuth authorization endpoint wrappers', () => {
-  it('rejects invalid resource shapes before provider dispatch', async () => {
-    const raw = endpoint(() => 'unreachable');
+  it.each([
+    ['empty', ''],
+    ['comma-separated', `${REST},${MCP}`],
+    ['unknown', 'https://api.example.test/v1'],
+    ['trailing slash', `${REST}/`],
+    ['repeated equal', [REST, REST]],
+    ['repeated different', [REST, MCP]],
+  ])('rejects %s resources before provider dispatch', async (_name, resource) => {
+    const raw = vi.fn(endpoint(() => 'unreachable'));
     const authorize = wrapAuthorizeEndpoint(raw, RESOURCES);
 
     await withTransaction(adapter(), async () => {
-      await expect(authorize(context({ query: {} }))).rejects.toMatchObject({
-        body: expect.objectContaining({ error: 'invalid_request' }),
-      });
       await expect(
-        authorize(context({ query: { client_id: 42, resource: [MCP] } })),
-      ).rejects.toMatchObject({
-        body: expect.objectContaining({ error: 'invalid_request' }),
+        authorize(context({ query: { client_id: 'client_1', resource } })),
+      ).rejects.toMatchObject({ body: expect.objectContaining({ error: 'invalid_request' }) });
+    });
+    expect(raw).not.toHaveBeenCalled();
+  });
+
+  it('reads the resource of a POSTed authorization request from its form body', async () => {
+    const raw = vi.fn(endpoint(() => 'unreachable'));
+    const authorize = wrapAuthorizeEndpoint(raw, RESOURCES);
+
+    await withTransaction(adapter(), async () => {
+      await expect(
+        authorize(
+          context({
+            method: 'POST',
+            query: { client_id: 'client_1', resource: MCP },
+            body: { client_id: 'client_1', resource: 'https://api.example.test/v1' },
+          }),
+        ),
+      ).rejects.toMatchObject({ body: expect.objectContaining({ error: 'invalid_request' }) });
+    });
+    expect(raw).not.toHaveBeenCalled();
+  });
+
+  it('names the MCP resource when an authorization request omits one', async () => {
+    const heldAdapter = adapter([[{ clientId: 'client_1' }]]);
+    const raw = vi.fn(endpoint((input) => input['query']));
+    const authorize = wrapAuthorizeEndpoint(raw, RESOURCES);
+    await runWithRequestState(new WeakMap(), async () => {
+      await heldClientLockState.set({ clientId: 'client_1', adapter: heldAdapter });
+      await expect(authorize(context({ query: { client_id: 'client_1' } }))).resolves.toEqual({
+        client_id: 'client_1',
+        resource: MCP,
       });
     });
-    expect(raw).not.toHaveProperty('mock');
   });
 
   it('uses a held client lock with exact row cardinality and an empty body', async () => {

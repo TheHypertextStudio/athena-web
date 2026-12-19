@@ -10,7 +10,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { auth } from '@docket/auth';
+import { getLinkedAccountAccessToken } from '@docket/auth';
 import { account, type Database } from '@docket/db';
 import type {
   CalendarEventAttendee,
@@ -121,8 +121,9 @@ export type GoogleAccessTokenFetcher = (input: {
 }) => Promise<{ readonly accessToken?: string | null }>;
 
 /** The production {@link GoogleAccessTokenFetcher}: Better Auth's token endpoint (auto-refreshes). */
+// Looked up per call, so loading this module never reads `@docket/auth`'s exports.
 const defaultGetAccessToken: GoogleAccessTokenFetcher = (input) =>
-  auth.api.getAccessToken({ body: input });
+  getLinkedAccountAccessToken(input);
 
 // --- Google wire shapes -----------------------------------------------------------
 // `Record<string, unknown> &` lets a fetched resource be stored as-is into a `jsonb`
@@ -737,7 +738,7 @@ export async function discoverGoogleConnections(input: {
 }
 
 /**
- * Build the credential-resolution seam: wraps Better Auth's `auth.api.getAccessToken`
+ * Build the credential-resolution seam: wraps `getLinkedAccountAccessToken`
  * (transparently refreshing an expired token via the stored refresh token). ANY failure —
  * a missing token or a thrown refresh error — becomes {@link CalendarReauthRequiredError},
  * mirroring `integration-provider.ts`'s `resolveLiveConnectorToken`: never a silent skip,

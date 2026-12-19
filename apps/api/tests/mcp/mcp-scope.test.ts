@@ -20,7 +20,7 @@ import {
   fakeAsMetadata,
   getSession,
   resetAuthMocks,
-  verifyAccessToken,
+  verifyBearerToken,
 } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { seedConsentedClient, seedSkipConsentClient } from '../support/oauth-grant';
@@ -334,7 +334,7 @@ describe('resolveMcpContext — Bearer (OAuth RS) path', () => {
     // `azp` + a live consent row: the resource server re-checks the grant on every call, so a
     // token that names no client, or one the person has revoked, is refused before scopes matter.
     const { clientId } = await seedConsentedClient(schema, s.userId, ['work:read', 'work:write']);
-    verifyAccessToken.mockResolvedValueOnce({
+    verifyBearerToken.mockResolvedValueOnce({
       sub: s.userId,
       azp: clientId,
       scope: 'work:read work:write',
@@ -347,18 +347,18 @@ describe('resolveMcpContext — Bearer (OAuth RS) path', () => {
       userEmail: s.email,
     });
     expect(ctx.scopes).toEqual(['work:read', 'work:write']);
-    expect(verifyAccessToken).toHaveBeenCalledOnce();
+    expect(verifyBearerToken).toHaveBeenCalledOnce();
   });
 
   it('rejects a token that fails verification (foreign audience / invalid / expired) → 401', async () => {
-    verifyAccessToken.mockRejectedValueOnce(new Error('signature verification failed'));
+    verifyBearerToken.mockRejectedValueOnce(new Error('signature verification failed'));
     await expect(authMod.resolveMcpContext(bearer('foreign'))).rejects.toMatchObject({
       status: 401,
     });
   });
 
   it('rejects a verified token whose payload carries no subject → 401', async () => {
-    verifyAccessToken.mockResolvedValueOnce({ sub: '', scope: 'work:read' });
+    verifyBearerToken.mockResolvedValueOnce({ sub: '', scope: 'work:read' });
     await expect(authMod.resolveMcpContext(bearer('presented'))).rejects.toMatchObject({
       status: 401,
     });
@@ -366,7 +366,7 @@ describe('resolveMcpContext — Bearer (OAuth RS) path', () => {
 
   it('rejects a token whose subject no longer has an active user row', async () => {
     const { clientId } = await seedSkipConsentClient(schema);
-    verifyAccessToken.mockResolvedValueOnce({
+    verifyBearerToken.mockResolvedValueOnce({
       sub: 'no-such-user',
       azp: clientId,
       scope: 'work:read',
@@ -377,7 +377,7 @@ describe('resolveMcpContext — Bearer (OAuth RS) path', () => {
   it('rejects a verified token that names no OAuth client → 401', async () => {
     const s = await seedOrg([]);
     // No `azp` means no grant can be looked up, so revocation could never be honoured for it.
-    verifyAccessToken.mockResolvedValueOnce({ sub: s.userId, scope: 'work:read' });
+    verifyBearerToken.mockResolvedValueOnce({ sub: s.userId, scope: 'work:read' });
     await expect(authMod.resolveMcpContext(bearer('no-azp'))).rejects.toMatchObject({
       status: 401,
     });
@@ -389,7 +389,7 @@ describe('resolveMcpContext — Bearer (OAuth RS) path', () => {
     // The client is registered and enabled, but consented to by somebody else — one person's
     // grant must never authorize another person's token.
     const { clientId } = await seedConsentedClient(schema, other.userId, ['work:read']);
-    verifyAccessToken.mockResolvedValueOnce({ sub: s.userId, azp: clientId, scope: 'work:read' });
+    verifyBearerToken.mockResolvedValueOnce({ sub: s.userId, azp: clientId, scope: 'work:read' });
     await expect(authMod.resolveMcpContext(bearer('not-mine'))).rejects.toMatchObject({
       status: 401,
     });
@@ -531,7 +531,7 @@ describe('/mcp handler — 401 challenge + 403 step-up', () => {
       const s = await seedOrg(['contribute']);
       // A real, audience-bound read-only token (Bearer path) → the handler resolves scopes.
       const { clientId } = await seedConsentedClient(schema, s.userId, ['work:read']);
-      verifyAccessToken.mockResolvedValue({ sub: s.userId, azp: clientId, scope: 'work:read' });
+      verifyBearerToken.mockResolvedValue({ sub: s.userId, azp: clientId, scope: 'work:read' });
       const body = JSON.stringify({
         jsonrpc: '2.0',
         id: 2,
@@ -561,7 +561,7 @@ describe('/mcp handler — 401 challenge + 403 step-up', () => {
   it('does not step-up a tools/call the token can satisfy (proceeds to the transport)', async () => {
     const s = await seedOrg(['contribute']);
     const { clientId } = await seedConsentedClient(schema, s.userId, ['work:read', 'work:write']);
-    verifyAccessToken.mockResolvedValue({
+    verifyBearerToken.mockResolvedValue({
       sub: s.userId,
       azp: clientId,
       scope: 'work:read work:write',

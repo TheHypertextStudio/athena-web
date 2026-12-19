@@ -15,9 +15,9 @@ interface TestJwtPayload {
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn<(options?: unknown) => Promise<TestSession | null>>(async () => null),
-  // Rejects by default (no bearer token configured) - matches `verifyAccessToken` throwing on
+  // Rejects by default (no bearer token configured) - matches `verifyBearerToken` throwing on
   // any unverifiable token, which `resolveBearerContext` catches and turns into an AuthError.
-  verifyAccessToken: vi.fn<(token: string, opts: unknown) => Promise<TestJwtPayload>>(async () => {
+  verifyBearerToken: vi.fn<(token: string, opts: unknown) => Promise<TestJwtPayload>>(async () => {
     throw new Error('no bearer token configured for this test');
   }),
   handler: vi.fn(async () => new Response('ok')),
@@ -43,13 +43,13 @@ vi.mock('@docket/auth', async (importOriginal) => {
       },
       handler: mocks.handler,
     },
-    verifyAccessToken: async (
+    verifyBearerToken: async (
       token: string,
       options: {
         readonly verifyOptions?: { readonly issuer?: string; readonly audience?: string };
       },
     ) => {
-      const supplied = await mocks.verifyAccessToken(token, options);
+      const supplied = await mocks.verifyBearerToken(token, options);
       const now = Math.floor(Date.now() / 1000);
       const claims: TestJwtPayload = {
         iss: options.verifyOptions?.issuer,
@@ -95,7 +95,7 @@ vi.mock('@docket/auth', async (importOriginal) => {
 });
 
 export const getSession = mocks.getSession;
-export const verifyAccessToken = mocks.verifyAccessToken;
+export const verifyBearerToken = mocks.verifyBearerToken;
 export const authHandler = mocks.handler;
 
 /**
@@ -134,8 +134,8 @@ export function fakeAsMetadata(issuer: string): Record<string, unknown> {
 export function resetAuthMocks(): void {
   getSession.mockReset();
   getSession.mockResolvedValue(null);
-  verifyAccessToken.mockReset();
-  verifyAccessToken.mockRejectedValue(new Error('no bearer token configured for this test'));
+  verifyBearerToken.mockReset();
+  verifyBearerToken.mockRejectedValue(new Error('no bearer token configured for this test'));
   mocks.handler.mockReset();
   mocks.handler.mockResolvedValue(new Response('ok'));
 }

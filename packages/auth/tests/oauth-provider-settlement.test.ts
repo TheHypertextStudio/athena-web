@@ -10,6 +10,7 @@ import {
   exchangeStoredCode,
   isolatedProviderAuth,
   seedStoredAuthorizationCode,
+  unsignedJwt,
 } from './oauth-provider-handler.support';
 
 describe('Docket OAuth provider branch settlement', () => {
@@ -95,18 +96,23 @@ describe('Docket OAuth provider branch settlement', () => {
         }
         return originalHash(token);
       });
-    const isolatedAuth = isolatedProviderAuth({
-      generateRefreshToken: async () => refreshToken,
-      customAccessTokenClaims: () => {
-        if (failAccessClaims) {
-          throw new APIError('INTERNAL_SERVER_ERROR', {
-            error: 'server_error',
-            error_description: 'Injected access-token claim failure.',
-          });
-        }
-        return {};
+    const isolatedAuth = isolatedProviderAuth(
+      {
+        generateRefreshToken: async () => refreshToken,
+        customAccessTokenClaims: () => ({}),
       },
-    });
+      {
+        signAccessToken: async (payload) => {
+          if (failAccessClaims) {
+            throw new APIError('INTERNAL_SERVER_ERROR', {
+              error: 'server_error',
+              error_description: 'Injected access-token signing failure.',
+            });
+          }
+          return unsignedJwt(payload);
+        },
+      },
+    );
     const exchange = () => exchangeStoredCode(isolatedAuth.handler, { clientId, code, verifier });
 
     let settled = false;
@@ -213,17 +219,22 @@ describe('Docket OAuth provider branch settlement', () => {
       error: 'access_branch_failed_later',
       error_description: 'The access branch failed later.',
     });
-    const isolatedAuth = isolatedProviderAuth({
-      generateRefreshToken: () => {
-        refreshRejected.resolve();
-        throw refreshError;
+    const isolatedAuth = isolatedProviderAuth(
+      {
+        generateRefreshToken: () => {
+          refreshRejected.resolve();
+          throw refreshError;
+        },
+        customAccessTokenClaims: () => ({}),
       },
-      customAccessTokenClaims: async () => {
-        accessStarted.resolve();
-        await releaseAccess.promise;
-        throw accessError;
+      {
+        signAccessToken: async () => {
+          accessStarted.resolve();
+          await releaseAccess.promise;
+          throw accessError;
+        },
       },
-    });
+    );
 
     const tokenBody = {
       grant_type: 'authorization_code',

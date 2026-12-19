@@ -2,8 +2,8 @@
  * Session cookie response safety for requests that can race an account replacement.
  *
  * @remarks
- * Better Auth 1.6.19 caches user data under a cookie name shared by every account, but it does not
- * bind that payload to the current session-token cookie. These tests keep session reads
+ * Better Auth caches user data under a cookie name shared by every account, so a late response can
+ * pair one account's payload with another account's session-token cookie. These tests keep session reads
  * authoritative and keep read responses from mutating the browser's identity after a newer
  * sign-in response has arrived.
  */

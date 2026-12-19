@@ -30,7 +30,7 @@ Everything runs on the latest stable release using modern APIs; no deprecated pa
 
 - **Turborepo 2.x `tasks` key**, never the removed 1.x `pipeline` key. The `pipeline` key does not merely warn — it is gone in 2.x, so a config written against it is a non-starter, not a deprecation. We standardize on **turbo 2.9.x** (see §1) and declare `env`/`globalEnv` so the build cache invalidates on value changes.
 - **MCP Streamable HTTP** transport, never the deprecated two-endpoint HTTP+SSE transport. We target spec **2025-11-25**, including **CIMD** (client-id-metadata-documents) as the primary client-registration path, with Dynamic Client Registration `/register` kept only as a **MAY** fallback — DCR was downgraded to MAY in this spec revision, so leaning on it as the primary path would be building on a discouraged mechanism. (The transport's MUST-level guards and the audience-binding rules are detailed in §4 and architecture.md §"MCP".)
-- **Playwright ≥ 1.60**, **Next.js 16** + **React 19** with the React Compiler, and the workspace-pinned **Better Auth 1.6.19**. The repository must test each Better Auth upgrade against its session, passkey, account-linking, and OAuth provider boundaries before changing the pin.
+- **Playwright ≥ 1.60**, **Next.js 16** + **React 19** with the React Compiler, and the workspace-pinned **Better Auth 1.7.30**. The repository must test each Better Auth upgrade against its session, passkey, account-linking, and OAuth provider boundaries before changing the pin.
 
 Docket configures its 14-day trial through hosted Stripe Checkout. Better Auth does not own or configure the trial.
 
@@ -73,7 +73,7 @@ The compiled side exists _because of_ the Hono RPC contract, not as a packaging 
 
 ## 2. Auth & Identity (Better Auth)
 
-Authentication is a single `betterAuth()` instance backed by Postgres through the Drizzle adapter, living in `@docket/auth` and mounted by exactly one service. The repository pins **better-auth 1.6.19** exactly rather than using a range. An upgrade must remain a deliberate, tested change because Docket depends on Better Auth's session, passkey, account-linking, and OAuth provider contracts.
+Authentication is a single `betterAuth()` instance backed by Postgres through the Drizzle adapter, living in `@docket/auth` and mounted by exactly one service. The repository pins **better-auth 1.7.30** exactly rather than using a range. An upgrade must remain a deliberate, tested change because Docket depends on Better Auth's session, passkey, account-linking, and OAuth provider contracts.
 
 ### The global-User principle
 
@@ -323,7 +323,7 @@ The one flow that cannot use a real external dependency is **connect-integration
 
 ## 8. Sources
 
-- Better Auth: session, passkey, account-linking, OAuth provider, Drizzle adapter, Hono, and Next integration documentation. The implemented workspace pin is `better-auth@1.6.19`.
+- Better Auth: session, passkey, account-linking, OAuth provider, Drizzle adapter, Hono, and Next integration documentation. The implemented workspace pin is `better-auth@1.7.30`.
 - MCP spec **2025‑11‑25**: authorization, transports, lifecycle, tools/resources/prompts, completion/logging, roots/sampling/elicitation, tasks (modelcontextprotocol.io/specification/2025‑11‑25/\*).
 - Stripe: subscriptions/trials, subscription overview/statuses, customer portal, webhook testing, customer delete (docs.stripe.com/\*).
 - Turborepo 2.9: structuring, configuring tasks, env vars, internal packages, package configurations (turborepo.dev/docs/\*, blog/2-9).

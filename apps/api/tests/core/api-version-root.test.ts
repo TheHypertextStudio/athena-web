@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getSession, verifyAccessToken } from '../support/auth-mock';
+import { getSession, verifyBearerToken } from '../support/auth-mock';
 import type { server as RootServer } from '../../src/server';
 import { API_REVISION, API_VERSION } from '../../src/api-version';
 
@@ -32,7 +32,7 @@ describe('production root server version ordering', () => {
       });
       expect(response.status).toBe(400);
       expect(getSession).not.toHaveBeenCalled();
-      expect(verifyAccessToken).not.toHaveBeenCalled();
+      expect(verifyBearerToken).not.toHaveBeenCalled();
       expect(container).not.toHaveBeenCalled();
     },
   );

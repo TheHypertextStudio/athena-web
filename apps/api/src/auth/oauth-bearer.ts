@@ -7,7 +7,7 @@ import {
   ensureTrustedLegacyMcpGrant,
   hashOAuthToken,
   OAUTH_GRANT_CLAIM,
-  verifyAccessToken,
+  verifyBearerToken,
   type OAuthBearerGrantState as SharedOAuthBearerGrantState,
   type OAuthBearerLiveState as SharedOAuthBearerLiveState,
 } from '@docket/auth';
@@ -308,7 +308,7 @@ async function loadLiveState(lookup: OAuthBearerStateLookup): Promise<OAuthBeare
 
 const productionDependencies: OAuthBearerDependencies = {
   verifyToken: async (token, options) => {
-    const claims = await verifyAccessToken(token, {
+    const claims = await verifyBearerToken(token, {
       verifyOptions: { audience: options.audience, issuer: options.issuer },
       jwksUrl: options.jwksUrl,
     });

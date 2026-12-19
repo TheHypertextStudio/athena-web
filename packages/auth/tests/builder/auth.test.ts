@@ -255,7 +255,7 @@ describe('auth config', () => {
         deleteVerificationByIdentifier: (id) =>
           ctx.internalAdapter.deleteVerificationByIdentifier(id),
         findUserByEmail: (email, options) => ctx.internalAdapter.findUserByEmail(email, options),
-        createUser: (data) => ctx.internalAdapter.createUser(data),
+        createUser: (data) => ctx.internalAdapter.createUser(data, { method: 'passkey' }),
         countPasskeys: async (userId) =>
           (await db.select({ id: passkey.id }).from(passkey).where(eq(passkey.userId, userId)))
             .length,
@@ -280,7 +280,7 @@ describe('auth config', () => {
           deleteVerificationByIdentifier: (vid) =>
             ctx.internalAdapter.deleteVerificationByIdentifier(vid),
           findUserByEmail: (email, options) => ctx.internalAdapter.findUserByEmail(email, options),
-          createUser: (data) => ctx.internalAdapter.createUser(data),
+          createUser: (data) => ctx.internalAdapter.createUser(data, { method: 'passkey' }),
           countPasskeys: async () => 0,
         },
         id,
@@ -778,7 +778,7 @@ describe('auth config', () => {
       findUserByEmail: (email: string, options?: { includeAccounts: boolean }) =>
         ctx.internalAdapter.findUserByEmail(email, options),
       createUser: (data: { name: string; email: string; emailVerified: boolean }) =>
-        ctx.internalAdapter.createUser(data),
+        ctx.internalAdapter.createUser(data, { method: 'passkey' }),
       countPasskeys: async (userId: string) =>
         (await db.select({ id: passkey.id }).from(passkey).where(eq(passkey.userId, userId)))
           .length,

@@ -67,6 +67,10 @@ function configuredDocketOAuthProvider(e: AuthEnv): BetterAuthPlugin[] {
         refreshTokenExpiresIn: 60 * 60 * 24 * 30,
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
+        // MCP clients register a loopback http callback and often omit `application_type`. The
+        // provider would treat them as web clients and refuse the callback, so a loopback or
+        // custom-scheme callback marks the client native instead.
+        clientRegistrationDefaultApplicationType: 'infer',
       },
       {
         issuer,

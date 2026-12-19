@@ -15,7 +15,12 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { Hono } from 'hono';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onError } from '../../src/error';
-import { admitDemoRequest, boundedDemoStream } from '../../src/lib/demo-admission';
+import type { AppEnv } from '../../src/context';
+import {
+  admitDemoRequest,
+  boundedDemoStream,
+  demoAdmissionMiddleware,
+} from '../../src/lib/demo-admission';
 import { withDemoRuntimeBudget } from '../../src/lib/demo-runtime-budget';
 
 const subject = { userId: 'demo-budget-user' };
@@ -201,5 +206,123 @@ describe('reviewer abuse admission', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** Who the middleware app treats as the caller. */
+type Caller = 'principal' | 'session' | 'nobody' | 'ordinary';
+
+/** A route app behind the production admission middleware, signed in as `caller`. */
+function middlewareApp(caller: Caller): Hono<AppEnv> {
+  const result = new Hono<AppEnv>();
+  result.onError(onError);
+  result.use('*', async (c, next) => {
+    if (caller === 'principal') c.set('principal', { userId: subject.userId } as never);
+    if (caller === 'ordinary') c.set('principal', { userId: 'ordinary-user' } as never);
+    if (caller === 'session') c.set('session', { user: { id: subject.userId } } as never);
+    await next();
+  });
+  result.use('*', demoAdmissionMiddleware);
+  result.get('/work', (c) => c.json({ accessible: true }));
+  result.post('/mcp', (c) => c.json({ tool: true }));
+  result.get('/events/stream', (c) =>
+    c.body('data: hello\n\n', 200, { 'content-type': 'text/event-stream' }),
+  );
+  result.get('/events/broken/stream', () => {
+    throw new Error('stream setup failed');
+  });
+  result.get('/summary', (c) => c.json({ streamed: false }));
+  result.delete('/v1/orgs/:orgId', (c) => c.json({ deleted: true }));
+  result.post('/v1/me/account', (c) => c.json({ changed: true }));
+  result.post('/api/auth/change-email', (c) => c.json({ changed: true }));
+  result.post('/api/auth/sign-out', (c) => c.json({ signedOut: true }));
+  result.post('/api/auth/oauth2/token', (c) => c.json({ issued: true }));
+  return result;
+}
+
+/** How many of the reviewer's three stream slots are free right now. */
+async function freeStreamSlots(): Promise<number> {
+  const releases: (() => Promise<void>)[] = [];
+  try {
+    for (;;) releases.push(await acquireDemoStream('demo-budget-demo'));
+  } catch (error) {
+    if (!(error instanceof DemoBudgetExceeded)) throw error;
+  } finally {
+    await Promise.all(releases.map((release) => release()));
+  }
+  return releases.length;
+}
+
+/** Whether any reviewer budget was charged. */
+async function charged(): Promise<boolean> {
+  return (await db.select().from(demoBudget)).length > 0;
+}
+
+describe('reviewer admission middleware', () => {
+  it('leaves MCP, anonymous and ordinary callers to their own limits', async () => {
+    expect((await middlewareApp('principal').request('/mcp', { method: 'POST' })).status).toBe(200);
+    expect((await middlewareApp('nobody').request('/work')).status).toBe(200);
+    expect((await middlewareApp('ordinary').request('/work')).status).toBe(200);
+    expect(await charged()).toBe(false);
+  });
+
+  it('charges a reviewer reached by an OAuth principal or a cookie session', async () => {
+    expect((await middlewareApp('principal').request('/work')).status).toBe(200);
+    expect((await middlewareApp('session').request('/summary')).status).toBe(200);
+    expect(await charged()).toBe(true);
+    expect(await freeStreamSlots()).toBe(3);
+  });
+
+  it('holds a stream slot until the reviewer finishes reading the stream', async () => {
+    const response = await middlewareApp('principal').request('/events/stream');
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    expect(await freeStreamSlots()).toBe(2);
+    expect(await response.text()).toBe('data: hello\n\n');
+    expect(await freeStreamSlots()).toBe(3);
+  });
+
+  it('returns the slot at once when a streaming request gets an ordinary response', async () => {
+    const response = await middlewareApp('principal').request('/summary', {
+      headers: { accept: 'text/event-stream' },
+    });
+    expect(await response.json()).toEqual({ streamed: false });
+    expect(await freeStreamSlots()).toBe(3);
+  });
+
+  it('returns the slot when the stream fails before it starts', async () => {
+    const response = await middlewareApp('principal').request('/events/broken/stream');
+    expect(response.status).toBe(500);
+    expect(await freeStreamSlots()).toBe(3);
+  });
+
+  it('refuses a fourth concurrent stream with a retry delay', async () => {
+    const held = await Promise.all(
+      Array.from({ length: 3 }, () => acquireDemoStream('demo-budget-demo')),
+    );
+    try {
+      const refused = await middlewareApp('principal').request('/events/stream');
+      expect(refused.status).toBe(429);
+      expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    } finally {
+      await Promise.all(held.map((release) => release()));
+    }
+  });
+
+  it('keeps the reviewer inside the provisioned account and workspace', async () => {
+    const handler = middlewareApp('principal');
+    const status = async (path: string, method: string): Promise<number> =>
+      (await handler.request(path, { method })).status;
+    expect(await status('/v1/orgs/demo-budget-org', 'DELETE')).toBe(403);
+    expect(await status('/v1/me/account', 'POST')).toBe(403);
+    expect(await status('/api/auth/change-email', 'POST')).toBe(403);
+    expect(await status('/api/auth/sign-out', 'POST')).toBe(200);
+    expect(await status('/api/auth/oauth2/token', 'POST')).toBe(200);
+  });
+
+  it('releases the slot of a stream response that carries no body', async () => {
+    const released = vi.fn(async () => undefined);
+    const response = boundedDemoStream(new Response(null, { status: 204 }), released);
+    expect(response.status).toBe(204);
+    expect(released).toHaveBeenCalledOnce();
   });
 });

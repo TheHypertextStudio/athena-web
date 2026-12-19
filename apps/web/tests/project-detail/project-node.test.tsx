@@ -5,13 +5,16 @@
  * Two launch findings live in this one component: the card was drawn with a hairline stroke and a
  * drop shadow ("sharp borders, doesn't feel immersive"), and it carried an unlabelled rule under
  * the status chip that nobody could name ("it's unclear what the bars beneath the planned chips
- * are for"). Both are properties of the rendered markup, so both are gated here.
+ * are for"). Both are properties of the rendered markup, so both are gated here. A later finding
+ * ("where the hell are the shadows for things on canvas?") brought elevation back, but only as
+ * the card's shared `raised` role on its root: nothing inside the card casts its own shadow.
  *
  * The bar test asserts all three of the things the requirement asks for together — a visible
  * reading, a hover tooltip, and an accessible name — because any one alone leaves the bar
  * unexplained for someone using a different input or a screen reader.
  */
 import { cleanup, render, screen } from '@testing-library/react';
+import { surfaceElevation } from '@docket/ui/primitives';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { JSX } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -88,8 +91,10 @@ describe('the card separates itself by tone, not by a stroke', () => {
     });
   });
 
-  it('renders no border utility and no shadow anywhere in the card', () => {
+  it('renders no border utility, and no shadow but the raised elevation on the card itself', () => {
     const { container } = renderNode();
+    const card = container.querySelector('[style*="view-transition-name"]');
+    if (!(card instanceof HTMLElement)) throw new Error('expected the card root');
     // `getAttribute`, not `.className`: SVG elements expose an `SVGAnimatedString` there, and the
     // card's status glyph is an SVG.
     for (const element of container.querySelectorAll('*')) {
@@ -97,11 +102,12 @@ describe('the card separates itself by tone, not by a stroke', () => {
       // `border-0` asserts that nothing is drawn — the handles use it to cancel react-flow's
       // default outlined circle — so it is the one border utility the card may carry.
       expect(classes).not.toMatch(/\bborder(?!-0\b)(?:-[a-z]|\b)/);
-      expect(classes).not.toMatch(/\bshadow-(?!none)/);
+      if (element !== card) expect(classes).not.toMatch(/\bshadow-(?!none)/);
     }
-    const card = container.querySelector('[style*="view-transition-name"]');
-    if (!(card instanceof HTMLElement)) throw new Error('expected the card root');
     expect(card.className).toContain('bg-surface-container-high');
+    for (const utility of surfaceElevation('raised').split(' ')) {
+      expect(card.classList.contains(utility)).toBe(true);
+    }
   });
 
   it('carries the waiting state as a leading accent rather than a coloured outline', () => {

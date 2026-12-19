@@ -924,12 +924,12 @@ On a canvas, objects sit above its plane and are dragged over each other and ove
 between them, and bars and columns float over it. They take `Surface`'s elevation roles
 (`surface.tsx`, `elevation` prop or `surfaceElevation()`), never a shadow utility of their own:
 
-| Role       | Level                     | Used by                                                       |
-| ---------- | ------------------------- | ------------------------------------------------------------- |
-| `flat`     | none                      | every resting region, and a row inside a canvas container     |
-| `raised`   | `level1`, `level2` hover  | an initiative, project or task card resting on a canvas       |
-| `lifted`   | `level3`                  | a canvas card or row while it is dragged                      |
-| `floating` | `level2`                  | a floating app bar, the zoom bar, the minimap, a floating column |
+| Role       | Level                    | Used by                                                          |
+| ---------- | ------------------------ | ---------------------------------------------------------------- |
+| `flat`     | none                     | every resting region, and a row inside a canvas container        |
+| `raised`   | `level1`, `level2` hover | an initiative, project or task card resting on a canvas          |
+| `lifted`   | `level3`                 | a canvas card or row while it is dragged                         |
+| `floating` | `level2`                 | a floating app bar, the zoom bar, the minimap, a floating column |
 
 One surface in a stack casts a shadow: rows inside a raised project stay flat.
 

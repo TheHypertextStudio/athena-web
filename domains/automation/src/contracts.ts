@@ -31,15 +31,22 @@ export type Predicate =
   | { readonly op: 'not'; readonly node: Predicate }
   | { readonly op: PredicateLeafOp; readonly path: string; readonly value: PredicateValue };
 
-/** Zod schema for a recursive {@link Predicate}. */
-export const Predicate: z.ZodType<Predicate> = z.lazy(() =>
-  z.union([
-    z.object({ op: z.literal('and'), nodes: z.array(Predicate) }),
-    z.object({ op: z.literal('or'), nodes: z.array(Predicate) }),
-    z.object({ op: z.literal('not'), node: Predicate }),
-    z.object({ op: PredicateLeafOp, path: z.string().min(1), value: PredicateValue }),
-  ]),
-);
+/**
+ * Zod schema for a recursive {@link Predicate}.
+ *
+ * The id names the definition its cycle refers to. Without one, Zod names it `__schema0`, and
+ * every recursive schema in the API document then claims that same component name.
+ */
+export const Predicate: z.ZodType<Predicate> = z
+  .lazy(() =>
+    z.union([
+      z.object({ op: z.literal('and'), nodes: z.array(Predicate) }),
+      z.object({ op: z.literal('or'), nodes: z.array(Predicate) }),
+      z.object({ op: z.literal('not'), node: Predicate }),
+      z.object({ op: PredicateLeafOp, path: z.string().min(1), value: PredicateValue }),
+    ]),
+  )
+  .meta({ id: 'AutomationPredicate', description: 'A recursive automation condition.' });
 
 /** One named action command and its open parameters. */
 export const ActionSpec = z

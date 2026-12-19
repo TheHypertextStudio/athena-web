@@ -199,16 +199,20 @@ export type ElicitationControl =
 export type ElicitationSpec = ElicitationControl;
 
 // Mutual recursion between fields and controls stays inside z.lazy thunks so schema
-// construction does not evaluate self-references eagerly at module load.
-const elicitationFieldSchema: z.ZodType<ElicitationField> = z.lazy(() =>
-  z.object({
-    key: z.string().min(1),
-    label: z.string().min(1),
-    description: z.string().nullable().default(null),
-    required: z.boolean().default(true),
-    control: ElicitationControlSchema,
-  }),
-);
+// construction does not evaluate self-references eagerly at module load. Both carry an id so the
+// cycle refers to a named definition: without one Zod names it `__schema0`, and every recursive
+// schema in the API document then claims that same component name.
+const elicitationFieldSchema: z.ZodType<ElicitationField> = z
+  .lazy(() =>
+    z.object({
+      key: z.string().min(1),
+      label: z.string().min(1),
+      description: z.string().nullable().default(null),
+      required: z.boolean().default(true),
+      control: ElicitationControlSchema,
+    }),
+  )
+  .meta({ id: 'ElicitationField', description: 'One field of an elicitation form.' });
 
 /**
  * The runtime validator for {@link ElicitationControl}.
@@ -218,36 +222,38 @@ const elicitationFieldSchema: z.ZodType<ElicitationField> = z.lazy(() =>
  * validates the *declaration*; `elicitationAnswerSchema` builds the validator for the
  * answer that declaration describes.
  */
-export const ElicitationControlSchema: z.ZodType<ElicitationControl> = z.lazy(() =>
-  z.discriminatedUnion('kind', [
-    ElicitationTextControl,
-    ElicitationNumberControl,
-    ElicitationConfirmControl,
-    ElicitationSelectControl,
-    ElicitationDateTimeControl,
-    ElicitationFileControl,
-    z.object({ kind: z.literal('form'), fields: z.array(elicitationFieldSchema).min(1) }),
-    z.object({
-      kind: z.literal('list'),
-      item: ElicitationControlSchema,
-      minItems: z.number().int().min(0).nullable().default(null),
-      maxItems: z.number().int().min(1).nullable().default(null),
-    }),
-    z.object({
-      kind: z.literal('variant'),
-      discriminator: z.string().min(1),
-      variants: z
-        .array(
-          z.object({
-            value: z.string().min(1),
-            label: z.string().min(1),
-            fields: z.array(elicitationFieldSchema),
-          }),
-        )
-        .min(1),
-    }),
-  ]),
-);
+export const ElicitationControlSchema: z.ZodType<ElicitationControl> = z
+  .lazy(() =>
+    z.discriminatedUnion('kind', [
+      ElicitationTextControl,
+      ElicitationNumberControl,
+      ElicitationConfirmControl,
+      ElicitationSelectControl,
+      ElicitationDateTimeControl,
+      ElicitationFileControl,
+      z.object({ kind: z.literal('form'), fields: z.array(elicitationFieldSchema).min(1) }),
+      z.object({
+        kind: z.literal('list'),
+        item: ElicitationControlSchema,
+        minItems: z.number().int().min(0).nullable().default(null),
+        maxItems: z.number().int().min(1).nullable().default(null),
+      }),
+      z.object({
+        kind: z.literal('variant'),
+        discriminator: z.string().min(1),
+        variants: z
+          .array(
+            z.object({
+              value: z.string().min(1),
+              label: z.string().min(1),
+              fields: z.array(elicitationFieldSchema),
+            }),
+          )
+          .min(1),
+      }),
+    ]),
+  )
+  .meta({ id: 'ElicitationControl', description: 'The answer shape an elicitation asks for.' });
 
 /** The declared answer shape of one elicitation; see {@link ElicitationSpec}. */
 export const ElicitationSpecSchema: z.ZodType<ElicitationSpec> = ElicitationControlSchema;

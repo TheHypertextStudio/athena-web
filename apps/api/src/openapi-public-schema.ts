@@ -47,7 +47,7 @@ export function fallbackFieldDescription(name: string, schema: JsonObject): stri
     value: 'Stored or returned value.',
   };
   if (common[name]) return common[name];
-  if (schema['type'] === 'array') return `${sentenceCase(words(name))}, in order.`;
+  if (primaryType(schema) === 'array') return `${sentenceCase(words(name))}, in order.`;
   if (Array.isArray(schema['enum'])) return `Allowed ${words(name)} value.`;
   return `${sentenceCase(words(name))} for this record.`;
 }
@@ -255,6 +255,34 @@ function mergedAllOf(schema: JsonObject, components: JsonObject): JsonObject {
   );
 }
 
+/** Component schemas whose example is being built, outermost first. */
+const expandingComponents = new Set<string>();
+/** How many times an example stopped at a component that was already being built. */
+let truncatedCycles = 0;
+
+/**
+ * The example of the first variant that needs no recursion, or of the first variant.
+ *
+ * A recursive union such as an `and` / `or` / leaf condition otherwise follows its first
+ * branch until it runs out of depth and leaves required fields empty.
+ */
+function firstAcyclicExample(
+  variants: readonly unknown[],
+  components: JsonObject,
+  depth: number,
+  variant: number,
+  propertyName: string,
+): unknown {
+  let fallback: unknown;
+  for (const [index, item] of variants.entries()) {
+    const before = truncatedCycles;
+    const value = exampleForSchema(item, components, depth + 1, variant, propertyName);
+    if (truncatedCycles === before) return value;
+    if (index === 0) fallback = value;
+  }
+  return fallback;
+}
+
 function compositeExample(
   schema: JsonObject,
   components: JsonObject,
@@ -265,7 +293,7 @@ function compositeExample(
   for (const keyword of ['oneOf', 'anyOf'] as const) {
     const variants = Array.isArray(schema[keyword]) ? schema[keyword] : [];
     if (variants.length > 0)
-      return exampleForSchema(variants[0], components, depth + 1, variant, propertyName);
+      return firstAcyclicExample(variants, components, depth, variant, propertyName);
   }
   if (!Array.isArray(schema['allOf'])) return undefined;
   const merged = mergedAllOf(schema, components);
@@ -294,13 +322,21 @@ function referencedExample(
   const reference = stringValue(schema['$ref']);
   if (!reference) return { matched: false };
   const name = reference.split('/').at(-1);
+  if (!name) return { matched: true, value: undefined };
+  if (expandingComponents.has(name)) {
+    truncatedCycles += 1;
+    return { matched: true, value: undefined };
+  }
   const schemas = isObject(components['schemas']) ? components['schemas'] : {};
-  return {
-    matched: true,
-    value: name
-      ? exampleForSchema(schemas[name], components, depth + 1, variant, propertyName)
-      : undefined,
-  };
+  expandingComponents.add(name);
+  try {
+    return {
+      matched: true,
+      value: exampleForSchema(schemas[name], components, depth + 1, variant, propertyName),
+    };
+  } finally {
+    expandingComponents.delete(name);
+  }
 }
 
 function numericExample(schema: JsonObject): number {
@@ -314,6 +350,18 @@ function numericExample(schema: JsonObject): number {
   let value = Math.max(0, minimum, integer ? exclusiveMinimum + 1 : exclusiveMinimum + 0.1);
   value = Math.min(value, maximum, integer ? exclusiveMaximum - 1 : exclusiveMaximum - 0.1);
   return integer ? Math.trunc(value) : value;
+}
+
+/**
+ * The one type `schema` describes, for an example or a fallback description.
+ *
+ * Zod writes a nullable scalar as a type list such as `["string", "null"]`, so an example uses
+ * the first non-null member and is `null` only when `null` is the only choice.
+ */
+function primaryType(schema: JsonObject): unknown {
+  const type = schema['type'];
+  if (!Array.isArray(type)) return type;
+  return type.find((member) => member !== 'null') ?? type[0];
 }
 
 function typedExample(
@@ -358,7 +406,9 @@ export function exampleForSchema(
   if (direct.matched) return direct.value;
   const composite = compositeExample(schema, components, depth, variant, propertyName);
   if (composite !== undefined) return composite;
-  return typedExample(schema, components, depth, variant, propertyName);
+  const type = primaryType(schema);
+  const typed = type === schema['type'] ? schema : { ...schema, type };
+  return typedExample(typed, components, depth, variant, propertyName);
 }
 
 function normalizeMultipartFile(mediaType: string, media: JsonObject): void {

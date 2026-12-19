@@ -384,23 +384,49 @@ const MINTED_CREDENTIAL_RESPONSES: ReadonlySet<string> = new Set([
   'POST /v1/me/athena/voice 201 → clientSecret',
 ]);
 
-/** Recursively collect every property name reachable from a JSON-Schema node. */
-function propertyNames(node: unknown, seen = new Set<object>()): string[] {
+const COMPONENT_SCHEMA_PREFIX = '#/components/schemas/';
+
+/** The component schema a `$ref` value names, or `undefined` for any other reference. */
+function referencedComponent(
+  reference: unknown,
+  components: Readonly<Record<string, unknown>>,
+): unknown {
+  return typeof reference === 'string' && reference.startsWith(COMPONENT_SCHEMA_PREFIX)
+    ? components[reference.slice(COMPONENT_SCHEMA_PREFIX.length)]
+    : undefined;
+}
+
+/**
+ * Recursively collect every property name reachable from a JSON-Schema node.
+ *
+ * A response that names a schema with `.meta({ id })` publishes it as a `$ref` into
+ * `components.schemas`, so the walk follows those references. Without that, renaming a response
+ * schema's id would hide every field under it from this check.
+ */
+function propertyNames(
+  node: unknown,
+  components: Readonly<Record<string, unknown>>,
+  seen = new Set<object>(),
+): string[] {
   if (typeof node !== 'object' || node === null) return [];
   if (seen.has(node)) return [];
   seen.add(node);
-  if (Array.isArray(node)) return node.flatMap((entry) => propertyNames(entry, seen));
+  if (Array.isArray(node)) return node.flatMap((entry) => propertyNames(entry, components, seen));
 
   const found: string[] = [];
   for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+    if (key === '$ref') {
+      found.push(...propertyNames(referencedComponent(value, components), components, seen));
+      continue;
+    }
     if (key === 'properties' && typeof value === 'object' && value !== null) {
       for (const [name, child] of Object.entries(value as Record<string, unknown>)) {
         found.push(name);
-        found.push(...propertyNames(child, seen));
+        found.push(...propertyNames(child, components, seen));
       }
       continue;
     }
-    found.push(...propertyNames(value, seen));
+    found.push(...propertyNames(value, components, seen));
   }
   return found;
 }
@@ -425,7 +451,7 @@ describe('the published contract never declares a credential-bearing response fi
         for (const [status, response] of Object.entries(operation.responses ?? {})) {
           if (!status.startsWith('2')) continue;
           inspected += 1;
-          for (const name of propertyNames(response.content)) {
+          for (const name of propertyNames(response.content, spec.components?.schemas ?? {})) {
             if (!CREDENTIAL_NAME_PATTERN.test(name)) continue;
             if (CREDENTIAL_NAME_ALLOWLIST.has(name)) continue;
             const operationField = `${method.toUpperCase()} ${path} ${status} → ${name}`;
@@ -458,14 +484,21 @@ describe('the published contract never declares a credential-bearing response fi
               items: { properties: { apiKey: { type: 'string' }, id: { type: 'string' } } },
               type: 'array',
             },
+            connection: { $ref: '#/components/schemas/ConnectionOut' },
           },
           type: 'object',
         },
       },
     };
-    const names = propertyNames(schema);
+    const components = {
+      ConnectionOut: { properties: { accessToken: { type: 'string' } }, type: 'object' },
+    };
+    const names = propertyNames(schema, components);
     expect(names).toContain('apiKey');
-    expect(names.filter((name) => CREDENTIAL_NAME_PATTERN.test(name))).toEqual(['apiKey']);
+    expect(names.filter((name) => CREDENTIAL_NAME_PATTERN.test(name))).toEqual([
+      'apiKey',
+      'accessToken',
+    ]);
   });
 });
 import { installTestProductFixture } from '../support/db';

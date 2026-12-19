@@ -93,4 +93,22 @@ describe('openapi spec generation', () => {
     // A broad slice of the surface is documented (sanity floor on coverage).
     expect(paths.length).toBeGreaterThan(40);
   });
+
+  it('documents every query parameter of a query schema that carries a schema id', async () => {
+    const { generateSpecs } = await import('hono-openapi');
+    const { app } = await import('../../src/app');
+    const spec = (await generateSpecs(app)) as unknown as {
+      paths: Record<string, Record<string, { parameters?: { name?: string; in?: string }[] }>>;
+    };
+
+    // `TimeTimelineQuery` is registered as `.meta({ id: 'TimeTimelineQuery' })`.
+    const timeline = spec.paths['/v1/time/timeline']?.['get'];
+    const names = (timeline?.parameters ?? [])
+      .filter((parameter) => parameter.in === 'query')
+      .map((parameter) => parameter.name)
+      .sort();
+    expect(names).toEqual(
+      ['captureSource', 'categoryId', 'end', 'projectId', 'start', 'taskId', 'workspaceId'].sort(),
+    );
+  });
 });

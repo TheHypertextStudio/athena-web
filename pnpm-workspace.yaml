@@ -22,6 +22,9 @@ overrides:
   # maintained auth CLI shares this version; the override keeps every
   # runtime endpoint and context implementation on the provider's exact peer version.
   better-call: 1.4.6
+  # GHSA memory-exhaustion advisory affects zod >=4.0.0 <4.6.6. Lift every Zod 4 copy in the
+  # graph, including ones pulled in by third-party packages, onto the patched release.
+  'zod@>=4.0.0 <4.6.6': 4.6.7
 
 # @types/node ships frequent same-day patch releases; exempt it from the supply-chain
 # release-age cooldown so the pinned 24.x typings resolve cleanly. The cooldown stays
@@ -57,7 +60,7 @@ catalog:
   '@hono/standard-validator': ^0.2.0
 
   # Validation — Zod v4 repo-wide
-  zod: ^4.4.3
+  zod: ^4.6.7
 
   # Markdown lexer. Pinned to the same major `@tiptap/markdown` depends on, because the
   # editor and `reconcileMentions` must agree byte for byte about what counts as a link:

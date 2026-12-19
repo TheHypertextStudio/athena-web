@@ -97,6 +97,19 @@ describe('task dates — a stored date always names a possible day', () => {
   });
 });
 
+/** One emitted JSON Schema object property, as far as this suite reads it. */
+interface EmittedProperty {
+  readonly description?: string;
+  readonly format?: string;
+}
+
+/** An emitted JSON Schema object, inline or extracted into `$defs` behind a root `$ref`. */
+interface EmittedDocument {
+  readonly $ref?: string;
+  readonly $defs?: Readonly<Record<string, EmittedDocument>>;
+  readonly properties: Readonly<Record<string, EmittedProperty>>;
+}
+
 describe('anticipated start date', () => {
   it('is a first-class field on every task write body, separate from the due date', () => {
     const created = TaskCreate.safeParse({
@@ -119,12 +132,14 @@ describe('anticipated start date', () => {
     // must offer "an anticipated start date" so a reader looking for one finds it. Asserting on
     // the emitted JSON Schema also proves the cross-field refinement did not cost the field its
     // `format: date` in the OpenAPI document.
-    const emitted = z.toJSONSchema(TaskCreate, { io: 'input' }) as {
-      properties: Record<string, { description?: string; format?: string }>;
-    };
-    expect(emitted.properties['startDate']?.description).toMatch(/anticipated start date/i);
-    expect(emitted.properties['startDate']?.format).toBe('date');
-    expect(emitted.properties['dueDate']?.format).toBe('date');
+    // `TaskCreate` carries a schema id, so Zod publishes it as a `$ref` into its own `$defs`.
+    const document = z.toJSONSchema(TaskCreate, { io: 'input' }) as EmittedDocument;
+    const emitted = document.$ref
+      ? document.$defs?.[document.$ref.slice('#/$defs/'.length)]
+      : document;
+    expect(emitted?.properties['startDate']?.description).toMatch(/anticipated start date/i);
+    expect(emitted?.properties['startDate']?.format).toBe('date');
+    expect(emitted?.properties['dueDate']?.format).toBe('date');
   });
 });
 

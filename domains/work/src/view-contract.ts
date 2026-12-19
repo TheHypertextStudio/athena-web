@@ -390,8 +390,31 @@ function measureFilter(node: unknown, depth = 0): FilterMeasure {
   return { depth, predicates: 0 };
 }
 
+/**
+ * One filter schema per view contract.
+ *
+ * Each schema's recursive node carries an id, and Zod rejects two different schemas that share an
+ * id inside one conversion. A request body that holds a saved definition and a temporary filter
+ * for the same target therefore needs both to be the same schema object.
+ */
+const filterNodeSchemas = new WeakMap<ViewContract, z.ZodType>();
+
+function filterNodeSchemaId(target: ViewTarget): string {
+  return `${target.charAt(0).toUpperCase()}${target.slice(1)}ViewFilter`;
+}
+
 /** Build the recursive runtime filter schema derived from a literal field contract. */
 export function createFilterNodeSchema<const TContract extends ViewContract>(
+  contract: TContract,
+): z.ZodType<FilterNodeFor<TContract>, FilterNodeFor<TContract>> {
+  const cached = filterNodeSchemas.get(contract);
+  if (cached) return cached as z.ZodType<FilterNodeFor<TContract>, FilterNodeFor<TContract>>;
+  const schema = buildFilterNodeSchema(contract);
+  filterNodeSchemas.set(contract, schema);
+  return schema;
+}
+
+function buildFilterNodeSchema<const TContract extends ViewContract>(
   contract: TContract,
 ): z.ZodType<FilterNodeFor<TContract>, FilterNodeFor<TContract>> {
   const variants: z.ZodType[] = [];
@@ -407,18 +430,22 @@ export function createFilterNodeSchema<const TContract extends ViewContract>(
   }
 
   const predicateSchema = z.union(variants as [z.ZodType, z.ZodType, ...z.ZodType[]]);
-  const recursive: z.ZodType = z.lazy(() =>
-    z.union([
-      predicateSchema,
-      z
-        .object({
-          kind: z.enum(['all', 'any']),
-          children: z.array(recursive).min(1),
-        })
-        .strict(),
-      z.object({ kind: z.literal('not'), child: recursive }).strict(),
-    ]),
-  );
+  // The id names the definition this cycle refers to. Without one Zod names it `__schema0`, and
+  // every recursive schema in the API document then claims that same component name.
+  const recursive: z.ZodType = z
+    .lazy(() =>
+      z.union([
+        predicateSchema,
+        z
+          .object({
+            kind: z.enum(['all', 'any']),
+            children: z.array(recursive).min(1),
+          })
+          .strict(),
+        z.object({ kind: z.literal('not'), child: recursive }).strict(),
+      ]),
+    )
+    .meta({ id: filterNodeSchemaId(contract.target) });
 
   return recursive
     .superRefine((node, context) => {

@@ -329,18 +329,26 @@ async function furnishTask(
   if (!detail) return;
   const taskId = idOf(ids, ref);
   if (detail.glyph) await setGlyph(api, orgId, 'task', taskId, detail.glyph);
-  for (const [subRef, title, assignee, state] of detail.subtasks ?? []) {
+  // A parent completes when all its subtasks do, so a subtask created already done would close
+  // the parent and the next open one would reopen it to Backlog. Every subtask opens first, and
+  // only then do the finished ones move on, the way the work happened.
+  const subtasks = detail.subtasks ?? [];
+  for (const [subRef, title, assignee] of subtasks) {
     const subtask = await api<{ id: string }>('POST', `/orgs/${orgId}/tasks`, {
       title,
       teamId,
       projectId,
       parentTaskId: taskId,
       assigneeId: actors[assignee],
-      state,
+      state: 'todo',
       priority: 'medium',
       dueDate,
     });
     ids.set(subRef, subtask.id);
+  }
+  for (const [subRef, , , state] of subtasks) {
+    if (state === 'todo') continue;
+    await api('PATCH', `/orgs/${orgId}/tasks/${idOf(ids, subRef)}`, { state });
   }
   for (const body of detail.comments ?? []) {
     await api('POST', `/orgs/${orgId}/comments`, { subjectType: 'task', subjectId: taskId, body });

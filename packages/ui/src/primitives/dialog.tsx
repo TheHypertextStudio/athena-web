@@ -394,7 +394,9 @@ function overlayInsetClass(inset: DialogBodyInset, region: DialogRegion): string
       return `${horizontal} pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-4`;
     return `${horizontal} py-3 sm:py-4`;
   }
-  return 'px-6 py-4';
+  // A centered dialog on a phone is nearly the screen's width, where 24px sides cost a sixth of
+  // the line, so the standard regions tighten below `sm`.
+  return 'px-4 py-3 sm:px-6 sm:py-4';
 }
 
 function dialogHeaderControlClass(

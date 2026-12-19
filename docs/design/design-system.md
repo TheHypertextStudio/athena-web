@@ -808,7 +808,9 @@ slot, which is also what makes the fallback stand down.
 
 **A dialog never insets its own panel.** `DialogContent` defaults to
 `{ kind: 'centered', size: 'standard', height: 'content' }`, and the header, body, and footer slots
-each apply `px-6 py-4`. There used to be a second geometry here — a fallback class string for
+each apply `px-6 py-4`, tightening to `px-4 py-3` below the `sm` breakpoint, where a centered dialog
+is nearly the phone's full width. Content inside a dialog body never adds a second inset of its own,
+such as a padded box around a list. There used to be a second geometry here — a fallback class string for
 call sites that passed no presentation — and it carried a `p-6`, so a dialog using both landed on a
 48px horizontal inset against its migrated neighbours' 24px. One contract, no second spelling.
 

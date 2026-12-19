@@ -4,11 +4,9 @@ export default [
   {
     files: ['**/*.mjs'],
     languageOptions: {
+      // Page-side scripts name the browser globals they read in a `/* global */` comment, which the
+      // repository lint also needs; listing them here too redeclares them.
       globals: {
-        HTMLFieldSetElement: 'readonly',
-        HTMLInputElement: 'readonly',
-        document: 'readonly',
-        window: 'readonly',
         localStorage: 'readonly',
         URL: 'readonly',
         console: 'readonly',

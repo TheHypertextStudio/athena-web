@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PlanDocument, PlanNodeCheck, PlanOp } from '../src/contracts/plan-draft';
+import {
+  PlanDraftPatch,
+  type PlanDocument,
+  type PlanDocumentOp,
+  type PlanNodeCheck,
+} from '../src/contracts/plan-draft';
 import { EMPTY_PLAN_DOCUMENT, PlanOpError, applyPlanOps, planNode } from '../src/plan-draft';
 
 const env = { templatePayload: () => undefined };
@@ -27,18 +32,13 @@ function checked(checks: readonly PlanNodeCheck[] = [TITLE, DUE, PLACEMENT, DEPE
       },
       {
         op: 'upsert_node',
-        node: {
-          ref: 't1',
-          kind: 'task',
-          parentRef: 'p1',
-          fields: { title: 'Untitled task' },
-          checks: [...checks],
-        },
+        node: { ref: 't1', kind: 'task', parentRef: 'p1', fields: { title: 'Untitled task' } },
       },
       {
         op: 'upsert_node',
         node: { ref: 't2', kind: 'task', parentRef: 'p1', fields: { title: 'Two' } },
       },
+      { op: 'set_checks', ref: 't1', checks },
     ],
     env,
   );
@@ -48,12 +48,12 @@ function fieldsOf(doc: PlanDocument, ref = 't1'): string[] {
   return (planNode(doc, ref)?.checks ?? []).map((check) => check.field);
 }
 
-function apply(doc: PlanDocument, op: PlanOp): PlanDocument {
+function apply(doc: PlanDocument, op: PlanDocumentOp): PlanDocument {
   return applyPlanOps(doc, [op], env);
 }
 
 describe('plan node checks', () => {
-  it('stores the checks an upsert names and leaves the key off nodes without any', () => {
+  it('stores the checks set_checks names and leaves the key off nodes without any', () => {
     const doc = checked();
     expect(planNode(doc, 't1')?.checks).toEqual([TITLE, DUE, PLACEMENT, DEPENDENCIES, KIND]);
     expect(planNode(doc, 't2')).not.toHaveProperty('checks');
@@ -85,16 +85,7 @@ describe('plan node checks', () => {
     const linked = apply(checked(), { op: 'add_edge', fromRef: 't2', toRef: 't1' });
     expect(fieldsOf(linked)).not.toContain('dependencies');
     const withEdge = apply(checked([DEPENDENCIES]), { op: 'add_edge', fromRef: 't2', toRef: 't1' });
-    const restored = applyPlanOps(
-      withEdge,
-      [
-        {
-          op: 'upsert_node',
-          node: { ref: 't1', kind: 'task', fields: {}, checks: [DEPENDENCIES] },
-        },
-      ],
-      env,
-    );
+    const restored = apply(withEdge, { op: 'set_checks', ref: 't1', checks: [DEPENDENCIES] });
     const unlinked = apply(restored, { op: 'remove_edge', fromRef: 't2', toRef: 't1' });
     expect(planNode(unlinked, 't1')).not.toHaveProperty('checks');
   });
@@ -117,5 +108,16 @@ describe('plan node checks', () => {
 
   it('refuses clear_checks on a node that does not exist', () => {
     expect(() => apply(checked(), { op: 'clear_checks', ref: 'nope' })).toThrow(PlanOpError);
+  });
+
+  it('accepts set_checks only from Docket, never in a client patch', () => {
+    const op = { op: 'set_checks', ref: 't1', checks: [TITLE] };
+    expect(PlanDraftPatch.safeParse({ revision: 0, ops: [op] }).success).toBe(false);
+    const upsert = { op: 'upsert_node', node: { ref: 't2', kind: 'task', fields: {} } };
+    const parsed = PlanDraftPatch.parse({
+      revision: 0,
+      ops: [{ ...upsert, node: { ...upsert.node, checks: [TITLE] } }],
+    });
+    expect(parsed.ops[0]).toEqual(upsert);
   });
 });

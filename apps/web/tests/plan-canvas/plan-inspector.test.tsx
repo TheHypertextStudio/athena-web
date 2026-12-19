@@ -224,7 +224,7 @@ describe('PlanInspector', () => {
 
   it('lists what Docket changed on an imported draft and settles it with Looks right', () => {
     const checks = [
-      { field: 'title' as const, note: 'The chatbot gave no title.' },
+      { field: 'title' as const, note: 'The chatbot gave no title. Add one.' },
       { field: 'dueDate' as const, note: 'The chatbot’s due date, “soon”, isn’t a date.' },
     ];
     const plan: PlanDraftOut = {

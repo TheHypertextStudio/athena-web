@@ -16,6 +16,9 @@ export const DOCKET_IMPORT_FORMAT = 'docket-import/1';
 export const DOCKET_IMPORT_FENCE = 'docket-import';
 /** The most items one import may carry. */
 export const DOCKET_IMPORT_MAX_ITEMS = 200;
+
+/** The project an import puts tasks in when the chatbot gave them no project Docket can use. */
+export const CHAT_IMPORT_LOOSE_TASKS = 'Tasks from chat';
 /**
  * How many characters of text with no block Athena reads to draft one task from it. A pasted
  * conversation is usually longer; the rest is not read.

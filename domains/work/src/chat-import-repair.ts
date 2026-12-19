@@ -18,6 +18,7 @@
  * nothing to repair.
  */
 import {
+  CHAT_IMPORT_LOOSE_TASKS,
   DOCKET_IMPORT_FORMAT,
   DOCKET_IMPORT_MAX_ITEMS,
   DocketImport,
@@ -49,17 +50,29 @@ const LABEL_MAX = 80;
 const DEPENDS_MAX = 50;
 const ESTIMATE_MAX = 100_000;
 
-/** What each check tells the person. */
+/**
+ * What each check tells the person: what the chatbot sent, what Docket did about it, and what to
+ * do on the canvas if Docket's guess is wrong.
+ */
 const NOTE = {
-  kind: 'The chatbot didn’t say whether this is a task or a project.',
-  titleFromDescription: 'The chatbot gave no title, so this one comes from the description.',
-  titleMissing: 'The chatbot gave no title.',
-  titleLong: 'The chatbot’s title was too long, so Docket shortened it.',
-  parentMissing: 'The chatbot put this in a project that isn’t in the export.',
-  parentTask: 'The chatbot put this under another task.',
-  dependencyMissing: 'The chatbot linked a dependency that isn’t in the export.',
-  dependencyLoop: 'The chatbot’s dependencies made a loop, so Docket dropped one.',
+  kind: 'The chatbot didn’t say what this is, so it’s a task. If it’s a project, delete it and add a project.',
+  titleFromDescription:
+    'The chatbot gave no title, so this one is from the description. Edit it if it doesn’t fit.',
+  titleMissing: 'The chatbot gave no title. Add one.',
+  titleLong:
+    'The chatbot’s title was too long, so it was shortened. Edit it if it no longer makes sense.',
+  parentMissing: `The chatbot put this in a project it didn’t include, so it’s in ${CHAT_IMPORT_LOOSE_TASKS}. Drag it to the right project.`,
+  parentTask: `The chatbot put this under another task, so it’s in ${CHAT_IMPORT_LOOSE_TASKS}. Drag it to the right project.`,
+  dependencyMissing:
+    'The chatbot made this wait on an item it didn’t include, so that link was removed. Add the right link if there is one.',
+  dependencyLoop:
+    'The chatbot’s links ran in a circle, so one was removed. Check what this waits on.',
 } as const;
+
+/** The check for a dependency between a task and a project, which Docket can't link. */
+function kindMismatchNote(kind: string, other: string): string {
+  return `A ${kind} can only wait on another ${kind}, so the chatbot’s link to a ${other} was removed. Add the right link if there is one.`;
+}
 
 /** One raw item and what has been read from it so far. */
 interface RawItem {
@@ -188,7 +201,7 @@ function readDue(
   const due = isoDate(raw);
   // A project's due date does not reach the plan, so an unreadable one is not worth a check.
   if (due !== null || kind === 'project') return { due, check: null };
-  return { due: null, check: `The chatbot’s due date, “${quote(raw)}”, isn’t a date.` };
+  return { due: null, check: `The chatbot’s due date, “${quote(raw)}”, isn’t a date. Set one.` };
 }
 
 /** Label names as strings, trimmed, at most twenty; a lone string is one label. */
@@ -265,7 +278,7 @@ function readDependsOn(state: RepairState, position: number): string[] {
     if (target === undefined) {
       notes.add(NOTE.dependencyMissing);
     } else if (other !== kind) {
-      notes.add(`The chatbot made this ${kind ?? 'task'} depend on a ${other ?? 'task'}.`);
+      notes.add(kindMismatchNote(kind ?? 'task', other ?? 'task'));
     } else {
       kept.add(state.ids[target] ?? ref);
     }

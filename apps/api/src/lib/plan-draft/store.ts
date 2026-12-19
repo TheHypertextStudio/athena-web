@@ -28,10 +28,9 @@ import {
 import type {
   PlanDocument,
   PlanDraftCreate,
+  PlanDocumentOp,
   PlanDraftOut,
-  PlanDraftPatch,
   PlanNodeKind,
-  PlanOp,
   PlanObjectSnapshot,
   PlanRoster,
   PlanTemplateOption,
@@ -247,7 +246,7 @@ export async function attachPlanSession(
 /** The template payloads the plan's owner may apply in its workspace. */
 export async function planTemplateEnvironment(
   row: Pick<PlanDraftRow, 'ownerUserId' | 'organizationId'>,
-  ops: readonly PlanOp[] = [],
+  ops: readonly PlanDocumentOp[] = [],
 ): Promise<PlanOpEnvironment> {
   const actorId = await ownerActorInOrg(row.ownerUserId, row.organizationId);
   if (actorId === null) return { templatePayload: () => undefined };
@@ -388,6 +387,17 @@ function rejectionToValidation(error: PlanOpError): ValidationError {
 }
 
 /**
+ * A batch of ops against one revision: a validated `PlanDraftPatch` from a route or tool, or one
+ * of Docket's own writes, such as the chat import, which may also carry `set_checks`.
+ */
+export interface PlanOpsPatch {
+  /** The revision the ops were written against. */
+  readonly revision: number;
+  /** The ops, applied in order. */
+  readonly ops: readonly PlanDocumentOp[];
+}
+
+/**
  * Apply a batch of ops against the revision they were written for.
  *
  * @throws {PreconditionFailedError} When the plan's revision has moved on.
@@ -397,7 +407,7 @@ function rejectionToValidation(error: PlanOpError): ValidationError {
 export async function patchPlan(
   ownerUserId: string,
   id: string,
-  patch: PlanDraftPatch,
+  patch: PlanOpsPatch,
 ): Promise<PlanDraftRow> {
   const current = await loadOwnedPlan(ownerUserId, id);
   if (current.status === 'archived') throw new NotFoundError('Plan not found');

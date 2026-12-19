@@ -15,6 +15,7 @@ import type {
   PlanCheckField,
   PlanCommitCounts,
   PlanDocument,
+  PlanDocumentOp,
   PlanNode,
   PlanNodeCheck,
   PlanNodeFields,
@@ -288,13 +289,8 @@ function mergeUpsert(
   };
 }
 
-/** The upserted node's checks: the ones the op names, else the old ones less what it changed. */
-function upsertChecks(
-  existing: PlanNode | undefined,
-  merged: PlanNode,
-  checks: readonly PlanNodeCheck[] | undefined,
-): PlanNode {
-  if (checks !== undefined) return withChecks(merged, checks);
+/** The upserted node's checks: the old ones less what the upsert changed. */
+function upsertChecks(existing: PlanNode | undefined, merged: PlanNode): PlanNode {
   return existing ? settleChecks(merged, changedCheckFields(existing, merged)) : merged;
 }
 
@@ -305,7 +301,7 @@ function applyUpsert(
 ): PlanDocument {
   const existing = planNode(document, op.node.ref);
   assertUpsertAllowed(existing, op, index);
-  const next = settleParent(upsertChecks(existing, mergeUpsert(existing, op.node), op.node.checks));
+  const next = settleParent(upsertChecks(existing, mergeUpsert(existing, op.node)));
   const nodes = existing
     ? document.nodes.map((node) => (node.ref === next.ref ? next : node))
     : [...document.nodes, next];
@@ -372,12 +368,15 @@ function applyRemoveEdge(
   return settleDependencyChecks({ ...document, edges }, [op.fromRef, op.toRef]);
 }
 
-function applyClearChecks(document: PlanDocument, ref: string, index: number): PlanDocument {
-  requireDraft(index, document, ref, `ops.${index}.ref`);
-  return {
-    ...document,
-    nodes: document.nodes.map((node) => (node.ref === ref ? withChecks(node, undefined) : node)),
-  };
+/** The document with a draft node's checks replaced; `clear_checks` passes none. */
+function applySetChecks(
+  document: PlanDocument,
+  ref: string,
+  checks: readonly PlanNodeCheck[] | undefined,
+  index: number,
+): PlanDocument {
+  const node = requireDraft(index, document, ref, `ops.${index}.ref`);
+  return replaceNode(document, withChecks(node, checks));
 }
 
 function applyTemplate(
@@ -461,10 +460,21 @@ function applyOne(
     case 'remove_edge':
       return applyRemoveEdge(document, op);
     case 'clear_checks':
-      return applyClearChecks(document, op.ref, index);
+      return applySetChecks(document, op.ref, undefined, index);
     case 'apply_template':
       return applyTemplate(document, op, index, env);
   }
+}
+
+/** One op: Docket's own `set_checks`, or any public op. */
+function applyDocumentOp(
+  document: PlanDocument,
+  op: PlanDocumentOp,
+  index: number,
+  env: PlanOpEnvironment,
+): PlanDocument {
+  if (op.op === 'set_checks') return applySetChecks(document, op.ref, op.checks, index);
+  return applyOne(document, op, index, env);
 }
 
 /** The document with the node that has `next`'s ref replaced by `next`. */
@@ -492,13 +502,13 @@ function replaceNode(document: PlanDocument, next: PlanNode): PlanDocument {
  */
 export function applyPlanOps(
   document: PlanDocument,
-  ops: readonly PlanOp[],
+  ops: readonly PlanDocumentOp[],
   env: PlanOpEnvironment,
 ): PlanDocument {
   let next = document;
   const placedBy = new Map<string, number>();
   ops.forEach((op, index) => {
-    next = applyOne(next, op, index, env);
+    next = applyDocumentOp(next, op, index, env);
     if (op.op === 'upsert_node') placedBy.set(op.node.ref, index);
     if (op.op === 'move_node') placedBy.set(op.ref, index);
   });

@@ -70,10 +70,7 @@ export type PlanNodeFields = z.infer<typeof PlanNodeFields>;
 /** What a check on a plan node concerns, which is also the edit that settles it. */
 export const PlanCheckField = z
   .enum(['title', 'kind', 'dueDate', 'placement', 'dependencies'])
-  .describe(
-    'What the check concerns. Editing the title or due date, moving the node, or changing its ' +
-      'dependencies settles the matching check; `kind` is settled only by `clear_checks`.',
-  );
+  .describe('Editing this field settles the check; kind only clear_checks settles.');
 /** Plan check field value. */
 export type PlanCheckField = z.infer<typeof PlanCheckField>;
 
@@ -84,7 +81,7 @@ export type PlanCheckField = z.infer<typeof PlanCheckField>;
 export const PlanNodeCheck = z
   .object({
     field: PlanCheckField,
-    note: z.string().min(1).max(300).describe('What Docket changed and why, for the person.'),
+    note: z.string().min(1).max(300).describe('Shown to the person.'),
   })
   .meta({ id: 'PlanNodeCheck', description: 'Something on a draft node to look at.' });
 /** Plan node check value. */
@@ -185,13 +182,6 @@ export const PlanUpsertNode = z.object({
     .describe(
       'Records which template was used; does not copy its body. Use apply_template to copy defaults, then set_fields to write the completed Markdown.',
     ),
-  checks: z
-    .array(PlanNodeCheck)
-    .max(10)
-    .optional()
-    .describe(
-      'Things the person should look at before confirming, such as a title you guessed. Replaces the node’s checks.',
-    ),
 });
 /** Upsert payload value. */
 export type PlanUpsertNode = z.infer<typeof PlanUpsertNode>;
@@ -211,7 +201,7 @@ export const PlanOp = z
     z.object({ op: z.literal('remove_edge'), fromRef: z.string(), toRef: z.string() }),
     z
       .object({ op: z.literal('clear_checks'), ref: z.string() })
-      .describe('Mark a draft node’s checks as looked at, keeping its fields as they are.'),
+      .describe('Settle a draft node’s checks.'),
     z
       .object({
         op: z.literal('apply_template'),
@@ -232,6 +222,22 @@ export const PlanOp = z
   .meta({ id: 'PlanOp', description: 'One edit to a plan document.' });
 /** Plan op value. */
 export type PlanOp = z.infer<typeof PlanOp>;
+
+/**
+ * Replace a draft node's checks. Only Docket writes checks, when it repairs an import, so this op
+ * is not part of {@link PlanOp} and no client, agent or MCP tool can send it.
+ */
+export interface PlanSetChecksOp {
+  /** The op discriminator. */
+  readonly op: 'set_checks';
+  /** The draft node the checks belong to. */
+  readonly ref: string;
+  /** The node's checks; an empty list removes them. */
+  readonly checks: readonly PlanNodeCheck[];
+}
+
+/** Every op the plan reducer applies: the public {@link PlanOp} plus Docket's own. */
+export type PlanDocumentOp = PlanOp | PlanSetChecksOp;
 
 /** A plan’s lifecycle. `committed` means every node has been confirmed. */
 export const PlanDraftStatus = z.enum(['active', 'committed', 'archived']);

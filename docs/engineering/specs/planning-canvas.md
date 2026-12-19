@@ -43,7 +43,9 @@ nodes of the same kind.
 
 A draft node may also carry `checks`: things the person should look at before confirming it, each
 a `field` (`title`, `kind`, `dueDate`, `placement` or `dependencies`) and a `note` saying what
-Docket changed. An import's repairs write them, and an `upsert_node` may set them. The reducer
+Docket changed and what to do if its guess is wrong. Only Docket writes them, when it repairs an
+import, with a `set_checks` op that is not part of the public op schema, so no client, agent or
+MCP tool can set one (and the agent toolbox stays inside its prompt budget). The reducer
 settles a check when the thing it concerns changes: a new title or due date, a move to another
 parent, or a dependency added or removed on either end. `clear_checks` settles every check on a
 node and keeps its fields; a `kind` check is settled only that way, since a node never changes

@@ -20,12 +20,13 @@
 import { db, label } from '@docket/db';
 import { OrganizationId } from '@docket/identity-access/ids';
 import {
+  CHAT_IMPORT_LOOSE_TASKS,
   CHAT_IMPORT_PROSE_READ_LIMIT,
   parseDocketImport,
   type DocketImport,
 } from '@docket/work/chat-import-contract';
 import { repairDocketImport } from '@docket/work/chat-import-repair';
-import type { PlanNodeCheck, PlanOp } from '@docket/work/plan-draft-contract';
+import type { PlanDocumentOp, PlanNodeCheck, PlanOp } from '@docket/work/plan-draft-contract';
 import { LabelId } from '@docket/work/ids';
 import type { TaskSynthesizer } from '@docket/work/task-drafting';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -203,7 +204,6 @@ function itemOp(item: ImportItem, labels: ReadonlyMap<string, string>): PlanOp {
         ...(item.kind === 'task' && item.due ? { dueDate: item.due } : {}),
         ...(labelIds.length > 0 ? { labelIds } : {}),
       },
-      ...(item.checks === undefined ? {} : { checks: [...item.checks] }),
     },
   };
 }
@@ -240,13 +240,14 @@ function blockersFirst(items: readonly ImportItem[]): ImportItem[] {
 
 /**
  * The ops that build the draft: root initiative, projects, the loose-task project when needed,
- * tasks, then dependency edges, so every chunk of {@link OPS_PER_PATCH} is valid on its own.
+ * tasks, dependency edges, then the checks Docket's repairs left, so every chunk of
+ * {@link OPS_PER_PATCH} is valid on its own.
  */
 function planOps(
   block: DocketImport,
   checks: ReadAnswer['checks'],
   labels: ReadonlyMap<string, string>,
-): PlanOp[] {
+): PlanDocumentOp[] {
   const reserved = new Set([ROOT, LOOSE_TASKS]);
   const rename = (id: string): string => (reserved.has(id) ? `item-${id}` : id);
   const items: ImportItem[] = block.items.map((item) => ({
@@ -280,7 +281,7 @@ function planOps(
             ref: LOOSE_TASKS,
             kind: 'project',
             parentRef: ROOT,
-            fields: { title: 'Tasks from chat' },
+            fields: { title: CHAT_IMPORT_LOOSE_TASKS },
           },
         },
       ]
@@ -292,11 +293,16 @@ function planOps(
       toRef: item.id,
     })),
   );
+  // Checks go last: adding an edge settles the dependency checks on both of its ends.
+  const checkOps: PlanDocumentOp[] = items.flatMap((item) =>
+    item.checks === undefined ? [] : [{ op: 'set_checks', ref: item.id, checks: item.checks }],
+  );
   return [
     root,
     ...projects.map((item) => itemOp(item, labels)),
     ...looseProject,
     ...tasks.map((item) => itemOp(item, labels)),
     ...edges,
+    ...checkOps,
   ];
 }

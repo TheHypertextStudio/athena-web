@@ -55,11 +55,13 @@ describe('repairDocketImport', () => {
     expect(result.checks['t1']).toEqual([
       {
         field: 'title',
-        note: 'The chatbot gave no title, so this one comes from the description.',
+        note: 'The chatbot gave no title, so this one is from the description. Edit it if it doesn’t fit.',
       },
     ]);
     expect(result.value.items[1]?.title).toBe('Untitled task');
-    expect(result.checks['t2']).toEqual([{ field: 'title', note: 'The chatbot gave no title.' }]);
+    expect(result.checks['t2']).toEqual([
+      { field: 'title', note: 'The chatbot gave no title. Add one.' },
+    ]);
   });
 
   it('drops a due date that is not a date and quotes it in the check', () => {
@@ -72,7 +74,7 @@ describe('repairDocketImport', () => {
     });
     expect(result.value.items[0]).not.toHaveProperty('due');
     expect(result.checks['t1']).toEqual([
-      { field: 'dueDate', note: 'The chatbot’s due date, “next Friday”, isn’t a date.' },
+      { field: 'dueDate', note: 'The chatbot’s due date, “next Friday”, isn’t a date. Set one.' },
     ]);
     expect(result.checks['t2']?.[0]?.field).toBe('dueDate');
   });
@@ -90,7 +92,10 @@ describe('repairDocketImport', () => {
     expect(result.checks['p1']).toBeUndefined();
     expect(result.value.items[1]?.parent).toBe('p1');
     expect(result.checks['x']).toEqual([
-      { field: 'kind', note: 'The chatbot didn’t say whether this is a task or a project.' },
+      {
+        field: 'kind',
+        note: 'The chatbot didn’t say what this is, so it’s a task. If it’s a project, delete it and add a project.',
+      },
     ]);
   });
 
@@ -105,10 +110,16 @@ describe('repairDocketImport', () => {
     });
     expect(result.value.items.every((item) => item.parent === undefined)).toBe(true);
     expect(result.checks['t1']).toEqual([
-      { field: 'placement', note: 'The chatbot put this in a project that isn’t in the export.' },
+      {
+        field: 'placement',
+        note: 'The chatbot put this in a project it didn’t include, so it’s in Tasks from chat. Drag it to the right project.',
+      },
     ]);
     expect(result.checks['t2']).toEqual([
-      { field: 'placement', note: 'The chatbot put this under another task.' },
+      {
+        field: 'placement',
+        note: 'The chatbot put this under another task, so it’s in Tasks from chat. Drag it to the right project.',
+      },
     ]);
     expect(result.checks['p1']).toBeUndefined();
   });
@@ -125,14 +136,20 @@ describe('repairDocketImport', () => {
     expect(parseDocketImport(reply(result.value)).kind).toBe('block');
     expect(result.value.items[1]?.dependsOn).toEqual(['b']);
     expect(result.checks['a']).toEqual([
-      { field: 'dependencies', note: 'The chatbot linked a dependency that isn’t in the export.' },
-      { field: 'dependencies', note: 'The chatbot made this task depend on a project.' },
+      {
+        field: 'dependencies',
+        note: 'The chatbot made this wait on an item it didn’t include, so that link was removed. Add the right link if there is one.',
+      },
+      {
+        field: 'dependencies',
+        note: 'A task can only wait on another task, so the chatbot’s link to a project was removed. Add the right link if there is one.',
+      },
     ]);
     expect(result.value.items[2]).not.toHaveProperty('dependsOn');
     expect(result.checks['b']).toEqual([
       {
         field: 'dependencies',
-        note: 'The chatbot’s dependencies made a loop, so Docket dropped one.',
+        note: 'The chatbot’s links ran in a circle, so one was removed. Check what this waits on.',
       },
     ]);
   });

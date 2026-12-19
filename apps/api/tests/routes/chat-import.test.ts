@@ -153,7 +153,7 @@ describe('POST /v1/orgs/:orgId/chat-import', () => {
       ...block,
       items: [
         ...block.items,
-        { id: 't4', kind: 'task', description: 'Thank the testers.' },
+        { id: 't4', kind: 'task', description: 'Thank the testers.', dependsOn: ['t2', 't9'] },
         { id: 't5', kind: 'task', title: 'Close the survey', parent: 'p9', due: 'soon' },
       ],
     };
@@ -165,7 +165,9 @@ describe('POST /v1/orgs/:orgId/chat-import', () => {
     const plan = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
     const node = (ref: string) => plan.document.nodes.find((entry) => entry.ref === ref);
     expect(node('t4')?.fields.title).toBe('Thank the testers.');
-    expect(node('t4')?.checks?.map((check) => check.field)).toEqual(['title']);
+    // The kept link to t2 is added after the checks are read, and must not settle t4's check.
+    expect(node('t4')?.checks?.map((check) => check.field)).toEqual(['title', 'dependencies']);
+    expect(plan.document.edges).toContainEqual({ fromRef: 't2', toRef: 't4', kind: 'blocks' });
     expect(node('t5')?.parentRef).toBe('chat-import-tasks');
     expect(node('t5')?.checks?.map((check) => check.field)).toEqual(['dueDate', 'placement']);
     expect(node('t1')).not.toHaveProperty('checks');

@@ -458,7 +458,7 @@ jobs:
           exit 1
 
       - name: Verify release-critical user journeys
-        run: pnpm --filter @docket/web test:e2e:release
+        run: E2E_SUITE=release pnpm --filter @docket/web test:e2e
 
       - name: Server logs
         if: always()

@@ -769,6 +769,9 @@ importers:
       '@docket/brand':
         specifier: workspace:*
         version: link:../../packages/brand
+      '@docket/dev-topology':
+        specifier: workspace:*
+        version: link:../../packages/dev-topology
       '@docket/eslint-config':
         specifier: workspace:*
         version: link:../../tooling/eslint-config

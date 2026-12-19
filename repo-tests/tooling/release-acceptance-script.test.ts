@@ -42,9 +42,7 @@ describe('release acceptance runner', () => {
     ) as { scripts: Record<string, string> };
 
     expect(rootPackage.scripts['test:release']).toBe('scripts/run-release-acceptance.sh');
-    expect(webPackage.scripts['test:e2e:release']).toBe(
-      'playwright test e2e/release e2e/work/daily-planning-flow.spec.ts e2e/work/daily-planning-activity.spec.ts e2e/work/daily-planning-day-review.spec.ts e2e/work/daily-planning-short-blocks.spec.ts --workers=1',
-    );
+    expect(webPackage.scripts['test:e2e']).toBe('playwright test');
 
     if (!existsSync(runnerPath)) {
       expect(existsSync(runnerPath)).toBe(true);
@@ -76,7 +74,7 @@ describe('release acceptance runner', () => {
     expect(source).toContain('${standalone_root}/public');
     expect(source).toContain('/v1/health');
     expect(source).toContain('/sign-in');
-    expect(source).toContain('pnpm --filter @docket/web test:e2e:release');
+    expect(source).toContain('E2E_SUITE=release pnpm --filter @docket/web test:e2e');
     expect(source).toContain('RELEASE_BROWSER_TARGETS');
     expect(source).toContain('read -r -a browser_targets');
     expect(source).toContain('RELEASE_EVIDENCE:-0');

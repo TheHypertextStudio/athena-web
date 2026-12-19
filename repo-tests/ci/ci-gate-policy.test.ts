@@ -49,7 +49,7 @@ function check(jobsYaml: string, needs: string[]): PolicyFinding[] {
 }
 
 function isCompleteReleaseDirectoryCommand(command: string | null | undefined): boolean {
-  return command?.trim() === 'pnpm --filter @docket/web test:e2e:release';
+  return command?.trim() === 'E2E_SUITE=release pnpm --filter @docket/web test:e2e';
 }
 
 describe('YAML subset reader', () => {
@@ -540,7 +540,7 @@ describe('the real workflows', () => {
   it('runs the complete release directory against PostgreSQL', () => {
     const ci = workflows.find((workflow) => workflow.path === '.github/workflows/ci.yml');
     const smoke = ci?.jobs.find((job) => job.id === 'core-screen-smoke');
-    const command = smoke?.steps.find((step) => step.run?.includes('test:e2e:release'))?.run;
+    const command = smoke?.steps.find((step) => step.run?.includes('test:e2e'))?.run;
     const source = readFileSync(join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
     const smokeStart = source.indexOf('\n  core-screen-smoke:');
     const smokeEnd = source.indexOf('\n  build-images:', smokeStart);

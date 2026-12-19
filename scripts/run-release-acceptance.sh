@@ -12,21 +12,21 @@ cleanup() {
   local status=$?
   trap - EXIT INT TERM
 
-  if [[ -n "${WEB_PID}" ]] && kill -0 "${WEB_PID}" 2>/dev/null; then
-    kill "${WEB_PID}" 2>/dev/null || true
-    wait "${WEB_PID}" 2>/dev/null || true
+  if [[ -n "${WEB_PID}" ]] && kill -0 "${WEB_PID}" 2> /dev/null; then
+    kill "${WEB_PID}" 2> /dev/null || true
+    wait "${WEB_PID}" 2> /dev/null || true
   fi
-  if [[ -n "${API_PID}" ]] && kill -0 "${API_PID}" 2>/dev/null; then
-    kill "${API_PID}" 2>/dev/null || true
-    wait "${API_PID}" 2>/dev/null || true
+  if [[ -n "${API_PID}" ]] && kill -0 "${API_PID}" 2> /dev/null; then
+    kill "${API_PID}" 2> /dev/null || true
+    wait "${API_PID}" 2> /dev/null || true
   fi
   if [[ "${CONTAINER_STARTED}" == true ]] && [[ -n "${CONTAINER_NAME}" ]]; then
-    docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1 || true
+    docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
   fi
   if [[ -n "${TEMP_DIR}" ]] && [[ -d "${TEMP_DIR}" ]]; then
     if [[ -n "${RELEASE_LOG_DIRECTORY:-}" ]]; then
       mkdir -p "${RELEASE_LOG_DIRECTORY}"
-      cp "${TEMP_DIR}"/*.log "${RELEASE_LOG_DIRECTORY}/" 2>/dev/null || true
+      cp "${TEMP_DIR}"/*.log "${RELEASE_LOG_DIRECTORY}/" 2> /dev/null || true
     fi
     rm -rf -- "${TEMP_DIR}"
   fi
@@ -100,7 +100,7 @@ run_browser_checks() {
       e2e/work/initiative-roster-shots.spec.ts --workers=1
     return
   fi
-  run_release_env pnpm --filter @docket/web test:e2e:release
+  run_release_env env E2E_SUITE=release pnpm --filter @docket/web test:e2e
   run_release_env pnpm --filter @docket/web exec playwright test \
     e2e/settings/phone-verification.spec.ts --workers=1
 }
@@ -126,7 +126,7 @@ wait_for_postgres() {
   local successful_queries=0
 
   for _ in $(seq 1 60); do
-    if [[ "$(docker exec "${CONTAINER_NAME}" psql -U docket -d "${DATABASE_NAME}" -Atqc 'SELECT 1' 2>/dev/null)" == 1 ]]; then
+    if [[ "$(docker exec "${CONTAINER_NAME}" psql -U docket -d "${DATABASE_NAME}" -Atqc 'SELECT 1' 2> /dev/null)" == 1 ]]; then
       successful_queries=$((successful_queries + 1))
       if [[ "${successful_queries}" == 2 ]]; then
         return 0
@@ -159,8 +159,11 @@ main() {
   TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/docket-release-${RUN_ID}.XXXXXX")
   RELEASE_WEB_RUNTIME="${RELEASE_WEB_RUNTIME:-node}"
   case "${RELEASE_WEB_RUNTIME}" in
-    node|workers) ;;
-    *) echo 'RELEASE_WEB_RUNTIME must be node or workers.' >&2; return 1 ;;
+    node | workers) ;;
+    *)
+      echo 'RELEASE_WEB_RUNTIME must be node or workers.' >&2
+      return 1
+      ;;
   esac
   ENV_FILE="${RELEASE_ENV_FILE:-${repo_root}/.env.local}"
   api_log="${TEMP_DIR}/api.log"
@@ -178,7 +181,7 @@ main() {
     --env POSTGRES_PASSWORD=docket \
     --env POSTGRES_USER=docket \
     --publish "127.0.0.1::5432" \
-    postgres:17-alpine >/dev/null
+    postgres:17-alpine > /dev/null
   CONTAINER_STARTED=true
 
   if ! wait_for_postgres; then
@@ -217,7 +220,7 @@ main() {
   (
     cd "${repo_root}"
     run_release_env env PORT="${api_port}" node apps/api/dist/server.mjs
-  ) >"${api_log}" 2>&1 &
+  ) > "${api_log}" 2>&1 &
   API_PID=$!
 
   (
@@ -236,7 +239,7 @@ main() {
       cd "${standalone_root}"
       run_release_env env HOSTNAME=127.0.0.1 PORT="${web_port}" node server.js
     fi
-  ) >"${web_log}" 2>&1 &
+  ) > "${web_log}" 2>&1 &
   WEB_PID=$!
 
   wait_for_health 'API' "${API_URL}/v1/health" "${api_log}"

@@ -38,6 +38,17 @@ deploy. It carries a `# ci-gate-policy: advisory` directive and runs only by man
 it contains slower, evidence-oriented journeys across four shards. `core-screen-smoke` is the
 browser contract production depends on, and it lives in `ci.yml` where `needs` can reach it.
 
+`apps/web/playwright.config.ts` owns which specs make up that contract. The release suite is
+`e2e/release/**` plus the four daily-planning journeys. A CI run without `APP_URL` selects it by
+default and starts its own stack through Playwright's `webServer`. That stack is the API, a
+production build of the web app, and a fresh PGlite database in `.data/acceptance`, on loopback
+HTTP ports. This is how the shared Studio pipeline's `./run acceptance` runs `playwright test` with no
+arguments. `core-screen-smoke` and `scripts/run-release-acceptance.sh` start their own
+PostgreSQL-backed stack, set `APP_URL`, and select the same suite with `E2E_SUITE=release`. Every
+other run, including a developer's `pnpm test:e2e`, selects the whole suite. The project limits
+itself to one worker, so the specs stay serial on their shared database even when a caller passes
+`--workers=2`.
+
 ## Billed use and trigger policy
 
 The August 2026 baseline was 38,432 Linux runner-minutes across 1,088 Actions runs. There were 474
@@ -184,8 +195,7 @@ What the proof consists of, precisely, for whoever runs it:
    conclusion is **failure** (not "success with a skipped job"), and no matching `Deploy main`
    workflow is created. Record the run URL.
 3. Revert that change. On the same branch, introduce exactly one failing assertion in a Playwright
-   spec that `core-screen-smoke` runs — one of `e2e/release/core-screen-acceptance.spec.ts`,
-   `e2e/platform/pwa-offline-sync.spec.ts`, or `e2e/work/work-views.spec.ts`. Push.
+   spec that `core-screen-smoke` runs, such as `e2e/release/core-screen-acceptance.spec.ts`. Push.
 4. Observe the run. Required outcome: the `core-screen-smoke` job concludes **failure**, the
    workflow conclusion is **failure**, and no matching `Deploy main` workflow is created. Record
    the run URL.

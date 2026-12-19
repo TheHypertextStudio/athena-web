@@ -80,4 +80,4 @@ Docket records what happens to planned work so planning can respond to habits su
 
 ## Release acceptance
 
-The existing core-screen acceptance job runs the daily-planning browser journeys through `test:e2e:release`. This adds sixteen cases to the existing single browser worker and adds no workflow trigger or runner. The October 6 local artifact run took about five minutes for these cases, including signup rate-limit waits and visual evidence. The signal belongs on each delivery because the planner spans confirmation, recorded work, and accepted-history mutations.
+Release acceptance runs the daily-planning browser journeys as part of the release suite that `apps/web/playwright.config.ts` selects in CI. This adds sixteen cases to the existing single browser worker and adds no workflow trigger or runner. The October 6 local artifact run took about five minutes for these cases, including signup rate-limit waits and visual evidence. The signal belongs on each delivery because the planner spans confirmation, recorded work, and accepted-history mutations.

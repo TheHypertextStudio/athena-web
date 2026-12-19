@@ -94,6 +94,39 @@ describe('EntityListRow', () => {
     expect(row?.querySelectorAll(':scope > span')).toHaveLength(1);
   });
 
+  it('shows the whole title and subtitle when wrap is all, and truncates the title otherwise', () => {
+    render(
+      <>
+        <EntityListRow
+          interactive={false}
+          wrap="all"
+          title="Import the volunteer mailing list from the old spreadsheet"
+          subtitle="Has a parent that isn’t a project in this reply."
+        />
+        <EntityListRow interactive={false} title="Dense row" />
+      </>,
+    );
+    const full = screen.getByText('Import the volunteer mailing list from the old spreadsheet');
+    expect(full).not.toHaveClass('truncate');
+    expect(full).toHaveClass('break-words');
+    expect(screen.getByText('Has a parent that isn’t a project in this reply.')).not.toHaveClass(
+      'truncate',
+      'line-clamp-2',
+    );
+    expect(screen.getByText('Dense row')).toHaveClass('truncate');
+  });
+
+  it('draws a nested row one glyph gutter in, so its glyph sits under the parent title', () => {
+    render(
+      <>
+        <EntityListRow title="Prepare the beta" />
+        <EntityListRow title="Write the invite" nested />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Write the invite' })).toHaveClass('ps-13');
+    expect(screen.getByRole('button', { name: 'Prepare the beta' })).not.toHaveClass('ps-13');
+  });
+
   it('renders an anchor when href is set and does NOT synthesize activation on Enter', () => {
     const onActivate = vi.fn();
     render(<EntityListRow title="Go" href="/orgs/o1/projects/p1" onActivate={onActivate} />);

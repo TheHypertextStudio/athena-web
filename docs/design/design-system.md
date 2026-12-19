@@ -817,6 +817,18 @@ primary action on every width, and wraps only when the buttons cannot fit side b
 stack them full width on phones, which read as a pile of equal choices. Give each step two actions
 at most: the way back and one primary action.
 
+**A dialog's steps show in `StepTracker`.** A dialog that takes several steps puts `StepTracker` in
+its header instead of drawing its own list. Each stage is a numbered marker and a label that names
+the stage ("Prompt", "Reply", "Review"), never a command; the description says what to do.
+Finished stages show a check and tell assistive technology they are done, and the current stage
+carries `aria-current="step"`. The tracker owns its vertical padding, so the header needs no
+spacing override.
+
+**Nested rows and full titles.** An `EntityListRow` that is a child of the row above it takes
+`nested`, which indents it by the inline `DecorativeIcon` gutter and the row gap so its glyph sits
+under the parent's title. Nest one level only. A row the person decides from takes `wrap="all"`,
+which shows every line of its title and subtitle; it never ends in an ellipsis.
+
 When a form owns the footer so Enter submits, the form becomes the panel's flex column
 (`flex min-h-0 flex-1 flex-col`) and the body slot goes inside it. That is what keeps the actions
 fixed while the fields scroll.

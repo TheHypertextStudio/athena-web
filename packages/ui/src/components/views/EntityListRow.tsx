@@ -67,15 +67,22 @@ export interface EntityListRowProps {
   meta?: React.ReactNode;
   /**
    * Let the subtitle wrap to two lines instead of truncating to one, or pass `'all'` to show every
-   * line.
+   * line of the title and the subtitle.
    *
    * @remarks
    * Off by default, which is the right shape when a subtitle is supporting metadata. Turn it on when
    * the subtitle IS the row's content — a narrated sentence truncated to one line at `text-xs` says
    * almost nothing, which defeats the row entirely. Use `'all'` when the person decides from the
-   * subtitle, such as an agent's note on work it handed back.
+   * row, such as an agent's note on work it handed back or an item they are about to import:
+   * nothing they decide from ends in an ellipsis.
    */
   wrap?: boolean | 'all';
+  /**
+   * Draw the row one level in, as a child of the row above it. Its leading glyph then lines up
+   * with the parent's title when both lead with an inline `DecorativeIcon`, the standard row
+   * glyph. One level only: deeper indents waste a phone's width.
+   */
+  nested?: boolean;
   /**
    * The trailing slot, pinned to the row's end: a status badge, secondary count, or actions.
    * Combine with {@link EntityListRowProps.revealTrailingOnHover} to reveal hover actions.
@@ -181,6 +188,47 @@ const ROW_INTERACTIVE = cn(
   focusRingInset,
 );
 
+/** The title's classes for one {@link EntityListRowProps.wrap} setting: only `'all'` wraps it. */
+function titleClass(wrap: EntityListRowProps['wrap']): string {
+  return cn(
+    'text-on-surface text-title-medium flex min-w-0 items-center gap-2',
+    wrap === 'all' ? 'break-words' : 'truncate',
+  );
+}
+
+/** The states a row's own classes depend on. */
+interface RowClassState {
+  readonly tone: EntityListTone;
+  readonly interactive: boolean;
+  readonly nested: boolean;
+  readonly selected: boolean;
+  readonly active: boolean;
+  readonly className: string | undefined;
+}
+
+/** The row element's classes for its tone, nesting and state. */
+function rowClass({
+  tone,
+  interactive,
+  nested,
+  selected,
+  active,
+  className,
+}: RowClassState): string {
+  return cn(
+    ROW_BASE,
+    ROW_TONE[tone],
+    interactive && ROW_INTERACTIVE,
+    // The inline glyph gutter (w-8) plus the row gap (gap-2), so a child's glyph sits under its
+    // parent's title.
+    nested && 'ps-13',
+    // Explicit selection takes the indigo tonal fill; the roving keyboard cursor stays neutral.
+    selected && 'bg-secondary-container',
+    active && !selected && 'bg-surface-container-highest',
+    className,
+  );
+}
+
 /** The subtitle's classes for one {@link EntityListRowProps.wrap} setting. */
 function subtitleClass(wrap: EntityListRowProps['wrap']): string {
   const base = 'text-on-surface-variant text-body-medium min-w-0';
@@ -215,6 +263,7 @@ export function EntityListRow({
   subtitle,
   meta,
   wrap = false,
+  nested = false,
   trailing,
   href,
   render,
@@ -245,15 +294,7 @@ export function EntityListRow({
     [href, onActivate],
   );
 
-  const rowClassName = cn(
-    ROW_BASE,
-    ROW_TONE[tone],
-    interactive && ROW_INTERACTIVE,
-    // Explicit selection takes the indigo tonal fill; the roving keyboard cursor stays neutral.
-    selected && 'bg-secondary-container',
-    active && !selected && 'bg-surface-container-highest',
-    className,
-  );
+  const rowClassName = rowClass({ tone, interactive, nested, selected, active, className });
 
   const body = (
     <>
@@ -261,9 +302,7 @@ export function EntityListRow({
         <span className="flex shrink-0 items-center self-start pt-px">{leading}</span>
       ) : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-on-surface text-title-medium flex min-w-0 items-center gap-2 truncate">
-          {title}
-        </span>
+        <span className={titleClass(wrap)}>{title}</span>
         {subtitle !== undefined && subtitle !== null ? (
           <span className={subtitleClass(wrap)}>{subtitle}</span>
         ) : null}

@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  StepTracker,
 } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
@@ -105,20 +106,7 @@ function RepeatProjectComposer({
         <DialogHeader inset="responsive">
           <DialogTitle>Repeat this {projectNoun.toLowerCase()}</DialogTitle>
           <DialogDescription>{project.name}</DialogDescription>
-          <ol
-            aria-label="Repeat setup steps"
-            className="text-label-large mt-3 flex flex-wrap gap-x-6 gap-y-2"
-          >
-            {labels.map((label, index) => (
-              <li
-                key={label}
-                aria-current={step === index ? 'step' : undefined}
-                className={step === index ? 'text-primary' : 'text-on-surface-variant'}
-              >
-                {index + 1}. {label}
-              </li>
-            ))}
-          </ol>
+          <StepTracker aria-label="Repeat setup steps" steps={labels} current={step} />
         </DialogHeader>
         <DialogBody
           inset="responsive"

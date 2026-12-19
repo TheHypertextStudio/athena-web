@@ -48,11 +48,12 @@ function taskLabel(node: PlanTaskNodeData): string {
 
 /**
  * A feature task is a raised row on its container; a subtask sits on the container's own tone,
- * one step quieter, and takes the raised tone only under the pointer.
+ * one step quieter, and takes the raised tone only under the pointer. The container is already on
+ * the floating step, so a row clears it with the prominent one.
  */
 function rowSurface(depth: PlanTaskNodeData['depth']): string {
-  if (depth === 0) return surfaceToneColor('floating');
-  return 'text-on-surface hover:bg-surface-container-high transition-colors';
+  if (depth === 0) return surfaceToneColor('prominent');
+  return 'text-on-surface hover:bg-surface-container-highest transition-colors';
 }
 
 /** Props for {@link SubtaskToggle}. */
@@ -80,7 +81,7 @@ function SubtaskToggle({ node, id, actions }: SubtaskToggleProps): JSX.Element |
       aria-label={label}
       title={label}
       data-testid="plan-subtask-toggle"
-      className="nodrag nopan text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:ring-ring inline-flex size-5 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      className="nodrag nopan text-on-surface-variant hover:text-on-surface focus-visible:ring-ring inline-flex size-5 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
       onClick={(event) => {
         event.stopPropagation();
         actions.toggleSubtasks(id);

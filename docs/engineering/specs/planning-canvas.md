@@ -150,7 +150,7 @@ orientation. Each container is sized to the rows it holds (`projectContainerHeig
 The three renderers share one vocabulary in `plan-status.tsx`. `PlanStateChip` on the `Badge`
 primitive is the single reading of draft and created, on every card and in the inspector;
 `planCardClasses` carries only arrival and selection; no card or row draws an outline for its
-state, so a node is one tonal surface with the chip reading draft or created. `PlanDependencyHandle` names what dragging does and takes the accent
+state, so a node is one tonal surface with the chip reading draft or created. Initiatives and project containers take the floating step, above the canvas's page tone in both themes; the rows inside a container take the prominent step, so a container never reads as a hole in the canvas. `PlanDependencyHandle` names what dragging does and takes the accent
 under the pointer; membership handles rest invisible until their node is hovered, focused, or
 selected (`planHandleClasses`). The initiative card is 336×112 and reads like its record: title,
 summary at body size, owner avatar and name, the whole date, nothing for an unset field. A project

@@ -53,8 +53,8 @@ export function PlanMiniTaskList({ tasks, onExpand }: PlanMiniTaskListProps): JS
         onExpand();
       }}
       className={cn(
-        surfaceToneColor('floating'),
-        'nodrag nopan text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:ring-ring flex w-full flex-col rounded-md px-1 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        surfaceToneColor('prominent'),
+        'nodrag nopan text-on-surface-variant hover:text-on-surface focus-visible:ring-ring flex w-full flex-col rounded-md px-1 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
       )}
     >
       {shown.map((task) => (
@@ -142,7 +142,7 @@ export function PlanProjectBody({ id, node, actions }: PlanProjectBodyProps): JS
         actions.addTask(id);
       }}
       style={{ height: PLAN_PROJECT_FOOTER }}
-      className="nodrag nopan text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:ring-ring text-label-medium absolute right-2 bottom-2 left-2 inline-flex items-center gap-1.5 rounded-md px-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      className="nodrag nopan text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface focus-visible:ring-ring text-label-medium absolute right-2 bottom-2 left-2 inline-flex items-center gap-1.5 rounded-md px-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >
       <Plus aria-hidden="true" className="size-3.5" /> Add task
     </button>

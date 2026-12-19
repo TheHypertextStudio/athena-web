@@ -77,7 +77,7 @@ export function PlanProjectHeader({
   return (
     <div
       style={{ height: PLAN_PROJECT_HEADER }}
-      className="group-hover:bg-surface-container-high rounded-t-corner-lg flex flex-col justify-center gap-1 px-3 transition-colors"
+      className="group-hover:bg-surface-container-highest rounded-t-corner-lg flex flex-col justify-center gap-1 px-3 transition-colors"
     >
       <div className="flex min-w-0 items-center gap-2">
         <PlanStatusGlyph status={node.status} />

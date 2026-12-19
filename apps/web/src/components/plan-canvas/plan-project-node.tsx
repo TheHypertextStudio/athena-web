@@ -53,7 +53,7 @@ function PlanProjectNodeComponent({ id, data, selected, dragging }: NodeProps): 
       data-plan-status={node.status}
       style={{ viewTransitionName: planNodeTransitionName(id) }}
       className={cn(
-        surfaceToneColor('card'),
+        surfaceToneColor('floating'),
         'group rounded-corner-lg relative size-full',
         planCardClasses(node.entered, selected, dragging ? 'lifted' : 'raised'),
       )}

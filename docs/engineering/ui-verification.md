@@ -289,6 +289,12 @@ window, in order, and leaves dates outside that stretch (due dates, plan blocks,
 The caller must be an owner of the workspace. The API registers the route only when `APP_MODE` is
 `local` or `test`. `apps/web/e2e/tools/collateral-seed.ts` shows the call.
 
+Collateral captures show the signed-in account's name and email in the sidebar, so create the
+collateral account with the persona the seed is written for:
+`dev-session.ts --label=northline --name="Jordan Ellis" --email=jordan@northline.example.com`.
+Without `--name` and `--email` the sidebar shows a throwaway `label+timestamp` address. Sign-up
+refuses the bare `.example` top-level domain, so use a subdomain of `example.com`.
+
 Locally Athena runs against a scripted model inside the request that starts it, so no public route
 leaves Athena working on a task. To capture Athena mid-task, call
 `POST /internal/demo/orgs/:orgId/athena-work` with `{ taskId, prompt, startedAt, steps: [{ at, text }] }`

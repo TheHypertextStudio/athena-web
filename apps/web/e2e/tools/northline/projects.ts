@@ -148,7 +148,7 @@ export const OTHER_PROJECTS: readonly ProjectSeed[] = [
     priority: 'medium',
     startDate: '2026-02-02',
     targetDate: '2026-03-13',
-    glyph: ['insights', 'purple'],
+    glyph: ['query_stats', 'purple'],
     labels: ['design'],
     milestones: [],
     tasks: [

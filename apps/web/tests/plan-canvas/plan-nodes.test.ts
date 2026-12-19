@@ -218,6 +218,24 @@ describe('projectPlan', () => {
     expect(nodes.find((n) => n.id === 't1')?.data['entered']).toBe(false);
   });
 
+  it('counts open checks on drafts and none on created nodes', () => {
+    const checks = [{ field: 'title' as const, note: 'The chatbot gave no title.' }];
+    const checked = {
+      ...PLAN,
+      document: {
+        ...PLAN.document,
+        nodes: PLAN.document.nodes.map((n) =>
+          n.ref === 't2' || n.ref === 'p1' ? { ...n, checks } : n,
+        ),
+      },
+    };
+    const { nodes } = projectPlan(checked, options);
+    expect(nodes.find((n) => n.id === 't2')?.data['checkCount']).toBe(1);
+    expect(nodes.find((n) => n.id === 't1')?.data['checkCount']).toBe(0);
+    // p1 is created, so a check left on it no longer asks anything of the person.
+    expect(nodes.find((n) => n.id === 'p1')?.data['checkCount']).toBe(0);
+  });
+
   it('keeps a draft task draggable and a confirmed task pinned', () => {
     const confirmed = {
       ...PLAN,

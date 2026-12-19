@@ -278,6 +278,7 @@
         "./work-schedule-import-receipt",
         "./schedule-import-receipt",
         "./chat-import-contract",
+        "./chat-import-repair",
         "./chat-import-prompts"
       ],
       "allowedRuntimeDependencies": [

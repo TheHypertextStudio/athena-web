@@ -8,7 +8,8 @@
  * facts a planner reads at a glance — who, which team, and when. The state glyph belongs to the
  * container and the cards above it; a row wears none. The assignee is an avatar rather than a
  * name so a long name never takes the title's room; the name rides on the avatar's label and the
- * row's accessible label. A feature task that carries subtasks leads with a chevron that folds
+ * row's accessible label. A draft Docket changed on import, such as a title it filled in, carries
+ * the alert mark after its title until the person looks at it. A feature task that carries subtasks leads with a chevron that folds
  * them; its subtasks sit one indent in beneath it. A draft feature task offers Add subtask on
  * hover; a subtask never does, because subtasks go one level deep. A draft row can be dragged
  * into another container; a created row stays where its real record says it is.
@@ -25,6 +26,8 @@ import { formatCalendarDate } from '@/lib/format-date';
 import { type PlanCanvasActions, usePlanCanvasActions } from './plan-canvas-context';
 import type { PlanTaskNodeData } from './plan-nodes';
 import {
+  PLAN_CHECK_LABEL,
+  PlanCheckMarker,
   PlanDependencyHandle,
   PlanField,
   planCardClasses,
@@ -39,6 +42,7 @@ function taskLabel(node: PlanTaskNodeData): string {
   ];
   if (node.assignee !== null) parts.push(`assigned to ${node.assignee.name}`);
   if (node.team !== null) parts.push(node.team);
+  if (node.checkCount > 0) parts.push(PLAN_CHECK_LABEL.toLowerCase());
   return parts.join(', ');
 }
 
@@ -139,6 +143,7 @@ function PlanTaskNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
       >
         {node.title}
       </PlanField>
+      <PlanCheckMarker count={node.checkCount} />
       <AddSubtaskButton node={node} id={id} actions={actions} />
       {node.team !== null ? (
         <PlanField

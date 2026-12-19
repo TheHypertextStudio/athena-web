@@ -147,12 +147,63 @@ describe('POST /v1/orgs/:orgId/chat-import', () => {
     expect(await titles()).toHaveLength(0);
   });
 
-  it('names the failing item and writes nothing when the block is malformed', async () => {
+  it('repairs a refused block into a draft and marks each item it changed', async () => {
     const owner = await seedOwner();
-    const broken = { ...block, items: [...block.items, { id: 't4', kind: 'task' }] };
+    const broken = {
+      ...block,
+      items: [
+        ...block.items,
+        { id: 't4', kind: 'task', description: 'Thank the testers.' },
+        { id: 't5', kind: 'task', title: 'Close the survey', parent: 'p9', due: 'soon' },
+      ],
+    };
     const res = await paste(owner.importApp, answer(broken));
+    expect(res.status).toBe(200);
+    const result = (await res.json()) as { planId: string; items: number; toCheck: number };
+    expect(result).toMatchObject({ items: 6, toCheck: 2 });
+
+    const plan = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
+    const node = (ref: string) => plan.document.nodes.find((entry) => entry.ref === ref);
+    expect(node('t4')?.fields.title).toBe('Thank the testers.');
+    expect(node('t4')?.checks?.map((check) => check.field)).toEqual(['title']);
+    expect(node('t5')?.parentRef).toBe('chat-import-tasks');
+    expect(node('t5')?.checks?.map((check) => check.field)).toEqual(['dueDate', 'placement']);
+    expect(node('t1')).not.toHaveProperty('checks');
+
+    const committed = await owner.plans.request(`/${result.planId}/commit`, {
+      method: 'POST',
+      headers: J,
+      body: JSON.stringify({ refs: ['t4'] }),
+    });
+    expect(committed.status).toBe(200);
+    const after = (await (await owner.plans.request(`/${result.planId}`)).json()) as PlanDraftOut;
+    const created = after.document.nodes.find((entry) => entry.ref === 't4');
+    expect(created?.status).toBe('confirmed');
+    expect(created).not.toHaveProperty('checks');
+  });
+
+  it('lists each task after the tasks it depends on', async () => {
+    const owner = await seedOwner();
+    const reversed = {
+      ...block,
+      items: [
+        { id: 't6', kind: 'task', title: 'Send the survey', dependsOn: ['t7'] },
+        { id: 't7', kind: 'task', title: 'Write the survey' },
+        { id: 't8', kind: 'task', title: 'Book the venue' },
+      ],
+    };
+    const res = await paste(owner.importApp, answer(reversed));
+    expect(res.status).toBe(200);
+    const { planId } = (await res.json()) as { planId: string };
+    const plan = (await (await owner.plans.request(`/${planId}`)).json()) as PlanDraftOut;
+    const tasks = plan.document.nodes.filter((entry) => entry.kind === 'task');
+    expect(tasks.map((entry) => entry.ref)).toEqual(['t7', 't6', 't8']);
+  });
+
+  it('writes nothing when the block is not JSON', async () => {
+    const owner = await seedOwner();
+    const res = await paste(owner.importApp, '```docket-import\n{ "items": [\n```');
     expect(res.status).toBe(422);
-    expect(JSON.stringify(await res.json())).toContain('items.4.title');
     const plans = await db
       .select()
       .from(schema.planDraft)

@@ -28,7 +28,7 @@ const chatImportRouter = new Hono<AppEnv>().post(
     summary: 'Import work from a chatbot answer',
     response: ChatImportResult,
     description:
-      'Read a pasted chatbot answer into a new plan draft and return its canvas link. The last fenced `docket-import` block (format `docket-import/1`) supplies the tasks, projects, parents and dependencies; with no block, Athena drafts one task from the text. An invalid block returns 422 naming each item and field that failed, and writes nothing. The draft creates nothing in the workspace until it is committed.',
+      'Read a pasted chatbot answer into a new plan draft and return its canvas link. The last fenced `docket-import` block (format `docket-import/1`) supplies the tasks, projects, parents and dependencies; with no block, Athena drafts one task from the text. A block that breaks a rule is repaired, and each item Docket changed carries plan checks the person reviews on the canvas. A block that is not JSON or has no items returns 422 and writes nothing. The draft creates nothing in the workspace until it is committed.',
   }),
   zJson(body),
   async (c) => {

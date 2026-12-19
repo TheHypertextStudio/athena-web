@@ -105,6 +105,8 @@ export interface PlanNodeBaseData extends Record<string, unknown> {
   readonly changedFields: readonly string[];
   /** Whether the viewer may edit the draft. */
   readonly canEdit: boolean;
+  /** Open checks on a draft node, for the person to look at; 0 once it is created. */
+  readonly checkCount: number;
 }
 
 /** The initiative card. */
@@ -275,6 +277,7 @@ function baseData(
     entered: options.diff.added.has(node.ref),
     changedFields: options.diff.changed.get(node.ref) ?? [],
     canEdit: options.canEdit,
+    checkCount: node.status === 'draft' ? (node.checks?.length ?? 0) : 0,
   };
 }
 

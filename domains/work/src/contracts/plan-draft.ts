@@ -67,6 +67,29 @@ export const PlanNodeFields = z
 /** Plan node fields value. */
 export type PlanNodeFields = z.infer<typeof PlanNodeFields>;
 
+/** What a check on a plan node concerns, which is also the edit that settles it. */
+export const PlanCheckField = z
+  .enum(['title', 'kind', 'dueDate', 'placement', 'dependencies'])
+  .describe(
+    'What the check concerns. Editing the title or due date, moving the node, or changing its ' +
+      'dependencies settles the matching check; `kind` is settled only by `clear_checks`.',
+  );
+/** Plan check field value. */
+export type PlanCheckField = z.infer<typeof PlanCheckField>;
+
+/**
+ * Something on a draft node the person should look at before confirming it, such as a title
+ * Docket filled in or a date it could not read when it repaired an import.
+ */
+export const PlanNodeCheck = z
+  .object({
+    field: PlanCheckField,
+    note: z.string().min(1).max(300).describe('What Docket changed and why, for the person.'),
+  })
+  .meta({ id: 'PlanNodeCheck', description: 'Something on a draft node to look at.' });
+/** Plan node check value. */
+export type PlanNodeCheck = z.infer<typeof PlanNodeCheck>;
+
 /** One node of a plan document. */
 export const PlanNode = z
   .object({
@@ -102,6 +125,11 @@ export const PlanNode = z
       ),
     status: PlanNodeStatus,
     objectId: z.string().nullable().describe('The real id once confirmed.'),
+    checks: z
+      .array(PlanNodeCheck)
+      .max(10)
+      .optional()
+      .describe('What the person should look at before confirming; absent when nothing.'),
   })
   .meta({ id: 'PlanNode', description: 'One node of a plan document.' });
 /** Plan node value. */
@@ -157,6 +185,13 @@ export const PlanUpsertNode = z.object({
     .describe(
       'Records which template was used; does not copy its body. Use apply_template to copy defaults, then set_fields to write the completed Markdown.',
     ),
+  checks: z
+    .array(PlanNodeCheck)
+    .max(10)
+    .optional()
+    .describe(
+      'Things the person should look at before confirming, such as a title you guessed. Replaces the node’s checks.',
+    ),
 });
 /** Upsert payload value. */
 export type PlanUpsertNode = z.infer<typeof PlanUpsertNode>;
@@ -174,6 +209,9 @@ export const PlanOp = z
     z.object({ op: z.literal('remove_node'), ref: z.string() }),
     z.object({ op: z.literal('add_edge'), fromRef: z.string(), toRef: z.string() }),
     z.object({ op: z.literal('remove_edge'), fromRef: z.string(), toRef: z.string() }),
+    z
+      .object({ op: z.literal('clear_checks'), ref: z.string() })
+      .describe('Mark a draft node’s checks as looked at, keeping its fields as they are.'),
     z
       .object({
         op: z.literal('apply_template'),

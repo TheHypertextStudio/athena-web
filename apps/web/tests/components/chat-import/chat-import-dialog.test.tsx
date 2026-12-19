@@ -43,10 +43,6 @@ function replyField(): HTMLTextAreaElement {
   return field;
 }
 
-function exportPreview(): string {
-  return screen.getByRole('group', { name: 'The chatbot’s export' }).textContent;
-}
-
 function currentStep(): string {
   return screen.getByRole('listitem', { current: 'step' }).textContent;
 }
@@ -58,6 +54,7 @@ function planResponse() {
       href: '/orgs/org_1/plans/plan_1',
       source: 'block',
       items: 1,
+      toCheck: 0,
     }),
     { status: 200, headers: { 'content-type': 'application/json' } },
   );
@@ -65,6 +62,10 @@ function planResponse() {
 
 const block = (json: unknown) => `Summary.\n\n\`\`\`docket-import\n${JSON.stringify(json)}\n\`\`\``;
 const untitled = block({ format: 'docket-import/1', items: [{ id: 't1', kind: 'task' }] });
+/** An export the chatbot's reply cut off partway, so it is not JSON. */
+const cutOff =
+  'Summary.\n\n```docket-import\n{"format":"docket-import/1","items":[{"id":"t1",\n```';
+const CANT_READ = 'Docket can’t read this export. Copy the fix request into the same chat.';
 
 describe('ChatImportDialog', () => {
   let writeText: ReturnType<typeof vi.fn>;
@@ -103,16 +104,14 @@ describe('ChatImportDialog', () => {
     expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
   });
 
-  it('shows a reply that needs work as soon as it is pasted, laid out for editing', async () => {
+  it('shows an export Docket can’t read as soon as it is pasted, laid out for editing', async () => {
     renderDialog();
 
     await paste('  Done.\n\n```docket-import\n{"format":"docket-import/1","items":[]}\n```  ');
 
-    expect(
-      screen.getByText('Some items have mistakes. Copy the fix request into the same chat.'),
-    ).toBeTruthy();
-    expect(exportPreview()).toContain('Needs a list of items.');
+    expect(screen.getByText(CANT_READ)).toBeTruthy();
     expect(currentStep()).toContain('Review');
+    expect(post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(replyField().value).toBe(
       'Done.\n\n```docket-import\n{\n  "format": "docket-import/1",\n  "items": []\n}\n```',
@@ -164,26 +163,27 @@ describe('ChatImportDialog', () => {
     });
   });
 
-  it('shows a refused export as the plan it would become, sends nothing, and goes back', async () => {
-    renderDialog();
+  it('opens an export with mistakes as a draft plan for Docket to repair', async () => {
+    post.mockResolvedValue(planResponse());
+    const { onOpenChange } = renderDialog();
 
     await paste(untitled);
 
-    const preview = exportPreview();
-    expect(preview).toContain('Imported from chat');
-    expect(preview).toContain('Tasks from chat');
-    expect(preview).toContain('Untitled task');
-    expect(preview).toContain('Needs a title.');
-    expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
-    expect(post).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(replyField().value).toContain('t1');
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1');
+    });
+    expect(post).toHaveBeenCalledWith({
+      param: { orgId: 'org_1' },
+      json: { text: expect.stringContaining('"kind": "task"') as string },
+    });
+    expect(screen.queryByRole('button', { name: 'Copy fix request' })).toBeNull();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('copies a fix request, waits for the new reply, and can go back to the problems', async () => {
+  it('copies a fix request for a cut-off export, waits for the new reply, and can go back', async () => {
     renderDialog();
-    await paste(untitled);
+    await paste(cutOff);
+    expect(screen.getByText(CANT_READ)).toBeTruthy();
     writeText.mockClear();
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
@@ -191,65 +191,15 @@ describe('ChatImportDialog', () => {
     expect(
       await screen.findByText('Send the fix request in the same chat, then paste its reply here.'),
     ).toBeTruthy();
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Item "t1": needs a title.'));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('- The docket-import block is not valid JSON.'),
+    );
     expect(replyField().value).toBe('');
     expect(currentStep()).toContain('Reply');
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(exportPreview()).toContain('Untitled task');
-  });
-
-  it('names each refused item by its title and ends each problem with one period', async () => {
-    renderDialog();
-    await paste(
-      block({
-        format: 'docket-import/1',
-        items: [{ id: 't1', kind: 'task', title: 'Write it', parent: 'p9' }],
-      }),
-    );
-    const listed = exportPreview();
-    expect(listed).toContain('Write it');
-    expect(listed).toContain('Has a parent that isn’t a project in this reply.');
-    expect(listed).not.toContain('Item 1');
-    expect(listed).not.toContain('..');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
-    await screen.findByLabelText('Chatbot’s reply');
-
-    expect(writeText).toHaveBeenLastCalledWith(expect.not.stringContaining('..'));
-    expect(writeText).toHaveBeenLastCalledWith(
-      expect.stringContaining(
-        'Item "t1" (Write it): its parent "p9" is not a project in this import.',
-      ),
-    );
-  });
-
-  it('puts each mistake on its item, in the plan the export would become', async () => {
-    renderDialog();
-    await paste(
-      block({
-        format: 'docket-import/1',
-        title: 'Beta launch',
-        items: [
-          { id: 'p1', kind: 'project', title: 'Prepare the beta' },
-          { id: 't1', kind: 'task', title: 'Send invites', parent: 'p1', due: 'Friday' },
-          { id: 't2', kind: 'task', title: 'Write the FAQ', parent: 'p9' },
-        ],
-      }),
-    );
-
-    const preview = exportPreview();
-    const order = [
-      'Beta launch',
-      'Prepare the beta',
-      'Send invites',
-      'Needs its due date written as YYYY-MM-DD.',
-      'Tasks from chat',
-      'Write the FAQ',
-      'Has a parent that isn’t a project in this reply.',
-    ].map((text) => preview.indexOf(text));
-    expect(order.every((at) => at >= 0)).toBe(true);
-    expect(order).toEqual([...order].sort((left, right) => left - right));
+    expect(screen.getByText(CANT_READ)).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('moves text with no export on to Review and sends it nowhere', async () => {
@@ -313,9 +263,9 @@ describe('ChatImportDialog', () => {
     await copyPrompt();
     expect(currentStep()).toContain('Reply');
 
-    fireEvent.change(replyField(), { target: { value: untitled } });
+    fireEvent.change(replyField(), { target: { value: cutOff } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(exportPreview()).toContain('Untitled task');
+    expect(screen.getByText(CANT_READ)).toBeTruthy();
     expect(currentStep()).toContain('Review');
   });
 });

@@ -12,7 +12,7 @@
  * what state its tasks are in.
  */
 import type { PlanNodeStatus } from '@docket/work/plan-draft-contract';
-import { ArrowRight, CheckCircle2, CircleDashed } from '@docket/ui/icons';
+import { ArrowRight, CheckCircle2, CircleAlert, CircleDashed } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import { Badge, surfaceToneColor } from '@docket/ui/primitives';
 import { Handle, type HandleType, type Position } from '@xyflow/react';
@@ -23,6 +23,36 @@ import Link from '@/components/docket-link';
 /** The view-transition name a plan node carries so confirmation morphs it in place. */
 export function planNodeTransitionName(ref: string): string {
   return `plan-node-${ref.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+}
+
+/** What a node with open checks is called, on its marker and in its row's label. */
+export const PLAN_CHECK_LABEL = 'Needs attention';
+
+/** Props for {@link PlanCheckMarker}. */
+interface PlanCheckMarkerProps {
+  /** Open checks on the node; the marker renders nothing at 0. */
+  readonly count: number;
+}
+
+/**
+ * The mark on a draft node that holds checks: something Docket changed, such as a title it filled
+ * in, for the person to look at in the inspector. It takes the warning tone of `InlineBanner`,
+ * because a check asks for a look rather than reporting a failure.
+ */
+export function PlanCheckMarker({ count }: PlanCheckMarkerProps): JSX.Element | null {
+  if (count === 0) return null;
+  // The icon set hides its glyphs from assistive technology, so the name sits on a wrapper.
+  return (
+    <span
+      role="img"
+      aria-label={PLAN_CHECK_LABEL}
+      title={PLAN_CHECK_LABEL}
+      data-testid="plan-check-marker"
+      className="inline-flex shrink-0"
+    >
+      <CircleAlert aria-hidden="true" className="text-on-surface-variant size-4" />
+    </span>
+  );
 }
 
 /** The status glyph: dashed while a draft, a filled check once created. */

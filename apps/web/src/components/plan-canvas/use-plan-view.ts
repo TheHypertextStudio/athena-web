@@ -26,6 +26,7 @@ import {
   type PlanNotice,
   boardOverflows,
   parentsOfAddedTasks,
+  parentsOfCheckedTasks,
   revealAdditions,
   revisionPillText,
   withSearchMatches,
@@ -200,14 +201,17 @@ function useSubtaskFolding(
 /**
  * Which containers show their rows. Containers rest collapsed; a person opens the ones they are
  * working in, a search opens the containers holding matches, and a revision that adds tasks opens
- * the containers those tasks landed in.
+ * the containers those tasks landed in. A plan opens with the containers whose tasks need the
+ * person's attention already open.
  */
 export function usePlanExpansion(
   plan: PlanDraftOut,
   search: string,
   remoteDiff: PlanDiff,
 ): PlanExpansion {
-  const [expandedRefs, setExpandedRefs] = useState<ReadonlySet<string>>(() => new Set());
+  const [expandedRefs, setExpandedRefs] = useState<ReadonlySet<string>>(() =>
+    parentsOfCheckedTasks(plan.document),
+  );
   const expandTasks = useCallback((refs: readonly string[]) => {
     setExpandedRefs((current) => {
       if (refs.every((ref) => current.has(ref))) return current;

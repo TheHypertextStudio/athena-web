@@ -4,9 +4,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
+import type * as UiComponents from '@docket/ui/components';
 import type { PlanDraftOut, PlanNode, PlanRoster } from '@docket/work/plan-draft-contract';
 
-vi.mock('@docket/ui/components', () => ({
+vi.mock('@docket/ui/components', async (importOriginal) => ({
+  ...(await importOriginal<typeof UiComponents>()),
   DatePicker: ({
     value,
     onChange,
@@ -218,6 +220,48 @@ describe('PlanInspector', () => {
     );
     expect(screen.getByLabelText('Title')).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Confirm/ })).not.toBeInTheDocument();
+  });
+
+  it('lists what Docket changed on an imported draft and settles it with Looks right', () => {
+    const checks = [
+      { field: 'title' as const, note: 'The chatbot gave no title.' },
+      { field: 'dueDate' as const, note: 'The chatbot’s due date, “soon”, isn’t a date.' },
+    ];
+    const plan: PlanDraftOut = {
+      ...PLAN,
+      document: {
+        ...PLAN.document,
+        nodes: PLAN.document.nodes.map((entry) =>
+          entry.ref === 't1' ? { ...entry, checks } : entry,
+        ),
+      },
+    };
+    const { onApply } = renderInspector('t1', { plan });
+    const group = screen.getByRole('status');
+    expect(group).toHaveTextContent('Needs attention');
+    expect(group).toHaveTextContent('The chatbot gave no title.');
+    expect(group).toHaveTextContent('The chatbot’s due date, “soon”, isn’t a date.');
+    fireEvent.click(screen.getByRole('button', { name: 'Looks right' }));
+    expect(onApply).toHaveBeenCalledWith([{ op: 'clear_checks', ref: 't1' }]);
+  });
+
+  it('shows no checks on a draft without any, and no Looks right to a viewer who cannot edit', () => {
+    renderInspector('t1');
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+    cleanup();
+    const checks = [{ field: 'kind' as const, note: 'Task or project?' }];
+    const plan: PlanDraftOut = {
+      ...PLAN,
+      document: {
+        ...PLAN.document,
+        nodes: PLAN.document.nodes.map((entry) =>
+          entry.ref === 't1' ? { ...entry, checks } : entry,
+        ),
+      },
+    };
+    renderInspector('t1', { plan, canEdit: false });
+    expect(screen.getByRole('status')).toHaveTextContent('Task or project?');
+    expect(screen.queryByRole('button', { name: 'Looks right' })).not.toBeInTheDocument();
   });
 
   it('commits a retitled draft on blur as one set_fields op', () => {

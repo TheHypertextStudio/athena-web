@@ -8,7 +8,10 @@
  * typing, after a pause), its properties are pickers that read as fields, and the footer holds
  * one small Confirm. Remove lives in the header's overflow, away from the primary action. A
  * created node is read-only here with a link to its record. Every field is filled and every
- * picker outlined so the column's controls stand off the floating panel they sit on.
+ * picker outlined so the column's controls stand off the floating panel they sit on. A draft
+ * that carries checks, such as an imported item whose title Docket filled in, lists what Docket
+ * changed above its fields; editing the field a check concerns settles it, and Looks right settles
+ * the rest.
  */
 import type { PickerOption } from '@docket/ui/components';
 import { DatePicker, EnumPicker } from '@docket/ui/components';
@@ -33,6 +36,7 @@ import { useApiListQuery } from '@/lib/query';
 import { FIELD_TRIGGER, PlanAssignmentFields, PlanFieldRow } from './plan-assignment-fields';
 import { CommitText } from './plan-commit-text';
 import { describeConfirmation } from './plan-confirm';
+import { PlanChecks } from './plan-checks';
 import { PlanStateChip, PlanStatusGlyph } from './plan-status';
 
 /** Props for {@link PlanInspector}. */
@@ -458,6 +462,7 @@ export default function PlanInspector(props: PlanInspectorProps): JSX.Element | 
             This plan is archived. You can view its work here.
           </Text>
         ) : null}
+        <PlanChecks node={node} canEdit={canEdit} onApply={props.onApply} />
         {draft ? <DraftBody {...props} node={node} /> : <ConfirmedBody plan={plan} node={node} />}
       </div>
     </CanvasInspector>

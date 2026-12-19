@@ -41,6 +41,16 @@ initiatives a project belongs to as `initiativeRefs` (nodes in this document) an
 `confirmed`, and the real `objectId` once confirmed. An edge is a `blocks` dependency between two
 nodes of the same kind.
 
+A draft node may also carry `checks`: things the person should look at before confirming it, each
+a `field` (`title`, `kind`, `dueDate`, `placement` or `dependencies`) and a `note` saying what
+Docket changed. An import's repairs write them, and an `upsert_node` may set them. The reducer
+settles a check when the thing it concerns changes: a new title or due date, a move to another
+parent, or a dependency added or removed on either end. `clear_checks` settles every check on a
+node and keeps its fields; a `kind` check is settled only that way, since a node never changes
+kind. Confirming a node drops its checks. On the canvas a node with checks carries an alert mark
+after its title, containers holding such tasks open when the plan loads, and the inspector lists
+each note above the node's fields with "Looks right".
+
 Only a project carries `initiativeRefs` and `initiativeIds`. A project given `initiativeRefs` but no
 `parentRef` sits under the first of them, because "this project belongs to the Spring initiative"
 is a whole placement; a parent repeated among the extra initiatives is dropped so the commit links
@@ -216,10 +226,24 @@ Research follow-ups become tasks.
 A valid block becomes a new plan through `POST /v1/orgs/:orgId/chat-import`: an initiative named by
 the block's `title` whose description is its `context`, each project under that initiative, each
 task under its `parent` project or under a "Tasks from chat" project, and a `blocks` edge per
-`dependsOn`. Label names resolve to workspace labels; unknown names and `estimateMinutes` are
-written into the item's description. An invalid block is rejected with one issue per item and field
-and writes nothing. Nothing is created until the person commits on the canvas, and the commit is
-one undoable change set like any other.
+`dependsOn`. Items are drafted with each one after the items it depends on, otherwise in the
+chatbot's order, so a dependency between two rows of a project points down the list. Label names
+resolve to workspace labels; unknown names and `estimateMinutes` are written into the item's
+description. Nothing is created until the person commits on the canvas,
+and the commit is one undoable change set like any other.
+
+A block that breaks a rule is repaired rather than refused (`@docket/work/chat-import-repair`), so
+the person never sends the chatbot a correction for something Docket can read. A missing title
+comes from the first line of the item's description, else "Untitled task" or "Untitled project".
+A missing kind is a project when other items name it as their parent, else a task. A due date
+that is not a calendar date is dropped. A task whose parent is missing or is a task joins "Tasks
+from chat"; a project's parent is dropped. A dependency on nothing or on another kind is dropped,
+one on itself is dropped silently, and a loop loses the link that closes it. Missing or repeated
+ids are reassigned, an unreadable estimate is kept as a line of the description, and unknown keys
+are dropped. Each change the person should see becomes a check on that item, quoting what the
+chatbot wrote where that helps ("The chatbot’s due date, “next Friday”, isn’t a date."), and the
+result's `toCheck` counts the items that carry one. A block that is not JSON, or holds no items or
+more than 200, is rejected with one issue per problem and writes nothing.
 
 The dialog (command palette, "Import from a chatbot") has three stages, Prompt, Reply and Review.
 Each step has two actions, the way back and one primary action, and one line under the tracker
@@ -227,19 +251,15 @@ saying what to do. The dialog opens with focus on "Copy prompt"; after that, eac
 primary action takes focus as the step appears, so Enter or a paste moves the flow on. Prompt has no body: "Copy prompt" moves to Reply on success, and a failed copy
 stays put with "Try again". Reply is one unlabelled field, since that line already says what goes
 in it. A reply pasted into the empty field is trimmed and its block's JSON indented two spaces
-(`formatDocketImport`); text typed or edited in the field moves on with "Continue". A valid block
-opens straight on the planning canvas as a draft plan, which is where it is reviewed, and the
-dialog closes. A reply that needs work moves on to Review rather than changing Reply in place:
+(`formatDocketImport`); text typed or edited in the field moves on with "Continue". A block
+Docket can read, valid or repairable, opens straight on the planning canvas as a draft plan, which
+is where it is reviewed, and the dialog closes. A reply Docket can't use moves on to Review rather
+than changing Reply in place:
 
-- A refused block is shown as the plan it would become, in Docket's entity rows with each kind's
-  glyph: the initiative (the block's `title`, or "Imported from chat"), each project with its tasks
-  one step in beneath it, and "Tasks from chat" with the tasks that name no project in the block.
-  The parser reads a refused block as far as it goes (`draft` on the `invalid` result) so every
-  item can be shown. Each row lists what that item needs, worded from the issue's field or rule
-  code and never from the validator's message, and without the block's internal ids; problems
-  with the block as a whole sit on the initiative. "Copy fix request" copies a request naming each
-  item by its id and title, with the ids a broken reference names, and moves to an empty Reply
-  field for its new reply; "Back" from there returns to the refused reply.
+- A block that is not JSON (usually an answer cut off partway) or holds no items gets one line,
+  "Docket can’t read this export", and no body. "Copy fix request" copies a request naming each
+  problem, worded from the issue's field or rule code and never from the validator's message, and
+  moves to an empty Reply field for the new reply; "Back" from there returns to Review.
 - Text with no block gets one line, "That text has no export", and no body. Nothing is sent.
   "Copy prompt again" copies the prompt and returns to an empty Reply field; "Back" returns the text
   to the field to fix. The dialog never sends pasted text to Athena; the API's prose path serves

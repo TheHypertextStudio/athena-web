@@ -22,20 +22,32 @@ import { PlanProjectBody } from './plan-project-tasks';
 import {
   PlanDependencyHandle,
   planCardClasses,
+  PLAN_CHECK_LABEL,
   planHandleClasses,
   planNodeTransitionName,
 } from './plan-status';
+
+/** The container's accessible label: its title, kind, state, task count, and open checks. */
+function projectLabel(node: PlanProjectNodeData): string {
+  const parts = [
+    node.title,
+    'project',
+    node.status === 'draft' ? 'draft' : 'created',
+    `${String(node.taskCount)} ${node.taskCount === 1 ? 'task' : 'tasks'}`,
+  ];
+  if (node.checkCount > 0) parts.push(PLAN_CHECK_LABEL.toLowerCase());
+  return parts.join(', ');
+}
 
 function PlanProjectNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
   const node = data as PlanProjectNodeData;
   const actions = usePlanCanvasActions();
   const changed = new Set(node.changedFields);
-  const count = `${String(node.taskCount)} ${node.taskCount === 1 ? 'task' : 'tasks'}`;
   return (
     <div
       role="treeitem"
       aria-selected={selected}
-      aria-label={`${node.title}, project, ${node.status === 'draft' ? 'draft' : 'created'}, ${count}`}
+      aria-label={projectLabel(node)}
       data-plan-ref={id}
       data-plan-kind="project"
       data-plan-status={node.status}

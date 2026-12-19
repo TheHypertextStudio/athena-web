@@ -17,6 +17,7 @@ const NODE: PlanProjectNodeData = {
   entered: false,
   changedFields: [],
   canEdit: true,
+  checkCount: 0,
   summary: null,
   lead: { kind: 'human', name: 'Sam Rivera', avatarUrl: null },
   targetDate: '2026-04-30',
@@ -32,6 +33,13 @@ const NODE: PlanProjectNodeData = {
 };
 
 describe('PlanProjectHeader', () => {
+  it('marks a project that needs attention after its title, and only then', () => {
+    const { rerender } = render(<PlanProjectHeader node={NODE} changed={new Set()} />);
+    expect(screen.queryByRole('img', { name: 'Needs attention' })).not.toBeInTheDocument();
+    rerender(<PlanProjectHeader node={{ ...NODE, checkCount: 2 }} changed={new Set()} />);
+    expect(screen.getByRole('img', { name: 'Needs attention' })).toBeInTheDocument();
+  });
+
   it('shows the lead as an avatar with their name, the target, and the count', () => {
     render(<PlanProjectHeader node={NODE} changed={new Set()} />);
     expect(screen.getByTitle('Sam Rivera')).toBeInTheDocument();

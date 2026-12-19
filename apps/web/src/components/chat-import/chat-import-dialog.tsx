@@ -11,13 +11,16 @@
  * and the person pastes that back. The raw conversation stays in the chatbot.
  *
  * Each step owns the whole dialog and has two actions: the way back and one primary action. Copy
- * the prompt, then paste the reply. A valid export opens straight on the planning canvas as a draft
- * plan. A reply that needs work moves on to its own Review step rather than changing the Reply
- * step in place. A refused export is shown there as the plan it would become, in Docket's entity
- * rows with each mistake on its item, and copies a fix request for the chatbot. Text with no export
- * is sent nowhere; Back returns it to the field.
+ * the prompt, then paste the reply. An export Docket can read opens straight on the planning canvas
+ * as a draft plan, including one with mistakes: Docket repairs those and marks each item it changed
+ * on the canvas, where every title, date and project can be edited, so the person never sends the
+ * chatbot a correction for something Docket could read. A reply Docket can't use moves on to its
+ * own Review step rather than changing the Reply step in place: an export that is cut off copies a
+ * fix request for the chatbot, and text with no export is sent nowhere; Back returns it to the
+ * field.
  */
 import { parseDocketImport, type DocketImportParse } from '@docket/work/chat-import-contract';
+import { repairDocketImport } from '@docket/work/chat-import-repair';
 import { useFocusOnMount } from '@docket/ui/hooks';
 import { Copy } from '@docket/ui/icons';
 import {
@@ -37,7 +40,6 @@ import { writeClipboard } from '@/lib/clipboard/write';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
-import { ExportProblems } from './chat-import-review';
 import { type ChatImportStep, ImportSteps, PasteStep } from './chat-import-steps';
 import { fixRequest } from './describe-issue';
 import { exportPromptText } from './export-prompt';
@@ -70,6 +72,13 @@ function viewOf(
   if (step === 'copy') return 'copy';
   if (step === 'paste') return awaiting === 'fix' ? 'repaste' : 'paste';
   return parsed.kind === 'invalid' ? 'problems' : 'missing';
+}
+
+/** Whether a reply opens as a draft plan: its export is valid, or Docket can repair it. */
+function opensAsPlan(value: string): boolean {
+  const parsed = parseDocketImport(value);
+  if (parsed.kind === 'block') return true;
+  return parsed.kind === 'invalid' && repairDocketImport(value) !== null;
 }
 
 /** Draft the plan from the pasted reply and open it. */
@@ -147,10 +156,10 @@ function useChatImportFlow(organizationId: string | null, onOpenChange: (open: b
     }
   }
 
-  /** A valid export opens as a draft plan; a reply that needs work moves on to Review. */
+  /** An export Docket can read opens as a draft plan; anything else moves on to Review. */
   function advance(value: string): void {
     setText(value);
-    if (parseDocketImport(value).kind !== 'block') {
+    if (!opensAsPlan(value)) {
       setStep('review');
       setMoved(true);
     } else if (organizationId) {
@@ -185,7 +194,7 @@ const VIEW_DESCRIPTION: Record<ChatImportView, string> = {
   copy: 'For chatbots that can’t connect to Docket, like Gemini in NotebookLM. Send this prompt in the chat you want to import.',
   paste: 'Copy the chatbot’s reply and paste it here.',
   repaste: 'Send the fix request in the same chat, then paste its reply here.',
-  problems: 'Some items have mistakes. Copy the fix request into the same chat.',
+  problems: 'Docket can’t read this export. Copy the fix request into the same chat.',
   missing: 'That text has no export. Paste the chatbot’s whole reply, or copy the prompt again.',
 };
 
@@ -194,13 +203,9 @@ interface ViewProps {
   readonly flow: ChatImportFlow;
 }
 
-/** The body of the current view. The copy step has none: its description says it all. */
+/** The body of the current view. Only the paste steps have one; the rest say it all above. */
 function ViewBody({ flow }: ViewProps): JSX.Element | null {
-  const { parsed } = flow;
-  if (flow.view === 'copy' || flow.view === 'missing') return null;
-  if (parsed.kind === 'invalid' && flow.view === 'problems') {
-    return <ExportProblems issues={parsed.issues} draft={parsed.draft} />;
-  }
+  if (flow.view !== 'paste' && flow.view !== 'repaste') return null;
   return (
     <PasteStep
       text={flow.text}
@@ -267,7 +272,7 @@ function PasteActions({ flow }: ViewProps): JSX.Element {
   );
 }
 
-/** A refused export: copy what the chatbot needs to fix, then wait for its new reply. */
+/** An export Docket can't read: copy what the chatbot needs to fix, then wait for its reply. */
 function ProblemsActions({ flow }: ViewProps): JSX.Element {
   const issues = flow.parsed.kind === 'invalid' ? flow.parsed.issues : [];
   const focusRef = useFocusOnMount<HTMLButtonElement>();

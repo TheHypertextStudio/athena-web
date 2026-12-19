@@ -1,4 +1,8 @@
-/** Application-owned copy for why a pasted `docket-import` block was rejected. */
+/**
+ * Application-owned copy for the fix request: why Docket could not read a pasted `docket-import`
+ * block, in lines the chatbot can act on. Docket repairs a block it can read, so this covers an
+ * export it cannot, such as one that is cut off.
+ */
 import type { DocketImportIssue, DocketImportRule } from '@docket/work/chat-import-contract';
 
 /** What a field needs, phrased as the fix rather than the fault. */
@@ -17,20 +21,6 @@ const FIELD_NEEDS: Readonly<Record<string, string>> = {
   context: 'has a context Docket can’t read',
 };
 
-/**
- * What breaking each cross-item rule means for the person. The preview shows items by title, so
- * this copy never names the reply's internal ids.
- */
-const RULE_NEEDS: Readonly<Record<DocketImportRule, string>> = {
-  'repeated-id': 'uses the same id as another item',
-  'project-parent': 'is a project, so it can’t have a parent',
-  'parent-not-project': 'has a parent that isn’t a project in this reply',
-  'unknown-dependency': 'depends on an item that isn’t in this reply',
-  'self-dependency': 'depends on itself',
-  'dependency-kind': 'depends on a different kind of item',
-  'dependency-cycle': 'is part of a dependency loop',
-};
-
 /** What breaking each cross-item rule means for the chatbot, given the item id it concerns. */
 const RULE_COPY: Readonly<Record<DocketImportRule, (ref: string) => string>> = {
   'repeated-id': (ref) => `another item also uses the id "${ref}"`,
@@ -45,35 +35,17 @@ const RULE_COPY: Readonly<Record<DocketImportRule, (ref: string) => string>> = {
 /** What a reference issue without a rule code needs, by the field it sits under. */
 const REFERENCE_NEEDS: Readonly<Record<string, string>> = {
   id: 'uses the same id as another item',
-  parent: 'has a parent that isn’t a project in this reply',
-  dependsOn: 'depends on an item that isn’t in this reply',
+  parent: 'has a parent that is not a project in this import',
+  dependsOn: 'depends on an item that is not in this import',
 };
 
 const UNKNOWN_REFERENCE = 'links to other items in a way Docket can’t use';
-
-/** One rejection, split into the item it concerns and what that item needs. */
-export interface ImportIssueParts {
-  /**
-   * The item by its title ("Import the volunteer mailing list"), "Untitled task" when it has none,
-   * or "The reply" when the problem is not in one item.
-   */
-  readonly where: string;
-  /** What to fix, as the end of a sentence that starts with {@link ImportIssueParts.where}. */
-  readonly problem: string;
-}
 
 /** The field an issue sits under: the item field for item issues, else the top-level field. */
 function fieldOf(issue: DocketImportIssue): string {
   const [root, , field] = issue.path;
   if (typeof field === 'string') return field;
   return typeof root === 'string' ? root : '';
-}
-
-/** What a person calls the item: its title, else what kind of untitled thing it is. */
-function itemName(issue: DocketImportIssue): string {
-  if (!issue.item) return 'The reply';
-  if (issue.item.title) return issue.item.title;
-  return issue.item.kind === 'project' ? 'Untitled project' : 'Untitled task';
 }
 
 /** How the chatbot finds the item again: its id with its title, else its place in the list. */
@@ -85,25 +57,11 @@ function chatbotName(issue: DocketImportIssue): string {
   return issue.item?.title ? `Item ${id} (${issue.item.title})` : `Item ${id}`;
 }
 
-/**
- * Name the item an issue concerns and what it needs, in Docket's words, for the person.
- *
- * @param issue - A rejection from `parseDocketImport`.
- * @returns the item and the fix, safe to show the person.
- */
-export function importIssueParts(issue: DocketImportIssue): ImportIssueParts {
-  if (issue.kind === 'json') {
-    return { where: 'The reply', problem: 'has a docket-import block that isn’t valid JSON' };
-  }
-  const where = itemName(issue);
+/** What a shape or reference issue without a rule code needs, by its field. */
+function fieldNeeds(issue: DocketImportIssue): string {
   const field = fieldOf(issue);
-  if (issue.kind === 'reference') {
-    const problem = issue.rule
-      ? RULE_NEEDS[issue.rule]
-      : (REFERENCE_NEEDS[field] ?? UNKNOWN_REFERENCE);
-    return { where, problem };
-  }
-  return { where, problem: FIELD_NEEDS[field] ?? 'has a field Docket can’t read' };
+  if (issue.kind === 'reference') return REFERENCE_NEEDS[field] ?? UNKNOWN_REFERENCE;
+  return FIELD_NEEDS[field] ?? 'has a field Docket can’t read';
 }
 
 /**
@@ -117,7 +75,7 @@ export function describeImportIssue(issue: DocketImportIssue): string {
   const problem =
     issue.kind === 'reference' && issue.rule
       ? RULE_COPY[issue.rule](issue.ref ?? '')
-      : importIssueParts(issue).problem;
+      : fieldNeeds(issue);
   return `${chatbotName(issue)}: ${problem}.`;
 }
 

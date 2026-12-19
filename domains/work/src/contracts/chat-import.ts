@@ -440,6 +440,22 @@ export function parseDocketImport(text: string): DocketImportParse {
 }
 
 /**
+ * The JSON of the last `docket-import` block in pasted text.
+ *
+ * @param text - The pasted answer.
+ * @returns the parsed JSON, or undefined when the text has no block or its block does not parse.
+ */
+export function docketImportJson(text: string): unknown {
+  const last = [...text.matchAll(FENCE)].at(-1);
+  if (!last) return undefined;
+  try {
+    return JSON.parse(last[2] ?? '');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Lay out the last `docket-import` block in pasted text for reading: its JSON indented two
  * spaces, and the whole text trimmed. Text without a block, or whose block is not valid JSON, is
  * only trimmed, so a broken reply keeps exactly what the chatbot wrote.

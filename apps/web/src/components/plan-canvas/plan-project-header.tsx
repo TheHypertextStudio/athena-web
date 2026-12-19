@@ -18,7 +18,13 @@ import { formatCalendarDate } from '@/lib/format-date';
 
 import { PLAN_PROJECT_HEADER, type PlanProjectNodeData } from './plan-nodes';
 import { PlanTasksToggle } from './plan-project-tasks';
-import { PlanField, PlanOpenLink, PlanStateChip, PlanStatusGlyph } from './plan-status';
+import {
+  PlanCheckMarker,
+  PlanField,
+  PlanOpenLink,
+  PlanStateChip,
+  PlanStatusGlyph,
+} from './plan-status';
 
 /** Props for {@link PlanAlsoIn}. */
 export interface PlanAlsoInProps {
@@ -81,6 +87,7 @@ export function PlanProjectHeader({
         >
           {node.title}
         </PlanField>
+        <PlanCheckMarker count={node.checkCount} />
         <PlanStateChip status={node.status} />
         {onToggleTasks !== undefined && node.tasks.length > 0 ? (
           <PlanTasksToggle

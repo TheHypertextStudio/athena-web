@@ -214,7 +214,10 @@ function confirmDocument(
     ...document,
     nodes: document.nodes.map((node) => {
       const placed = placedByRef.get(node.ref);
-      return placed ? { ...node, status: 'confirmed', objectId: placed.id } : node;
+      if (!placed) return node;
+      // A created node is edited in the workspace from here on, so its draft checks are done.
+      const { checks: _done, ...created } = node;
+      return { ...created, status: 'confirmed', objectId: placed.id };
     }),
   };
 }

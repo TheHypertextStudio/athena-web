@@ -4,11 +4,13 @@
  * @remarks
  * A person copies the export prompt into a chatbot that has no Docket access and pastes the answer
  * back. A `docket-import/1` block becomes a plan draft holding every item, its hierarchy and its
- * dependencies. Text with no block goes through Athena's task drafting and becomes a one-task
- * draft; MCP clients use this, and the web dialog never sends text without a block. That text is
- * often a raw conversation that can hold private material, so it is only read to draft the task:
- * the draft holds Athena's task, and the pasted text is not kept. Nothing exists in the workspace
- * until the person commits the draft on the canvas, and an invalid block writes nothing at all.
+ * dependencies. A block that breaks a rule is repaired rather than refused: Docket fills or drops
+ * what it can't use, and each item it changed carries plan checks the person reviews on the
+ * canvas. Text with no block goes through Athena's task drafting and becomes a one-task draft; MCP
+ * clients use this, and the web dialog never sends text without a block. That text is often a raw
+ * conversation that can hold private material, so it is only read to draft the task: the draft
+ * holds Athena's task, and the pasted text is not kept. Nothing exists in the workspace until the
+ * person commits the draft on the canvas, and a block that is not JSON writes nothing at all.
  *
  * A plan's structure needs an initiative at the root and a project around every task, so the draft
  * gets an initiative named after the import, whose description holds the conversation summary
@@ -22,7 +24,8 @@ import {
   parseDocketImport,
   type DocketImport,
 } from '@docket/work/chat-import-contract';
-import type { PlanOp } from '@docket/work/plan-draft-contract';
+import { repairDocketImport } from '@docket/work/chat-import-repair';
+import type { PlanNodeCheck, PlanOp } from '@docket/work/plan-draft-contract';
 import { LabelId } from '@docket/work/ids';
 import type { TaskSynthesizer } from '@docket/work/task-drafting';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -57,6 +60,10 @@ export const ChatImportResult = z.object({
     .enum(['block', 'prose'])
     .describe('`block` when a docket-import block was read; `prose` when Athena drafted it.'),
   items: z.number().int().describe('Tasks and projects proposed.'),
+  toCheck: z
+    .number()
+    .int()
+    .describe('Items Docket repaired, each marked on the canvas with what it changed.'),
 });
 /** One {@link ChatImportResult}. */
 export type ChatImportResult = z.infer<typeof ChatImportResult>;
@@ -66,30 +73,21 @@ export type ChatImportResult = z.infer<typeof ChatImportResult>;
  *
  * @param input - The owner, workspace, pasted text and task drafting port.
  * @returns the draft's id and canvas link.
- * @throws {ValidationError} When the answer has an invalid block (each issue names the item and
- *   field) or is empty. Nothing is written.
+ * @throws {ValidationError} When the answer's block is not JSON or holds no items (each issue
+ *   names the problem), or the answer is empty. Nothing is written.
  * @throws {NotFoundError} When the owner is not a member of the workspace.
  */
 export async function importFromChat(input: ChatImportInput): Promise<ChatImportResult> {
   if ((await ownerActorInOrg(input.ownerUserId, input.organizationId)) === null) {
     throw new NotFoundError('Workspace not found');
   }
-  const parsed = parseDocketImport(input.text);
-  if (parsed.kind === 'invalid') {
-    throw new ValidationError(
-      parsed.issues.map((issue) => ({ message: issue.message, path: issue.path })),
-    );
-  }
-  if (parsed.kind === 'prose' && parsed.text.length === 0) {
-    throw new ValidationError([{ message: 'Paste the chatbot’s answer.', path: ['text'] }]);
-  }
-  const block = parsed.kind === 'block' ? parsed.value : await draftFromProse(input, parsed.text);
+  const { block, checks, source } = await readAnswer(input);
   const labels = await labelIdsByName(input.organizationId);
   const plan = await createOrReopenPlan(input.ownerUserId, {
     organizationId: OrganizationId.parse(input.organizationId),
     title: block.title ?? 'Imported from chat',
   });
-  const ops = planOps(block, labels);
+  const ops = planOps(block, checks, labels);
   let revision = plan.revision;
   for (let start = 0; start < ops.length; start += OPS_PER_PATCH) {
     const next = await patchPlan(input.ownerUserId, plan.id, {
@@ -101,9 +99,34 @@ export async function importFromChat(input: ChatImportInput): Promise<ChatImport
   return {
     planId: plan.id,
     href: planHref(plan),
-    source: parsed.kind,
+    source,
     items: block.items.length,
+    toCheck: Object.keys(checks).length,
   };
+}
+
+/** An answer read into a block, with the checks a repair left on its items. */
+interface ReadAnswer {
+  readonly block: DocketImport;
+  readonly checks: Readonly<Record<string, readonly PlanNodeCheck[]>>;
+  readonly source: ChatImportResult['source'];
+}
+
+/** Read the pasted answer: its block, its block repaired, or a task Athena drafts from it. */
+async function readAnswer(input: ChatImportInput): Promise<ReadAnswer> {
+  const parsed = parseDocketImport(input.text);
+  if (parsed.kind === 'block') return { block: parsed.value, checks: {}, source: 'block' };
+  if (parsed.kind === 'invalid') {
+    const repaired = repairDocketImport(input.text);
+    if (repaired) return { block: repaired.value, checks: repaired.checks, source: 'block' };
+    throw new ValidationError(
+      parsed.issues.map((issue) => ({ message: issue.message, path: issue.path })),
+    );
+  }
+  if (parsed.text.length === 0) {
+    throw new ValidationError([{ message: 'Paste the chatbot’s answer.', path: ['text'] }]);
+  }
+  return { block: await draftFromProse(input, parsed.text), checks: {}, source: 'prose' };
 }
 
 /** Draft one task from prose with Athena's task drafting. */
@@ -143,7 +166,8 @@ async function labelIdsByName(organizationId: string): Promise<ReadonlyMap<strin
   return new Map(rows.map((row) => [row.name.toLowerCase(), row.id]));
 }
 
-type ImportItem = DocketImport['items'][number];
+/** One imported item and the checks its repair left, if any. */
+type ImportItem = DocketImport['items'][number] & { readonly checks?: readonly PlanNodeCheck[] };
 
 /** An item's description plus the details the plan has no field for. */
 function describe(item: ImportItem, unknownLabels: readonly string[]): string | undefined {
@@ -179,25 +203,62 @@ function itemOp(item: ImportItem, labels: ReadonlyMap<string, string>): PlanOp {
         ...(item.kind === 'task' && item.due ? { dueDate: item.due } : {}),
         ...(labelIds.length > 0 ? { labelIds } : {}),
       },
+      ...(item.checks === undefined ? {} : { checks: [...item.checks] }),
     },
   };
+}
+
+/**
+ * The items with each one after everything it depends on, otherwise in the chatbot's order.
+ *
+ * @remarks
+ * The canvas lists a project's tasks in document order and draws a dependency from the bottom of
+ * the blocker to the top of the task it blocks. A chatbot that lists a task before its blocker
+ * would otherwise draw that arrow back up through both rows. Validation and repair both leave the
+ * export free of cycles; the path guard only keeps this from looping if one ever got through.
+ *
+ * @param items - The export's items, ids already renamed.
+ * @returns the same items, blockers first.
+ */
+function blockersFirst(items: readonly ImportItem[]): ImportItem[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const placed = new Set<string>();
+  const ordered: ImportItem[] = [];
+  const place = (item: ImportItem, path: ReadonlySet<string>): void => {
+    if (placed.has(item.id) || path.has(item.id)) return;
+    const next = new Set(path).add(item.id);
+    for (const id of item.dependsOn ?? []) {
+      const blocker = byId.get(id);
+      if (blocker) place(blocker, next);
+    }
+    placed.add(item.id);
+    ordered.push(item);
+  };
+  for (const item of items) place(item, new Set());
+  return ordered;
 }
 
 /**
  * The ops that build the draft: root initiative, projects, the loose-task project when needed,
  * tasks, then dependency edges, so every chunk of {@link OPS_PER_PATCH} is valid on its own.
  */
-function planOps(block: DocketImport, labels: ReadonlyMap<string, string>): PlanOp[] {
+function planOps(
+  block: DocketImport,
+  checks: ReadAnswer['checks'],
+  labels: ReadonlyMap<string, string>,
+): PlanOp[] {
   const reserved = new Set([ROOT, LOOSE_TASKS]);
   const rename = (id: string): string => (reserved.has(id) ? `item-${id}` : id);
-  const items = block.items.map((item) => ({
+  const items: ImportItem[] = block.items.map((item) => ({
     ...item,
+    ...(checks[item.id] === undefined ? {} : { checks: checks[item.id] }),
     id: rename(item.id),
     ...(item.parent === undefined ? {} : { parent: rename(item.parent) }),
     ...(item.dependsOn === undefined ? {} : { dependsOn: item.dependsOn.map(rename) }),
   }));
-  const projects = items.filter((item) => item.kind === 'project');
-  const tasks = items.filter((item) => item.kind === 'task');
+  const ordered = blockersFirst(items);
+  const projects = ordered.filter((item) => item.kind === 'project');
+  const tasks = ordered.filter((item) => item.kind === 'task');
   const loose = tasks.some((item) => item.parent === undefined);
   const root: PlanOp = {
     op: 'upsert_node',

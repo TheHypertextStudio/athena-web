@@ -267,6 +267,21 @@ export function parentsOfAddedTasks(document: PlanDocument, added: ReadonlySet<s
   return [...parents];
 }
 
+/**
+ * The containers holding a draft task with open checks, so the rows that need the person are in
+ * view when the plan opens rather than folded inside a resting container.
+ */
+export function parentsOfCheckedTasks(document: PlanDocument): Set<string> {
+  const byRef = new Map(document.nodes.map((node) => [node.ref, node]));
+  const parents = new Set<string>();
+  for (const node of document.nodes) {
+    if (node.kind !== 'task' || node.status !== 'draft' || !node.checks?.length) continue;
+    const projectRef = taskProjectRef(byRef, node);
+    if (projectRef !== null) parents.add(projectRef);
+  }
+  return parents;
+}
+
 /** How much of a start the plan has: nothing, an initiative alone, or work under it. */
 export type PlanStartState = 'empty' | 'initiative-only' | 'underway';
 

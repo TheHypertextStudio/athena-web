@@ -30,6 +30,7 @@ const NODE: PlanProjectNodeData = {
   entered: false,
   changedFields: [],
   canEdit: true,
+  checkCount: 0,
   summary: null,
   lead: null,
   targetDate: null,

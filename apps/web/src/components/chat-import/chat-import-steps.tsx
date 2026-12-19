@@ -2,7 +2,7 @@
 
 /**
  * The paste step's body and the tracker in the header of the Import from a chatbot dialog. The
- * copy step needs no body; the bodies for a reply that needs work are in `chat-import-review.tsx`.
+ * other steps need no body: the description under the tracker says what to do.
  */
 import { formatDocketImport } from '@docket/work/chat-import-contract';
 import { useFocusOnMount } from '@docket/ui/hooks';

@@ -12,9 +12,11 @@
  * needs no I/O of its own.
  */
 import type {
+  PlanCheckField,
   PlanCommitCounts,
   PlanDocument,
   PlanNode,
+  PlanNodeCheck,
   PlanNodeFields,
   PlanNodeKind,
   PlanOp,
@@ -198,6 +200,46 @@ function withoutRepeatedParent(node: PlanNode): PlanNode {
   return { ...node, initiativeRefs: node.initiativeRefs.filter((ref) => ref !== node.parentRef) };
 }
 
+/** The node carrying `checks`, with the key left off when there are none. */
+function withChecks(node: PlanNode, checks: readonly PlanNodeCheck[] | undefined): PlanNode {
+  const { checks: _previous, ...rest } = node;
+  return checks === undefined || checks.length === 0 ? rest : { ...rest, checks: [...checks] };
+}
+
+/**
+ * The node with every check on `fields` settled.
+ *
+ * @remarks
+ * A check asks the person to look at one thing. Changing that thing answers it, so the reducer
+ * settles the check on the edit itself rather than leaving the person a second step.
+ */
+function settleChecks(node: PlanNode, fields: readonly PlanCheckField[]): PlanNode {
+  if (node.checks === undefined || fields.length === 0) return node;
+  return withChecks(
+    node,
+    node.checks.filter((check) => !fields.includes(check.field)),
+  );
+}
+
+/** The checked fields an edit changed: the title, the due date, or where the node sits. */
+function changedCheckFields(before: PlanNode, after: PlanNode): PlanCheckField[] {
+  const changed: PlanCheckField[] = [];
+  if (before.fields.title !== after.fields.title) changed.push('title');
+  if ((before.fields.dueDate ?? null) !== (after.fields.dueDate ?? null)) changed.push('dueDate');
+  if (before.parentRef !== after.parentRef) changed.push('placement');
+  return changed;
+}
+
+/** The document with each named node's dependency checks settled. */
+function settleDependencyChecks(document: PlanDocument, refs: readonly string[]): PlanDocument {
+  return {
+    ...document,
+    nodes: document.nodes.map((node) =>
+      refs.includes(node.ref) ? settleChecks(node, ['dependencies']) : node,
+    ),
+  };
+}
+
 /**
  * The supplied value when the op carried one, else the fallback.
  *
@@ -242,7 +284,18 @@ function mergeUpsert(
     inheritedLabelIds: node.fields.labelIds === undefined ? base.inheritedLabelIds : undefined,
     status: 'draft',
     objectId: null,
+    ...(base.checks === undefined ? {} : { checks: base.checks }),
   };
+}
+
+/** The upserted node's checks: the ones the op names, else the old ones less what it changed. */
+function upsertChecks(
+  existing: PlanNode | undefined,
+  merged: PlanNode,
+  checks: readonly PlanNodeCheck[] | undefined,
+): PlanNode {
+  if (checks !== undefined) return withChecks(merged, checks);
+  return existing ? settleChecks(merged, changedCheckFields(existing, merged)) : merged;
 }
 
 function applyUpsert(
@@ -252,7 +305,7 @@ function applyUpsert(
 ): PlanDocument {
   const existing = planNode(document, op.node.ref);
   assertUpsertAllowed(existing, op, index);
-  const next = settleParent(mergeUpsert(existing, op.node));
+  const next = settleParent(upsertChecks(existing, mergeUpsert(existing, op.node), op.node.checks));
   const nodes = existing
     ? document.nodes.map((node) => (node.ref === next.ref ? next : node))
     : [...document.nodes, next];
@@ -299,9 +352,31 @@ function applyAddEdge(
   if (reaches(document, op.toRef, op.fromRef)) {
     throw new PlanOpError(index, path, 'That dependency would make a cycle.');
   }
+  return settleDependencyChecks(
+    {
+      ...document,
+      edges: [...document.edges, { fromRef: op.fromRef, toRef: op.toRef, kind: 'blocks' }],
+    },
+    [op.fromRef, op.toRef],
+  );
+}
+
+function applyRemoveEdge(
+  document: PlanDocument,
+  op: Extract<PlanOp, { op: 'remove_edge' }>,
+): PlanDocument {
+  const edges = document.edges.filter(
+    (edge) => !(edge.fromRef === op.fromRef && edge.toRef === op.toRef),
+  );
+  if (edges.length === document.edges.length) return document;
+  return settleDependencyChecks({ ...document, edges }, [op.fromRef, op.toRef]);
+}
+
+function applyClearChecks(document: PlanDocument, ref: string, index: number): PlanDocument {
+  requireDraft(index, document, ref, `ops.${index}.ref`);
   return {
     ...document,
-    edges: [...document.edges, { fromRef: op.fromRef, toRef: op.toRef, kind: 'blocks' }],
+    nodes: document.nodes.map((node) => (node.ref === ref ? withChecks(node, undefined) : node)),
   };
 }
 
@@ -367,43 +442,37 @@ function applyOne(
       if (fields.title.trim().length === 0) {
         throw new PlanOpError(index, `ops.${index}.fields.title`, 'A title is required.');
       }
-      return {
-        ...document,
-        nodes: document.nodes.map((candidate) =>
-          candidate.ref === op.ref
-            ? {
-                ...candidate,
-                fields,
-                inheritedLabelIds:
-                  patch['labelIds'] === undefined ? candidate.inheritedLabelIds : undefined,
-              }
-            : candidate,
-        ),
+      const next: PlanNode = {
+        ...node,
+        fields,
+        inheritedLabelIds: patch['labelIds'] === undefined ? node.inheritedLabelIds : undefined,
       };
+      return replaceNode(document, settleChecks(next, changedCheckFields(node, next)));
     }
     case 'move_node': {
-      requireDraft(index, document, op.ref, `ops.${index}.ref`);
-      return {
-        ...document,
-        nodes: document.nodes.map((candidate) =>
-          candidate.ref === op.ref ? { ...candidate, parentRef: op.parentRef } : candidate,
-        ),
-      };
+      const node = requireDraft(index, document, op.ref, `ops.${index}.ref`);
+      const next: PlanNode = { ...node, parentRef: op.parentRef };
+      return replaceNode(document, settleChecks(next, changedCheckFields(node, next)));
     }
     case 'remove_node':
       return applyRemove(document, op.ref, index);
     case 'add_edge':
       return applyAddEdge(document, op, index);
     case 'remove_edge':
-      return {
-        ...document,
-        edges: document.edges.filter(
-          (edge) => !(edge.fromRef === op.fromRef && edge.toRef === op.toRef),
-        ),
-      };
+      return applyRemoveEdge(document, op);
+    case 'clear_checks':
+      return applyClearChecks(document, op.ref, index);
     case 'apply_template':
       return applyTemplate(document, op, index, env);
   }
+}
+
+/** The document with the node that has `next`'s ref replaced by `next`. */
+function replaceNode(document: PlanDocument, next: PlanNode): PlanDocument {
+  return {
+    ...document,
+    nodes: document.nodes.map((candidate) => (candidate.ref === next.ref ? next : candidate)),
+  };
 }
 
 /**

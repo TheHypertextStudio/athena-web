@@ -38,7 +38,7 @@ import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { unwrap, useApiMutation } from '@/lib/query';
 
 import { ExportProblems } from './chat-import-review';
-import { type ChatImportStep, PasteStep, StepTracker } from './chat-import-steps';
+import { type ChatImportStep, ImportSteps, PasteStep } from './chat-import-steps';
 import { fixRequest } from './describe-issue';
 import { exportPromptText } from './export-prompt';
 
@@ -335,9 +335,9 @@ export function ChatImportDialog({
           button.focus();
         }}
       >
-        <DialogHeader className="gap-3">
+        <DialogHeader>
           <DialogTitle>Import from a chatbot</DialogTitle>
-          <StepTracker step={flow.step} />
+          <ImportSteps step={flow.step} />
           <DialogDescription>{VIEW_DESCRIPTION[flow.view]}</DialogDescription>
         </DialogHeader>
         <ViewBody flow={flow} />

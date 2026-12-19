@@ -6,9 +6,7 @@
  */
 import { formatDocketImport } from '@docket/work/chat-import-contract';
 import { useFocusOnMount } from '@docket/ui/hooks';
-import { Check } from '@docket/ui/icons';
-import { DialogBody, Text, Textarea } from '@docket/ui/primitives';
-import { cn } from '@docket/ui/lib/utils';
+import { DialogBody, StepTracker, Textarea } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 /**
@@ -19,60 +17,19 @@ import type { JSX } from 'react';
 export type ChatImportStep = 'copy' | 'paste' | 'review';
 
 /** The stages, named for what they stand for; the description under the tracker says what to do. */
-const TRACKER = [
-  { number: 1, label: 'Prompt' },
-  { number: 2, label: 'Reply' },
-  { number: 3, label: 'Review' },
-] as const;
+const STAGES = ['Prompt', 'Reply', 'Review'] as const;
 
-/** The tracker number of each step. */
-const STEP_NUMBER: Record<ChatImportStep, number> = { copy: 1, paste: 2, review: 3 };
+/** Where each step sits in {@link STAGES}. */
+const STAGE_INDEX: Record<ChatImportStep, number> = { copy: 0, paste: 1, review: 2 };
 
-/** Props for {@link StepTracker}. */
-interface StepTrackerProps {
+/** Props for {@link ImportSteps}. */
+interface ImportStepsProps {
   readonly step: ChatImportStep;
 }
 
 /** The numbered stages, so the person always knows how far along they are. */
-export function StepTracker({ step }: StepTrackerProps): JSX.Element {
-  const current = STEP_NUMBER[step];
-  return (
-    <ol className="flex items-center gap-2" aria-label="Import steps">
-      {TRACKER.map((item, index) => {
-        const done = item.number < current;
-        const active = item.number === current;
-        return (
-          <li
-            key={item.number}
-            className="flex items-center gap-2"
-            aria-current={active ? 'step' : undefined}
-          >
-            {index > 0 ? <span aria-hidden="true" className="bg-outline-variant h-px w-6" /> : null}
-            <span
-              aria-hidden="true"
-              className={cn(
-                'inline-flex size-6 items-center justify-center rounded-full [&>svg]:size-4',
-                done || active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-highest text-on-surface-variant',
-              )}
-            >
-              {done ? (
-                <Check />
-              ) : (
-                <Text token="label-medium" tone="inherit">
-                  {item.number}
-                </Text>
-              )}
-            </span>
-            <Text token="label-large" tone={active ? 'default' : 'muted'}>
-              {item.label}
-            </Text>
-          </li>
-        );
-      })}
-    </ol>
-  );
+export function ImportSteps({ step }: ImportStepsProps): JSX.Element {
+  return <StepTracker aria-label="Import steps" steps={STAGES} current={STAGE_INDEX[step]} />;
 }
 
 /** Props for {@link PasteStep}. */

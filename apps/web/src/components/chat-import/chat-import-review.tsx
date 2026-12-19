@@ -16,8 +16,7 @@ import type {
   DocketImportIssue,
 } from '@docket/work/chat-import-contract';
 import { EntityList, EntityListRow } from '@docket/ui/components';
-import { cn } from '@docket/ui/lib/utils';
-import { DialogBody, Text } from '@docket/ui/primitives';
+import { DecorativeIcon, DialogBody, Stack, Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { describeObject } from '@/lib/actions/object';
@@ -130,12 +129,8 @@ interface RowGlyphProps {
 
 /** The glyph Docket gives an entity of this kind, so each row says what it becomes. */
 function RowGlyph({ kind }: RowGlyphProps): JSX.Element {
-  const Icon = describeObject(kind).icon;
-  return <Icon aria-hidden="true" className="text-on-surface-variant size-4" />;
+  return <DecorativeIcon icon={describeObject(kind).icon} variant="inline" />;
 }
-
-/** Indents a task by its project's glyph and gap, so the task's glyph sits under the title. */
-const LEVEL_INDENT: Record<PreviewRow['level'], string> = { 0: '', 1: 'pl-9' };
 
 /** Props for {@link RowDetails}. */
 interface RowDetailsProps {
@@ -147,14 +142,14 @@ interface RowDetailsProps {
 /** The lines under a row's title: its due date, then what it needs, one sentence per line. */
 function RowDetails({ due, problems }: RowDetailsProps): JSX.Element {
   return (
-    <span className="flex flex-col">
+    <Stack as="span">
       {due === null ? null : <span>{`Due ${due}`}</span>}
       {problems.map((problem) => (
         <Text key={problem} as="span" token="body-medium" tone="error">
           {problem}
         </Text>
       ))}
-    </span>
+    </Stack>
   );
 }
 
@@ -178,9 +173,9 @@ export function ExportProblems({ issues, draft }: ExportProblemsProps): JSX.Elem
             <EntityListRow
               key={row.key}
               interactive={false}
-              className={cn(LEVEL_INDENT[row.level], detailed && 'items-start')}
+              nested={row.level === 1}
               leading={<RowGlyph kind={row.kind} />}
-              title={<span className="min-w-0 break-words whitespace-normal">{row.title}</span>}
+              title={row.title}
               subtitle={detailed ? <RowDetails due={due} problems={row.problems} /> : undefined}
               wrap="all"
             />

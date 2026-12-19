@@ -1,14 +1,10 @@
 'use client';
 
 /*
- * Marked a client module because {@link DialogContent} restores focus to its opener with `React.useRef`
- * and `React.useCallback` — hooks, and DOM-only ones at that. Radix's own interactive packages
- * ship this directive, but that boundary does not extend to the focus handling written here.
- *
- * Nothing currently renders this from a Server Component, so this is a guard rather than a fix:
- * without it, the first server-rendered dialog would fail at the `useRef` call. The stateless
- * primitives beside it (button, card, badge, input, separator) genuinely do not need the
- * directive and deliberately do not carry it, so they stay usable from Server Components.
+ * Marked a client module because every part wraps Radix's interactive dialog and is used with
+ * event handlers such as `onOpenChange` and `onOpenAutoFocus`, which only a client module can
+ * receive. The stateless primitives beside it (button, card, badge, input, separator) do not
+ * carry the directive, so they stay usable from Server Components.
  */
 
 /**
@@ -51,7 +47,7 @@
  * ```
  */
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import * as React from 'react';
+import type * as React from 'react';
 
 import { X } from '../icons/x';
 
@@ -361,8 +357,10 @@ export function DialogBody({
  * Actions row at the bottom of the dialog (primary + Cancel).
  *
  * @remarks
- * Right-aligns its children on wide viewports and stacks them (reversed, primary last) on
- * narrow ones, matching the shadcn dialog footer convention.
+ * One right-aligned row on every width, the way of Material 3 dialog actions: the way back, then
+ * the primary action at the trailing edge. On a phone a stack of full-width buttons reads as a pile
+ * of equal choices and pushes the dialog's content up, so the row stays a row and only wraps when
+ * its buttons cannot fit side by side.
  */
 export function DialogFooter({
   className,
@@ -372,7 +370,7 @@ export function DialogFooter({
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        'flex shrink-0 flex-wrap items-center justify-end gap-2',
         overlayInsetClass(inset, 'footer'),
         className,
       )}

@@ -812,6 +812,11 @@ each apply `px-6 py-4`. There used to be a second geometry here — a fallback c
 call sites that passed no presentation — and it carried a `p-6`, so a dialog using both landed on a
 48px horizontal inset against its migrated neighbours' 24px. One contract, no second spelling.
 
+**Dialog actions stay in one row.** `DialogFooter` right-aligns the way back and then the
+primary action on every width, and wraps only when the buttons cannot fit side by side. It used to
+stack them full width on phones, which read as a pile of equal choices. Give each step two actions
+at most: the way back and one primary action.
+
 When a form owns the footer so Enter submits, the form becomes the panel's flex column
 (`flex min-h-0 flex-1 flex-col`) and the body slot goes inside it. That is what keeps the actions
 fixed while the fields scroll.

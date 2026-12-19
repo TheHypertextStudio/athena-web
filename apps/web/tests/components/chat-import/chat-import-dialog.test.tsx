@@ -87,12 +87,10 @@ describe('ChatImportDialog', () => {
     expect(currentStep()).toContain('Reply');
     expect(document.activeElement).toBe(replyField());
     expect(screen.getByText('Copy the chatbot’s reply and paste it here.')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt again' }));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledTimes(2);
-    });
-    expect(writeText).toHaveBeenLastCalledWith(PROMPT);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(
+      expect.arrayContaining(['Back', 'Continue']),
+    );
+    expect(screen.queryByRole('button', { name: 'Copy prompt again' })).toBeNull();
   });
 
   it('stays on the first step when the copy fails', async () => {
@@ -114,7 +112,7 @@ describe('ChatImportDialog', () => {
       screen.getByText('Some items have mistakes. Copy the fix request into the same chat.'),
     ).toBeTruthy();
     expect(exportPreview()).toContain('Needs a list of items.');
-    expect(currentStep()).toContain('Reply');
+    expect(currentStep()).toContain('Review');
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(replyField().value).toBe(
       'Done.\n\n```docket-import\n{\n  "format": "docket-import/1",\n  "items": []\n}\n```',
@@ -195,12 +193,7 @@ describe('ChatImportDialog', () => {
     ).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Item "t1": needs a title.'));
     expect(replyField().value).toBe('');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Copy fix request again' }));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledTimes(2);
-    });
-    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('needs a title.'));
+    expect(currentStep()).toContain('Reply');
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(exportPreview()).toContain('Untitled task');
@@ -257,24 +250,44 @@ describe('ChatImportDialog', () => {
     expect(order).toEqual([...order].sort((left, right) => left - right));
   });
 
-  it('keeps text with no export in the field and sends it nowhere', async () => {
+  it('moves text with no export on to Review and sends it nowhere', async () => {
     renderDialog();
     const conversation = 'You: can we ship Friday?\nGemini: Yes, after the invite email goes out.';
 
     await paste(conversation);
 
-    expect(screen.getByText('No export found. Paste the chatbot’s whole reply.')).toBeTruthy();
-    expect(replyField().value).toBe(conversation);
-    expect(replyField().getAttribute('aria-invalid')).toBe('true');
-    expect(currentStep()).toContain('Reply');
+    expect(
+      screen.getByText(
+        'That text has no export. Paste the chatbot’s whole reply, or copy the prompt again.',
+      ),
+    ).toBeTruthy();
+    expect(currentStep()).toContain('Review');
+    expect(screen.queryByLabelText('Chatbot’s reply')).toBeNull();
     expect(screen.queryByRole('button', { name: /Athena/ })).toBeNull();
     expect(post).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(replyField().value).toBe(conversation);
   });
 
-  it('clears the warning on an edit and opens the corrected reply with Continue', async () => {
+  it('copies the prompt again from Review and waits for a new reply', async () => {
+    renderDialog();
+    await paste('Only the summary, without the export.');
+    writeText.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt again' }));
+
+    await screen.findByLabelText('Chatbot’s reply');
+    expect(writeText).toHaveBeenCalledWith(PROMPT);
+    expect(replyField().value).toBe('');
+    expect(currentStep()).toContain('Reply');
+  });
+
+  it('opens a corrected reply with Continue after going back to it', async () => {
     post.mockResolvedValue(planResponse());
     renderDialog();
     await paste('Only the summary, without the export.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
     fireEvent.change(replyField(), {
       target: {
@@ -284,16 +297,14 @@ describe('ChatImportDialog', () => {
         }),
       },
     });
-
-    expect(replyField().getAttribute('aria-invalid')).toBe('false');
-    expect(screen.getByText('Copy the chatbot’s reply and paste it here.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith('/orgs/org_1/plans/plan_1');
     });
   });
 
-  it('keeps the tracker on Reply while a reply needs work', async () => {
+  it('moves the tracker on to Review when a reply needs work', async () => {
     renderDialog();
     expect(currentStep()).toContain('Prompt');
 
@@ -303,6 +314,6 @@ describe('ChatImportDialog', () => {
     fireEvent.change(replyField(), { target: { value: untitled } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(exportPreview()).toContain('Untitled task');
-    expect(currentStep()).toContain('Reply');
+    expect(currentStep()).toContain('Review');
   });
 });

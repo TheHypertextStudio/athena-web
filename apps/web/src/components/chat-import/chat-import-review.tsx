@@ -6,8 +6,8 @@
  * @remarks
  * A valid export never shows here: it opens straight on the planning canvas. A refused export is
  * shown as the plan it would become, in Docket's own entity rows: the initiative, each project
- * with its tasks beneath it, and the loose tasks under "Tasks from chat", where the import would
- * put them. What an item needs sits on that item's row, so the person sees which part of the plan
+ * with its tasks one step in beneath it, and the loose tasks under "Tasks from chat", where the
+ * import would put them. What an item needs sits on that item's row, so the person sees which part of the plan
  * each mistake is in. Problems with the export as a whole sit on the initiative.
  */
 import type {
@@ -51,8 +51,11 @@ interface PreviewRow {
   readonly kind: PreviewKind;
   readonly title: string;
   readonly due?: string;
-  /** How far the row sits in: the initiative, its projects, their tasks. */
-  readonly level: 0 | 1 | 2;
+  /**
+   * How far the row sits in. The initiative and its projects share the edge, since every project
+   * in the export is under its one initiative; tasks sit one step in, under their project.
+   */
+  readonly level: 0 | 1;
   readonly problems: readonly string[];
 }
 
@@ -71,7 +74,7 @@ function itemRow(
     kind,
     title: item.title ?? (kind === 'project' ? 'Untitled project' : 'Untitled task'),
     ...(item.due ? { due: item.due } : {}),
-    level: kind === 'project' ? 1 : 2,
+    level: kind === 'project' ? 0 : 1,
     problems: problems.get(item.index) ?? [],
   };
 }
@@ -114,7 +117,7 @@ function previewRows(
   }
   const loose = draft.items.filter((item) => item.kind !== 'project' && !placed.has(item.index));
   if (loose.length > 0) {
-    rows.push({ key: 'loose', kind: 'project', title: LOOSE_TASKS_TITLE, level: 1, problems: [] });
+    rows.push({ key: 'loose', kind: 'project', title: LOOSE_TASKS_TITLE, level: 0, problems: [] });
     rows.push(...loose.map((task) => itemRow(task, problems)));
   }
   return rows;
@@ -131,8 +134,8 @@ function RowGlyph({ kind }: RowGlyphProps): JSX.Element {
   return <Icon aria-hidden="true" className="text-on-surface-variant size-4" />;
 }
 
-/** Indents a row by one leading glyph and its gap per level. */
-const LEVEL_INDENT: Record<PreviewRow['level'], string> = { 0: '', 1: 'pl-9', 2: 'pl-15' };
+/** Indents a task by its project's glyph and gap, so the task's glyph sits under the title. */
+const LEVEL_INDENT: Record<PreviewRow['level'], string> = { 0: '', 1: 'pl-9' };
 
 /** Props for {@link RowDetails}. */
 interface RowDetailsProps {

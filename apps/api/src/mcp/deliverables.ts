@@ -83,7 +83,7 @@ export function registerDeliverableTools(server: McpRegistrar, ctx: McpContext):
     {
       title: 'Upload deliverable',
       description:
-        'Upload private UTF-8 textContent (without base64 expansion or text changes) or canonical binary base64, up to 4 MiB; use manage_upload for larger files. The server cannot read local paths. After an uncertain result, reuse uploadId with identical file details/bytes. Recover private uploads via list_my_deliverable_drafts; attach IDs in comment/report_status. Drafts expire in seven days; posts allow ten files. Never send credentials or upload without permission.',
+        'Upload a private draft file up to 4 MiB to attach in comment/report_status; use manage_upload for larger files.\n\nUpload private UTF-8 textContent (without base64 expansion or text changes) or canonical binary base64, up to 4 MiB; use manage_upload for larger files. The server cannot read local paths. After an uncertain result, reuse uploadId with identical file details/bytes. Recover private uploads via list_my_deliverable_drafts; attach IDs in comment/report_status. Drafts expire in seven days; posts allow ten files. Never send credentials or upload without permission.',
       inputSchema: uploadInput.shape,
       outputSchema: DeliverableOut.shape,
       annotations: {
@@ -204,7 +204,7 @@ function registerDeliverableUploadSessionTool(server: McpRegistrar, ctx: McpCont
     {
       title: 'Prepare a deliverable upload',
       description:
-        'Legacy private 4 MiB upload-only URL for a local agent file: orgId, fileName, optional mimeType/title. POST multipart field `file` to uploadUrl with header `X-Docket-Upload-Token: uploadToken`, avoiding base64/large MCP requests. The token accepts only that file, expires in 15 minutes, and retries need identical bytes. The upload response returns a private draft file ID for comment/report_status. Never share tokens or upload without permission. Prefer manage_upload for resumable files.',
+        'Legacy: get a one-file upload URL for a local file up to 4 MiB. Prefer manage_upload.\n\nLegacy private 4 MiB upload-only URL for a local agent file: orgId, fileName, optional mimeType/title. POST multipart field `file` to uploadUrl with header `X-Docket-Upload-Token: uploadToken`, avoiding base64/large MCP requests. The token accepts only that file, expires in 15 minutes, and retries need identical bytes. The upload response returns a private draft file ID for comment/report_status. Never share tokens or upload without permission. Prefer manage_upload for resumable files.',
       inputSchema: uploadSessionInput.shape,
       outputSchema: DeliverableUploadSessionOut.shape,
       annotations: {

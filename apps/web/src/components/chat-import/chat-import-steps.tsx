@@ -11,19 +11,21 @@ import { cn } from '@docket/ui/lib/utils';
 import type { JSX } from 'react';
 
 /**
- * Where the dialog stands. `review` is an export with mistakes, shown as the plan it would become.
- * A valid export never reaches it; it opens as a draft plan. Text with no export stays on `paste`.
+ * Where the dialog stands. `review` is a reply that needs work: an export with mistakes, or text
+ * with no export. A valid export never reaches it in the dialog; it opens as a draft plan, which
+ * is where it is reviewed.
  */
 export type ChatImportStep = 'copy' | 'paste' | 'review';
 
-/**
- * The two stages, named for what they stand for; the description under the tracker says what to
- * do. A reply that needs work is still the Reply stage.
- */
+/** The stages, named for what they stand for; the description under the tracker says what to do. */
 const TRACKER = [
   { number: 1, label: 'Prompt' },
   { number: 2, label: 'Reply' },
+  { number: 3, label: 'Review' },
 ] as const;
+
+/** The tracker number of each step. */
+const STEP_NUMBER: Record<ChatImportStep, number> = { copy: 1, paste: 2, review: 3 };
 
 /** Props for {@link StepTracker}. */
 interface StepTrackerProps {
@@ -32,7 +34,7 @@ interface StepTrackerProps {
 
 /** The numbered stages, so the person always knows how far along they are. */
 export function StepTracker({ step }: StepTrackerProps): JSX.Element {
-  const current = step === 'copy' ? 1 : 2;
+  const current = STEP_NUMBER[step];
   return (
     <ol className="flex items-center gap-2" aria-label="Import steps">
       {TRACKER.map((item, index) => {
@@ -77,8 +79,6 @@ interface PasteStepProps {
   readonly text: string;
   /** True while a valid export is being opened as a draft plan. */
   readonly opening: boolean;
-  /** True when the text was checked and holds no export; the line above the field says why. */
-  readonly invalid: boolean;
   readonly onTextChange: (text: string) => void;
   /** A reply pasted into the empty field, laid out, for the dialog to check at once. */
   readonly onPasted: (text: string) => void;
@@ -90,18 +90,11 @@ interface PasteStepProps {
  * block indented, and moves on at once: a valid export opens as a draft plan. Typing or pasting
  * into text that is already there edits it in place.
  */
-export function PasteStep({
-  text,
-  opening,
-  invalid,
-  onTextChange,
-  onPasted,
-}: PasteStepProps): JSX.Element {
+export function PasteStep({ text, opening, onTextChange, onPasted }: PasteStepProps): JSX.Element {
   return (
     <DialogBody>
       <Textarea
         aria-label="Chatbot’s reply"
-        aria-invalid={invalid}
         autoFocus
         disabled={opening}
         value={text}

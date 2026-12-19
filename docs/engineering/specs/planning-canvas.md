@@ -221,25 +221,27 @@ written into the item's description. An invalid block is rejected with one issue
 and writes nothing. Nothing is created until the person commits on the canvas, and the commit is
 one undoable change set like any other.
 
-The dialog (command palette, "Import from a chatbot") has two stages, Prompt and Reply, each with
-one primary action and one line under the tracker saying what to do. Prompt has no body: "Copy
-prompt" moves to Reply on success, and a failed copy stays put with "Try again". Reply is one
-unlabelled field, since that line already says what goes in it. A reply pasted into the empty field
-is trimmed and its block's JSON indented two spaces (`formatDocketImport`); text typed or edited in
-the field moves on with "Continue". A valid block opens straight on the planning canvas as a draft
-plan and the dialog closes. Otherwise the tracker stays on Reply:
+The dialog (command palette, "Import from a chatbot") has three stages, Prompt, Reply and Review.
+Each step has two actions, the way back and one primary action, and one line under the tracker
+saying what to do. Prompt has no body: "Copy prompt" moves to Reply on success, and a failed copy
+stays put with "Try again". Reply is one unlabelled field, since that line already says what goes
+in it. A reply pasted into the empty field is trimmed and its block's JSON indented two spaces
+(`formatDocketImport`); text typed or edited in the field moves on with "Continue". A valid block
+opens straight on the planning canvas as a draft plan, which is where it is reviewed, and the
+dialog closes. A reply that needs work moves on to Review rather than changing Reply in place:
 
 - A refused block is shown as the plan it would become, in Docket's entity rows with each kind's
   glyph: the initiative (the block's `title`, or "Imported from chat"), each project with its tasks
-  indented beneath it, and "Tasks from chat" with the tasks that name no project in the block. The
-  parser reads a refused block as far as it goes (`draft` on the `invalid` result) so every item can
-  be shown. Each row lists what that item needs; problems with the block as a whole sit on the
-  initiative. "Copy fix request" copies a request naming each item by its id for the chatbot and
-  moves to an empty paste field for its new reply; "Back" from there returns to the refused reply.
-- Text with no block stays in the field, marked invalid, so the person sees what they pasted, and
-  the line says "No export found. Paste the chatbot's whole reply." Nothing is sent. Editing the
-  text clears the mark, and "Continue" checks it again. The dialog never sends pasted text to
-  Athena; the API's prose path serves MCP clients only.
+  one step in beneath it, and "Tasks from chat" with the tasks that name no project in the block.
+  The parser reads a refused block as far as it goes (`draft` on the `invalid` result) so every
+  item can be shown. Each row lists what that item needs; problems with the block as a whole sit
+  on the initiative. "Copy fix request" copies a request naming each item by its id for the chatbot
+  and moves to an empty Reply field for its new reply; "Back" from there returns to the refused
+  reply.
+- Text with no block gets one line, "That text has no export", and no body. Nothing is sent.
+  "Copy prompt again" copies the prompt and returns to an empty Reply field; "Back" returns the text
+  to the field to fix. The dialog never sends pasted text to Athena; the API's prose path serves
+  MCP clients only.
 
 ## Deferred
 

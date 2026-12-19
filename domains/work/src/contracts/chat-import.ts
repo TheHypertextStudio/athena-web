@@ -16,6 +16,11 @@ export const DOCKET_IMPORT_FORMAT = 'docket-import/1';
 export const DOCKET_IMPORT_FENCE = 'docket-import';
 /** The most items one import may carry. */
 export const DOCKET_IMPORT_MAX_ITEMS = 200;
+/**
+ * How many characters of text with no block Athena reads to draft one task from it. A pasted
+ * conversation is usually longer; the rest is not read.
+ */
+export const CHAT_IMPORT_PROSE_READ_LIMIT = 4000;
 
 /** One proposed task or project. */
 export const DocketImportItem = z

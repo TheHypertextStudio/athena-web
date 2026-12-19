@@ -24,13 +24,20 @@ describe('PlanStateChip', () => {
 
 describe('planCardClasses', () => {
   it('draws no outline at rest, leaving the state to the chip', () => {
-    expect(planCardClasses(false, false)).not.toMatch(/border|ring-2|plan-node-enter/);
+    expect(planCardClasses(false, false, 'raised')).not.toMatch(/border|ring-2|plan-node-enter/);
   });
 
   it('adds the arrival motion and the selection ring', () => {
-    const classes = planCardClasses(true, true);
+    const classes = planCardClasses(true, true, 'raised');
     expect(classes).toContain('plan-node-enter');
     expect(classes).toContain('ring-2');
+  });
+
+  it('raises a card off the canvas, keeps a row flat, and lifts either while dragged', () => {
+    expect(planCardClasses(false, false, 'raised')).toContain('shadow-level1');
+    expect(planCardClasses(false, false, 'raised')).toContain('hover:shadow-level2');
+    expect(planCardClasses(false, false, 'flat')).not.toMatch(/shadow-level/);
+    expect(planCardClasses(false, false, 'lifted')).toContain('shadow-level3');
   });
 });
 

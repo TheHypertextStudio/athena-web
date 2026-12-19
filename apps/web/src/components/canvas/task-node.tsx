@@ -14,13 +14,14 @@ import type { WorkStatusCategory } from '@docket/work/work-status-contract';
 import type { Priority } from '@docket/work/task-contract';
 import { type ActorKind, ActorAvatar, StatusIcon } from '@docket/ui/components';
 import { cn } from '@docket/ui/lib/utils';
-import { CRITICAL_PAINT, surfaceToneColor } from '@docket/ui/primitives';
+import { CRITICAL_PAINT, surfaceElevation, surfaceToneColor } from '@docket/ui/primitives';
 import { type NodeProps, NodeToolbar, Position } from '@xyflow/react';
 import { memo } from 'react';
 
 import { formatCalendarDate } from '@/lib/format-date';
 import { isEnded } from '@/lib/work-category';
 
+import type { RelationDropTargetBinding } from '@/components/dnd/use-relation-drop-target';
 import { ObjectSurface } from '@/components/objects/object-surface';
 import { useSelectableRow } from '@/components/selection';
 
@@ -124,7 +125,39 @@ export function taskData(node: { data: unknown }): TaskNodeData {
 }
 
 /** A single task card on the canvas. */
-function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): React.JSX.Element {
+/** What a task card's classes depend on besides its fixed shape. */
+interface TaskCardState {
+  /** Whether the canvas is in its compact density. */
+  readonly compact: boolean;
+  /** Whether the card is selected on the canvas or in the shared selection. */
+  readonly selected: boolean;
+  /** Whether the card is being dragged, which lifts it. */
+  readonly dragging: boolean;
+  /** The card's relation drop target. */
+  readonly relation: RelationDropTargetBinding;
+  /** The node's data, which carries the hierarchy drag state. */
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
+/** A task card's surface, elevation, size, selection ring and drop feedback. */
+function taskCardClasses({ compact, selected, dragging, relation, data }: TaskCardState): string {
+  return cn(
+    surfaceToneColor('floating'),
+    surfaceElevation(dragging ? 'lifted' : 'raised'),
+    'task-branch-header group relative flex items-start gap-2.5 rounded-xl transition-[color,background-color,box-shadow]',
+    compact ? 'h-14 w-[240px] px-2.5 py-2' : 'h-[84px] w-[300px] px-3 py-2.5',
+    selected && 'ring-primary ring-2',
+    relation.dropProps.className,
+    relation.dropState === 'accept' && 'ring-primary bg-primary/8 ring-2 ring-inset',
+    relation.dropState === 'reject' && REJECTED_DROP_CLASS,
+    data['hierarchyDropState'] === 'accept' && 'ring-primary bg-primary/8 ring-2 ring-inset',
+    data['hierarchyDropState'] === 'reject' && REJECTED_DROP_CLASS,
+    data['hierarchyDragOrigin'] === true && 'opacity-40',
+  );
+}
+
+function TaskNodeComponent(props: NodeProps): React.JSX.Element {
+  const { id, data, selected, dragging, isConnectable } = props;
   const {
     title,
     state,
@@ -176,18 +209,13 @@ function TaskNodeComponent({ id, data, selected, isConnectable }: NodeProps): Re
         }}
         data-drop-state={relation.dropProps['data-drop-state']}
         style={{ viewTransitionName: taskNodeTransitionName(id) }}
-        className={cn(
-          surfaceToneColor('floating'),
-          'task-branch-header group relative flex items-start gap-2.5 rounded-xl transition-colors',
-          compact ? 'h-14 w-[240px] px-2.5 py-2' : 'h-[84px] w-[300px] px-3 py-2.5',
-          (selected || selection.selected) && 'ring-primary ring-2',
-          relation.dropProps.className,
-          relation.dropState === 'accept' && 'ring-primary bg-primary/8 ring-2 ring-inset',
-          relation.dropState === 'reject' && REJECTED_DROP_CLASS,
-          data['hierarchyDropState'] === 'accept' && 'ring-primary bg-primary/8 ring-2 ring-inset',
-          data['hierarchyDropState'] === 'reject' && REJECTED_DROP_CLASS,
-          data['hierarchyDragOrigin'] === true && 'opacity-40',
-        )}
+        className={taskCardClasses({
+          compact,
+          selected: selected || selection.selected,
+          dragging,
+          relation,
+          data,
+        })}
       >
         {actions !== null ? (
           <NodeToolbar position={Position.Top} offset={8}>

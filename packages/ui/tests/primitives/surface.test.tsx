@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SURFACE_TONES,
   Surface,
+  surfaceElevation,
   surfaceToneColor,
   surfaceToneVariable,
 } from '../../src/primitives/surface';
@@ -51,5 +52,19 @@ describe('Surface', () => {
   it('names the default card role in the rendered output', () => {
     render(<Surface data-testid="default-surface">content</Surface>);
     expect(screen.getByTestId('default-surface')).toHaveAttribute('data-surface-tone', 'card');
+  });
+
+  it('casts no shadow unless it names an elevation role', () => {
+    render(
+      <>
+        <Surface data-testid="resting" />
+        <Surface elevation="floating" tone="floating" data-testid="chrome" />
+      </>,
+    );
+    expect(screen.getByTestId('resting').className).not.toMatch(/shadow/);
+    expect(screen.getByTestId('chrome')).toHaveClass('shadow-level2');
+    expect(surfaceElevation('raised')).toBe('shadow-level1 hover:shadow-level2');
+    expect(surfaceElevation('lifted')).toBe('shadow-level3');
+    expect(surfaceElevation('flat')).toBe('');
   });
 });

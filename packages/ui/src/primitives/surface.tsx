@@ -26,7 +26,7 @@
  * ```
  */
 import { type VariantProps, cva } from 'class-variance-authority';
-import * as React from 'react';
+import type * as React from 'react';
 
 import { cn } from '../lib/utils';
 
@@ -80,9 +80,43 @@ export function surfaceToneVariable(tone: SurfaceTone): string {
   return variables[tone];
 }
 
+/**
+ * How far a surface stands off what is behind it, on the MD3 elevation scale (`shadow-level*`).
+ *
+ * @remarks
+ * Most surfaces are `flat`: the design system separates regions with a tonal step, and a resting
+ * card, chip, field or band casts no shadow. The other roles are for a work surface such as a
+ * canvas, where objects sit above a plane and are moved over each other and over the lines between
+ * them, which a tonal step alone cannot show. A `raised` object rests at level 1 and comes up to
+ * level 2 under the pointer; a `lifted` one is being moved and sits at level 3; `floating` chrome
+ * (a bar, a toolbar or a column over the canvas) sits at level 2, above the objects at rest. Only
+ * one surface in a stack casts a shadow: what sits inside a raised object stays `flat`.
+ */
+const SURFACE_ELEVATION = {
+  flat: '',
+  raised: 'shadow-level1 hover:shadow-level2',
+  lifted: 'shadow-level3',
+  floating: 'shadow-level2',
+} as const;
+
+/** A surface's elevation role. */
+export type SurfaceElevation = keyof typeof SURFACE_ELEVATION;
+
+/**
+ * Return the shadow utilities for one elevation role, for surfaces that are not a {@link Surface}.
+ *
+ * @param elevation - The role; see the elevation scale above.
+ * @returns the shadow classes, empty for `flat`.
+ */
+export function surfaceElevation(elevation: SurfaceElevation): string {
+  return SURFACE_ELEVATION[elevation];
+}
+
 const surfaceVariants = cva('min-w-0', {
   variants: {
     tone: SURFACE_TONE,
+    /** How far the surface stands off what is behind it; `flat` for every resting region. */
+    elevation: SURFACE_ELEVATION,
     /**
      * Corner radius. `none` is for full-bleed regions such as a band.
      *
@@ -106,7 +140,7 @@ const surfaceVariants = cva('min-w-0', {
       roomy: 'p-4',
     },
   },
-  defaultVariants: { tone: 'card', shape: 'medium', pad: 'none' },
+  defaultVariants: { tone: 'card', elevation: 'flat', shape: 'medium', pad: 'none' },
 });
 
 /** The elements a surface may render as. A surface is a region, never a control. */
@@ -142,12 +176,13 @@ export interface SurfaceProps
  * The variant is `tone`, not `role`: `role` is a reserved ARIA attribute, and a component that
  * shadowed it would make the accessible role unspellable on any surface.
  *
- * @param props - The {@link SurfaceProps}: a `tone`, plus optional `shape` and `pad`.
+ * @param props - The {@link SurfaceProps}: a `tone`, plus optional `elevation`, `shape` and `pad`.
  * @returns the surface element wrapping `children`.
  */
 export function Surface({
   as: Element = 'div',
   tone,
+  elevation,
   shape,
   pad,
   className,
@@ -157,7 +192,7 @@ export function Surface({
   const resolvedTone = tone ?? 'card';
   return (
     <Component
-      className={cn(surfaceVariants({ tone: resolvedTone, shape, pad }), className)}
+      className={cn(surfaceVariants({ tone: resolvedTone, elevation, shape, pad }), className)}
       data-surface-tone={resolvedTone}
       {...props}
     />

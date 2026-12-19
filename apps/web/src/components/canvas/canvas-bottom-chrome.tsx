@@ -8,6 +8,8 @@
  * between them. Kept clear of any floating column on the right, and measured by the canvas so
  * the frame keeps its bottom padding above this row.
  */
+import { cn } from '@docket/ui/lib/utils';
+import { surfaceElevation } from '@docket/ui/primitives';
 import { MiniMap } from '@xyflow/react';
 import type { FitViewOptions, Node } from '@xyflow/react';
 import type { JSX, ReactNode, RefObject } from 'react';
@@ -73,7 +75,10 @@ export function CanvasBottomChrome({
                 {...(nodeColor !== undefined ? { nodeColor } : {})}
                 maskColor="color-mix(in srgb, var(--color-surface) 70%, transparent)"
                 bgColor="var(--color-surface-container-low)"
-                className="!rounded-corner-lg pointer-events-auto !static !m-0 !h-[150px] !w-[200px] shrink-0"
+                className={cn(
+                  surfaceElevation('floating'),
+                  '!rounded-corner-lg pointer-events-auto !static !m-0 !h-[150px] !w-[200px] shrink-0',
+                )}
               />
             ) : (
               <div aria-hidden className="w-10 shrink-0" />

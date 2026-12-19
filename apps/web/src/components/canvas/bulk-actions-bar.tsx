@@ -225,6 +225,7 @@ export default function BulkActionsBar({
       <CanvasOverlayPanel position="top-center">
         <Surface
           tone="floating"
+          elevation="floating"
           shape="medium"
           className="text-on-surface flex max-w-[calc(100vw-1rem)] flex-nowrap items-center gap-1 overflow-x-auto px-2 py-1.5"
           aria-label={`${String(count)} selected`}

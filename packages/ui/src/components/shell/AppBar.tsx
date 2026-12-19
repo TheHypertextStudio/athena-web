@@ -42,7 +42,7 @@
  * />
  * ```
  */
-import * as React from 'react';
+import type * as React from 'react';
 
 import { cn } from '../../lib/utils';
 import { Surface } from '../../primitives/surface';
@@ -127,6 +127,7 @@ export function AppBar({
       <Surface
         as="section"
         tone="floating"
+        elevation="floating"
         shape="small"
         aria-label={ariaLabel}
         className={cn('@container flex min-w-0 flex-nowrap items-center gap-2 p-0.5', className)}

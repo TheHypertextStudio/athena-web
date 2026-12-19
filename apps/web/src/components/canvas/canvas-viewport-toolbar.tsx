@@ -159,6 +159,7 @@ export default function CanvasViewportToolbar({
   return (
     <Surface
       tone="floating"
+      elevation="floating"
       shape="small"
       className="pointer-events-auto flex shrink-0 items-center gap-1 p-0.5"
       role="toolbar"

@@ -113,7 +113,7 @@ function AddSubtaskButton({ node, id, actions }: SubtaskToggleProps): JSX.Elemen
   );
 }
 
-function PlanTaskNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
+function PlanTaskNodeComponent({ id, data, selected, dragging }: NodeProps): JSX.Element {
   const node = data as PlanTaskNodeData;
   const actions = usePlanCanvasActions();
   const changed = new Set(node.changedFields);
@@ -132,7 +132,8 @@ function PlanTaskNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
       className={cn(
         rowSurface(node.depth),
         'group relative flex size-full items-center gap-1.5 rounded-md pr-2 pl-1',
-        planCardClasses(node.entered, selected),
+        // A row's project casts the shadow, so a row stays flat until it is picked up.
+        planCardClasses(node.entered, selected, dragging ? 'lifted' : 'flat'),
       )}
     >
       <PlanDependencyHandle id="dep-in" type="target" position={Position.Top} size="!size-1.5" />

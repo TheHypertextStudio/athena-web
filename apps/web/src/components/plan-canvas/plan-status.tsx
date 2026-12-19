@@ -14,7 +14,12 @@
 import type { PlanNodeStatus } from '@docket/work/plan-draft-contract';
 import { ArrowRight, CheckCircle2, CircleAlert, CircleDashed } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
-import { Badge, surfaceToneColor } from '@docket/ui/primitives';
+import {
+  Badge,
+  surfaceElevation,
+  surfaceToneColor,
+  type SurfaceElevation,
+} from '@docket/ui/primitives';
 import { Handle, type HandleType, type Position } from '@xyflow/react';
 import type { CSSProperties, JSX, ReactNode } from 'react';
 
@@ -130,11 +135,26 @@ export function PlanField({
 }
 
 /**
- * The classes a plan card wears for its arrival and its selection. State is the chip's to carry:
- * a card draws no outline for it, so the board stays one tonal surface per node.
+ * The classes a plan card wears for its elevation, its arrival and its selection. State is the
+ * chip's to carry: a card draws no outline for it, so the board stays one tonal surface per node.
+ *
+ * @param entered - Whether the card just arrived, which plays its entrance once.
+ * @param selected - Whether the card is selected, which rings it.
+ * @param elevation - The card's elevation role: `raised` for an initiative or project resting on
+ *   the canvas, `flat` for a row inside a project, `lifted` for either while it is dragged.
+ * @returns the class list.
  */
-export function planCardClasses(entered: boolean, selected: boolean): string {
-  return cn('transition-colors', entered && 'plan-node-enter', selected && 'ring-primary ring-2');
+export function planCardClasses(
+  entered: boolean,
+  selected: boolean,
+  elevation: SurfaceElevation,
+): string {
+  return cn(
+    'transition-[color,background-color,box-shadow]',
+    surfaceElevation(elevation),
+    entered && 'plan-node-enter',
+    selected && 'ring-primary ring-2',
+  );
 }
 
 /** The size utility a handle takes. */

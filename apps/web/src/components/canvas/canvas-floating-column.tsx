@@ -123,6 +123,7 @@ export default function CanvasFloatingColumn({
       <Surface
         as="aside"
         tone="floating"
+        elevation="floating"
         shape="small"
         aria-label={label}
         tabIndex={-1}

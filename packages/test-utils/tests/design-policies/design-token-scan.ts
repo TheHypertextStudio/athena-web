@@ -209,6 +209,11 @@ export const SHADOW_ALLOWED_FILES: ReadonlySet<string> = new Set([
   // ceiling for either — nothing in the footer should out-rank the menus and dialogs above it.
   'apps/web/src/components/recovery-nudge-banner.tsx',
   'apps/web/src/components/service-worker-provider.tsx',
+  // `Surface`'s elevation roles, the one place a canvas gets its shadows. Objects on a canvas sit
+  // above its plane and are dragged over each other and over the lines between them, and the bars
+  // and columns floating over it cover content the person can still see. Every canvas object and
+  // every piece of canvas chrome names a role (`raised`, `lifted`, `floating`) instead of a shadow.
+  'packages/ui/src/primitives/surface.tsx',
 ]);
 
 /**

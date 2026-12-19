@@ -207,9 +207,11 @@ export { VirtualMenuSurface, type VirtualMenuSurfaceProps } from './virtual-menu
 export { Separator } from './separator';
 export {
   Surface,
+  surfaceElevation,
   surfaceToneColor,
   surfaceToneVariable,
   type SurfaceElement,
+  type SurfaceElevation,
   type SurfaceProps,
   type SurfaceTone,
 } from './surface';

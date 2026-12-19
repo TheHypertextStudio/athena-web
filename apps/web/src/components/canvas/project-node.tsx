@@ -30,11 +30,12 @@ import type { Health } from '@docket/work/capability-contract';
 import type { ProjectStatus } from '../../lib/contracts/project';
 import { ArrowRight } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
-import { CRITICAL_PAINT, surfaceToneColor } from '@docket/ui/primitives';
+import { CRITICAL_PAINT, surfaceElevation, surfaceToneColor } from '@docket/ui/primitives';
 import { type NodeProps } from '@xyflow/react';
 import Link from '@/components/docket-link';
 import { memo } from 'react';
 
+import type { RelationDropTargetBinding } from '@/components/dnd/use-relation-drop-target';
 import { HEALTH_FILL_CLASS, HEALTH_LABEL } from '@/components/entity-display/health';
 import { ObjectSurface } from '@/components/objects/object-surface';
 import { useWorkStatus } from '@/components/entity-display/use-work-status';
@@ -91,7 +92,34 @@ export function projectData(node: { data: unknown }): ProjectNodeData {
 }
 
 /** A single project card on the canvas. */
-function ProjectNodeComponent({ id, data, selected, isConnectable }: NodeProps): React.JSX.Element {
+/** What a project card's classes depend on besides its fixed shape. */
+interface ProjectCardState {
+  /** Whether the canvas is in its compact density. */
+  readonly compact: boolean;
+  /** Whether the card is selected on the canvas or in the shared selection. */
+  readonly selected: boolean;
+  /** Whether the card is being dragged, which lifts it. */
+  readonly dragging: boolean;
+  /** The card's relation drop target. */
+  readonly relation: RelationDropTargetBinding;
+}
+
+/** A project card's surface, elevation, selection ring and drop feedback. */
+function projectCardClasses({ compact, selected, dragging, relation }: ProjectCardState): string {
+  return cn(
+    surfaceToneColor('floating'),
+    surfaceElevation(dragging ? 'lifted' : 'raised'),
+    'group relative flex flex-col justify-center gap-1.5 overflow-hidden rounded-lg transition-[color,background-color,box-shadow]',
+    compact ? 'px-3' : 'px-3.5',
+    selected && 'ring-primary ring-2',
+    relation.dropProps.className,
+    relation.dropState === 'accept' && 'ring-primary bg-primary/8 ring-2 ring-inset',
+    relation.dropState === 'reject' && `${CRITICAL_PAINT.rejectedDrop} ring-2 ring-inset`,
+  );
+}
+
+function ProjectNodeComponent(props: NodeProps): React.JSX.Element {
+  const { id, data, selected, dragging, isConnectable } = props;
   const {
     name,
     orgId,
@@ -147,15 +175,12 @@ function ProjectNodeComponent({ id, data, selected, isConnectable }: NodeProps):
           width: size.width,
           height: size.height,
         }}
-        className={cn(
-          surfaceToneColor('floating'),
-          'group relative flex flex-col justify-center gap-1.5 overflow-hidden rounded-lg transition-colors',
-          compact ? 'px-3' : 'px-3.5',
-          (selected || selection.selected) && 'ring-primary ring-2',
-          relation.dropProps.className,
-          relation.dropState === 'accept' && 'ring-primary bg-primary/8 ring-2 ring-inset',
-          relation.dropState === 'reject' && `${CRITICAL_PAINT.rejectedDrop} ring-2 ring-inset`,
-        )}
+        className={projectCardClasses({
+          compact,
+          selected: selected || selection.selected,
+          dragging,
+          relation,
+        })}
       >
         {/*
         The states the border used to encode, carried by a leading accent instead: the focus of a

@@ -39,7 +39,7 @@ function projectLabel(node: PlanProjectNodeData): string {
   return parts.join(', ');
 }
 
-function PlanProjectNodeComponent({ id, data, selected }: NodeProps): JSX.Element {
+function PlanProjectNodeComponent({ id, data, selected, dragging }: NodeProps): JSX.Element {
   const node = data as PlanProjectNodeData;
   const actions = usePlanCanvasActions();
   const changed = new Set(node.changedFields);
@@ -55,7 +55,7 @@ function PlanProjectNodeComponent({ id, data, selected }: NodeProps): JSX.Elemen
       className={cn(
         surfaceToneColor('card'),
         'group rounded-corner-lg relative size-full',
-        planCardClasses(node.entered, selected),
+        planCardClasses(node.entered, selected, dragging ? 'lifted' : 'raised'),
       )}
     >
       <Handle

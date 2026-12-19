@@ -18,7 +18,8 @@ The short version:
 - **Pills** are `Chip` (pressable, must have a leading icon) or `Badge` (readable, fully round).
   Nothing else is pill-shaped.
 - **Fields** are one recipe with three variants, and none of them has a shadow.
-- **Shadows** exist only on overlays. **Borders** are the exception, not the separator of choice.
+- **Shadows** exist only on overlays and on a canvas's objects and floating chrome. **Borders** are
+  the exception, not the separator of choice.
 - **Athena and agents** use icons for the action or state at hand. Athena navigation uses a conversation glyph. Agent avatars use shape and fill. Do not use sparkles as a generic AI label or thin outlines to give resting update and agent surfaces identity.
 - **Nothing changes size** when you hover, focus, press, or select it.
 
@@ -919,8 +920,22 @@ Only overlay surfaces — things that float over content the user can still see:
 - `primitives/menu-styles.ts`, `dropdown-menu.tsx`, `context-menu.tsx`
 - `apps/web/src/components/command-palette/command-palette.tsx`
 
-That list is the enforced allow-set in `design-token-scan.ts`. A `shadow-*` utility anywhere else
-fails the build. `shadow-none` is always legal — it is the assertion that there is no shadow.
+On a canvas, objects sit above its plane and are dragged over each other and over the lines
+between them, and bars and columns float over it. They take `Surface`'s elevation roles
+(`surface.tsx`, `elevation` prop or `surfaceElevation()`), never a shadow utility of their own:
+
+| Role       | Level                     | Used by                                                       |
+| ---------- | ------------------------- | ------------------------------------------------------------- |
+| `flat`     | none                      | every resting region, and a row inside a canvas container     |
+| `raised`   | `level1`, `level2` hover  | an initiative, project or task card resting on a canvas       |
+| `lifted`   | `level3`                  | a canvas card or row while it is dragged                      |
+| `floating` | `level2`                  | a floating app bar, the zoom bar, the minimap, a floating column |
+
+One surface in a stack casts a shadow: rows inside a raised project stay flat.
+
+That list, with `surface.tsx`, is the enforced allow-set in `design-token-scan.ts`. A `shadow-*`
+utility anywhere else fails the build. `shadow-none` is always legal — it is the assertion that
+there is no shadow.
 
 Inside that set the shadow must name an MD3 elevation level (`shadow-level0`–`shadow-level5`).
 Tailwind's `shadow-sm/md/lg/xl/2xl` fail there too, under `raw-shadow-on-overlay`.

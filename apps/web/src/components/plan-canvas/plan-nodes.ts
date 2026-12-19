@@ -115,8 +115,6 @@ export interface PlanInitiativeNodeData extends PlanNodeBaseData {
   readonly summary: string | null;
   readonly owner: PlanActor | null;
   readonly targetDate: string | null;
-  /** Whether this is the plan's root rather than a second initiative a project also joins. */
-  readonly isRoot: boolean;
 }
 
 /** One task as the miniature list names it. */
@@ -292,7 +290,6 @@ function initiativeNode(
   node: PlanNode,
   plan: PlanDraftOut,
   options: ProjectPlanOptions,
-  isRoot: boolean,
 ): Node<PlanInitiativeNodeData> {
   return {
     id: node.ref,
@@ -304,7 +301,6 @@ function initiativeNode(
       summary: node.fields.summary ?? null,
       owner: actorOf(node.fields.ownerId, options),
       targetDate: node.fields.targetDate ?? null,
-      isRoot,
     },
   };
 }
@@ -402,7 +398,6 @@ export function projectPlan(
 ): { nodes: Node[]; edges: Edge[] } {
   const byRef = new Map(plan.document.nodes.map((node) => [node.ref, node]));
   const rowsByProject = planTaskRows(plan.document);
-  const rootRef = plan.document.nodes.find((node) => node.kind === 'initiative')?.ref ?? null;
 
   const initiatives: Node[] = [];
   const projects: Node[] = [];
@@ -410,7 +405,7 @@ export function projectPlan(
   const links: Edge[] = [];
   for (const node of plan.document.nodes) {
     if (node.kind === 'initiative') {
-      initiatives.push(initiativeNode(node, plan, options, node.ref === rootRef));
+      initiatives.push(initiativeNode(node, plan, options));
     }
     if (node.kind !== 'project') continue;
     const rows = rowsByProject.get(node.ref) ?? [];

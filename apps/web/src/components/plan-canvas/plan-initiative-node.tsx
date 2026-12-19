@@ -13,7 +13,7 @@
 import { ActorAvatar } from '@docket/ui/components';
 import { Plus, Target } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
-import { surfaceToneColor } from '@docket/ui/primitives';
+import { surfaceElevation, surfaceToneColor } from '@docket/ui/primitives';
 import { Handle, NodeToolbar, type NodeProps, Position } from '@xyflow/react';
 import { memo, type JSX } from 'react';
 
@@ -78,7 +78,13 @@ function PlanInitiativeToolbar({
 }): JSX.Element {
   return (
     <NodeToolbar position={Position.Top} offset={8}>
-      <div className={cn(surfaceToneColor('floating'), 'flex items-center gap-1 rounded-lg p-1')}>
+      <div
+        className={cn(
+          surfaceToneColor('floating'),
+          surfaceElevation('floating'),
+          'flex items-center gap-1 rounded-lg p-1',
+        )}
+      >
         <button
           type="button"
           onClick={onAddProject}
@@ -95,6 +101,7 @@ function PlanInitiativeNodeComponent({
   id,
   data,
   selected,
+  dragging,
   sourcePosition,
 }: NodeProps): JSX.Element {
   const node = data as PlanInitiativeNodeData;
@@ -112,12 +119,9 @@ function PlanInitiativeNodeComponent({
       className={cn(
         surfaceToneColor('floating'),
         'group relative flex flex-col justify-center gap-1.5 overflow-hidden rounded-xl py-3 pr-3.5 pl-4',
-        planCardClasses(node.entered, selected),
+        planCardClasses(node.entered, selected, dragging ? 'lifted' : 'raised'),
       )}
     >
-      {node.isRoot ? (
-        <span aria-hidden="true" className="bg-primary absolute inset-y-0 left-0 w-1" />
-      ) : null}
       {actions?.canEdit ? (
         <PlanInitiativeToolbar
           onAddProject={() => {

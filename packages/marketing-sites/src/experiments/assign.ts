@@ -34,6 +34,19 @@ export function findVariant(
   return experiment.variants.find((variant) => variant.id === id) ?? null;
 }
 
+/** Resolve a `?variant=<id>` or `?variant=<experiment>:<id>` preview parameter. */
+export function resolveQueryVariant(
+  experiment: HeadlineExperiment,
+  rawValue: string | null,
+): HeroVariant | null {
+  if (!rawValue) return null;
+  const separator = rawValue.indexOf(':');
+  if (separator === -1) return findVariant(experiment, rawValue);
+  const experimentId = rawValue.slice(0, separator);
+  if (experimentId !== experiment.id) return null;
+  return findVariant(experiment, rawValue.slice(separator + 1));
+}
+
 /** Return the configured default (control) variant, falling back to the first entry. */
 export function getDefaultVariant(experiment: HeadlineExperiment): HeroVariant {
   const found = findVariant(experiment, experiment.defaultVariantId) ?? experiment.variants.at(0);
@@ -68,7 +81,7 @@ export function resolveAssignment(
   randomFraction?: number,
 ): AssignmentResult {
   const url = new URL(request.url);
-  const queryVariant = findVariant(experiment, url.searchParams.get(experiment.queryParam));
+  const queryVariant = resolveQueryVariant(experiment, url.searchParams.get(experiment.queryParam));
   if (queryVariant) {
     return {
       variant: queryVariant,

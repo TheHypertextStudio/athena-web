@@ -1,4 +1,4 @@
-import { findVariant, parseCookie } from './assign.ts';
+import { findVariant, parseCookie, resolveQueryVariant } from './assign.ts';
 import type { ExperimentBeaconPayload, ExperimentEventKind, HeadlineExperiment } from './types.ts';
 
 const BEACON_ENDPOINT = '/api/exp';
@@ -40,15 +40,15 @@ function trackIntentPage(
   emit('nav_intent', target);
 }
 
-/** Support `?hero=` static previews and send lightweight CTA and intent beacons for assigned visitors. */
+/** Support `?variant=` static previews and send lightweight CTA and intent beacons for assigned visitors. */
 export function initializeHeadlineExperiment(experiment: HeadlineExperiment): void {
   const root = document.documentElement;
   const queryId = new URLSearchParams(window.location.search).get(experiment.queryParam);
-  const queryVariant = findVariant(experiment, queryId);
+  const queryVariant = resolveQueryVariant(experiment, queryId);
   if (queryVariant && root.dataset['expSource'] !== 'query') {
     applyHeadlineDom(experiment.targetId, queryVariant.lines);
     document.title = queryVariant.title;
-    root.dataset['expHero'] = queryVariant.id;
+    root.dataset['expVariant'] = queryVariant.id;
     root.dataset['expSource'] = 'query';
   }
 
@@ -56,7 +56,7 @@ export function initializeHeadlineExperiment(experiment: HeadlineExperiment): vo
   if (source === 'query' || source === 'bot') return;
 
   const activeVariant =
-    findVariant(experiment, root.dataset['expHero']) ??
+    findVariant(experiment, root.dataset['expVariant']) ??
     findVariant(experiment, parseCookie(document.cookie, experiment.cookieName));
   if (!activeVariant) return;
 

@@ -8,8 +8,6 @@
   "exports": {
     "./config": "./src/config.ts",
     "./astro-config": "./src/astro-config.ts",
-    "./appearance": "./src/appearance.ts",
-    "./client": "./src/client.ts",
     "./navigation": "./src/navigation.ts",
     "./experiments": "./src/experiments/index.ts",
     "./experiments-worker": "./src/experiments/worker.ts",

@@ -20,7 +20,7 @@ import {
 const EXPERIMENT: HeadlineExperiment = {
   id: 'hero-title',
   cookieName: 'docket_exp_hero',
-  queryParam: 'hero',
+  queryParam: 'variant',
   targetId: 'hero-title',
   defaultVariantId: 'every-kind',
   variants: [
@@ -119,12 +119,27 @@ await test('assignment distributes uniformly, respects cookies, overrides, and e
 
   const override = resolveAssignment(
     EXPERIMENT,
-    new Request('https://clearthedocket.com/?hero=whole-company'),
+    new Request('https://clearthedocket.com/?variant=whole-company'),
   );
   assert.equal(override.variant.id, 'whole-company');
   assert.equal(override.source, 'query');
   assert.equal(override.shouldLog, false);
   assert.equal(override.setCookie, false);
+
+  const scopedOverride = resolveAssignment(
+    EXPERIMENT,
+    new Request('https://clearthedocket.com/?variant=hero-title:harness'),
+  );
+  assert.equal(scopedOverride.variant.id, 'harness');
+  assert.equal(scopedOverride.source, 'query');
+
+  const foreignOverride = resolveAssignment(
+    EXPERIMENT,
+    new Request('https://clearthedocket.com/?variant=other-exp:harness'),
+    0.05,
+  );
+  assert.equal(foreignOverride.variant.id, 'every-kind');
+  assert.equal(foreignOverride.source, 'assigned');
 
   const bot = resolveAssignment(
     EXPERIMENT,
@@ -210,7 +225,7 @@ await test('worker rewrites homepage HTML, sets sticky cookie, and logs impressi
   points.length = 0;
   const preview = createMockCtx();
   const previewRes = await worker.fetch(
-    new Request('https://docket-site.example/?hero=harness'),
+    new Request('https://docket-site.example/?variant=harness'),
     env,
     preview.ctx,
   );

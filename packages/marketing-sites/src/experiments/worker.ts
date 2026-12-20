@@ -185,7 +185,7 @@ async function handleHomepage(
     ? new Rewriter()
         .on('html', {
           element(el) {
-            el.setAttribute('data-exp-hero', assignment.variant.id);
+            el.setAttribute('data-exp-variant', assignment.variant.id);
             el.setAttribute('data-exp-source', assignment.source);
           },
         })

@@ -1,4 +1,4 @@
-import { findVariant, parseCookie, resolveQueryVariant } from './assign.ts';
+import { findVariant, parseCookie } from './assign.ts';
 import type { ExperimentBeaconPayload, ExperimentEventKind, HeadlineExperiment } from './types.ts';
 
 const BEACON_ENDPOINT = '/api/exp';
@@ -40,20 +40,20 @@ function trackIntentPage(
   emit('nav_intent', target);
 }
 
-/** Support `?variant=` static previews and send lightweight CTA and intent beacons for assigned visitors. */
+/** Support `utm_content` headline matching on static pages and emit CTA and intent beacons. */
 export function initializeHeadlineExperiment(experiment: HeadlineExperiment): void {
   const root = document.documentElement;
-  const queryId = new URLSearchParams(window.location.search).get(experiment.queryParam);
-  const queryVariant = resolveQueryVariant(experiment, queryId);
-  if (queryVariant && root.dataset['expSource'] !== 'query') {
-    applyHeadlineDom(experiment.targetId, queryVariant.lines);
-    document.title = queryVariant.title;
-    root.dataset['expVariant'] = queryVariant.id;
-    root.dataset['expSource'] = 'query';
-  }
-
   const source = root.dataset['expSource'];
-  if (source === 'query' || source === 'bot') return;
+  if (source === 'bot') return;
+
+  const utmId = new URLSearchParams(window.location.search).get(experiment.queryParam);
+  const utmVariant = findVariant(experiment, utmId);
+  if (utmVariant && source !== 'utm') {
+    applyHeadlineDom(experiment.targetId, utmVariant.lines);
+    document.title = utmVariant.title;
+    root.dataset['expVariant'] = utmVariant.id;
+    root.dataset['expSource'] = 'utm';
+  }
 
   const activeVariant =
     findVariant(experiment, root.dataset['expVariant']) ??

@@ -4,7 +4,7 @@ import type { HeadlineExperiment } from '@docket/marketing-sites/experiments';
 export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
   id: 'hero-title',
   cookieName: 'docket_exp_hero',
-  queryParam: 'variant',
+  queryParam: 'utm_content',
   targetId: 'hero-title',
   defaultVariantId: 'every-kind',
   variants: [

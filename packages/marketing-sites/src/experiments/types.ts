@@ -17,7 +17,7 @@ export interface HeadlineExperiment {
 }
 
 /** Origin of the active variant selection for a request or page view. */
-export type AssignmentSource = 'query' | 'bot' | 'cookie' | 'assigned';
+export type AssignmentSource = 'utm' | 'bot' | 'cookie' | 'assigned';
 
 /** Resolved variant assignment along with logging and cookie instructions. */
 export interface AssignmentResult {

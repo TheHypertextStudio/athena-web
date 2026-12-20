@@ -7,7 +7,6 @@ export {
   pickVariant,
   renderHeadlineHtml,
   resolveAssignment,
-  resolveQueryVariant,
 } from './assign.ts';
 export { initializeHeadlineExperiment } from './client.ts';
 export type {

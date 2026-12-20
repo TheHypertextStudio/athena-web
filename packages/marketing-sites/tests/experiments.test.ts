@@ -20,7 +20,7 @@ import {
 const EXPERIMENT: HeadlineExperiment = {
   id: 'hero-title',
   cookieName: 'docket_exp_hero',
-  queryParam: 'variant',
+  queryParam: 'utm_content',
   targetId: 'hero-title',
   defaultVariantId: 'every-kind',
   variants: [
@@ -117,29 +117,34 @@ await test('assignment distributes uniformly, respects cookies, overrides, and e
   assert.equal(parseCookie('foo=bar; docket_exp_hero=harness', 'docket_exp_hero'), 'harness');
   assert.equal(parseCookie('foo=bar', 'docket_exp_hero'), null);
 
-  const override = resolveAssignment(
+  const utmOverride = resolveAssignment(
+    EXPERIMENT,
+    new Request('https://clearthedocket.com/?utm_content=whole-company'),
+  );
+  assert.equal(utmOverride.variant.id, 'whole-company');
+  assert.equal(utmOverride.source, 'utm');
+  assert.equal(utmOverride.isNew, true);
+  assert.equal(utmOverride.shouldLog, true);
+  assert.equal(utmOverride.setCookie, true);
+
+  const botWithUtm = resolveAssignment(
+    EXPERIMENT,
+    new Request('https://clearthedocket.com/?utm_content=whole-company', {
+      headers: { 'user-agent': 'Mozilla/5.0 Googlebot/2.1' },
+    }),
+  );
+  assert.equal(botWithUtm.variant.id, 'every-kind');
+  assert.equal(botWithUtm.source, 'bot');
+  assert.equal(botWithUtm.shouldLog, false);
+  assert.equal(botWithUtm.setCookie, false);
+
+  const customVariantIgnored = resolveAssignment(
     EXPERIMENT,
     new Request('https://clearthedocket.com/?variant=whole-company'),
-  );
-  assert.equal(override.variant.id, 'whole-company');
-  assert.equal(override.source, 'query');
-  assert.equal(override.shouldLog, false);
-  assert.equal(override.setCookie, false);
-
-  const scopedOverride = resolveAssignment(
-    EXPERIMENT,
-    new Request('https://clearthedocket.com/?variant=hero-title:harness'),
-  );
-  assert.equal(scopedOverride.variant.id, 'harness');
-  assert.equal(scopedOverride.source, 'query');
-
-  const foreignOverride = resolveAssignment(
-    EXPERIMENT,
-    new Request('https://clearthedocket.com/?variant=other-exp:harness'),
     0.05,
   );
-  assert.equal(foreignOverride.variant.id, 'every-kind');
-  assert.equal(foreignOverride.source, 'assigned');
+  assert.equal(customVariantIgnored.variant.id, 'every-kind');
+  assert.equal(customVariantIgnored.source, 'assigned');
 
   const bot = resolveAssignment(
     EXPERIMENT,
@@ -221,17 +226,34 @@ await test('worker rewrites homepage HTML, sets sticky cookie, and logs impressi
   assert.ok(calls.some((call) => call.selector === '#hero-title'));
   assert.ok(calls.some((call) => call.selector === 'title'));
 
-  // Preview query parameter skips cookie and analytics logging.
+  // Matching utm_content sets the sticky cookie and logs an impression.
   points.length = 0;
-  const preview = createMockCtx();
-  const previewRes = await worker.fetch(
-    new Request('https://docket-site.example/?variant=harness'),
+  const utmCtx = createMockCtx();
+  const utmRes = await worker.fetch(
+    new Request('https://docket-site.example/?utm_content=harness', {
+      headers: { 'user-agent': 'Mozilla/5.0 Macintosh' },
+    }),
     env,
-    preview.ctx,
+    utmCtx.ctx,
   );
-  await Promise.all(preview.tasks);
-  assert.equal(previewRes.headers.get('set-cookie'), null);
-  assert.equal(previewRes.headers.get('x-docket-experiment'), 'hero-title:harness:query');
+  await Promise.all(utmCtx.tasks);
+  assert.match(utmRes.headers.get('set-cookie') ?? '', /docket_exp_hero=harness/);
+  assert.equal(utmRes.headers.get('x-docket-experiment'), 'hero-title:harness:utm');
+  assert.equal(points.length, 1);
+
+  // Automated crawlers never get cookies or log impressions even with utm_content.
+  points.length = 0;
+  const botCtx = createMockCtx();
+  const botRes = await worker.fetch(
+    new Request('https://docket-site.example/?utm_content=harness', {
+      headers: { 'user-agent': 'Mozilla/5.0 Googlebot/2.1' },
+    }),
+    env,
+    botCtx.ctx,
+  );
+  await Promise.all(botCtx.tasks);
+  assert.equal(botRes.headers.get('set-cookie'), null);
+  assert.equal(botRes.headers.get('x-docket-experiment'), 'hero-title:every-kind:bot');
   assert.equal(points.length, 0);
 });
 

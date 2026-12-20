@@ -63,7 +63,7 @@ export const PLAN_TIERS: readonly PlanTier[] = [
     features: [
       'Everything in Free for your personal workspace',
       'GitHub, Linear, and Notion personal integrations',
-      'Connected coding and planning assistants with undoable change sets',
+      'Connected coding and planning assistants with review and undo',
       'Athena briefings, recommendations, and voice workflows',
     ],
     ctaLabel: 'Start 14-day trial',
@@ -138,9 +138,9 @@ export const FEATURE_COMPARISON: readonly ComparisonRow[] = [
     teams: 'Organization-wide',
   },
   {
-    capability: 'MCP server and OAuth 2.1 API',
+    capability: 'Connected assistants and API',
     detail:
-      'Connect Claude Code, Codex, and custom scripts over Streamable HTTP MCP with scoped consent and undoable change sets.',
+      'Connect Claude Code, Codex, and custom tools under your workspace permissions, with review and undo.',
     free: '—',
     pro: 'Personal workspace',
     teams: 'Shared organizations',
@@ -163,8 +163,7 @@ export const FEATURE_COMPARISON: readonly ComparisonRow[] = [
   },
   {
     capability: 'Workspace data export',
-    detail:
-      'Download your full workspace records and manifest anytime from Data and privacy settings.',
+    detail: 'Export your full workspace records anytime.',
     free: 'Included',
     pro: 'Included',
     teams: 'Included',
@@ -175,21 +174,21 @@ export const BILLING_FAQ: readonly FaqItem[] = [
   {
     question: 'How is Docket for Teams priced?',
     answer:
-      'Docket for Teams starts at $29 a month for organizations up to 10 people and scales in flat organization-size bands as your team grows. Email support@clearthedocket.com with your team size and workspace needs to set up a plan.',
+      'Docket for Teams starts at $29 a month for organizations up to 10 people and scales in flat organization-size bands as your team grows. Contact support@clearthedocket.com for larger teams.',
   },
   {
-    question: 'How does the 14-day Docket Pro trial work?',
+    question: 'Can I try Docket Pro before paying?',
     answer:
-      'Try Docket Pro free for 14 days at Checkout. Cancel before the trial ends to avoid being charged.',
+      'Yes. Docket Pro includes a 14-day free trial so you can evaluate integrations, connected assistants, and Athena on real work.',
   },
   {
-    question: 'What happens to workspace data if I cancel?',
+    question: 'Can I switch plans or export my data later?',
     answer:
-      'Personal workspaces return to free Docket and remain writable. Shared workspaces switch to read-only so your team can view and export records anytime.',
+      'Yes. Upgrade, change plans, or export your workspace data anytime without losing your history.',
   },
   {
-    question: 'How do student and nonprofit discounts work?',
+    question: 'Do you offer student and nonprofit pricing?',
     answer:
-      'Apply in Billing settings with a school email or enrollment document for 50% off Docket Pro ($4/month), or an EIN or IRS determination letter for 50% off Docket for Teams. Approved discounts run for 12 months.',
+      'Yes. Eligible students get 50% off Docket Pro ($4 a month), and eligible nonprofits get 50% off Docket for Teams.',
   },
 ];

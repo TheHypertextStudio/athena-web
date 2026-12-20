@@ -11,6 +11,8 @@
     "./appearance": "./src/appearance.ts",
     "./client": "./src/client.ts",
     "./navigation": "./src/navigation.ts",
+    "./experiments": "./src/experiments/index.ts",
+    "./experiments-worker": "./src/experiments/worker.ts",
     "./tokens.css": "./src/styles/tokens.css",
     "./docket-theme.css": "./src/styles/docket-theme.css",
     "./athena-theme.css": "./src/styles/athena-theme.css",

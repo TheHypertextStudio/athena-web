@@ -103,6 +103,11 @@ await test('a visitor can read every page and follow destinations without client
       /theme-controls|data-appearance|appearance-init|siblings\/index/,
       page,
     );
+    assert.doesNotMatch(
+      html,
+      /\.well-known\/oauth|\bPKCE\b|\bS256\b|RFC 9457|Problem JSON|Docket-Version|refresh-token recovery|HEAD \/v1\/|POST \/mcp|GET \/mcp|DELETE \/mcp|claude mcp add|\[mcp_servers\.|undoable change set|before anything mutates|40-edit undo|up to forty edits|Billing settings|from settings|at Checkout|enrollment document|IRS determination letter|credit for unused days|annual eligibility review|switch to read-only|create your account in the Docket app|Continue in the Docket app/i,
+      `${page} leaked internal implementation details`,
+    );
   }
   assert.match(homeHtml, /class="outcome-hero wrap"/);
   assert.match(homeHtml, /class="athena-briefing-paper"/);
@@ -145,7 +150,8 @@ await test('built CSS assets resolve and static page budgets hold', () => {
     0,
   );
   assert.ok(scriptBytes <= 8 * 1024, `Client JS (${scriptBytes} B) exceeds 8 KiB budget`);
-  assert.ok(artifactSize(output) <= 1.25 * 1024 * 1024, '15-page artifact exceeds 1.25 MiB budget');
+  // Includes the 4 optimized Today workspace hero showcase WebP captures (~129 KiB total).
+  assert.ok(artifactSize(output) <= 1.4 * 1024 * 1024, '15-page artifact exceeds 1.4 MiB budget');
 });
 
 await test('Play store URL validator accepts only trusted Docket listings and tracks', () => {

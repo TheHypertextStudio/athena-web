@@ -50,6 +50,7 @@ html {
 
 body {
   position: relative;
+  overflow-x: clip;
   margin: 0;
   background-color: var(--page);
   background-image: var(--blueprint-grid);
@@ -71,14 +72,201 @@ body::before {
   z-index: var(--z-behind);
   pointer-events: none;
   background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    radial-gradient(circle, var(--grid-tick) 1px, transparent 1px);
+    linear-gradient(var(--grid-rail), var(--grid-rail)),
+    linear-gradient(var(--grid-rail), var(--grid-rail));
   background-size:
-    calc(4 * var(--grid-step)) calc(4 * var(--grid-step)),
-    calc(4 * var(--grid-step)) calc(4 * var(--grid-step)),
-    calc(2 * var(--grid-step)) calc(2 * var(--grid-step));
-  background-position: var(--drawing-origin) 0;
+    1px 100%,
+    1px 100%;
+  background-position:
+    calc(var(--drawing-origin) - var(--grid-step)) 0,
+    calc(var(--drawing-origin) + var(--content) + var(--grid-step)) 0;
+  background-repeat: no-repeat;
+}
+
+/* Infinite 24px-grid-locked CAD construction lines extending from row/frame edges */
+.hero-stage-frame::before,
+.pricing-contrast::before,
+.subpage-card-muted::before,
+.app-capture::before {
+  --ext-x: 100vw;
+  --ext-y: 1200px;
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-x));
+  z-index: var(--z-behind);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
+      100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat;
+}
+
+.app-capture::before {
+  --ext-y: 96px;
+}
+
+.pricing-options + .pricing-contrast::before {
+  background:
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
+      100% 1px no-repeat;
+}
+
+.pricing-options::before,
+.surface-grid::before,
+.subpage-grid-3::before {
+  --ext-x: 100vw;
+  --ext-y: 1200px;
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-x));
+  z-index: var(--z-behind);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
+      100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) + var(--grid-3-col))
+      top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left
+      calc(var(--ext-x) + var(--grid-3-col) + var(--grid-step)) top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left
+      calc(var(--ext-x) + 2 * var(--grid-3-col) + var(--grid-step)) top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left
+      calc(var(--ext-x) + 2 * var(--grid-3-col) + 2 * var(--grid-step)) top 0 / 1px 100% no-repeat;
+}
+
+.subpage-grid-2::before {
+  --ext-x: 100vw;
+  --ext-y: 1200px;
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ext-y)) calc(-1 * var(--ext-x));
+  z-index: var(--z-behind);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
+      100% 1px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+      100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left calc(var(--ext-x) + var(--grid-2-col))
+      top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) left
+      calc(var(--ext-x) + var(--grid-2-col) + 48px) top 0 / 1px 100% no-repeat;
+}
+
+/* Pixel-centered 7x7 hollow square corner nodes on framed containers */
+.hero-stage-frame::after,
+.surface-card::after,
+.pricing-option::after,
+.pricing-contrast::after,
+.subpage-card::after,
+.subpage-card-muted::after,
+.app-capture::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: var(--z-layer);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--page), var(--page)) left 2px top 2px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) right 1px top 2px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) left 2px bottom 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) right 1px bottom 1px / 5px 5px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) left 1px top 1px / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) right 0 top 1px / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) left 1px bottom 0 / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node)) right 0 bottom 0 / 7px 7px no-repeat;
+}
+
+.surface-card:hover::after,
+.surface-card:focus-within::after,
+.pricing-option:hover::after,
+.pricing-option:focus-within::after,
+.pricing-contrast:hover::after,
+.pricing-contrast:focus-within::after,
+.subpage-card:hover::after,
+.subpage-card:focus-within::after,
+.subpage-card-muted:hover::after,
+.subpage-card-muted:focus-within::after {
+  background:
+    linear-gradient(var(--page), var(--page)) left 2px top 2px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) right 1px top 2px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) left 2px bottom 1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page)) right 1px bottom 1px / 5px 5px no-repeat,
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) left 1px top 1px / 7px 7px
+      no-repeat,
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) right 0 top 1px / 7px 7px
+      no-repeat,
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) left 1px bottom 0 / 7px 7px
+      no-repeat,
+    linear-gradient(var(--grid-node-active), var(--grid-node-active)) right 0 bottom 0 / 7px 7px
+      no-repeat;
+}
+
+/* Rail-intersection hollow square nodes along full-bleed horizontal section rules */
+.page-header::after,
+.subpage-hero::after,
+.outcome-hero::after,
+.hero-stage-band::after,
+.chapter:not(.wrap)::after,
+.subpage-band::after,
+.chapter.wrap::after,
+.questions-section::after {
+  content: '';
+  position: absolute;
+  height: 7px;
+  pointer-events: none;
+  z-index: var(--z-layer);
+  background:
+    linear-gradient(var(--page), var(--page)) calc(var(--drawing-origin) - var(--grid-step) - 2px)
+      1px / 5px 5px no-repeat,
+    linear-gradient(var(--page), var(--page))
+      calc(var(--drawing-origin) + var(--content) + var(--grid-step) - 2px) 1px / 5px 5px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node))
+      calc(var(--drawing-origin) - var(--grid-step) - 3px) 0 / 7px 7px no-repeat,
+    linear-gradient(var(--grid-node), var(--grid-node))
+      calc(var(--drawing-origin) + var(--content) + var(--grid-step) - 3px) 0 / 7px 7px no-repeat,
+    linear-gradient(var(--grid-rail), var(--grid-rail)) 0 3px / 100% 1px no-repeat;
+}
+
+.page-header::after,
+.hero-stage-band::after {
+  inset-inline: 0;
+  bottom: -4px;
+}
+
+.subpage-hero::after,
+.outcome-hero::after {
+  left: calc(-1 * var(--drawing-origin));
+  right: calc(-1 * var(--drawing-origin));
+  bottom: -4px;
+}
+
+.chapter:not(.wrap)::after,
+.subpage-band::after {
+  inset-inline: 0;
+  top: -3px;
+}
+
+.chapter.wrap::after,
+.questions-section::after {
+  left: calc(-1 * var(--drawing-origin));
+  right: calc(-1 * var(--drawing-origin));
+  top: -3px;
+}
+
+.product-story > .product-chapter:first-child::after,
+.subpage-hero + .subpage-band::after {
+  display: none;
 }
 
 h1,
@@ -201,9 +389,16 @@ button {
   line-height: 24px;
   font-weight: 500;
   text-decoration-thickness: 1px;
+  transition:
+    color var(--motion-short) var(--ease-out),
+    text-underline-offset var(--dur-base) var(--ease-spring),
+    text-decoration-thickness var(--motion-short) var(--ease-out);
 }
 
-.text-link:hover {
+.text-link:hover,
+.text-link:focus-visible {
+  color: var(--accent);
+  text-underline-offset: 7px;
   text-decoration-thickness: 2px;
 }
 
@@ -223,16 +418,18 @@ button {
   transition:
     background var(--motion-short) var(--ease-out),
     box-shadow var(--motion-short) var(--ease-out),
-    transform var(--motion-short) var(--ease-out);
+    transform var(--dur-base) var(--ease-spring);
 }
 
-.button:hover {
+.button:hover,
+.button:focus-visible {
   background: var(--ink-hover);
   color: var(--sheet);
+  transform: translateY(-1px) scale(1.025);
 }
 
 .button:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.975);
 }
 
 .button-secondary {
@@ -242,9 +439,12 @@ button {
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-.button-secondary:hover {
+.button-secondary:hover,
+.button-secondary:focus-visible {
   background: var(--ink-wash);
   color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  transform: translateY(-1px) scale(1.02);
 }
 
 .button-small {
@@ -252,6 +452,15 @@ button {
   min-height: 40px;
   padding: 8px 16px;
   white-space: nowrap;
+}
+
+.button-small:hover,
+.button-small:focus-visible {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.button-small:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 .button-icon {
@@ -321,9 +530,53 @@ button {
   display: block;
 }
 
+@media (max-width: 1100px) {
+  .pricing-options::before,
+  .surface-grid::before,
+  .subpage-grid-3::before {
+    background:
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px
+        no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
+        100% 1px no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100%
+        no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+        100% no-repeat;
+  }
+}
+
+@media (max-width: 900px) {
+  .subpage-grid-2::before {
+    background:
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 top var(--ext-y) / 100% 1px
+        no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left 0 bottom calc(var(--ext-y) - 1px) /
+        100% 1px no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) left var(--ext-x) top 0 / 1px 100%
+        no-repeat,
+      linear-gradient(var(--grid-rail), var(--grid-rail)) right calc(var(--ext-x) - 1px) top 0 / 1px
+        100% no-repeat;
+  }
+}
+
 @media (max-width: 740px) {
   :root {
     scroll-padding-top: 48px;
+  }
+  body::before,
+  .page-header::after,
+  .chapter::after,
+  .subpage-hero::after,
+  .outcome-hero::after,
+  .subpage-band::after,
+  .hero-stage-band::after,
+  .app-capture::before,
+  .app-capture::after {
+    display: none;
+  }
+  .questions-section::after {
+    background: linear-gradient(var(--grid-rail), var(--grid-rail)) 0 3px / 100% 1px no-repeat;
   }
 }
 
@@ -361,7 +614,14 @@ button {
     animation: none !important;
     transition: none !important;
   }
-  .button:active {
+  .button:hover,
+  .button:focus-visible,
+  .button:active,
+  .button-secondary:hover,
+  .button-secondary:focus-visible,
+  .button-small:hover,
+  .button-small:focus-visible,
+  .button-small:active {
     transform: none;
   }
 }

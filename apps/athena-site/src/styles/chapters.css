@@ -65,6 +65,15 @@
   color: var(--chapter-ink);
   text-decoration: underline;
   text-underline-offset: 6px;
+  transition:
+    text-underline-offset var(--dur-base) var(--ease-spring),
+    transform var(--dur-base) var(--ease-spring);
+}
+
+.pitch-chapter .text-link:hover,
+.pitch-chapter .text-link:focus-visible {
+  text-underline-offset: 8px;
+  transform: translateX(2px);
 }
 
 .shared-work {
@@ -126,6 +135,14 @@
   border-radius: var(--md-sys-shape-corner-large);
   background: var(--athena-surface-faq);
   padding: 8px 24px;
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.question-list details:hover,
+.question-list details:focus-within {
+  transform: scale(1.012);
 }
 
 .question-list summary {

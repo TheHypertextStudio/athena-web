@@ -10772,6 +10772,26 @@
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
     },
     {
+      "include": ["apps/docket-site/public/assets/product/today-phone-dark-29a50211.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/today-phone-light-afaecf18.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/today-wide-dark-7596df49.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["apps/docket-site/public/assets/product/today-wide-light-2c0fbb5a.webp"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
       "include": ["apps/docket-site/public/studio-credit/IBMPlexMono-Regular.ttf"],
       "kind": "binary",
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."

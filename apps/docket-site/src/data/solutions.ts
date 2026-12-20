@@ -45,7 +45,7 @@ export const SOLUTIONS: readonly SolutionEntry[] = [
     axis: 'workflow',
     icon: 'code',
     summary:
-      'Connect releases, dependencies, and MCP-connected assistants alongside the non-technical teams shipping with you.',
+      'Connect releases, dependencies, and connected coding assistants alongside the non-technical teams shipping with you.',
   },
   {
     slug: 'marketing',

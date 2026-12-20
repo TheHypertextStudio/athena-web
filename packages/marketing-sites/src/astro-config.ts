@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import sitemap from '@astrojs/sitemap';
 import type { AstroIntegration, AstroUserConfig } from 'astro';
 import { defineConfig } from 'astro/config';
+import { build as viteBuild } from 'vite';
 import { assertPublicUrls, resolveAndroidPlayStoreUrl, webUrl } from './config.ts';
 
 export type MarketingProduct = 'athena' | 'docket';
@@ -83,8 +84,36 @@ function copySharedAssets(sourceDir: string, targetDir: string): void {
   cpSync(sourceDir, targetDir, { recursive: true, force: false });
 }
 
+/** Bundle a Cloudflare Worker entrypoint into `.cloudflare/output/v0/workers/default/bundle/index.mjs`. */
+async function bundleWorkerEntrypoint(entryPath: string, bundleDir: string): Promise<void> {
+  await viteBuild({
+    configFile: false,
+    logLevel: 'silent',
+    build: {
+      outDir: bundleDir,
+      emptyOutDir: true,
+      minify: true,
+      target: 'es2022',
+      lib: {
+        entry: entryPath,
+        formats: ['es'],
+        fileName: () => 'index.mjs',
+      },
+      rollupOptions: {
+        output: {
+          codeSplitting: false,
+        },
+      },
+    },
+  });
+}
+
 /** Generate Cloudflare Build Output Spec v0 from `cloudflare.config.ts` for `cf deploy --prebuilt`. */
-function emitCloudflareOutput(cwd: string, distDir: string, mode: 'preview' | 'public'): void {
+async function emitCloudflareOutput(
+  cwd: string,
+  distDir: string,
+  mode: 'preview' | 'public',
+): Promise<void> {
   const cfConfigPath = resolve(cwd, 'cloudflare.config.ts');
   if (!existsSync(cfConfigPath)) return;
   const loaderScript = `import(${JSON.stringify(pathToFileURL(cfConfigPath).href)}).then((mod) => {
@@ -111,7 +140,18 @@ function emitCloudflareOutput(cwd: string, distDir: string, mode: 'preview' | 'p
       },
     }),
   );
-  writeFileSync(join(workerDir, 'worker.config.json'), JSON.stringify(resolved.worker));
+  const workerConfig: Record<string, unknown> = { ...resolved.worker };
+  const entrypoint = workerConfig['entrypoint'];
+  if (typeof entrypoint === 'string') {
+    delete workerConfig['entrypoint'];
+    await bundleWorkerEntrypoint(resolve(cwd, entrypoint), join(workerDir, 'bundle'));
+    workerConfig['manifest'] = {
+      type: 'complete',
+      mainModule: 'index.mjs',
+      modules: { 'index.mjs': { type: 'esm' } },
+    };
+  }
+  writeFileSync(join(workerDir, 'worker.config.json'), JSON.stringify(workerConfig));
   cpSync(distDir, assetsDir, { recursive: true });
 }
 
@@ -183,7 +223,7 @@ export function marketingAstroConfig(product: MarketingProduct): AstroUserConfig
           next();
         });
       },
-      'astro:build:done': ({ dir }) => {
+      'astro:build:done': async ({ dir }) => {
         const distDir = fileURLToPath(dir);
         copySharedAssets(SHARED_ASSETS_DIR, distDir);
         writeFileSync(
@@ -191,7 +231,7 @@ export function marketingAstroConfig(product: MarketingProduct): AstroUserConfig
           isPublic ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n',
         );
         if (isPreview || isPublic) {
-          emitCloudflareOutput(cwd, distDir, isPublic ? 'public' : 'preview');
+          await emitCloudflareOutput(cwd, distDir, isPublic ? 'public' : 'preview');
         }
       },
     },

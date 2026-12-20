@@ -131,6 +131,7 @@
   --ease-wordmark: cubic-bezier(0.3, 0, 0.3, 1);
   --ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
 
   /* Shared stacking scale */
   --z-behind: -1;

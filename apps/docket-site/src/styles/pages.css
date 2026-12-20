@@ -1,7 +1,8 @@
 /* Subpage heroes, bands, cards, specs, tables, code blocks, solutions, and changelog styles. */
 .subpage-hero {
+  position: relative;
   padding-block: 48px;
-  background-color: var(--page);
+  background-color: transparent;
 }
 
 .subpage-hero-copy {
@@ -13,8 +14,8 @@
 }
 
 .subpage-hero-copy h1 {
-  font-size: clamp(36px, 4vw, 52px);
-  line-height: 60px;
+  font-size: clamp(36px, 4vw, 48px);
+  line-height: 48px;
   letter-spacing: -0.045em;
 }
 
@@ -31,13 +32,19 @@
 }
 
 .subpage-band {
+  position: relative;
   padding-block: 72px;
+}
+
+.subpage-hero + .subpage-band {
+  box-shadow: none;
 }
 
 .subpage-band > .wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 48px;
+  clip-path: inset(-72px -100vw);
 }
 
 .subpage-band .chapter-heading {
@@ -53,16 +60,20 @@
 }
 
 .subpage-grid-2 {
+  --grid-2-col: round(down, calc((var(--content) - 48px) / 2), 24px);
+  position: relative;
   display: grid;
-  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  grid-template-columns: var(--grid-2-col) minmax(0, 1fr);
   gap: 48px;
   align-items: stretch;
 }
 
 .subpage-grid-3 {
+  --grid-3-col: round(down, calc((var(--content) - 48px) / 3), 24px);
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
-  gap: 48px;
+  grid-template-columns: var(--grid-3-col) var(--grid-3-col) minmax(0, 1fr);
+  gap: 24px;
   align-items: stretch;
 }
 
@@ -77,24 +88,49 @@
 }
 
 .subpage-card {
+  position: relative;
   background: var(--sheet);
-  box-shadow:
-    inset 0 1px var(--ink),
-    -6px 6px 0 var(--edge);
+  box-shadow: var(--shadow-card-rest);
   transition:
-    box-shadow var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring);
 }
 
-.subpage-card:hover {
+.subpage-card:hover,
+.subpage-card:focus-within {
+  transform: translateY(-2px) scale(1.012);
   box-shadow:
-    inset 0 2px var(--accent),
-    -8px 8px 0 var(--edge);
+    inset 0 0 0 1px var(--accent),
+    var(--shadow-card-hover);
+}
+
+.subpage-card .card-icon {
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.subpage-card:hover .card-icon,
+.subpage-card:focus-within .card-icon {
+  transform: scale(1.12);
 }
 
 .subpage-card-muted {
-  background: var(--plane);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  position: relative;
+  background-color: var(--plane);
+  background-image:
+    linear-gradient(var(--grid-emphasis-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-emphasis-soft) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: 0 0;
+  box-shadow: none;
+  transition:
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring);
+}
+
+.subpage-card-muted:hover,
+.subpage-card-muted:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  transform: scale(1.008);
 }
 
 .subpage-card h2,
@@ -211,9 +247,11 @@
 }
 
 .tier-strip {
+  --grid-3-col: round(down, calc((var(--content) - 48px) / 3), 24px);
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
-  gap: 48px;
+  grid-template-columns: var(--grid-3-col) var(--grid-3-col) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -438,9 +476,12 @@
   .subpage-band {
     padding-block: 48px;
   }
+  .subpage-band > .wrap {
+    clip-path: inset(-48px -100vw);
+  }
   .subpage-hero-copy h1 {
     font-size: 32px;
-    line-height: 36px;
+    line-height: 48px;
   }
   .subpage-hero-copy .lead {
     font-size: 16px;
@@ -455,5 +496,21 @@
   }
   .subpage-card-muted .text-link {
     white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subpage-card,
+  .subpage-card .card-icon,
+  .subpage-card-muted {
+    transition: none;
+  }
+  .subpage-card:hover,
+  .subpage-card:focus-within,
+  .subpage-card:hover .card-icon,
+  .subpage-card:focus-within .card-icon,
+  .subpage-card-muted:hover,
+  .subpage-card-muted:focus-within {
+    transform: none;
   }
 }

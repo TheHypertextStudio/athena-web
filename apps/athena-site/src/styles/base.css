@@ -128,16 +128,14 @@ img[alt=''] {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   flex: none;
   color: var(--athena-header-light-ink);
+  transition: transform var(--dur-base) var(--ease-spring);
 }
 
-.athena-brand-mark {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  display: block;
+.brand:hover,
+.brand:focus-visible {
+  transform: scale(1.025);
 }
 
 .athena-brand-wordmark {
@@ -178,10 +176,11 @@ img[alt=''] {
   transition:
     background var(--dur-base) var(--ease-in-out),
     box-shadow var(--dur-base) var(--ease-in-out),
-    transform var(--dur-base) var(--ease-in-out);
+    transform var(--dur-base) var(--ease-spring);
 }
 
-.button:hover {
+.button:hover,
+.button:focus-visible {
   background: linear-gradient(
     180deg,
     var(--athena-pale-btn-hover-top),
@@ -192,11 +191,11 @@ img[alt=''] {
     inset -1px 0 0 var(--athena-highlight-hover),
     var(--athena-contact),
     var(--athena-shadow-btn-hover);
-  transform: translateY(-1px);
+  transform: translateY(-1px) scale(1.025);
 }
 
 .button:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.975);
   box-shadow: var(--athena-shadow-btn-active);
 }
 
@@ -273,13 +272,20 @@ img[alt=''] {
   border-radius: var(--md-sys-shape-corner-medium);
   transition:
     background var(--dur-base) var(--ease-in-out),
-    opacity var(--dur-base) var(--ease-in-out);
+    opacity var(--dur-base) var(--ease-in-out),
+    transform var(--dur-base) var(--ease-spring);
 }
 
-.site-header nav a:hover {
+.site-header nav a:hover,
+.site-header nav a:focus-visible {
   background: var(--athena-header-hover);
   text-decoration: none;
   opacity: 1;
+  transform: scale(1.03);
+}
+
+.site-header nav a:active {
+  transform: scale(0.97);
 }
 
 .header-actions {
@@ -301,9 +307,14 @@ img[alt=''] {
   pointer-events: auto;
 }
 
-.site-header.shell .header-actions > .button:hover {
+.site-header.shell .header-actions > .button:hover,
+.site-header.shell .header-actions > .button:focus-visible {
   background: var(--athena-white);
-  transform: none;
+  transform: scale(1.03);
+}
+
+.site-header.shell .header-actions > .button:active {
+  transform: scale(0.97);
 }
 
 .site-header.shell.is-scrolled .header-actions > .button {
@@ -321,6 +332,18 @@ img[alt=''] {
 .menu-button {
   display: none;
   touch-action: manipulation;
+  transition:
+    background var(--dur-base) var(--ease-in-out),
+    transform var(--dur-base) var(--ease-spring);
+}
+
+.menu-button:hover,
+.menu-button:focus-visible {
+  transform: scale(1.06);
+}
+
+.menu-button:active {
+  transform: scale(0.94);
 }
 
 .menu-button:focus-visible {

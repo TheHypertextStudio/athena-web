@@ -1,21 +1,174 @@
+export type NavPanelKey = 'features' | 'solutions';
+
 export interface NavLink {
   label: string;
+  description: string;
   href: string;
   matchPrefix?: string;
+  icon: string;
+  panel?: NavPanelKey;
+}
+
+export interface NavPanelItem {
+  label: string;
+  description: string;
+  href: string;
+  icon: string;
 }
 
 export interface FooterColumn {
   heading: string;
-  links: readonly NavLink[];
+  links: readonly Pick<NavLink, 'label' | 'href'>[];
 }
 
-export const MAIN_NAV: readonly NavLink[] = [
-  { label: 'Features', href: '/features/', matchPrefix: '/features/' },
-  { label: 'Solutions', href: '/solutions/', matchPrefix: '/solutions/' },
-  { label: 'Download', href: '/download/', matchPrefix: '/download/' },
-  { label: 'Pricing', href: '/pricing/', matchPrefix: '/pricing/' },
-  { label: 'Developers', href: '/developers/', matchPrefix: '/developers/' },
+export const MOBILE_PANEL_LABELS: Readonly<Record<NavPanelKey, string>> = {
+  features: 'Features',
+  solutions: 'Solutions',
+};
+
+export const MOBILE_SECONDARY_NAV: readonly Pick<NavLink, 'label' | 'href' | 'icon'>[] = [
+  { label: 'Individuals', href: '/for/individuals/', icon: 'user' },
+  { label: 'Small teams', href: '/for/teams/', icon: 'users' },
+  { label: 'Engineering', href: '/for/engineering/', icon: 'code' },
+  { label: 'Marketing', href: '/for/marketing/', icon: 'campaign' },
+  { label: 'Changelog', href: '/changelog/', icon: 'history' },
+  {
+    label: 'Documentation',
+    href: 'https://clearthedocket.com/docs/guides/what-docket-is',
+    icon: 'web',
+  },
 ];
+
+export const MAIN_NAV: readonly NavLink[] = [
+  {
+    label: 'Features',
+    description: 'Planning, calendars, and time tracking',
+    href: '/features/',
+    matchPrefix: '/features/',
+    icon: 'layers',
+    panel: 'features',
+  },
+  {
+    label: 'Solutions',
+    description: 'By team size or discipline',
+    href: '/solutions/',
+    matchPrefix: '/solutions/',
+    icon: 'hub',
+    panel: 'solutions',
+  },
+  {
+    label: 'Download',
+    description: 'Web app and Android beta',
+    href: '/download/',
+    matchPrefix: '/download/',
+    icon: 'download',
+  },
+  {
+    label: 'Pricing',
+    description: 'Free, Pro, and Teams plans',
+    href: '/pricing/',
+    matchPrefix: '/pricing/',
+    icon: 'business',
+  },
+  {
+    label: 'Developers',
+    description: 'Connected tools and API',
+    href: '/developers/',
+    matchPrefix: '/developers/',
+    icon: 'code',
+  },
+];
+
+export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelItem[]>> = {
+  features: [
+    {
+      label: 'Work hierarchy',
+      description: 'Programs, projects, milestones, and blockers',
+      href: '/features/#hierarchy',
+      icon: 'account-tree',
+    },
+    {
+      label: 'Daily planning',
+      description: 'Schedule tasks around calendar events',
+      href: '/features/#daily-planning',
+      icon: 'calendar',
+    },
+    {
+      label: 'Time tracking',
+      description: 'Live timers and estimates on every task',
+      href: '/features/#time-tracking',
+      icon: 'timer',
+    },
+    {
+      label: 'Workflow presets',
+      description: 'Team-specific language in one workspace',
+      href: '/features/#presets',
+      icon: 'tune',
+    },
+    {
+      label: 'Assistant review',
+      description: 'Draft plans with human approval and undo',
+      href: '/features/#agents',
+      icon: 'history',
+    },
+    {
+      label: 'All features',
+      description: 'See the full Docket platform',
+      href: '/features/',
+      icon: 'layers',
+    },
+  ],
+  solutions: [
+    {
+      label: 'Individuals',
+      description: 'Daily planning for ambitious solo work',
+      href: '/for/individuals/',
+      icon: 'user',
+    },
+    {
+      label: 'Students',
+      description: 'Courses, research, and projects in one view',
+      href: '/for/students/',
+      icon: 'student',
+    },
+    {
+      label: 'Small teams',
+      description: 'Shared team plans from $29/mo',
+      href: '/for/teams/',
+      icon: 'users',
+    },
+    {
+      label: 'Nonprofits',
+      description: 'Grants, programs, and volunteers at 50% off',
+      href: '/for/nonprofits/',
+      icon: 'nonprofit',
+    },
+    {
+      label: 'Engineering',
+      description: 'Releases, cycles, and coding assistants',
+      href: '/for/engineering/',
+      icon: 'code',
+    },
+    {
+      label: 'Marketing',
+      description: 'Campaigns tied to real launch dates',
+      href: '/for/marketing/',
+      icon: 'campaign',
+    },
+    {
+      label: 'Operations',
+      description: 'Initiatives, templates, and team capacity',
+      href: '/for/operations/',
+      icon: 'settings',
+    },
+    {
+      label: 'All solutions',
+      description: 'Browse by team size or discipline',
+      href: '/solutions/',
+      icon: 'hub',
+    },
+  ],
+};
 
 export function buildFooterColumns(athenaUrl: string): readonly FooterColumn[] {
   return [

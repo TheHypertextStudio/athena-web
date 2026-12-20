@@ -1,7 +1,12 @@
 ---
 import Icon from '@docket/marketing-sites/components/Icon.astro';
 import { siteEnv } from 'virtual:marketing-env';
-import { MAIN_NAV } from '../data/navigation';
+import {
+  DESKTOP_NAV_PANELS,
+  MAIN_NAV,
+  MOBILE_PANEL_LABELS,
+  MOBILE_SECONDARY_NAV,
+} from '../data/navigation';
 
 interface Props {
   currentPath: string;
@@ -18,22 +23,109 @@ const isHome = currentPath === '/';
         <Icon name="docket-mark" class="brand-mark" />
         <span>docket</span>
       </a>
-      <nav id="site-navigation" data-site-nav aria-label="Main navigation">
-        {MAIN_NAV.map((item) => {
-          const active =
-            item.matchPrefix && currentPath.startsWith(item.matchPrefix)
-              ? true
-              : item.href === '/solutions/' && currentPath.startsWith('/for/');
-          return (
-            <a href={item.href} aria-current={active ? 'page' : undefined}>
-              {item.label}
+      <div class="nav-sheet" data-nav-sheet>
+        <nav id="site-navigation" data-site-nav aria-label="Main navigation">
+          {MAIN_NAV.map((item) => {
+            const active =
+              item.matchPrefix && currentPath.startsWith(item.matchPrefix)
+                ? true
+                : item.href === '/solutions/' && currentPath.startsWith('/for/');
+            return (
+              <a
+                href={item.href}
+                data-nav-panel={item.panel}
+                aria-current={active ? 'page' : undefined}
+              >
+                <span class="nav-link-head">
+                  <Icon name={item.icon} class="nav-link-icon" />
+                  {item.panel && (
+                    <svg
+                      class="nav-link-chevron"
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  )}
+                </span>
+                <span class="nav-link-copy">
+                  <span class="nav-link-label">{item.label}</span>
+                  <span class="nav-link-desc">{item.description}</span>
+                </span>
+              </a>
+            );
+          })}
+        </nav>
+        <div class="mobile-nav-secondary" data-mobile-secondary>
+          {MOBILE_SECONDARY_NAV.map((item) => (
+            <a class="mobile-nav-secondary-link" href={item.href}>
+              <Icon name={item.icon} class="mobile-nav-secondary-icon" />
+              <span>{item.label}</span>
             </a>
-          );
-        })}
-      </nav>
+          ))}
+        </div>
+        <a class="mobile-nav-athena" href={siteEnv.siblingUrl}>
+          <span class="mobile-nav-athena-head">athena</span>
+          <span class="mobile-nav-athena-desc">Your digital chief of staff, built on Docket.</span>
+        </a>
+        <div class="mobile-subview" data-mobile-subview-panel hidden>
+          <button type="button" class="mobile-subview-back" data-mobile-subview-back>
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+            <span data-mobile-subview-title>{MOBILE_PANEL_LABELS.features}</span>
+          </button>
+          <div class="mobile-subview-grid" data-mobile-subview-group="features" hidden>
+            {DESKTOP_NAV_PANELS.features.map((item) => (
+              <a class="mobile-subview-cell" href={item.href}>
+                <Icon name={item.icon} class="nav-link-icon" />
+                <span class="nav-link-copy">
+                  <span class="mobile-subview-label">{item.label}</span>
+                  <span class="mobile-subview-desc">{item.description}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+          <div class="mobile-subview-grid" data-mobile-subview-group="solutions" hidden>
+            {DESKTOP_NAV_PANELS.solutions.map((item) => (
+              <a class="mobile-subview-cell" href={item.href}>
+                <Icon name={item.icon} class="nav-link-icon" />
+                <span class="nav-link-copy">
+                  <span class="mobile-subview-label">{item.label}</span>
+                  <span class="mobile-subview-desc">{item.description}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
     <div class="header-actions">
-      <a class="button button-small" id="header-primary-cta" href={siteEnv.appUrl}>
+      <a
+        class="button button-small"
+        id="header-primary-cta"
+        href={siteEnv.appUrl}
+        data-exp-cta="header-start"
+      >
         Get started
       </a>
       <button
@@ -61,6 +153,32 @@ const isHome = currentPath === '/';
           <path d="M4 12h16" />
         </svg>
       </button>
+    </div>
+  </div>
+  <div class="desktop-nav-panel" data-desktop-nav-panel hidden>
+    <div class="wrap">
+      <div class="desktop-nav-grid" data-panel-group="features" hidden>
+        {DESKTOP_NAV_PANELS.features.map((item) => (
+          <a class="desktop-nav-cell" href={item.href}>
+            <Icon name={item.icon} class="desktop-nav-icon" />
+            <div>
+              <strong>{item.label}</strong>
+              <span>{item.description}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+      <div class="desktop-nav-grid desktop-nav-grid-4" data-panel-group="solutions" hidden>
+        {DESKTOP_NAV_PANELS.solutions.map((item) => (
+          <a class="desktop-nav-cell" href={item.href}>
+            <Icon name={item.icon} class="desktop-nav-icon" />
+            <div>
+              <strong>{item.label}</strong>
+              <span>{item.description}</span>
+            </div>
+          </a>
+        ))}
+      </div>
     </div>
   </div>
 </header>

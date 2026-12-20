@@ -115,8 +115,16 @@ for (const [product, port] of [
       await expect(menu).toBeFocused();
       await menu.click();
       const first = navigation.getByRole('link').first();
-      const destination = await first.getAttribute('href');
+      const firstHasPanel = (await first.getAttribute('data-nav-panel')) !== null;
+      let destination = await first.getAttribute('href');
       await first.click();
+      if (product === 'docket' && firstHasPanel) {
+        const subview = page.locator('[data-mobile-subview-panel]');
+        await expect(subview).toBeVisible();
+        const subLink = subview.getByRole('link', { name: /All features/i });
+        destination = await subLink.getAttribute('href');
+        await subLink.click();
+      }
       await expect(menu).toHaveAttribute('aria-expanded', 'false');
       if (destination?.startsWith('#')) {
         await expect(page).toHaveURL(`${origin}/${destination}`);
@@ -251,6 +259,27 @@ test('Docket keeps full navigation at compact desktop widths and closes the phon
   await page.setViewportSize({ width: 390, height: 844 });
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect
+    .poll(async () => {
+      const rect = await page.locator('[data-nav-sheet]').boundingBox();
+      return rect ? Math.abs(rect.y - 48) : 999;
+    })
+    .toBeLessThanOrEqual(1);
+  const fullScreenNav = await page.locator('[data-nav-sheet]').evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+      borderRadius: getComputedStyle(element).borderRadius,
+    };
+  });
+  expect(fullScreenNav.x).toBe(0);
+  expect(Math.abs(fullScreenNav.y - 48)).toBeLessThanOrEqual(1);
+  expect(Math.abs(fullScreenNav.width - 390)).toBeLessThanOrEqual(1);
+  expect(Math.abs(fullScreenNav.height - (844 - 48))).toBeLessThanOrEqual(1);
+  expect(fullScreenNav.borderRadius).toBe('0px');
   for (const width of [741, 800, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(menu).toBeHidden();
@@ -275,7 +304,18 @@ test('Docket keeps full navigation at compact desktop widths and closes the phon
       };
     });
     expect(geometry.fits).toBe(true);
-    if (width === 1440) expect(geometry.height).toBe(72);
+    if (width === 1440) {
+      expect(geometry.height).toBe(72);
+      const panel = page.locator('[data-desktop-nav-panel]');
+      await navigation.getByRole('link', { name: 'Solutions' }).hover();
+      await expect(panel).toBeVisible();
+      const panelBox = await panel.boundingBox();
+      expect(panelBox && panelBox.height > 150 && panelBox.height < 420).toBe(true);
+      await expect(panel.getByRole('link', { name: /Individuals/ })).toBeVisible();
+      await expect(panel.getByRole('link', { name: /Engineering/ })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+    }
   }
   await page.setViewportSize({ width: 740, height: 844 });
   await expect(menu).toBeVisible();

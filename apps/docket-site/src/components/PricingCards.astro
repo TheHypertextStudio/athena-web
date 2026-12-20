@@ -50,6 +50,7 @@ const resolveHref = (target: 'app' | 'billing' | 'pricing' | 'teams-mail') => {
       <a
         class={variant === 'home' ? tier.homeCtaStyle : 'button'}
         href={resolveHref(variant === 'home' ? tier.homeCtaHref : tier.ctaHref)}
+        data-exp-cta={`pricing-${tier.id}`}
       >
         {variant === 'home' ? tier.homeCtaLabel : tier.ctaLabel}
       </a>

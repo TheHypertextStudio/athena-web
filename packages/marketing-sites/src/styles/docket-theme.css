@@ -33,9 +33,20 @@
   --gutter: 24px;
   --content: round(down, min(1200px, calc(100cqw - 2 * var(--gutter))), var(--grid-step));
   --drawing-origin: calc((100cqw - var(--content)) / 2);
-  --grid-line: #496f7c12;
+  --grid-line: #496f7c08;
   --grid-major: #496f7c22;
   --grid-tick: #255e7a44;
+  --grid-rail: #496f7c38;
+  --grid-rail-soft: #496f7c1f;
+  --grid-node: #496f7c8c;
+  --grid-node-active: #255e7a;
+  --grid-crosshair: #255e7a6e;
+  --grid-emphasis: #496f7c22;
+  --grid-emphasis-soft: #496f7c14;
+  --shadow-card-rest: 0 1px 2px #23485812, 0 10px 28px -12px #23485822;
+  --shadow-card-hover: 0 2px 6px #2348581a, 0 20px 44px -12px #23485833;
+  --shadow-hero-stage:
+    0 2px 4px #23485814, 0 18px 48px -14px #2348582e, 0 36px 80px -24px #2348581f;
   --blueprint-grid:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
@@ -73,8 +84,19 @@
     --shadow-menu: 0 12px 32px #09182173;
     --shadow-capture-detail: 0 10px 24px -10px #00000066;
     --shadow-capture-elevated: 0 12px 28px -10px #00000073;
-    --grid-line: #9bbdc610;
+    --grid-line: #9bbdc607;
     --grid-major: #9bbdc620;
     --grid-tick: #86b9d442;
+    --grid-rail: #9bbdc634;
+    --grid-rail-soft: #9bbdc61a;
+    --grid-node: #9bbdc68a;
+    --grid-node-active: #86b9d4;
+    --grid-crosshair: #86b9d478;
+    --grid-emphasis: #9bbdc61f;
+    --grid-emphasis-soft: #9bbdc612;
+    --shadow-card-rest: 0 1px 2px #00000040, 0 12px 30px -12px #00000059;
+    --shadow-card-hover: 0 2px 6px #00000055, 0 22px 48px -12px #00000078;
+    --shadow-hero-stage:
+      0 2px 6px #00000052, 0 22px 56px -14px #00000080, 0 40px 96px -24px #00000066;
   }
 }

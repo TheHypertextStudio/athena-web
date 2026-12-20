@@ -18,7 +18,8 @@
     "build:preview": "SITE_BUILD_MODE=preview astro build",
     "deploy:preview": "pnpm build:preview && pnpm test:preview && cf deploy --prebuilt --mode preview --profile hypertext-studio",
     "deploy:production": "pnpm build:public && pnpm test:public && cf deploy --prebuilt --mode public --profile hypertext-studio",
-    "test:preview": "SITE_BUILD_MODE=preview node --test tests/*.test.ts"
+    "test:preview": "SITE_BUILD_MODE=preview node --test tests/*.test.ts",
+    "exp:report": "node ../../packages/marketing-sites/scripts/experiment-report.ts"
   },
   "dependencies": {
     "@docket/marketing-sites": "workspace:*"

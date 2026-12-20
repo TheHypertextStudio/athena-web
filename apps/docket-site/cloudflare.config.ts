@@ -1,6 +1,6 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
 
-/** Static site Worker configuration for isolated preview (`--mode preview`) and production (`--mode public` / `--mode production`). */
+/** Worker + static site configuration for preview (`--mode preview`) and production (`--mode public` / `--mode production`). */
 export default defineConfig(({ mode }) => {
   if (mode !== 'preview' && mode !== 'public' && mode !== 'production') {
     throw new Error('Use --mode preview, --mode public, or --mode production.');
@@ -11,9 +11,19 @@ export default defineConfig(({ mode }) => {
     worker: {
       name: isPreview ? 'docket-site-preview' : 'docket-site',
       compatibilityDate: '2026-10-23',
+      entrypoint: 'src/worker.ts',
       workersDev: true,
       previewUrls: false,
-      assets: { notFoundHandling: '404-page' },
+      assets: {
+        notFoundHandling: '404-page',
+        runWorkerFirst: ['/', '/api/exp'],
+      },
+      env: {
+        ASSETS: bindings.assets(),
+        EXP_ANALYTICS: bindings.analyticsEngineDataset({
+          name: isPreview ? 'docket_site_preview_experiments' : 'docket_site_experiments',
+        }),
+      },
     },
   };
 });

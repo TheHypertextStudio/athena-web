@@ -1,13 +1,10 @@
 ---
-import { siteEnv } from 'virtual:marketing-env';
 import DocketLayout from '../../layouts/DocketLayout.astro';
-
-const mcpEndpoint = `${siteEnv.apiUrl}/mcp`;
 ---
 
 <DocketLayout
   title="Docket for Engineering — Docket"
-  description="Honest comparison of Docket vs software issue trackers, MCP setup for Claude Code and Codex, and shared briefs across product, design, and marketing."
+  description="Honest comparison of Docket vs software issue trackers, coding assistant setup for Claude Code and Codex, and shared briefs across product, design, and marketing."
   path="for/engineering/"
 >
   <section class="subpage-hero wrap" aria-labelledby="engineering-title">
@@ -17,8 +14,8 @@ const mcpEndpoint = `${siteEnv.apiUrl}/mcp`;
       </p>
       <h1 id="engineering-title">Issue trackers stop at tickets. Docket runs the release.</h1>
       <p class="lead">
-        Keep cycles, dependencies, acceptance criteria, and MCP-connected coding assistants on the
-        same timeline that design, marketing, and leadership already read.
+        Keep cycles, dependencies, acceptance criteria, and coding assistants on the same timeline
+        that design, marketing, and leadership already read.
       </p>
       <div class="actions">
         <a class="button" href="/developers/">
@@ -73,14 +70,16 @@ const mcpEndpoint = `${siteEnv.apiUrl}/mcp`;
               <td>
                 <strong>Assistant planning and rollback</strong>
               </td>
-              <td>Streamable HTTP MCP with scoped OAuth 2.1, plan drafts, and 40-edit undo.</td>
+              <td>Built-in MCP support for Claude Code and Codex, with plan review and undo.</td>
               <td>Separate agent credit metering or read-heavy integrations.</td>
             </tr>
             <tr>
               <td>
-                <strong>Prerelease gaps</strong>
+                <strong>Platform availability</strong>
               </td>
-              <td>No outbound webhooks, static API keys, SDK, or native macOS/iOS apps yet.</td>
+              <td>
+                Web, Android Open Beta, and MCP today; desktop apps, iOS, and webhooks are planned.
+              </td>
               <td>Mature webhooks, static API keys, and multi-platform native apps.</td>
             </tr>
           </tbody>
@@ -95,13 +94,17 @@ const mcpEndpoint = `${siteEnv.apiUrl}/mcp`;
         <h2 id="mcp-eng-title">Connect coding assistants to real commitments.</h2>
         <p>
           Unlike standalone chat threads that vanish after a session, Claude Code and Codex read
-          live owners, blockers, and acceptance criteria directly over OAuth 2.1 MCP and stage
-          reviewed change sets before anything mutates.
+          live owners, blockers, and acceptance criteria directly from Docket and propose reviewed
+          updates.
         </p>
-        <pre class="code-snippet"><code>claude mcp add docket {mcpEndpoint}</code></pre>
-        <a class="text-link" href="/developers/#tools">
-          Inspect registered MCP tools
-        </a>
+        <div class="actions">
+          <a class="button" href="https://clearthedocket.com/docs/developers/overview">
+            Read developer docs
+          </a>
+          <a class="text-link" href="/developers/">
+            Explore developer capabilities
+          </a>
+        </div>
       </div>
       <div class="audience-capture">
         <figure

@@ -111,7 +111,8 @@ def install_npm(folder, recipe, arguments):
     private = any(
         name.startswith("@thehypertextstudio/") for name in recipe["dependencies"]
     )
-    kwargs = {}
+    # npm 11 treats --prefix as a workspace path; run inside folder without --prefix.
+    kwargs = {"cwd": folder}
     options = []
     if private:
         configuration = folder / ".npmrc"
@@ -225,8 +226,6 @@ def _prepare_npm_locked(folder, recipe, lock_bytes):
         recipe,
         [
             "ci",
-            "--prefix",
-            str(folder),
             "--ignore-scripts",
             "--no-audit",
             "--no-fund",
@@ -266,8 +265,6 @@ def main():
                 recipe,
                 [
                     "install",
-                    "--prefix",
-                    str(staging),
                     "--package-lock-only",
                     "--ignore-scripts",
                     "--no-audit",
@@ -344,8 +341,6 @@ if __name__ == "__main__":
             {"dependencies": manifest["devDependencies"]},
             [
                 "ci",
-                "--prefix",
-                str(folder),
                 "--ignore-scripts",
                 "--no-audit",
                 "--no-fund",

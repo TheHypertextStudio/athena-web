@@ -217,10 +217,38 @@ for (const [product, port] of [
 test('Docket keeps full navigation at compact desktop widths and closes the phone disclosure on expansion', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('http://127.0.0.1:4174/');
   const menu = page.getByRole('button', { name: 'Menu', exact: true, includeHidden: true });
   const navigation = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mobileHeader = await page.locator('header').evaluate((element) => {
+      const inner = element.querySelector('.header-inner');
+      const brandElement = element.querySelector('.brand');
+      const ctaElement = element.querySelector('#header-primary-cta');
+      const menuElement = element.querySelector('.menu-button');
+      if (!inner || !brandElement || !ctaElement || !menuElement) return null;
+      const innerRect = inner.getBoundingClientRect();
+      const brand = brandElement.getBoundingClientRect();
+      const cta = ctaElement.getBoundingClientRect();
+      const menuRect = menuElement.getBoundingClientRect();
+      return {
+        height: element.getBoundingClientRect().height,
+        brandAtStart: Math.abs(brand.left - innerRect.left) <= 2,
+        ctaAfterBrand: brand.right < cta.left,
+        menuAfterCta: cta.right < menuRect.left,
+        menuAtEnd: Math.abs(menuRect.right - innerRect.right) <= 2,
+      };
+    });
+    expect(mobileHeader).toEqual({
+      height: 48,
+      brandAtStart: true,
+      ctaAfterBrand: true,
+      menuAfterCta: true,
+      menuAtEnd: true,
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
   for (const width of [741, 800, 1440]) {
@@ -236,14 +264,18 @@ test('Docket keeps full navigation at compact desktop widths and closes the phon
       const actionElement = element.querySelector('.button');
       const first = links.at(0);
       const last = links.at(-1);
-      if (!brandElement || !actionElement || !first || !last) return { fits: false };
+      if (!brandElement || !actionElement || !first || !last) {
+        return { fits: false, height: 0 };
+      }
       const brand = brandElement.getBoundingClientRect();
       const action = actionElement.getBoundingClientRect();
       return {
         fits: brand.right < first.left && last.right < action.left && action.right <= innerWidth,
+        height: element.getBoundingClientRect().height,
       };
     });
     expect(geometry.fits).toBe(true);
+    if (width === 1440) expect(geometry.height).toBe(72);
   }
   await page.setViewportSize({ width: 740, height: 844 });
   await expect(menu).toBeVisible();

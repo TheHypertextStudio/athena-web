@@ -1,14 +1,14 @@
 /* Homepage hero, product captures, differentiation grid, surfaces, Athena chapter, and pricing cards. */
 .outcome-hero {
   display: block;
-  padding: 72px 0 48px;
+  padding: 48px 0 48px;
   min-height: 0;
   background-color: var(--page);
 }
 
 .outcome-hero > h1 {
-  font-size: clamp(57px, 6.8vw, 96px);
-  line-height: 96px;
+  font-size: clamp(48px, 5.5vw, 72px);
+  line-height: 72px;
   letter-spacing: -0.045em;
 }
 
@@ -41,7 +41,7 @@
 
 .chapter,
 .product-story {
-  scroll-margin-top: 96px;
+  scroll-margin-top: 72px;
 }
 
 .product-story {
@@ -655,6 +655,13 @@
   }
   .pricing-section .chapter-heading > p {
     max-width: round(down, 56ch, 24px);
+  }
+}
+
+@media (max-width: 740px) {
+  .chapter,
+  .product-story {
+    scroll-margin-top: 48px;
   }
 }
 

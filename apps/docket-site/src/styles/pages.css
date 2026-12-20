@@ -1,6 +1,6 @@
 /* Subpage heroes, bands, cards, specs, tables, code blocks, solutions, and changelog styles. */
 .subpage-hero {
-  padding-block: 72px;
+  padding-block: 48px;
   background-color: var(--page);
 }
 
@@ -13,8 +13,8 @@
 }
 
 .subpage-hero-copy h1 {
-  font-size: clamp(40px, 4.4vw, 64px);
-  line-height: 72px;
+  font-size: clamp(36px, 4vw, 52px);
+  line-height: 60px;
   letter-spacing: -0.045em;
 }
 
@@ -432,13 +432,15 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
-  .subpage-hero,
+  .subpage-hero {
+    padding-block: 24px 48px;
+  }
   .subpage-band {
     padding-block: 48px;
   }
   .subpage-hero-copy h1 {
-    font-size: 36px;
-    line-height: 48px;
+    font-size: 32px;
+    line-height: 36px;
   }
   .subpage-hero-copy .lead {
     font-size: 16px;

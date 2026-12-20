@@ -9,8 +9,6 @@ async function registration(page: Page) {
     const step = Number.parseFloat(body.backgroundSize);
     const selectors = [
       '.header-inner',
-      '.brand',
-      '.header-actions > .button',
       '.outcome-hero',
       '.outcome-hero h1',
       '.hero-description',

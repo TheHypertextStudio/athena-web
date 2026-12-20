@@ -21,7 +21,7 @@
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  height: 96px;
+  height: 72px;
   transition:
     background var(--motion-short) var(--ease-out),
     transform var(--motion-medium) var(--ease-out);
@@ -35,6 +35,7 @@
 
 .page-header.is-scrolled {
   background: var(--page);
+  box-shadow: inset 0 -1px var(--edge);
 }
 
 .page-header.at-footer {
@@ -43,7 +44,7 @@
 }
 
 .header-inner {
-  height: 96px;
+  height: 72px;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -62,8 +63,9 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  width: 144px;
-  font-size: 36px;
+  width: auto;
+  height: 48px;
+  font-size: 26px;
   font-weight: 650;
   line-height: 48px;
   letter-spacing: -0.075em;
@@ -468,8 +470,7 @@
     gap: 24px;
   }
   .brand {
-    width: 120px;
-    font-size: 32px;
+    font-size: 24px;
   }
   .page-footer {
     --footer-panel-measure: var(--footer-width);
@@ -536,8 +537,8 @@
     gap: 24px;
   }
   .brand {
-    width: 120px;
-    font-size: 28px;
+    width: auto;
+    font-size: 24px;
   }
   .header-inner nav {
     gap: 16px;
@@ -557,7 +558,7 @@
 @media (max-width: 740px) {
   .page-header,
   .header-inner {
-    height: 96px;
+    height: 48px;
   }
   .header-inner {
     position: relative;
@@ -570,23 +571,33 @@
   .brand {
     position: relative;
     isolation: isolate;
-    width: 120px;
+    width: auto;
     height: 48px;
-    font-size: 28px;
+    font-size: 22px;
     line-height: 48px;
     gap: 8px;
   }
+  .brand-mark {
+    width: 20px;
+    height: 20px;
+  }
   .header-actions {
-    gap: 0;
+    gap: 8px;
+  }
+  .header-actions .button-small {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+    line-height: 24px;
   }
   .menu-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
-    min-height: 48px;
-    padding: 12px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 8px;
     background: transparent;
     border: 0;
     border-radius: var(--md-sys-shape-corner-small);
@@ -625,7 +636,7 @@
   .page-header.menu-open nav {
     display: grid;
     position: absolute;
-    top: calc(100% + 8px);
+    top: calc(100% + 4px);
     inset-inline: 0;
     min-width: 0;
     gap: 4px;

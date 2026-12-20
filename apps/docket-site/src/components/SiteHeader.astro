@@ -33,6 +33,9 @@ const isHome = currentPath === '/';
       </nav>
     </div>
     <div class="header-actions">
+      <a class="button button-small" id="header-primary-cta" href={siteEnv.appUrl}>
+        Get started
+      </a>
       <button
         class="menu-button"
         data-menu-toggle
@@ -58,9 +61,6 @@ const isHome = currentPath === '/';
           <path d="M4 12h16" />
         </svg>
       </button>
-      <a class="button button-small" id="header-primary-cta" href={siteEnv.appUrl}>
-        Get started
-      </a>
     </div>
   </div>
 </header>

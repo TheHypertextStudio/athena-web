@@ -42,11 +42,18 @@ test('Athena waits until nearly half the viewport shows the footer before contra
     await expect
       .poll(() => stage.evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--reveal'))))
       .toBe(0);
-    await page.evaluate((y) => scrollTo(0, y), top - 900 * 0.3);
+    await page.evaluate(
+      (y) => {
+        scrollTo(0, y);
+      },
+      top - 900 * 0.3,
+    );
     await expect
       .poll(() => stage.evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--reveal'))))
       .toBeGreaterThan(0.3);
-    await page.evaluate((y) => scrollTo(0, y), top);
+    await page.evaluate((y) => {
+      scrollTo(0, y);
+    }, top);
     await expect
       .poll(() => stage.evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--reveal'))))
       .toBe(1);
@@ -74,10 +81,11 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const policy = readFileSync(
+    const headers = readFileSync(
       new URL('../../../apps/docket-site/public/_headers', import.meta.url),
       'utf8',
-    ).match(/Content-Security-Policy: ([^\n]+)/)?.[1];
+    );
+    const policy = /Content-Security-Policy: ([^\n]+)/.exec(headers)?.[1];
     if (!policy) throw new Error('The hosted content security policy is required');
     await page.route('http://127.0.0.1:4174/', async (route) => {
       const response = await route.fetch();
@@ -96,14 +104,22 @@ for (const width of [390, 1440]) {
     await expect(mark.locator('.word-contours path')).toHaveCount(6);
     await expect(mark.locator('.word-solids path')).toHaveCount(0);
     expect(await sections.count()).toBeGreaterThanOrEqual(18);
-    const outlines = await mark
-      .locator('.word-contours path')
-      .evaluateAll((es) => es.map((e) => e.getAnimations()[0].effect!.getTiming()));
-    const builds = await mark
-      .locator('.letter-sections')
-      .evaluateAll((es) =>
-        es.map((e) => [...e.children].map((p) => p.getAnimations()[0].effect!.getTiming())),
-      );
+    const outlines = await mark.locator('.word-contours path').evaluateAll((es) =>
+      es.map((e) => {
+        const effect = e.getAnimations()[0]?.effect;
+        if (!effect) throw new Error('Expected contour animation effect');
+        return effect.getTiming();
+      }),
+    );
+    const builds = await mark.locator('.letter-sections').evaluateAll((es) =>
+      es.map((e) =>
+        [...e.children].map((p) => {
+          const effect = p.getAnimations()[0]?.effect;
+          if (!effect) throw new Error('Expected section animation effect');
+          return effect.getTiming();
+        }),
+      ),
+    );
     for (let letter = 0; letter < 6; letter++) {
       expect(builds[letter].length).toBeGreaterThanOrEqual(3);
       expect(Number(builds[letter][0].delay)).toBeCloseTo(
@@ -111,7 +127,8 @@ for (const width of [390, 1440]) {
         4,
       );
       if (letter > 0) {
-        const preceding = builds[letter - 1].at(-1)!;
+        const preceding = builds[letter - 1].at(-1);
+        if (!preceding) throw new Error('Expected preceding letter timing');
         expect(Number(builds[letter][0].delay)).toBeGreaterThan(
           Number(builds[letter - 1][0].delay),
         );
@@ -123,11 +140,12 @@ for (const width of [390, 1440]) {
     // Fill area must grow as solid sections. Neither alpha nor contour width may animate.
     const first = builds[0][0];
     await mark.evaluate(
-      (e, t) =>
+      (e, t) => {
         e.getAnimations({ subtree: true }).forEach((a) => {
           a.pause();
           a.currentTime = t;
-        }),
+        });
+      },
       Number(first.delay) + Number(first.duration) / 2,
     );
     const piece = sections.first();
@@ -157,14 +175,12 @@ for (const width of [390, 1440]) {
     );
     expect(incorrectTracks).toEqual([]);
     for (const time of [300, 500, 650, 850, 1100, 1350, 1700]) {
-      await mark.evaluate(
-        (e, t) =>
-          e.getAnimations({ subtree: true }).forEach((a) => {
-            a.pause();
-            a.currentTime = t;
-          }),
-        time,
-      );
+      await mark.evaluate((e, t) => {
+        e.getAnimations({ subtree: true }).forEach((a) => {
+          a.pause();
+          a.currentTime = t;
+        });
+      }, time);
       await mark.screenshot({
         path: `../../.scratch/hosted-sites/docket-sections-${width}-${time}.png`,
       });
@@ -192,7 +208,7 @@ test('Docket gives Athena a complete companion-product section on phone and desk
       'Your digital chief of staff.',
     );
     const link = section.getByRole('link', { name: 'Explore Athena', exact: true });
-    await expect(link).toHaveAttribute('href', 'http://localhost:4173/');
+    await expect(link).toHaveAttribute('href', 'http://127.0.0.1:4173/');
     const introduction = await section.locator('.athena-introduction').boundingBox();
     const briefing = await section.locator('.athena-briefing').boundingBox();
     const paper = section.locator('.athena-briefing-paper');
@@ -201,7 +217,7 @@ test('Docket gives Athena a complete companion-product section on phone and desk
     if (width > 900) expect(introduction.x + introduction.width < briefing.x).toBe(true);
     else expect(introduction.y + introduction.height < briefing.y).toBe(true);
     const bounds = await section.boundingBox();
-    expect(bounds && bounds.height).toBeGreaterThan(350);
+    expect(bounds?.height).toBeGreaterThan(350);
     await expect(paper).toBeVisible();
     await expect(paper).toHaveCSS('border-top-right-radius', width > 900 ? '72px' : '72px');
     await expect(section.locator('.athena-follow-up')).toBeVisible();
@@ -220,7 +236,7 @@ test('Docket keeps header labels separate and shields them from scrolled content
 }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    for (const width of [521, 572, 700, 820, 1100, 1440]) {
+    for (const width of [741, 820, 1100, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('http://127.0.0.1:4174/');
       await page.evaluate(() => document.fonts.ready);

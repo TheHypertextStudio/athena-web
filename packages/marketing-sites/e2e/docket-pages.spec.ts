@@ -1,11 +1,33 @@
-import { test, expect } from '@playwright/test';
-import { injectAxe, getViolations } from 'axe-playwright';
+import { expect, test } from '@playwright/test';
+import { getViolations, injectAxe } from 'axe-playwright';
 
 const DOCKET_ORIGIN = 'http://127.0.0.1:4174';
 const SUBPAGES = [
-  { path: '/download/', heading: 'Download Docket.' },
+  { path: '/features/', heading: 'One connected system from strategy to Tuesday afternoon.' },
+  {
+    path: '/solutions/',
+    heading: 'Structured for complex work across every scale and discipline.',
+  },
+  {
+    path: '/for/individuals/',
+    heading: 'Run ambitious plans without maintaining a DIY database.',
+  },
+  {
+    path: '/for/teams/',
+    heading: 'Put the whole company in one workspace without paying seat rent.',
+  },
+  {
+    path: '/for/engineering/',
+    heading: 'Issue trackers stop at tickets. Docket runs the release.',
+  },
+  {
+    path: '/for/marketing/',
+    heading: 'Your campaigns belong on the same timeline as the product.',
+  },
   { path: '/pricing/', heading: 'Plans for individuals and teams.' },
+  { path: '/download/', heading: 'Download Docket.' },
   { path: '/developers/', heading: 'Build against the work graph.' },
+  { path: '/changelog/', heading: 'Changelog.' },
 ] as const;
 
 for (const subpage of SUBPAGES) {
@@ -47,9 +69,7 @@ for (const subpage of SUBPAGES) {
   }
 }
 
-test('Docket homepage routes to standalone pages without decorative overlines or hero ledgers', async ({
-  page,
-}) => {
+test('Docket homepage routes across the five-link Astro navigation cleanly', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(DOCKET_ORIGIN);
@@ -58,23 +78,21 @@ test('Docket homepage routes to standalone pages without decorative overlines or
   expect(await page.locator('main').innerText()).not.toMatch(/\bMCP\b/);
   expect(await page.locator('body').innerText()).not.toMatch(/·/u);
   await expect(page.locator('#systems')).toHaveCount(0);
+  await expect(page.locator('#why')).toBeVisible();
   await expect(page.locator('#surfaces')).toContainText('Docket for Android');
   await expect(page.locator('#pricing')).not.toContainText('Linear');
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Download' })
-    .click();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('link', { name: 'Features' }).click();
+  await expect(page).toHaveURL(`${DOCKET_ORIGIN}/features/`);
+  await nav.getByRole('link', { name: 'Solutions' }).click();
+  await expect(page).toHaveURL(`${DOCKET_ORIGIN}/solutions/`);
+  await page.getByRole('link', { name: 'Docket for individuals' }).click();
+  await expect(page).toHaveURL(`${DOCKET_ORIGIN}/for/individuals/`);
+  await nav.getByRole('link', { name: 'Download' }).click();
   await expect(page).toHaveURL(`${DOCKET_ORIGIN}/download/`);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Download Docket.');
   await expect(page.locator('#android')).toContainText('Android (Open Beta)');
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Pricing' })
-    .click();
+  await nav.getByRole('link', { name: 'Pricing' }).click();
   await expect(page).toHaveURL(`${DOCKET_ORIGIN}/pricing/`);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Plans for individuals and teams.',
-  );
   await expect(page.locator('main > section')).toHaveCount(4);
   await expect(page.locator('main')).toContainText('Docket Pro');
   await expect(page.locator('main')).toContainText('Docket for Teams');
@@ -85,10 +103,7 @@ test('Docket homepage routes to standalone pages without decorative overlines or
   await expect(page.locator('#billing-rules')).toBeVisible();
   await expect(page.locator('main')).not.toContainText(/\bEnterprise\b/);
   await expect(page.locator('main')).not.toContainText('Your data stays yours');
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Developers' })
-    .click();
+  await nav.getByRole('link', { name: 'Developers' }).click();
   await expect(page).toHaveURL(`${DOCKET_ORIGIN}/developers/`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'Build against the work graph.',

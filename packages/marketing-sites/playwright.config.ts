@@ -12,16 +12,16 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'pnpm --filter @docket/athena-site build && pnpm --filter @docket/athena-site preview',
+        'pnpm --filter @docket/athena-site build && node packages/marketing-sites/scripts/serve-dist.ts athena 4173',
       cwd: root,
-      url: 'http://localhost:4173/',
+      url: 'http://127.0.0.1:4173/',
       reuseExistingServer: false,
     },
     {
       command:
-        'pnpm --filter @docket/docket-site build && pnpm --filter @docket/docket-site preview',
+        'pnpm --filter @docket/docket-site build && node packages/marketing-sites/scripts/serve-dist.ts docket 4174',
       cwd: root,
-      url: 'http://localhost:4174/',
+      url: 'http://127.0.0.1:4174/',
       reuseExistingServer: false,
     },
   ],

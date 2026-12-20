@@ -1,0 +1,86 @@
+---
+import PricingCards from '../components/PricingCards.astro';
+import { BILLING_FAQ, FEATURE_COMPARISON } from '../data/plans';
+import DocketLayout from '../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Pricing — Docket"
+  description="Docket Free for solo planning, Docket Pro at $8/month for ambitious individuals, and Docket for Teams from $29/month for up to 10 people."
+  path="pricing/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="pricing-title">
+    <div class="subpage-hero-copy">
+      <h1 id="pricing-title">Plans for individuals and teams.</h1>
+      <p class="lead">
+        Start free in a personal workspace, upgrade to Docket Pro for $8 a month, or start Docket
+        for Teams at $29 a month for up to 10 people.
+      </p>
+    </div>
+  </section>
+
+  <section class="subpage-band" id="plans" aria-label="Plans">
+    <div class="wrap">
+      <PricingCards variant="full" />
+      <div class="pricing-contrast">
+        <div>
+          <h3>50% off for students and nonprofits.</h3>
+          <p>
+            Verified students get Docket Pro for $4 a month for 12 months. Verified nonprofits get
+            50% off Docket for Teams for 12 months.
+          </p>
+        </div>
+        <p class="studio-positioning">
+          Apply in Billing settings with a school email or enrollment document for student pricing,
+          or an EIN or IRS determination letter for nonprofit pricing.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="features-title">Feature comparison.</h2>
+        <p>Every planning capability across Docket, Docket Pro, and Docket for Teams.</p>
+      </div>
+      <div class="spec-table-wrap" tabindex="0" role="region" aria-label="Feature comparison table">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Docket (Free)</th>
+              <th>Docket Pro ($8/mo)</th>
+              <th>Docket for Teams (from $29/mo)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {FEATURE_COMPARISON.map((row) => (
+              <tr>
+                <td>
+                  <strong>{row.capability}</strong>
+                  <span>{row.detail}</span>
+                </td>
+                <td>{row.free}</td>
+                <td>{row.pro}</td>
+                <td>{row.teams}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="questions-section wrap" id="billing-rules" aria-labelledby="billing-title">
+    <h2 id="billing-title">Billing questions.</h2>
+    <div class="questions">
+      {BILLING_FAQ.map((item) => (
+        <details>
+          <summary>{item.question}</summary>
+          <p>{item.answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</DocketLayout>

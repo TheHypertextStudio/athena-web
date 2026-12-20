@@ -1,0 +1,15 @@
+---
+interface Props {
+  name: string;
+  class?: string;
+  viewBox?: string;
+}
+
+const { name, class: className = 'card-icon', viewBox = '0 0 24 24' } = Astro.props;
+const resolvedViewBox =
+  name === 'docket-mark' ? '0 0 32 32' : name === 'athena-mark' ? '-25 -25 600 620' : viewBox;
+---
+
+<svg class={className} viewBox={resolvedViewBox} aria-hidden="true" focusable="false">
+  <use href={`/assets/icons.svg#${name}`} />
+</svg>

@@ -1,0 +1,14 @@
+declare module 'virtual:marketing-env' {
+  export interface MarketingSiteEnv {
+    readonly product: 'athena' | 'docket';
+    readonly mode: string;
+    readonly isPublic: boolean;
+    readonly isPreview: boolean;
+    readonly siteUrl: string;
+    readonly siblingUrl: string;
+    readonly appUrl: string;
+    readonly apiUrl: string;
+    readonly androidPlayStoreUrl: string;
+  }
+  export const siteEnv: MarketingSiteEnv;
+}

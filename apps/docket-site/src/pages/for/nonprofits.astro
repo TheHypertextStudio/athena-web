@@ -1,0 +1,106 @@
+---
+import { TEAMS_MAILTO } from '../../data/plans';
+import DocketLayout from '../../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Docket for Nonprofits — Docket"
+  description="Coordinate grants, programs, volunteers, and board deadlines without per-seat penalties, at 50% off Docket for Teams after verification."
+  path="for/nonprofits/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="nonprofits-title">
+    <div class="subpage-hero-copy">
+      <p class="subpage-breadcrumb">
+        <a href="/solutions/">Solutions</a> / Nonprofits
+      </p>
+      <h1 id="nonprofits-title">
+        Run grants, programs, and volunteer cycles without seat penalties.
+      </h1>
+      <p class="lead">
+        Board members, fellows, and seasonal volunteers should never trigger another monthly seat
+        charge just to read a program plan or update a deliverable.
+      </p>
+      <div class="actions">
+        <a class="button" href={TEAMS_MAILTO}>
+          Apply for nonprofit pricing
+        </a>
+        <a class="text-link" href="/pricing/">
+          View all plans
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="grant-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="grant-title">Turn recurring grant and event work into repeatable plans.</h2>
+        <p>
+          Replace scattered shared folders and annual spreadsheet copies with reusable templates
+          tied to real owners, hours, and reporting dates.
+        </p>
+      </div>
+      <div class="spec-table-wrap" tabindex="0" role="region" aria-label="Nonprofit workflows">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>What lives in Docket</th>
+              <th>Vocabulary you can use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>Annual grant reporting</strong>
+              </td>
+              <td>Repeating milestone templates, submission checklists, and owner handoffs.</td>
+              <td>Grants, Reports, Reviews, Deadlines</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Public programs and events</strong>
+              </td>
+              <td>
+                Multi-team timelines linking outreach, logistics, vendors, and volunteer shifts.
+              </td>
+              <td>Programs, Events, Runs, Deliverables</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Audits and board handoffs</strong>
+              </td>
+              <td>Recorded hours per program plus full workspace-bounded exports anytime.</td>
+              <td>Initiatives, Budgets, Hours logged</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="nonprofit-discount-title">
+    <div class="wrap">
+      <div class="subpage-grid-2">
+        <article class="subpage-card">
+          <h2 id="nonprofit-discount-title">50% off Docket for Teams (from $14.50/month)</h2>
+          <p>
+            Verified nonprofits receive 50% off Docket for Teams for 12 months on flat
+            organization-size bands. Up to 10 people starts at $14.50 a month.
+          </p>
+          <a class="button" href={TEAMS_MAILTO}>
+            Contact us
+          </a>
+        </article>
+        <article class="subpage-card-muted">
+          <h2>How verification works</h2>
+          <p>
+            Submit an EIN or IRS determination letter inside Billing settings or mention your
+            organization details when emailing support@clearthedocket.com. Approved discounts apply
+            for 12 months with an annual eligibility review.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

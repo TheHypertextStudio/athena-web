@@ -1,0 +1,489 @@
+---
+import Icon from '@docket/marketing-sites/components/Icon.astro';
+import { siteEnv } from 'virtual:marketing-env';
+import PricingCards from '../components/PricingCards.astro';
+import DocketLayout from '../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Docket — One platform for every kind of work"
+  description="Adaptable workflows, shared projects, and daily schedules in one workspace for your whole organization."
+>
+  <section class="outcome-hero wrap" aria-labelledby="hero-title">
+    <h1 id="hero-title">
+      One platform for <br />
+      every kind of work.
+    </h1>
+    <div class="hero-description">
+      <p class="lead">
+        Connect big-picture plans to daily schedules across every team, with adaptable workflows and
+        one shared record of commitments.
+      </p>
+      <div class="actions">
+        <a class="button" href={siteEnv.appUrl}>
+          Start with Docket
+        </a>
+        <a class="text-link" href="#planning">
+          See how it works
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="product-story" id="product">
+    <section class="chapter product-chapter wrap" id="planning" aria-labelledby="planning-title">
+      <div class="chapter-heading">
+        <h2 id="planning-title">
+          Connect daily tasks <br />
+          to the wider plan.
+        </h2>
+        <p>
+          Each task holds an estimate, a place on your calendar, and logged hours alongside its
+          project, owner, and dependencies. Draft plans with teammates or a connected assistant,
+          then confirm what ships.
+        </p>
+      </div>
+      <figure
+        class="app-capture plan-capture product-illustration"
+        aria-label="Northline’s paid-team rollout, connecting the outcome to launch, billing, and onboarding projects"
+      >
+        <picture class="scene-main">
+          <source
+            media="(max-width: 700px) and (prefers-color-scheme: dark)"
+            srcset="/assets/product/plan-detail-dark-4c3e7162.webp"
+          />
+          <source
+            media="(max-width: 700px)"
+            srcset="/assets/product/plan-detail-light-ec7fc86c.webp"
+          />
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="/assets/product/plan-wide-dark-84b3ee59.webp"
+          />
+          <img
+            src="/assets/product/plan-wide-light-634c3b3b.webp"
+            width="1248"
+            height="720"
+            alt="Northline’s paid-team rollout, connecting the outcome to launch, billing, and onboarding projects"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+          />
+        </picture>
+        <picture class="scene-detail">
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="/assets/product/task-card-dark-b18ceca8.webp"
+          />
+          <img
+            src="/assets/product/task-card-light-783b8b5a.webp"
+            width="585"
+            height="372"
+            alt="Build CSV export from Northline Pro launch, assigned to Sam"
+            loading="eager"
+            decoding="async"
+          />
+        </picture>
+      </figure>
+    </section>
+
+    <section
+      class="chapter product-chapter portfolio-chapter"
+      id="coordination"
+      aria-labelledby="coordination-title"
+    >
+      <div class="wrap">
+        <div class="chapter-heading">
+          <h2 id="coordination-title">
+            Every team runs its own <br />
+            workflow in one workspace.
+          </h2>
+          <p>
+            Configure workspace terminology and presets for how each team operates while keeping
+            projects, owners, and target dates connected.
+          </p>
+        </div>
+        <figure
+          class="app-capture portfolio-capture product-illustration"
+          aria-label="Northline’s launch, billing, and onboarding projects"
+        >
+          <picture class="scene-main">
+            <source
+              media="(max-width: 700px) and (prefers-color-scheme: dark)"
+              srcset="/assets/product/portfolio-detail-dark-0c6c023a.webp"
+            />
+            <source
+              media="(max-width: 700px)"
+              srcset="/assets/product/portfolio-detail-light-08a4184f.webp"
+            />
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/portfolio-wide-dark-df287e62.webp"
+            />
+            <img
+              src="/assets/product/portfolio-wide-light-e5e9011b.webp"
+              width="1140"
+              height="576"
+              alt="Northline’s launch, billing, and onboarding projects"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+          <picture class="scene-detail">
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/project-card-dark-903e5417.webp"
+            />
+            <img
+              src="/assets/product/project-card-light-f1b61cb8.webp"
+              width="600"
+              height="210"
+              alt="Northline Pro launch, owned by Robin, with two launch tasks"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <section
+      class="chapter product-chapter wrap execution-product"
+      id="execution"
+      aria-labelledby="execution-title"
+    >
+      <div class="chapter-heading" id="people">
+        <h2 id="execution-title">
+          People and assistants <br />
+          share the same brief.
+        </h2>
+        <p>
+          Keep ownership, deadlines, and acceptance criteria on the task itself, so teammates and
+          connected assistants work from the same record and you review changes before work moves
+          on.
+        </p>
+      </div>
+      <figure
+        class="app-capture task-capture product-illustration"
+        aria-label="CSV export assigned to Sam, with its status, due date, and acceptance criteria"
+      >
+        <picture class="scene-main">
+          <source
+            media="(max-width: 700px) and (prefers-color-scheme: dark)"
+            srcset="/assets/product/task-card-dark-b18ceca8.webp"
+          />
+          <source
+            media="(max-width: 700px)"
+            srcset="/assets/product/task-card-light-783b8b5a.webp"
+          />
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="/assets/product/task-heading-wide-dark-358f39a9.webp"
+          />
+          <img
+            src="/assets/product/task-heading-wide-light-4e1e628f.webp"
+            width="1140"
+            height="360"
+            alt="Build CSV export, assigned to Sam, in progress and due October 28"
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+        <picture class="scene-detail">
+          <source
+            media="(max-width: 700px) and (prefers-color-scheme: dark)"
+            srcset="/assets/product/task-criteria-detail-dark-f4305e47.webp"
+          />
+          <source
+            media="(max-width: 700px)"
+            srcset="/assets/product/task-criteria-detail-light-be485106.webp"
+          />
+          <source
+            media="(prefers-color-scheme: dark)"
+            srcset="/assets/product/task-criteria-wide-dark-01a0c8ea.webp"
+          />
+          <img
+            src="/assets/product/task-criteria-wide-light-6ef7bb20.webp"
+            width="1092"
+            height="396"
+            alt="CSV export outcome and acceptance criteria, including permissions and release review"
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+      </figure>
+      <div class="product-reading-note" id="decisions">
+        <h3 id="review">Keep a release on track when the request changes.</h3>
+        <div>
+          <p>
+            Northline is releasing CSV downloads on October 30. A customer also wants scheduled
+            exports. Record the decision, put the additional work in the next release, and keep the
+            current commitments clear.
+          </p>
+          <a class="text-link" href="/features/">
+            Explore all features
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="chapter contrast-chapter" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="why-title">
+          Built where other tools <br />
+          split your work apart.
+        </h2>
+        <p>
+          Issue trackers stay narrow, DIY doc setups break under maintenance, and chat threads lose
+          track of commitments. Docket keeps the structure together without rigid overhead.
+        </p>
+      </div>
+      <div class="surface-grid">
+        <article class="surface-card">
+          <div class="card-icon-heading">
+            <Icon name="tune" />
+            <h3>Beyond software issue trackers</h3>
+          </div>
+          <p>
+            Linear optimizes engineering tickets and bills every seat, pushing marketing, ops, and
+            contractors into spreadsheets. Docket treats engineering as one preset inside a shared
+            plan with daily schedules and flat team bands.
+          </p>
+          <div class="surface-actions">
+            <a class="text-link" href="/for/teams/">
+              Docket for teams
+            </a>
+          </div>
+        </article>
+        <article class="surface-card">
+          <div class="card-icon-heading">
+            <Icon name="account-tree" />
+            <h3>Beyond DIY docs and heavy suites</h3>
+          </div>
+          <p>
+            Blank Notion or Coda life-OS databases require constant formula upkeep, while enterprise
+            PM tools bury teams in configuration. Docket ships tasks, dependencies, milestones,
+            calendars, and timers connected from day one.
+          </p>
+          <div class="surface-actions">
+            <a class="text-link" href="/for/individuals/">
+              Docket for individuals
+            </a>
+          </div>
+        </article>
+        <article class="surface-card">
+          <div class="card-icon-heading">
+            <Icon name="history" />
+            <h3>Beyond ephemeral AI chats</h3>
+          </div>
+          <p>
+            Standalone chat tools forget priorities once a thread ends. Docket stores live
+            commitments, calendar slots, and permissions so connected assistants propose changes
+            against the real plan and wait for review.
+          </p>
+          <div class="surface-actions">
+            <a class="text-link" href="/solutions/">
+              See all solutions
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter surfaces-chapter" id="surfaces" aria-labelledby="surfaces-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="surfaces-title">
+          Every device stays on <br />
+          the same plan.
+        </h2>
+        <p>
+          Plan projects on the web, check Today and capture tasks on Android, or connect your team’s
+          own coding assistants and tools when you need them.
+        </p>
+      </div>
+      <div class="surface-grid">
+        <article class="surface-card">
+          <div class="card-icon-heading">
+            <Icon name="web" />
+            <h3>Docket on Web</h3>
+          </div>
+          <p>
+            Plan outcomes on the canvas, filter views by team or cycle, track time, and switch
+            between personal and shared organizations without losing context.
+          </p>
+          <div class="surface-actions">
+            <a class="text-link" href={siteEnv.appUrl}>
+              Open Docket on Web
+            </a>
+          </div>
+        </article>
+        <article class="surface-card">
+          <div class="card-icon-heading">
+            <Icon name="android" />
+            <h3>Docket for Android</h3>
+          </div>
+          <p>
+            Plan your day from Today, browse and update tasks across your workspaces, and capture
+            new work on the go.
+          </p>
+          <div class="surface-actions">
+            <a class="text-link" href="/download/#android">
+              Download apps
+            </a>
+            {siteEnv.androidPlayStoreUrl && (
+              <a class="text-link" href={siteEnv.androidPlayStoreUrl} rel="noopener noreferrer">
+                Join Android beta
+              </a>
+            )}
+          </div>
+        </article>
+        <article class="surface-card">
+          <div class="card-icon-heading">
+            <Icon name="hub" />
+            <h3>Connected tools &amp; assistants</h3>
+          </div>
+          <p>
+            Let your team’s assistants draft plans, check blockers, and update assigned work inside
+            each person’s permissions, with clear review and undo.
+          </p>
+          <div class="surface-actions">
+            <a class="text-link" href="/developers/">
+              Developer documentation
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="athena-note athena-product" id="athena" aria-labelledby="athena-title">
+    <div class="wrap">
+      <div class="athena-introduction">
+        <a class="athena-word" href={siteEnv.siblingUrl} aria-label="Athena home">
+          <Icon name="athena-mark" class="athena-mark" />
+          <span>athena</span>
+        </a>
+        <h2 id="athena-title">
+          Your digital chief of staff.
+          <br />
+          Working from the same plan.
+        </h2>
+        <div class="athena-product-copy">
+          <p>
+            Prepare for meetings. Decide what needs your attention. Follow through on the
+            commitments that matter.
+          </p>
+          <p>
+            Athena brings your work, conversations, and priorities together. Docket gives that work
+            a shared source of truth, so recommendations and next steps stay connected to the plan.
+          </p>
+          <a class="button athena-explore" href={siteEnv.siblingUrl}>
+            Explore Athena
+          </a>
+        </div>
+      </div>
+      <div class="athena-briefing">
+        <div class="athena-source-notes">
+          <span>Client mail</span>
+          <span>Docket plan</span>
+          <span>Sam’s assignment</span>
+        </div>
+        <article class="athena-briefing-paper">
+          <div class="athena-briefing-header">
+            <p class="athena-briefing-meta">Morning briefing, Tuesday at 09:15</p>
+            <h3>CSV downloads before launch?</h3>
+          </div>
+          <div class="athena-briefing-body">
+            <p>
+              A client asked for CSV report downloads three days before Northline Pro launches.
+              Sam’s final tests are due Thursday and stay scheduled around the agreed scope.
+            </p>
+          </div>
+          <div class="athena-recommendation">
+            <h4>Athena recommends</h4>
+            <p>
+              Launch the agreed scope on Friday and propose a separate November date for CSV
+              downloads.
+            </p>
+          </div>
+        </article>
+        <div class="athena-follow-up">
+          <span>On approval</span>
+          <strong>Draft Robin’s follow-up and keep launch scope intact</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter pricing-section wrap" id="pricing" aria-labelledby="pricing-title">
+    <div class="chapter-heading">
+      <h2 id="pricing-title">
+        Free for solo work, <br />
+        Pro and Teams when you need more.
+      </h2>
+      <p>
+        Start with a free personal workspace, upgrade to Docket Pro for $8 a month, or start Docket
+        for Teams at $29 a month for up to 10 people.
+      </p>
+    </div>
+    <PricingCards variant="home" />
+    <div class="pricing-contrast">
+      <div>
+        <h3>50% off for students and nonprofits.</h3>
+        <p>
+          Verified students get Docket Pro for $4 a month, and verified nonprofits receive 50% off
+          Docket for Teams.
+        </p>
+      </div>
+      <p class="studio-positioning">
+        Compare every capability across Free, Pro, and Teams on the pricing page, and export your
+        workspace data anytime.
+      </p>
+    </div>
+    <p class="entry-expectation">
+      Continue in the Docket app to create your account and set up your workspace. Already have an
+      account? <a href="https://clearthedocket.com/sign-in">Sign in</a>.
+    </p>
+  </section>
+
+  <section class="questions-section wrap" id="questions" aria-labelledby="questions-title">
+    <h2 id="questions-title">Before you start.</h2>
+    <div class="questions">
+      <details>
+        <summary>Can I plan with my own assistant?</summary>
+        <p>
+          Yes. Connect your own coding or planning assistant to draft and update work in your
+          workspace, then review and confirm proposed plans before they are assigned. Connected
+          assistants are included with Docket Pro and Docket for Teams.
+        </p>
+      </details>
+      <details>
+        <summary>Is this only for product and engineering?</summary>
+        <p>
+          No. Use Docket for operations, campaigns, events, research, and ongoing programs, as well
+          as product development. Teams can keep their work organized while contributing to the same
+          larger outcomes.
+        </p>
+      </details>
+      <details>
+        <summary>Do I need Athena?</summary>
+        <p>
+          No. Use Docket directly with your team or connect your own agent. Athena is the digital
+          chief-of-staff experience built on the same work.
+        </p>
+      </details>
+      <details>
+        <summary>What happens when I get started?</summary>
+        <p>
+          You’ll create an account in the Docket app and set up your personal workspace for free.
+          Upgrade to Docket Pro for personal integrations and Athena, or contact us for Docket for
+          Teams when you need shared workspaces and role permissions.
+        </p>
+      </details>
+    </div>
+  </section>
+</DocketLayout>

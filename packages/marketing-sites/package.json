@@ -4,31 +4,42 @@
   "type": "module",
   "license": "UNLICENSED",
   "name": "@docket/marketing-sites",
-  "description": "Static marketing-site configuration and optional appearance controls.",
+  "description": "Shared Astro static-site config, design tokens, components, and verification tools.",
   "exports": {
-    "./config": "./src/config.mjs",
-    "./appearance": "./src/appearance.mjs",
-    "./client": "./src/client.mjs",
-    "./navigation": "./src/navigation.mjs",
-    "./tokens.css": "./src/tokens.css",
-    "./closing.css": "./src/closing.css"
+    "./config": "./src/config.ts",
+    "./astro-config": "./src/astro-config.ts",
+    "./appearance": "./src/appearance.ts",
+    "./client": "./src/client.ts",
+    "./navigation": "./src/navigation.ts",
+    "./tokens.css": "./src/styles/tokens.css",
+    "./docket-theme.css": "./src/styles/docket-theme.css",
+    "./athena-theme.css": "./src/styles/athena-theme.css",
+    "./components/BaseHead.astro": "./src/components/BaseHead.astro",
+    "./components/Icon.astro": "./src/components/Icon.astro",
+    "./env.d.ts": "./src/env.d.ts"
   },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
-    "lint": "eslint src tests --max-warnings=0",
-    "test": "node --test tests/*.test.mjs",
-    "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs",
-    "test:browser": "playwright test"
+    "lint": "eslint src tests scripts --max-warnings=0",
+    "test": "node --test tests/*.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.ts",
+    "test:browser": "playwright test",
+    "test:lighthouse": "node scripts/lighthouse-audit.ts"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.8",
     "@docket/eslint-config": "workspace:*",
-    "@types/node": "catalog:",
-    "eslint": "catalog:",
-    "typescript": "catalog:",
-    "vite": "catalog:",
     "@playwright/test": "1.62.1",
+    "@types/node": "catalog:",
+    "astro": "^7.5.2",
     "axe-playwright": "^2.2.2",
-    "sharp": "^0.35.3"
+    "eslint": "catalog:",
+    "eslint-plugin-astro": "^3.2.3",
+    "lighthouse": "^13.9.1",
+    "sharp": "^0.35.3",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

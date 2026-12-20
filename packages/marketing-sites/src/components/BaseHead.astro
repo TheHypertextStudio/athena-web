@@ -1,0 +1,46 @@
+---
+import { siteEnv } from 'virtual:marketing-env';
+
+interface Props {
+  title: string;
+  description: string;
+  themeColor: string;
+  siteName: string;
+  path?: string;
+  preloadFont: string;
+  ogDescription?: string;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  themeColor,
+  siteName,
+  path = '',
+  preloadFont,
+  ogDescription = description,
+  noindex = false,
+} = Astro.props;
+
+const canonicalPath = path.replace(/^\/+/, '');
+const canonicalUrl = `${siteEnv.siteUrl}${canonicalPath}`;
+const robotsNoindex = !siteEnv.isPublic || noindex;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+{robotsNoindex && <meta name="robots" content="noindex,nofollow" />}
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="theme-color" content={themeColor} />
+<link rel="canonical" href={canonicalUrl} />
+<meta property="og:type" content="website" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={ogDescription} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:site_name" content={siteName} />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preload" href={preloadFont} as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/studio-credit/studio-credit.css" />

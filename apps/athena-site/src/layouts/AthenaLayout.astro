@@ -1,0 +1,44 @@
+---
+import BaseHead from '@docket/marketing-sites/components/BaseHead.astro';
+import '../styles/base.css';
+import '../styles/chapters.css';
+import '../styles/story.css';
+import '../styles/footer.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+  noindex?: boolean;
+  includeScripts?: boolean;
+}
+
+const { title, description, path = '', noindex = false, includeScripts = true } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      ogDescription={description}
+      themeColor="#193d30"
+      siteName="Athena"
+      path={path}
+      preloadFont="/assets/commissioner.woff2"
+      noindex={noindex}
+    />
+  </head>
+  <body class="type-commissioner">
+    <slot />
+    {includeScripts && (
+      <>
+        <script>
+          import '../scripts/main.ts';
+        </script>
+        <script type="module" src="/studio-credit/studio-credit.mjs" is:inline></script>
+      </>
+    )}
+  </body>
+</html>

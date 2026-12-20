@@ -1,0 +1,172 @@
+---
+import { siteEnv } from 'virtual:marketing-env';
+import { BILLING_URL } from '../../data/plans';
+import DocketLayout from '../../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Docket for Individuals — Docket"
+  description="Replace brittle Notion life-OS templates and separate timers with projects, daily schedules, calendar blocks, and logged hours connected out of the box."
+  path="for/individuals/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="individuals-title">
+    <div class="subpage-hero-copy">
+      <p class="subpage-breadcrumb">
+        <a href="/solutions/">Solutions</a> / Individuals
+      </p>
+      <h1 id="individuals-title">Run ambitious plans without maintaining a DIY database.</h1>
+      <p class="lead">
+        Built for people tempted to spin up Google Workspace or a sprawling Notion life OS just to
+        keep work, side builds, and family logistics straight.
+      </p>
+      <div class="actions">
+        <a class="button" href={siteEnv.appUrl}>
+          Start free
+        </a>
+        <a class="text-link" href="/pricing/">
+          See pricing
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="diy-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="diy-title">Why DIY life-OS setups eventually break.</h2>
+        <p>
+          Flexible doc tools let you assemble anything, which means you spend Sunday evening fixing
+          broken relations, rollups, and overdue formulas instead of deciding what ships on Monday.
+        </p>
+      </div>
+      <div class="spec-table-wrap" tabindex="0" role="region" aria-label="DIY setup vs Docket">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Part of your day</th>
+              <th>Blank Notion or Coda template</th>
+              <th>Docket (out of the box)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>Projects to tasks</strong>
+              </td>
+              <td>Manual relation columns and rollup formulas you maintain yourself.</td>
+              <td>Native hierarchy connecting programs, projects, milestones, and tasks.</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Daily schedule</strong>
+              </td>
+              <td>Separate calendar blocker app that loses track of task estimates.</td>
+              <td>Proposed day schedules shaped around Google Calendar events and estimates.</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Time tracking</strong>
+              </td>
+              <td>Third-party timer or spreadsheet reconciled at the end of the week.</td>
+              <td>Live task timers and exact-time entries saved directly on the task.</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Repeating routines</strong>
+              </td>
+              <td>Fragile automation buttons or manual database duplication.</td>
+              <td>Multi-item templates with repeat schedules and clear dependencies.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="individuals-scene-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="individuals-scene-title">Every commitment connects down to one task.</h2>
+        <p>
+          Keep a quarterly goal, the active project, today’s estimate, and your logged hours on the
+          same screen on web and the Android Open Beta.
+        </p>
+      </div>
+      <div class="audience-capture">
+        <figure
+          class="app-capture plan-capture product-illustration"
+          aria-label="Northline’s paid-team rollout, connecting the outcome to launch, billing, and onboarding projects"
+        >
+          <picture class="scene-main">
+            <source
+              media="(max-width: 700px) and (prefers-color-scheme: dark)"
+              srcset="/assets/product/plan-detail-dark-4c3e7162.webp"
+            />
+            <source
+              media="(max-width: 700px)"
+              srcset="/assets/product/plan-detail-light-ec7fc86c.webp"
+            />
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/plan-wide-dark-84b3ee59.webp"
+            />
+            <img
+              src="/assets/product/plan-wide-light-634c3b3b.webp"
+              width="1248"
+              height="720"
+              alt="Northline’s paid-team rollout, connecting the outcome to launch, billing, and onboarding projects"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+          <picture class="scene-detail">
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/task-card-dark-b18ceca8.webp"
+            />
+            <img
+              src="/assets/product/task-card-light-783b8b5a.webp"
+              width="585"
+              height="372"
+              alt="Build CSV export from Northline Pro launch, assigned to Sam"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="personal-plan-title">
+    <div class="wrap">
+      <div class="subpage-grid-2">
+        <article class="subpage-card">
+          <h2 id="personal-plan-title">Start free with no task cap</h2>
+          <p>
+            One personal workspace with unlimited tasks, projects, cycles, templates, Google
+            Calendar layers, task timers, and full workspace export.
+          </p>
+          <div class="actions">
+            <a class="button" href={siteEnv.appUrl}>
+              Create free workspace
+            </a>
+          </div>
+        </article>
+        <article class="subpage-card-muted">
+          <h2>Add Docket Pro when you connect tools ($8/month)</h2>
+          <p>
+            Bring GitHub, Linear, and Notion items alongside your own plan, connect coding
+            assistants with undoable change sets, and turn on Athena morning briefings after a
+            14-day trial.
+          </p>
+          <div class="actions">
+            <a class="text-link" href={BILLING_URL}>
+              Start 14-day Pro trial
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

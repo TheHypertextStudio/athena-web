@@ -1,0 +1,50 @@
+---
+import BaseHead from '@docket/marketing-sites/components/BaseHead.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import '../styles/base.css';
+import '../styles/chrome.css';
+import '../styles/sections.css';
+import '../styles/pages.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+  noindex?: boolean;
+}
+
+const { title, description, path = '', noindex = false } = Astro.props;
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead
+      title={title}
+      description={description}
+      ogDescription={description}
+      themeColor="#284653"
+      siteName="Docket"
+      path={path}
+      preloadFont="/assets/onest.woff2"
+      noindex={noindex}
+    />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <div id="top"></div>
+    <SiteHeader currentPath={currentPath} />
+    <main id="main">
+      <slot />
+    </main>
+    <SiteFooter isHome={currentPath === '/'} />
+    <script>
+      import '../scripts/main.ts';
+    </script>
+    <script type="module" src="/studio-credit/studio-credit.mjs" is:inline></script>
+  </body>
+</html>

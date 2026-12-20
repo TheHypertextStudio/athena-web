@@ -1,0 +1,80 @@
+/* Canonical Docket blueprint palette and single 24px drafting grid coordinates. */
+:root {
+  color-scheme: light;
+  --page: #f0f5f6;
+  --page-header-scrolled: #f0f5f6f0;
+  --ink: #234858;
+  --ink-hover: #41616c;
+  --ink-wash: #23485814;
+  --ink-credit-hover: #2348581f;
+  --muted: #466573;
+  --sheet: #fbfcf8;
+  --white: #ffffff;
+  --blue: #d5e5eb;
+  --blue-field: #d5e5eb5c;
+  --blue-band: #d5e5eb3d;
+  --footer-bg: #d5e5eb;
+  --footer-rear: #bfd6e1e6;
+  --footer-front: #fbfcf8;
+  --edge: #93b2bf;
+  --edge-hairline: #93b2bf99;
+  --edge-strong: #93b2bfbf;
+  --plane: #e2ecf0;
+  --accent: #255e7a;
+  --focus-ring: #386d87;
+  --state-ring: #87a1a8;
+  --capture-bg: #fbfdff;
+  --capture-portfolio-mobile-bg: #f6f8fe;
+  --shadow-menu: 0 12px 32px #294a5824;
+  --shadow-capture-detail: 0 10px 24px -10px #23485829;
+  --shadow-capture-elevated: 0 12px 28px -10px #2348582e;
+  --grid-step: 24px;
+  --cell: 48px;
+  --gutter: 24px;
+  --content: round(down, min(1200px, calc(100cqw - 2 * var(--gutter))), var(--grid-step));
+  --drawing-origin: calc((100cqw - var(--content)) / 2);
+  --grid-line: #496f7c12;
+  --grid-major: #496f7c22;
+  --grid-tick: #255e7a44;
+  --blueprint-grid:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  --grid-pattern-size: var(--grid-step) var(--grid-step);
+  --md-ref-typeface-brand: Onest;
+  --md-ref-typeface-plain: Onest;
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #142e40;
+    --page-header-scrolled: #142e40f0;
+    --ink: #e3edf3;
+    --ink-hover: #c9dce7;
+    --ink-wash: #e3edf314;
+    --ink-credit-hover: #e3edf31f;
+    --muted: #b7cbd7;
+    --sheet: #1c3b50;
+    --blue: #335b72;
+    --blue-field: #335b725c;
+    --blue-band: #335b723d;
+    --footer-bg: #18394c;
+    --footer-rear: #2b5068e6;
+    --footer-front: #24475d;
+    --edge: #557d94;
+    --edge-hairline: #557d9499;
+    --edge-strong: #557d94bf;
+    --plane: #24475d;
+    --accent: #86b9d4;
+    --capture-bg: #222629;
+    --capture-portfolio-mobile-bg: #16171b;
+    --shadow-menu: 0 12px 32px #09182173;
+    --shadow-capture-detail: 0 10px 24px -10px #00000066;
+    --shadow-capture-elevated: 0 12px 28px -10px #00000073;
+    --grid-line: #9bbdc610;
+    --grid-major: #9bbdc620;
+    --grid-tick: #86b9d442;
+  }
+}

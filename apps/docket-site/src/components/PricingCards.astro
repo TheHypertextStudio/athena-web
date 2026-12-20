@@ -1,0 +1,58 @@
+---
+import Icon from '@docket/marketing-sites/components/Icon.astro';
+import { siteEnv } from 'virtual:marketing-env';
+import { BILLING_URL, PLAN_TIERS, TEAMS_MAILTO } from '../data/plans';
+
+interface Props {
+  variant?: 'home' | 'full';
+}
+
+const { variant = 'full' } = Astro.props;
+const resolveHref = (target: 'app' | 'billing' | 'pricing' | 'teams-mail') => {
+  if (target === 'app') return siteEnv.appUrl;
+  if (target === 'billing') return BILLING_URL;
+  if (target === 'pricing') return '/pricing/';
+  return TEAMS_MAILTO;
+};
+---
+
+<div class="pricing-options">
+  {PLAN_TIERS.map((tier) => (
+    <article class="pricing-option">
+      <div class="offer-heading">
+        {variant === 'home' ? (
+          <h3 class="offer-heading-title">
+            <Icon name={tier.icon} />
+            <span>{tier.name}</span>
+          </h3>
+        ) : (
+          <h2 class="offer-heading-title">
+            <Icon name={tier.icon} />
+            <span>{tier.name}</span>
+          </h2>
+        )}
+        <p class="offer-price">
+          {tier.price}
+          {tier.priceUnit && <span>{tier.priceUnit}</span>}
+        </p>
+      </div>
+      <p>{variant === 'home' ? tier.homeSummary : tier.summary}</p>
+      {variant === 'full' && (
+        <ul class="spec-list">
+          {tier.features.map((feature) => (
+            <li>
+              <span class="task-state done" aria-hidden="true" />
+              <span>{feature}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a
+        class={variant === 'home' ? tier.homeCtaStyle : 'button'}
+        href={resolveHref(variant === 'home' ? tier.homeCtaHref : tier.ctaHref)}
+      >
+        {variant === 'home' ? tier.homeCtaLabel : tier.ctaLabel}
+      </a>
+    </article>
+  ))}
+</div>

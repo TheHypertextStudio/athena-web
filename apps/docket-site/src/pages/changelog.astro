@@ -1,0 +1,45 @@
+---
+import { getCollection, render } from 'astro:content';
+import DocketLayout from '../layouts/DocketLayout.astro';
+
+const entries = (await getCollection('changelog')).sort((a, b) =>
+  b.data.version.localeCompare(a.data.version, undefined, { numeric: true }),
+);
+const rendered = await Promise.all(
+  entries.map(async (entry) => ({
+    entry,
+    Content: (await render(entry)).Content,
+  })),
+);
+---
+
+<DocketLayout
+  title="Changelog — Docket"
+  description="Release notes for Docket Web and the Android Open Beta."
+  path="changelog/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="changelog-title">
+    <div class="subpage-hero-copy">
+      <h1 id="changelog-title">Changelog.</h1>
+      <p class="lead">Updates and capabilities shipped in Docket Web and Android.</p>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-label="Releases">
+    <div class="wrap">
+      {rendered.map(({ entry, Content }) => (
+        <article class="changelog-entry" id={`v${entry.data.version}`}>
+          <div class="changelog-meta">
+            <span>{entry.data.version}</span>
+            <span>{entry.data.date}</span>
+          </div>
+          <div class="changelog-body">
+            <h2>{entry.data.title}</h2>
+            <p>{entry.data.summary}</p>
+            <Content />
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</DocketLayout>

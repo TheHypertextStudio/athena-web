@@ -37,6 +37,12 @@ jobs:
         with:
           filter: '--filter @docket/docket-site --filter @docket/athena-site --filter @docket/marketing-sites'
 
+      - name: Check CSS token policy, types, and shared unit tests
+        run: |
+          pnpm --filter @docket/marketing-sites test
+          pnpm --filter @docket/docket-site typecheck
+          pnpm --filter @docket/athena-site typecheck
+
       - name: Build and verify public marketing sites
         env:
           VITE_API_URL: ${{ vars.API_URL }}
@@ -49,6 +55,12 @@ jobs:
           VITE_SITE_URL="${{ vars.ATHENA_SITE_URL }}" VITE_SIBLING_URL="${{ vars.DOCKET_SITE_URL }}" \
             pnpm --filter @docket/athena-site build:public
           pnpm --filter @docket/athena-site test:public
+
+      - name: Install Playwright Chromium for Lighthouse gate
+        run: pnpm --filter @docket/marketing-sites exec playwright install chromium
+
+      - name: Run Lighthouse performance, accessibility, and SEO budgets
+        run: pnpm --filter @docket/marketing-sites test:lighthouse
 
       - name: Deploy Docket public site
         working-directory: apps/docket-site

@@ -1,0 +1,122 @@
+---
+import { TEAMS_MAILTO } from '../../data/plans';
+import DocketLayout from '../../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Docket for Marketing — Docket"
+  description="Run launches, content calendars, and campaigns in your own vocabulary on the exact same milestones that product and engineering update."
+  path="for/marketing/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="marketing-title">
+    <div class="subpage-hero-copy">
+      <p class="subpage-breadcrumb">
+        <a href="/solutions/">Solutions</a> / Marketing
+      </p>
+      <h1 id="marketing-title">Your campaigns belong on the same timeline as the product.</h1>
+      <p class="lead">
+        Stop copying launch dates out of engineering tools into a shadow spreadsheet. Configure
+        Docket in marketing language while staying linked to every release milestone.
+      </p>
+      <div class="actions">
+        <a class="button" href={TEAMS_MAILTO}>
+          Talk to us about Teams
+        </a>
+        <a class="text-link" href="/features/#presets">
+          How workflow presets work
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="vocab-title">
+    <div class="wrap">
+      <div class="feature-split">
+        <div class="chapter-heading">
+          <h2 id="vocab-title">Same backbone, without software bug jargon.</h2>
+          <p>
+            Writers, designers, and agencies should not have to decode ticket terminology to ship a
+            launch. Rename workspace terms per team while keeping milestones connected underneath.
+          </p>
+        </div>
+        <div class="subpage-card-muted">
+          <div class="term-row">
+            <strong>Software tracker default</strong>
+            <strong>Docket for Marketing</strong>
+          </div>
+          <div class="term-row">
+            <span>Epic</span>
+            <span>Campaign or launch</span>
+          </div>
+          <div class="term-row">
+            <span>Sprint</span>
+            <span>Editorial cycle</span>
+          </div>
+          <div class="term-row">
+            <span>Issue</span>
+            <span>Brief, post, or asset</span>
+          </div>
+          <div class="term-row">
+            <span>Blocked by</span>
+            <span>Waiting on legal or design review</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="launch-template-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="launch-template-title">Stamp out launch plans instead of rebuilding checklists.</h2>
+        <p>
+          Save dependencies, owners, and time estimates once for product announcements, webinars, or
+          newsletters, then keep contractors inside the workspace with zero extra seat fees.
+        </p>
+      </div>
+      <div class="audience-capture">
+        <figure
+          class="app-capture portfolio-capture product-illustration"
+          aria-label="Northline’s launch, billing, and onboarding projects"
+        >
+          <picture class="scene-main">
+            <source
+              media="(max-width: 700px) and (prefers-color-scheme: dark)"
+              srcset="/assets/product/portfolio-detail-dark-0c6c023a.webp"
+            />
+            <source
+              media="(max-width: 700px)"
+              srcset="/assets/product/portfolio-detail-light-08a4184f.webp"
+            />
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/portfolio-wide-dark-df287e62.webp"
+            />
+            <img
+              src="/assets/product/portfolio-wide-light-e5e9011b.webp"
+              width="1140"
+              height="576"
+              alt="Northline’s launch, billing, and onboarding projects"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+          <picture class="scene-detail">
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/project-card-dark-903e5417.webp"
+            />
+            <img
+              src="/assets/product/project-card-light-f1b61cb8.webp"
+              width="600"
+              height="210"
+              alt="Northline Pro launch, owned by Robin, with two launch tasks"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </figure>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

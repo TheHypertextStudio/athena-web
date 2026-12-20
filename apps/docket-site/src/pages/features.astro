@@ -1,0 +1,133 @@
+---
+import Icon from '@docket/marketing-sites/components/Icon.astro';
+import { siteEnv } from 'virtual:marketing-env';
+import DocketLayout from '../layouts/DocketLayout.astro';
+
+const features = [
+  {
+    id: 'hierarchy',
+    icon: 'account-tree',
+    title: 'Work hierarchy and dependency graph',
+    lead: 'Connect multi-month programs and initiatives directly down to projects, milestones, cycles, and individual deliverables with explicit blockers.',
+    points: [
+      'Model programs, initiatives, projects, milestones, and tasks in one connected structure.',
+      'Surface upstream blockers before deadlines slip across dependent teams.',
+      'Stamp out repeating workflows with multi-item templates and repeat schedules.',
+    ],
+  },
+  {
+    id: 'daily-planning',
+    icon: 'calendar',
+    title: 'Daily planning and layered Google Calendar',
+    lead: 'Turn a backlog into a realistic Tuesday by pairing priorities and task estimates with your actual calendar availability.',
+    points: [
+      'Review proposed day schedules shaped around existing Google Calendar meetings.',
+      'Layer personal and work calendar accounts beside native focus blocks.',
+      'Compare people schedule lanes on shared teams before assigning new deadlines.',
+    ],
+  },
+  {
+    id: 'time-tracking',
+    icon: 'timer',
+    title: 'Time tracking and estimates',
+    lead: 'Keep planned estimates and recorded hours attached directly to the work item instead of reconciling a separate timer app.',
+    points: [
+      'Run live timers directly on active tasks or log exact-time entries afterward.',
+      'Compare estimated effort against actual recorded hours across cycles and projects.',
+      'Export complete workspace records and time histories anytime.',
+    ],
+  },
+  {
+    id: 'presets',
+    icon: 'tune',
+    title: 'Domain-adaptable workflow presets',
+    lead: 'Give every discipline opinions that fit its work without forcing legal reviews, campaigns, or operations into software bug terminology.',
+    points: [
+      'Rename statuses and object labels per team while keeping one cross-org schema.',
+      'Keep engineering, design, marketing, and leadership inside the same live plan.',
+      'Link external GitHub, Linear, and Notion items alongside native Docket records.',
+    ],
+  },
+  {
+    id: 'agents',
+    icon: 'history',
+    title: 'Human-reviewed planning and undoable change sets',
+    lead: 'Let coding assistants and Athena propose structured updates against real commitments, with scoped consent and one-call rollback.',
+    points: [
+      'Stage multi-item plan drafts for review before committing changes to shared workspaces.',
+      'Reverse up to forty edits from a recorded change set when an experiment misses.',
+      'Keep permissions scoped to the consenting user across every connected tool.',
+    ],
+  },
+];
+---
+
+<DocketLayout
+  title="Features — Docket"
+  description="Hierarchy, daily planning, layered calendars, time tracking, adaptable presets, and human-reviewed agent planning in one workspace."
+  path="features/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="features-title">
+    <div class="subpage-hero-copy">
+      <h1 id="features-title">One connected system from strategy to Tuesday afternoon.</h1>
+      <p class="lead">
+        Docket pairs multi-team project structure with daily planning, layered calendars, time
+        tracking, and review-gated automation.
+      </p>
+      <div class="actions">
+        <a class="button" href={siteEnv.appUrl}>
+          Start free
+        </a>
+        <a class="text-link" href="/pricing/">
+          Compare plans
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {features.map((feature) => (
+    <section class="subpage-band" id={feature.id} aria-labelledby={`${feature.id}-title`}>
+      <div class="wrap">
+        <div class="feature-split">
+          <div class="chapter-heading">
+            <div class="feature-icon-heading">
+              <Icon name={feature.icon} />
+              <h2 id={`${feature.id}-title`}>{feature.title}</h2>
+            </div>
+            <p>{feature.lead}</p>
+          </div>
+          <div class="subpage-card-muted">
+            <ul class="spec-list">
+              {feature.points.map((point) => (
+                <li>
+                  <span class="task-state done" aria-hidden="true" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="subpage-band" aria-labelledby="features-next-title">
+    <div class="wrap">
+      <div class="subpage-card">
+        <h2 id="features-next-title">See how Docket fits your team or personal setup.</h2>
+        <p>
+          Browse playbooks organized by organization size and workflow discipline, or inspect the
+          developer contract for connected assistants.
+        </p>
+        <div class="surface-actions">
+          <a class="button" href="/solutions/">
+            Explore solutions
+          </a>
+          <a class="text-link" href="/developers/">
+            Developer documentation
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

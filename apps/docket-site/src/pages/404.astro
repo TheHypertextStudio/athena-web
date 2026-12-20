@@ -1,0 +1,25 @@
+---
+import DocketLayout from '../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Page not found — Docket"
+  description="The requested Docket page could not be found."
+  path="404.html"
+  noindex={true}
+>
+  <section class="subpage-hero wrap" aria-labelledby="missing-title">
+    <div class="subpage-hero-copy">
+      <h1 id="missing-title">Page not found.</h1>
+      <p class="lead">Return to Docket or browse features, solutions, and pricing.</p>
+      <div class="actions">
+        <a class="button" href="/">
+          Return home
+        </a>
+        <a class="text-link" href="/solutions/">
+          Browse solutions
+        </a>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

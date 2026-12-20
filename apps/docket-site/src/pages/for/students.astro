@@ -1,0 +1,110 @@
+---
+import { siteEnv } from 'virtual:marketing-env';
+import DocketLayout from '../../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Docket for Students — Docket"
+  description="Coordinate classes, research, recruiting, and side builds on one calendar grid, with 50% off Docket Pro ($4/month) after student verification."
+  path="for/students/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="students-title">
+    <div class="subpage-hero-copy">
+      <p class="subpage-breadcrumb">
+        <a href="/solutions/">Solutions</a> / Students
+      </p>
+      <h1 id="students-title">One schedule for classes, lab work, recruiting, and builds.</h1>
+      <p class="lead">
+        Generic checklists flatten a semester into an unreadable pile of due dates. Docket separates
+        each track while showing what fits into today’s real calendar hours.
+      </p>
+      <div class="actions">
+        <a class="button" href={siteEnv.appUrl}>
+          Start free
+        </a>
+        <a class="text-link" href="#discount">
+          Student discount ($4/month)
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="tracks-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="tracks-title">Four parallel tracks on one rolling grid.</h2>
+        <p>
+          Model each part of a semester as its own project or program, with repeating templates for
+          weekly problem sets and actual logged hours tied to each deadline.
+        </p>
+      </div>
+      <div class="subpage-grid-2">
+        <article class="subpage-card-muted">
+          <h3>Coursework and exams</h3>
+          <p>
+            Turn syllabus dates into milestones once per term, stamp out weekly reading or problem
+            set templates, and compare estimated study hours against reality before midterms.
+          </p>
+        </article>
+        <article class="subpage-card-muted">
+          <h3>Research and lab commitments</h3>
+          <p>
+            Track experiments, literature notes, advisor check-ins, and paper drafts with explicit
+            dependencies so blocked runs stand out early.
+          </p>
+        </article>
+        <article class="subpage-card-muted">
+          <h3>Internships and recruiting</h3>
+          <p>
+            Manage applications, take-home deadlines, and interview prep slots directly around
+            lectures on your layered Google Calendar grid.
+          </p>
+        </article>
+        <article class="subpage-card-muted">
+          <h3>Clubs and side projects</h3>
+          <p>
+            Keep shipping personal builds or student-org events without letting quick ideas push
+            core assignments off Tuesday afternoon.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" id="discount" aria-labelledby="discount-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="discount-title">50% off Docket Pro for 12 months.</h2>
+        <p>
+          Core personal planning is free forever with no task cap. Add Docket Pro for $4 a month
+          when you want GitHub links, connected coding assistants, and Athena briefings.
+        </p>
+      </div>
+      <div class="tier-strip">
+        <article class="subpage-card-muted">
+          <span class="step-index">01</span>
+          <h3>Create your free workspace</h3>
+          <p>
+            Sign up on the web and organize your current term with unlimited tasks and templates.
+          </p>
+        </article>
+        <article class="subpage-card-muted">
+          <span class="step-index">02</span>
+          <h3>Verify enrollment</h3>
+          <p>
+            Open Billing settings and submit your institutional email address or an enrollment
+            document.
+          </p>
+        </article>
+        <article class="subpage-card-muted">
+          <span class="step-index">03</span>
+          <h3>Run Pro at $4/month</h3>
+          <p>
+            Approved student pricing stays active for 12 months with automatic credit for unused
+            days in an active billing cycle.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

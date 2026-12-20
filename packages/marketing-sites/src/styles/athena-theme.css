@@ -1,0 +1,143 @@
+/* Canonical Athena botanical palette shared by apps/athena-site and Docket's Athena chapter. */
+:root {
+  --athena-forest: #193d30;
+  --athena-bg: #f7f9f2;
+  --athena-surface: #e8ecd9;
+  --athena-surface-alt: #f0f2e1;
+  --athena-surface-shared: #dbe5d9;
+  --athena-surface-faq: #edf1e6;
+  --athena-chapter-bg: #e5e9d2;
+  --athena-paper: #f8f8ec;
+  --athena-art-surface: #eef2e5;
+  --athena-art-hatch: #80986a12;
+  --athena-followup-surface: #d3ddbd;
+  --athena-briefing-bg: #e9dfc9;
+  --athena-ink: #263d30;
+  --athena-ink-strong: #294633;
+  --athena-muted: #4d684b;
+  --athena-muted-soft: #5b705b;
+  --athena-line: #d7dfd0;
+  --athena-rule: #9cad8d;
+  --athena-outline: #8da08270;
+  --athena-shadow: #bdc9aa;
+  --athena-followup-shadow: #b8c5a0;
+  --athena-button-bg: #294d3a;
+  --athena-button-ink: #f8f8ec;
+  --athena-button-hover: #3d6048;
+  --athena-button-solid: #193d30ed;
+  --athena-button-solid-hover: #294d3c;
+  --athena-pale-btn-top: #f8faef;
+  --athena-pale-btn-bottom: #e9efdc;
+  --athena-pale-btn-hover-top: #fffef7;
+  --athena-pale-btn-hover-bottom: #f0f5e5;
+  --athena-pale-btn-ink: #263f30;
+  --athena-pale-btn-border: #cad7bfd9;
+  --athena-pale-btn-solid: #eff3e5;
+  --athena-hero-copy-ink: #e7eddd;
+  --athena-header-scrolled: #f5f7efed;
+  --athena-header-scrolled-solid: #f5f7ef;
+  --athena-header-light-ink: #f5f7ef;
+  --athena-header-hover: #79957d18;
+  --athena-footer-surface: #f7f7e9;
+  --athena-footer-alt: #e8ebd6;
+  --athena-footer-ink: #284533;
+  --athena-footer-line: #acbea0;
+  --athena-focus: #719be1;
+  --athena-focus-alt: #bd8d35;
+  --athena-focus-light: #cfdfb6;
+  --athena-amber: #d5b46d;
+  --athena-white: #ffffff;
+  --athena-cream-ink: #fff9e8;
+  --athena-revealed-muted: #fff1cc;
+  --athena-covered-muted: #435e4b;
+  --athena-placeholder: #4f6957;
+  --athena-input-border: #c9d7be;
+  --athena-status-bg: #f5f7efeb;
+  --athena-error-bg: #fcebe8;
+  --athena-error-ink: #6b1d18;
+  --athena-frame: #cad7bf;
+  --athena-frame-dark: #68845b;
+  --athena-highlight: #ffffffd9;
+  --athena-highlight-soft: #ffffff8c;
+  --athena-highlight-hover: #ffffffa6;
+  --athena-recommendation-bg: #bccba729;
+  --athena-avatar-bg: #aabd9329;
+  --athena-wait-dot: #a67537;
+  --athena-wait-pulse: #a6753717;
+  --athena-decision-bg: #193d30;
+  --athena-decision-ink: #f0f2df;
+  --athena-decision-muted: #d0ddbd;
+  --athena-decision-rule: #93aa7d;
+  --athena-decision-art-surface: #284b38;
+  --athena-decision-accent: #ead49d;
+  --athena-credit-hover: color-mix(in srgb, var(--athena-footer-ink) 12%, transparent);
+  --athena-contact: 0 1px 2px #233d2a0f;
+  --athena-raised: -3px 6px 18px #233d2a1a;
+  --athena-shadow-art: 5px 6px 0 #90a27c20, 0 18px 38px #193d3010;
+  --athena-shadow-header: 0 6px 24px #102b2410;
+  --athena-shadow-menu: 0 12px 32px #102b2424;
+  --athena-shadow-btn: -2px 4px 9px #142d1b29;
+  --athena-shadow-btn-hover: -3px 6px 12px #142d1b2e;
+  --athena-shadow-btn-active: inset 0 1px 2px #233d2a1a, 0 1px 2px #233d2a14;
+  --athena-shadow-closing: #092a2020;
+  --athena-hero-overlay: linear-gradient(90deg, #153c2c33, transparent 62%);
+  --athena-hero-overlay-mobile: linear-gradient(90deg, #153c2c66, #153c2c14);
+  --athena-closing-overlay: linear-gradient(90deg, #092a20ad, #092a2040 46%, transparent 76%);
+  --athena-closing-overlay-mobile: linear-gradient(
+    180deg,
+    #092a20c2,
+    #092a20b8 320px,
+    #092a2040 75%,
+    transparent
+  );
+  --athena-hero-text-shadow-lg: 0 2px 12px #193d30;
+  --athena-hero-text-shadow-sm: 0 2px 10px #193d30;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --athena-forest: #142d25;
+    --athena-bg: #14231e;
+    --athena-surface: #3b5139;
+    --athena-surface-alt: #22382b;
+    --athena-surface-shared: #2d4337;
+    --athena-surface-faq: #263d2f;
+    --athena-chapter-bg: #21392d;
+    --athena-paper: #2c4434;
+    --athena-art-surface: #273d2d;
+    --athena-art-hatch: #acc3970c;
+    --athena-followup-surface: #3d5539;
+    --athena-briefing-bg: #363d2e;
+    --athena-ink: #e8efdf;
+    --athena-ink-strong: #e8eedc;
+    --athena-muted: #c0ceba;
+    --athena-muted-soft: #b8c9ae;
+    --athena-line: #3d5143;
+    --athena-rule: #789366;
+    --athena-outline: #79947466;
+    --athena-shadow: #43573e;
+    --athena-followup-shadow: #293f2b;
+    --athena-button-bg: #e4ebd4;
+    --athena-button-ink: #294d3a;
+    --athena-button-hover: #f8f8ec;
+    --athena-button-solid: #e7ecd7ed;
+    --athena-button-solid-hover: #f5f7ef;
+    --athena-header-scrolled: #263e31ed;
+    --athena-header-hover: #9db89e24;
+    --athena-footer-surface: #2d4433;
+    --athena-footer-alt: #253b2c;
+    --athena-footer-ink: #f0f2df;
+    --athena-footer-line: #627b55;
+    --athena-frame: #4d6652;
+    --athena-frame-dark: #637d58;
+    --athena-highlight: #cfdfb624;
+    --athena-highlight-soft: #cfdfb614;
+    --athena-credit-hover: color-mix(in srgb, var(--athena-footer-ink) 12%, transparent);
+    --athena-contact: 0 1px 2px #0000004d;
+    --athena-raised: -3px 6px 18px #07120e66;
+    --athena-shadow-art: 5px 6px 0 #07120e55, 0 18px 38px #07120e44;
+    --athena-shadow-header: 0 6px 24px #07120e55;
+    --athena-hero-overlay: linear-gradient(90deg, #09251b66, #09251b22 72%);
+    --athena-hero-overlay-mobile: linear-gradient(90deg, #09251b66, #09251b22 72%);
+  }
+}

@@ -1,0 +1,73 @@
+---
+import Icon from '@docket/marketing-sites/components/Icon.astro';
+import { SOLUTIONS } from '../data/solutions';
+import DocketLayout from '../layouts/DocketLayout.astro';
+
+const byScale = SOLUTIONS.filter((entry) => entry.axis === 'scale');
+const byWorkflow = SOLUTIONS.filter((entry) => entry.axis === 'workflow');
+---
+
+<DocketLayout
+  title="Solutions — Docket"
+  description="Explore how Docket adapts by organization size and workflow discipline across individuals, students, teams, nonprofits, engineering, marketing, and operations."
+  path="solutions/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="solutions-title">
+    <div class="subpage-hero-copy">
+      <h1 id="solutions-title">Structured for complex work across every scale and discipline.</h1>
+      <p class="lead">
+        Whether you run an ambitious personal setup or coordinate multiple departments, Docket keeps
+        long-range plans and daily execution in one place.
+      </p>
+    </div>
+  </section>
+
+  <section class="subpage-band" id="by-scale" aria-labelledby="by-scale-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="by-scale-title">By scale</h2>
+        <p>Pick the workspace model and plan tier that matches how many people share your plan.</p>
+      </div>
+      <div class="subpage-grid-2">
+        {byScale.map((entry) => (
+          <article class="subpage-card solution-card">
+            <div class="card-icon-heading">
+              <Icon name={entry.icon} />
+              <h3>{entry.title}</h3>
+            </div>
+            <p>{entry.summary}</p>
+            <a class="text-link" href={`/for/${entry.slug}/`}>
+              Docket for {entry.title.toLowerCase()}
+            </a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" id="by-workflow" aria-labelledby="by-workflow-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="by-workflow-title">By workflow</h2>
+        <p>
+          Every discipline configures its own terminology and presets while contributing to shared
+          milestones and schedules.
+        </p>
+      </div>
+      <div class="subpage-grid-3">
+        {byWorkflow.map((entry) => (
+          <article class="subpage-card solution-card">
+            <div class="card-icon-heading">
+              <Icon name={entry.icon} />
+              <h3>{entry.title}</h3>
+            </div>
+            <p>{entry.summary}</p>
+            <a class="text-link" href={`/for/${entry.slug}/`}>
+              Docket for {entry.title.toLowerCase()}
+            </a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</DocketLayout>

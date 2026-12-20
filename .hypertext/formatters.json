@@ -201,6 +201,10 @@
     {
       "include": ["*.sql"],
       "argv": ["node", ".hypertext/formatter-tools/prettier.mjs", "{path}", "sql"]
+    },
+    {
+      "include": ["*.astro"],
+      "argv": ["node", ".hypertext/formatter-tools/prettier.mjs", "{path}", "astro"]
     }
   ],
   "exclude": [
@@ -10799,6 +10803,26 @@
     },
     {
       "include": ["apps/docket-site/public/studio-credit/OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["packages/marketing-sites/assets/assets/commissioner.woff2"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["packages/marketing-sites/assets/studio-credit/IBMPlexMono-Regular.ttf"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
+      "include": ["packages/marketing-sites/assets/assets/commissioner-OFL.txt"],
+      "kind": "non-formattable",
+      "reason": "Third-party font license text; preserve its exact bytes."
+    },
+    {
+      "include": ["packages/marketing-sites/assets/studio-credit/OFL.txt"],
       "kind": "non-formattable",
       "reason": "Third-party font license text; preserve its exact bytes."
     }

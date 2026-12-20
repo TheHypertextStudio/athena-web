@@ -1,0 +1,721 @@
+/* Homepage hero, product captures, differentiation grid, surfaces, Athena chapter, and pricing cards. */
+.outcome-hero {
+  display: block;
+  padding: 72px 0 48px;
+  min-height: 0;
+  background-color: var(--page);
+}
+
+.outcome-hero > h1 {
+  font-size: clamp(57px, 6.8vw, 96px);
+  line-height: 96px;
+  letter-spacing: -0.045em;
+}
+
+.hero-description {
+  margin: 24px 0 0;
+  width: min(624px, 100%);
+}
+
+.hero-description .lead {
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--muted);
+  max-width: 52ch;
+}
+
+.hero-description .actions {
+  margin-top: 24px;
+  gap: 24px;
+}
+
+.hero-description .actions > .text-link {
+  width: 168px;
+  white-space: nowrap;
+}
+
+.chapter,
+.athena-note {
+  padding-block: 96px;
+}
+
+.chapter,
+.product-story {
+  scroll-margin-top: 96px;
+}
+
+.product-story {
+  overflow-x: clip;
+}
+
+.product-story > .product-chapter:first-child {
+  padding-top: 48px;
+}
+
+.chapter-heading h2,
+.chapter-heading > p {
+  margin: 0;
+  background: var(--page);
+}
+
+.chapter-heading > p {
+  margin-top: 24px;
+}
+
+.product-chapter.wrap,
+.portfolio-chapter > .wrap {
+  --story-copy-width: round(down, calc((var(--content) - 48px) / 3), 24px);
+  --story-media-width: calc(var(--content) - var(--story-copy-width) - 48px);
+  display: grid;
+  grid-template-columns: var(--story-copy-width) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.product-chapter .chapter-heading {
+  display: grid;
+  container-type: inline-size;
+  gap: 24px;
+  background: var(--page);
+}
+
+.product-chapter .chapter-heading h2 {
+  font-size: clamp(30px, 10cqw, 36px);
+  line-height: 48px;
+}
+
+.product-chapter .chapter-heading > p {
+  margin: 0;
+}
+
+.portfolio-chapter {
+  background: none;
+}
+
+.portfolio-chapter > .wrap {
+  --story-media-width: var(--content);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.portfolio-chapter .chapter-heading {
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+
+.execution-product.wrap {
+  --story-media-width: round(down, calc((var(--content) - 48px) * 4 / 7), 24px);
+  grid-template-columns: var(--story-media-width) minmax(0, 1fr);
+  grid-template-areas: 'scene intro' 'scene note';
+}
+
+.execution-product .chapter-heading {
+  grid-area: intro;
+}
+
+.execution-product .task-capture {
+  grid-area: scene;
+}
+
+.execution-product .product-reading-note {
+  grid-area: note;
+}
+
+/* Native product WebP capture frames snapped to 24px cells */
+.app-capture {
+  --scene-width: var(--story-media-width);
+  --main-top: 24px;
+  --main-ratio: calc(480 / 832);
+  --main-tail: 0px;
+  --main-width: min(816px, calc(var(--scene-width) - 72px));
+  --main-left: calc(var(--scene-width) - 24px - var(--main-width));
+  --main-height: calc(
+    round(up, calc(var(--main-width) * var(--main-ratio)), 24px) + var(--main-tail)
+  );
+  --detail-width: min(336px, calc(var(--scene-width) - 48px));
+  --detail-left: 24px;
+  --detail-ratio: calc(248 / 390);
+  --detail-height: round(up, calc(var(--detail-width) * var(--detail-ratio)), 24px);
+  --detail-top: calc(var(--main-top) + var(--main-height) - 96px);
+  --scene-height: calc(var(--detail-top) + var(--detail-height) + 24px);
+  position: relative;
+  width: var(--scene-width);
+  height: var(--scene-height);
+  margin: 0;
+  padding: 0;
+  background: var(--blue-field);
+  isolation: isolate;
+}
+
+.app-capture picture {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--capture-bg);
+  box-shadow: 0 0 0 1px var(--edge-hairline);
+}
+
+.app-capture .scene-main {
+  top: var(--main-top);
+  left: var(--main-left);
+  width: var(--main-width);
+  height: var(--main-height);
+}
+
+.app-capture .scene-detail {
+  top: var(--detail-top);
+  left: var(--detail-left);
+  width: var(--detail-width);
+  height: var(--detail-height);
+  box-shadow:
+    0 0 0 1px var(--edge-strong),
+    var(--shadow-capture-detail);
+}
+
+.portfolio-capture .scene-detail,
+.task-capture .scene-detail {
+  box-shadow: var(--shadow-capture-elevated);
+}
+
+.app-capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center top;
+}
+
+.portfolio-capture {
+  --main-top: 48px;
+  --main-left: 48px;
+  --main-width: round(down, min(840px, calc(var(--scene-width) - 96px)), 24px);
+  --main-ratio: calc(384 / 760);
+  --detail-left: calc(var(--scene-width) - 48px - var(--detail-width));
+  --detail-ratio: calc(140 / 400);
+  --detail-overlap: round(
+    down,
+    clamp(24px, calc((var(--scene-width) - 1008px) * 0.875), 192px),
+    24px
+  );
+  --detail-top: calc(var(--main-top) + var(--main-height) - var(--detail-overlap));
+  --scene-bottom: 48px;
+  --scene-height: max(
+    calc(var(--main-top) + var(--main-height) + var(--scene-bottom)),
+    calc(var(--detail-top) + var(--detail-height) + 24px)
+  );
+}
+
+.task-capture {
+  --object-width: min(648px, var(--scene-width));
+  --object-left: round(down, calc((var(--scene-width) - var(--object-width)) / 2), 24px);
+  --main-width: min(576px, calc(var(--object-width) - 48px));
+  --main-left: calc(var(--object-left) + 24px);
+  --main-ratio: calc(240 / 760);
+  --main-tail: 24px;
+  --detail-width: min(576px, calc(var(--object-width) - 48px));
+  --detail-left: calc(var(--object-left) + var(--object-width) - 24px - var(--detail-width));
+  --detail-ratio: calc(264 / 728);
+  --detail-top: calc(var(--main-top) + var(--main-height) - 24px);
+}
+
+.product-reading-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 0;
+  padding: 24px 0 0;
+  box-shadow: inset 0 1px var(--edge);
+  background: var(--page);
+}
+
+.product-reading-note h3 {
+  font-size: 22px;
+  line-height: 24px;
+}
+
+.product-reading-note p {
+  color: var(--muted);
+  line-height: 24px;
+}
+
+.product-reading-note .text-link {
+  width: fit-content;
+  margin-top: 24px;
+}
+
+/* Comparison / Surfaces / Athena companion chapter */
+.surfaces-chapter > .wrap,
+.contrast-chapter > .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+
+.surfaces-chapter .chapter-heading,
+.contrast-chapter .chapter-heading {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+
+.surfaces-chapter .chapter-heading > p,
+.contrast-chapter .chapter-heading > p {
+  margin-top: 0;
+  max-width: round(down, 54ch, 24px);
+}
+
+.surface-grid {
+  display: grid;
+  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
+  gap: 48px;
+  align-items: stretch;
+}
+
+.surface-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  padding: 24px;
+  min-width: 0;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 1px var(--ink),
+    -6px 6px 0 var(--edge);
+  transition:
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.surface-card::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  pointer-events: none;
+}
+
+.surface-card:hover {
+  box-shadow:
+    inset 0 2px var(--accent),
+    -8px 8px 0 var(--edge);
+}
+
+.surface-card h3 {
+  font-size: 24px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.surface-card p {
+  color: var(--muted);
+}
+
+.surface-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+}
+
+/* Shared Athena botanical chapter powered by @docket/marketing-sites/athena-theme.css */
+.athena-note {
+  background: var(--athena-chapter-bg);
+  color: var(--athena-ink-strong);
+  font-family: Commissioner, Arial, sans-serif;
+}
+
+.athena-note > .wrap {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) * 0.4), 24px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.athena-note .athena-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  font:
+    650 72px/72px Commissioner,
+    sans-serif;
+  letter-spacing: -0.065em;
+  text-decoration: none;
+  color: var(--athena-ink-strong);
+}
+
+.athena-mark {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: block;
+}
+
+.athena-note h2 {
+  font:
+    530 45px/48px Commissioner,
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--athena-ink-strong);
+  margin-top: 24px;
+}
+
+.athena-note .athena-introduction p {
+  color: var(--athena-muted);
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: 24px;
+}
+
+.athena-product-copy {
+  margin-top: 24px;
+}
+
+.athena-product-copy p + p {
+  margin-top: 24px;
+}
+
+.athena-explore {
+  margin-top: 24px;
+  min-height: 48px;
+  line-height: 24px;
+  padding: 12px 24px;
+  background: var(--athena-button-bg);
+  color: var(--athena-button-ink);
+}
+
+.athena-note .athena-explore:hover {
+  background: var(--athena-button-hover);
+  color: var(--athena-button-ink);
+}
+
+.athena-briefing {
+  position: relative;
+  isolation: isolate;
+  margin-top: 48px;
+}
+
+.athena-source-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0 0 24px;
+  color: var(--athena-muted);
+  font:
+    400 14px/24px Draft,
+    monospace;
+}
+
+.athena-briefing-paper {
+  position: relative;
+  padding: 24px;
+  background: var(--athena-paper);
+  border-radius: 4px 72px 4px 4px;
+  box-shadow: -8px 8px 0 var(--athena-shadow);
+}
+
+.athena-briefing-meta {
+  font:
+    400 14px/24px Draft,
+    monospace;
+  color: var(--athena-muted);
+}
+
+.athena-briefing h3 {
+  font:
+    530 28px/36px Commissioner,
+    sans-serif;
+  letter-spacing: -0.025em;
+  max-width: 18ch;
+  color: var(--athena-ink-strong);
+}
+
+.athena-note .athena-briefing p {
+  color: var(--athena-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.athena-briefing-header {
+  margin-bottom: 24px;
+}
+
+.athena-briefing-body {
+  margin-top: 24px;
+}
+
+.athena-recommendation {
+  padding: 24px;
+  margin-top: 24px;
+  background: var(--athena-surface);
+  border-radius: 4px 28px 4px 4px;
+}
+
+.athena-recommendation h4 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--athena-ink-strong);
+}
+
+.athena-note .athena-recommendation p {
+  margin-top: 24px;
+  color: var(--athena-ink-strong);
+}
+
+.athena-follow-up {
+  position: relative;
+  display: grid;
+  padding: 24px;
+  margin: 24px 0 0 24px;
+  width: calc(100% - 24px);
+  background: var(--athena-followup-surface);
+  border-radius: 4px 4px 32px 4px;
+  box-shadow: -4px 4px 0 var(--athena-followup-shadow);
+}
+
+.athena-follow-up span {
+  font:
+    400 14px/24px Draft,
+    monospace;
+  color: var(--athena-muted);
+  line-height: 24px;
+}
+
+.athena-follow-up strong {
+  margin-top: 24px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 530;
+  color: var(--athena-ink-strong);
+}
+
+/* Pricing cards (shared by / and /pricing/) */
+.pricing-section .chapter-heading {
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 48px;
+}
+
+.pricing-section .chapter-heading > p {
+  margin: 0;
+  max-width: round(down, 48ch, 24px);
+}
+
+.pricing-options {
+  display: grid;
+  grid-template-columns: repeat(3, round(down, calc((100% - 96px) / 3), 24px));
+  gap: 48px;
+  margin-top: 48px;
+}
+
+.pricing-option {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  padding: 24px;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 1px var(--ink),
+    -6px 6px 0 var(--edge);
+  transition:
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.pricing-option:has(> .spec-list) {
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.offer-heading {
+  display: grid;
+  gap: 24px;
+}
+
+.offer-heading-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  line-height: 24px;
+}
+
+.offer-price {
+  font-size: 45px;
+  line-height: 48px;
+  letter-spacing: -0.04em;
+}
+
+.offer-price span {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+.pricing-option > p {
+  color: var(--muted);
+}
+
+.pricing-option .button,
+.pricing-option .text-link {
+  width: fit-content;
+}
+
+.pricing-contrast {
+  margin-top: 48px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: round(down, calc((100% - 48px) / 2), 24px) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+  background: var(--plane);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.pricing-contrast h3 {
+  font-size: 20px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.pricing-contrast p {
+  color: var(--muted);
+}
+
+.studio-positioning {
+  margin-top: 24px;
+  padding-left: 24px;
+  line-height: 24px;
+  max-width: round(down, 68ch, 24px);
+  color: var(--ink);
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.entry-expectation {
+  max-width: round(down, 72ch, 24px);
+  margin-top: 48px;
+  line-height: 24px;
+  color: var(--muted);
+}
+
+@media (max-width: 1100px) {
+  .outcome-hero > h1 {
+    font-size: 44px;
+    line-height: 48px;
+  }
+  .product-chapter.wrap,
+  .portfolio-chapter > .wrap {
+    --story-media-width: var(--content);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .execution-product.wrap {
+    grid-template-areas: 'intro' 'scene' 'note';
+  }
+  .product-chapter .chapter-heading > p {
+    max-width: round(down, 56ch, 24px);
+  }
+  .surface-grid,
+  .pricing-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .pricing-option,
+  .pricing-option:has(> .spec-list) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .outcome-hero {
+    padding-block: 48px;
+  }
+  .athena-note > .wrap {
+    display: block;
+  }
+  .athena-briefing {
+    margin-top: 48px;
+  }
+  .portfolio-chapter .chapter-heading,
+  .pricing-section .chapter-heading,
+  .surfaces-chapter .chapter-heading,
+  .contrast-chapter .chapter-heading,
+  .pricing-contrast {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .pricing-section .chapter-heading > p {
+    max-width: round(down, 56ch, 24px);
+  }
+}
+
+@media (max-width: 700px) {
+  .outcome-hero {
+    padding-block: 24px 48px;
+  }
+  .outcome-hero > h1 {
+    font-size: 36px;
+    line-height: 48px;
+  }
+  .hero-description .lead {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .hero-description .actions {
+    gap: 0 24px;
+  }
+  .outcome-hero .actions > .button,
+  .hero-description .actions > .text-link {
+    width: auto;
+  }
+  .outcome-hero .actions > .button {
+    padding-inline: 16px;
+  }
+  .chapter,
+  .athena-note {
+    padding-block: 72px;
+  }
+  .athena-note h2 {
+    font-size: 36px;
+    line-height: 48px;
+  }
+  .app-capture {
+    --scene-width: calc(var(--story-media-width) + 48px);
+    --main-width: calc(var(--scene-width) - 48px);
+    --main-top: 24px;
+    --main-left: 24px;
+    --detail-top: calc(var(--main-top) + var(--main-height) - 24px);
+    margin-left: -24px;
+  }
+  .plan-capture {
+    --main-width: calc(var(--scene-width) - 72px);
+    --main-left: 48px;
+    --main-ratio: calc(312 / 390);
+  }
+  .portfolio-capture {
+    --main-ratio: calc(320 / 379);
+    --detail-width: min(336px, calc(var(--scene-width) - 72px));
+    --detail-left: calc(var(--scene-width) - 24px - var(--detail-width));
+    --scene-bottom: 24px;
+  }
+  .portfolio-capture .scene-main {
+    background: var(--capture-portfolio-mobile-bg);
+  }
+  .task-capture {
+    --main-width: min(552px, calc(var(--scene-width) - 72px));
+    --main-left: 48px;
+    --main-ratio: calc(248 / 390);
+    --detail-width: min(576px, calc(var(--scene-width) - 48px));
+    --detail-left: 24px;
+    --detail-ratio: calc(328 / 390);
+  }
+}

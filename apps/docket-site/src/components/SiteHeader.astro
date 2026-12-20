@@ -1,0 +1,66 @@
+---
+import Icon from '@docket/marketing-sites/components/Icon.astro';
+import { siteEnv } from 'virtual:marketing-env';
+import { MAIN_NAV } from '../data/navigation';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+const isHome = currentPath === '/';
+---
+
+<header class="page-header" data-site-header>
+  <div class="header-inner wrap">
+    <div class="header-primary">
+      <a class="brand" href={isHome ? '#top' : '/'} aria-label="Docket home">
+        <Icon name="docket-mark" class="brand-mark" />
+        <span>docket</span>
+      </a>
+      <nav id="site-navigation" data-site-nav aria-label="Main navigation">
+        {MAIN_NAV.map((item) => {
+          const active =
+            item.matchPrefix && currentPath.startsWith(item.matchPrefix)
+              ? true
+              : item.href === '/solutions/' && currentPath.startsWith('/for/');
+          return (
+            <a href={item.href} aria-current={active ? 'page' : undefined}>
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+    </div>
+    <div class="header-actions">
+      <button
+        class="menu-button"
+        data-menu-toggle
+        hidden
+        type="button"
+        aria-expanded="false"
+        aria-controls="site-navigation"
+        aria-label="Menu"
+      >
+        <svg
+          class="navigation-icon"
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M4 12h16" />
+          <path d="M4 12h16" />
+        </svg>
+      </button>
+      <a class="button button-small" id="header-primary-cta" href={siteEnv.appUrl}>
+        Get started
+      </a>
+    </div>
+  </div>
+</header>

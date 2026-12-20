@@ -1,38 +1,55 @@
 # Marketing Sitemap
 
-This guide maps every public page across the Docket and Athena websites so writers and designers know what each URL is for and who visits it.
+This guide maps every public page across the Docket and Athena websites so writers, engineers, and designers share one route tree built with Astro 7 static output.
 
 ## Docket (`clearthedocket.com`)
 
 ```text
-/                 Home — Explains how Docket organizes work and schedules the day,
-                  introduces Athena, summarizes pricing, and lets people sign up.
-├── /#product     Daily planning, project tracking, decisions, and team coordination
-├── /#athena      How Athena works alongside your team inside Docket
-├── /#pricing     Quick look at Docket (Free), Docket Pro ($8/month), and Docket for Teams (from $29/month)
-└── /#questions   Common pre-signup questions
+/                       Home — Whole-platform story, three product captures, explicit
+                        comparisons, surfaces, Athena preview, pricing summary, and FAQ.
+├── /#product           Daily planning, adaptable team workflows, and shared briefs
+├── /#why               Explicit contrast against issue trackers, DIY docs, and chat tools
+├── /#surfaces          Web app, Android Open Beta, and connected assistants
+├── /#athena            How Athena builds on the same Docket plan
+├── /#pricing           Summary of Docket (Free), Docket Pro ($8/month), and Teams (from $29/month)
+└── /#questions         Common pre-signup questions
 
-/download/        Download — Single page to open the Web app or install the
-│                 Android Open Beta (#android).
-└── /android/     Redirect -> /download/#android (keeps shared beta links working)
+/features/              Features — Work hierarchy, daily planning, layered Google Calendar,
+                        time tracking, workflow presets, and human-reviewed planning.
 
-/pricing/         Pricing — Compares Docket (Free), Docket Pro ($8/month), and Docket for Teams
-                  (from $29/month for up to 10 people, scaling by organization size), feature breakdown,
-                  discounts, and billing questions.
+/solutions/             Solutions — Directory organized by scale and by workflow discipline.
+/for/
+├── individuals/        Ambitious individuals replacing DIY life-OS databases
+├── students/           Coursework, research, and side projects (50% off Pro)
+├── teams/              Shared organizations on flat size bands (from $29/month)
+├── nonprofits/         Programs, grants, and volunteers (50% off Teams)
+├── engineering/        Releases, dependencies, and MCP-connected assistants
+├── marketing/          Launches, campaigns, and custom terminology
+└── operations/         Programs, shared capacity lanes, and recurring templates
 
-/developers/      Developers — Setup instructions, permissions, and API reference for
-                  engineers connecting coding assistants or custom scripts to Docket.
+/pricing/               Pricing — Plans, student/nonprofit discounts, feature comparison
+                        matrix, and billing questions.
+
+/download/              Download — Web app and Android Open Beta (#android).
+├── /android/           Redirect -> /download/#android
+├── /download/android/  Redirect -> /download/#android
+└── /security/          Redirect -> /pricing/#billing-rules
+
+/developers/            Developers — Streamable HTTP MCP, OAuth 2.1 with PKCE S256,
+                        REST 0.1.0 contract, scopes, and explicit prerelease limits.
+
+/changelog/             Changelog — Human-oriented release notes for Web and Android.
 ```
 
-Every page shares a four-link header (`Product`, `Download`, `Pricing`, `Developers`) plus `Get started`, keeping developer setup off the homepage.
+Every page shares a five-link header (`Features`, `Solutions`, `Download`, `Pricing`, `Developers`) plus `Get started`.
 
 ## Athena (`athena`)
 
 ```text
-/                 Athena Home — Explains how Athena prepares briefings, surfaces
-                  priorities, and handles follow-through for busy teams.
-├── /#how         Meeting prep, priority calls, and daily follow-ups
-├── /#docket      How Athena builds on your team's Docket workspace
-├── /#questions   Common questions
-└── /#access      Waitlist signup form
+/                       Athena Home — Briefings, scope decisions, follow-through,
+                        relationship to Docket, FAQ, and waitlist signup.
+├── /#how               Meeting prep, priority calls, and daily follow-ups
+├── /#docket            How Athena builds on your Docket workspace
+├── /#questions         Common questions
+└── /#access            Waitlist signup form
 ```

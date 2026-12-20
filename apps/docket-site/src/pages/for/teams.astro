@@ -1,0 +1,161 @@
+---
+import { TEAMS_MAILTO } from '../../data/plans';
+import DocketLayout from '../../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Docket for Small Teams — Docket"
+  description="Put engineering, design, marketing, and contractors in one workspace on flat organization-size bands starting at $29/month for up to 10 people."
+  path="for/teams/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="teams-title">
+    <div class="subpage-hero-copy">
+      <p class="subpage-breadcrumb">
+        <a href="/solutions/">Solutions</a> / Small teams
+      </p>
+      <h1 id="teams-title">Put the whole company in one workspace without paying seat rent.</h1>
+      <p class="lead">
+        Per-seat issue trackers turn every designer, marketer, and contractor into another invoice,
+        pushing half the company into spreadsheets. Docket bills by flat organization size bands.
+      </p>
+      <div class="actions">
+        <a class="button" href={TEAMS_MAILTO}>
+          Contact us
+        </a>
+        <a class="text-link" href="/pricing/#features">
+          Compare capabilities
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="cost-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="cost-title">Stop exiling collaborators to save seats.</h2>
+        <p>
+          Docket for Teams starts at $29 a month for up to 10 people, below three seats of a typical
+          $10/user tracker, so part-time collaborators and reviewers can stay inside the real plan.
+        </p>
+      </div>
+      <div
+        class="spec-table-wrap"
+        tabindex="0"
+        role="region"
+        aria-label="Team pricing comparison against per-seat trackers"
+      >
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Organization size</th>
+              <th>Docket for Teams</th>
+              <th>Typical per-seat tracker ($10–$18/user)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>1 person (solo)</strong>
+              </td>
+              <td>Free personal workspace, or $8/mo Pro</td>
+              <td>$0 to $18/mo</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>5 people</strong>
+              </td>
+              <td>$29/mo (up to 10-person band)</td>
+              <td>$50 to $90/mo</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>10 people</strong>
+              </td>
+              <td>$29/mo (up to 10-person band)</td>
+              <td>$100 to $180/mo</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>25 to 50 people</strong>
+              </td>
+              <td>Flat organization-size band</td>
+              <td>$250 to $900/mo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-labelledby="teams-scene-title">
+    <div class="wrap">
+      <div class="chapter-heading">
+        <h2 id="teams-scene-title">Shared timelines, separate team vocabulary.</h2>
+        <p>
+          Engineering tracks releases, marketing tracks launches, and leadership reads one schedule
+          without forcing every discipline into bug-tracker language.
+        </p>
+      </div>
+      <div class="audience-capture">
+        <figure
+          class="app-capture portfolio-capture product-illustration"
+          aria-label="Northline’s launch, billing, and onboarding projects"
+        >
+          <picture class="scene-main">
+            <source
+              media="(max-width: 700px) and (prefers-color-scheme: dark)"
+              srcset="/assets/product/portfolio-detail-dark-0c6c023a.webp"
+            />
+            <source
+              media="(max-width: 700px)"
+              srcset="/assets/product/portfolio-detail-light-08a4184f.webp"
+            />
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/portfolio-wide-dark-df287e62.webp"
+            />
+            <img
+              src="/assets/product/portfolio-wide-light-e5e9011b.webp"
+              width="1140"
+              height="576"
+              alt="Northline’s launch, billing, and onboarding projects"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+          <picture class="scene-detail">
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcset="/assets/product/project-card-dark-903e5417.webp"
+            />
+            <img
+              src="/assets/product/project-card-light-f1b61cb8.webp"
+              width="600"
+              height="210"
+              alt="Northline Pro launch, owned by Robin, with two launch tasks"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-label="Set up Docket for Teams">
+    <div class="wrap">
+      <div class="solution-callout">
+        <div>
+          <h2>Setting up an organization?</h2>
+          <p>
+            Email your team size and workspace needs to get started on a flat organization band with
+            shared calendar lanes, role permissions, and organization-wide integrations.
+          </p>
+        </div>
+        <a class="button" href={TEAMS_MAILTO}>
+          Contact us
+        </a>
+      </div>
+    </div>
+  </section>
+</DocketLayout>

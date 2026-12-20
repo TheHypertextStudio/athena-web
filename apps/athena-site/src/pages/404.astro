@@ -1,0 +1,22 @@
+---
+import AthenaLayout from '../layouts/AthenaLayout.astro';
+---
+
+<AthenaLayout
+  title="Page not found — Athena"
+  description="The requested Athena page could not be found."
+  path="404.html"
+  noindex={true}
+  includeScripts={false}
+>
+  <main class="site-missing">
+    <a href="/">athena</a>
+    <h1>
+      There’s no page
+      <br />
+      at this address.
+    </h1>
+    <p>Check the address or return to the Athena homepage.</p>
+    <a href="/">Return to Athena</a>
+  </main>
+</AthenaLayout>

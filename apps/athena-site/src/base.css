@@ -1,6 +1,0 @@
-/* Ordered base stylesheet barrel preserving original cascade and media-query order. */
-@import './base/primitives.css';
-@import './base/responsive.css';
-@import './base/surfaces.css';
-@import './base/themes.css';
-@import './base/navigation-type.css';

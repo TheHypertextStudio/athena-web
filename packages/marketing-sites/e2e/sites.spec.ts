@@ -118,10 +118,16 @@ for (const [product, port] of [
       const destination = await first.getAttribute('href');
       await first.click();
       await expect(menu).toHaveAttribute('aria-expanded', 'false');
-      await expect(page).toHaveURL(`${origin}/${destination}`);
-      const heading = await page.locator(`${destination} h2`).first().boundingBox();
-      const header = await page.locator('header').boundingBox();
-      expect(heading && header && heading.y >= header.y + header.height).toBe(true);
+      if (destination?.startsWith('#')) {
+        await expect(page).toHaveURL(`${origin}/${destination}`);
+        const heading = await page.locator(`${destination} h2`).first().boundingBox();
+        const header = await page.locator('header').boundingBox();
+        expect(heading && header && heading.y >= header.y + header.height).toBe(true);
+      } else {
+        await expect(page).toHaveURL(`${origin}${destination}`);
+        await expect(page.locator('h1')).toBeVisible();
+        await page.goto(origin);
+      }
       const sectionScroll = await page.evaluate(() => scrollY);
       // A locator click can scroll a sticky descendant before pointerdown.
       // Click its visible viewport position to exercise ordinary pointer input.
@@ -217,7 +223,7 @@ test('Docket keeps full navigation at compact desktop widths and closes the phon
   const navigation = page.getByRole('navigation', { name: 'Main navigation', exact: true });
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  for (const width of [521, 577, 700, 800, 1440]) {
+  for (const width of [741, 800, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(menu).toBeHidden();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -239,7 +245,7 @@ test('Docket keeps full navigation at compact desktop widths and closes the phon
     });
     expect(geometry.fits).toBe(true);
   }
-  await page.setViewportSize({ width: 520, height: 844 });
+  await page.setViewportSize({ width: 740, height: 844 });
   await expect(menu).toBeVisible();
   await expect(navigation).toBeHidden();
 });

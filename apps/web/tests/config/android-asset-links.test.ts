@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { securityHeaders } from '../../src/lib/response-security';
+import { workerHostRedirect } from '../../worker-gateway';
+import type { WorkerRuntimeConfig } from '../../worker-runtime-config';
 
 describe('Android Digital Asset Links', () => {
   it('publishes both Docket Android package names as shared-credential targets', () => {
@@ -39,5 +43,43 @@ describe('Android Digital Asset Links', () => {
         },
       },
     ]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('serves assetlinks.json as JSON without CORP or legacy-host redirects', async () => {
+    vi.stubEnv('API_URL', 'https://api.clearthedocket.com');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://clearthedocket.com');
+    const { default: nextConfig } = await import('../../next.config');
+    const headerRules = (await nextConfig.headers?.()) ?? [];
+    const assetLinksRule = headerRules.find(
+      (rule) => rule.source === '/.well-known/assetlinks.json',
+    );
+    expect(assetLinksRule?.headers).toContainEqual({
+      key: 'Content-Type',
+      value: 'application/json',
+    });
+
+    expect(
+      securityHeaders.some((header) => header.key.toLowerCase() === 'cross-origin-resource-policy'),
+    ).toBe(false);
+
+    const config: WorkerRuntimeConfig = {
+      appHostname: 'clearthedocket.com',
+      appOrigin: 'https://clearthedocket.com',
+      apiOrigin: 'https://api.clearthedocket.com',
+      briefHost: 'briefs.clearthedocket.com',
+      recoveryHostname: 'recover.clearthedocket.com',
+      legacyRpHostname: 'hypertext.studio',
+    };
+    expect(
+      workerHostRedirect(new URL('https://clearthedocket.com/.well-known/assetlinks.json'), config),
+    ).toBeUndefined();
+    expect(
+      workerHostRedirect(new URL('https://hypertext.studio/.well-known/assetlinks.json'), config),
+    ).toBeUndefined();
   });
 });

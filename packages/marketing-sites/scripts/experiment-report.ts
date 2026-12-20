@@ -13,6 +13,8 @@ interface SqlRow {
   readonly variant: string;
   readonly event: string;
   readonly target: string;
+  readonly campaign: string;
+  readonly utm_source: string;
   readonly total_events: number;
   readonly new_visitors: number;
 }
@@ -22,6 +24,14 @@ interface VariantSummary {
   impressions: number;
   newVisitors: number;
   heroClicks: number;
+  allClicks: number;
+  intentVisits: number;
+}
+
+interface CampaignSummary {
+  readonly campaign: string;
+  readonly utmSource: string;
+  impressions: number;
   allClicks: number;
   intentVisits: number;
 }
@@ -102,7 +112,64 @@ function summarize(rows: readonly SqlRow[]): VariantSummary[] {
   return [...map.values()].sort((a, b) => b.impressions - a.impressions);
 }
 
-function printReport(options: ReportOptions, summaries: readonly VariantSummary[]): void {
+function summarizeCampaigns(rows: readonly SqlRow[]): CampaignSummary[] {
+  const map = new Map<string, CampaignSummary>();
+  for (const row of rows) {
+    if (!row.campaign) continue;
+    const utmSource = row.utm_source || '(direct)';
+    const key = `${row.campaign}::${utmSource}`;
+    let entry = map.get(key);
+    if (!entry) {
+      entry = {
+        campaign: row.campaign,
+        utmSource,
+        impressions: 0,
+        allClicks: 0,
+        intentVisits: 0,
+      };
+      map.set(key, entry);
+    }
+    const events = row.total_events || 0;
+    if (row.event === 'impression') entry.impressions += events;
+    else if (row.event === 'cta_click') entry.allClicks += events;
+    else if (row.event === 'nav_intent') entry.intentVisits += events;
+  }
+  return [...map.values()].sort((a, b) => b.impressions - a.impressions);
+}
+
+function printCampaigns(campaigns: readonly CampaignSummary[]): void {
+  if (campaigns.length === 0) return;
+  const header = [
+    'Campaign'.padEnd(18),
+    'Source'.padEnd(14),
+    'Impr'.padStart(7),
+    'AllCTA'.padStart(7),
+    'Intent'.padStart(7),
+    'CTA%'.padStart(8),
+  ].join('  ');
+  console.log('\nCampaign breakdown');
+  console.log(header);
+  console.log('-'.repeat(header.length));
+  for (const row of campaigns) {
+    const rate = row.impressions > 0 ? (row.allClicks / row.impressions) * 100 : 0;
+    console.log(
+      [
+        row.campaign.padEnd(18),
+        row.utmSource.padEnd(14),
+        String(Math.round(row.impressions)).padStart(7),
+        String(Math.round(row.allClicks)).padStart(7),
+        String(Math.round(row.intentVisits)).padStart(7),
+        `${rate.toFixed(2)}%`.padStart(8),
+      ].join('  '),
+    );
+  }
+}
+
+function printReport(
+  options: ReportOptions,
+  summaries: readonly VariantSummary[],
+  campaigns: readonly CampaignSummary[],
+): void {
   if (summaries.length === 0) {
     console.log(
       `No experiment events recorded yet in "${options.dataset}" for "${options.experiment}" over the last ${options.days} days.`,
@@ -114,7 +181,7 @@ function printReport(options: ReportOptions, summaries: readonly VariantSummary[
   const controlRate = control.impressions > 0 ? control.heroClicks / control.impressions : 0;
 
   const header = [
-    'Variant'.padEnd(18),
+    'Variant'.padEnd(22),
     'New'.padStart(6),
     'Impr'.padStart(7),
     'HeroCTA'.padStart(8),
@@ -147,7 +214,7 @@ function printReport(options: ReportOptions, summaries: readonly VariantSummary[
       : null;
     console.log(
       [
-        row.variant.padEnd(18),
+        row.variant.padEnd(22),
         String(Math.round(row.newVisitors)).padStart(6),
         String(Math.round(row.impressions)).padStart(7),
         String(Math.round(row.heroClicks)).padStart(8),
@@ -159,18 +226,20 @@ function printReport(options: ReportOptions, summaries: readonly VariantSummary[
       ].join('  '),
     );
   }
+  printCampaigns(campaigns);
 }
 
 function main(): void {
   const options = parseOptions(process.argv.slice(2));
   const sql = [
     'SELECT blob2 AS variant, blob3 AS event, blob4 AS target,',
+    'blob7 AS campaign, blob8 AS utm_source,',
     'SUM(_sample_interval * double1) AS total_events,',
     'SUM(_sample_interval * double2) AS new_visitors',
     `FROM events.analyticsEngine.${options.dataset}`,
     `WHERE index1 = '${options.experiment}'`,
     `AND timestamp >= NOW() - INTERVAL '${options.days}' DAY`,
-    'GROUP BY variant, event, target',
+    'GROUP BY variant, event, target, campaign, utm_source',
   ].join(' ');
 
   let stdout: string;
@@ -195,7 +264,7 @@ function main(): void {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/422|unknown|not found|does not exist/i.test(message)) {
-      printReport(options, []);
+      printReport(options, [], []);
       return;
     }
     throw error;
@@ -203,7 +272,7 @@ function main(): void {
 
   const parsed = JSON.parse(stdout) as { data?: SqlRow[]; rows?: SqlRow[] };
   const rows = parsed.data ?? parsed.rows ?? [];
-  printReport(options, summarize(rows));
+  printReport(options, summarize(rows), summarizeCampaigns(rows));
 }
 
 main();

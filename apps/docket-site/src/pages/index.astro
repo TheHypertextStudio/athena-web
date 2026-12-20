@@ -15,7 +15,7 @@ import DocketLayout from '../layouts/DocketLayout.astro';
       every kind of work.
     </h1>
     <div class="hero-description">
-      <p class="lead">
+      <p class="lead" id="hero-lead">
         Connect big-picture plans to daily schedules across every team, with adaptable workflows and
         one shared record of commitments.
       </p>
@@ -23,7 +23,12 @@ import DocketLayout from '../layouts/DocketLayout.astro';
         <a class="button" href={siteEnv.appUrl} data-exp-cta="hero-start">
           Start with Docket
         </a>
-        <a class="text-link" href="#planning" data-exp-cta="hero-how-it-works">
+        <a
+          class="text-link"
+          id="hero-secondary-cta"
+          href="#planning"
+          data-exp-cta="hero-how-it-works"
+        >
           See how it works
         </a>
       </div>

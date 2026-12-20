@@ -1,9 +1,8 @@
 import { initializeHeadlineExperiment } from '@docket/marketing-sites/experiments';
 import { initializeNavigation } from '@docket/marketing-sites/navigation';
-import { HERO_TITLE_EXPERIMENT } from '../data/experiments.ts';
 
 initializeNavigation({ collapseAt: 740 });
-initializeHeadlineExperiment(HERO_TITLE_EXPERIMENT);
+initializeHeadlineExperiment({ id: 'hero-title', cookieName: 'docket_exp_hero' });
 
 const header = document.querySelector<HTMLElement>('[data-site-header]');
 const siteNav = header?.querySelector<HTMLElement>('[data-site-nav]');

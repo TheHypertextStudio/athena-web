@@ -1,4 +1,11 @@
-import { findVariant, isAutomatedAgent, renderHeadlineHtml, resolveAssignment } from './assign.ts';
+import {
+  findCampaign,
+  findVariant,
+  isAutomatedAgent,
+  renderHeadlineHtml,
+  resolveAssignment,
+  sanitizeUtmValue,
+} from './assign.ts';
 import type { ExperimentEventKind, HeadlineExperiment } from './types.ts';
 
 /** Narrow interface matching the Cloudflare Workers static assets binding. */
@@ -103,6 +110,35 @@ function isCrossOrigin(request: Request, url: URL): boolean {
   return origin !== null && origin !== url.origin;
 }
 
+interface OptionalSanitizedField {
+  readonly ok: boolean;
+  readonly value: string | null;
+}
+
+/** Resolve a beacon variant to a real variant ID or a `campaign-<id>` reported ID. */
+function resolveBeaconVariantId(experiment: HeadlineExperiment, raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  if (raw.startsWith('campaign-')) {
+    const campaign = findCampaign(experiment, raw.slice('campaign-'.length));
+    return campaign ? `campaign-${campaign.id}` : null;
+  }
+  return findVariant(experiment, raw)?.id ?? null;
+}
+
+/** Read an optional sanitized beacon field, flagging present-but-invalid values. */
+function readOptionalSanitizedField(
+  record: Record<string, unknown>,
+  key: 'campaign' | 'utmSource',
+): OptionalSanitizedField {
+  if (!(key in record) || record[key] === undefined) return { ok: true, value: null };
+  const raw = record[key];
+  if (typeof raw !== 'string') return { ok: false, value: null };
+  const sanitized = sanitizeUtmValue(raw);
+  if (sanitized !== null) return { ok: true, value: sanitized };
+  if (raw.trim() === '') return { ok: true, value: null };
+  return { ok: false, value: null };
+}
+
 async function handleBeacon(
   request: Request,
   url: URL,
@@ -142,11 +178,11 @@ async function handleBeacon(
   const experiment =
     typeof record['experiment'] === 'string' ? experimentsById.get(record['experiment']) : null;
   if (!experiment) return new Response(null, { status: 400 });
-  const variant = findVariant(
-    experiment,
-    typeof record['variant'] === 'string' ? record['variant'] : null,
-  );
-  if (!variant) return new Response(null, { status: 400 });
+  const variantId = resolveBeaconVariantId(experiment, record['variant']);
+  if (!variantId) return new Response(null, { status: 400 });
+  const campaignField = readOptionalSanitizedField(record, 'campaign');
+  const utmSourceField = readOptionalSanitizedField(record, 'utmSource');
+  if (!campaignField.ok || !utmSourceField.ok) return new Response(null, { status: 400 });
   if (!isExperimentEventKind(record['event'])) return new Response(null, { status: 400 });
   const target = sanitizeTarget(record['target']);
   const path = sanitizePath(record['path']);
@@ -155,7 +191,16 @@ async function handleBeacon(
   if (!isAutomatedAgent(request.headers.get('user-agent'), request.headers)) {
     writePoint(env, ctx, {
       indexes: [experiment.id],
-      blobs: [experiment.id, variant.id, record['event'], target, path, getCountry(request)],
+      blobs: [
+        experiment.id,
+        variantId,
+        record['event'],
+        target,
+        path,
+        getCountry(request),
+        campaignField.value ?? '',
+        utmSourceField.value ?? '',
+      ],
       doubles: [1, 0],
     });
   }
@@ -180,37 +225,70 @@ async function handleHomepage(
   if (!response.ok || !contentType.includes('text/html')) return response;
 
   const assignment = resolveAssignment(experiment, request);
+  const reportedVariantId =
+    assignment.source === 'campaign' && assignment.campaign
+      ? `campaign-${assignment.campaign.id}`
+      : assignment.variant.id;
   const Rewriter = resolveRewriter(config);
-  const transformed = Rewriter
-    ? new Rewriter()
-        .on('html', {
+  let rewriter: HtmlRewriterInstance | null = Rewriter ? new Rewriter() : null;
+  let transformed: Response = response;
+  if (rewriter) {
+    rewriter = rewriter
+      .on('html', {
+        element(el) {
+          el.setAttribute('data-exp-variant', reportedVariantId);
+          el.setAttribute('data-exp-source', assignment.source);
+          if (assignment.campaign) {
+            el.setAttribute('data-exp-campaign', assignment.campaign.id);
+          }
+          if (assignment.utmSource) {
+            el.setAttribute('data-exp-utm-source', assignment.utmSource);
+          }
+        },
+      })
+      .on(`#${experiment.targetId}`, {
+        element(el) {
+          el.setInnerContent(renderHeadlineHtml(assignment.headlineLines), { html: true });
+        },
+      })
+      .on('title', {
+        element(el) {
+          el.setInnerContent(assignment.pageTitle);
+        },
+      })
+      .on('meta[property="og:title"]', {
+        element(el) {
+          el.setAttribute('content', assignment.pageTitle);
+        },
+      });
+    if (assignment.campaign) {
+      const campaign = assignment.campaign;
+      rewriter = rewriter
+        .on('#hero-lead', {
           element(el) {
-            el.setAttribute('data-exp-variant', assignment.variant.id);
-            el.setAttribute('data-exp-source', assignment.source);
+            el.setInnerContent(campaign.lead);
           },
         })
-        .on(`#${experiment.targetId}`, {
+        .on('#hero-secondary-cta', {
           element(el) {
-            el.setInnerContent(renderHeadlineHtml(assignment.variant.lines), { html: true });
+            el.setAttribute('href', campaign.secondaryCtaHref);
+            el.setAttribute('data-exp-cta', `hero-campaign-${campaign.id}`);
+            el.setInnerContent(campaign.secondaryCtaLabel);
           },
         })
-        .on('title', {
+        .on('meta[property="og:description"]', {
           element(el) {
-            el.setInnerContent(assignment.variant.title);
+            el.setAttribute('content', campaign.description);
           },
-        })
-        .transform(response)
-    : response;
+        });
+    }
+    transformed = rewriter.transform(response);
+  }
 
   const headers = new Headers(transformed.headers);
   headers.append('Vary', 'Cookie');
-  headers.set(
-    'X-Docket-Experiment',
-    `${experiment.id}:${assignment.variant.id}:${assignment.source}`,
-  );
-  if (assignment.source !== 'bot') {
-    headers.set('Cache-Control', 'private, no-store');
-  }
+  headers.set('X-Docket-Experiment', `${experiment.id}:${reportedVariantId}:${assignment.source}`);
+  headers.set('Cache-Control', 'private, no-store');
   if (assignment.setCookie) {
     headers.append(
       'Set-Cookie',
@@ -221,7 +299,16 @@ async function handleHomepage(
   if (assignment.shouldLog) {
     writePoint(env, ctx, {
       indexes: [experiment.id],
-      blobs: [experiment.id, assignment.variant.id, 'impression', 'home', '/', getCountry(request)],
+      blobs: [
+        experiment.id,
+        reportedVariantId,
+        'impression',
+        'home',
+        '/',
+        getCountry(request),
+        assignment.campaign?.id ?? '',
+        assignment.utmSource ?? '',
+      ],
       doubles: [1, assignment.isNew ? 1 : 0],
     });
   }

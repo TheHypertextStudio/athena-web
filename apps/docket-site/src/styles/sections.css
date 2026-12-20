@@ -31,7 +31,8 @@
 }
 
 .hero-description .actions > .text-link {
-  width: 168px;
+  width: auto;
+  min-width: 168px;
   white-space: nowrap;
 }
 

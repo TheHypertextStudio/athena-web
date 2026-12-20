@@ -3,7 +3,12 @@ import { overlayWorkerPublicConfig, stripConfigPreconditions } from './worker-pu
 import { transportHeaders } from './worker-transport';
 import { isWorkerApplicationHost, type WorkerRuntimeConfig } from './worker-runtime-config';
 
-/** Canonical aliases redirect before API forwarding; AASA retains its legacy-host exception. */
+const LEGACY_RP_WELL_KNOWN_PATHS = new Set([
+  '/.well-known/apple-app-site-association',
+  '/.well-known/assetlinks.json',
+]);
+
+/** Canonical aliases redirect before API forwarding; trust documents keep the legacy-host exception. */
 export function workerHostRedirect(url: URL, config: WorkerRuntimeConfig): Response | undefined {
   let destination: string | undefined;
   if (url.hostname === `www.${config.appHostname}`) {
@@ -19,7 +24,7 @@ export function workerHostRedirect(url: URL, config: WorkerRuntimeConfig): Respo
     config.legacyRpHostname !== undefined &&
     config.legacyRpHostname !== config.appHostname &&
     url.hostname === config.legacyRpHostname &&
-    url.pathname !== '/.well-known/apple-app-site-association'
+    !LEGACY_RP_WELL_KNOWN_PATHS.has(url.pathname)
   ) {
     destination = config.appOrigin;
   } else if (url.hostname === 'athena.hypertext.studio') {

@@ -82,6 +82,10 @@ await test('every Astro route has resolved metadata, CSP-safe assets, and local 
     }
   }
   assert.ok(existsSync(new URL('404.html', output)));
+  const builtAssetLinks = new URL('.well-known/assetlinks.json', output);
+  const webAssetLinks = new URL('../../web/public/.well-known/assetlinks.json', import.meta.url);
+  assert.ok(existsSync(builtAssetLinks), 'missing .well-known/assetlinks.json');
+  assert.equal(readFileSync(builtAssetLinks, 'utf8'), readFileSync(webAssetLinks, 'utf8'));
   if (publicBuild) assert.ok(existsSync(new URL('sitemap-index.xml', output)));
 });
 

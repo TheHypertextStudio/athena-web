@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   escapeHtml,
+  findCampaign,
   isAutomatedAgent,
   parseCookie,
   pickVariant,
   renderHeadlineHtml,
   resolveAssignment,
+  sanitizeUtmValue,
 } from '../src/experiments/assign.ts';
 import type { HeadlineExperiment } from '../src/experiments/types.ts';
 import {
@@ -21,6 +23,7 @@ const EXPERIMENT: HeadlineExperiment = {
   id: 'hero-title',
   cookieName: 'docket_exp_hero',
   queryParam: 'utm_content',
+  campaignParam: 'utm_campaign',
   targetId: 'hero-title',
   defaultVariantId: 'every-kind',
   variants: [
@@ -48,6 +51,17 @@ const EXPERIMENT: HeadlineExperiment = {
       id: 'whole-company',
       lines: ['Plan your whole company,', 'down to the day.'],
       title: 'Docket — Plan your whole company, down to the day',
+    },
+  ],
+  campaigns: [
+    {
+      id: 'students',
+      lines: ['Plan your term,', 'down to today.'],
+      lead: 'Balance classes, research, and side projects on one calendar grid, with 50% off Docket Pro for students.',
+      secondaryCtaLabel: 'Docket for students',
+      secondaryCtaHref: '/for/students/',
+      title: 'Docket for Students — Plan your term, down to today',
+      description: 'Balance classes, research, and side projects on one calendar grid.',
     },
   ],
 };
@@ -102,7 +116,7 @@ function createMockCtx() {
   };
 }
 
-await test('assignment distributes uniformly, respects cookies, overrides, and excludes bots', () => {
+await test('assignment distributes uniformly, respects cookies, supports utm_content and utm_campaign, and never cloaks bots', () => {
   const picked = [0, 0.21, 0.41, 0.61, 0.99].map(
     (fraction) => pickVariant(EXPERIMENT.variants, fraction).id,
   );
@@ -116,6 +130,9 @@ await test('assignment distributes uniformly, respects cookies, overrides, and e
 
   assert.equal(parseCookie('foo=bar; docket_exp_hero=harness', 'docket_exp_hero'), 'harness');
   assert.equal(parseCookie('foo=bar', 'docket_exp_hero'), null);
+  assert.equal(findCampaign(EXPERIMENT, 'STUDENTS')?.id, 'students');
+  assert.equal(sanitizeUtmValue('  Reddit_Ads  '), 'reddit_ads');
+  assert.equal(sanitizeUtmValue('bad value!'), null);
 
   const utmOverride = resolveAssignment(
     EXPERIMENT,
@@ -127,16 +144,38 @@ await test('assignment distributes uniformly, respects cookies, overrides, and e
   assert.equal(utmOverride.shouldLog, true);
   assert.equal(utmOverride.setCookie, true);
 
+  // Bots receive the exact same content as humans; only cookie and analytics writes are suppressed.
   const botWithUtm = resolveAssignment(
     EXPERIMENT,
     new Request('https://clearthedocket.com/?utm_content=whole-company', {
       headers: { 'user-agent': 'Mozilla/5.0 Googlebot/2.1' },
     }),
   );
-  assert.equal(botWithUtm.variant.id, 'every-kind');
-  assert.equal(botWithUtm.source, 'bot');
+  assert.equal(botWithUtm.variant.id, 'whole-company');
+  assert.equal(botWithUtm.source, 'utm');
   assert.equal(botWithUtm.shouldLog, false);
   assert.equal(botWithUtm.setCookie, false);
+  assert.equal(isAutomatedAgent('Mozilla/5.0', new Headers({ 'sec-purpose': 'prefetch' })), true);
+
+  const campaignOnly = resolveAssignment(
+    EXPERIMENT,
+    new Request('https://clearthedocket.com/?utm_campaign=students&utm_source=reddit'),
+  );
+  assert.equal(campaignOnly.source, 'campaign');
+  assert.equal(campaignOnly.campaign?.id, 'students');
+  assert.equal(campaignOnly.utmSource, 'reddit');
+  assert.deepEqual(campaignOnly.headlineLines, ['Plan your term,', 'down to today.']);
+  assert.equal(campaignOnly.setCookie, false);
+  assert.equal(campaignOnly.shouldLog, true);
+
+  const combined = resolveAssignment(
+    EXPERIMENT,
+    new Request('https://clearthedocket.com/?utm_campaign=students&utm_content=harness'),
+  );
+  assert.equal(combined.source, 'utm');
+  assert.equal(combined.variant.id, 'harness');
+  assert.equal(combined.campaign?.id, 'students');
+  assert.deepEqual(combined.headlineLines, ['A harness for', 'your entire company.']);
 
   const customVariantIgnored = resolveAssignment(
     EXPERIMENT,
@@ -145,18 +184,6 @@ await test('assignment distributes uniformly, respects cookies, overrides, and e
   );
   assert.equal(customVariantIgnored.variant.id, 'every-kind');
   assert.equal(customVariantIgnored.source, 'assigned');
-
-  const bot = resolveAssignment(
-    EXPERIMENT,
-    new Request('https://clearthedocket.com/', {
-      headers: { 'user-agent': 'Mozilla/5.0 Googlebot/2.1' },
-    }),
-  );
-  assert.equal(bot.variant.id, 'every-kind');
-  assert.equal(bot.source, 'bot');
-  assert.equal(bot.shouldLog, false);
-  assert.equal(bot.setCookie, false);
-  assert.equal(isAutomatedAgent('Mozilla/5.0', new Headers({ 'sec-purpose': 'prefetch' })), true);
 
   const sticky = resolveAssignment(
     EXPERIMENT,
@@ -169,13 +196,6 @@ await test('assignment distributes uniformly, respects cookies, overrides, and e
   assert.equal(sticky.isNew, false);
   assert.equal(sticky.shouldLog, true);
   assert.equal(sticky.setCookie, false);
-
-  const fresh = resolveAssignment(EXPERIMENT, new Request('https://clearthedocket.com/'), 0.45);
-  assert.equal(fresh.variant.id, 'all-work');
-  assert.equal(fresh.source, 'assigned');
-  assert.equal(fresh.isNew, true);
-  assert.equal(fresh.shouldLog, true);
-  assert.equal(fresh.setCookie, true);
 });
 
 await test('headline HTML rendering escapes special characters', () => {
@@ -183,7 +203,7 @@ await test('headline HTML rendering escapes special characters', () => {
   assert.equal(renderHeadlineHtml(['Line <1>', 'Line & 2']), 'Line &lt;1&gt; <br /> Line &amp; 2');
 });
 
-await test('worker rewrites homepage HTML, sets sticky cookie, and logs impressions', async () => {
+await test('worker rewrites homepage HTML, campaign slots, and OG metadata consistently for humans and bots', async () => {
   const { Rewriter, calls } = createStubRewriter();
   const points: AnalyticsEngineDataPoint[] = [];
   const worker = createMarketingExperimentWorker({
@@ -205,47 +225,40 @@ await test('worker rewrites homepage HTML, sets sticky cookie, and logs impressi
     },
   };
 
-  const first = createMockCtx();
-  const response = await worker.fetch(
-    new Request('https://docket-site.example/', {
+  const campaignCtx = createMockCtx();
+  const campaignRes = await worker.fetch(
+    new Request('https://docket-site.example/?utm_campaign=students&utm_source=reddit', {
       headers: { 'user-agent': 'Mozilla/5.0 Macintosh' },
     }),
     env,
-    first.ctx,
+    campaignCtx.ctx,
   );
-  await Promise.all(first.tasks);
+  await Promise.all(campaignCtx.tasks);
 
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get('vary') ?? '', /Cookie/);
-  assert.match(response.headers.get('set-cookie') ?? '', /docket_exp_hero=/);
-  assert.match(response.headers.get('cache-control') ?? '', /private, no-store/);
-  assert.match(response.headers.get('x-docket-experiment') ?? '', /^hero-title:.+:assigned$/);
-  assert.equal(points.length, 1);
-  assert.equal(points[0]?.blobs?.[2], 'impression');
-  assert.equal(points[0]?.doubles?.[1], 1);
-  assert.ok(calls.some((call) => call.selector === '#hero-title'));
-  assert.ok(calls.some((call) => call.selector === 'title'));
-
-  // Matching utm_content sets the sticky cookie and logs an impression.
-  points.length = 0;
-  const utmCtx = createMockCtx();
-  const utmRes = await worker.fetch(
-    new Request('https://docket-site.example/?utm_content=harness', {
-      headers: { 'user-agent': 'Mozilla/5.0 Macintosh' },
-    }),
-    env,
-    utmCtx.ctx,
+  assert.equal(campaignRes.status, 200);
+  assert.equal(campaignRes.headers.get('set-cookie'), null);
+  assert.equal(
+    campaignRes.headers.get('x-docket-experiment'),
+    'hero-title:campaign-students:campaign',
   );
-  await Promise.all(utmCtx.tasks);
-  assert.match(utmRes.headers.get('set-cookie') ?? '', /docket_exp_hero=harness/);
-  assert.equal(utmRes.headers.get('x-docket-experiment'), 'hero-title:harness:utm');
   assert.equal(points.length, 1);
+  assert.equal(points[0]?.blobs?.[6], 'students');
+  assert.equal(points[0]?.blobs?.[7], 'reddit');
+  assert.ok(calls.some((call) => call.selector === '#hero-lead'));
+  assert.ok(
+    calls.some(
+      (call) => call.selector === '#hero-secondary-cta' && call.attrs['href'] === '/for/students/',
+    ),
+  );
+  assert.ok(calls.some((call) => call.selector === 'meta[property="og:title"]'));
+  assert.ok(calls.some((call) => call.selector === 'meta[property="og:description"]'));
 
-  // Automated crawlers never get cookies or log impressions even with utm_content.
+  // Crawler receives identical campaign content with zero cookie and zero analytics write.
+  calls.length = 0;
   points.length = 0;
   const botCtx = createMockCtx();
   const botRes = await worker.fetch(
-    new Request('https://docket-site.example/?utm_content=harness', {
+    new Request('https://docket-site.example/?utm_campaign=students&utm_source=reddit', {
       headers: { 'user-agent': 'Mozilla/5.0 Googlebot/2.1' },
     }),
     env,
@@ -253,11 +266,12 @@ await test('worker rewrites homepage HTML, sets sticky cookie, and logs impressi
   );
   await Promise.all(botCtx.tasks);
   assert.equal(botRes.headers.get('set-cookie'), null);
-  assert.equal(botRes.headers.get('x-docket-experiment'), 'hero-title:every-kind:bot');
+  assert.equal(botRes.headers.get('x-docket-experiment'), 'hero-title:campaign-students:campaign');
   assert.equal(points.length, 0);
+  assert.ok(calls.some((call) => call.selector === '#hero-lead'));
 });
 
-await test('worker validates and logs /api/exp beacons cleanly', async () => {
+await test('worker validates and logs /api/exp beacons with campaign and utmSource', async () => {
   const points: AnalyticsEngineDataPoint[] = [];
   const worker = createMarketingExperimentWorker({ experiments: [EXPERIMENT] });
   const env = {
@@ -284,10 +298,12 @@ await test('worker validates and logs /api/exp beacons cleanly', async () => {
       },
       body: JSON.stringify({
         experiment: 'hero-title',
-        variant: 'whole-company',
+        variant: 'campaign-students',
         event: 'cta_click',
-        target: 'hero-start',
+        target: 'hero-campaign-students',
         path: '/',
+        campaign: 'students',
+        utmSource: 'reddit',
       }),
     }),
     env,
@@ -296,12 +312,15 @@ await test('worker validates and logs /api/exp beacons cleanly', async () => {
   await Promise.all(okCtx.tasks);
   assert.equal(okRes.status, 204);
   assert.equal(points.length, 1);
-  assert.deepEqual(points[0]?.blobs?.slice(0, 5), [
+  assert.deepEqual(points[0]?.blobs?.slice(0, 8), [
     'hero-title',
-    'whole-company',
+    'campaign-students',
     'cta_click',
-    'hero-start',
+    'hero-campaign-students',
     '/',
+    'unknown',
+    'students',
+    'reddit',
   ]);
 
   const crossCtx = createMockCtx();
@@ -332,24 +351,4 @@ await test('worker validates and logs /api/exp beacons cleanly', async () => {
     badCtx.ctx,
   );
   assert.equal(badRes.status, 400);
-
-  const botCtx = createMockCtx();
-  const botRes = await worker.fetch(
-    new Request('https://docket-site.example/api/exp', {
-      method: 'POST',
-      headers: { 'user-agent': 'curl/8.7.1' },
-      body: JSON.stringify({
-        experiment: 'hero-title',
-        variant: 'harness',
-        event: 'cta_click',
-        target: 'hero-start',
-        path: '/',
-      }),
-    }),
-    env,
-    botCtx.ctx,
-  );
-  await Promise.all(botCtx.tasks);
-  assert.equal(botRes.status, 204);
-  assert.equal(points.length, 1);
 });

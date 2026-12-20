@@ -1,4 +1,9 @@
-import type { AssignmentResult, HeadlineExperiment, HeroVariant } from './types.ts';
+import type {
+  AssignmentResult,
+  CampaignVariant,
+  HeadlineExperiment,
+  HeroVariant,
+} from './types.ts';
 
 const AUTOMATED_AGENT_PATTERN =
   /bot|crawl|spider|slurp|lighthouse|headless|curl|wget|python|facebookexternalhit|twitterbot|slackbot|discordbot|whatsapp|preview|pingdom|uptimerobot/i;
@@ -34,6 +39,26 @@ export function findVariant(
   return experiment.variants.find((variant) => variant.id === id) ?? null;
 }
 
+/** Look up a campaign by ID within an experiment configuration, matching case-insensitively. */
+export function findCampaign(
+  experiment: HeadlineExperiment,
+  id: string | null | undefined,
+): CampaignVariant | null {
+  if (!id) return null;
+  const normalized = id.trim().toLowerCase();
+  if (!normalized) return null;
+  return experiment.campaigns?.find((campaign) => campaign.id.toLowerCase() === normalized) ?? null;
+}
+
+/** Sanitize a UTM value by trimming, lowercasing, and restricting it to safe characters. */
+export function sanitizeUtmValue(raw: string | null): string | null {
+  if (!raw) return null;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized.length === 0 || normalized.length > 64) return null;
+  if (!/^[a-z0-9._-]+$/.test(normalized)) return null;
+  return normalized;
+}
+
 /** Return the configured default (control) variant, falling back to the first entry. */
 export function getDefaultVariant(experiment: HeadlineExperiment): HeroVariant {
   const found = findVariant(experiment, experiment.defaultVariantId) ?? experiment.variants.at(0);
@@ -67,47 +92,75 @@ export function resolveAssignment(
   request: Request,
   randomFraction?: number,
 ): AssignmentResult {
-  if (isAutomatedAgent(request.headers.get('user-agent'), request.headers)) {
-    return {
-      variant: getDefaultVariant(experiment),
-      source: 'bot',
-      isNew: false,
-      shouldLog: false,
-      setCookie: false,
-    };
-  }
-
+  const automated = isAutomatedAgent(request.headers.get('user-agent'), request.headers);
   const url = new URL(request.url);
+  const campaign = experiment.campaignParam
+    ? findCampaign(experiment, url.searchParams.get(experiment.campaignParam))
+    : null;
+  const utmSource = sanitizeUtmValue(url.searchParams.get('utm_source'));
   const existingCookie = parseCookie(request.headers.get('cookie'), experiment.cookieName);
   const utmVariant = findVariant(experiment, url.searchParams.get(experiment.queryParam));
+  const cookieVariant = findVariant(experiment, existingCookie);
+  const ogDescription = campaign?.description ?? null;
+
   if (utmVariant) {
+    const needsCookie = existingCookie !== utmVariant.id;
     return {
       variant: utmVariant,
       source: 'utm',
       isNew: existingCookie === null,
-      shouldLog: true,
-      setCookie: existingCookie !== utmVariant.id,
+      shouldLog: !automated,
+      setCookie: !automated && needsCookie,
+      campaign,
+      utmSource,
+      headlineLines: utmVariant.lines,
+      pageTitle: utmVariant.title,
+      ogDescription,
     };
   }
 
-  const cookieVariant = findVariant(experiment, existingCookie);
+  if (campaign) {
+    return {
+      variant: cookieVariant ?? getDefaultVariant(experiment),
+      source: 'campaign',
+      isNew: existingCookie === null,
+      shouldLog: !automated,
+      setCookie: false,
+      campaign,
+      utmSource,
+      headlineLines: campaign.lines,
+      pageTitle: campaign.title,
+      ogDescription,
+    };
+  }
+
   if (cookieVariant) {
     return {
       variant: cookieVariant,
       source: 'cookie',
       isNew: false,
-      shouldLog: true,
+      shouldLog: !automated,
       setCookie: false,
+      campaign: null,
+      utmSource,
+      headlineLines: cookieVariant.lines,
+      pageTitle: cookieVariant.title,
+      ogDescription,
     };
   }
 
-  const fraction = randomFraction ?? cryptoRandomFraction();
+  const variant = pickVariant(experiment.variants, randomFraction ?? cryptoRandomFraction());
   return {
-    variant: pickVariant(experiment.variants, fraction),
+    variant,
     source: 'assigned',
     isNew: true,
-    shouldLog: true,
-    setCookie: true,
+    shouldLog: !automated,
+    setCookie: !automated,
+    campaign: null,
+    utmSource,
+    headlineLines: variant.lines,
+    pageTitle: variant.title,
+    ogDescription,
   };
 }
 

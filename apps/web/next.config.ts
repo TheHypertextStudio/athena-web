@@ -36,8 +36,9 @@ if (!WORKERS_BUILD) {
  */
 const LEGACY_ATHENA_HOST = 'athena\\.hypertext\\.studio';
 
-/** Every path except Apple's extensionless associated-domain trust document. */
-const NON_AASA_ROUTES = '/:path((?!\\.well-known/apple-app-site-association$).*)';
+/** Every path except Apple and Android associated-domain trust documents. */
+const NON_AASA_ROUTES =
+  '/:path((?!\\.well-known/(?:apple-app-site-association|assetlinks\\.json)$).*)';
 
 /**
  * The temporary passkey relying party that must keep serving Apple's trust document.
@@ -200,6 +201,11 @@ const nextConfig: NextConfig = {
         // Apple rejects redirects and content sniffing for this extensionless trust document.
         // Keep it on the canonical Docket origin with an explicit JSON media type.
         source: '/.well-known/apple-app-site-association',
+        headers: [{ key: 'Content-Type', value: 'application/json' }],
+      },
+      {
+        // Android App Links and Credential Manager require application/json without redirects.
+        source: '/.well-known/assetlinks.json',
         headers: [{ key: 'Content-Type', value: 'application/json' }],
       },
       {

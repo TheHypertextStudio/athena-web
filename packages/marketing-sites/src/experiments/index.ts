@@ -1,5 +1,6 @@
 export {
   escapeHtml,
+  findCampaign,
   findVariant,
   getDefaultVariant,
   isAutomatedAgent,
@@ -7,11 +8,13 @@ export {
   pickVariant,
   renderHeadlineHtml,
   resolveAssignment,
+  sanitizeUtmValue,
 } from './assign.ts';
-export { initializeHeadlineExperiment } from './client.ts';
+export { initializeHeadlineExperiment, type ExperimentClientConfig } from './client.ts';
 export type {
   AssignmentResult,
   AssignmentSource,
+  CampaignVariant,
   ExperimentBeaconPayload,
   ExperimentEventKind,
   HeadlineExperiment,

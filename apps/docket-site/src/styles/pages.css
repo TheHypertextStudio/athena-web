@@ -451,4 +451,7 @@
     padding: 12px 10px;
     font-size: 12px;
   }
+  .subpage-card-muted .text-link {
+    white-space: normal;
+  }
 }

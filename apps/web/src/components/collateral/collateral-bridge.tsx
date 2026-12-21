@@ -130,12 +130,16 @@ async function playStory(id: string): Promise<void> {
  * API every person uses.
  */
 export function CollateralBridge(): JSX.Element | null {
+  return getCollateralSession() ? <ActiveCollateralBridge /> : null;
+}
+
+/** Drives one capture. Split out so a normal page never subscribes to every query's status. */
+function ActiveCollateralBridge(): null {
   const fetching = useIsFetching();
   // Stills wait for `html[data-collateral-settled]`, so a capture never catches a rail or an
   // activity list that is still loading after the page's own content appeared.
   useEffect(() => {
     const root = document.documentElement;
-    if (!getCollateralSession()) return;
     if (fetching > 0) {
       delete root.dataset['collateralSettled'];
       return;

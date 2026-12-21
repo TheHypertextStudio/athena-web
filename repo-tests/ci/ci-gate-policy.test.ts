@@ -497,18 +497,11 @@ describe('the real workflows', () => {
       'test',
       'build',
       'core-screen-smoke',
+      'marketing-sites',
     ]);
     // `build-images` is a data dependency without being a check job: the release consumes the
     // images it pushes. Every check job still appears here.
-    expect(releaseReady?.needs).toEqual([
-      'lint',
-      'typecheck',
-      'secret-scan',
-      'test',
-      'build',
-      'core-screen-smoke',
-      'build-images',
-    ]);
+    expect(releaseReady?.needs).toEqual([...checkJobs, 'build-images']);
     expect(checkJobs.every((job) => releaseReady?.needs.includes(job))).toBe(true);
   });
 

@@ -1,6 +1,6 @@
 {
   "name": "@docket/docs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Docket's public documentation site \u2014 MDX content rendered by Mintlify.",
   "type": "module",

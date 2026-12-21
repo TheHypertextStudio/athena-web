@@ -1,7 +1,7 @@
 {
   "name": "@docket/tsconfig",
   "description": "Docket shared TypeScript configurations.",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "files": ["base.json", "nextjs.json"]

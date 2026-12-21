@@ -13,4 +13,5 @@ const changelog = defineCollection({
   }),
 });
 
+/** Astro content collections exposed for Docket site release notes. */
 export const collections = { changelog };

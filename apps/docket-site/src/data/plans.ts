@@ -1,3 +1,4 @@
+/** Marketing metadata and call-to-action routing for a Docket pricing tier. */
 export interface PlanTier {
   id: 'free' | 'pro' | 'teams';
   name: string;
@@ -14,6 +15,7 @@ export interface PlanTier {
   homeCtaStyle: 'button' | 'text-link';
 }
 
+/** One capability row comparing Free, Pro, and Teams plans. */
 export interface ComparisonRow {
   capability: string;
   detail: string;
@@ -22,14 +24,18 @@ export interface ComparisonRow {
   teams: string;
 }
 
+/** Question-and-answer pair shown in the billing FAQ section. */
 export interface FaqItem {
   question: string;
   answer: string;
 }
 
+/** Mailto link for Docket for Teams pricing inquiries. */
 export const TEAMS_MAILTO = 'mailto:support@clearthedocket.com?subject=Docket%20for%20Teams';
+/** Direct URL for managing Docket subscriptions and starting trials. */
 export const BILLING_URL = 'https://clearthedocket.com/billing';
 
+/** Published pricing tiers for Docket Free, Pro, and Teams. */
 export const PLAN_TIERS: readonly PlanTier[] = [
   {
     id: 'free',
@@ -96,6 +102,7 @@ export const PLAN_TIERS: readonly PlanTier[] = [
   },
 ];
 
+/** Feature matrix comparing Docket plans on the pricing page. */
 export const FEATURE_COMPARISON: readonly ComparisonRow[] = [
   {
     capability: 'Daily planning and reviews',
@@ -170,6 +177,7 @@ export const FEATURE_COMPARISON: readonly ComparisonRow[] = [
   },
 ];
 
+/** Frequently asked billing questions displayed below the plan comparison. */
 export const BILLING_FAQ: readonly FaqItem[] = [
   {
     question: 'How is Docket for Teams priced?',

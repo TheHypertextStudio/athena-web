@@ -1,3 +1,4 @@
+/** Metadata for a Docket solution landing page organized by team scale or workflow. */
 export interface SolutionEntry {
   slug: string;
   title: string;
@@ -6,6 +7,7 @@ export interface SolutionEntry {
   summary: string;
 }
 
+/** Catalog of Docket solution pages featured across the marketing site. */
 export const SOLUTIONS: readonly SolutionEntry[] = [
   {
     slug: 'individuals',

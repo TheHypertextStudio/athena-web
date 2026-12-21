@@ -1,3 +1,4 @@
+/** Configuration options for responsive header navigation behavior. */
 export interface NavigationOptions {
   /** Collapsed-navigation viewport width aligned with the site media query. */
   collapseAt?: number;

@@ -1,5 +1,7 @@
+/** Identifiers for expandable navigation dropdown panels in the site header. */
 export type NavPanelKey = 'features' | 'solutions';
 
+/** Top-level header navigation item with optional dropdown panel metadata. */
 export interface NavLink {
   label: string;
   description: string;
@@ -9,6 +11,7 @@ export interface NavLink {
   panel?: NavPanelKey;
 }
 
+/** Single entry displayed inside a desktop header dropdown panel. */
 export interface NavPanelItem {
   label: string;
   description: string;
@@ -16,16 +19,19 @@ export interface NavPanelItem {
   icon: string;
 }
 
+/** Column heading and link list rendered in the Docket site footer. */
 export interface FooterColumn {
   heading: string;
   links: readonly Pick<NavLink, 'label' | 'href'>[];
 }
 
+/** Display labels for navigation panel groups in the mobile menu. */
 export const MOBILE_PANEL_LABELS: Readonly<Record<NavPanelKey, string>> = {
   features: 'Features',
   solutions: 'Solutions',
 };
 
+/** Secondary links shown beneath the primary navigation groups on mobile. */
 export const MOBILE_SECONDARY_NAV: readonly Pick<NavLink, 'label' | 'href' | 'icon'>[] = [
   { label: 'Individuals', href: '/for/individuals/', icon: 'user' },
   { label: 'Small teams', href: '/for/teams/', icon: 'users' },
@@ -39,6 +45,7 @@ export const MOBILE_SECONDARY_NAV: readonly Pick<NavLink, 'label' | 'href' | 'ic
   },
 ];
 
+/** Primary header navigation links for the Docket marketing site. */
 export const MAIN_NAV: readonly NavLink[] = [
   {
     label: 'Features',
@@ -79,6 +86,7 @@ export const MAIN_NAV: readonly NavLink[] = [
   },
 ];
 
+/** Menu items grouped by panel key for the desktop navigation dropdowns. */
 export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelItem[]>> = {
   features: [
     {
@@ -170,6 +178,7 @@ export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelI
   ],
 };
 
+/** Build footer navigation columns using the configured Athena site URL. */
 export function buildFooterColumns(athenaUrl: string): readonly FooterColumn[] {
   return [
     {

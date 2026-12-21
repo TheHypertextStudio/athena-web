@@ -8,8 +8,10 @@ import { defineConfig } from 'astro/config';
 import { build as viteBuild } from 'vite';
 import { assertPublicUrls, resolveAndroidPlayStoreUrl, webUrl } from './config.ts';
 
+/** Marketing site product identifier supported by the shared Astro config builder. */
 export type MarketingProduct = 'athena' | 'docket';
 
+/** Resolved URLs and mode flags injected into a marketing site build. */
 export interface MarketingSiteEnv {
   product: MarketingProduct;
   mode: string;

@@ -71,9 +71,10 @@ describe('Android Digital Asset Links', () => {
       appHostname: 'clearthedocket.com',
       appOrigin: 'https://clearthedocket.com',
       apiOrigin: 'https://api.clearthedocket.com',
-      briefHost: 'briefs.clearthedocket.com',
+      briefHostname: 'briefs.clearthedocket.com',
       recoveryHostname: 'recover.clearthedocket.com',
       legacyRpHostname: 'hypertext.studio',
+      local: false,
     };
     expect(
       workerHostRedirect(new URL('https://clearthedocket.com/.well-known/assetlinks.json'), config),

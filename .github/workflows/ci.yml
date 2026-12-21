@@ -1,6 +1,6 @@
 name: CI
 
-# Fifteen one-job VM allocations per main push/manual run; no PR or hosted fallback.
+# Seventeen one-job VM allocations per main push/manual run; no PR or hosted fallback.
 # Existing lint/type/test shards and release checks are preserved. The shared Linux
 # image must provide Docker/QEMU, Chromium libraries and loopback test-host DNS.
 
@@ -569,13 +569,108 @@ jobs:
             NODE_VERSION=${{ steps.node-ver.outputs.value }}
             ${{ matrix.extra_build_args }}
 
+  # The marketing sites' browser and Lighthouse budgets gate the release like every other check.
+  marketing-sites:
+    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/ci.yml@refs/heads/main' }}
+    name: Marketing sites
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/docket-site --filter @docket/athena-site --filter @docket/marketing-sites'
+
+      - name: Check CSS token policy, types, and shared unit tests
+        run: |
+          pnpm --filter @docket/marketing-sites test
+          pnpm --filter @docket/docket-site typecheck
+          pnpm --filter @docket/athena-site typecheck
+
+      - name: Build and verify public marketing sites
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_APP_URL: ${{ vars.WEB_URL }}/open
+          VITE_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+        run: |
+          VITE_SITE_URL="${{ vars.DOCKET_SITE_URL }}" VITE_SIBLING_URL="${{ vars.ATHENA_SITE_URL }}" \
+            pnpm --filter @docket/docket-site build:public
+          pnpm --filter @docket/docket-site test:public
+          VITE_SITE_URL="${{ vars.ATHENA_SITE_URL }}" VITE_SIBLING_URL="${{ vars.DOCKET_SITE_URL }}" \
+            pnpm --filter @docket/athena-site build:public
+          pnpm --filter @docket/athena-site test:public
+
+      - name: Install Playwright Chromium for Lighthouse gate
+        run: pnpm --filter @docket/marketing-sites exec playwright install chromium
+
+      - name: Run Lighthouse performance, accessibility, and SEO budgets
+        run: pnpm --filter @docket/marketing-sites test:lighthouse
+
+  # Needs only the sites' own checks, so an unrelated red job never holds back a static site.
+  deploy-sites:
+    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/ci.yml@refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.DOCKET_SITE_URL != '' && vars.ATHENA_SITE_URL != '' }}
+    name: Deploy public marketing sites
+    needs: marketing-sites
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/docket-site --filter @docket/athena-site --filter @docket/marketing-sites'
+
+      - name: Build and verify public marketing sites
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_APP_URL: ${{ vars.WEB_URL }}/open
+          VITE_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+        run: |
+          VITE_SITE_URL="${{ vars.DOCKET_SITE_URL }}" VITE_SIBLING_URL="${{ vars.ATHENA_SITE_URL }}" \
+            pnpm --filter @docket/docket-site build:public
+          pnpm --filter @docket/docket-site test:public
+          VITE_SITE_URL="${{ vars.ATHENA_SITE_URL }}" VITE_SIBLING_URL="${{ vars.DOCKET_SITE_URL }}" \
+            pnpm --filter @docket/athena-site build:public
+          pnpm --filter @docket/athena-site test:public
+
+      - name: Deploy Docket public site
+        working-directory: apps/docket-site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec cf deploy --prebuilt --mode public
+
+      - name: Deploy Athena public site
+        working-directory: apps/athena-site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec cf deploy --prebuilt --mode public
+
   # This is the single success gate consumed by deploy-main.yml. Keeping deployment out of this
   # workflow makes stale validation cancellable while retaining an explicit dependency on every
   # check and on the exact-SHA images the release consumes.
   release-ready:
     if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/ci.yml@refs/heads/main' }}
     name: Release ready
-    needs: [lint, typecheck, secret-scan, test, build, core-screen-smoke, build-images]
+    needs:
+      [lint, typecheck, secret-scan, test, build, core-screen-smoke, marketing-sites, build-images]
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 5
     steps:

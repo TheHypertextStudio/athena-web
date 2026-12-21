@@ -144,14 +144,25 @@ const STUDIO_CACHE_REFERENCE = new RegExp(
   'gu',
 );
 
+/** Studio homepage link in the marketing footer is the parent studio site, not a product host. */
+const STUDIO_HOMEPAGE_PATH = 'apps/docket-site/src/data/navigation.ts';
+const STUDIO_HOMEPAGE_REFERENCE = new RegExp(
+  `(['"\x60])https://${LEGACY_APEX.replaceAll('.', '\\.')}/\\1`,
+  'gu',
+);
+
 /** One-based lines containing an unapproved reference to the former product apex. */
 function legacyReferenceLines(contents: string, path?: string): number[] {
   return contents.split('\n').flatMap((line, index) => {
     const withoutOfficialMailbox = line.replaceAll(OFFICIAL_MAILBOX_REFERENCE, '');
-    const remaining =
+    const withoutCacheHost =
       path === STUDIO_CACHE_CONFIG_PATH
         ? withoutOfficialMailbox.replaceAll(STUDIO_CACHE_REFERENCE, '')
         : withoutOfficialMailbox;
+    const remaining =
+      path === STUDIO_HOMEPAGE_PATH
+        ? withoutCacheHost.replaceAll(STUDIO_HOMEPAGE_REFERENCE, '')
+        : withoutCacheHost;
     return remaining.includes(LEGACY_APEX) ? [index + 1] : [];
   });
 }
@@ -223,6 +234,20 @@ describe('Studio cache infrastructure boundary', () => {
     `domain: '${STUDIO_CACHE_HOST}', bad: 'https://${LEGACY_APEX}'`,
   ])('rejects lookalikes and unrelated hosts even in cache config: %s', (source) => {
     expect(legacyReferenceLines(source, STUDIO_CACHE_CONFIG_PATH)).toEqual([1]);
+  });
+});
+
+describe('Studio homepage link boundary', () => {
+  it('allows only the exact parent studio homepage link in marketing navigation', () => {
+    const source = `{ label: 'Hypertext Studio', href: 'https://${LEGACY_APEX}/' },`;
+    expect(legacyReferenceLines(source, STUDIO_HOMEPAGE_PATH)).toEqual([]);
+    expect(legacyReferenceLines(source, 'apps/web/src/page.ts')).toEqual([1]);
+    expect(
+      legacyReferenceLines(`href: 'https://${LEGACY_APEX}/privacy'`, STUDIO_HOMEPAGE_PATH),
+    ).toEqual([1]);
+    expect(
+      legacyReferenceLines(`href: 'https://docket.${LEGACY_APEX}/'`, STUDIO_HOMEPAGE_PATH),
+    ).toEqual([1]);
   });
 });
 

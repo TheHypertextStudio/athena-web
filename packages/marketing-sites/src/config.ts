@@ -1,6 +1,17 @@
 /** Default Android application identifier for Docket Play validation. */
 export const DEFAULT_ANDROID_PACKAGE_ID = 'studio.hypertext.apps.docket';
 
+/** Accept only the Google Play web origin, with no port or embedded credentials. */
+function isGooglePlayOrigin(url: URL): boolean {
+  return (
+    url.protocol === 'https:' &&
+    url.hostname === 'play.google.com' &&
+    url.port === '' &&
+    url.username === '' &&
+    url.password === ''
+  );
+}
+
 /**
  * Validate an optional Google Play listing or open-testing track URL.
  * Rejects empty strings, non-HTTPS schemes, credentials, ports, or mismatched app IDs.
@@ -13,16 +24,10 @@ export function resolveAndroidPlayStoreUrl(
   if (!value) return '';
   try {
     const url = new URL(value);
-    const isTrustedOrigin =
-      url.protocol === 'https:' &&
-      url.hostname === 'play.google.com' &&
-      url.port === '' &&
-      url.username === '' &&
-      url.password === '';
     const isListing =
       url.pathname === '/store/apps/details' && url.searchParams.get('id') === packageId;
     const isTestingTrack = url.pathname === `/apps/testing/${packageId}`;
-    return isTrustedOrigin && (isListing || isTestingTrack) ? value : '';
+    return isGooglePlayOrigin(url) && (isListing || isTestingTrack) ? value : '';
   } catch {
     return '';
   }

@@ -19,6 +19,21 @@ const desktop = window.matchMedia('(min-width: 741px)');
 
 let activeMobileTrigger: HTMLAnchorElement | null = null;
 
+/** Show the group for `key` and hide the rest. Returns false when no group matches. */
+const showOnlyGroup = (
+  groupElements: NodeListOf<HTMLElement>,
+  attribute: 'mobileSubviewGroup' | 'panelGroup',
+  key: string,
+): boolean => {
+  let found = false;
+  for (const group of groupElements) {
+    const match = group.dataset[attribute] === key;
+    group.hidden = !match;
+    if (match) found = true;
+  }
+  return found;
+};
+
 const resetMobileSubview = (restoreFocus = false): void => {
   if (!navSheet || !mobileSubviewPanel || !mobileSubviewGroups) return;
   delete navSheet.dataset['mobileSubview'];
@@ -37,6 +52,20 @@ const closeMobileMenu = (): void => {
   menuToggle?.setAttribute('aria-expanded', 'false');
 };
 
+/** Open the subview a mobile menu link names. Returns false when the link has none. */
+const openMobileSubview = (trigger: HTMLAnchorElement): boolean => {
+  const key = trigger.dataset['navPanel'];
+  if (!key || !navSheet || !mobileSubviewPanel || !mobileSubviewGroups) return false;
+  if (!showOnlyGroup(mobileSubviewGroups, 'mobileSubviewGroup', key)) return false;
+  activeMobileTrigger = trigger;
+  const label = trigger.querySelector('.nav-link-label')?.textContent.trim();
+  if (mobileSubviewTitle && label) mobileSubviewTitle.textContent = label;
+  navSheet.dataset['mobileSubview'] = key;
+  mobileSubviewPanel.hidden = false;
+  mobileSubviewBack?.focus({ preventScroll: true });
+  return true;
+};
+
 siteNav?.addEventListener(
   'click',
   (event) => {
@@ -45,23 +74,9 @@ siteNav?.addEventListener(
     const trigger = event.target.closest<HTMLAnchorElement>('a[data-nav-panel]');
     if (!trigger) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const key = trigger.dataset['navPanel'];
-    if (!key || !navSheet || !mobileSubviewPanel || !mobileSubviewGroups) return;
-    let found = false;
-    for (const group of mobileSubviewGroups) {
-      const match = group.dataset['mobileSubviewGroup'] === key;
-      group.hidden = !match;
-      if (match) found = true;
-    }
-    if (!found) return;
+    if (!openMobileSubview(trigger)) return;
     event.preventDefault();
     event.stopPropagation();
-    activeMobileTrigger = trigger;
-    const label = trigger.querySelector('.nav-link-label')?.textContent.trim();
-    if (mobileSubviewTitle && label) mobileSubviewTitle.textContent = label;
-    navSheet.dataset['mobileSubview'] = key;
-    mobileSubviewPanel.hidden = false;
-    mobileSubviewBack?.focus({ preventScroll: true });
   },
   { capture: true },
 );
@@ -113,13 +128,7 @@ if (header && panel && triggers?.length && groups?.length) {
 
   const openPanel = (key: string): void => {
     if (!desktop.matches) return;
-    let found = false;
-    for (const group of groups) {
-      const match = group.dataset['panelGroup'] === key;
-      group.hidden = !match;
-      if (match) found = true;
-    }
-    if (!found) {
+    if (!showOnlyGroup(groups, 'panelGroup', key)) {
       closePanel();
       return;
     }

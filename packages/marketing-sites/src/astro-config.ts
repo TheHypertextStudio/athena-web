@@ -7,6 +7,7 @@ import type { AstroIntegration, AstroUserConfig } from 'astro';
 import { defineConfig } from 'astro/config';
 import { build as viteBuild } from 'vite';
 import { assertPublicUrls, resolveAndroidPlayStoreUrl, webUrl } from './config.ts';
+import { MIME_TYPES } from './mime-types.ts';
 
 /** Marketing site product identifier supported by the shared Astro config builder. */
 export type MarketingProduct = 'athena' | 'docket';
@@ -30,17 +31,6 @@ interface CloudflareConfigFactoryResult {
 }
 
 const SHARED_ASSETS_DIR = fileURLToPath(new URL('../assets', import.meta.url));
-const MIME_TYPES: Readonly<Record<string, string>> = {
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.txt': 'text/plain; charset=utf-8',
-  '.webp': 'image/webp',
-  '.png': 'image/png',
-};
 
 /** Resolve build mode from `SITE_BUILD_MODE`, CLI `--mode <name>`, or default. */
 function resolveSiteMode(): string {
@@ -53,25 +43,29 @@ function resolveSiteMode(): string {
   return 'development';
 }
 
+/** Read one `KEY=value` line, or `null` for a blank line, a comment or an unprefixed key. */
+function parseEnvLine(line: string): readonly [key: string, value: string] | null {
+  const trimmed = line.trim();
+  const eq = trimmed.indexOf('=');
+  if (trimmed.startsWith('#') || eq === -1) return null;
+  const key = trimmed.slice(0, eq).trim();
+  if (!key.startsWith('VITE_')) return null;
+  const value = trimmed
+    .slice(eq + 1)
+    .trim()
+    .replace(/^(['"])(.*)\1$/, '$2');
+  return [key, value];
+}
+
 /** Read `.env.<mode>` values prefixed with `VITE_` without adding a dotenv dependency. */
 function loadModeEnv(cwd: string, mode: string): Record<string, string> {
   const loaded: Record<string, string> = {};
-  const candidates = ['.env', `.env.${mode}`, '.env.local', `.env.${mode}.local`];
-  for (const filename of candidates) {
+  for (const filename of ['.env', `.env.${mode}`, '.env.local', `.env.${mode}.local`]) {
     const filePath = resolve(cwd, filename);
     if (!existsSync(filePath)) continue;
-    const raw = readFileSync(filePath, 'utf8');
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const eq = trimmed.indexOf('=');
-      if (eq === -1) continue;
-      const key = trimmed.slice(0, eq).trim();
-      const val = trimmed
-        .slice(eq + 1)
-        .trim()
-        .replace(/^(['"])(.*)\1$/, '$2');
-      if (key.startsWith('VITE_')) loaded[key] = val;
+    for (const line of readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+      const entry = parseEnvLine(line);
+      if (entry) loaded[entry[0]] = entry[1];
     }
   }
   for (const [key, val] of Object.entries(process.env)) {
@@ -157,72 +151,65 @@ async function emitCloudflareOutput(
   cpSync(distDir, assetsDir, { recursive: true });
 }
 
-/** Create a shared static Astro 7 config for Hypertext Studio marketing sites. */
-export function marketingAstroConfig(product: MarketingProduct): AstroUserConfig {
-  const cwd = process.cwd();
-  const mode = resolveSiteMode();
-  const isPublic = mode === 'public' || mode === 'production';
-  const isPreview = mode === 'preview';
-  const env = loadModeEnv(cwd, mode);
-  const port = product === 'athena' ? 4173 : 4174;
-  const site = webUrl(env['VITE_SITE_URL'] ?? `http://127.0.0.1:${port}/`);
-  const siteUrl = site.endsWith('/') ? site : `${site}/`;
-  const sibling = webUrl(
-    env['VITE_SIBLING_URL'] ?? `http://127.0.0.1:${product === 'athena' ? 4174 : 4173}/`,
-  );
-  const siblingUrl = sibling.endsWith('/') ? sibling : `${sibling}/`;
-  const appUrl = webUrl(env['VITE_APP_URL'] ?? 'https://clearthedocket.com/open');
-  const apiUrl = webUrl(env['VITE_API_URL'] ?? 'https://api.clearthedocket.com').replace(
-    /\/+$/,
-    '',
-  );
-  const androidPlayStoreUrl = resolveAndroidPlayStoreUrl(env['VITE_ANDROID_PLAY_STORE_URL']);
+const DEV_PORTS: Readonly<Record<MarketingProduct, number>> = { athena: 4173, docket: 4174 };
 
-  if (isPublic) {
+/** Validate a configured site address and end it with a slash. */
+function siteRoot(configured: string | undefined, fallbackPort: number): string {
+  const url = webUrl(configured ?? `http://127.0.0.1:${fallbackPort}/`);
+  return url.endsWith('/') ? url : `${url}/`;
+}
+
+/** Resolve every address a site build needs, and refuse a public build with unsafe ones. */
+function resolveSiteEnv(product: MarketingProduct, cwd: string): MarketingSiteEnv {
+  const mode = resolveSiteMode();
+  const env = loadModeEnv(cwd, mode);
+  const siteEnv: MarketingSiteEnv = {
+    product,
+    mode,
+    isPublic: mode === 'public' || mode === 'production',
+    isPreview: mode === 'preview',
+    siteUrl: siteRoot(env['VITE_SITE_URL'], DEV_PORTS[product]),
+    siblingUrl: siteRoot(
+      env['VITE_SIBLING_URL'],
+      DEV_PORTS[product === 'athena' ? 'docket' : 'athena'],
+    ),
+    appUrl: webUrl(env['VITE_APP_URL'] ?? 'https://clearthedocket.com/open'),
+    apiUrl: webUrl(env['VITE_API_URL'] ?? 'https://api.clearthedocket.com').replace(/\/+$/, ''),
+    androidPlayStoreUrl: resolveAndroidPlayStoreUrl(env['VITE_ANDROID_PLAY_STORE_URL']),
+  };
+  if (siteEnv.isPublic) {
+    const { siteUrl, siblingUrl, appUrl, apiUrl } = siteEnv;
     assertPublicUrls([siteUrl, siblingUrl, appUrl, apiUrl]);
     if (new URL(siteUrl).origin === new URL(appUrl).origin) {
       throw new Error('The marketing site must not send its primary action back to itself.');
     }
   }
+  return siteEnv;
+}
 
-  const siteEnv: MarketingSiteEnv = {
-    product,
-    mode,
-    isPublic,
-    isPreview,
-    siteUrl,
-    siblingUrl,
-    appUrl,
-    apiUrl,
-    androidPlayStoreUrl,
-  };
+/** Find a shared asset for a dev server request, unless the site has its own file at that path. */
+function findSharedAsset(cwd: string, requestUrl: string): string | null {
+  const pathname = decodeURIComponent(new URL(requestUrl, 'http://127.0.0.1').pathname);
+  if (pathname.includes('..') || existsSync(resolve(cwd, 'public', `.${pathname}`))) return null;
+  const candidate = resolve(SHARED_ASSETS_DIR, `.${pathname}`);
+  return candidate.startsWith(SHARED_ASSETS_DIR) && existsSync(candidate) ? candidate : null;
+}
 
-  const virtualModuleId = 'virtual:marketing-env';
-  const resolvedVirtualId = `\0${virtualModuleId}`;
-
-  const marketingOutputIntegration: AstroIntegration = {
+/** Serve shared assets in development, and add them and the Cloudflare output to a build. */
+function marketingOutput(cwd: string, siteEnv: MarketingSiteEnv): AstroIntegration {
+  const { isPublic, isPreview } = siteEnv;
+  return {
     name: 'hypertext-marketing-output',
     hooks: {
       'astro:server:setup': ({ server }) => {
         server.middlewares.use((req, res, next) => {
-          const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://127.0.0.1').pathname);
-          if (pathname.includes('..')) {
+          const asset = findSharedAsset(cwd, req.url ?? '/');
+          if (!asset) {
             next();
             return;
           }
-          const localCandidate = resolve(cwd, 'public', `.${pathname}`);
-          if (existsSync(localCandidate)) {
-            next();
-            return;
-          }
-          const sharedCandidate = resolve(SHARED_ASSETS_DIR, `.${pathname}`);
-          if (sharedCandidate.startsWith(SHARED_ASSETS_DIR) && existsSync(sharedCandidate)) {
-            const type = MIME_TYPES[extname(sharedCandidate)] ?? 'application/octet-stream';
-            res.setHeader('Content-Type', type);
-            res.end(readFileSync(sharedCandidate));
-            return;
-          }
-          next();
+          res.setHeader('Content-Type', MIME_TYPES[extname(asset)] ?? 'application/octet-stream');
+          res.end(readFileSync(asset));
         });
       },
       'astro:build:done': async ({ dir }) => {
@@ -238,9 +225,44 @@ export function marketingAstroConfig(product: MarketingProduct): AstroUserConfig
       },
     },
   };
+}
+
+/** Expose the resolved site environment to pages as `virtual:marketing-env`. */
+function marketingViteOptions(siteEnv: MarketingSiteEnv): NonNullable<AstroUserConfig['vite']> {
+  const virtualModuleId = 'virtual:marketing-env';
+  const resolvedVirtualId = `\0${virtualModuleId}`;
+  return {
+    build: {
+      assetsInlineLimit: 0,
+    },
+    plugins: [
+      {
+        name: 'virtual-marketing-env',
+        resolveId(id) {
+          if (id === virtualModuleId) return resolvedVirtualId;
+          return undefined;
+        },
+        load(id) {
+          if (id === resolvedVirtualId) {
+            return `export const siteEnv = ${JSON.stringify(siteEnv)};`;
+          }
+          return undefined;
+        },
+      },
+    ],
+  };
+}
+
+/** Create a shared static Astro 7 config for Hypertext Studio marketing sites. */
+export function marketingAstroConfig(product: MarketingProduct): AstroUserConfig {
+  const cwd = process.cwd();
+  const siteEnv = resolveSiteEnv(product, cwd);
+  const publicIntegrations = siteEnv.isPublic
+    ? [sitemap({ filter: (page) => !page.includes('/404') })]
+    : [];
 
   return defineConfig({
-    site: siteUrl,
+    site: siteEnv.siteUrl,
     output: 'static',
     trailingSlash: 'always',
     build: {
@@ -251,36 +273,8 @@ export function marketingAstroConfig(product: MarketingProduct): AstroUserConfig
     devToolbar: {
       enabled: false,
     },
-    integrations: [
-      ...(isPublic
-        ? [
-            sitemap({
-              filter: (page) => !page.includes('/404'),
-            }),
-          ]
-        : []),
-      marketingOutputIntegration,
-    ],
-    vite: {
-      build: {
-        assetsInlineLimit: 0,
-      },
-      plugins: [
-        {
-          name: 'virtual-marketing-env',
-          resolveId(id) {
-            if (id === virtualModuleId) return resolvedVirtualId;
-            return undefined;
-          },
-          load(id) {
-            if (id === resolvedVirtualId) {
-              return `export const siteEnv = ${JSON.stringify(siteEnv)};`;
-            }
-            return undefined;
-          },
-        },
-      ],
-    },
-    server: { host: '127.0.0.1', port },
+    integrations: [...publicIntegrations, marketingOutput(cwd, siteEnv)],
+    vite: marketingViteOptions(siteEnv),
+    server: { host: '127.0.0.1', port: DEV_PORTS[product] },
   });
 }

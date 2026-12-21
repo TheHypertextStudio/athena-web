@@ -6,7 +6,7 @@ import {
   resolveAssignment,
   sanitizeUtmValue,
 } from './assign.ts';
-import type { ExperimentEventKind, HeadlineExperiment } from './types.ts';
+import type { AssignmentResult, ExperimentEventKind, HeadlineExperiment } from './types.ts';
 
 /** Narrow interface matching the Cloudflare Workers static assets binding. */
 export interface WorkerAssetsBinding {
@@ -139,6 +139,61 @@ function readOptionalSanitizedField(
   return { ok: false, value: null };
 }
 
+/** A beacon whose every field passed validation. */
+interface Beacon {
+  readonly experimentId: string;
+  readonly variantId: string;
+  readonly event: ExperimentEventKind;
+  readonly target: string;
+  readonly path: string;
+  readonly campaign: string;
+  readonly utmSource: string;
+}
+
+/** Read a beacon body as a JSON object, or `null` when it is too large or malformed. */
+async function readBeaconRecord(request: Request): Promise<Record<string, unknown> | null> {
+  const contentLength = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(contentLength) && contentLength > MAX_BEACON_BYTES) return null;
+  try {
+    const bodyText = await request.text();
+    if (bodyText.length === 0 || bodyText.length > MAX_BEACON_BYTES) return null;
+    const parsed: unknown = JSON.parse(bodyText);
+    return typeof parsed === 'object' && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Validate a beacon against the known experiments, or return `null` when any field is invalid. */
+function parseBeacon(
+  record: Record<string, unknown>,
+  experimentsById: ReadonlyMap<string, HeadlineExperiment>,
+): Beacon | null {
+  const experiment =
+    typeof record['experiment'] === 'string' ? experimentsById.get(record['experiment']) : null;
+  if (!experiment) return null;
+  const variantId = resolveBeaconVariantId(experiment, record['variant']);
+  const event = record['event'];
+  if (!variantId || !isExperimentEventKind(event)) return null;
+  const campaign = readOptionalSanitizedField(record, 'campaign');
+  const utmSource = readOptionalSanitizedField(record, 'utmSource');
+  if (!campaign.ok || !utmSource.ok) return null;
+  const target = sanitizeTarget(record['target']);
+  const path = sanitizePath(record['path']);
+  if (!target || !path) return null;
+  return {
+    experimentId: experiment.id,
+    variantId,
+    event,
+    target,
+    path,
+    campaign: campaign.value ?? '',
+    utmSource: utmSource.value ?? '',
+  };
+}
+
 async function handleBeacon(
   request: Request,
   url: URL,
@@ -152,54 +207,22 @@ async function handleBeacon(
   if (isCrossOrigin(request, url)) {
     return new Response(null, { status: 403 });
   }
-  const contentLength = Number(request.headers.get('content-length') ?? '0');
-  if (Number.isFinite(contentLength) && contentLength > MAX_BEACON_BYTES) {
-    return new Response(null, { status: 400 });
-  }
-  let bodyText: string;
-  try {
-    bodyText = await request.text();
-  } catch {
-    return new Response(null, { status: 400 });
-  }
-  if (bodyText.length === 0 || bodyText.length > MAX_BEACON_BYTES) {
-    return new Response(null, { status: 400 });
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(bodyText);
-  } catch {
-    return new Response(null, { status: 400 });
-  }
-  if (typeof parsed !== 'object' || parsed === null) {
-    return new Response(null, { status: 400 });
-  }
-  const record = parsed as Record<string, unknown>;
-  const experiment =
-    typeof record['experiment'] === 'string' ? experimentsById.get(record['experiment']) : null;
-  if (!experiment) return new Response(null, { status: 400 });
-  const variantId = resolveBeaconVariantId(experiment, record['variant']);
-  if (!variantId) return new Response(null, { status: 400 });
-  const campaignField = readOptionalSanitizedField(record, 'campaign');
-  const utmSourceField = readOptionalSanitizedField(record, 'utmSource');
-  if (!campaignField.ok || !utmSourceField.ok) return new Response(null, { status: 400 });
-  if (!isExperimentEventKind(record['event'])) return new Response(null, { status: 400 });
-  const target = sanitizeTarget(record['target']);
-  const path = sanitizePath(record['path']);
-  if (!target || !path) return new Response(null, { status: 400 });
+  const record = await readBeaconRecord(request);
+  const beacon = record && parseBeacon(record, experimentsById);
+  if (!beacon) return new Response(null, { status: 400 });
 
   if (!isAutomatedAgent(request.headers.get('user-agent'), request.headers)) {
     writePoint(env, ctx, {
-      indexes: [experiment.id],
+      indexes: [beacon.experimentId],
       blobs: [
-        experiment.id,
-        variantId,
-        record['event'],
-        target,
-        path,
+        beacon.experimentId,
+        beacon.variantId,
+        beacon.event,
+        beacon.target,
+        beacon.path,
         getCountry(request),
-        campaignField.value ?? '',
-        utmSourceField.value ?? '',
+        beacon.campaign,
+        beacon.utmSource,
       ],
       doubles: [1, 0],
     });
@@ -211,6 +234,89 @@ function resolveRewriter(config: MarketingExperimentWorkerConfig): HtmlRewriterC
   if (config.htmlRewriter) return config.htmlRewriter;
   const globalRewriter = (globalThis as { HTMLRewriter?: HtmlRewriterConstructor }).HTMLRewriter;
   return typeof globalRewriter === 'function' ? globalRewriter : null;
+}
+
+/** Put the assigned headline, and any campaign copy, into the homepage HTML. */
+function rewriteHomepage(
+  Rewriter: HtmlRewriterConstructor,
+  response: Response,
+  experiment: HeadlineExperiment,
+  assignment: AssignmentResult,
+  reportedVariantId: string,
+): Response {
+  const rewriter = new Rewriter()
+    .on('html', {
+      element(el) {
+        el.setAttribute('data-exp-variant', reportedVariantId);
+        el.setAttribute('data-exp-source', assignment.source);
+        if (assignment.campaign) {
+          el.setAttribute('data-exp-campaign', assignment.campaign.id);
+        }
+        if (assignment.utmSource) {
+          el.setAttribute('data-exp-utm-source', assignment.utmSource);
+        }
+      },
+    })
+    .on(`#${experiment.targetId}`, {
+      element(el) {
+        el.setInnerContent(renderHeadlineHtml(assignment.headlineLines), { html: true });
+      },
+    })
+    .on('title', {
+      element(el) {
+        el.setInnerContent(assignment.pageTitle);
+      },
+    })
+    .on('meta[property="og:title"]', {
+      element(el) {
+        el.setAttribute('content', assignment.pageTitle);
+      },
+    });
+  const { campaign } = assignment;
+  if (campaign) {
+    rewriter
+      .on('#hero-lead', {
+        element(el) {
+          el.setInnerContent(campaign.lead);
+        },
+      })
+      .on('#hero-secondary-cta', {
+        element(el) {
+          el.setAttribute('href', campaign.secondaryCtaHref);
+          el.setAttribute('data-exp-cta', `hero-campaign-${campaign.id}`);
+          el.setInnerContent(campaign.secondaryCtaLabel);
+        },
+      })
+      .on('meta[property="og:description"]', {
+        element(el) {
+          el.setAttribute('content', campaign.description);
+        },
+      });
+  }
+  return rewriter.transform(response);
+}
+
+/** Describe one homepage view of the assigned headline. */
+function impressionPoint(
+  experimentId: string,
+  assignment: AssignmentResult,
+  reportedVariantId: string,
+  country: string,
+): AnalyticsEngineDataPoint {
+  return {
+    indexes: [experimentId],
+    blobs: [
+      experimentId,
+      reportedVariantId,
+      'impression',
+      'home',
+      '/',
+      country,
+      assignment.campaign?.id ?? '',
+      assignment.utmSource ?? '',
+    ],
+    doubles: [1, assignment.isNew ? 1 : 0],
+  };
 }
 
 async function handleHomepage(
@@ -230,60 +336,9 @@ async function handleHomepage(
       ? `campaign-${assignment.campaign.id}`
       : assignment.variant.id;
   const Rewriter = resolveRewriter(config);
-  let rewriter: HtmlRewriterInstance | null = Rewriter ? new Rewriter() : null;
-  let transformed: Response = response;
-  if (rewriter) {
-    rewriter = rewriter
-      .on('html', {
-        element(el) {
-          el.setAttribute('data-exp-variant', reportedVariantId);
-          el.setAttribute('data-exp-source', assignment.source);
-          if (assignment.campaign) {
-            el.setAttribute('data-exp-campaign', assignment.campaign.id);
-          }
-          if (assignment.utmSource) {
-            el.setAttribute('data-exp-utm-source', assignment.utmSource);
-          }
-        },
-      })
-      .on(`#${experiment.targetId}`, {
-        element(el) {
-          el.setInnerContent(renderHeadlineHtml(assignment.headlineLines), { html: true });
-        },
-      })
-      .on('title', {
-        element(el) {
-          el.setInnerContent(assignment.pageTitle);
-        },
-      })
-      .on('meta[property="og:title"]', {
-        element(el) {
-          el.setAttribute('content', assignment.pageTitle);
-        },
-      });
-    if (assignment.campaign) {
-      const campaign = assignment.campaign;
-      rewriter = rewriter
-        .on('#hero-lead', {
-          element(el) {
-            el.setInnerContent(campaign.lead);
-          },
-        })
-        .on('#hero-secondary-cta', {
-          element(el) {
-            el.setAttribute('href', campaign.secondaryCtaHref);
-            el.setAttribute('data-exp-cta', `hero-campaign-${campaign.id}`);
-            el.setInnerContent(campaign.secondaryCtaLabel);
-          },
-        })
-        .on('meta[property="og:description"]', {
-          element(el) {
-            el.setAttribute('content', campaign.description);
-          },
-        });
-    }
-    transformed = rewriter.transform(response);
-  }
+  const transformed = Rewriter
+    ? rewriteHomepage(Rewriter, response, experiment, assignment, reportedVariantId)
+    : response;
 
   const headers = new Headers(transformed.headers);
   headers.append('Vary', 'Cookie');
@@ -297,20 +352,8 @@ async function handleHomepage(
   }
 
   if (assignment.shouldLog) {
-    writePoint(env, ctx, {
-      indexes: [experiment.id],
-      blobs: [
-        experiment.id,
-        reportedVariantId,
-        'impression',
-        'home',
-        '/',
-        getCountry(request),
-        assignment.campaign?.id ?? '',
-        assignment.utmSource ?? '',
-      ],
-      doubles: [1, assignment.isNew ? 1 : 0],
-    });
+    const country = getCountry(request);
+    writePoint(env, ctx, impressionPoint(experiment.id, assignment, reportedVariantId, country));
   }
 
   return new Response(transformed.body, {

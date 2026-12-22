@@ -10,7 +10,8 @@
  *
  * A machine with a slot left over takes work no one labeled for it: the task `next_work` would hand
  * this person's agents next. The owner can turn that off (`lattice_connection.ready_work`). A
- * machine whose last three runs all failed rests for an hour.
+ * machine whose last three runs all failed rests for an hour, and a connection that needs its owner
+ * to sign in again gets nothing until they do.
  *
  * Each machine takes at most {@link LATTICE_MACHINE_CONCURRENCY} delegations at once; the rest
  * wait and are reported as queue depth. A task is routed at most once per owner: an existing
@@ -278,7 +279,14 @@ export async function routeLatticeWork(
   const connections = await db
     .select()
     .from(latticeConnection)
-    .where(and(eq(latticeConnection.enabled, true), isNotNull(latticeConnection.deviceId)));
+    .where(
+      and(
+        eq(latticeConnection.enabled, true),
+        // A connection waiting for its owner to sign in again would only fail each task it is given.
+        eq(latticeConnection.status, 'connected'),
+        isNotNull(latticeConnection.deviceId),
+      ),
+    );
   let routed = 0;
   const machines: LatticeRoutingMachine[] = [];
   for (const connection of connections) {

@@ -168,3 +168,26 @@ it('preserves the grant and allows retry after a temporary issuer failure', asyn
   expect(refreshCount).toBe(2);
   expect(recovered.refreshToken).toBe('rt_2');
 });
+
+it('asks the owner to sign in again when the grant was sealed under a retired key', async () => {
+  const connection = await expiringConnection();
+  const activeKey = env.CREDENTIALS_ENCRYPTION_KEY;
+  const rotated = env as { CREDENTIALS_ENCRYPTION_KEY: string | undefined };
+  rotated.CREDENTIALS_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
+  try {
+    await expect(connectionModule.loadUsableLatticeCredential(connection)).rejects.toMatchObject({
+      reason: 'authorization_expired',
+    });
+  } finally {
+    rotated.CREDENTIALS_ENCRYPTION_KEY = activeKey;
+  }
+
+  expect(refreshCount).toBe(0);
+  const stored = one(
+    await schema.db
+      .select()
+      .from(schema.latticeConnection)
+      .where(eq(schema.latticeConnection.id, connection.id)),
+  );
+  expect(stored).toMatchObject({ status: 'error', lastFailureReason: 'authorization_expired' });
+});

@@ -29,10 +29,9 @@ import {
 } from '@docket/integrations';
 import { and, eq, lt } from 'drizzle-orm';
 
-import { credentialSealingConfigured } from '../lib/credentials';
-
 import { env } from '../env';
-import { sealCredential, unsealCredential } from '../lib/credentials';
+import { ConflictError, CredentialReauthRequiredError } from '../error';
+import { credentialSealingConfigured, sealCredential, unsealCredential } from '../lib/credentials';
 
 /** A stored Lattice connection row. */
 export type LatticeConnectionRow = typeof latticeConnection.$inferSelect;
@@ -225,19 +224,20 @@ export async function loadStoredLatticeCredential(
  * @param connection - The owner-matched connection row.
  * @returns The usable credential.
  * @throws {LatticeUnavailableError} `not_connected` when there is no approved grant,
- * `authorization_expired` when its refresh token is invalid, or `gateway_error` for a retryable
+ * `authorization_expired` when its refresh token is invalid or the stored grant cannot be unsealed
+ * (both also mark the connection for reconnecting), or `gateway_error` for a retryable
  * token-endpoint or database failure.
  */
 export async function loadUsableLatticeCredential(
   connection: LatticeConnectionRow,
 ): Promise<LatticeCredentialRecord> {
-  const parsed = await loadStoredLatticeCredential(connection.id, connection.ownerUserId);
-  if (parsed?.kind !== 'lattice_oauth') {
-    throw new LatticeUnavailableError('not_connected', 'no approved Lattice grant is stored');
-  }
-  if (!latticeCredentialNeedsRefresh(parsed)) return parsed;
-
   try {
+    const parsed = await loadStoredLatticeCredential(connection.id, connection.ownerUserId);
+    if (parsed?.kind !== 'lattice_oauth') {
+      throw new LatticeUnavailableError('not_connected', 'no approved Lattice grant is stored');
+    }
+    if (!latticeCredentialNeedsRefresh(parsed)) return parsed;
+
     return await db.transaction(async (tx) => {
       // Refresh tokens rotate. Lock and re-read the stored grant so concurrent requests, including
       // requests handled by another API instance, cannot both redeem the same token.
@@ -268,13 +268,17 @@ export async function loadUsableLatticeCredential(
       return refreshed;
     });
   } catch (cause) {
-    if (cause instanceof LatticeUnavailableError) throw cause;
-    // A revoked refresh token requires consent again. Transport, provider, and database errors can
-    // recover, so leave the approved grant in place and report a retryable gateway failure.
-    const reason =
-      cause instanceof LatticeOAuthError && cause.code === 'invalid_grant'
-        ? 'authorization_expired'
-        : 'gateway_error';
+    // A deployment with no sealing key is a setup fault that signing in again cannot fix.
+    if (cause instanceof LatticeUnavailableError || cause instanceof ConflictError) throw cause;
+    // A revoked refresh token, or a grant sealed under a key this deployment no longer has, requires
+    // consent again. Transport, provider, and database errors can recover, so leave the approved
+    // grant in place and report a retryable gateway failure.
+    const needsConsent =
+      cause instanceof CredentialReauthRequiredError ||
+      (cause instanceof LatticeOAuthError && cause.code === 'invalid_grant');
+    const reason = needsConsent ? 'authorization_expired' : 'gateway_error';
+    // Scheduled work has no person watching it, so the connection itself has to say what is wrong.
+    if (needsConsent) await recordLatticeFailure(connection.ownerUserId, reason);
     throw new LatticeUnavailableError(
       reason,
       cause instanceof Error ? cause.message : 'Lattice token refresh failed',

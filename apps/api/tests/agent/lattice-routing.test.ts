@@ -297,6 +297,24 @@ describe('Lattice routing', () => {
     expect(working.latticeRestsUntil).toBeNull();
   });
 
+  it('gives nothing to a connection whose owner has to sign in again', async () => {
+    const fixture = await seed();
+    const waiting = await addTask(fixture, 'Waits for the sign-in', { labeled: true });
+    await db
+      .update(schema.latticeConnection)
+      .set({ status: 'error', lastFailureReason: 'authorization_expired' })
+      .where(eq(schema.latticeConnection.id, fixture.connection.id));
+    await route();
+    expect(await assignmentsOn(fixture, [waiting.id])).toHaveLength(0);
+
+    await db
+      .update(schema.latticeConnection)
+      .set({ status: 'connected', lastFailureReason: null })
+      .where(eq(schema.latticeConnection.id, fixture.connection.id));
+    await route();
+    expect(await assignmentsOn(fixture, [waiting.id])).toHaveLength(1);
+  });
+
   it('offers a task to other agents again after its run on the machine failed', async () => {
     const fixture = await seed();
     const ready = await addTask(fixture, 'Summarize the survey');

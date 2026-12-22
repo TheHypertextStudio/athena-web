@@ -8,6 +8,8 @@
  * `repo-tests/tooling/scheduler-setup.test.ts`.
  */
 
+import { workerFetch } from './transport';
+
 const ATHENA_TRIGGERS_PATH = '/internal/cron/athena-triggers';
 const CRON_DISPATCH_CONCURRENCY = 4;
 /** Outer deadline per individual `/internal/cron/*` request triggered from the Worker cron. */
@@ -329,7 +331,7 @@ async function dispatchJobsBounded(
  */
 export async function runScheduledCronSweeps(
   env: CronSweepEnv,
-  dependencies: CronSweepDependencies = { fetch },
+  dependencies: CronSweepDependencies = { fetch: workerFetch },
 ): Promise<CronSweepSummary> {
   const mode = resolveCronMode(env.DOCKET_CRON_MODE);
   if (mode === 'off') {

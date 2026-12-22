@@ -24,7 +24,11 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-import { writeInterruptedDraft } from '@/components/create-object/interrupted-draft';
+import type { ComposerText } from '@/components/create-object/composer-text';
+import {
+  peekInterruptedDraft,
+  writeInterruptedDraft,
+} from '@/components/create-object/interrupted-draft';
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 
 import { jsonResponse } from '../support/http';
@@ -57,10 +61,17 @@ function serve(resumeDrafts: boolean, items: readonly ComposerDraftOut[]): void 
   draftsGet.mockResolvedValue(jsonResponse(true, { items }));
 }
 
+interface OpeningText {
+  readonly initialText?: ComposerText;
+}
+
 /** Render the hook against a cold cache, as the first composer open after a page load is. */
-function renderResume(requestDraftId: string | null = null) {
+function renderResume(requestDraftId: string | null = null, text: OpeningText = {}) {
   const { wrapper } = makeQueryWrapper();
-  return renderHook(() => useResumeDraft('task', requestDraftId, ORG_ID, true), { wrapper });
+  return renderHook(
+    () => useResumeDraft('task', { draftId: requestDraftId, ...text }, ORG_ID, true),
+    { wrapper },
+  );
 }
 
 beforeEach(() => {
@@ -117,6 +128,22 @@ describe('useResumeDraft', () => {
       expect(result.current.ready).toBe(true);
     });
     expect(result.current.draftId).toBe('draft_requested');
+  });
+
+  it('never reopens a draft over text the composer opened with', async () => {
+    serve(true, [draft('draft_newest', 'task')]);
+    writeInterruptedDraft('task', 'draft_pointer');
+    const { result } = renderResume(null, {
+      initialText: { title: 'Book the hall', summary: '', description: '' },
+    });
+
+    expect(result.current).toEqual({ draftId: null, ready: true });
+    await waitFor(() => {
+      expect(draftsGet).toHaveBeenCalled();
+    });
+    expect(result.current).toEqual({ draftId: null, ready: true });
+    // The interrupted draft is still there for the next composer that opens empty.
+    expect(peekInterruptedDraft('task')).toBe('draft_pointer');
   });
 
   it('reopens the draft a navigation interrupted, and only once', () => {

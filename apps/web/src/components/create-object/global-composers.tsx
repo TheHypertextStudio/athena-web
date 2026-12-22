@@ -10,9 +10,14 @@ import { GlobalTaskComposer } from '@/components/tasks/create-task';
 import { GlobalTeamComposer } from '@/components/teams/create-team';
 
 import { CreationDestinationProvider } from './create-object-provider';
+import { useCreateShortcut } from './use-create-shortcut';
 
-/** Mount one composer per kind of work, sharing the destination someone last chose. */
+/**
+ * Mount one composer per kind of work, sharing the destination someone last chose, and the
+ * shortcut that opens them.
+ */
 export function GlobalComposers(): JSX.Element {
+  useCreateShortcut();
   return (
     <CreationDestinationProvider>
       <GlobalTaskComposer />

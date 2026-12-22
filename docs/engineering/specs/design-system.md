@@ -594,7 +594,8 @@ A single `useGlobalHotkeys()` registry (scoped so List/editor contexts can claim
 | `⌘K` / `Ctrl K`                            | Command palette                                                                     |
 | `⌘1`…`⌘9`                                  | Switch to org N in rail (Hub = `⌘0` / `G H`)                                        |
 | `G` then `I` / `T` / `P` / `R` / `A` / `V` | Go to Inbox / Today / Projects / Programs / Agents / Views (org‑local; vocab‑aware) |
-| `C`                                        | Create (context‑aware: task in a List, item in current entity)                      |
+| `C`                                        | New task, switchable to project / initiative / program                              |
+| `⌘N` / `Ctrl N`                            | Same as `C`, installed app only: browsers keep this chord for themselves in a tab   |
 | `[` / `]`                                  | Toggle sidebar / properties panel                                                   |
 | `\`                                        | Toggle Hub‑global vs org‑local command scope                                        |
 | `J` / `K` or `↑` / `↓`                     | Move selection in List                                                              |

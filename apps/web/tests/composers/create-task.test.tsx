@@ -476,7 +476,11 @@ function renderDelayedOpeningTaskDefaults() {
 
 describe('CreateTaskDialog — robust composer', () => {
   it('opens a suggested title for review before creating a task', () => {
-    renderGlobalTask({ request: { initialTitle: 'Prepare release checklist' } });
+    renderGlobalTask({
+      request: {
+        initialText: { title: 'Prepare release checklist', summary: '', description: '' },
+      },
+    });
     expect(screen.getByLabelText('Task title')).toHaveValue('Prepare release checklist');
     expect(taskPost).not.toHaveBeenCalled();
   });

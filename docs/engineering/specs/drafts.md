@@ -84,6 +84,15 @@ payload through the composer's `hydrate`, which drops references absent from the
 rosters so a stale id never reaches the create call, and bumps the body editor's reset key so the
 rich editor accepts the new document. Loading is not a write.
 
+A composer that opens with text already in it (`initialText`: a suggested title, or what a person
+wrote before switching the kind of work) reopens only a draft named by `draftId`. It ignores the
+preference and leaves an interrupted pointer for the next empty composer of that kind, so a saved
+draft never replaces words the person can see.
+
+Switching kind keeps one draft, not two. When the title, summary, and description all fit the new
+composer, the old draft is discarded and its text moves. When something would be lost, such as a
+project's milestones, the old draft stays on the Drafts page.
+
 The preference is off by default and lives with the other personal preferences; the row is under
 Settings → Profile → Creating.
 

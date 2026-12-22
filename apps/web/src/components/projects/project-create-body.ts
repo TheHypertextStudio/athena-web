@@ -1,3 +1,4 @@
+import { type ComposerText, namedDraftText } from '@/components/create-object/composer-text';
 import { serializeWorkTemplateSelection } from '@/components/composer/work-template-draft';
 import type { WorkTemplateDraftFields } from '@/components/composer/work-template-draft';
 /**
@@ -181,11 +182,10 @@ export function initialProjectDraft(
   applies: boolean,
   defaultProgramId: string | null | undefined,
   defaultInitiativeIds: readonly string[] | null | undefined,
+  initialText?: ComposerText,
 ): ProjectDraft {
   return {
-    name: '',
-    summary: '',
-    description: '',
+    ...namedDraftText(initialText),
     teamOverride: null,
     leadId: null,
     programId: applies ? (defaultProgramId ?? null) : null,
@@ -196,4 +196,17 @@ export function initialProjectDraft(
     initiativeIds: seededInitiativeIds(applies, defaultInitiativeIds),
     milestones: [],
   };
+}
+
+/**
+ * What to say when the server refuses a new project without a reason the person can act on.
+ *
+ * @remarks
+ * The milestones ride in the create request, so a refusal can be about one of them. Naming them is
+ * the only pointer available: a Problem carries a code, not the field that failed.
+ */
+export function projectCreateFailure(draft: ProjectDraft, projectNoun: string): string {
+  return draft.milestones.length > 0
+    ? `Could not create the ${projectNoun}. Check its fields and its milestones.`
+    : `Could not create the ${projectNoun}.`;
 }

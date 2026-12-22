@@ -58,7 +58,8 @@ import {
   useCreateObject,
 } from '@/components/create-object/create-object-provider';
 import { useCreationContext } from '@/components/create-object/creation-context';
-import { WorkspacePicker } from '@/components/create-object/workspace-picker';
+import { type ComposerText, EMPTY_COMPOSER_TEXT } from '@/components/create-object/composer-text';
+import { DestinationItem } from '@/components/create-object/destination-item';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { milestoneOptions, workflowStateOptions } from '@/components/pickers/options';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
@@ -147,8 +148,8 @@ export interface TaskGlobalCreation {
 
 /** Props for {@link CreateTaskDialog}. */
 export interface CreateTaskDialogProps {
-  /** Seed an editable title before templates or a saved draft supply their fields. */
-  initialTitle?: string | undefined;
+  /** Text the composer opens with. */
+  initialText?: ComposerText | undefined;
   /** The org the task is created in (from the route). */
   orgId: string;
   /** The teams a task may be created in (the active org's teams). */
@@ -192,7 +193,7 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
   onOpenChange,
   onCreated,
   defaultProjectId = null,
-  initialTitle = '',
+  initialText = EMPTY_COMPOSER_TEXT,
   defaultAssigneeId = null,
   defaultTemplateId = null,
   resumeDraftId,
@@ -209,8 +210,8 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
 
   const { scale: estimationScale } = useEstimationScale(orgId, open && destinationReady);
   const { draft, setField, updateDraft } = useComposerDraft<TaskDraft>({
-    title: initialTitle,
-    description: '',
+    title: initialText.title,
+    description: initialText.description,
     teamOverride: null,
     state: null,
     priority: 'none',
@@ -466,9 +467,7 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
       contextRow={
         globalCreation ? (
           <>
-            <EntityMetadataItem priority={0} className="max-w-none">
-              <WorkspacePicker disabled={propertiesLocked} />
-            </EntityMetadataItem>
+            <DestinationItem disabled={propertiesLocked} />
             {teams.length > 1 ? (
               <EntityMetadataItem priority={1} className="flex max-w-none gap-2">
                 <ChevronRight aria-hidden className="text-on-surface-variant size-4 shrink-0" />
@@ -661,7 +660,7 @@ function GlobalTaskComposerDialog({
   const targetIsOriginalWorkspace = targetWorkspaceId === initialWorkspaceId;
   const taskOrgId = targetWorkspaceId ?? initialWorkspaceId ?? '';
   const { setActiveDraftId } = useCreateObject();
-  const resume = useResumeDraft('task', request.draftId, targetWorkspaceId, destinationReady);
+  const resume = useResumeDraft('task', request, targetWorkspaceId, destinationReady);
 
   return (
     <VocabularyProvider skin={creation.vocabulary}>
@@ -676,7 +675,7 @@ function GlobalTaskComposerDialog({
         }}
         onCreated={() => undefined}
         defaultProjectId={targetIsOriginalWorkspace ? request.defaultProjectId : null}
-        initialTitle={request.initialTitle}
+        initialText={request.initialText}
         defaultAssigneeId={targetIsOriginalWorkspace ? request.defaultAssigneeId : null}
         defaultTemplateId={targetIsOriginalWorkspace ? request.defaultTemplateId : null}
         resumeDraftId={resume.draftId}

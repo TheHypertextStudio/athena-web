@@ -28,7 +28,6 @@ import {
   tabIds,
   type TabsActivation,
   TabsScope,
-  Button,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -36,7 +35,6 @@ import {
   type DialogPresentation,
 } from '@docket/ui/primitives';
 import { InlineBanner } from '@docket/ui/components';
-import { Maximize, Minimize } from '@docket/ui/icons';
 import {
   type JSX,
   type ReactNode,
@@ -47,10 +45,12 @@ import {
   useState,
 } from 'react';
 
+import { ComposerExpandToggle } from './composer-expand-toggle';
 import { handleContinueChord } from './continue-chord';
 import type { ComposerDraftControls } from './use-composer-draft-persistence';
 import { useDiscardPrompt } from './use-discard-prompt';
 
+import { KindPicker } from '@/components/create-object/kind-picker';
 import { useDocumentContents } from '@/components/editor/document-contents';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import type { EditorContribution } from '@/components/editor/editor-contribution';
@@ -394,21 +394,13 @@ export function ComposerShell({
           </p>
 
           {bodyPlaceholder !== undefined ? (
-            <Button
-              type="button"
-              variant="ghost"
-              iconOnly
-              controlSize="sm"
-              aria-label={expanded ? 'Collapse editor' : 'Expand editor'}
-              aria-pressed={expanded}
+            <ComposerExpandToggle
+              expanded={expanded}
               disabled={editDisabled}
-              onClick={() => {
+              onToggle={() => {
                 setExpanded((current) => !current);
               }}
-              className="coarse:right-[3.75rem] absolute top-4 right-12 z-10 hidden sm:inline-flex"
-            >
-              {expanded ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-            </Button>
+            />
           ) : null}
 
           {/* A composer owns its destination context. Template actions belong inside the editor. */}
@@ -421,7 +413,19 @@ export function ComposerShell({
             className="contents"
           >
             <ComposerIdentityHeader
-              contextRow={contextRow}
+              contextRow={
+                contextRow === undefined ? undefined : (
+                  <>
+                    <KindPicker
+                      text={{ title, summary: summary ?? '', description: body }}
+                      hasKindOnlyWork={supplementalSections.some((section) => section.dirty)}
+                      drafts={drafts}
+                      disabled={editDisabled}
+                    />
+                    {contextRow}
+                  </>
+                )
+              }
               icon={icon}
               context={context}
               legacyContextVisible={legacyContextVisible}

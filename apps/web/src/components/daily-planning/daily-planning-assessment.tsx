@@ -17,6 +17,7 @@ import {
   focusRing,
 } from '@docket/ui/primitives';
 import { useState, type JSX, type MouseEvent } from 'react';
+import { EMPTY_COMPOSER_TEXT } from '@/components/create-object/composer-text';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import {
   useDailyPlanningAssessment,
@@ -142,7 +143,7 @@ export function DailyPlanningAssessment({
         initialWorkspaceId: suggestion.organizationId,
         sameWorkspaceCompletion: 'stay',
         defaultProjectId: suggestion.projectId,
-        initialTitle: suggestion.title,
+        initialText: { ...EMPTY_COMPOSER_TEXT, title: suggestion.title },
         onCreated: (task) => {
           dismissTask(suggestion);
           onTaskCreated(task);

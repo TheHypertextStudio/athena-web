@@ -58,7 +58,7 @@ describe('optional Athena planning review', () => {
         kind: 'task',
         initialWorkspaceId: 'org',
         defaultProjectId: 'project',
-        initialTitle: 'Prepare release checklist',
+        initialText: { title: 'Prepare release checklist', summary: '', description: '' },
         sameWorkspaceCompletion: 'stay',
         onCreated: expect.any(Function),
       }),

@@ -20,8 +20,10 @@ import {
 
 import { useActiveOrg } from '@/components/active-org';
 
+import { type ComposerText, hasComposerText } from './composer-text';
 import { CreationContextProvider } from './creation-context';
 import { type SetActiveDraftId, useComposerInterruption } from './use-composer-interruption';
+import type { WorkKind } from './work-kind';
 
 export { type CompleteCreateObjectOptions, completeCreateObject } from './create-object-completion';
 
@@ -31,6 +33,23 @@ interface CreateObjectRequestBase {
   readonly initialWorkspaceId?: string | null;
   /** A saved draft the launcher asks the composer to reopen (the Drafts page names one). */
   readonly draftId?: string | null;
+  /**
+   * Text to open the composer with, such as a suggested title or the text typed before the person
+   * switched kinds. A composer that opens with text does not reopen a saved draft over it.
+   */
+  readonly initialText?: ComposerText;
+}
+
+/** Behavior shared by the requests for kinds of work a person can switch between. */
+interface CreateWorkRequestBase extends CreateObjectRequestBase {
+  /**
+   * Offer the kind picker in the composer.
+   *
+   * @remarks
+   * Set by launchers that mean "create something". A launcher with callbacks or contextual
+   * defaults leaves it unset, because switching drops them.
+   */
+  readonly kindSwitchable?: boolean;
 }
 
 /**
@@ -44,11 +63,9 @@ interface CreateObjectRequestBase {
 export type SameWorkspaceCompletion = 'stay' | 'open';
 
 /** Open the task composer with optional contextual draft defaults. */
-export interface CreateTaskRequest extends CreateObjectRequestBase {
+export interface CreateTaskRequest extends CreateWorkRequestBase {
   /** Select the task composer. */
   readonly kind: 'task';
-  /** Seed an editable task title when a person accepts a contextual suggestion. */
-  readonly initialTitle?: string;
   /** Stay on the invoking surface or open the new task when creation stays in the shell workspace. */
   readonly sameWorkspaceCompletion: SameWorkspaceCompletion;
   /** Set false to keep an independent activity open after creation in any workspace. */
@@ -73,7 +90,7 @@ export interface CreateTaskRequest extends CreateObjectRequestBase {
 }
 
 /** Open the project composer with optional contextual draft defaults. */
-export interface CreateProjectRequest extends CreateObjectRequestBase {
+export interface CreateProjectRequest extends CreateWorkRequestBase {
   /** Select the project composer. */
   readonly kind: 'project';
   /** Stay on the invoking surface or open the new project within the shell workspace. */
@@ -89,7 +106,7 @@ export interface CreateProjectRequest extends CreateObjectRequestBase {
 }
 
 /** Open the initiative composer with an optional template. */
-export interface CreateInitiativeRequest extends CreateObjectRequestBase {
+export interface CreateInitiativeRequest extends CreateWorkRequestBase {
   /** Select the initiative composer. */
   readonly kind: 'initiative';
   /** Stay on the invoking surface or open the new initiative within the shell workspace. */
@@ -101,7 +118,7 @@ export interface CreateInitiativeRequest extends CreateObjectRequestBase {
 }
 
 /** Open the program composer with an optional template. */
-export interface CreateProgramRequest extends CreateObjectRequestBase {
+export interface CreateProgramRequest extends CreateWorkRequestBase {
   /** Select the program composer. */
   readonly kind: 'program';
   /** Stay on the invoking surface or open the new program within the shell workspace. */
@@ -147,6 +164,13 @@ export interface CreateObjectValue {
   readonly request: CreateObjectRequest | null;
   /** Open the requested composer, snapshot its destination, and retain an optional focus target. */
   readonly openCreate: (request: CreateObjectRequest, returnFocusTo?: HTMLElement | null) => void;
+  /**
+   * Turn the open composer into one for another kind, keeping its destination and typed text.
+   *
+   * @remarks
+   * The leaving composer settles its own saved draft first; see `KindPicker`.
+   */
+  readonly switchKind: (kind: WorkKind, text: ComposerText) => void;
   /** Close the active composer and clear its destination. */
   readonly closeCreate: () => void;
   /**
@@ -206,6 +230,19 @@ export function CreateObjectProvider({ children }: CreateObjectProviderProps): J
     [shellWorkspaceId],
   );
 
+  const switchKind = useCallback((kind: WorkKind, text: ComposerText): void => {
+    setRequest((current) => {
+      if (current === null) return current;
+      return {
+        kind,
+        initialWorkspaceId: current.initialWorkspaceId ?? null,
+        sameWorkspaceCompletion: 'open',
+        kindSwitchable: true,
+        ...(hasComposerText(text) ? { initialText: text } : {}),
+      };
+    });
+  }, []);
+
   const closeCreate = useCallback((): void => {
     const returnFocusTo = returnFocusRef.current;
     const focusRestoreGeneration = focusRestoreGenerationRef.current + 1;
@@ -256,12 +293,13 @@ export function CreateObjectProvider({ children }: CreateObjectProviderProps): J
     () => ({
       request,
       openCreate,
+      switchKind,
       closeCreate,
       setActiveDraftId,
       targetWorkspaceId,
       setTargetWorkspaceId,
     }),
-    [request, openCreate, closeCreate, setActiveDraftId, targetWorkspaceId],
+    [request, openCreate, switchKind, closeCreate, setActiveDraftId, targetWorkspaceId],
   );
 
   return <CreateObjectContext.Provider value={value}>{children}</CreateObjectContext.Provider>;

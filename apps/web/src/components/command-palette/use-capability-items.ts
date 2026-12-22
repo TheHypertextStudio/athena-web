@@ -20,9 +20,11 @@ import {
   resolveCapabilities,
   type CapabilityContext,
   type CapabilityTarget,
+  type ResolvedCapability,
 } from '@/components/app-catalog';
 import { useChatImport } from '@/components/chat-import/chat-import-provider';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
+import { createShortcutLabel } from '@/components/create-object/create-shortcut';
 import { useOptionalAuthenticationInterlock } from '@/components/authentication-interlock';
 import { SETTINGS_CAPABILITIES } from '@/components/settings/settings-capabilities';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
@@ -78,6 +80,28 @@ function sectionFor(target: CapabilityTarget): PaletteSection {
   if (target.type === 'route') return 'navigation';
   if (target.intent.type === 'open-panel') return 'panels';
   return 'actions';
+}
+
+/** Shape one resolved capability as a palette row. */
+function paletteItem(capability: ResolvedCapability, run: () => void): PaletteItem {
+  const { target } = capability;
+  // The create shortcut opens on a task, so the plain "New task" row is the one it duplicates.
+  const opensOnShortcut =
+    target.type === 'intent' && target.intent.type === 'create' && target.intent.kind === 'task';
+  return {
+    id: capability.id,
+    section: sectionFor(target),
+    label: capability.label,
+    description: capability.description,
+    hint: capability.breadcrumb.length > 0 ? capability.breadcrumb.join(' › ') : undefined,
+    breadcrumb: capability.breadcrumb,
+    icon: capability.icon,
+    keywords: [...capability.aliases, capability.description, ...capability.breadcrumb],
+    shortcut: opensOnShortcut ? createShortcutLabel() : undefined,
+    requiresQuery: capability.requiresQuery,
+    org: capability.org,
+    run,
+  };
 }
 
 interface CapabilityItemsInput {
@@ -152,6 +176,7 @@ export function useCapabilityItems({
           kind,
           initialWorkspaceId: activeOrgId,
           sameWorkspaceCompletion: 'open',
+          kindSwitchable: true,
           ...(templateId ? { defaultTemplateId: templateId } : {}),
         });
       },
@@ -170,22 +195,12 @@ export function useCapabilityItems({
       },
     };
 
-    return resolveCapabilities(CATALOG, context).map((capability): PaletteItem => ({
-      id: capability.id,
-      section: sectionFor(capability.target),
-      label: capability.label,
-      description: capability.description,
-      hint: capability.breadcrumb.length > 0 ? capability.breadcrumb.join(' › ') : undefined,
-      breadcrumb: capability.breadcrumb,
-      icon: capability.icon,
-      keywords: [...capability.aliases, capability.description, ...capability.breadcrumb],
-      requiresQuery: capability.requiresQuery,
-      org: capability.org,
-      run: () => {
+    return resolveCapabilities(CATALOG, context).map((capability) =>
+      paletteItem(capability, () => {
         close();
         executeCapabilityTarget(capability.target, executor);
-      },
-    }));
+      }),
+    );
   }, [
     activeOrgId,
     canManage,

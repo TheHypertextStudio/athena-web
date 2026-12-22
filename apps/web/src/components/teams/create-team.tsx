@@ -343,7 +343,7 @@ function GlobalTeamComposerBody({
     !creation.permissions.loading &&
     creation.loadError === null;
   const { setActiveDraftId } = useCreateObject();
-  const resume = useResumeDraft('team', request.draftId, targetWorkspaceId, destinationReady);
+  const resume = useResumeDraft('team', request, targetWorkspaceId, destinationReady);
 
   return (
     <CreateTeamDialog

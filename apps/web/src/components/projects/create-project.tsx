@@ -52,7 +52,8 @@ import {
   useCreateObject,
 } from '@/components/create-object/create-object-provider';
 import { useCreationContext } from '@/components/create-object/creation-context';
-import { WorkspacePicker } from '@/components/create-object/workspace-picker';
+import type { ComposerText } from '@/components/create-object/composer-text';
+import { DestinationItem } from '@/components/create-object/destination-item';
 import { useDefaultedStatus } from '@/components/entity-display/use-work-status';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
@@ -69,6 +70,7 @@ import { projectMilestonesSection } from '@/components/projects/project-mileston
 import {
   type ProjectDraft,
   projectCreateBody,
+  projectCreateFailure,
   toggleProjectInitiative,
   projectWorkspaceReset,
   initialProjectDraft,
@@ -134,6 +136,8 @@ export interface CreateProjectDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Notify the parent that a project was created, so it can prepend + route. */
   onCreated: (project: ProjectOut) => void;
+  /** Text the composer opens with. */
+  initialText?: ComposerText | undefined;
   /** A template to apply on open, from a `?template=` compose request. */
   defaultTemplateId?: string | null | undefined;
   /** A saved draft to reopen on mount; it takes precedence over `defaultTemplateId`. */
@@ -161,6 +165,7 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
   open,
   onOpenChange,
   onCreated,
+  initialText,
   defaultTemplateId = null,
   resumeDraftId,
   onDraftIdChange,
@@ -168,13 +173,13 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
 }: CreateProjectDialogProps): JSX.Element {
   const projectNounLower = projectNoun.toLowerCase();
   const programNoun = useVocabulary('program');
-  const contextualRequestDefaultsApply = usesInitialWorkspace(globalCreation);
+  const defaultsApply = usesInitialWorkspace(globalCreation);
   const destinationReady = globalCreation?.ready ?? true;
 
   const options = useComposerOptions(orgId, COMPOSER_INCLUDE, open && destinationReady);
   const planningCalendar = useFiscalYearStartMonth(orgId, open && destinationReady);
   const { draft, setField, updateDraft } = useComposerDraft<ProjectDraft>(
-    initialProjectDraft(contextualRequestDefaultsApply, defaultProgramId, defaultInitiativeIds),
+    initialProjectDraft(defaultsApply, defaultProgramId, defaultInitiativeIds, initialText),
   );
 
   useDefaultedStatus('project', draft.status, (key) => {
@@ -207,7 +212,7 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
     open,
     destinationReady,
     host: globalCreation,
-    contextualDefaultsApply: contextualRequestDefaultsApply,
+    contextualDefaultsApply: defaultsApply,
     defaultTemplateId,
     resumeDraftId,
     teamId,
@@ -304,13 +309,7 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
           json: projectCreateBody(draft, trimmed, teamId),
         });
         if (!res.ok) {
-          // The milestones ride in this request, so a refusal can be about one of them. Naming them
-          // is the only pointer available — a Problem carries a code, not the field that failed —
-          // and without it the rows read as uninvolved in a create that named only the project.
-          const fallback =
-            draft.milestones.length > 0
-              ? `Could not create the ${projectNounLower}. Check its fields and its milestones.`
-              : `Could not create the ${projectNounLower}.`;
+          const fallback = projectCreateFailure(draft, projectNounLower);
           setError(await blueprintReview.readFailure(res, fallback));
           return;
         }
@@ -354,9 +353,7 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
       contextRow={
         globalCreation ? (
           <>
-            <EntityMetadataItem priority={0} className="max-w-none">
-              <WorkspacePicker disabled={creating} />
-            </EntityMetadataItem>
+            <DestinationItem disabled={creating} />
             <EntityMetadataItem priority={1} className="flex max-w-none gap-2">
               <ChevronRight aria-hidden className="text-on-surface-variant size-4 shrink-0" />
               <EntityPicker
@@ -522,7 +519,7 @@ function GlobalProjectComposerBody({
     !creation.permissions.loading &&
     creation.loadError === null;
   const { setActiveDraftId } = useCreateObject();
-  const resume = useResumeDraft('project', request.draftId, targetWorkspaceId, destinationReady);
+  const resume = useResumeDraft('project', request, targetWorkspaceId, destinationReady);
 
   return (
     <CreateProjectDialog
@@ -533,6 +530,7 @@ function GlobalProjectComposerBody({
       teamsLoading={creation.loading || creation.permissions.loading}
       defaultProgramId={targetIsOriginalWorkspace ? request.defaultProgramId : null}
       defaultInitiativeIds={targetIsOriginalWorkspace ? request.defaultInitiativeIds : null}
+      initialText={request.initialText}
       defaultTemplateId={targetIsOriginalWorkspace ? request.defaultTemplateId : null}
       resumeDraftId={resume.draftId}
       onDraftIdChange={setActiveDraftId}

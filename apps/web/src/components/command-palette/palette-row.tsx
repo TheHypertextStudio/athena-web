@@ -33,6 +33,25 @@ function paletteIcon(icon: PaletteItem['icon']): JSX.Element {
   );
 }
 
+interface PaletteRowKeysProps {
+  readonly shortcut: string | undefined;
+  readonly active: boolean;
+}
+
+/** The keys that run a row: its global shortcut, and Return while it is the active row. */
+function PaletteRowKeys({ shortcut, active }: PaletteRowKeysProps): JSX.Element {
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      {shortcut ? (
+        <kbd aria-hidden="true" className="text-on-surface-variant text-label-medium coarse:hidden">
+          {shortcut}
+        </kbd>
+      ) : null}
+      {active ? <CornerDownLeft aria-hidden="true" className="text-on-surface-variant" /> : null}
+    </span>
+  );
+}
+
 /** Props for {@link PaletteRow}. */
 export interface PaletteRowProps {
   /** The command this row represents. */
@@ -70,11 +89,7 @@ export function PaletteRow({
       leading={paletteIcon(item.icon)}
       onSelect={onSelect}
       onActiveChange={onHover}
-      trailing={
-        active ? (
-          <CornerDownLeft aria-hidden="true" className="text-on-surface-variant shrink-0" />
-        ) : null
-      }
+      trailing={<PaletteRowKeys shortcut={item.shortcut} active={active} />}
     >
       <span className="flex min-w-0 flex-1 flex-col items-start py-0.5">
         <span className="w-full truncate">{item.label}</span>

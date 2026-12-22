@@ -62,7 +62,8 @@ import {
   useCreateObject,
 } from '@/components/create-object/create-object-provider';
 import { useCreationContext } from '@/components/create-object/creation-context';
-import { WorkspacePicker } from '@/components/create-object/workspace-picker';
+import { type ComposerText, namedDraftText } from '@/components/create-object/composer-text';
+import { DestinationItem } from '@/components/create-object/destination-item';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { useDefaultedStatus } from '@/components/entity-display/use-work-status';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
@@ -105,6 +106,11 @@ export const EMPTY_INITIATIVE_DRAFT: InitiativeDraft = {
   updateCadence: 'monthly',
 };
 
+/** The empty draft, plus any text the launcher opened the composer with. */
+function initialInitiativeDraft(initialText: ComposerText | undefined): InitiativeDraft {
+  return { ...EMPTY_INITIATIVE_DRAFT, ...namedDraftText(initialText) };
+}
+
 /** Destination facts supplied by the shell-global Initiative host. */
 export interface InitiativeGlobalCreation {
   /** The currently selected destination workspace. */
@@ -135,6 +141,8 @@ export interface CreateInitiativeDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Notify the parent that an initiative was created, so it can route to its detail. */
   onCreated: (initiative: InitiativeOut) => void;
+  /** Text the composer opens with. */
+  initialText?: ComposerText | undefined;
   /** A template to apply on open, from a `?template=` compose request. */
   defaultTemplateId?: string | null | undefined;
   /** A saved draft to reopen on mount; it takes precedence over `defaultTemplateId`. */
@@ -157,6 +165,7 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
   open,
   onOpenChange,
   onCreated,
+  initialText,
   defaultTemplateId = null,
   resumeDraftId,
   onDraftIdChange,
@@ -168,8 +177,9 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
 
   const options = useComposerOptions(orgId, COMPOSER_INCLUDE, open && destinationReady);
   const planningCalendar = useFiscalYearStartMonth(orgId, open && destinationReady);
-  const { draft, setField, updateDraft } =
-    useComposerDraft<InitiativeDraft>(EMPTY_INITIATIVE_DRAFT);
+  const { draft, setField, updateDraft } = useComposerDraft<InitiativeDraft>(
+    initialInitiativeDraft(initialText),
+  );
 
   useDefaultedStatus('initiative', draft.status, (key) => {
     setField('status', key);
@@ -311,9 +321,7 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
       contextRow={
         globalCreation ? (
           <>
-            <EntityMetadataItem priority={0} className="max-w-none">
-              <WorkspacePicker disabled={creating} />
-            </EntityMetadataItem>
+            <DestinationItem disabled={creating} />
             <EntityMetadataItem priority={1} className="flex max-w-none gap-2">
               <ChevronRight aria-hidden className="text-on-surface-variant size-4 shrink-0" />
               <WorkspaceActorPicker
@@ -466,7 +474,7 @@ function GlobalInitiativeComposerBody({
     !creation.permissions.loading &&
     creation.loadError === null;
   const { setActiveDraftId } = useCreateObject();
-  const resume = useResumeDraft('initiative', request.draftId, targetWorkspaceId, destinationReady);
+  const resume = useResumeDraft('initiative', request, targetWorkspaceId, destinationReady);
 
   return (
     <CreateInitiativeDialog
@@ -477,6 +485,7 @@ function GlobalInitiativeComposerBody({
         if (!next) closeCreate();
       }}
       onCreated={() => undefined}
+      initialText={request.initialText}
       defaultTemplateId={targetIsOriginalWorkspace ? request.defaultTemplateId : null}
       resumeDraftId={resume.draftId}
       onDraftIdChange={setActiveDraftId}

@@ -50,7 +50,8 @@ import {
   useCreateObject,
 } from '@/components/create-object/create-object-provider';
 import { useCreationContext } from '@/components/create-object/creation-context';
-import { WorkspacePicker } from '@/components/create-object/workspace-picker';
+import { type ComposerText, namedDraftText } from '@/components/create-object/composer-text';
+import { DestinationItem } from '@/components/create-object/destination-item';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { useDefaultedStatus } from '@/components/entity-display/use-work-status';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
@@ -107,6 +108,8 @@ export interface CreateProgramDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Notify the parent that a program was created, so it can prepend + route. */
   onCreated: (program: ProgramOut) => void;
+  /** Text the composer opens with. */
+  initialText?: ComposerText | undefined;
   /** A template to apply on open, from a `?template=` compose request. */
   defaultTemplateId?: string | null | undefined;
   /** A saved draft to reopen on mount; it takes precedence over `defaultTemplateId`. */
@@ -129,6 +132,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
   open,
   onOpenChange,
   onCreated,
+  initialText,
   defaultTemplateId = null,
   resumeDraftId,
   onDraftIdChange,
@@ -140,9 +144,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
 
   const options = useComposerOptions(orgId, COMPOSER_INCLUDE, open && destinationReady);
   const { draft, setField, updateDraft } = useComposerDraft<ProgramDraft>({
-    name: '',
-    summary: '',
-    description: '',
+    ...namedDraftText(initialText),
     ownerId: null,
     status: 'active',
     health: null,
@@ -278,9 +280,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
       contextRow={
         globalCreation ? (
           <>
-            <EntityMetadataItem priority={0} className="max-w-none">
-              <WorkspacePicker disabled={creating} />
-            </EntityMetadataItem>
+            <DestinationItem disabled={creating} />
             <EntityMetadataItem priority={1} className="flex max-w-none gap-2">
               <ChevronRight aria-hidden className="text-on-surface-variant size-4 shrink-0" />
               <WorkspaceActorPicker
@@ -423,7 +423,7 @@ function GlobalProgramComposerBody({
     !creation.permissions.loading &&
     creation.loadError === null;
   const { setActiveDraftId } = useCreateObject();
-  const resume = useResumeDraft('program', request.draftId, targetWorkspaceId, destinationReady);
+  const resume = useResumeDraft('program', request, targetWorkspaceId, destinationReady);
 
   return (
     <CreateProgramDialog
@@ -434,6 +434,7 @@ function GlobalProgramComposerBody({
         if (!next) closeCreate();
       }}
       onCreated={() => undefined}
+      initialText={request.initialText}
       defaultTemplateId={targetIsOriginalWorkspace ? request.defaultTemplateId : null}
       resumeDraftId={resume.draftId}
       onDraftIdChange={setActiveDraftId}

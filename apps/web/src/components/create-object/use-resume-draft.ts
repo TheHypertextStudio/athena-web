@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 
 import { useComposerDrafts, useResumeDraftsPreferenceState } from '@/lib/drafts/defs';
 
+import type { ComposerText } from './composer-text';
 import { readInterruptedDraft } from './interrupted-draft';
 
 /** How long a composer waits for the resume preference before opening as if it were off. */
@@ -31,6 +32,14 @@ export interface ResumeDraft {
   readonly draftId: string | null;
   /** The host's readiness, now also waiting for the drafts list when a resume is possible. */
   readonly ready: boolean;
+}
+
+/** The facts about an open create request that decide whether it reopens a draft. */
+export interface ResumableRequest {
+  /** The draft the launcher asked for, if any. */
+  readonly draftId?: string | null;
+  /** The text the composer opens with, if any. */
+  readonly initialText?: ComposerText;
 }
 
 /** The newest draft of this kind in this workspace; the list is newest first. */
@@ -47,14 +56,14 @@ function newestDraftId(
  * Decide which draft a composer reopens.
  *
  * @param kind - The composer being opened.
- * @param requestDraftId - The draft the launcher asked for, if any.
+ * @param request - The draft the launcher asked for, or the text it opened the composer with.
  * @param orgId - The destination workspace, or null until the host has resolved it.
  * @param ready - Whether the destination workspace and its creation data have resolved.
  * @returns the draft id and the gated readiness.
  */
 export function useResumeDraft(
   kind: ComposerDraftKind,
-  requestDraftId: string | null | undefined,
+  request: ResumableRequest,
   orgId: string | null,
   ready: boolean,
 ): ResumeDraft {
@@ -63,9 +72,13 @@ export function useResumeDraft(
   // The launcher's choice and the interrupted pointer are read as they stand when the composer
   // opens. The preference is decided the first time it is known, and then held: waiting for it
   // beats reading "off" from a preference that simply had not arrived.
-  const [explicit] = useState(() => requestDraftId ?? readInterruptedDraft(kind));
+  // A composer that opens with text keeps it, so no saved draft is considered at all.
+  const [prefilled] = useState(() => request.initialText !== undefined);
+  const [explicit] = useState(
+    () => request.draftId ?? (prefilled ? null : readInterruptedDraft(kind)),
+  );
   const [wantsNewest, setWantsNewest] = useState<boolean | undefined>(
-    explicit === null ? undefined : false,
+    explicit === null && !prefilled ? undefined : false,
   );
   const settled = drafts.isSuccess || drafts.isError;
   const [newest, setNewest] = useState<string | null | undefined>(undefined);

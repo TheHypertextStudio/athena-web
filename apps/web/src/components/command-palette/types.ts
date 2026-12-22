@@ -51,6 +51,8 @@ export interface PaletteItem {
    * color swatch (rendered as-is), for a mode whose rows carry an identity beyond a generic glyph.
    */
   icon: LucideIcon | ReactNode;
+  /** The key that runs this command without the palette, as it works in this window. */
+  shortcut?: string | undefined;
   /** Extra terms (besides `label`) the local filter matches against. */
   keywords?: readonly string[] | undefined;
   /**

@@ -298,16 +298,20 @@ export function EntityListRow({
 
   const body = (
     <>
-      {leading !== undefined && leading !== null ? (
-        // The slot is one title line tall (title-medium's 24px line box), so a glyph sits on the
-        // first line's centre whether the title wraps, carries a subtitle, or is a taller field.
-        <span className="flex min-h-6 shrink-0 items-center self-start">{leading}</span>
-      ) : null}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={titleClass(wrap)}>{title}</span>
-        {subtitle !== undefined && subtitle !== null ? (
-          <span className={subtitleClass(wrap)}>{subtitle}</span>
+      {/* The glyph and the text center in the row as one group. Alone, the glyph stayed at the top
+          of a row that a 32px control made taller than its title, and sat above the text. */}
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        {leading !== undefined && leading !== null ? (
+          // The slot is one title line tall (title-medium's 24px line box), so a glyph sits on the
+          // first line's centre whether the title wraps, carries a subtitle, or is a taller field.
+          <span className="flex min-h-6 shrink-0 items-center self-start">{leading}</span>
         ) : null}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={titleClass(wrap)}>{title}</span>
+          {subtitle !== undefined && subtitle !== null ? (
+            <span className={subtitleClass(wrap)}>{subtitle}</span>
+          ) : null}
+        </span>
       </span>
       {meta !== undefined && meta !== null ? (
         <span

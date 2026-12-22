@@ -18,6 +18,8 @@ export type NeedsYouItem = NeedsYouQueue['items'][number];
 export type ContextRequestItem = Extract<NeedsYouItem, { kind: 'context_request' }>;
 /** An agent that had to stop until this person answers its question. */
 export type BlockedItem = Extract<NeedsYouItem, { kind: 'blocked' }>;
+/** Work an agent finished and handed back to check. */
+export type ReviewItem = Extract<NeedsYouItem, { kind: 'review' }>;
 /** An item answered in writing, in its own row. */
 export type ReplyItem = ContextRequestItem | BlockedItem;
 /** An item a person decides, so one they can defer or ask for context on. */
@@ -38,6 +40,11 @@ export function isContextRequest(item: NeedsYouItem): item is ContextRequestItem
 /** Whether an item wants a written answer. */
 export function isReplyItem(item: NeedsYouItem): item is ReplyItem {
   return isContextRequest(item) || item.kind === 'blocked';
+}
+
+/** Whether an agent finished this and wants it checked. */
+export function isReviewItem(item: NeedsYouItem): item is ReviewItem {
+  return item.kind === 'review';
 }
 
 /** Name an item the way the defer, delegate, and resume routes expect. */
@@ -62,13 +69,13 @@ export function decidableTaskId(item: DecidableItem): string | null {
   return item.kind === 'question' ? item.question.task.id : (item.task?.id ?? null);
 }
 
-/** Group the items a person decides by the Task row that shows them. Reply items have their own row. */
+/** Group what a person decides by the Task row that shows it. Reviews and replies have their own rows. */
 export function decidableByTask(
   items: readonly NeedsYouItem[],
 ): ReadonlyMap<string, readonly DecidableItem[]> {
   const byTask = new Map<string, DecidableItem[]>();
   for (const item of items) {
-    if (isReplyItem(item)) continue;
+    if (isReplyItem(item) || isReviewItem(item)) continue;
     const taskId = decidableTaskId(item);
     if (taskId === null) continue;
     const group = byTask.get(taskId);

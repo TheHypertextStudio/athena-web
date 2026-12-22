@@ -354,7 +354,9 @@ A claim idle for 30 minutes expires and the task returns to the queue.
 `submit_work` posts `summary` (with any `attachmentIds`) as a task comment and closes the claim.
 `done` moves the task to its team's first completed state. `needs_review` leaves it started and
 puts a review in the Needs you queue of the task's assignee, or its creator when it has no assignee.
-The task stays out of the queue until someone changes it.
+The task stays out of the queue until that person marks it done or sends it back with what should
+change. The next `next_work` call that claims a task sent back returns the earlier summary and the
+changes in `requestedChanges`.
 
 `blocked` needs one of two things. When another task has to finish first, pass its id as
 `blockerTaskId`: Docket adds the dependency, asks nobody, and offers the task again when that one

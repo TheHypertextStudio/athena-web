@@ -6,16 +6,17 @@
  * summary there. One that closes it with `blocked` and a reason has a question. The Task's
  * assignee, or its creator when it has no assignee, is asked to check the work or answer. A Task
  * that waits for another Task asks nobody.
- * The item stands until it is answered, or until anything changes the Task after the submission (completing, cancelling,
+ * The item stands until the person replies, or until anything changes the Task after the submission (completing, cancelling,
  * reassigning, or editing it) or another claim takes it, which is the same rule that keeps the
  * Task out of the agent queue.
  */
 import { actor, db, task, workClaim } from '@docket/db';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { z } from 'zod';
 
 import type { HubNeedsYouBlocked, HubNeedsYouReview } from '../contracts/hub-decisions';
+import { awaitsReply } from '../services/work-queue-handback';
 
 /** The fields {@link ../services/needs-you/holds} adds. */
 type HoldFields = 'context' | 'contextUnavailable' | 'resources';
@@ -58,15 +59,7 @@ export async function handedBackItemsFor(userId: string): Promise<(ReviewItem | 
     )
     .where(
       and(
-        or(
-          eq(workClaim.outcome, 'needs_review'),
-          and(
-            eq(workClaim.outcome, 'blocked'),
-            isNotNull(workClaim.blockerReason),
-            isNull(workClaim.blockerTaskId),
-            isNull(workClaim.blockerAnsweredAt),
-          ),
-        ),
+        awaitsReply(),
         gt(workClaim.releasedAt, task.updatedAt),
         isNull(later.id),
         isNull(task.archivedAt),

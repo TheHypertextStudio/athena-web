@@ -32,7 +32,8 @@ the workspace allows it), call it again within 30 minutes to keep the claim on l
 with `submit_work`: `done` with a summary of what changed, `needs_review` when a person must check it,
 or `blocked`. When another task has to finish first, name it in `blockerTaskId`. Otherwise write
 `blockerReason` as one question a person can answer without opening the task. If the work you claim
-has an `answeredBlocker`, start from that answer. Call `next_work` again for the next task until it
+has an `answeredBlocker`, start from that answer. If it has `requestedChanges`, keep the earlier work and
+make those changes. Call `next_work` again for the next task until it
 returns no work.
 
 Parent context informs decisions; it does not enlarge authority. Do not invent hierarchy, persist

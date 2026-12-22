@@ -11,20 +11,18 @@
  * is about this person's own work, so it can also be deferred or passed on for context.
  */
 import { ActorAvatar, EntityList, EntityListRow, RowMeta } from '@docket/ui/components';
-import { Button, Row, Stack, Textarea } from '@docket/ui/primitives';
-import { type JSX, type ReactNode, useRef, useState } from 'react';
+import { Stack } from '@docket/ui/primitives';
+import type { JSX, ReactNode } from 'react';
 
 import Link from '@/components/docket-link';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
-import { useAutosizeTextarea } from '@/components/editor/use-autosize-textarea';
 import { OrgChip } from '@/components/org-chip';
 
 import { DecisionDetail } from './decision-detail';
 import type { BlockedItem, ContextRequestItem, ReplyItem } from './needs-you-items';
 import { NeedsYouMenu } from './needs-you-menu';
+import { ReplyBox } from './reply-box';
 import type { NeedsYouActions } from './use-needs-you-actions';
-
-const ANSWER_LIMIT = 10_000;
 
 /** What every row here shares. */
 interface RowContext {
@@ -38,59 +36,6 @@ interface RowContext {
 export interface ReplyRequestsProps extends RowContext {
   readonly heading: string;
   readonly requests: readonly ReplyItem[];
-}
-
-/** Props for {@link ReplyBox}. */
-interface ReplyBoxProps {
-  readonly request: ReplyItem;
-  /** Who asked. */
-  readonly to: string;
-  /** What the question is about. */
-  readonly about: string;
-  readonly actions: NeedsYouActions;
-}
-
-/** Write back to whoever asked. A reply that fails to send stays in the box. */
-function ReplyBox({ request, to, about, actions }: ReplyBoxProps): JSX.Element {
-  const [reply, setReply] = useState('');
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
-  useAutosizeTextarea(fieldRef, reply);
-  const trimmed = reply.trim();
-  const send = (): void => {
-    if (trimmed && !actions.answering) actions.answer({ request, text: trimmed });
-  };
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        send();
-      }}
-    >
-      <Row gap={2} align="end">
-        <Textarea
-          ref={fieldRef}
-          rows={1}
-          value={reply}
-          maxLength={ANSWER_LIMIT}
-          placeholder={`Reply to ${to}`}
-          aria-label={`Reply to ${to} about ${about}`}
-          className="text-on-surface min-h-0 flex-1 resize-none"
-          onChange={(event) => {
-            setReply(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              send();
-            }
-          }}
-        />
-        <Button type="submit" disabled={!trimmed || actions.answering}>
-          Send
-        </Button>
-      </Row>
-    </form>
-  );
 }
 
 /** Props for {@link QuestionRow}. */
@@ -148,7 +93,14 @@ function TeammateRow({ request, orgName, actions }: TeammateRowProps): JSX.Eleme
         {from.name}, about {title}
       </p>
       {detail === '' ? null : <StaticMarkdown value={detail} />}
-      <ReplyBox request={request} to={from.name} about={title} actions={actions} />
+      <ReplyBox
+        placeholder={`Reply to ${from.name}`}
+        label={`Reply to ${from.name} about ${title}`}
+        busy={actions.answering}
+        onSend={(text) => {
+          actions.answer({ request, text });
+        }}
+      />
     </QuestionRow>
   );
 }
@@ -188,7 +140,14 @@ function AgentRow({ request, orgName, displayTimezone, actions }: AgentRowProps)
       </p>
       {summary ? <StaticMarkdown value={summary} /> : null}
       <DecisionDetail items={[request]} />
-      <ReplyBox request={request} to={agent.name} about={task.title} actions={actions} />
+      <ReplyBox
+        placeholder={`Reply to ${agent.name}`}
+        label={`Reply to ${agent.name} about ${task.title}`}
+        busy={actions.answering}
+        onSend={(text) => {
+          actions.answer({ request, text });
+        }}
+      />
     </QuestionRow>
   );
 }

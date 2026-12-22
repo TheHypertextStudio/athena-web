@@ -27,8 +27,9 @@ import { teamWorkflows } from '../mcp/workflow-states';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { enqueueSearchUpsert } from '../search/write-through';
 import { completeTask } from './complete-task';
-import { answeredBlocker, waitForTask } from './work-queue-blocker';
+import { waitForTask } from './work-queue-blocker';
 import { candidateTasks, type TaskRow } from './work-queue-candidates';
+import { claimReplies } from './work-queue-handback';
 import { lacksOnlyDescription, mayPickUp, pickupRule } from './work-queue-pickup';
 
 /** A claim with no activity for this long expires and its task returns to the pool. */
@@ -141,7 +142,7 @@ async function claimedWork(claim: ClaimRow, row: TaskRow, renewed: boolean): Pro
     claimedAt: claim.claimedAt.toISOString(),
     expiresAt: new Date(claim.lastActivityAt.getTime() + CLAIM_IDLE_MS).toISOString(),
     renewed,
-    answeredBlocker: await answeredBlocker(row.id),
+    ...(await claimReplies(row.id)),
   };
 }
 
@@ -311,8 +312,8 @@ function blockerOf(input: SubmitWorkInput) {
  *
  * @remarks
  * `done` completes the task. `needs_review` leaves it started for a person to check. `blocked`
- * leaves it where it is, waiting for the task it names or for a person's answer (see
- * `work-queue-blocker.ts`). The claim keeps its outcome so Needs you can find it. Every outcome
+ * leaves it where it is, waiting for the task it names (`work-queue-blocker.ts`) or for a person's
+ * answer (`work-queue-handback.ts`). The claim keeps its outcome so Needs you can find it. Every outcome
  * posts the summary as a task comment, with deliverables attached.
  *
  * @param input - The claimant, task, outcome, summary, and optional deliverables.

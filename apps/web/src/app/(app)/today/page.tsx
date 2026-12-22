@@ -8,7 +8,7 @@ import { DayRecapEntry } from '@/components/today/day-recap-entry';
 import { DailyPlanningEntry } from '@/components/daily-planning/daily-planning-entry';
 import { DeferReasonDialog } from '@/components/daily-planning/defer-reason-dialog';
 import SuggestedTasks from '@/components/today/suggested-tasks';
-import { splitReviews, useNeedsYouItems } from '@/components/today/agent-reviews';
+import { withoutReviews, useNeedsYouItems } from '@/components/today/agent-reviews';
 import NeedsAttention from '@/components/today/needs-attention';
 import { MorningReview } from '@/components/today/morning-review';
 import { TodayPrompt } from '@/components/today/today-prompt';
@@ -83,8 +83,8 @@ function TodayWork({
   readonly onPlan: () => void;
 }): JSX.Element {
   const waiting = useNeedsYouItems();
-  const split = useMemo(
-    () => splitReviews(attention.approvals, waiting),
+  const approvals = useMemo(
+    () => withoutReviews(attention.approvals, waiting),
     [attention.approvals, waiting],
   );
   const plan = (
@@ -113,8 +113,7 @@ function TodayWork({
   // it, including approvals for planned tasks, because a plan row cannot request a signature.
   const needsAttention = data ? (
     <NeedsAttention
-      reviews={split.reviews}
-      approvals={split.approvals}
+      approvals={approvals}
       blocked={attention.blocked}
       dueToday={attention.dueToday}
       orgName={orgName}

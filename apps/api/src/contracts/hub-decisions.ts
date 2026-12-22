@@ -167,7 +167,11 @@ export const HubNeedsYouQuestion = z
 export const HubNeedsYouReview = z
   .object({
     kind: z.literal('review').describe('Agent work submitted as `needs_review`, to check.'),
-    claimId: z.string().describe('The work-queue claim the agent closed.'),
+    claimId: z
+      .string()
+      .describe(
+        'The work-queue claim the agent closed; accept it through `POST /v1/hub/needs-you/acceptances`, or send it back through `answers`.',
+      ),
     organizationId: OrganizationId.describe('The workspace the Task belongs to.'),
     agent: HubDecisionAgent,
     task: HubDecisionTask,
@@ -321,13 +325,23 @@ export const HubNeedsYouResumeIn = z
   .object({ item: HubNeedsYouRef })
   .meta({ id: 'HubNeedsYouResumeIn', description: 'Bring an item back now.' });
 
-/** Body for answering an agent that had to stop. */
+/** Body for answering an agent that had to stop, or sending its work back with changes. */
 export const HubNeedsYouAnswerIn = z
   .object({
     claimId: z.string().min(1).describe('The claim being answered.'),
-    answer: z.string().trim().min(1).max(10_000).describe('The answer, as Markdown.'),
+    answer: z
+      .string()
+      .trim()
+      .min(1)
+      .max(10_000)
+      .describe('The answer, or the changes wanted, as Markdown.'),
   })
   .meta({ id: 'HubNeedsYouAnswerIn', description: 'An answer that puts the Task back to work.' });
+
+/** Body for accepting work an agent submitted for review. */
+export const HubNeedsYouAcceptIn = z
+  .object({ claimId: z.string().min(1).describe('The claim being accepted.') })
+  .meta({ id: 'HubNeedsYouAcceptIn', description: 'Accepts the work and completes its Task.' });
 
 /** Body for answering another person's request for context. */
 export const HubNeedsYouContextIn = z

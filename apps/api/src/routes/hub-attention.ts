@@ -10,6 +10,7 @@
 import { Hono } from 'hono';
 
 import {
+  HubNeedsYouAcceptIn,
   HubNeedsYouAnswerIn,
   HubNeedsYouContextIn,
   HubNeedsYouDeferIn,
@@ -33,7 +34,8 @@ import { zJson, zQuery } from '../lib/validate';
 import { buildHubSince, markHubSinceSeen } from '../services/hub-since';
 import {
   answerContextRequest,
-  answerNeedsYouBlocker,
+  acceptNeedsYouReview,
+  replyToNeedsYouWork,
   deferNeedsYouItem,
   delegateNeedsYouItem,
   resumeNeedsYouItem,
@@ -51,7 +53,7 @@ export const hubAttentionRoutes = new Hono<AppEnv>()
       response: HubNeedsYouOut,
       description: `Return everything waiting on the caller's decision or answer, across their personal Athena and every workspace they belong to: pending agent proposal groups they can approve or reject (\`kind: decision\`), agent questions addressed to them (\`kind: question\`), and agent work submitted through \`submit_work\` as \`needs_review\` on a Task they are assigned, or created when it has no assignee (\`kind: review\`) or as \`blocked\` with a question (\`kind: blocked\`). A review or a question stays until anything changes the Task after the submission or another claim takes it; open the Task to act on it. Time-sensitive questions come first, soonest deadline first; everything else is longest-waiting first. Each item carries the context to act without opening the session: the asking agent, the Task when the caller can see it, who started the work, the agent's most recent words, and the literal proposed actions or the question's declared answer shape.
 
-The queue applies the same rules as the action routes, so it never lists something the caller cannot act on: Athena sessions appear only to their owner, registered-agent proposals only to members holding \`assign\` in the owning workspace who can also see the bound Task, and questions only to the person asked. Another person asking for the caller's context is \`kind: context_request\`; answering it does not decide their item. Items the caller deferred, or asked someone for context on, are left out until they are due or the context arrives, and then carry it in \`context\`. Decide through the route named by \`executorKind\`; answer a \`question\` through \`POST /v1/me/elicitations/{id}/answer\` and a \`blocked\` item through \`POST /v1/hub/needs-you/answers\`. \`limit\` caps the returned items; \`total\` counts all of them. This operation requires a Docket session.`,
+The queue applies the same rules as the action routes, so it never lists something the caller cannot act on: Athena sessions appear only to their owner, registered-agent proposals only to members holding \`assign\` in the owning workspace who can also see the bound Task, and questions only to the person asked. Another person asking for the caller's context is \`kind: context_request\`; answering it does not decide their item. Items the caller deferred, or asked someone for context on, are left out until they are due or the context arrives, and then carry it in \`context\`. Decide through the route named by \`executorKind\`; answer a \`question\` through \`POST /v1/me/elicitations/{id}/answer\` and a \`blocked\` item through \`POST /v1/hub/needs-you/answers\`. A \`review\` item is accepted through \`POST /v1/hub/needs-you/acceptances\`, or sent back with changes through \`answers\`. \`limit\` caps the returned items; \`total\` counts all of them. This operation requires a Docket session.`,
     }),
     zQuery(HubQueueQuery),
     async (c) => {
@@ -114,15 +116,31 @@ The queue applies the same rules as the action routes, so it never lists somethi
     '/needs-you/answers',
     apiDoc({
       tag: 'Hub',
-      summary: 'Answer an agent that had to stop',
+      summary: 'Answer an agent, or send its work back',
       status: 204,
-      description: `Answer a \`blocked\` item. The answer is posted on the Task as the caller's comment, the Task returns to the work queue, and the next agent to take it receives the question and the answer. Requires \`contribute\` on the Task. An item that is no longer waiting on the caller returns 404, and one that someone else just answered returns 409. This operation requires a Docket session.`,
+      description: `Reply to a \`blocked\` or \`review\` item: the answer to the agent's question, or the changes the submitted work needs. The reply is posted on the Task as the caller's comment, the Task returns to the work queue, and the next agent to take it receives the reply with what it was about. Requires \`contribute\` on the Task. An item that is no longer waiting on the caller returns 404, and one that someone else just answered returns 409. This operation requires a Docket session.`,
     }),
     zJson(HubNeedsYouAnswerIn),
     async (c) => {
       const session = c.get('session');
       if (!session?.user) throw new AuthError();
-      await answerNeedsYouBlocker({ userId: session.user.id, ...c.req.valid('json') });
+      await replyToNeedsYouWork({ userId: session.user.id, ...c.req.valid('json') });
+      return c.body(null, 204);
+    },
+  )
+  .post(
+    '/needs-you/acceptances',
+    apiDoc({
+      tag: 'Hub',
+      summary: 'Accept reviewed work',
+      status: 204,
+      description: `Accept a \`review\` item, which moves its Task to its team's first completed state. Requires \`contribute\` on the Task. An item that is no longer waiting on the caller returns 404. This operation requires a Docket session.`,
+    }),
+    zJson(HubNeedsYouAcceptIn),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      await acceptNeedsYouReview(session.user.id, c.req.valid('json').claimId);
       return c.body(null, 204);
     },
   )

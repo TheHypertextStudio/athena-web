@@ -3,7 +3,7 @@
  * that came back and the files and links on its Task.
  *
  * @remarks
- * A review row already says what the agent did in its caption, and a stopped agent's question is its
+ * A review row already shows the agent's whole summary, and a stopped agent's question is its
  * row's title, so only decisions and questions add their own words here.
  */
 import { Stack } from '@docket/ui/primitives';

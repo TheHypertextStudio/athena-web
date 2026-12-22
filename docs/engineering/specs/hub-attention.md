@@ -22,11 +22,13 @@ One queue of everything an agent is waiting on the caller for: proposed actions 
 requests for context (`kind: 'context_request'`). Time-sensitive
 questions come first by expiry, then everything by when it was asked. Decisions are answered at the
 existing proposal decision routes; questions at `POST /v1/me/elicitations/:id/answer`; stopped agents
-at `POST /v1/hub/needs-you/answers`.
+at `POST /v1/hub/needs-you/answers`. Work to check is accepted at `POST /v1/hub/needs-you/acceptances`,
+which completes the Task, or sent back with changes at `answers`.
 
 A `blocked` item comes from `submit_work` with a `blockerReason`. The answer becomes a comment on the
 Task and is stored on the claim, which returns the Task to the queue, and `next_work` hands both the
-question and the answer to whichever agent takes it next (`services/work-queue-blocker.ts`). An agent
+question and the answer to whichever agent takes it next (`services/work-queue-handback.ts`). Changes
+asked for in a `review` travel the same way. An agent
 that names a `blockerTaskId` instead asks nobody: the Task gets a dependency and returns when that
 Task closes.
 
@@ -104,6 +106,7 @@ These answer different questions and are not duplicates:
   its Needs you items by Task. The row's menu defers all of them or asks for context on them, and
   shows any `context` in full, then the `resources`, which open in the Library's side panel. `context_request` and
   `blocked` items are their own group, Asked of you, each with a reply box under the question.
+  `review` items have rows of their own too, with the whole summary, Mark done and Send back.
   Its Working section lists running sessions and `claims` as one set of rows, refreshed every 15
   seconds, and leaves out sessions whose question or result already waits in Needs you.
 - **MCP `brief`** returns `needsYou` (up to 20) and `changed` (top 5 stories) beside the day plan.

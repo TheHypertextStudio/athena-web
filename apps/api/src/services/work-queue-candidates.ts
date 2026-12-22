@@ -31,7 +31,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { isHandedBack } from './work-queue-blocker';
+import { isHandedBack } from './work-queue-handback';
 
 /**
  * Labels that name a capability a claimant must declare before it may take the task.

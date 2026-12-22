@@ -59,7 +59,7 @@ const workQueueRouter = new Hono<AppEnv>()
       summary: 'Claim the next task',
       response: NextWorkWithContext,
       description:
-        "Claim the best open task the caller may pick up: delegated to it, labeled `agent-ready`, or, when the workspace's `agentPickup` setting is `unassigned`, described and taken by no one. Tasks must be unblocked and unclaimed, and are ordered by priority, due date, then age. The task moves to its team's first started state. A caller that already holds a claim gets it back with its 30-minute idle clock reset. `answeredBlocker` is the newest answer to a blocker on the task. `context` holds notes, links and files people added to the work, and is deleted when the claim closes. `work` is null when nothing is ready, and `needDescription` then counts tasks left out only because they have no description.",
+        "Claim the best open task the caller may pick up: delegated to it, labeled `agent-ready`, or, when the workspace's `agentPickup` setting is `unassigned`, described and taken by no one. Tasks must be unblocked and unclaimed, and are ordered by priority, due date, then age. The task moves to its team's first started state. A caller that already holds a claim gets it back with its 30-minute idle clock reset. `answeredBlocker` is the newest answer to a blocker on the task, and `requestedChanges` is what a person last asked to change after reviewing it. `context` holds notes, links and files people added to the work, and is deleted when the claim closes. `work` is null when nothing is ready, and `needDescription` then counts tasks left out only because they have no description.",
     }),
     zJson(nextBody),
     async (c) => {

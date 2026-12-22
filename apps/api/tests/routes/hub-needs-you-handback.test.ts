@@ -1,9 +1,10 @@
 /**
- * `@docket/api` — Hub Needs you questions from agents that had to stop (`kind: blocked`).
+ * `@docket/api` — work agents hand back to a person in Hub Needs you (`kind: blocked` and `review`).
  *
  * @remarks
- * An agent that submits `blocked` with a reason has a question for the Task's assignee. The answer
- * puts the Task back in the queue and reaches the next agent with the question.
+ * An agent that submits `blocked` with a reason has a question for the Task's assignee, and one that
+ * submits `needs_review` has work to check. A reply puts the Task back in the queue and reaches the
+ * next agent. Accepting reviewed work completes the Task.
  */
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -41,6 +42,7 @@ let seq = 0;
 type Org = Awaited<ReturnType<typeof seedBaseOrg>>;
 type Item = HubNeedsYouOut['items'][number];
 type BlockedItem = Extract<Item, { kind: 'blocked' }>;
+type ReviewItem = Extract<Item, { kind: 'review' }>;
 
 /** Someone in the workspace. */
 interface Person {
@@ -128,22 +130,51 @@ async function stop(org: Org, holder: Person, name: string, question: string): P
   });
 }
 
-/** The caller's questions from stopped agents. */
-async function questions(userId: string): Promise<BlockedItem[]> {
-  const res = await appWithSession(hub, fakeSession(userId)).request('/needs-you');
-  expect(res.status).toBe(200);
-  const { items } = (await res.json()) as HubNeedsYouOut;
-  return items.filter((item): item is BlockedItem => item.kind === 'blocked');
+/** Take the Task and submit it for review. */
+async function finish(org: Org, holder: Person, name: string, summary: string): Promise<void> {
+  const claimant = agent(org, holder, name);
+  await runWithProvenance(clientProvenance('mcp', { id: name, name }), async () => {
+    const { work } = await queue.nextWork({ claimant });
+    const taskId = work?.taskId ?? '';
+    await queue.submitWork({ claimant, taskId, outcome: 'needs_review', summary });
+  });
 }
 
-/** Send an answer; returns the status. */
-async function answer(userId: string, claimId: string, text: string): Promise<number> {
-  const res = await appWithSession(hub, fakeSession(userId)).request('/needs-you/answers', {
+/** Everything waiting on the caller. */
+async function waiting(userId: string): Promise<Item[]> {
+  const res = await appWithSession(hub, fakeSession(userId)).request('/needs-you');
+  expect(res.status).toBe(200);
+  return ((await res.json()) as HubNeedsYouOut).items;
+}
+
+/** The caller's questions from stopped agents. */
+async function questions(userId: string): Promise<BlockedItem[]> {
+  return (await waiting(userId)).filter((item): item is BlockedItem => item.kind === 'blocked');
+}
+
+/** The work the caller has to check. */
+async function reviews(userId: string): Promise<ReviewItem[]> {
+  return (await waiting(userId)).filter((item): item is ReviewItem => item.kind === 'review');
+}
+
+/** Write to one Needs you route; returns the status. */
+async function send(userId: string, path: string, body: unknown): Promise<number> {
+  const res = await appWithSession(hub, fakeSession(userId)).request(`/needs-you/${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ claimId, answer: text }),
+    body: JSON.stringify(body),
   });
   return res.status;
+}
+
+/** Reply to a claim; returns the status. */
+function answer(userId: string, claimId: string, text: string): Promise<number> {
+  return send(userId, 'answers', { claimId, answer: text });
+}
+
+/** Accept a claim's work; returns the status. */
+function accept(userId: string, claimId: string): Promise<number> {
+  return send(userId, 'acceptances', { claimId });
 }
 
 describe('an agent that had to stop', () => {
@@ -237,5 +268,92 @@ describe('an agent that had to stop', () => {
     const [question] = await questions(viewer.userId);
 
     expect(await answer(viewer.userId, question?.claimId ?? '', 'March 14.')).toBe(403);
+  });
+});
+
+describe('work submitted for review', () => {
+  it('goes back to the queue with the changes the person wants', async () => {
+    const org = await seedBaseOrg(db, schema);
+    const me = await person(org, ['contribute']);
+    const taskId = await delegatedTask(org, me);
+    await finish(org, me, 'Claude Code', 'Emailed a draft to the venue.');
+    const next = agent(org, me, 'Codex');
+    expect((await queue.nextWork({ claimant: next })).work).toBeNull();
+    const [review] = await reviews(me.userId);
+
+    expect(await answer(me.userId, review?.claimId ?? '', 'Ask about parking too.')).toBe(204);
+
+    expect(await reviews(me.userId)).toEqual([]);
+    expect((await queue.nextWork({ claimant: next })).work).toMatchObject({
+      taskId,
+      answeredBlocker: null,
+      requestedChanges: {
+        summary: 'Emailed a draft to the venue.',
+        changes: 'Ask about parking too.',
+        requestedBy: 'Dee',
+      },
+    });
+    const comments = await db
+      .select()
+      .from(schema.comment)
+      .where(eq(schema.comment.subjectId, taskId));
+    expect(comments.find((row) => row.body === 'Ask about parking too.')?.authorId).toBe(
+      me.actorId,
+    );
+  });
+
+  it('is asked about again when the changed work comes back', async () => {
+    const org = await seedBaseOrg(db, schema);
+    const me = await person(org, ['contribute']);
+    await delegatedTask(org, me);
+    await finish(org, me, 'Claude Code', 'First draft.');
+    const [first] = await reviews(me.userId);
+    await answer(me.userId, first?.claimId ?? '', 'Shorter, please.');
+    await finish(org, me, 'Codex', 'Second draft.');
+
+    expect((await reviews(me.userId)).map((item) => item.summary)).toEqual(['Second draft.']);
+  });
+
+  it('completes the task when the person accepts it', async () => {
+    const org = await seedBaseOrg(db, schema);
+    const me = await person(org, ['contribute']);
+    const colleague = await person(org, ['contribute']);
+    const taskId = await delegatedTask(org, me);
+    await finish(org, me, 'Claude Code', 'Sent the email.');
+    const [review] = await reviews(me.userId);
+    const claimId = review?.claimId ?? '';
+
+    expect(await accept(colleague.userId, claimId)).toBe(404);
+    expect(await accept(me.userId, claimId)).toBe(204);
+
+    const [row] = await db.select().from(schema.task).where(eq(schema.task.id, taskId));
+    expect(row?.completedAt).not.toBeNull();
+    expect(await reviews(me.userId)).toEqual([]);
+    expect(await accept(me.userId, claimId)).toBe(404);
+  });
+
+  it('needs contribute on the task to accept', async () => {
+    const org = await seedBaseOrg(db, schema);
+    const me = await person(org, ['contribute']);
+    const viewer = await person(org, ['view']);
+    const taskId = await delegatedTask(org, me);
+    await finish(org, me, 'Claude Code', 'Sent the email.');
+    await db
+      .update(schema.task)
+      .set({ assigneeId: viewer.actorId, updatedAt: new Date(0) })
+      .where(eq(schema.task.id, taskId));
+    const [review] = await reviews(viewer.userId);
+
+    expect(await accept(viewer.userId, review?.claimId ?? '')).toBe(403);
+  });
+
+  it('cannot accept a question', async () => {
+    const org = await seedBaseOrg(db, schema);
+    const me = await person(org, ['contribute']);
+    await delegatedTask(org, me);
+    await stop(org, me, 'Claude Code', 'Which date?');
+    const [question] = await questions(me.userId);
+
+    expect(await accept(me.userId, question?.claimId ?? '')).toBe(404);
   });
 });

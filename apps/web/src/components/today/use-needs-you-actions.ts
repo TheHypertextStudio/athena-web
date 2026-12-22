@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * `today/use-needs-you-actions` — defer an item, ask someone for context on it, or answer the
- * person or agent who asked.
+ * `today/use-needs-you-actions` — defer an item, ask someone for context on it, answer the person
+ * or agent who asked, or settle work an agent finished.
  *
  * @remarks
  * The row leaves as soon as the person chooses, so both cached reads that draw it are patched
@@ -24,6 +24,7 @@ import {
   type NeedsYouItem,
   type NeedsYouQueue,
   type ReplyItem,
+  type ReviewItem,
 } from './needs-you-items';
 
 /** The Task row an action applies to, with every waiting item it stands for. */
@@ -58,13 +59,23 @@ export interface AnswerInput {
   readonly text: string;
 }
 
-/** The three writes, each reporting success so a dialog knows when to close. */
+/** Send finished work back with what should change. */
+export interface SendBackInput {
+  readonly review: ReviewItem;
+  readonly changes: string;
+}
+
+/** The writes, each reporting success so a dialog knows when to close. */
 export interface NeedsYouActions {
   readonly defer: (input: DeferInput) => void;
   readonly ask: (input: AskInput, onDone: () => void) => void;
   readonly answer: (input: AnswerInput) => void;
+  readonly accept: (review: ReviewItem) => void;
+  readonly sendBack: (input: SendBackInput) => void;
   readonly asking: boolean;
   readonly answering: boolean;
+  /** Whether finished work is being accepted or sent back. */
+  readonly reviewing: boolean;
 }
 
 /** What {@link useNeedsYouActions} needs to know about the page. */
@@ -222,18 +233,62 @@ function useAnswer(date: string) {
   });
 }
 
+/** Complete the Task behind finished work. */
+function useAccept(date: string) {
+  const remove = useRemoveFromToday(date);
+  return useApiMutation({
+    mutationFn: ({ claimId }: ReviewItem) =>
+      unwrap(
+        () => api.v1.hub['needs-you'].acceptances.$post({ json: { claimId } }),
+        'Could not mark that done.',
+      ),
+    onSuccess: (_data, review) => {
+      remove([review], review.task.id);
+      notify({ title: 'Marked done', tone: 'positive' });
+    },
+    invalidateKeys: keysFor(date),
+    failureTitle: 'Could not mark that done.',
+  });
+}
+
+/** Return finished work to the queue with what should change. */
+function useSendBack(date: string) {
+  const remove = useRemoveFromToday(date);
+  return useApiMutation({
+    mutationFn: ({ review, changes }: SendBackInput) =>
+      unwrap(
+        () =>
+          api.v1.hub['needs-you'].answers.$post({
+            json: { claimId: review.claimId, answer: changes },
+          }),
+        'Could not send that back.',
+      ),
+    onSuccess: (_data, { review }) => {
+      remove([review], review.task.id);
+      notify({ title: 'Sent back', tone: 'positive' });
+    },
+    invalidateKeys: keysFor(date),
+    failureTitle: 'Could not send that back.',
+  });
+}
+
 /** Bind the Needs you writes to one day's Today page. */
 export function useNeedsYouActions(options: NeedsYouActionsOptions): NeedsYouActions {
   const defer = useDefer(options);
   const ask = useAsk(options.date);
   const answer = useAnswer(options.date);
+  const accept = useAccept(options.date);
+  const sendBack = useSendBack(options.date);
   return {
     defer: defer.mutate,
     ask: (input, onDone) => {
       ask.mutate(input, { onSuccess: onDone });
     },
     answer: answer.mutate,
+    accept: accept.mutate,
+    sendBack: sendBack.mutate,
     asking: ask.isPending,
     answering: answer.isPending,
+    reviewing: accept.isPending || sendBack.isPending,
   };
 }

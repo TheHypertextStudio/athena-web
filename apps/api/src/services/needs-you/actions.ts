@@ -31,7 +31,7 @@ import {
   needsYouTaskId,
   type NeedsYouSourceItem,
 } from '../../routes/hub-needs-you-queue';
-import { answerBlocker, type BlockerAnswer } from '../work-queue-blocker';
+import { acceptHandback, type HandbackReply, replyToHandback } from '../work-queue-handback';
 import { contextRequestItemsFor, describeNeedsYouItem } from './requests';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -302,10 +302,21 @@ async function requireContextRequest(userId: string, requestId: string) {
   return request;
 }
 
-/** Answer an agent that had to stop, when its question is in this person's queue. */
-export async function answerNeedsYouBlocker(input: BlockerAnswer): Promise<void> {
-  await findItem(input.userId, needsYouRefKey({ kind: 'blocked', claimId: input.claimId }));
-  await answerBlocker(input);
+/** Reply to work an agent handed back, when it is in this person's queue. */
+export async function replyToNeedsYouWork(input: HandbackReply): Promise<void> {
+  const { userId, claimId } = input;
+  const items = await loadNeedsYouItems(userId);
+  const waiting = items.some(
+    (item) => (item.kind === 'blocked' || item.kind === 'review') && item.claimId === claimId,
+  );
+  if (!waiting) throw new NotFoundError('This item is no longer waiting on you');
+  await replyToHandback(input);
+}
+
+/** Accept work an agent submitted for review, when it is in this person's queue. */
+export async function acceptNeedsYouReview(userId: string, claimId: string): Promise<void> {
+  await findItem(userId, needsYouRefKey({ kind: 'review', claimId }));
+  await acceptHandback(userId, claimId);
 }
 
 /** Send context back to the person who asked. */

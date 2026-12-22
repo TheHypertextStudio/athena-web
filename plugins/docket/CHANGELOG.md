@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Name the task a change finishes with a `Docket-Task:` line, so landing it completes the task.
+- Make the changes a person asked for when `next_work` returns work they sent back.
 - Ask one answerable question when work is blocked, or name the task it waits for.
 - Say that `next_work` can also offer unassigned tasks where the workspace allows it.
 - Add the Weave method: recommend product feature parents with implementation subtasks in separately owned platform

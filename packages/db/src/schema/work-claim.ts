@@ -45,7 +45,10 @@ export const workClaim = pgTable(
     blockerReason: text('blocker_reason'),
     /** The task this one waits for, when that is what blocks it. Nobody is asked about it. */
     blockerTaskId: text('blocker_task_id').references(() => task.id, { onDelete: 'set null' }),
-    /** What a person answered to `blockerReason`; the task is back in the queue once it is set. */
+    /**
+     * What a person replied: the answer to `blockerReason`, or for `needs_review` the changes they
+     * want. The task is back in the queue once it is set.
+     */
     blockerAnswer: text('blocker_answer'),
     blockerAnsweredBy: text('blocker_answered_by').references(() => actor.id, {
       onDelete: 'set null',

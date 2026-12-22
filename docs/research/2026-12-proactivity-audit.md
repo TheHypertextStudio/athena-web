@@ -171,6 +171,10 @@ Files: `apps/api/src/agent/lattice-routing.ts`, `apps/api/src/agent/lattice-dele
 
 ### 6. Check submitted work before asking a person
 
+Partly done. A person now accepts finished work or sends it back from its row in Today, and the
+changes reach the next agent (`apps/api/src/services/work-queue-handback.ts`). The automatic check is
+not built.
+
 Expected effect: fewer finished tasks wait for a person to close them. Files:
 `apps/api/src/services/work-queue.ts`, `apps/api/src/routes/hub-reviews.ts`,
 `apps/api/src/agent/assignments.ts`.

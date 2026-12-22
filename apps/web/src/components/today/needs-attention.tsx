@@ -6,8 +6,8 @@
  * @remarks
  * Five groups, each answering a different question, none of them repeating the plan below:
  *
- * - **Review** — an agent finished work and handed it back. Each row names the agent and the first
- *   line of what it says it did, because that is what a person checks. These come out of the
+ * - **Review** — an agent finished work and handed it back. Each row shows the whole of what it says
+ *   it did, and is marked done or sent back in place (`review-rows.tsx`). These come out of the
  *   approvals list (see `agent-reviews.ts`), so "Approvals" only means an agent holding for a
  *   signature.
  * - **Approvals** — an agent paused and is holding for a signature. The DTO calls this "the most
@@ -48,17 +48,17 @@ import {
   type DecidableItem,
   decidableByTask,
   isReplyItem,
+  isReviewItem,
   type NeedsYouItem,
 } from './needs-you-items';
 import { NeedsYouMenu } from './needs-you-menu';
 import { ReplyRequests } from './reply-requests';
+import { ReviewRows } from './review-rows';
 import { TodaySection } from './today-section';
 import { type NeedsYouActions, useNeedsYouActions } from './use-needs-you-actions';
 
 /** Props for {@link NeedsAttention}. */
 export interface NeedsAttentionProps {
-  /** Tasks an agent handed back for review, each captioned with the agent and its summary. */
-  readonly reviews?: readonly HubTaskItem[];
   /** Tasks behind agent sessions awaiting this person's approval. */
   readonly approvals: readonly HubTaskItem[];
   /** Tasks blocked by an incomplete dependency. */
@@ -67,7 +67,7 @@ export interface NeedsAttentionProps {
   readonly dueToday: readonly HubTaskItem[];
   /** Resolve a workspace's display name for the row chip. */
   readonly orgName: (orgId: string) => string;
-  /** The Needs you queue: what each review and approval row stands for, and teammates' requests. */
+  /** The Needs you queue: finished work, what each approval row stands for, and requests. */
   readonly waiting?: readonly NeedsYouItem[];
   /** The local day the page shows, as `YYYY-MM-DD`. */
   readonly date: string;
@@ -164,7 +164,6 @@ const NO_ITEMS: readonly NeedsYouItem[] = [];
 
 /** Work that needs a decision, an answer, or a look today, none of which the plan covers. */
 export default function NeedsAttention({
-  reviews = [],
   approvals,
   blocked,
   dueToday,
@@ -175,6 +174,7 @@ export default function NeedsAttention({
 }: NeedsAttentionProps): JSX.Element | null {
   const actions = useNeedsYouActions({ date, displayTimezone });
   const waitingByTask = useMemo(() => decidableByTask(waiting), [waiting]);
+  const reviews = useMemo(() => waiting.filter(isReviewItem), [waiting]);
   const requests = useMemo(() => waiting.filter(isReplyItem), [waiting]);
   const counts = [reviews, approvals, requests, blocked, dueToday].map((group) => group.length);
   const total = counts.reduce((sum, count) => sum + count, 0);
@@ -186,7 +186,12 @@ export default function NeedsAttention({
     <TodaySection id="needs-attention-heading" heading="Needs attention" count={total}>
       <Stack gap={4}>
         <Group heading="Review" count={reviews.length} showCount={showCount}>
-          <DecisionRows heading="Review" tasks={reviews} {...decisions} />
+          <ReviewRows
+            reviews={reviews}
+            orgName={orgName}
+            displayTimezone={displayTimezone}
+            actions={actions}
+          />
         </Group>
         <Group heading="Approvals" count={approvals.length} showCount={showCount}>
           <DecisionRows heading="Approvals" tasks={approvals} {...decisions} />

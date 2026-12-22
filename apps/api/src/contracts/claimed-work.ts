@@ -11,6 +11,15 @@ export const AnsweredBlocker = z.object({
 /** One {@link AnsweredBlocker}. */
 export type AnsweredBlocker = z.infer<typeof AnsweredBlocker>;
 
+/** Work an earlier claim submitted for review, and the changes a person wants in it. */
+export const RequestedChanges = z.object({
+  summary: z.string().nullable().describe('What the earlier claim said it did.'),
+  changes: z.string().describe('What the person wants changed, as Markdown.'),
+  requestedBy: z.string().nullable().describe('Who asked, or null when they are gone.'),
+});
+/** One {@link RequestedChanges}. */
+export type RequestedChanges = z.infer<typeof RequestedChanges>;
+
 /** The claimed task, as `next_work` returns it. */
 export const ClaimedWork = z.object({
   claimId: z.string(),
@@ -24,6 +33,9 @@ export const ClaimedWork = z.object({
   renewed: z.boolean().describe('True when this session already held the claim.'),
   answeredBlocker: AnsweredBlocker.nullable().describe(
     'The newest answer to a blocker on this task, or null when there is none.',
+  ),
+  requestedChanges: RequestedChanges.nullable().describe(
+    'The newest changes a person asked for after reviewing this task, or null when there are none.',
   ),
 });
 /** One {@link ClaimedWork}. */

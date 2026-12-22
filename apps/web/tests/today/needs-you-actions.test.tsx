@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { JSX } from 'react';
 
+import { withoutReviews } from '../../src/components/today/agent-reviews';
 import NeedsAttention from '../../src/components/today/needs-attention';
 import { queryKeys } from '../../src/lib/query';
 
@@ -27,6 +28,7 @@ const calls = vi.hoisted(() => ({
   delegate: vi.fn(),
   context: vi.fn(),
   answers: vi.fn(),
+  acceptances: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -57,6 +59,7 @@ vi.mock('@/lib/api', () => {
             delegations: post(calls.delegate),
             context: post(calls.context),
             answers: post(calls.answers),
+            acceptances: post(calls.acceptances),
           },
         },
         orgs: {
@@ -110,18 +113,30 @@ const blocked = {
   summary: 'Drafted the email to the venue.',
 } as unknown as NeedsYouItem;
 
+const decision = {
+  kind: 'decision',
+  sessionId: 'session-1',
+  proposalGroupId: 'g1',
+  task: { id: task.id, organizationId: task.organizationId, title: task.title },
+  items: [{ summary: 'Send 38 emails' }, { summary: 'Mark the task done' }],
+  rationale: 'The notes are ready to send.',
+  context: null,
+  contextUnavailable: false,
+  resources: [],
+} as unknown as NeedsYouItem;
+
 /** The section reading the same two cached queries Today reads. */
 function Page(): JSX.Element {
   const queue = useQuery<NeedsYouQueue>({ queryKey: queryKeys.hubNeedsYou(), enabled: false });
   const today = useQuery<HubTodayOut>({ queryKey: queryKeys.today(DATE), enabled: false });
+  const waiting = queue.data?.items ?? [];
   return (
     <NeedsAttention
-      reviews={today.data?.needsAttention.approvals ?? []}
-      approvals={[]}
+      approvals={withoutReviews(today.data?.needsAttention.approvals ?? [], waiting)}
       blocked={[]}
       dueToday={[]}
       orgName={() => 'Acme'}
-      waiting={queue.data?.items ?? []}
+      waiting={waiting}
       date={DATE}
       displayTimezone="America/Los_Angeles"
     />
@@ -223,20 +238,9 @@ it('asks Athena unless a teammate is chosen, and never lists the person themselv
 });
 
 it('says what an approval allows and why', () => {
-  const decision = {
-    kind: 'decision',
-    sessionId: 'session-1',
-    proposalGroupId: 'g1',
-    task: { id: task.id, organizationId: task.organizationId, title: task.title },
-    items: [{ summary: 'Send 38 emails' }, { summary: 'Mark the task done' }],
-    rationale: 'The notes are ready to send.',
-    context: null,
-    contextUnavailable: false,
-    resources: [],
-  } as unknown as NeedsYouItem;
   open([decision], [task]);
 
-  const rows = screen.getByLabelText('Review');
+  const rows = screen.getByLabelText('Approvals');
   expect(within(rows).getByText('Send 38 emails')).toBeInTheDocument();
   expect(within(rows).getByText('Mark the task done')).toBeInTheDocument();
   expect(within(rows).getByText('The notes are ready to send.')).toBeInTheDocument();
@@ -267,8 +271,8 @@ it('links the files and links on the Task once, even when two items share it', (
   ];
   open(
     [
-      { ...review, resources },
-      { ...review, claimId: 'claim-2', resources },
+      { ...decision, resources },
+      { ...decision, proposalGroupId: 'g2', resources },
     ] as NeedsYouItem[],
     [task],
   );
@@ -278,6 +282,67 @@ it('links the files and links on the Task once, even when two items share it', (
     ['Donor list.csv', `/orgs/${task.organizationId}/library/attachment/a1`],
     ['Venue contract', `/orgs/${task.organizationId}/library/attachment/a2`],
   ]);
+});
+
+it('shows the whole summary of finished work, apart from approvals', () => {
+  const other = {
+    ...task,
+    id: '01JQ00000000000000000000T2',
+    title: 'Book the venue',
+  } as unknown as HubTaskItem;
+  const summary = 'Drafted 12 notes.\n\nTwo donors have no address.';
+  open([{ ...review, summary } as NeedsYouItem], [task, other]);
+
+  const rows = screen.getByLabelText('Review');
+  expect(within(rows).getByRole('link', { name: task.title })).toHaveAttribute(
+    'href',
+    `/orgs/${task.organizationId}/tasks/${task.id}`,
+  );
+  expect(rows).toHaveTextContent('Notes bot');
+  expect(rows).toHaveTextContent('Drafted 12 notes.');
+  expect(rows).toHaveTextContent('Two donors have no address.');
+  const approvals = screen.getByLabelText('Approvals');
+  expect(approvals).toHaveTextContent('Book the venue');
+  expect(approvals).not.toHaveTextContent(task.title);
+});
+
+it('keeps an approval for a Task that also has finished work to check', () => {
+  open([review, decision], [task]);
+
+  expect(screen.getByLabelText('Review')).toHaveTextContent('Drafted 12 notes.');
+  expect(screen.getByLabelText('Approvals')).toHaveTextContent('Send 38 emails');
+});
+
+it('marks finished work done from its row', async () => {
+  open([review], [task]);
+  fireEvent.click(screen.getByRole('button', { name: `Mark ${task.title} done` }));
+
+  await waitFor(() => {
+    expect(calls.acceptances).toHaveBeenCalledWith({ claimId: 'claim-1' });
+  });
+  await waitFor(() => {
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
+});
+
+it('sends finished work back with what should change', async () => {
+  open([review], [task]);
+  const back = screen.getByRole('button', { name: 'Send back' });
+  expect(back).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(`What should change in ${task.title}?`), {
+    target: { value: 'Thank them for last year too.' },
+  });
+  fireEvent.click(back);
+
+  await waitFor(() => {
+    expect(calls.answers).toHaveBeenCalledWith({
+      claimId: 'claim-1',
+      answer: 'Thank them for last year too.',
+    });
+  });
+  await waitFor(() => {
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
 });
 
 it('says when nobody answered', () => {

@@ -8,9 +8,9 @@ description: 'Published changes to Docket’s public REST compatibility contract
 Status: prerelease.
 
 Docket established its initial explicit public REST compatibility contract. Before this release,
-the public `/v1` surface had no explicit contract assertion. After this release, clients may omit
-`Docket-Version` or assert `Docket-Version: 0.1.0`, and every public REST response identifies the
-contract plus its deployed source revision.
+the public `/v1` API had no version to check against. After this release, clients may omit
+`Docket-Version` or send `Docket-Version: 0.1.0`, and every public REST response names the version
+it follows.
 
 This release does not claim that every documented capability first appeared on 2026-09-12. It
 establishes the version and response identity contract for the public REST surface.

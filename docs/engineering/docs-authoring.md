@@ -11,6 +11,12 @@ An overview explains purpose and the next useful task. A quickstart follows one 
 a result. A guide covers one task and its recovery. A reference describes exact inputs,
 authorization, outputs, and errors. A changelog describes observable changes and required action.
 
+Changelogs and release notes are public wherever they appear: the docs site, the marketing site, the
+plugin, and GitHub releases. Write what a person can do now or must do next. Leave out how it was
+built: databases, servers, hosting, background jobs, source revisions, internal names, vendors Docket
+runs on, and the technical cause of a fault. Developer entries may name the public API, its headers,
+and its errors. Do not paste commit messages into them.
+
 Begin each MDX page with a useful frontmatter title and a description of at least 30 characters.
 Use sentence case headings, descriptive links, and meaningful image/video alternative text.
 Use Mintlify's native `Steps`/`Step`, `Note`/`Warning`, `Tabs`/`Tab`, and `CodeGroup` where they help.

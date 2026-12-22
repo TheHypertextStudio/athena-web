@@ -7,7 +7,7 @@
       "summary": "The initial explicit public REST contract establishes compatibility tracking for Docket.",
       "facts": [
         "Clients can omit Docket-Version or assert the exact current contract.",
-        "Every public REST response identifies its contract and deployed source revision.",
+        "Every public REST response names the contract version it follows.",
         "This release does not mark the introduction date of every documented capability."
       ]
     }

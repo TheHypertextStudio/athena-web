@@ -337,10 +337,11 @@ Releases follow [Semantic Versioning](https://semver.org/):
 
 ### Releases today
 
-There is no automated release process. `semantic-release` produced the entries in `CHANGELOG.md`
-up to v1.3.0 on 2026-06-16; its workflow was removed afterwards, and its configuration and
-dependencies were removed from `package.json` once it became clear nothing had run it since. The
-version in the root `package.json` and the changelog both stop at that release.
+There is no automated release process. `semantic-release` tagged versions up to v1.3.0 on
+2026-06-16; its workflow was removed afterwards, and its configuration and dependencies were removed
+from `package.json` once it became clear nothing had run it since. The version in the root
+`package.json` stops at that release. `CHANGELOG.md` points to the published changelog, which is
+written by hand to the rules in [`docs-authoring.md`](../engineering/docs-authoring.md).
 
 Shipping is a push to `main`, which `ci.yml` gates and `deploy.yml` deploys — see
 [`ci-gating.md`](../engineering/ci-gating.md). Nothing tags, versions, or publishes as part of

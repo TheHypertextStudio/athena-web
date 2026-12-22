@@ -9,8 +9,7 @@
 - Add the Weave method: recommend product feature parents with implementation subtasks in separately owned platform
   delivery projects for suitable cross-platform software work. Document independent release,
   assignment, shared work, acceptance, and verified cross-project relationships.
-- Route planning, onboarding, project assignments, and relevant updates to the packaged reference;
-  include evaluation scenarios for simple work, cross-project writes, and independent releases.
+- Use the same method when planning, onboarding, assigning projects, and posting updates.
 
 ## 0.5.4
 
@@ -23,20 +22,18 @@
 
 ## 0.5.2
 
-- Keep directory starter prompts within the three-prompt submission limit.
+- Offer three starter prompts in plugin directories.
 
 ## 0.5.1
 
-- Include portable identity and MCP manifests alongside both host compatibility manifests.
-- Declare OAuth discovery and dynamic client registration for OpenAI submission without credentials.
-- Strip hook declarations from portable metadata when building the public package.
+- Work with more agent apps from the same plugin, signing in through your browser.
 
 ## 0.5.0
 
-- Establish requested persistent work-on routing through a reversible managed guidance block.
-- Add fresh Codex and Claude activation evaluations with ordinary prompts and synthetic read-only work tools.
-- Build complete hook-free public packages and separate desktop packages with startup/subagent
-  context hooks; preserve normal host trust and existing installations.
+- Keep using Docket for your work across sessions when you ask for it, and turn that off again at
+  any time.
+- Desktop installs also give Docket's context to new sessions and subagents. Existing installations
+  keep working.
 
 ## 0.4.0
 
@@ -45,15 +42,13 @@
   behavior during onboarding.
 - Add shared references for agent assignments and subagent handoffs, permissions, dependencies,
   concurrent changes, reporting ownership, and combined acceptance.
-- Move detailed recovery and monitoring procedures out of the recovery skill entrypoint.
 
 ## 0.3.0
 
 - Define the Docket Workflow: define the outcome, choose the next work, do it, verify the result,
   and update the plan. Apply the same practices across personal, team, and agent work with flexible
   structure and cadence.
-- Shorten onboarding to an entrypoint and move the method and conditional adoption procedures into
-  focused reference documents.
+- Shorten onboarding, with more detail available when you need it.
 
 ## 0.2.2
 
@@ -83,9 +78,9 @@
   current state, and acceptance criteria; relate resumed work and its outcome to the same record.
 - Make unavailable or unrefreshed Docket context explicit without inventing replacement work.
 - Complete OpenAI and Anthropic publisher, listing, support, policy, capability, and branding metadata.
-- Add existing Docket artwork, MCP review cases, commerce disclosure, and release information.
+- Add Docket artwork, a commerce disclosure, and release information.
 
 ## 0.1.0
 
 - Bundle the remote OAuth MCP connection with seven shared work-management skills.
-- Add local marketplaces for Codex and Claude Code and opt-in behavioral evaluation scenarios.
+- Install from a local marketplace in Codex or Claude Code.

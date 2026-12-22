@@ -3,16 +3,14 @@ title: 'Changelog'
 description: 'What changed in Docket, grouped by the work you can now do.'
 ---
 
-<Update label="2026-09-12" description="Public REST contract identity" tags={["Developers"]}>
-  ## REST clients can identify the contract they received
+<Update label="2026-09-12" description="REST API versions" tags={["Developers"]}>
+  ## REST responses name their API version
 
-The public REST surface now publishes the prerelease `0.1.0` compatibility contract. Clients may
-omit `Docket-Version` or assert that exact version. Every public REST response identifies the
-contract and deployed source revision.
+The public REST API now has a version number, starting with the prerelease `0.1.0`. Clients can leave
+out the `Docket-Version` header or send that exact version, and every response names the version it
+follows.
 
-This change establishes response identity. It does not claim that every documented API capability
-started on this date. Docket still publishes no SDK or outbound webhooks, and it supports one
-current public contract.
+Docket has no SDK or outbound webhooks yet, and it supports one API version at a time.
 
 Read [API versions](/developers/api-versions) before pinning a client.
 
@@ -61,8 +59,7 @@ chat.
 ## Work views use the same controls
 
 Task, Project, Program, and Initiative lists now share their filter, group, sort, display, and
-creation behavior. Detail pages open from local data first and then reconcile with the current
-server record.
+creation behavior. Detail pages show what you last saw right away, then update.
 
 </Update>
 

@@ -310,7 +310,12 @@ export function EntityListRow({
         ) : null}
       </span>
       {meta !== undefined && meta !== null ? (
-        <span className="text-on-surface-variant text-body-medium hidden shrink-0 items-center gap-x-4 gap-y-1 @md/row:flex">
+        <span
+          className={cn(
+            'text-on-surface-variant text-body-medium hidden shrink-0 items-center gap-x-4 gap-y-1 @md/row:flex',
+            wrap === 'all' && 'min-h-6 self-start',
+          )}
+        >
           {meta}
         </span>
       ) : null}
@@ -318,6 +323,9 @@ export function EntityListRow({
         <span
           className={cn(
             'flex shrink-0 items-center gap-2',
+            // A row shown in full can be many lines tall, so its controls stay beside the title. The
+            // negative margin centres a 32px control on the title's 24px line.
+            wrap === 'all' && '-my-1 self-start',
             revealTrailingOnHover &&
               'opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100',
           )}

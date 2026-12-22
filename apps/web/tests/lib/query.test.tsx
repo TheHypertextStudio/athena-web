@@ -28,6 +28,7 @@ import {
   seedListItem,
   SessionExpiredError,
   useApiMutation,
+  unwrap,
   useApiQuery,
 } from '../../src/lib/query';
 import { deferred } from '../support/deferred';
@@ -525,6 +526,13 @@ describe('useApiMutation', () => {
       expect(result.current.isError).toBe(true);
     });
     expect(result.current.error?.message).toBe('Could not update the project.');
+  });
+});
+
+describe('unwrap', () => {
+  it('treats a 204 as a finished write rather than a broken response', async () => {
+    const call = () => Promise.resolve(new Response(null, { status: 204 }));
+    await expect(unwrap(call, 'Could not save.')).resolves.toBeUndefined();
   });
 });
 

@@ -347,7 +347,7 @@ type RpcResponseBody<TResponse extends RpcResponse<unknown>> = Awaited<
  * discriminated response unions.
  * @param call - A thunk performing exactly one Hono RPC call.
  * @param fallbackMessage - Application-owned copy for this operation.
- * @returns the parsed response body.
+ * @returns the parsed response body, or `undefined` for a 204, which has none.
  * @throws {ApiRequestError} when the response is non-OK.
  * @throws {ApiRequestError} when the request itself rejects (network failure).
  */
@@ -395,6 +395,8 @@ export async function unwrap(
       ...(organizationId ? { organizationId } : {}),
     });
   }
+  // A 204 has no body to parse. The write happened, so an empty answer is not a contract mismatch.
+  if (response.status === 204) return undefined;
   try {
     return await response.json();
   } catch (caught) {

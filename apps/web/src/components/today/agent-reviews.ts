@@ -11,10 +11,16 @@
  * by knowing who did what.
  */
 import type { HubTaskItem } from '../../lib/contracts/hub';
-import { useMemo } from 'react';
 
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
+
+import type { NeedsYouItem } from './needs-you-items';
+
+/** The most items the API returns in one read. */
+const QUEUE_LIMIT = '100';
+/** One shared empty list, so a pending read does not re-render every row. */
+const NOTHING_WAITING: readonly NeedsYouItem[] = [];
 
 /** The part of a `kind: review` Needs you item Today reads. */
 export interface AgentReview {
@@ -73,15 +79,14 @@ function isReview(item: NeedsYouKind): item is AgentReview {
   return item.kind === 'review';
 }
 
-/** Split Today's approvals using the caller's Needs you queue. */
-export function useSplitReviews(approvals: readonly HubTaskItem[]): SplitReviews {
+/** Everything waiting on the signed-in person, or an empty list until it loads. */
+export function useNeedsYouItems(): readonly NeedsYouItem[] {
   const needsYou = useApiQuery(
     apiQueryOptions(
       queryKeys.hubNeedsYou(),
-      () => api.v1.hub['needs-you'].$get({ query: {} }),
+      () => api.v1.hub['needs-you'].$get({ query: { limit: QUEUE_LIMIT } }),
       'Could not load the work waiting on you.',
     ),
   );
-  const items = needsYou.data?.items;
-  return useMemo(() => splitReviews(approvals, items ?? []), [approvals, items]);
+  return needsYou.data?.items ?? NOTHING_WAITING;
 }

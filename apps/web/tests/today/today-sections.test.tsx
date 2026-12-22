@@ -74,6 +74,9 @@ function task(overrides: TaskOverrides): HubTaskItem {
   } as HubTaskItem;
 }
 
+/** The day and timezone the page passes to the section. */
+const PAGE_DAY = { date: '2026-10-06', displayTimezone: 'America/Los_Angeles' };
+
 const orgName = (orgId: string): string => (orgId === ORG_A ? 'Acme' : 'Hope Fund');
 
 /** {@link task} plus the accepted-plan enrichment `DayPlan` reads. */
@@ -153,7 +156,7 @@ it('offers Adjust plan from the current task once the day is accepted', async ()
 describe('NeedsAttention', () => {
   it('renders nothing at all when nothing is waiting', () => {
     const { container } = render(
-      <NeedsAttention approvals={[]} blocked={[]} dueToday={[]} orgName={orgName} />,
+      <NeedsAttention approvals={[]} blocked={[]} dueToday={[]} orgName={orgName} {...PAGE_DAY} />,
     );
     // A clear day is a short page. An empty "Needs you" heading over two empty groups would be
     // three lines of chrome announcing the absence of work.
@@ -167,6 +170,7 @@ describe('NeedsAttention', () => {
         blocked={[task({ id: 'b1', title: 'Ship the rollout' })]}
         dueToday={[]}
         orgName={orgName}
+        {...PAGE_DAY}
       />,
     );
 
@@ -182,6 +186,7 @@ describe('NeedsAttention', () => {
         blocked={[task({ id: 'b1', title: 'Ship it' })]}
         dueToday={[]}
         orgName={orgName}
+        {...PAGE_DAY}
       />,
     );
     expect(screen.queryByRole('heading', { name: /approval/i })).not.toBeInTheDocument();
@@ -210,6 +215,7 @@ describe('NeedsAttention', () => {
         blocked={[]}
         dueToday={[]}
         orgName={orgName}
+        {...PAGE_DAY}
       />,
     );
 

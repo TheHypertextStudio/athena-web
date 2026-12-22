@@ -93,7 +93,7 @@ export function localInputResolutionError(
   value: string,
   displayTimezone: string,
   occurrence: LocalInputOccurrence | null,
-  fieldLabel: 'start' | 'end',
+  fieldLabel: 'start' | 'end' | 'return',
 ): string | null {
   const resolution = resolveLocalInputValue(value, displayTimezone);
   if (!resolution) return `Choose a valid ${fieldLabel} time.`;

@@ -52,10 +52,7 @@ function readDomainRegistry(): DomainRegistry {
 function domainPackages(): DomainPackage[] {
   return collectWorkspacePackages()
     .filter((workspacePackage) => workspacePackage.group === 'domains')
-    .map(({ manifest, manifestPath }) => ({
-      manifest,
-      manifestPath,
-    }));
+    .map(({ manifest, manifestPath }) => ({ manifest, manifestPath }));
 }
 
 function isExportObject(value: unknown): value is Record<string, unknown> {
@@ -393,6 +390,8 @@ describe('domain registry policy', () => {
       './zoned-time',
       './work-schedule',
       './daily-capacity',
+      './deferral',
+      './event-tasks',
       './daily-plan-flow',
       './daily-proposal',
       './daily-plan-execution',

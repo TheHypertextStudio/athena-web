@@ -119,7 +119,7 @@
           "id": "walk-outcome-plan",
           "kind": "core",
           "path": "/orgs/{orgId}/plans/{planId}",
-          "ready": "text=Ready for paid teams >> visible=true",
+          "ready": "html[data-collateral-settled]",
           "fps": 60,
           "min_fps": 30,
           "max_duration_s": 25,

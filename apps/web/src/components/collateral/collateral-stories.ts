@@ -24,6 +24,7 @@ export const COLLATERAL_STORIES: Readonly<Record<string, readonly CollateralStep
   /** Robin reads the paid-teams outcome, then opens the launch and billing work under it. */
   'walk-outcome-plan': [
     { do: 'wait', text: 'Ready for paid teams' },
+    { do: 'wait', selector: 'html[data-collateral-settled]' },
     { do: 'pause', seconds: 1.4 },
     { do: 'beat', id: 'outcome' },
     {

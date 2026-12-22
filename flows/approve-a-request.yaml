@@ -1,0 +1,8 @@
+flow: approve-a-request
+scenario: northline
+open: request:release-notes
+steps:
+  - expect: { control: request.title, text: Start the release notes with CSV export }
+  - tap: request.approve
+  - expect: { control: request.title, text: Start the release notes with CSV export, gone: true }
+  - beat: approved

@@ -38,7 +38,8 @@ const TEST_DIR = join(import.meta.dirname, 'e2e');
 
 /**
  * The journeys a release may not ship without: every primary screen settling, the shared roster,
- * Workers routing parity, and daily planning from confirmation through accepted history.
+ * Workers routing parity, daily planning from confirmation through accepted history, and the flows
+ * shared with Docket for Android.
  */
 const RELEASE_SPECS = [
   'release/**/*.spec.ts',
@@ -46,6 +47,7 @@ const RELEASE_SPECS = [
   'work/daily-planning-activity.spec.ts',
   'work/daily-planning-day-review.spec.ts',
   'work/daily-planning-short-blocks.spec.ts',
+  'flows/flows.spec.ts',
 ].map((pattern) => join(TEST_DIR, pattern));
 
 const stack = acceptanceStack();

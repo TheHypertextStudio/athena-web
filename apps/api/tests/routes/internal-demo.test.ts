@@ -24,7 +24,9 @@ import {
   seedTask,
   seedUserWithHub,
 } from '../support/routes-harness';
+import { listProposalGroups } from '../../src/agent/proposals';
 import { onError } from '../../src/error';
+import { pendingElicitationsFor } from '../../src/services/elicitation-service';
 
 const J = { 'content-type': 'application/json' };
 const DEMO = { startAt: '2025-12-08T09:00:00-08:00', endAt: '2026-01-06T08:50:00-08:00' };
@@ -306,6 +308,73 @@ describe('demo Athena work', () => {
         new Date(at).toISOString(),
       ),
     );
+  });
+
+  it('stops on a change the owner can approve', async () => {
+    const { orgId, userId, taskId } = await seededWorkspace();
+    await grantOwnersView(orgId);
+    const input = { orgId, entity: 'task', scope: { ids: [taskId] }, set: { priority: 'high' } };
+    const response = await stageWork(fakeSession(userId), orgId, {
+      ...WORK,
+      taskId,
+      waitingOn: {
+        kind: 'approval',
+        at: '2026-01-06T09:36:00-08:00',
+        tool: 'update',
+        summary: 'Raise the priority to high',
+        input,
+      },
+    });
+    expect(response.status).toBe(201);
+    const { sessionId } = (await response.json()) as { sessionId: string };
+    const session = one(
+      await schema.db
+        .select()
+        .from(schema.agentSession)
+        .where(eq(schema.agentSession.id, sessionId)),
+    );
+    expect(session.status).toBe('awaiting_approval');
+    const [group] = await listProposalGroups(sessionId);
+    expect(group?.items).toMatchObject([
+      { tool: 'update', connection: null, summary: 'Raise the priority to high', input },
+    ]);
+  });
+
+  it('stops on a question the owner can answer', async () => {
+    const { orgId, userId, taskId } = await seededWorkspace();
+    await grantOwnersView(orgId);
+    const response = await stageWork(fakeSession(userId), orgId, {
+      ...WORK,
+      taskId,
+      steps: [],
+      waitingOn: {
+        kind: 'question',
+        at: '2026-01-06T09:36:00-08:00',
+        question: 'When should the article go live?',
+        actionSummary: 'Publishes the article',
+        options: [
+          { value: 'beta', label: 'With the beta' },
+          { value: 'now', label: 'Now' },
+        ],
+      },
+    });
+    expect(response.status).toBe(201);
+    const { sessionId } = (await response.json()) as { sessionId: string };
+    const [question] = await pendingElicitationsFor(userId);
+    expect(question?.row).toMatchObject({
+      sessionId,
+      taskId,
+      question: 'When should the article go live?',
+      spec: { kind: 'select', options: [{ value: 'beta' }, { value: 'now' }] },
+    });
+    // The local scheduler expires a question after half an hour, which is shorter than a capture.
+    expect(question?.row.expiresAt.getTime()).toBeGreaterThan(Date.now() + 86_400_000);
+  });
+
+  it('refuses work with nothing done and nothing to wait on', async () => {
+    const { orgId, userId, taskId } = await seededWorkspace();
+    const response = await stageWork(fakeSession(userId), orgId, { ...WORK, taskId, steps: [] });
+    expect(response.status).toBe(422);
   });
 
   it('refuses a task from another workspace', async () => {

@@ -23,6 +23,7 @@
     "test:performance": "NODE_OPTIONS=\"${NODE_OPTIONS:+$NODE_OPTIONS }--no-experimental-webstorage\" vitest run tests/components/canvas/graph-layout-performance.test.ts --maxWorkers=1",
     "test:e2e": "playwright test",
     "clean": "rm -rf .next .turbo *.tsbuildinfo",
+    "test:screens": "playwright test e2e/flows/screens.spec.ts",
     "test:e2e:evidence": "E2E_EVIDENCE=1 playwright test",
     "build:worker": "DOCKET_WORKERS_BUILD=1 NODE_OPTIONS=--max-old-space-size=4096 next build --webpack && tsx ../../packages/service-worker/bin/build.ts --app-root=. --production && opennextjs-cloudflare build --skipNextBuild",
     "preview:worker": "opennextjs-cloudflare preview",
@@ -113,7 +114,8 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "wrangler": "4.148.0"
+    "wrangler": "4.148.0",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=24 <25",

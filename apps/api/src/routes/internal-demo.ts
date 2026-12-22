@@ -25,11 +25,17 @@
  * caller gives, and leaves the session `running`. Nothing executes it afterwards. The stamps are
  * written in demo time directly because the backdate cannot reach Athena's rows: they belong to
  * the owner's account rather than the workspace.
+ *
+ * The same route can leave the work stopped on the person instead, through `waitingOn`: a change
+ * for them to approve, or a question for them to answer. Both are the rows the agent loop writes
+ * when a turn ends that way, so approving one runs the real tool against the workspace.
  */
 import {
   actor,
+  agentElicitation,
   agentSession,
   db,
+  genId,
   organization,
   role,
   sessionActivity,
@@ -40,6 +46,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { materializeSessionElicitations } from '../agent/elicitation-scope';
+import { DOCKET_CONNECTION } from '../agent/docket-connection';
 import { requireSessionPrincipal } from '../auth/principal-middleware';
 import type { AppEnv } from '../context';
 import { env } from '../env';
@@ -49,7 +57,11 @@ import { backdateWorkspace } from '../lib/demo-backdate';
 import { zJson } from '../lib/validate';
 import { assertProductCapability } from '../product-capability';
 import { dispatchAthenaWork, resolveCanonicalConversation } from './agent-dispatch';
+import type { SessionRow } from './agent-session-helpers';
 import { resolveAthenaWorkInvocation } from './me-athena-context';
+
+/** How long a staged question stays open. */
+const QUESTION_LIFETIME_MS = 30 * 86_400_000;
 
 /** The demo-time window a workspace's history should appear to span. */
 const BackdateIn = z
@@ -62,7 +74,28 @@ const BackdateIn = z
     path: ['endAt'],
   });
 
-/** Athena's staged work on one task: the person's request, then Athena's progress notes. */
+/** What the staged work waits on the person for: a change to approve, or a question to answer. */
+const WaitingOn = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('approval'),
+    at: z.iso.datetime({ offset: true }),
+    tool: z.string().min(1).max(100),
+    summary: z.string().min(1).max(500),
+    input: z.record(z.string(), z.unknown()),
+  }),
+  z.object({
+    kind: z.literal('question'),
+    at: z.iso.datetime({ offset: true }),
+    question: z.string().min(1).max(500),
+    actionSummary: z.string().min(1).max(200),
+    options: z
+      .array(z.object({ value: z.string(), label: z.string() }))
+      .min(2)
+      .max(6),
+  }),
+]);
+
+/** Athena's staged work on one task: the request, Athena's notes, and what it now waits on. */
 const AthenaWorkIn = z
   .object({
     taskId: z.string().min(1),
@@ -70,15 +103,20 @@ const AthenaWorkIn = z
     startedAt: z.iso.datetime({ offset: true }),
     steps: z
       .array(z.object({ at: z.iso.datetime({ offset: true }), text: z.string().min(1).max(2_000) }))
-      .min(1)
       .max(20),
+    waitingOn: WaitingOn.optional(),
+  })
+  .refine(({ steps, waitingOn }) => steps.length > 0 || waitingOn !== undefined, {
+    message: 'Staged work needs a step or something it waits on.',
+    path: ['steps'],
   })
   .refine(
-    ({ startedAt, steps }) =>
-      steps.every(
-        (step, index) =>
-          Date.parse(step.at) > Date.parse(index === 0 ? startedAt : (steps[index - 1]?.at ?? '')),
-      ),
+    ({ startedAt, steps, waitingOn }) => {
+      const times = [startedAt, ...steps.map(({ at }) => at), ...(waitingOn ? [waitingOn.at] : [])];
+      return times.every(
+        (at, index) => index === 0 || Date.parse(at) > Date.parse(times[index - 1] ?? ''),
+      );
+    },
     { message: 'Each step must come after the request and the step before it.', path: ['steps'] },
   );
 
@@ -128,8 +166,72 @@ async function requireWorkspaceTask(organizationId: string, taskId: string): Pro
   if (rows.length === 0) throw new NotFoundError();
 }
 
+/** The status the agent loop leaves a session in for what it waits on, or `running` for nothing. */
+function stagedStatus(
+  waitingOn: z.infer<typeof WaitingOn> | undefined,
+): 'running' | 'awaiting_approval' | 'awaiting_input' {
+  if (!waitingOn) return 'running';
+  return waitingOn.kind === 'approval' ? 'awaiting_approval' : 'awaiting_input';
+}
+
 /**
- * Open Athena's session on the task and leave it running with the given history.
+ * Stop the session on the person, with the row the agent loop writes for a proposal or question.
+ *
+ * @param session - The staged session, already carrying its request and notes.
+ * @param organizationId - The workspace the proposed change applies to.
+ * @param waitingOn - What the person has to approve or answer, in demo time.
+ */
+async function stopOnPerson(
+  session: SessionRow,
+  organizationId: string,
+  waitingOn: z.infer<typeof WaitingOn>,
+): Promise<void> {
+  const at = new Date(waitingOn.at);
+  const stamps = { createdAt: at, updatedAt: at };
+  if (waitingOn.kind === 'approval') {
+    const { tool, summary, input } = waitingOn;
+    await db.insert(sessionActivity).values({
+      sessionId: session.id,
+      organizationId,
+      type: 'action',
+      approvalStatus: 'proposed',
+      proposalGroupId: genId(),
+      body: {
+        action: {
+          kind: tool,
+          summary,
+          toolCall: { connection: DOCKET_CONNECTION, tool, input, toolUseId: genId() },
+          mode: 'proposal',
+        },
+      },
+      ...stamps,
+    });
+    return;
+  }
+  const { question, actionSummary, options } = waitingOn;
+  await db.insert(sessionActivity).values({
+    sessionId: session.id,
+    organizationId: null,
+    type: 'elicitation',
+    body: {
+      text: question,
+      actionSummary,
+      responseType: 'select',
+      options,
+      toolUseId: genId(),
+    } as SessionActivityBody,
+    ...stamps,
+  });
+  await materializeSessionElicitations(session);
+  // A question normally expires within the hour, and the demo workspace has to outlast a capture.
+  await db
+    .update(agentElicitation)
+    .set({ ...stamps, expiresAt: new Date(Date.now() + QUESTION_LIFETIME_MS) })
+    .where(eq(agentElicitation.sessionId, session.id));
+}
+
+/**
+ * Open Athena's session on the task and leave it with the given history.
  *
  * @param ownerUserId - The workspace owner who hands Athena the work.
  * @param organizationId - The workspace the task lives in.
@@ -187,13 +289,14 @@ async function stageAthenaWork(
   await db
     .update(agentSession)
     .set({
-      status: 'running',
+      status: stagedStatus(body.waitingOn),
       createdAt: startedAt,
       startedAt,
       currentStep: last?.text ?? null,
       currentStepAt: last ? new Date(last.at) : startedAt,
     })
     .where(eq(agentSession.id, session.id));
+  if (body.waitingOn) await stopOnPerson(session, organizationId, body.waitingOn);
   // A conversation opened by this call would otherwise be dated after the work it holds.
   if (conversation.createdAt > startedAt) {
     await db

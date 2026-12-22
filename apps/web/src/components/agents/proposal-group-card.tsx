@@ -25,6 +25,7 @@ import { ProposalInputRows } from '@/components/athena/proposal-input-rows';
 import { taskIdsFromInput, useHighlightHandlers } from '@/components/athena/proposal-highlight';
 import DocketLink from '@/components/docket-link';
 import { describeProposal, isOutwardProposal } from '@/lib/athena/describe-proposal';
+import { CONTROLS } from '@/lib/controls';
 
 /** Props for {@link ProposalGroupCard}. */
 export interface ProposalGroupCardProps {
@@ -187,6 +188,9 @@ function ProposalDecisionActions({
     }
     onDecide(group.proposalGroupId, 'approve');
   };
+  const next = needsReview
+    ? { name: CONTROLS.request.review, label: 'Review' }
+    : { name: CONTROLS.request.approve, label: approveLabel(count, selection.length) };
   return (
     <div className="flex items-center gap-2">
       {target?.unavailable === 'temporary' ? (
@@ -195,13 +199,19 @@ function ProposalDecisionActions({
         </Button>
       ) : null}
       {target?.unavailable ? null : (
-        <Button size="sm" disabled={pending || target?.loading === true} onClick={decide}>
-          {needsReview ? 'Review' : approveLabel(count, selection.length)}
+        <Button
+          size="sm"
+          data-testid={next.name}
+          disabled={pending || target?.loading === true}
+          onClick={decide}
+        >
+          {next.label}
         </Button>
       )}
       <Button
         variant={target?.unavailable ? 'ghost' : 'ghost-destructive'}
         size="sm"
+        data-testid={CONTROLS.request.reject}
         disabled={pending}
         onClick={() => {
           onDecide(group.proposalGroupId, 'reject');
@@ -296,6 +306,7 @@ function ProposalRowTitle({
   return (
     <button
       type="button"
+      data-testid={CONTROLS.request.title}
       disabled={!canAct || !ghost || pending}
       onClick={() => {
         setEditing(true);

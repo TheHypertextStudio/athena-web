@@ -302,6 +302,37 @@ before the backdate. It opens the session through the same dispatcher the compan
 to the task, writes the request and Athena's notes at those demo instants, and leaves it `running`.
 It has the same gate and owner check as the backdate route.
 
+Add `waitingOn` to leave Athena stopped on the person instead. `{ kind: 'approval', at, tool, summary,
+input }` proposes a change, and approving it runs the real tool. `{ kind: 'question', at, question,
+actionSummary, options }` asks something. The Northline seed stages both.
+
+---
+
+## Opening any screen and playing a flow
+
+A flow is a list of steps a person takes, in [`flows/`](../../flows). Docket for Android has the same
+files and plays them on a phone. The format is defined in product-standards' `docs/app-control.md`.
+
+```bash
+pnpm --filter @docket/web exec playwright test e2e/flows/flows.spec.ts    # every flow
+pnpm --filter @docket/web test:screens                                    # every screen
+```
+
+- **Controls** are named in `apps/web/src/lib/controls.ts` and carry the name as `data-testid`. Name
+  the thing and its purpose, such as `request.approve`, because Android can show the same thing on
+  another screen. Changing a name breaks the flows that use it on both platforms.
+- **Screens** are named in `apps/web/e2e/flows/screens.ts`. A new `page.tsx` fails
+  `screens.spec.ts` until it has a name there, or a reason it isn't opened. `request:release-notes`
+  opens one item of a screen that shows many.
+- **Content** is the Northline workspace. Each flow signs up its own account and seeds it, because a
+  flow really changes the workspace it runs in.
+
+`test:screens` opens every screen, and fails when one doesn't load, throws, scrolls sideways or has a
+control a screen reader can't name. It saves a picture of each in light and dark under
+`apps/web/test-results/screens`. It takes about ten minutes on a development server, so it runs on
+demand. The flows run in the release acceptance suite, on the Studio's own runners. They add about a
+minute to each push to `main`, most of it signing up and seeding.
+
 ---
 
 ## The database is shared with the API test suite

@@ -279,3 +279,69 @@ export const ATHENA_WORK = {
     ],
   ],
 } as const;
+
+/** One change Athena proposes, or one question it asks, on a task from {@link PLAN_PROJECTS}. */
+export type AthenaRequest = {
+  readonly task: string;
+  readonly prompt: string;
+  readonly startedAt: string;
+  readonly at: string;
+} & (
+  | {
+      readonly kind: 'approval';
+      readonly tool: string;
+      readonly summary: string;
+      /** The tool's input; the seed adds the workspace and task to a Docket change. */
+      readonly input: Readonly<Record<string, unknown>>;
+    }
+  | {
+      readonly kind: 'question';
+      readonly question: string;
+      readonly actionSummary: string;
+      readonly options: readonly { readonly value: string; readonly label: string }[];
+    }
+);
+
+/** What Athena waits on Jordan for at 9:41, the same three requests Docket for Android shows. */
+export const ATHENA_REQUESTS: readonly AthenaRequest[] = [
+  {
+    kind: 'approval',
+    task: 'pilot-reply',
+    prompt: 'Draft a reply to Halden about exports and the kickoff',
+    startedAt: '09:05',
+    at: '09:12',
+    tool: 'send_email',
+    summary: 'Email Halden about exports and the kickoff',
+    input: {
+      to: 'Ingrid Moen, Halden',
+      subject: 'CSV export and your kickoff',
+      body: 'Hi Ingrid,\n\nCSV export is in review now and ships with Northline Pro on January 23. We are testing it on a copy of your pilot workspace.\n\nAlex will send the kickoff agenda this week.\n\nJordan',
+    },
+  },
+  {
+    kind: 'question',
+    task: 'offline-article',
+    prompt: 'Update the offline sync article for the beta',
+    startedAt: '08:40',
+    at: '08:47',
+    question: 'When should the offline sync article go live?',
+    actionSummary: 'Publishes the updated article',
+    options: [
+      { value: 'beta', label: 'With the beta on January 28' },
+      { value: 'now', label: 'As soon as I approve it' },
+    ],
+  },
+  {
+    kind: 'approval',
+    task: 'release-notes',
+    prompt: 'Start the release notes',
+    startedAt: '08:24',
+    at: '08:31',
+    tool: 'update',
+    summary: 'Start the release notes with CSV export',
+    input: {
+      description:
+        'Export every project, task, and comment in your workspace to CSV. We email you a download link that works for 24 hours.',
+    },
+  },
+];

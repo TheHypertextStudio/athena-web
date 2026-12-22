@@ -1,6 +1,6 @@
 'use client';
 
-import { useIsFetching } from '@tanstack/react-query';
+import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import { type JSX, useEffect } from 'react';
 
 import { beat, getCollateralSession, pause, signalDone, signalReady } from '@/lib/collateral';
@@ -13,7 +13,7 @@ import { COLLATERAL_STORIES, type CollateralStep } from './collateral-stories';
  */
 let startedStory: string | null = null;
 
-/** How long every query must stay idle before a still counts as fully loaded. */
+/** How long every request must stay idle before the page counts as settled. */
 const SETTLE_MS = 1_200;
 
 /** How long a story waits for the element its next step needs before it gives up. */
@@ -137,12 +137,12 @@ export function CollateralBridge(): JSX.Element | null {
 
 /** Drives one capture. Split out so a normal page never subscribes to every query's status. */
 function ActiveCollateralBridge(): null {
-  const fetching = useIsFetching();
-  // Stills wait for `html[data-collateral-settled]`, so a capture never catches a rail or an
+  const requests = useIsFetching() + useIsMutating();
+  // Stills and flows wait for `html[data-collateral-settled]`, so a capture never catches a rail or an
   // activity list that is still loading after the page's own content appeared.
   useEffect(() => {
     const root = document.documentElement;
-    if (fetching > 0) {
+    if (requests > 0) {
       delete root.dataset['collateralSettled'];
       return;
     }
@@ -152,7 +152,7 @@ function ActiveCollateralBridge(): null {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [fetching]);
+  }, [requests]);
   useEffect(() => {
     const session = getCollateralSession();
     if (!session) return;

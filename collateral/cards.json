@@ -1,0 +1,110 @@
+{
+  "font": "site/assets/onest.woff2",
+  "mark": "site/favicon.svg",
+  "wordmark": "docket",
+  "themes": {
+    "light": {
+      "page": "#f0f5f6",
+      "ink": "#234858",
+      "edge": "#93b2bf",
+      "minor": "rgba(73,111,124,.09)",
+      "frame": "rgba(37,94,122,.42)",
+      "tick": "#255e7a",
+      "shadow": "0 1px 2px rgba(35,72,88,.10), 0 18px 48px -12px rgba(35,72,88,.28)",
+      "lift": "0 2px 4px rgba(35,72,88,.14), 0 28px 64px -10px rgba(35,72,88,.42)"
+    },
+    "dark": {
+      "page": "#142e40",
+      "ink": "#e3edf3",
+      "edge": "#557d94",
+      "minor": "rgba(155,189,198,.07)",
+      "frame": "rgba(134,185,212,.40)",
+      "tick": "#86b9d4",
+      "shadow": "0 1px 2px rgba(0,0,0,.35), 0 22px 56px -12px rgba(0,0,0,.55)",
+      "lift": "0 2px 6px rgba(0,0,0,.45), 0 32px 72px -10px rgba(0,0,0,.7)"
+    }
+  },
+  "cards": {
+    "one-platform": {
+      "headline": ["One platform", "for every kind", "of work."],
+      "sheets": [
+        {
+          "src": "captures/plan-outcome/laptop-{appearance}.png",
+          "left": 624,
+          "top": 48,
+          "width": 928,
+          "kind": "screen"
+        },
+        {
+          "src": "captures/task-brief/phone-{appearance}.png",
+          "left": 1248,
+          "top": 144,
+          "width": 304,
+          "kind": "phone"
+        }
+      ]
+    },
+    "connected-tasks": {
+      "headline": ["Daily tasks,", "connected to the", "wider plan."],
+      "sheets": [
+        {
+          "src": "captures/plan-day/phone-{appearance}.png",
+          "left": 624,
+          "top": 144,
+          "width": 312,
+          "kind": "phone"
+        },
+        {
+          "src": "captures/plan-outcome/parts/plan-spine/laptop-{appearance}.png",
+          "left": 984,
+          "top": 48,
+          "width": 568,
+          "kind": "part"
+        }
+      ]
+    },
+    "whole-portfolio": {
+      "headline": ["Your whole", "portfolio,", "week by week."],
+      "sheets": [
+        {
+          "src": "captures/portfolio-timeline/parts/portfolio-bars/laptop-{appearance}.png",
+          "left": 768,
+          "top": 48,
+          "width": 784,
+          "kind": "part"
+        }
+      ]
+    },
+    "same-brief": {
+      "headline": ["People and", "agents share the", "same brief."],
+      "sheets": [
+        {
+          "src": "captures/task-brief/laptop-{appearance}.png",
+          "left": 624,
+          "top": 48,
+          "width": 928,
+          "kind": "screen"
+        },
+        {
+          "src": "captures/task-brief/parts/agent-activity/laptop-{appearance}.png",
+          "left": 1008,
+          "top": 144,
+          "width": 544,
+          "kind": "part"
+        }
+      ]
+    },
+    "plan-the-day": {
+      "headline": ["Plan the day", "around the work", "that matters."],
+      "sheets": [
+        {
+          "src": "captures/plan-day/parts/today-plan-list/laptop-{appearance}.png",
+          "left": 624,
+          "top": 144,
+          "width": 928,
+          "kind": "part"
+        }
+      ]
+    }
+  }
+}

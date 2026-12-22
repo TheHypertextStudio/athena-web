@@ -7,6 +7,8 @@ import { SearchUsedIn } from './search';
 
 /** The two existing Library material kinds. */
 export const LibraryKind = z.enum(['external_resource', 'attachment']);
+/** A Library material kind value. */
+export type LibraryKind = z.infer<typeof LibraryKind>;
 /**
  * What a Library item can be found by. One item can have several types: a report posted with a
  * comment is an attachment, a deliverable and a document.
@@ -57,6 +59,17 @@ export const LibraryDetail = LibrarySummary.extend({
 });
 /** A Library detail value. */
 export type LibraryDetail = z.infer<typeof LibraryDetail>;
+
+/** One Library item as the app opens it. */
+export const LibraryItemOut = LibrarySummary.extend({
+  usedBy: EntityReferencesOut,
+  excerpt: z
+    .string()
+    .nullable()
+    .describe('The opening text of an uploaded file; null when the file has no readable text.'),
+}).meta({ id: 'LibraryItemOut' });
+/** A Library item value. */
+export type LibraryItemOut = z.infer<typeof LibraryItemOut>;
 
 /** A bounded discovery request; no workspace means the caller's full accessible corpus. */
 export const ListResourcesInput = z.object({

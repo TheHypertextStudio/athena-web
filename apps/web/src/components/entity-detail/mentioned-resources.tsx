@@ -11,7 +11,7 @@
  */
 import { RESOURCE_PROVIDER_LABEL } from '@docket/connections/resource-provider-contract';
 import { type EntityMention } from '../../lib/contracts/mention';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import {
   SEARCH_KIND_ICON,
@@ -20,6 +20,7 @@ import {
 } from '@/components/command-palette/use-hub-search';
 import { RESOURCE_TYPE_ICON, RESOURCE_TYPE_LABEL } from '@/components/mentions/mention-glyphs';
 import Link from '@/components/docket-link';
+import { ResourceLink } from '@/components/library/resource-link';
 
 /** Props for {@link MentionedResources}. */
 export interface MentionedResourcesProps {
@@ -39,6 +40,36 @@ function provenance(mention: EntityMention): string {
     .map((field) => (field === 'body' ? 'the update' : field))
     .join(' and ');
   return mention.occurrences > 1 ? `${mention.occurrences}× in ${where}` : `in ${where}`;
+}
+
+interface MentionLinkProps {
+  readonly mention: EntityMention;
+  readonly children: ReactNode;
+}
+
+/** Open a mentioned record, or a mentioned link in the side panel. */
+function MentionLink({ mention, children }: MentionLinkProps): JSX.Element {
+  const className =
+    'hover:bg-surface-container focus-visible:bg-surface-container flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-(--dur-fast) outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)';
+  const { resource } = mention;
+  if (resource)
+    return (
+      <ResourceLink
+        item={{ orgId: resource.organizationId, kind: 'external_resource', id: resource.id }}
+        className={className}
+      >
+        {children}
+      </ResourceLink>
+    );
+  return (
+    <Link
+      href={mention.href}
+      {...(mention.ref.kind === 'external' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      className={className}
+    >
+      {children}
+    </Link>
+  );
 }
 
 /**
@@ -74,21 +105,16 @@ export default function MentionedResources({
             const kindLabel =
               mention.ref.kind === 'entity'
                 ? SEARCH_KIND_LABEL[searchKindFor(mention.ref.entityKind)]
-                : `${RESOURCE_PROVIDER_LABEL[external?.provider ?? 'web']} · ${RESOURCE_TYPE_LABEL[external?.resourceType ?? 'unknown']}`;
-            const isExternal = mention.ref.kind === 'external';
+                : `${RESOURCE_PROVIDER_LABEL[external?.provider ?? 'web']} ${RESOURCE_TYPE_LABEL[external?.resourceType ?? 'unknown'].toLowerCase()}`;
 
             return (
               <li key={mention.key}>
-                <Link
-                  href={mention.href}
-                  {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className="hover:bg-surface-container focus-visible:bg-surface-container flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-(--dur-fast) outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
-                >
+                <MentionLink mention={mention}>
                   <span className="bg-surface-container text-on-surface-variant flex size-8 shrink-0 items-center justify-center rounded-full">
                     <Glyph aria-hidden className="size-4!" />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-on-surface text-title-medium truncate">
+                    <span className="text-on-surface text-title-medium wrap-anywhere">
                       {external?.title ?? mention.label}
                     </span>
                     <span className="text-on-surface-variant text-body-medium truncate">
@@ -98,7 +124,7 @@ export default function MentionedResources({
                   <span className="text-on-surface-variant text-body-medium hidden shrink-0 sm:inline">
                     {provenance(mention)}
                   </span>
-                </Link>
+                </MentionLink>
               </li>
             );
           })}

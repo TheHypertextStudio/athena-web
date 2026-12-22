@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { OrganizationId } from '@docket/identity-access/ids';
 import { type SearchOut, type SearchResult } from '../../../src/lib/contracts/search';
 import type * as DocketComponents from '@docket/ui/components';
+import type { EntityTableRowLinkProps } from '@docket/ui/components';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,9 @@ const harness = vi.hoisted(() => ({
   deepLinkResult: { isPending: false, error: null, data: undefined },
 }));
 
+vi.mock('@/components/docket-link', () => ({
+  default: ({ href, ...props }: React.ComponentProps<'a'>) => <a href={href} {...props} />,
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => harness.router }));
 vi.mock('@/lib/app-location', () => ({
   useAppPathname: () => '/orgs/org-1/library',
@@ -76,8 +80,8 @@ vi.mock('@/lib/query', () => ({
   useApiListQuery: () => harness.deepLinkResult,
 }));
 vi.mock('@/lib/api', () => ({ api: { v1: { orgs: {} } } }));
-vi.mock('@/components/library/resource-detail-panel', () => ({
-  default: () => <aside>Resource context</aside>,
+vi.mock('@/components/library/resource-panel', () => ({
+  ResourcePanel: ({ resource }: { resource: { id: string } }) => <p>Open item {resource.id}</p>,
 }));
 vi.mock('@docket/ui/components', async (importOriginal) => {
   const actual = await importOriginal<typeof DocketComponents>();
@@ -90,6 +94,7 @@ vi.mock('@docket/ui/components', async (importOriginal) => {
         key: string;
         render?: (row: SearchResult) => ReactNode;
       }[];
+      renderRowLink?: (props: EntityTableRowLinkProps) => ReactNode;
       rowHref?: (row: SearchResult) => string | undefined;
       onEndReached?: () => void;
       endAdornment?: ReactNode;
@@ -115,8 +120,14 @@ vi.mock('@docket/ui/components', async (importOriginal) => {
           ))}
           {rows.map((row, index) => (
             <div key={`${row.id}:${String(index)}`}>
-              <a href={props.rowHref?.(row)}>{row.title}</a>
-              {props.columns?.find((column) => column.key === 'info')?.render?.(row)}
+              {props.renderRowLink?.({
+                href: props.rowHref?.(row) ?? '',
+                className: '',
+                onClick: () => undefined,
+                tabIndex: 0,
+                'aria-current': undefined,
+                children: row.title,
+              })}
             </div>
           ))}
           <button type="button" onClick={props.onEndReached}>
@@ -236,19 +247,39 @@ describe('LibraryClient cursor and presentation behavior', () => {
 
     render(<LibraryFixture />);
 
-    expect(screen.queryByRole('complementary', { name: 'Loading entry' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Loading item' })).not.toBeInTheDocument();
     expect(screen.getByRole('grid', { name: 'Library resources' }).parentElement).not.toHaveClass(
       'hidden',
     );
   });
 
-  it('commits the visible search before pushing a context deep link', () => {
+  it('opens an item beside the list from its name', () => {
     harness.queryResult = queryResult([page([resource('one')])]);
     render(<LibraryFixture />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show context for one' }));
+    fireEvent.click(screen.getByRole('link', { name: 'one' }));
 
     expect(harness.pushSearchParams).toHaveBeenCalledWith({ q: null, resourceId: 'one' });
+  });
+
+  it('links each row to its full page, for a new tab', () => {
+    harness.queryResult = queryResult([page([resource('one')])]);
+    render(<LibraryFixture />);
+
+    expect(screen.getByRole('link', { name: 'one' })).toHaveAttribute(
+      'href',
+      `/orgs/${ORG_ID}/library/external_resource/one`,
+    );
+  });
+
+  it('shows the item named in the address beside the list', () => {
+    harness.search = 'resourceId=one';
+    harness.queryResult = queryResult([page([resource('one')])]);
+    render(<LibraryFixture />);
+
+    const details = screen.getByRole('complementary', { name: 'Details for one' });
+    expect(within(details).getByText('Open item one')).toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: 'Library resources' })).toBeInTheDocument();
   });
 
   it('deduplicates cursor pages, groups browse rows by Work context, and loads the next page', () => {

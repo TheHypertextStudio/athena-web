@@ -80,6 +80,7 @@ import workViews from './work-views';
 import templates from './templates';
 import { entityMentionRoutes } from './entity-mentions';
 import mentions from './mentions';
+import library from './library';
 import references from './references';
 import recurrenceSeries, { recurringTaskRoutes } from './recurrence-series';
 import workSchedules from './work-schedules';
@@ -438,6 +439,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/mentions', mentions)
   // The inbound direction: what points *at* a thing. One mount for every target kind.
   .route('/:orgId/references', references)
+  .route('/:orgId/library', library)
   // Derived-reference reads, one mount per subject kind so each keeps its own OpenAPI tag.
   .route('/:orgId/projects', entityMentionRoutes('project', 'Projects'))
   .route('/:orgId/tasks', entityMentionRoutes('task', 'Tasks'))

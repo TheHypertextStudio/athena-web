@@ -1,6 +1,4 @@
 /** `@docket/api` — what kind of Library item a file or link counts as. */
-import type { attachment, externalResource } from '@docket/db';
-
 import type { LibraryType } from '../contracts/library';
 
 /** Resource types a provider reports for something a person reads as a document. */
@@ -26,9 +24,10 @@ function isDocumentMimeType(mimeType: string | null | undefined): boolean {
 }
 
 /** The columns that decide an attachment's Library types. */
-export type AttachmentTypeSource = Pick<typeof attachment.$inferSelect, 'subjectType'> & {
+export interface AttachmentTypeSource {
+  readonly subjectType: string;
   readonly mimeType?: string | null | undefined;
-};
+}
 
 /**
  * The Library types of an attachment.
@@ -47,15 +46,19 @@ export function attachmentLibraryTypes(row: AttachmentTypeSource): LibraryType[]
   return types;
 }
 
+/** The columns that decide a link's Library types. */
+export interface LinkTypeSource {
+  readonly resourceType: string;
+  readonly mimeType: string | null;
+}
+
 /**
  * The Library types of a link.
  *
  * @param row - What the link's provider says it points at.
  * @returns every type the item is found under, broadest first.
  */
-export function linkLibraryTypes(
-  row: Pick<typeof externalResource.$inferSelect, 'resourceType' | 'mimeType'>,
-): LibraryType[] {
+export function linkLibraryTypes(row: LinkTypeSource): LibraryType[] {
   const document =
     DOCUMENT_RESOURCE_TYPES.includes(row.resourceType) || isDocumentMimeType(row.mimeType);
   return document ? ['external_resource', 'document'] : ['external_resource'];

@@ -215,43 +215,39 @@ test('Library finds, groups, explains, and downloads a file at desktop and phone
   await search.fill('');
   await expect(page.getByRole('grid', { name: 'Library resources' })).toBeVisible();
 
-  await search.fill(URL_ATTACHMENT_NAME);
-  const urlPopupEvent = page.waitForEvent('popup');
-  await page.getByRole('link', { name: URL_ATTACHMENT_NAME }).click();
-  const urlPopup = await urlPopupEvent;
-  await expect(urlPopup).toHaveURL(URL_ATTACHMENT_URL);
-  await urlPopup.close();
+  /** Open a row beside the list and return its panel. */
+  const openItem = async (title: string) => {
+    await search.fill(title);
+    await page.getByRole('link', { name: title }).click();
+    const item = page.getByRole('complementary', { name: `Details for ${title}` });
+    await expect(item).toBeVisible();
+    return item;
+  };
 
-  await search.fill('libraryfinderexternal');
-  const externalLink = page.locator(`a[href="${EXTERNAL_RESOURCE_URL}"]`);
-  await expect(externalLink).toBeVisible();
-  const externalPopupEvent = page.waitForEvent('popup');
-  await externalLink.click();
-  const externalPopup = await externalPopupEvent;
-  await expect(externalPopup).toHaveURL(EXTERNAL_RESOURCE_URL);
-  await externalPopup.close();
-
-  await search.fill(CALENDAR_ATTACHMENT_NAME);
-  const calendarLink = page.getByRole('link', { name: CALENDAR_ATTACHMENT_NAME });
-  await expect(calendarLink).toHaveAttribute(
+  const urlItem = await openItem(URL_ATTACHMENT_NAME);
+  await expect(urlItem.getByRole('link', { name: 'Open', exact: true })).toHaveAttribute(
     'href',
-    new RegExp(`/orgs/${orgId}/tasks/${task.id}\\?attachmentId=`),
+    URL_ATTACHMENT_URL,
   );
-  await search.fill(FILE_NAME);
-  await expect(page.getByRole('grid', { name: 'Library search results' })).toBeVisible();
-  await expect(page.getByRole('link', { name: FILE_NAME })).toBeVisible();
 
-  await page.getByRole('button', { name: `Show context for ${FILE_NAME}` }).click();
-  const details = page.getByRole('complementary', { name: `Details for ${FILE_NAME}` });
-  await expect(details).toBeVisible();
-  await expect(details.getByText(INITIATIVE_NAME)).toBeVisible();
-  await expect(details.getByRole('link', { name: 'Open task' })).toBeVisible();
-  await expect(details.getByText('application/pdf')).toBeVisible();
-  await details.getByRole('button', { name: 'Close details' }).click();
+  const calendarItem = await openItem(CALENDAR_ATTACHMENT_NAME);
+  await expect(
+    calendarItem.getByRole('link', { name: 'Verify Library resources' }),
+  ).toHaveAttribute('href', new RegExp(`/orgs/${orgId}/tasks/${task.id}`));
 
+  const details = await openItem(FILE_NAME);
+  await expect(details.getByText('PDF file')).toBeVisible();
+  await expect(details.getByRole('link', { name: INITIATIVE_NAME })).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('link', { name: FILE_NAME }).click();
+  await details.getByRole('link', { name: 'Download' }).click();
   expect((await download).suggestedFilename()).toBe(FILE_NAME);
+
+  await details.getByRole('link', { name: 'Open full page' }).click();
+  await expect(page).toHaveURL(new RegExp(`/orgs/${orgId}/library/attachment/`));
+  await expect(page.getByRole('heading', { name: FILE_NAME })).toBeVisible();
+  await page.goBack();
+  await expect(details).toBeVisible();
+  await details.getByRole('button', { name: 'Close' }).click();
 
   await search.fill('');
   await expect(page.getByRole('grid', { name: 'Library resources' })).toBeVisible();
@@ -290,8 +286,5 @@ test('Library finds, groups, explains, and downloads a file at desktop and phone
   await expect(browseResults).toBeVisible();
   await expect(browseResults.locator('[role="row"][aria-expanded]').first()).toBeVisible();
 
-  await search.fill(CALENDAR_ATTACHMENT_NAME);
-  await expect(calendarLink).toBeVisible();
-  await calendarLink.click();
-  await expect(page).toHaveURL(new RegExp(`/orgs/${orgId}/tasks/${task.id}\\?attachmentId=`));
+  await openItem(CALENDAR_ATTACHMENT_NAME);
 });

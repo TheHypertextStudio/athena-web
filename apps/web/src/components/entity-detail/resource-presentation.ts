@@ -23,7 +23,8 @@ export const PURPOSES: readonly ResourcePurpose[] = [
 /** How one resource reads in a row. */
 export interface ResourcePresentation {
   readonly label: string;
-  readonly detail: string | null;
+  /** What tells it apart from others of its kind, such as a file name or a sender. */
+  readonly details: readonly string[];
   readonly Icon: typeof LinkIcon;
 }
 
@@ -32,12 +33,15 @@ function metadataString(resource: AttachmentOut, field: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-function fileDetail(resource: AttachmentOut): string | null {
-  const parts = [
+function present(...details: readonly (string | null)[]): readonly string[] {
+  return details.filter((detail): detail is string => Boolean(detail));
+}
+
+function fileDetails(resource: AttachmentOut): readonly string[] {
+  return present(
     resource.fileName === resource.title ? null : resource.fileName,
     resource.byteSize === null ? null : formatBytes(resource.byteSize),
-  ].filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? parts.join(' · ') : null;
+  );
 }
 
 /** Copy and an icon for one attachment kind, without treating provider context as a plain link. */
@@ -46,45 +50,32 @@ export function attachmentPresentation(resource: AttachmentOut): ResourcePresent
     case 'email':
       return {
         label: 'Email',
-        detail: metadataString(resource, 'sender') ?? metadataString(resource, 'fromName'),
+        details: present(
+          metadataString(resource, 'sender') ?? metadataString(resource, 'fromName'),
+        ),
         Icon: Mail,
       };
     case 'athena_email':
       return {
         label: 'Email',
-        detail: metadataString(resource, 'fromName') ?? metadataString(resource, 'fromAddress'),
+        details: present(
+          metadataString(resource, 'fromName') ?? metadataString(resource, 'fromAddress'),
+        ),
         Icon: Mail,
       };
     case 'calendar_event':
       return {
         label: 'Calendar',
-        detail: metadataString(resource, 'startsAt') ?? metadataString(resource, 'calendarTitle'),
+        details: present(
+          metadataString(resource, 'startsAt') ?? metadataString(resource, 'calendarTitle'),
+        ),
         Icon: Calendar,
       };
     case 'file':
-      return { label: 'File', detail: fileDetail(resource), Icon: FileText };
+      return { label: 'File', details: fileDetails(resource), Icon: FileText };
     case 'url':
-      return { label: 'Link', detail: null, Icon: LinkIcon };
+      return { label: 'Link', details: [], Icon: LinkIcon };
   }
-}
-
-const IMAGE_TYPES: ReadonlySet<string> = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-  'image/avif',
-]);
-
-/** How a file opens: in the image viewer, in the browser's PDF viewer, or as a download. */
-export type FileViewer = 'image' | 'pdf' | 'download';
-
-/** The viewer a stored file opens in; the API serves only these types inline. */
-export function fileViewer(resource: AttachmentOut): FileViewer {
-  const type = (resource.mimeType ?? '').toLowerCase();
-  if (IMAGE_TYPES.has(type)) return 'image';
-  if (type === 'application/pdf') return 'pdf';
-  return 'download';
 }
 
 /** The canonical identity of a link resource, when it has one. */

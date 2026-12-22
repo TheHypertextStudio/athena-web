@@ -3,7 +3,6 @@
 import type { AttachmentOut, InheritedResources } from '@docket/work/attachment-contract';
 import type { JSX } from 'react';
 import Link from '@/components/docket-link';
-import { workResourceFileHref } from '@/lib/use-work-resources';
 import { ResourceRow } from './resource-row';
 
 /** One parent's resources after removing links the child already lists. */
@@ -16,7 +15,6 @@ export interface InheritedGroup {
 export interface InheritedResourceGroupsProps {
   readonly orgId: string;
   readonly groups: readonly InheritedGroup[];
-  readonly onViewImage: (resource: AttachmentOut, owner: InheritedResources) => void;
 }
 
 const PARENT_PATH: Readonly<Record<InheritedResources['subjectType'], string>> = {
@@ -35,7 +33,6 @@ function parentHref(orgId: string, group: InheritedResources): string {
 export function InheritedResourceGroups({
   orgId,
   groups,
-  onViewImage,
 }: InheritedResourceGroupsProps): JSX.Element | null {
   if (groups.length === 0) return null;
   return (
@@ -54,19 +51,7 @@ export function InheritedResourceGroups({
           </h3>
           <ul className="bg-surface-container-low rounded-xl p-2">
             {items.map((resource) => (
-              <ResourceRow
-                key={resource.id}
-                resource={resource}
-                files={{
-                  download: (id) =>
-                    workResourceFileHref(orgId, group.subjectType, group.subjectId, id),
-                  view: (id) =>
-                    workResourceFileHref(orgId, group.subjectType, group.subjectId, id, true),
-                }}
-                onViewImage={(item) => {
-                  onViewImage(item, group);
-                }}
-              />
+              <ResourceRow key={resource.id} resource={resource} />
             ))}
           </ul>
         </section>

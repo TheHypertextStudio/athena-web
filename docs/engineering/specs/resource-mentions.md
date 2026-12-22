@@ -118,6 +118,22 @@ nothing about tokens or OAuth.
 The payoff is `reconcile-mentions-in-memory.test.ts`: twelve domain rules verified in well under a
 second with no database, leaving the companion suite over the real adapter to prove the SQL.
 
+## Opening a resource
+
+Every reference to a link or file uses `ResourceLink`
+(`apps/web/src/components/library/resource-link.tsx`). A plain click opens the shared side panel over
+the current page. The `href` is the item's full page, `/orgs/:orgId/library/:kind/:id`, so a new tab,
+a copied address, and a page without JavaScript all work.
+
+The open panel is part of the address, as `?resource=<org>.<kind>.<id>`. Expanding it navigates to the
+full page, and Back restores the panel because it has its own history entry. Closing goes back one
+entry when this page load opened the panel, and otherwise only removes the parameter, so closing a
+panel reached through a shared address never leaves Docket.
+
+The Library page docks the same panel beside its list and keeps its own `?resourceId=`. Both read
+`GET /v1/orgs/:orgId/library/:kind/:id`, which returns what the MCP `get_resources` tool returns plus
+an excerpt of a readable file.
+
 ## Two independent permission gates
 
 A forged `docket:` marker naming another org's task is refused at **write** time: reconcile proves

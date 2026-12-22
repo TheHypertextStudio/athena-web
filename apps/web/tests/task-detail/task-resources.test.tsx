@@ -1,6 +1,7 @@
 /** Task Resources behavior tests. */
 import '@testing-library/jest-dom/vitest';
 
+import type * as NextNavigation from 'next/navigation';
 import { AttachmentOut } from '@docket/work/attachment-contract';
 import { EntityMention } from '../../src/lib/contracts/mention';
 import { cleanup, render, screen, within } from '@testing-library/react';
@@ -9,6 +10,11 @@ import userEvent from '@testing-library/user-event';
 
 import { ApiRequestError } from '../../src/lib/query-core';
 import { ResourcesTab } from '../../src/components/entity-detail/resources-tab';
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof NextNavigation>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 afterEach(cleanup);
 
@@ -227,12 +233,12 @@ describe('task Resources', () => {
     const resources = screen.getByRole('heading', { name: 'Resources' }).closest('div');
     expect(resources).not.toBeNull();
     expect(screen.getAllByRole('link', { name: 'Release plan' })).toHaveLength(1);
-    expect(screen.getByText(/ · Email · /)).toBeInTheDocument();
-    expect(screen.getByText(/ · Calendar · /)).toBeInTheDocument();
-    expect(screen.getByText(/ · File · /)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Download Budget workbook' })).toHaveAttribute(
+    expect(screen.getByText('Email')).toBeInTheDocument();
+    expect(screen.getByText('Calendar')).toBeInTheDocument();
+    expect(screen.getByText('File')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Budget workbook' })).toHaveAttribute(
       'href',
-      `/v1/orgs/${ORG_ID}/work-resources/task/${TASK_ID}/${FILE_ATTACHMENT_ID}/download`,
+      `/orgs/${ORG_ID}/library/attachment/${FILE_ATTACHMENT_ID}`,
     );
     expect(within(resources as HTMLElement).queryByText('Mentioned in this record')).toBeNull();
   });

@@ -4,9 +4,8 @@
 import type { ExternalResourceType } from '@docket/connections/resource-provider-contract';
 import type { SearchDocumentKind, SearchOut, SearchResult } from '../../lib/contracts/search';
 import { type Column, EntityTable, type EntityTableGroup, EmptyState } from '@docket/ui/components';
-import { Info, Library, Link as LinkIcon, RefreshCw, type LucideIcon } from '@docket/ui/icons';
-import { Button, Skeleton } from '@docket/ui/primitives';
-import Link from '@/components/docket-link';
+import { Library, Link as LinkIcon, RefreshCw, type LucideIcon } from '@docket/ui/icons';
+import { Skeleton } from '@docket/ui/primitives';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import {
   type JSX,
@@ -23,7 +22,6 @@ import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
 import { InPageSearchField } from '@/components/in-page-search/in-page-search-field';
 import { InPageFindButton } from '@/components/in-page-search/in-page-find-button';
 import { useInPageSearchTarget } from '@/components/in-page-search/in-page-search-provider';
-import ResourceDetailPanel from '@/components/library/resource-detail-panel';
 import { RESOURCE_TYPE_ICON } from '@/components/mentions/mention-glyphs';
 import { relativeTime } from '@/components/project-detail/format-time';
 import { applyView, EMPTY_GROUP_ID } from '@/components/views/apply-view';
@@ -42,12 +40,15 @@ import {
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 import { buildLibrarySearchQuery, libraryQueryKeyPart, mergeLibraryPages } from './library-data';
-import { primaryResourceAction } from './resource-actions';
+import { LibraryAside } from './library-aside';
+import { resourcePageHref } from './resource-ref';
+import { LibraryRowLink, refForRow } from './resource-row-link';
 import {
   buildResourceCatalog,
   LIBRARY_KINDS,
   sourceLabel,
   sourceOf,
+  libraryTypesOf,
   titleResolved,
 } from './resource-catalog';
 
@@ -67,6 +68,8 @@ function glyphFor(row: SearchResult): LucideIcon {
   if (typeof resourceType === 'string' && resourceType in RESOURCE_TYPE_ICON) {
     return RESOURCE_TYPE_ICON[resourceType as ExternalResourceType];
   }
+  if (libraryTypesOf(row).includes('document')) return RESOURCE_TYPE_ICON.document;
+  if (row.facets['attachmentKind'] === 'file') return RESOURCE_TYPE_ICON.file;
   return SEARCH_KIND_ICON[row.kind];
 }
 
@@ -270,30 +273,8 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
           </span>
         ),
       },
-      {
-        key: 'info',
-        header: <span className="sr-only">Context</span>,
-        width: '3rem',
-        align: 'end',
-        priority: 'always',
-        render: (row) => (
-          <Button
-            type="button"
-            variant="ghost"
-            iconOnly
-            controlSize="lg"
-            aria-label={`Show context for ${row.title}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              setOpened(row.entityId);
-            }}
-          >
-            <Info aria-hidden className="size-4" />
-          </Button>
-        ),
-      },
     ],
-    [setOpened],
+    [],
   );
 
   const groups: readonly EntityTableGroup<SearchResult>[] = useMemo(
@@ -324,7 +305,6 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
     ),
   );
   const opened = onPage ?? deepLinkQ.data?.items[0] ?? null;
-  const panelOpen = openedId !== null && (opened !== null || deepLinkQ.isPending);
   const initialError = resourcesQ.isError && rows.length === 0 && !resourcesQ.isFetchNextPageError;
   const refillingSparsePage =
     applied.rows.length === 0 &&
@@ -399,71 +379,23 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
         !filtered ? (
         <EmptyState icon={Library} title="Nothing referenced yet" />
       ) : (
-        <div className="grid min-h-0 min-w-0 flex-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div
+          className={`grid min-h-0 min-w-0 flex-1 gap-6 ${openedId === null ? '' : '@4xl:grid-cols-[minmax(0,1fr)_24rem]'}`}
+        >
           <div
             ref={gridRef}
-            className={`${panelOpen ? 'hidden @4xl:block' : ''} relative min-h-0 min-w-0`}
+            className={`${openedId === null ? '' : 'hidden @4xl:block'} relative min-h-0 min-w-0`}
           >
             <EntityTable
               columns={columns}
               {...(displayedSearchActive ? { rows: applied.rows } : { groups })}
               getRowKey={resourceRowKey}
-              rowHref={(row) => primaryResourceAction(row)?.href}
-              rowLinkColumnKey="name"
-              renderRowLink={(linkProps) => {
-                const {
-                  children,
-                  href,
-                  className,
-                  onClick,
-                  onMouseEnter,
-                  onFocus,
-                  tabIndex,
-                  'aria-current': ariaCurrent,
-                } = linkProps;
-                if (href.startsWith('/v1/')) {
-                  return (
-                    <a
-                      href={href}
-                      className={className}
-                      onClick={onClick}
-                      tabIndex={tabIndex}
-                      aria-current={ariaCurrent}
-                      download
-                    >
-                      {children}
-                    </a>
-                  );
-                }
-                if (/^https?:\/\//.test(href)) {
-                  return (
-                    <a
-                      href={href}
-                      className={className}
-                      onClick={onClick}
-                      tabIndex={tabIndex}
-                      aria-current={ariaCurrent}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {children}
-                    </a>
-                  );
-                }
-                return (
-                  <Link
-                    href={href}
-                    className={className}
-                    onClick={onClick}
-                    tabIndex={tabIndex}
-                    aria-current={ariaCurrent}
-                    {...(onMouseEnter ? { onMouseEnter } : {})}
-                    {...(onFocus ? { onFocus } : {})}
-                  >
-                    {children}
-                  </Link>
-                );
+              rowHref={(row) => {
+                const ref = refForRow(orgId, row);
+                return ref ? resourcePageHref(ref) : undefined;
               }}
+              rowLinkColumnKey="name"
+              renderRowLink={(linkProps) => <LibraryRowLink {...linkProps} onOpen={setOpened} />}
               containerInteraction={{
                 ref: (element) => {
                   tableRef.current = element;
@@ -500,45 +432,16 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
               </div>
             ) : null}
           </div>
-          {opened ? (
-            <ResourceDetailPanel
+          {openedId === null ? null : (
+            <LibraryAside
               orgId={orgId}
-              resource={opened}
+              row={opened}
+              pending={deepLinkQ.isPending}
               onClose={() => {
                 setOpened(null);
               }}
             />
-          ) : panelOpen ? (
-            <aside
-              aria-label="Loading entry"
-              aria-busy="true"
-              className="bg-surface-container-low flex min-w-0 flex-col gap-3 rounded-xl p-4"
-            >
-              {Array.from({ length: 3 }, (_, index) => (
-                <Skeleton key={index} className="h-7 w-full" />
-              ))}
-            </aside>
-          ) : openedId !== null ? (
-            <aside
-              aria-label="Entry unavailable"
-              className="bg-surface-container-low flex min-w-0 flex-col gap-2 rounded-xl p-4"
-            >
-              <p className="text-on-surface text-title-small">Not available</p>
-              <p className="text-on-surface-variant text-body-medium">
-                That entry is no longer here, or you do not have access to it.
-              </p>
-              <Button
-                variant="secondary"
-                controlSize="lg"
-                className="self-start"
-                onClick={() => {
-                  setOpened(null);
-                }}
-              >
-                Back to the library
-              </Button>
-            </aside>
-          ) : null}
+          )}
         </div>
       )}
     </ListPageLayout>

@@ -1,4 +1,4 @@
-/** Resources behave the same on every kind of work: purpose, notes, parent resources, drops, viewers. */
+/** Resources behave the same on every kind of work: purpose, notes, parent resources, drops, links. */
 import '@testing-library/jest-dom/vitest';
 
 import { AttachmentOut, type InheritedResources } from '@docket/work/attachment-contract';
@@ -7,6 +7,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EntityMention } from '../../../src/lib/contracts/mention';
+vi.mock('@/lib/interactions/navigation', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useAppRouter: () => ({ push: vi.fn() }),
+}));
+
 import {
   ResourcesTab,
   type ResourcesTabProps,
@@ -121,7 +126,7 @@ describe('Resources', () => {
         }),
       ],
     });
-    expect(screen.getByText(new RegExp(`^${PURPOSE_LABEL.decision} · `))).toBeInTheDocument();
+    expect(screen.getByText(PURPOSE_LABEL.decision)).toBeInTheDocument();
     expect(screen.getByText('Signed terms we cannot renegotiate.')).toBeInTheDocument();
   });
 
@@ -229,8 +234,7 @@ describe('Resources', () => {
     expect(screen.getByText('Fresh mention')).toBeInTheDocument();
   });
 
-  it('opens images in the viewer and PDFs in the browser viewer', async () => {
-    const user = userEvent.setup();
+  it('links files and saved links to their Library page', () => {
     renderTab({
       resources: [
         resource({
@@ -239,28 +243,26 @@ describe('Resources', () => {
           title: 'Floor plan',
           mimeType: 'image/png',
         }),
+        resource({ id: '01ARZ3NDEKTSV4RRFFQ69G5FE7', title: 'Venue site' }),
         resource({
-          id: '01ARZ3NDEKTSV4RRFFQ69G5FE7',
-          kind: 'file',
-          title: 'Invoice',
-          mimeType: 'application/pdf',
+          id: '01ARZ3NDEKTSV4RRFFQ69G5FE8',
+          title: 'Kickoff task',
+          url: `/orgs/${ORG_ID}/tasks/01ARZ3NDEKTSV4RRFFQ69G5FE9`,
         }),
       ],
     });
-    const base = `/v1/orgs/${ORG_ID}/work-resources/project/${PROJECT_ID}`;
-    expect(screen.getByRole('link', { name: 'Invoice' })).toHaveAttribute(
+    const base = `/orgs/${ORG_ID}/library/attachment`;
+    expect(screen.getByRole('link', { name: 'Floor plan' })).toHaveAttribute(
       'href',
-      `${base}/01ARZ3NDEKTSV4RRFFQ69G5FE7/download?disposition=inline`,
+      `${base}/01ARZ3NDEKTSV4RRFFQ69G5FE6`,
     );
-    await user.click(screen.getByRole('button', { name: 'Floor plan' }));
-    const viewer = await screen.findByRole('dialog');
-    expect(within(viewer).getByRole('img', { name: 'Floor plan' })).toHaveAttribute(
-      'src',
-      `${base}/01ARZ3NDEKTSV4RRFFQ69G5FE6/download?disposition=inline`,
-    );
-    expect(within(viewer).getByRole('link', { name: 'Download' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Venue site' })).toHaveAttribute(
       'href',
-      `${base}/01ARZ3NDEKTSV4RRFFQ69G5FE6/download`,
+      `${base}/01ARZ3NDEKTSV4RRFFQ69G5FE7`,
+    );
+    expect(screen.getByRole('link', { name: 'Kickoff task' })).toHaveAttribute(
+      'href',
+      `/orgs/${ORG_ID}/tasks/01ARZ3NDEKTSV4RRFFQ69G5FE9`,
     );
   });
 

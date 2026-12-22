@@ -264,6 +264,9 @@ export const queryKeys = {
   /** The inbound direction: what points *at* one entity or external resource. */
   references: (orgId: string, targetKind: string, targetId: string) =>
     ['org', orgId, 'references', targetKind, targetId] as const,
+  /** One link or file opened from the Library. */
+  libraryItem: (orgId: string, kind: string, id: string) =>
+    ['org', orgId, 'library-item', kind, id] as const,
   hubSearch: (query: string) => ['me', 'search', query] as const,
   today: (date: string) => ['me', 'today', date] as const,
   /**

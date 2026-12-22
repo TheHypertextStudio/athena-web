@@ -29,15 +29,8 @@ import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useS
 import AccountMenu, { type AccountMenuIdentity } from '@/components/account-menu';
 import { ActiveOrgContext, useActiveOrg } from '@/components/active-org';
 import { useComposedShellBanner } from '@/components/impersonation-banner';
-import {
-  CreateObjectProvider,
-  CreationDestinationProvider,
-} from '@/components/create-object/create-object-provider';
-import { GlobalInitiativeComposer } from '@/components/initiatives/create-initiative';
-import { GlobalProgramComposer } from '@/components/programs/create-program';
-import { GlobalProjectComposer } from '@/components/projects/create-project';
-import { GlobalTaskComposer } from '@/components/tasks/create-task';
-import { GlobalTeamComposer } from '@/components/teams/create-team';
+import { CreateObjectProvider } from '@/components/create-object/create-object-provider';
+import { GlobalComposers } from '@/components/create-object/global-composers';
 import {
   AthenaPanelProvider,
   AthenaRailPanel,
@@ -52,6 +45,7 @@ import {
   useCommandPalette,
 } from '@/components/command-palette';
 import { OfflineBanner, OfflineContent } from '@/components/offline-state';
+import { ResourcePeek } from '@/components/library/resource-peek';
 import { NavigationProgress } from '@/components/navigation-progress';
 import { AppShell } from '@docket/ui/components';
 import { useAuthenticatedIdentity } from '@/components/use-authenticated-identity';
@@ -912,13 +906,8 @@ function AthenaShellChrome({
       ) : sessionRejected ? null : (
         <SettingsShell active={settingsSurface}>{children}</SettingsShell>
       )}
-      <CreationDestinationProvider>
-        <GlobalTaskComposer />
-        <GlobalProjectComposer />
-        <GlobalInitiativeComposer />
-        <GlobalProgramComposer />
-        <GlobalTeamComposer />
-      </CreationDestinationProvider>
+      <ResourcePeek />
+      <GlobalComposers />
     </AppShell>
   );
 }

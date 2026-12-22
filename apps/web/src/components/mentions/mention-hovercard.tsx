@@ -24,7 +24,6 @@ import {
   HoverCardTrigger,
   Skeleton,
 } from '@docket/ui/primitives';
-import { OpenInNew } from '@docket/ui/icons';
 import type { MentionCard, MentionRef } from '../../lib/contracts/mention';
 
 import {
@@ -33,9 +32,13 @@ import {
   searchKindFor,
 } from '@/components/command-palette/use-hub-search';
 import Link from '@/components/docket-link';
+import { ResourceLink } from '@/components/library/resource-link';
 
 import { ExcerptMarkdown } from './excerpt-markdown';
 import { MENTION_PROVIDER_LABEL, RESOURCE_TYPE_ICON, RESOURCE_TYPE_LABEL } from './mention-glyphs';
+
+type ExternalResource = Extract<MentionCard, { kind: 'external' }>['resource'];
+type EntityCard = Extract<MentionCard, { kind: 'entity' }>;
 
 /** Props for {@link MentionHoverCard}. */
 export interface MentionHoverCardProps {
@@ -69,8 +72,8 @@ function shortDate(iso: string | null): string | undefined {
  * literal `#` or `*` must render as those literal characters, not get lexed as Markdown syntax.
  */
 export function excerptRow(
-  external: Extract<MentionCard, { kind: 'external' }>['resource'] | undefined,
-  entity: Extract<MentionCard, { kind: 'entity' }> | undefined,
+  external: ExternalResource | undefined,
+  entity: EntityCard | undefined,
 ): React.ReactNode {
   const excerptClassName = 'text-body-medium text-on-surface-variant line-clamp-3';
 
@@ -84,6 +87,40 @@ export function excerptRow(
     return <p className={excerptClassName}>{entity.subtitle}</p>;
   }
   return null;
+}
+
+/** Where an outside resource comes from and who owns it, or a record's state and owner. */
+function metaOf(
+  external: ExternalResource | undefined,
+  entity: EntityCard | undefined,
+): readonly string[] {
+  const parts = external
+    ? [MENTION_PROVIDER_LABEL[external.provider], external.ownerLabel]
+    : [entity?.state, entity?.ownerLabel];
+  return parts.filter((part): part is string => typeof part === 'string' && part !== '');
+}
+
+interface OpenButtonProps {
+  readonly external: ExternalResource | undefined;
+  /** The record's page, when the mention is of a record. */
+  readonly href: string;
+}
+
+/** Open the mentioned record, or an outside resource in the side panel. */
+function OpenButton({ external, href }: OpenButtonProps): React.JSX.Element {
+  return (
+    <Button asChild size="sm" variant="ghost">
+      {external ? (
+        <ResourceLink
+          item={{ orgId: external.organizationId, kind: 'external_resource', id: external.id }}
+        >
+          Open
+        </ResourceLink>
+      ) : (
+        <Link href={href}>Open</Link>
+      )}
+    </Button>
+  );
 }
 
 /**
@@ -119,16 +156,8 @@ export default function MentionHoverCard({
       : external
         ? RESOURCE_TYPE_LABEL[external.resourceType]
         : undefined;
-  const meta = external
-    ? [MENTION_PROVIDER_LABEL[external.provider], external.ownerLabel]
-        .filter((part): part is string => part !== null)
-        .join(' · ')
-    : [entity?.state, entity?.ownerLabel]
-        .filter((part): part is string => typeof part === 'string' && part !== '')
-        .join(' · ');
+  const meta = metaOf(external, entity);
   const modified = shortDate(external?.externalUpdatedAt ?? entity?.updatedAt ?? null);
-  const href = entity?.href ?? external?.canonicalUrl ?? '';
-  const isExternal = refValue.kind === 'external';
 
   // placeholder: what kind of record this mention points at, and its own summary.
   return (
@@ -171,8 +200,12 @@ export default function MentionHoverCard({
                 // `card` is the real loading signal; once it resolves, an empty `meta` collapses
                 // the row instead of leaving a skeleton stuck mid-load forever.
                 <Skeleton className="h-3 w-40" />
-              ) : meta === '' ? null : (
-                <p className="text-label-large text-on-surface-variant">{meta}</p>
+              ) : meta.length === 0 ? null : (
+                <p className="text-label-large text-on-surface-variant flex flex-wrap gap-x-3">
+                  {meta.map((part) => (
+                    <span key={part}>{part}</span>
+                  ))}
+                </p>
               )}
 
               {excerptRow(external, entity)}
@@ -182,15 +215,7 @@ export default function MentionHoverCard({
               <span className="text-label-large text-on-surface-variant">
                 {modified === undefined ? '' : `Updated ${modified}`}
               </span>
-              <Button asChild size="sm" variant="ghost">
-                <Link
-                  href={href}
-                  {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  Open
-                  {isExternal ? <OpenInNew className="ml-1 size-3.5!" aria-hidden /> : null}
-                </Link>
-              </Button>
+              {card ? <OpenButton external={external} href={entity?.href ?? ''} /> : null}
             </div>
           </>
         )}

@@ -3,7 +3,8 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../error';
 import { assertProductCapability } from '../product-capability';
-import type { LibraryDetail, LibraryRef } from '../contracts/library';
+import type { LibraryDetail, LibraryItemOut, LibraryRef } from '../contracts/library';
+import { attachmentText } from '../search/attachment-text';
 import { loadVisibleDocuments, type SearchCaller } from '../search/query';
 import { usedInForPage } from '../search/query-lookups';
 import { filterVisibleRows, resolveCallerAccess } from '../search/query-visibility';
@@ -21,15 +22,19 @@ import {
   type LibrarySource,
 } from './library-source';
 
+/** Where a read comes from. An outside agent also needs the workspace's MCP product. */
+type LibrarySurface = 'app' | 'mcp';
+
 /** Load current source and reapply the Library visibility policy without depending on index freshness. */
 async function currentResource(
   caller: SearchCaller,
   ref: LibraryRef,
+  surface: LibrarySurface = 'mcp',
 ): Promise<{ source: LibrarySource; scored: ScoredRow }> {
   const accesses = await resolveCallerAccess(caller);
   const access = accesses.find((item) => item.organizationId === ref.orgId);
   if (!access) throw new NotFoundError();
-  await assertProductCapability(ref.orgId, 'mcp');
+  if (surface === 'mcp') await assertProductCapability(ref.orgId, 'mcp');
   let source: LibrarySource | undefined;
   if (ref.kind === 'attachment') {
     source = await loadReadableAttachment(ref.orgId, access.actorId, ref.id);
@@ -88,6 +93,33 @@ export async function readLibraryResource(
     ...summarizeLibraryResource(ref, source, [...(usedIn.get(scored.row.id) ?? [])]),
     usedBy,
     content,
+  };
+}
+
+/** How much of a file's text its preview shows, in characters. */
+const EXCERPT_LENGTH = 4000;
+
+/**
+ * Read one Library item for the app: its live metadata, where it is used, and its opening text.
+ *
+ * @param caller - The person looking at it.
+ * @param ref - The item.
+ * @throws {NotFoundError} When the item is gone or the caller cannot see it.
+ */
+export async function readLibraryItem(
+  caller: SearchCaller,
+  ref: LibraryRef,
+): Promise<LibraryItemOut> {
+  const { source, scored } = await currentResource(caller, ref, 'app');
+  const [usedIn, usedBy, excerpt] = await Promise.all([
+    usedInForPage([scored], caller),
+    resourceUsage(caller, ref, source),
+    'blobKey' in source ? attachmentText(source, EXCERPT_LENGTH) : null,
+  ]);
+  return {
+    ...summarizeLibraryResource(ref, source, [...(usedIn.get(scored.row.id) ?? [])]),
+    usedBy,
+    excerpt,
   };
 }
 

@@ -20,13 +20,11 @@ import MentionedResources from './mentioned-resources';
 import { ResourceFileUpload } from './resource-file-upload';
 import { LoadFailure } from '@/components/feedback';
 import type { ResourceLinkInput } from '@/lib/use-work-resources';
-import { workResourceFileHref } from '@/lib/use-work-resources';
 import { ResourceAddForm } from './resource-add-form';
 import { ResourceDetailsDialog } from './resource-details-dialog';
 import { ResourceDropTarget } from './resource-drop';
-import { ResourceImageViewer, type ViewedImage } from './resource-image-viewer';
 import { InheritedResourceGroups, type InheritedGroup } from './inherited-resources';
-import { ResourceRow, type ResourceFileLinks } from './resource-row';
+import { ResourceRow } from './resource-row';
 import { canonicalUrlKey, distinctResources, listedUrlKeys } from './resource-presentation';
 
 /** The record whose Resources tab this is. */
@@ -69,13 +67,6 @@ function settle(write: Promise<unknown>): void {
   write.catch(() => undefined);
 }
 
-function ownerFiles(owner: ResourcesOwner): ResourceFileLinks {
-  return {
-    download: (id) => workResourceFileHref(owner.orgId, owner.subjectType, owner.subjectId, id),
-    view: (id) => workResourceFileHref(owner.orgId, owner.subjectType, owner.subjectId, id, true),
-  };
-}
-
 /** Own rows first, then each parent's rows and the prose mentions without repeating a link. */
 function useDistinctSections(
   resources: readonly AttachmentOut[],
@@ -104,23 +95,14 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
   const { owner, canEdit, pending, uploading = false } = props;
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<AttachmentOut | null>(null);
-  const [viewing, setViewing] = useState<ViewedImage | null>(null);
   const sections = useDistinctSections(
     props.resources,
     props.inherited ?? [],
     props.mentionedExternal ?? [],
   );
-  const files = ownerFiles(owner);
   const mentionedEntities = props.mentionedEntities ?? [];
   const hasOther =
     sections.groups.length > 0 || sections.mentions.length > 0 || mentionedEntities.length > 0;
-  const viewImage = (resource: AttachmentOut, links: ResourceFileLinks): void => {
-    setViewing({
-      title: resource.title,
-      viewHref: links.view(resource.id),
-      downloadHref: links.download(resource.id),
-    });
-  };
 
   return (
     <ResourceDropTarget
@@ -153,16 +135,7 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
           }}
         />
       ) : null}
-      <OwnResources
-        {...props}
-        own={sections.own}
-        files={files}
-        hasOther={hasOther}
-        onEdit={setEditing}
-        onViewImage={(resource) => {
-          viewImage(resource, files);
-        }}
-      />
+      <OwnResources {...props} own={sections.own} hasOther={hasOther} onEdit={setEditing} />
       {canEdit ? (
         <ResourceFileUpload
           onUpload={(file) => {
@@ -173,18 +146,7 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
           progress={props.uploadProgress}
         />
       ) : null}
-      <InheritedResourceGroups
-        orgId={owner.orgId}
-        groups={sections.groups}
-        onViewImage={(resource, group) => {
-          viewImage(resource, {
-            download: (id) =>
-              workResourceFileHref(owner.orgId, group.subjectType, group.subjectId, id),
-            view: (id) =>
-              workResourceFileHref(owner.orgId, group.subjectType, group.subjectId, id, true),
-          });
-        }}
-      />
+      <InheritedResourceGroups orgId={owner.orgId} groups={sections.groups} />
       <MentionedResources
         heading="Mentioned in this record"
         mentions={sections.mentions}
@@ -211,27 +173,18 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
         }}
         onSave={props.onUpdate}
       />
-      <ResourceImageViewer
-        image={viewing}
-        onClose={() => {
-          setViewing(null);
-        }}
-      />
     </ResourceDropTarget>
   );
 }
 
 interface OwnResourcesProps extends ResourcesTabProps {
   readonly own: readonly AttachmentOut[];
-  readonly files: ResourceFileLinks;
   readonly hasOther: boolean;
   readonly onEdit: (resource: AttachmentOut) => void;
-  readonly onViewImage: (resource: AttachmentOut) => void;
 }
 
 function OwnResources({
   own,
-  files,
   hasOther,
   loading = false,
   error,
@@ -240,7 +193,6 @@ function OwnResources({
   uploading = false,
   onEdit,
   onRemove,
-  onViewImage,
 }: OwnResourcesProps): JSX.Element | null {
   if (loading)
     return (
@@ -256,13 +208,7 @@ function OwnResources({
   return (
     <ul className="bg-surface-container-low rounded-xl p-2">
       {own.map((resource) => (
-        <ResourceRow
-          key={resource.id}
-          resource={resource}
-          files={files}
-          onViewImage={onViewImage}
-          actions={actions}
-        />
+        <ResourceRow key={resource.id} resource={resource} actions={actions} />
       ))}
     </ul>
   );

@@ -196,6 +196,12 @@ export const OFFLINE_ROUTES = [
       (await import('@/app/(app)/orgs/[orgId]/initiatives/initiatives-client')).default,
   },
   {
+    pattern: '/orgs/[orgId]/library/[kind]/[id]',
+    navigationContext: 'workspace',
+    load: async () =>
+      (await import('@/app/(app)/orgs/[orgId]/library/[kind]/[id]/library-item-client')).default,
+  },
+  {
     pattern: '/orgs/[orgId]/library',
     navigationContext: 'workspace',
     load: async () => (await import('@/app/(app)/orgs/[orgId]/library/library-client')).default,

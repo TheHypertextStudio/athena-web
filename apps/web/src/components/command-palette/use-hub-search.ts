@@ -114,6 +114,18 @@ export function searchKindFor(entityKind: MentionEntityKind): SearchDocumentKind
   return entityKind === 'actor' ? 'member' : entityKind;
 }
 
+/**
+ * The search kind for a kind named by another contract, or `fallback` when search has no such kind.
+ */
+export function searchKindNamed(kind: string, fallback: SearchDocumentKind): SearchDocumentKind {
+  if (kind === 'actor') return 'member';
+  return isSearchKind(kind) ? kind : fallback;
+}
+
+function isSearchKind(kind: string): kind is SearchDocumentKind {
+  return Object.hasOwn(SEARCH_KIND_LABEL, kind);
+}
+
 interface SearchResultToPaletteItemInput {
   close: () => void;
   orgName: (orgId: string) => string;

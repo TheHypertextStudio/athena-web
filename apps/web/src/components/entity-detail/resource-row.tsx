@@ -5,13 +5,8 @@ import { Edit, Trash2 } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 import Link from '@/components/docket-link';
-import { attachmentPresentation, fileViewer, PURPOSE_LABEL } from './resource-presentation';
-
-/** Where a resource's files open; the owning record decides the URLs. */
-export interface ResourceFileLinks {
-  readonly download: (id: string) => string;
-  readonly view: (id: string) => string;
-}
+import { ResourceLink } from '@/components/library/resource-link';
+import { attachmentPresentation, PURPOSE_LABEL } from './resource-presentation';
 
 /** Actions a person with edit rights has on one row. */
 export interface ResourceRowActions {
@@ -23,8 +18,6 @@ export interface ResourceRowActions {
 /** Props for {@link ResourceRow}. */
 export interface ResourceRowProps {
   readonly resource: AttachmentOut;
-  readonly files: ResourceFileLinks;
-  readonly onViewImage: (resource: AttachmentOut) => void;
   /** Absent for rows read from a parent record, which are edited there. */
   readonly actions?: ResourceRowActions | undefined;
 }
@@ -34,64 +27,23 @@ const TITLE_CLASS =
 
 interface ResourceTitleProps {
   readonly resource: AttachmentOut;
-  readonly files: ResourceFileLinks;
-  readonly onViewImage: (resource: AttachmentOut) => void;
 }
 
-function FileTitle({ resource, files, onViewImage }: ResourceTitleProps): JSX.Element {
-  switch (fileViewer(resource)) {
-    case 'image':
-      return (
-        <button
-          type="button"
-          className={TITLE_CLASS}
-          onClick={() => {
-            onViewImage(resource);
-          }}
-        >
-          {resource.title}
-        </button>
-      );
-    case 'pdf':
-      return (
-        <a
-          href={files.view(resource.id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={TITLE_CLASS}
-        >
-          {resource.title}
-        </a>
-      );
-    case 'download':
-      return (
-        <a
-          href={files.download(resource.id)}
-          download
-          aria-label={`Download ${resource.title}`}
-          className={TITLE_CLASS}
-        >
-          {resource.title}
-        </a>
-      );
-  }
-}
-
-function ResourceTitle(props: ResourceTitleProps): JSX.Element {
-  const { resource } = props;
-  if (resource.kind === 'file') return <FileTitle {...props} />;
-  if (resource.url === null)
-    return <span className="text-on-surface text-body-medium block">{resource.title}</span>;
-  if (resource.url.startsWith('/'))
+/** Links to another Docket record go straight there; everything else opens in the side panel. */
+function ResourceTitle({ resource }: ResourceTitleProps): JSX.Element {
+  if (resource.url?.startsWith('/'))
     return (
       <Link href={resource.url} className={TITLE_CLASS}>
         {resource.title}
       </Link>
     );
   return (
-    <a href={resource.url} target="_blank" rel="noreferrer" className={TITLE_CLASS}>
+    <ResourceLink
+      item={{ orgId: resource.organizationId, kind: 'attachment', id: resource.id }}
+      className={TITLE_CLASS}
+    >
       {resource.title}
-    </a>
+    </ResourceLink>
   );
 }
 
@@ -134,24 +86,23 @@ function RowActions({ resource, actions }: RowActionsProps): JSX.Element {
 }
 
 /** One resource: what it is, what it is for, and why it matters here. */
-export function ResourceRow({
-  resource,
-  files,
-  onViewImage,
-  actions,
-}: ResourceRowProps): JSX.Element {
+export function ResourceRow({ resource, actions }: ResourceRowProps): JSX.Element {
   const presentation = attachmentPresentation(resource);
-  const meta = [PURPOSE_LABEL[resource.purpose], presentation.label, presentation.detail]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = [PURPOSE_LABEL[resource.purpose], presentation.label, ...presentation.details];
   return (
     <li className="hover:bg-surface-container-high flex min-h-14 items-start gap-3 rounded-lg px-3 py-2 transition-colors">
       <span className="bg-primary-container text-on-primary-container mt-1 flex size-8 shrink-0 items-center justify-center rounded-full @max-xs:hidden">
         <presentation.Icon aria-hidden className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <ResourceTitle resource={resource} files={files} onViewImage={onViewImage} />
-        <span className="text-on-surface-variant text-label-medium block truncate">{meta}</span>
+        <ResourceTitle resource={resource} />
+        <span className="text-on-surface-variant text-label-medium flex flex-wrap gap-x-3">
+          {meta.map((part) => (
+            <span key={part} className="wrap-anywhere">
+              {part}
+            </span>
+          ))}
+        </span>
         {resource.note ? (
           <span className="text-on-surface text-body-small mt-1 block wrap-anywhere whitespace-pre-wrap">
             {resource.note}

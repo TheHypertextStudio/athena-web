@@ -21,14 +21,14 @@ function node(id: string, { x, y, width, height }: Box, parentId?: string): Node
 }
 
 describe('planSpineRect', () => {
-  it('spans the outcome card and every project container, ignoring task rows', () => {
+  it('spans the outcome card and every project container, with room for shadows, ignoring task rows', () => {
     const rect = planSpineRect([
       node('outcome', { x: 0, y: 40, width: 280, height: 160 }),
       node('project-a', { x: 352, y: 0, width: 320, height: 300 }),
       node('project-b', { x: 352, y: 328, width: 320, height: 420 }),
       node('task', { x: 12, y: 900, width: 296, height: 48 }, 'project-b'),
     ]);
-    expect(rect).toEqual({ x: 0, y: 0, width: 672, height: 748 });
+    expect(rect).toEqual({ x: -5, y: -5, width: 682, height: 758 });
   });
 
   it('returns null before the board has a sized node', () => {

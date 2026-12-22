@@ -77,8 +77,11 @@ interface FlowRect {
   readonly height: number;
 }
 
+/** Room around the cards for their shadows, small enough to stay clear of the canvas controls below. */
+const CARD_SHADOW = 5;
+
 /**
- * The box around the board's outcome cards and project containers, in flow coordinates.
+ * The box around the board's outcome cards and project containers and their shadows, in flow coordinates.
  *
  * @remarks
  * Task rows are children of their container and sit inside it, so the top-level nodes alone span
@@ -104,7 +107,12 @@ export function planSpineRect(nodes: readonly Node[]): FlowRect | null {
     bottom = Math.max(bottom, node.position.y + height);
   }
   if (left === Infinity) return null;
-  return { x: left, y: top, width: right - left, height: bottom - top };
+  return {
+    x: left - CARD_SHADOW,
+    y: top - CARD_SHADOW,
+    width: right - left + 2 * CARD_SHADOW,
+    height: bottom - top + 2 * CARD_SHADOW,
+  };
 }
 
 /** Props for {@link PlanSpineFrame}. */

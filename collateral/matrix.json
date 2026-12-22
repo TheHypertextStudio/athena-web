@@ -21,18 +21,14 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "[data-collateral-subset=\"plan-spine\"] >> visible=true"
+              "wait": "[data-collateral-part=\"plan-spine\"] >> visible=true"
             }
           ],
-          "subsets": [
+          "parts": [
             {
               "id": "plan-spine",
-              "locator": {
-                "selector": "[data-collateral-subset=\"plan-spine\"]"
-              },
-              "form_factor": "laptop",
+              "form_factors": ["laptop"],
               "padding": 32,
-              "background": "auto",
               "scale": 3
             }
           ]
@@ -44,18 +40,14 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "[data-collateral-subset=\"portfolio-bars\"] >> visible=true"
+              "wait": "[data-collateral-part=\"portfolio-bars\"] >> visible=true"
             }
           ],
-          "subsets": [
+          "parts": [
             {
               "id": "portfolio-bars",
-              "locator": {
-                "selector": "[data-collateral-subset=\"portfolio-bars\"]"
-              },
-              "form_factor": "laptop",
+              "form_factors": ["laptop"],
               "padding": 32,
-              "background": "auto",
               "scale": 3
             }
           ]
@@ -67,28 +59,20 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "[data-collateral-subset=\"task-header\"] >> visible=true"
+              "wait": "[data-collateral-part=\"task-header\"] >> visible=true"
             }
           ],
-          "subsets": [
+          "parts": [
             {
               "id": "task-header",
-              "locator": {
-                "selector": "[data-collateral-subset=\"task-header\"]"
-              },
-              "form_factor": "laptop",
+              "form_factors": ["laptop"],
               "padding": 32,
-              "background": "auto",
               "scale": 3
             },
             {
               "id": "acceptance-criteria",
-              "locator": {
-                "selector": "[data-collateral-subset=\"acceptance-criteria\"]"
-              },
-              "form_factor": "laptop",
+              "form_factors": ["laptop"],
               "padding": 32,
-              "background": "auto",
               "scale": 3,
               "variants": {
                 "state": [
@@ -104,12 +88,8 @@
             },
             {
               "id": "agent-activity",
-              "locator": {
-                "selector": "[data-collateral-subset=\"agent-activity\"]"
-              },
-              "form_factor": "laptop",
+              "form_factors": ["laptop"],
               "padding": 32,
-              "background": "auto",
               "scale": 3
             }
           ]
@@ -121,18 +101,14 @@
           "ready": "html[data-collateral-settled]",
           "actions": [
             {
-              "wait": "[data-collateral-subset=\"today-plan-list\"] >> visible=true"
+              "wait": "[data-collateral-part=\"today-plan-list\"] >> visible=true"
             }
           ],
-          "subsets": [
+          "parts": [
             {
               "id": "today-plan-list",
-              "locator": {
-                "selector": "[data-collateral-subset=\"today-plan-list\"]"
-              },
-              "form_factor": "laptop",
+              "form_factors": ["laptop"],
               "padding": 32,
-              "background": "auto",
               "scale": 3
             }
           ]

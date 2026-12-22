@@ -318,7 +318,7 @@ export default function DayPlan({
             onTaskAdded={onTaskAdded}
           />
         ) : (
-          <Stack gap={2} data-collateral-subset="today-plan-list">
+          <Stack gap={2} data-collateral-part="today-plan-list">
             {promoted && onComplete && onDefer && onTimebox ? (
               <FocusCard
                 item={promoted}

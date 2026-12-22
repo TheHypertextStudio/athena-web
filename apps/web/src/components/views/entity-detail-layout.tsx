@@ -32,7 +32,7 @@ import {
 } from 'react';
 
 import { OBJECT_PAGE_ATTRIBUTE, objectTargetProps, type ObjectRef } from '@/lib/actions/object';
-import type { CollateralSubset } from '@/lib/collateral';
+import type { CollateralPart } from '@/lib/collateral';
 
 import { CompactDetailHeader, FullDetailMasthead } from './entity-detail-header-content';
 import { useDetailHeaderCollapse } from './entity-detail-collapse';
@@ -90,8 +90,8 @@ export interface EntityDetailLayoutProps {
   className?: string;
   /** Canonical object identity for the shared right-click action surface. */
   object?: ObjectRef;
-  /** The capture region the full masthead holds, when a release capture crops to it. */
-  headerSubset?: CollateralSubset;
+  /** The capture region the full masthead holds, when a release capture shows it alone. */
+  headerPart?: CollateralPart;
 }
 
 /** Tailwind's `--container-4xl` token (`56rem`), the width of the `@4xl` container-query step. */
@@ -163,7 +163,7 @@ export type DetailHeaderProps = Pick<
   readonly headerRef: RefObject<HTMLElement | null>;
   readonly object: ObjectRef | undefined;
   readonly hasPrintSummary: boolean;
-  readonly headerSubset?: CollateralSubset | undefined;
+  readonly headerPart?: CollateralPart | undefined;
 };
 
 /**
@@ -187,7 +187,7 @@ function DetailHeader({
   tabs,
   object,
   hasPrintSummary,
-  headerSubset,
+  headerPart,
 }: DetailHeaderProps): JSX.Element {
   if (headerDensity === 'compact')
     return (
@@ -199,7 +199,7 @@ function DetailHeader({
     <header
       ref={headerRef}
       data-detail-identity={identityLayout}
-      data-collateral-subset={headerSubset}
+      data-collateral-part={headerPart}
       {...(object ? { ...objectTargetProps(object), [OBJECT_PAGE_ATTRIBUTE]: '' } : {})}
       // The two ends of M3's on-scroll app bar, as roles from the documented ramp rather than as
       // tokens. A static `Surface` cannot express this: the bar interpolates between two tones as
@@ -313,7 +313,7 @@ export function EntityDetailLayout({
   printSummary,
   className,
   object,
-  headerSubset,
+  headerPart,
 }: EntityDetailLayoutProps): JSX.Element {
   // Every detail page owns its scrolling, backdrop or not. Making it conditional would mean two
   // layouts again — one that scrolls itself and one the shell scrolls — which is the duplication
@@ -365,7 +365,7 @@ export function EntityDetailLayout({
               tabs={tabs}
               object={object}
               hasPrintSummary={Boolean(printSummary)}
-              headerSubset={headerSubset}
+              headerPart={headerPart}
             />
             <DetailBody printSummary={printSummary} aside={aside} docked={docked}>
               {children}

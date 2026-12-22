@@ -27,7 +27,7 @@ function marked(markdown: string): Element[] {
     content: markdown,
     contentType: 'markdown',
   });
-  return [...editor.view.dom.querySelectorAll('[data-collateral-subset]')];
+  return [...editor.view.dom.querySelectorAll('[data-collateral-part]')];
 }
 
 describe('acceptance criteria marker', () => {
@@ -45,7 +45,7 @@ describe('acceptance criteria marker', () => {
       ].join('\n'),
     );
     expect(found).toHaveLength(1);
-    expect(found[0]?.getAttribute('data-collateral-subset')).toBe('acceptance-criteria');
+    expect(found[0]?.getAttribute('data-collateral-part')).toBe('acceptance-criteria');
     expect(found[0]?.getAttribute('data-type')).toBe('taskList');
     expect(found[0]?.textContent).toContain('Columns match the import template');
     expect(found[0]?.textContent).not.toContain('Draft the plan');

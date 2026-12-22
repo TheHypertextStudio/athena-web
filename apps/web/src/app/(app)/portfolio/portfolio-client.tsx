@@ -188,7 +188,7 @@ export default function PortfolioClient(): JSX.Element {
           ) : null}
           {/* Release captures crop to the axis, row labels and bars, without the controls above. */}
           <div
-            data-collateral-subset="portfolio-bars"
+            data-collateral-part="portfolio-bars"
             className="flex min-h-0 min-w-0 flex-1 flex-col"
           >
             <TimelineCanvas

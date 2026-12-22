@@ -181,6 +181,7 @@
         "./zoned-time",
         "./work-schedule",
         "./daily-capacity",
+        "./deferral",
         "./daily-plan-flow",
         "./daily-proposal",
         "./daily-plan-execution",

@@ -24,7 +24,7 @@ function controller(): ReadyPlanningController {
     isMovingTask: () => false,
     titleFor: () => title,
     setEditing: vi.fn(),
-    moveTaskToTomorrow: vi.fn(),
+    deferTask: vi.fn(),
     removeTask: vi.fn(),
   } as unknown as ReadyPlanningController;
 }
@@ -38,7 +38,7 @@ describe('unscheduled work actions', () => {
     expect(screen.getByText('60 minutes outside available work hours')).toBeVisible();
     expect(screen.getAllByRole('button')).toHaveLength(2);
     expect(screen.getByRole('button', { name: actionsName })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Move to tomorrow' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Defer' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
     expect(plan.setEditing).toHaveBeenCalledWith({ taskId: 'task' });
@@ -50,10 +50,10 @@ describe('unscheduled work actions', () => {
     render(<UnplacedWork plan={plan} />);
     screen.getByRole('button', { name: actionsName }).focus();
     await user.keyboard('{Enter}');
-    const move = await screen.findByRole('menuitem', { name: 'Move to tomorrow' });
+    const move = await screen.findByRole('menuitem', { name: 'Defer' });
     move.focus();
     await user.keyboard('{Enter}');
-    expect(plan.moveTaskToTomorrow).toHaveBeenCalledWith('task', 'org');
+    expect(plan.deferTask).toHaveBeenCalledWith('task', 'org');
     expect(plan.removeTask).not.toHaveBeenCalled();
   });
 
@@ -64,7 +64,7 @@ describe('unscheduled work actions', () => {
     await user.click(screen.getByRole('button', { name: actionsName }));
     await user.click(await screen.findByRole('menuitem', { name: 'Remove' }));
     expect(plan.removeTask).toHaveBeenCalledWith('task');
-    expect(plan.moveTaskToTomorrow).not.toHaveBeenCalled();
+    expect(plan.deferTask).not.toHaveBeenCalled();
   });
 
   it.each(['deferPending', 'confirming'] as const)(
@@ -74,10 +74,10 @@ describe('unscheduled work actions', () => {
       const user = userEvent.setup();
       render(<UnplacedWork plan={plan} />);
       await user.click(screen.getByRole('button', { name: actionsName }));
-      const move = await screen.findByRole('menuitem', { name: 'Move to tomorrow' });
+      const move = await screen.findByRole('menuitem', { name: 'Defer' });
       expect(move).toHaveAttribute('aria-disabled', 'true');
       await user.click(move);
-      expect(plan.moveTaskToTomorrow).not.toHaveBeenCalled();
+      expect(plan.deferTask).not.toHaveBeenCalled();
       const remove = screen.getByRole('menuitem', { name: 'Remove' });
       expect(remove).not.toHaveAttribute('aria-disabled', 'true');
       await user.click(remove);
@@ -90,8 +90,8 @@ describe('unscheduled work actions', () => {
     const user = userEvent.setup();
     render(<UnplacedWork plan={plan} />);
     await user.click(screen.getByRole('button', { name: actionsName }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Move to tomorrow' }));
-    expect(plan.moveTaskToTomorrow).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('menuitem', { name: 'Defer' }));
+    expect(plan.deferTask).not.toHaveBeenCalled();
   });
 
   it('keeps proposed work visible without allowing edits before Apply', async () => {
@@ -108,6 +108,6 @@ describe('unscheduled work actions', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(plan.setEditing).not.toHaveBeenCalled();
     expect(plan.removeTask).not.toHaveBeenCalled();
-    expect(plan.moveTaskToTomorrow).not.toHaveBeenCalled();
+    expect(plan.deferTask).not.toHaveBeenCalled();
   });
 });

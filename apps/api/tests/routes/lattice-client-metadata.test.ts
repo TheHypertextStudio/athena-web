@@ -6,12 +6,15 @@ import { latticeClientMetadata } from '../../src/routes/lattice-client-metadata'
 const mutableEnv = env as {
   LATTICE_GATEWAY_URL: string | undefined;
   LATTICE_RESOURCE_URL: string | undefined;
+  SUPPORT_EMAIL: string | undefined;
 };
 const previousResource = mutableEnv.LATTICE_GATEWAY_URL;
 const previousResourceId = mutableEnv.LATTICE_RESOURCE_URL;
+const previousSupportEmail = mutableEnv.SUPPORT_EMAIL;
 afterEach(() => {
   mutableEnv.LATTICE_GATEWAY_URL = previousResource;
   mutableEnv.LATTICE_RESOURCE_URL = previousResourceId;
+  mutableEnv.SUPPORT_EMAIL = previousSupportEmail;
 });
 
 describe('Docket-owned Lattice client metadata', () => {
@@ -33,6 +36,13 @@ describe('Docket-owned Lattice client metadata', () => {
       scope: 'openid offline_access lattice:compute:inference lattice:compute:catalog:read',
       resource: ['https://gateway.example.test'],
     });
+  });
+
+  it('names the support address that Lovelace confirms', async () => {
+    mutableEnv.LATTICE_GATEWAY_URL = 'https://gateway.example.test';
+    mutableEnv.SUPPORT_EMAIL = 'support@example.test';
+    const response = await latticeClientMetadata.request('/.well-known/lattice-client.json');
+    expect(await response.json()).toMatchObject({ contacts: ['support@example.test'] });
   });
 
   it('does not advertise a usable client when the resource is unconfigured', async () => {

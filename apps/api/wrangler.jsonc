@@ -43,6 +43,7 @@
     "API_URL": "https://api.clearthedocket.com",
     "WEB_URL": "https://clearthedocket.com",
     "PUBLIC_BRIEF_HOST": "briefs.clearthedocket.com",
+    "SUPPORT_EMAIL": "support@clearthedocket.com",
     "CUSTOM_DOMAIN_CNAME_TARGET": "briefs.clearthedocket.com",
     "BETTER_AUTH_URL": "https://api.clearthedocket.com",
     "BETTER_AUTH_TRUSTED_ORIGINS": "https://clearthedocket.com,https://admin.clearthedocket.com",

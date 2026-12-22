@@ -337,6 +337,8 @@ Docket publishes its public client metadata at `/.well-known/lattice-client.json
 proxies that path to the API without redirecting it, so the verified client identifier belongs to
 the same origin as the FedCM relying party. `WEB_URL` supplies that identity and `API_URL` supplies
 the exact callback; the document requests the same four scopes and resource as authorization.
+`SUPPORT_EMAIL` supplies its `contacts` entry. Lovelace refuses an outside app until someone confirms
+the support address from an email it sends there, so use a mailbox that a person reads.
 The document contains no credential or user data, uses `token_endpoint_auth_method: none`, and
 supports authorization code plus refresh. Its resource list is an explicit Lovelace extension.
 Deploy and publicly verify the document before changing `LATTICE_CLIENT_ID` to its URL. Existing

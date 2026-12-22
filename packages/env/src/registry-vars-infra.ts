@@ -352,7 +352,8 @@ export const INFRA_VARS: readonly VarSpec[] = [
     targets: ['api'],
     required: false,
     zod: hostsServer.SUPPORT_EMAIL,
-    where: 'Support address the legal pages publish. Absent ⇒ support@<PUBLIC_ROOT_DOMAIN>',
+    where:
+      'Support address published to Lovelace with the OAuth client. Absent ⇒ no address is published.',
   },
 
   // client

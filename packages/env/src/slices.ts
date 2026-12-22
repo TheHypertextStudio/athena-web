@@ -462,7 +462,7 @@ export const hostsServer = {
   ATHENA_INBOUND_MAIL_HOST: z.string().min(1).optional(),
   /** Host a workspace's verified custom domain must `CNAME` to. Absent ⇒ the brief host. */
   CUSTOM_DOMAIN_CNAME_TARGET: z.string().min(1).optional(),
-  /** Support address the legal pages publish. Absent ⇒ `support@<apex>`. */
+  /** Support address published to Lovelace with the OAuth client. Absent ⇒ none is published. */
   SUPPORT_EMAIL: z.string().min(1).optional(),
 };
 

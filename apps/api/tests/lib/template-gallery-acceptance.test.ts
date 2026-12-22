@@ -10,6 +10,8 @@ import {
 import { readTemplateGalleryCopyBundle } from '../../src/lib/template-gallery/bundle';
 import { appProvenance, runWithProvenance } from '../../src/lib/provenance/context';
 import type { WorkTemplateGalleryPreviewRequest } from '@docket/work/template-gallery-contract';
+import { assertDefined } from '@docket/test-utils';
+import { getWorkTemplateDisplay } from '../../src/lib/work-template-identities';
 import * as catalog from '../../src/lib/template-gallery/catalog';
 
 let schema: typeof DbModule;
@@ -44,9 +46,10 @@ async function fixture() {
 async function reviewed(
   f: Awaited<ReturnType<typeof fixture>>,
   mode: 'private_drafts' | 'published' = 'private_drafts',
+  roots: WorkTemplateGalleryPreviewRequest['roots'] = ['event'],
 ) {
   const body: WorkTemplateGalleryPreviewRequest = {
-    roots: ['event'],
+    roots,
     release: 1,
     mode,
     labels: [],
@@ -126,6 +129,20 @@ describe('manual canonical gallery acceptance', () => {
     expect(bundle.entries.every((entry) => entry.reservation.state === 'pending')).toBe(true);
     expect(bundle.entries.find((entry) => entry.isRoot)?.template?.latestVersion).toBeNull();
     expect(bundle.entries.every((entry) => entry.catalogOrigin?.kind === 'catalog')).toBe(true);
+  });
+  it('carries the screen of a kind of work into the published template identity', async () => {
+    const f = await fixture();
+    const receipt = await accept(f, await reviewed(f, 'published', ['fundraising-campaign']));
+    const root = one([...receipt.roots]);
+    const identity = await getWorkTemplateDisplay(
+      f.orgId,
+      root.workTypeId,
+      assertDefined(root.workTypeVersionId),
+    );
+    expect(identity.screen).toEqual({
+      dateLabel: 'End date',
+      measure: { label: 'Raised', format: 'money' },
+    });
   });
   it('publishes dependency-first only after explicit workspace publication', async () => {
     const f = await fixture(),

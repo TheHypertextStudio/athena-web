@@ -116,8 +116,11 @@ ordinary API tests, but its empty-database SQL replay is not backfill acceptance
 `domains/work` owns definition, version, identity-reference, authoring-policy, publish, and archive
 contracts. The identity-reference module imports only IDs, keeping existing Task/Template contract
 dependencies acyclic. The starting-draft union remains the existing contract; status defaults use
-the destination status set and its normal fallback. No per-template status sets or properties are
-introduced. Estimate defaults stay outside this identity layer; existing composer estimates remain
+the destination status set and its normal fallback. No per-template status sets are
+introduced. An Initiative template may carry a `screen` (`@docket/work/work-screen-contract`): what
+its target date is called and the one amount it is judged by. The pinned version supplies those
+words, and the amounts stay on the Initiative as `goal`, so changing the template never erases a
+number. The identity route returns `screen` with the name and icon, and the Overview tab reads it. Estimate defaults stay outside this identity layer; existing composer estimates remain
 manual, and the blueprint layer specifies per-step effort. Base names and icons are derived from
 current workspace vocabulary/display settings when projected (Blank campaign under a Campaign
 skin), while stored version snapshots remain unchanged.

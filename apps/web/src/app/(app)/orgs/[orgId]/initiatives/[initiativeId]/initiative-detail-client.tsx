@@ -23,7 +23,6 @@ import { useTypedRoute } from '@/lib/app-location';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
 import { ConfirmDestructiveDialog, type PickerOption } from '@docket/ui/components';
-import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
 import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
 import { PlanWithAthenaAction } from '@/components/initiatives/plan-with-athena-action';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
@@ -33,9 +32,8 @@ import { WorkResourcesPanel } from '@/components/entity-detail/work-resources-pa
 import { UpdatesPanel } from '@/components/entity-detail/updates-panel';
 import { EntityIconPicker } from '@/components/entity-display/entity-icon-picker';
 import { useEntityDisplay } from '@/components/entity-display/use-entity-display';
-import { LatestUpdateSummary } from '@/components/entity-detail/latest-update-summary';
 import { useWorkStatus } from '@/components/entity-display/use-work-status';
-import { InitiativeWorkSummary } from '@/components/initiatives/initiative-work-summary';
+import { InitiativeOverview } from '@/components/initiatives/initiative-overview';
 import { InitiativeRelationshipPanels } from '@/components/initiatives/initiative-relationship-panels';
 import { useConnectedWorkActions } from '@/lib/use-connected-work-actions';
 import { initiativePrintProperties } from '@/components/initiatives/initiative-print-properties';
@@ -128,6 +126,7 @@ export default function InitiativeDetailPage(): JSX.Element {
   const initiativePlural = useVocabulary('initiative', { plural: true });
   const programNoun = useVocabulary('program');
   const projectNoun = useVocabulary('project');
+  const projectPlural = useVocabulary('project', { plural: true });
   const aggregateDef = initiativeDetailAggregateDef(orgId, initiativeId);
   const aggregateKey = aggregateDef.queryKey;
   const [aggregateEnabled, setAggregateEnabled] = useState(true);
@@ -633,37 +632,30 @@ export default function InitiativeDetailPage(): JSX.Element {
         value="overview"
         className={`${tab === 'overview' ? 'flex' : 'hidden'} initiative-overview min-w-0 flex-col gap-6`}
       >
-        <TemplateAwareEntityDocument
+        <InitiativeOverview
           orgId={orgId}
-          kind="initiative"
+          initiative={detail}
           currentActorId={currentActorId}
-          value={detail.description}
           canEdit={canEdit}
-          onSave={(description) => {
-            mutations.patchInitiative({ description });
+          nouns={{
+            initiative: initiativeNoun,
+            program: programNoun,
+            project: projectNoun,
+            projects: projectPlural,
           }}
-          placeholder="Describe this initiative…"
-        />
-        {/* A summary, not the list again: the tab beside this one holds the rows and every
-            control that changes them. What it cannot show at a glance is the health spread. */}
-        {relationshipsQ.isError ? null : (
-          <InitiativeWorkSummary
-            connectedWork={connectedWork}
-            distribution={detail.distribution}
-            loading={relationshipsQ.isPending}
-            canEdit={canEdit}
-            initiativeNoun={initiativeNoun}
-            programNoun={programNoun}
-            projectNoun={projectNoun}
-            onCreateProject={() => {
-              connectedWorkActions.onCreateProject(null);
-            }}
-          />
-        )}
-        <LatestUpdateSummary
-          updates={updates}
-          loading={updatesLoading}
-          resolveActor={resolveActor}
+          work={{
+            items: connectedWork,
+            loading: relationshipsQ.isPending,
+            failed: relationshipsQ.isError,
+          }}
+          latestUpdate={{ updates, loading: updatesLoading, resolveActor }}
+          patch={mutations.patchInitiative}
+          onEditDate={() => {
+            setTargetPickerOpen(true);
+          }}
+          onCreateProject={() => {
+            connectedWorkActions.onCreateProject(null);
+          }}
         />
       </TabPanel>
     </EntityDetailLayout>

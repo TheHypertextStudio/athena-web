@@ -10,7 +10,11 @@ import {
   project,
 } from '@docket/db';
 import type { Health } from '@docket/work/capability-contract';
-import type { InitiativeDetail, InitiativeOut } from '@docket/work/initiative-contract';
+import type {
+  InitiativeDetail,
+  InitiativeOut,
+  InitiativeUpdate,
+} from '@docket/work/initiative-contract';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -55,7 +59,23 @@ export function toOut(i: InitiativeRow): z.input<typeof InitiativeOut> {
     targetDateResolution: i.targetDateResolution,
     targetDateFiscalYearStartMonth: i.targetDateFiscalYearStartMonth,
     health: i.health,
+    goal: i.goal,
     createdAt: i.createdAt.toISOString(),
+  };
+}
+
+/**
+ * The columns a PATCH copies straight from its body, for the judgements people state themselves:
+ * priority, update cadence, health and progress toward a goal. Omitted fields stay unchanged.
+ */
+export function statedInitiativePatch(
+  body: InitiativeUpdate,
+): Partial<Pick<InitiativeRow, 'priority' | 'updateCadence' | 'health' | 'goal'>> {
+  return {
+    ...(body.priority !== undefined ? { priority: body.priority } : {}),
+    ...(body.updateCadence !== undefined ? { updateCadence: body.updateCadence } : {}),
+    ...(body.health !== undefined ? { health: body.health } : {}),
+    ...(body.goal !== undefined ? { goal: body.goal } : {}),
   };
 }
 

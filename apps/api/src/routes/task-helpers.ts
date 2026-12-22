@@ -532,11 +532,13 @@ export interface ProjectTaskCounts {
  *
  * @param orgId - The caller's organization.
  * @param actorId - The caller's actor id, a person or a registered agent, for the visibility policy.
+ * @param projectIds - Count only these Projects; omit it to count the whole workspace.
  * @returns totals keyed by Project id; a Project with no visible Tasks is simply absent.
  */
 export async function visibleProjectTaskCounts(
   orgId: string,
   actorId: string,
+  projectIds?: readonly string[],
 ): Promise<Map<string, ProjectTaskCounts>> {
   const rows = await db
     .select({
@@ -550,7 +552,9 @@ export async function visibleProjectTaskCounts(
       and(
         eq(task.organizationId, orgId),
         isNull(task.archivedAt),
-        isNotNull(task.projectId),
+        projectIds === undefined
+          ? isNotNull(task.projectId)
+          : inArray(task.projectId, [...projectIds]),
         await buildTaskViewCondition(orgId, actorId),
       ),
     )

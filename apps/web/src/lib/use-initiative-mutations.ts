@@ -11,6 +11,7 @@ import {
 import { type InitiativeDetailAggregate } from './contracts/detail-aggregate';
 import { InitiativeStatusKey } from '@docket/work/work-view-contract';
 import { LabelId, ProgramId, ProjectId } from '@docket/work/ids';
+import type { WorkGoal } from '@docket/work/work-screen-contract';
 import type { DateResolution } from '@docket/work/planning-timeframe';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -27,6 +28,7 @@ export interface InitiativePatch {
   ownerId?: string | null | undefined;
   status?: InitiativeStatus | undefined;
   health?: Health | null | undefined;
+  goal?: WorkGoal | null | undefined;
   priority?: InitiativePriority | undefined;
   updateCadence?: InitiativeUpdateCadence | undefined;
   targetDate?: string | null | undefined;
@@ -65,6 +67,14 @@ export function patchInitiativeAggregate(
   };
 }
 
+/** How the work is going: the stated health and the amount recorded against a goal. */
+function toProgressPatchBody(patch: InitiativePatch): Pick<InitiativeUpdate, 'health' | 'goal'> {
+  return {
+    ...(patch.health !== undefined ? { health: patch.health } : {}),
+    ...(patch.goal !== undefined ? { goal: patch.goal } : {}),
+  };
+}
+
 function toInitiativePatchBody(patch: InitiativePatch): InitiativeUpdate {
   return {
     ...(patch.name !== undefined ? { name: patch.name } : {}),
@@ -80,7 +90,7 @@ function toInitiativePatchBody(patch: InitiativePatch): InitiativeUpdate {
       ? { targetDateResolution: patch.targetDateResolution }
       : {}),
     ...(patch.status !== undefined ? { status: patch.status } : {}),
-    ...(patch.health !== undefined ? { health: patch.health } : {}),
+    ...toProgressPatchBody(patch),
     ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
     ...(patch.updateCadence !== undefined ? { updateCadence: patch.updateCadence } : {}),
     ...(patch.labelIds !== undefined

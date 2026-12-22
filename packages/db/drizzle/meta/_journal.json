@@ -1492,6 +1492,13 @@
       "when": 1793106900022,
       "tag": "0212_library_file_text",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1793106900023,
+      "tag": "0213_initiative_goal",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { EntityDisplayGlyph } from './entity-display';
 import { ViewScope } from './saved-view';
 import { Blueprint, BlueprintPreviewWarning, WorkTemplateOrigin } from './work-template-blueprint';
 import { CanonicalTemplateDraft, TemplateTargetType } from './template';
+import { WorkScreen } from './work-screen';
 import { ProgramDefaultSchedules } from './work-schedule-defaults';
 
 const offeredTeamIds = z.array(TeamId).refine((ids) => new Set(ids).size === ids.length, {
@@ -25,6 +26,8 @@ export const WorkTemplateDefinition = z
     payload: CanonicalTemplateDraft,
     blueprint: Blueprint.default({ steps: [], dependencies: [] }),
     defaultSchedules: ProgramDefaultSchedules.default([]),
+    // Absent rather than null when unused, so existing publications keep their exact stored form.
+    screen: WorkScreen.optional(),
   })
   .superRefine((definition, context) => {
     if (definition.payload.targetType !== 'program' && definition.defaultSchedules.length)
@@ -32,6 +35,12 @@ export const WorkTemplateDefinition = z
         code: 'custom',
         path: ['defaultSchedules'],
         message: 'Only Program templates have default schedules.',
+      });
+    if (definition.payload.targetType !== 'initiative' && definition.screen !== undefined)
+      context.addIssue({
+        code: 'custom',
+        path: ['screen'],
+        message: 'Only Initiative templates have a screen.',
       });
   });
 /** Editable or published work-template definition value. */

@@ -79,6 +79,7 @@ import {
   programLinkParam,
   projectLinkParam,
   projectOverlapsWindow,
+  statedInitiativePatch,
   toOut,
 } from './initiative-helpers';
 import { emitEvent } from './event-emit';
@@ -293,13 +294,11 @@ const initiatives = new Hono<AppEnv>()
           ...(nextStatus === undefined
             ? {}
             : { status: nextStatus.status, statusId: nextStatus.statusId }),
-          ...(body.priority !== undefined ? { priority: body.priority } : {}),
-          ...(body.updateCadence !== undefined ? { updateCadence: body.updateCadence } : {}),
+          ...statedInitiativePatch(body),
           ...workspaceTargetDatePatch(
             { date: body.targetDate, resolution: body.targetDateResolution },
             settings.fiscalYearStartMonth,
           ),
-          ...(body.health !== undefined ? { health: body.health } : {}),
         };
         const updated =
           Object.keys(values).length > 0

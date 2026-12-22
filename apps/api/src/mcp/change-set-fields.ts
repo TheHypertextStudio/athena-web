@@ -88,6 +88,7 @@ export const TRACKED: Record<RecordableKind, readonly string[]> = {
   initiative: [
     'statusId',
     'updateCadence',
+    'goal',
     'name',
     'description',
     'summary',

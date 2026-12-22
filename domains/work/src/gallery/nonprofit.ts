@@ -1,3 +1,4 @@
+import { FUNDRAISING_CAMPAIGN_SCREEN } from './screens';
 import { galleryOutline, galleryContainer } from './builders';
 /** Community programs and fundraising connect practical work to an explicit public or donor outcome. */
 export const NONPROFIT_GALLERY = [
@@ -34,6 +35,7 @@ export const NONPROFIT_GALLERY = [
   }),
   galleryOutline({
     slug: 'fundraising-campaign',
+    screen: FUNDRAISING_CAMPAIGN_SCREEN,
     purpose:
       'Coordinate a fundraising event and donor outreach around a clear, honest case for support.',
     steps: [

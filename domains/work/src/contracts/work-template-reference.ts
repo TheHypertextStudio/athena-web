@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { WorkTypeId, WorkTypeVersionId } from '../ids';
 import { EntityDisplayGlyph } from './entity-display';
+import { WorkScreen } from './work-screen';
 import {
   BlueprintCreationOptions,
   BlueprintCivilDate,
@@ -68,6 +69,8 @@ export const WorkTemplateDisplay = z.object({
   archived: z.boolean(),
   versionNumber: z.number().int().positive(),
   latestVersionNumber: z.number().int().positive(),
+  /** What this version adds to the work's screen, or absent when it adds nothing. */
+  screen: WorkScreen.optional(),
 });
 /** Published work-template display value. */
 export type WorkTemplateDisplay = z.infer<typeof WorkTemplateDisplay>;

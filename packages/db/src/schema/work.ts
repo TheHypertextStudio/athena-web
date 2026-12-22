@@ -21,6 +21,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -28,6 +29,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import type { FractionalRank } from '@docket/work/work-view-contract';
+import type { WorkGoal } from '@docket/work/work-screen-contract';
 import type { ViewTarget } from '@docket/work/view-contract';
 
 import {
@@ -172,6 +174,8 @@ export const initiative = pgTable(
     targetDateResolution: planningDateResolution('target_date_resolution'),
     targetDateFiscalYearStartMonth: integer('target_date_fiscal_year_start_month'),
     health: health('health'),
+    /** Progress toward a goal amount, shown by templates whose screen has a measure. */
+    goal: jsonb('goal').$type<WorkGoal>(),
   },
   (t) => [
     ...workTemplateConstraints(t, 'initiative'),

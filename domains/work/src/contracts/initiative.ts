@@ -15,6 +15,7 @@ import { LabelOut } from './label';
 import { ActorId, OrganizationId, TeamId } from '@docket/identity-access/ids';
 import { InitiativeHierarchyLinkId, InitiativeId, LabelId, ProgramId, ProjectId } from '../ids';
 import { UpdateOut } from './update';
+import { WorkGoal } from './work-screen';
 import { EntityDisplayOut } from './entity-display';
 
 /**
@@ -151,6 +152,9 @@ export const InitiativeUpdate = z
     health: Health.nullable()
       .optional()
       .describe('New health verdict. Omit to leave unchanged; `null` clears it.'),
+    goal: WorkGoal.nullable()
+      .optional()
+      .describe('Progress toward a goal amount. Omit to leave unchanged; `null` clears it.'),
     labelIds: z
       .array(LabelId)
       .optional()
@@ -196,6 +200,9 @@ export const InitiativeOut = z
     status: InitiativeStatus.describe('The manually owned lifecycle status.'),
     priority: InitiativePriority.describe('The Initiative priority.'),
     updateCadence: InitiativeUpdateCadence.describe('The expected narrative update interval.'),
+    goal: WorkGoal.nullable()
+      .optional()
+      .describe('Progress toward a goal amount, or `null` when none is recorded.'),
     targetDate: z
       .string()
       .nullable()

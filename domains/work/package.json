@@ -46,6 +46,7 @@
     "./provenance-contract": "./src/contracts/provenance.ts",
     "./workflow": "./src/workflow.ts",
     "./work-template-contract": "./src/contracts/work-template.ts",
+    "./work-screen-contract": "./src/contracts/work-screen.ts",
     "./work-template-reference": "./src/contracts/work-template-reference.ts",
     "./work-template-blueprint": "./src/contracts/work-template-blueprint.ts",
     "./work-template-blueprint-contract": "./src/contracts/work-template-blueprint.ts",

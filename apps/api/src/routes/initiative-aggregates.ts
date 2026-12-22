@@ -11,12 +11,14 @@ import type { AppEnv } from '../context';
 import { aggregateRoutes } from './initiative-aggregates/aggregate';
 import { aggregateDetailRoutes } from './initiative-aggregates/aggregate-detail';
 import { overviewRoutes } from './initiative-aggregates/overview';
+import initiativeReadiness from './initiative-readiness';
 import { relationshipsRoutes } from './initiative-aggregates/relationships';
 
 /** Aggregate Initiative router, mounted before the `/:id` core route. */
 const initiativeAggregates = new Hono<AppEnv>()
   .route('/', overviewRoutes)
   .route('/', relationshipsRoutes)
+  .route('/', initiativeReadiness)
   .route('/', aggregateDetailRoutes)
   .route('/', aggregateRoutes);
 

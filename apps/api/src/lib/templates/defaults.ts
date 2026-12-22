@@ -16,6 +16,8 @@
  * templates. Removing every template makes the workspace empty and seeds defaults on its next read.
  */
 import { db, organization, template } from '@docket/db';
+import { FUNDRAISING_CAMPAIGN_SCREEN } from '@docket/work/template-gallery';
+import type { WorkScreen } from '@docket/work/work-screen-contract';
 import { WorkTemplateDefinition } from '@docket/work/work-template-contract';
 import { appendPublication } from './persistence';
 import type { TemplateDraft, TemplateTargetType } from '@docket/work/template-contract';
@@ -31,6 +33,8 @@ export interface DefaultTemplate {
   readonly description: string;
   /** The draft it applies. */
   readonly payload: TemplateDraft;
+  /** What it adds to the screen of the work it creates, when the kind has one. */
+  readonly screen?: WorkScreen;
 }
 
 /**
@@ -130,6 +134,7 @@ export const DEFAULT_TEMPLATES: readonly DefaultTemplate[] = [
     targetType: 'initiative',
     name: 'Fundraising campaign',
     description: 'Plan who to reach, what to raise, and how to follow up.',
+    screen: FUNDRAISING_CAMPAIGN_SCREEN,
     payload: {
       targetType: 'initiative',
       description: [
@@ -240,6 +245,7 @@ export async function seedDefaultTemplates(orgId: string, actorId: string | null
         name: item.name,
         description: item.description,
         payload: item.payload,
+        ...(item.screen === undefined ? {} : { screen: item.screen }),
       });
       const [row] = await tx
         .insert(template)

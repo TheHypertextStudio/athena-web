@@ -1,5 +1,6 @@
 import type { BlueprintStep } from '../contracts/work-template-blueprint';
 import { BlueprintStep as Step } from '../contracts/work-template-blueprint';
+import type { WorkScreen } from '../contracts/work-screen';
 import type { ProgramDefaultSchedule } from '../contracts/work-schedule-defaults';
 import { GalleryEntry, type GalleryCategory, type GalleryFork } from './types';
 import { GALLERY_METADATA } from './metadata';
@@ -21,6 +22,7 @@ export interface GalleryOutline {
   readonly defaultSchedules?: readonly ProgramDefaultSchedule[];
   readonly labelSuggestions?: readonly string[];
   readonly offeringSuggestions?: readonly string[];
+  readonly screen?: WorkScreen;
 }
 /** A concrete checklist document for one authored action within its parent outcome. */
 export function galleryActionDocument(title: string, purpose: string, checklist: string): string {
@@ -63,6 +65,10 @@ export function galleryAction(
 function galleryDocument(input: GalleryOutline, name: string): string {
   return `## Purpose\n${input.purpose}\n\n## Context\nRecord the audience, boundaries and source records for ${name.toLowerCase()}.\n\n${(input.fields ?? []).map(([heading, prompt]) => `## ${heading}\n${prompt}`).join('\n\n')}\n\n## Success\nCheck the outcome against the purpose, link the finished work, and identify any follow-up that needs its own owner.`;
 }
+/** The template's screen, left out entirely when the source has none. */
+function galleryScreen({ screen }: GalleryOutline): Pick<GalleryOutline, 'screen'> {
+  return screen === undefined ? {} : { screen };
+}
 /** Build one authored source through the current canonical definition and schedule validators. */
 export function galleryOutline(input: GalleryOutline): GalleryEntry {
   const metadata = GALLERY_METADATA[input.slug];
@@ -92,6 +98,7 @@ export function galleryOutline(input: GalleryOutline): GalleryEntry {
         steps: [...actions, ...(input.steps ?? [])].map((step, sort) => ({ ...step, sort })),
         dependencies: input.dependencies ?? [],
       },
+      ...galleryScreen(input),
     },
     defaultSchedules: input.defaultSchedules ?? [],
     labelSuggestions: input.labelSuggestions ?? [],

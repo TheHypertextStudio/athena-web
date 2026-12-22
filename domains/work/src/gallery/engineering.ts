@@ -1,3 +1,4 @@
+import { PRODUCT_LAUNCH_SCREEN } from './screens';
 import { galleryOutline, galleryContainer } from './builders';
 /** Engineering outlines connect implementation to evidence and a safe release. */
 export const ENGINEERING_GALLERY = [
@@ -245,6 +246,7 @@ export const ENGINEERING_GALLERY = [
   }),
   galleryOutline({
     slug: 'product-launch',
+    screen: PRODUCT_LAUNCH_SCREEN,
     purpose:
       'Coordinate product scoping, delivery and market readiness around one explicit launch outcome.',
     steps: [

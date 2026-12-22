@@ -17,6 +17,7 @@ const displayColumns = {
   archivedAt: template.archivedAt,
   name: sql<string>`${workTypeVersion.definition}->>'name'`,
   icon: sql<unknown>`${workTypeVersion.definition}->'icon'`,
+  screen: sql<unknown>`${workTypeVersion.definition}->'screen'`,
   versionId: workTypeVersion.id,
   versionNumber: workTypeVersion.number,
   latestVersionNumber: latest.number,
@@ -30,6 +31,7 @@ function displayOf(row: {
   archivedAt: Date | null;
   name: string;
   icon: unknown;
+  screen: unknown;
   versionNumber: number;
   latestVersionNumber: number;
   vocabulary: (typeof organization.$inferSelect)['vocabulary'];
@@ -44,6 +46,7 @@ function displayOf(row: {
     archived: row.archivedAt !== null,
     versionNumber: row.versionNumber,
     latestVersionNumber: row.latestVersionNumber,
+    ...(row.screen === null ? {} : { screen: row.screen }),
   });
 }
 

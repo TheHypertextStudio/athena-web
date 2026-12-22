@@ -250,6 +250,7 @@
         "./provenance-contract",
         "./workflow",
         "./work-template-contract",
+        "./work-screen-contract",
         "./work-template-reference",
         "./work-template-blueprint",
         "./work-template-blueprint-contract",

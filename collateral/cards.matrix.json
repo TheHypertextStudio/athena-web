@@ -1,0 +1,55 @@
+{
+  "$schema": "https://raw.githubusercontent.com/TheHypertextStudio/product-standards/main/schemas/collateral-matrix.schema.json",
+  "schema_version": 2,
+  "product": "docket",
+  "default_locale": "en-US",
+  "clock": "2026-01-06T09:41:00",
+  "timezone": "America/Los_Angeles",
+  "targets": [
+    {
+      "platform": "web",
+      "stack": "static",
+      "form_factors": {
+        "card": {
+          "width": 1600,
+          "height": 900,
+          "scale": 2
+        }
+      },
+      "appearances": ["light", "dark"],
+      "locales": ["en-US"],
+      "moments": [
+        {
+          "id": "one-platform",
+          "kind": "component",
+          "path": "/social-card.html",
+          "ready": "html[data-card-ready]"
+        },
+        {
+          "id": "connected-tasks",
+          "kind": "component",
+          "path": "/social-card.html",
+          "ready": "html[data-card-ready]"
+        },
+        {
+          "id": "whole-portfolio",
+          "kind": "component",
+          "path": "/social-card.html",
+          "ready": "html[data-card-ready]"
+        },
+        {
+          "id": "same-brief",
+          "kind": "component",
+          "path": "/social-card.html",
+          "ready": "html[data-card-ready]"
+        },
+        {
+          "id": "plan-the-day",
+          "kind": "component",
+          "path": "/social-card.html",
+          "ready": "html[data-card-ready]"
+        }
+      ]
+    }
+  ]
+}

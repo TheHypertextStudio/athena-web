@@ -294,6 +294,8 @@ export const queryKeys = {
   hubNeedsYou: () => ['me', 'hub-needs-you'] as const,
   /** Agents working for the caller right now, across workspaces. */
   hubWorking: () => ['me', 'hub-working'] as const,
+  /** Notes, links and files handed to one piece of agent work. */
+  workContext: (kind: string, id: string) => ['me', 'work-context', kind, id] as const,
   /** Every composer draft the person can return to, across workspaces. */
   drafts: () => ['me', 'drafts'] as const,
   draft: (draftId: string) => ['me', 'drafts', draftId] as const,

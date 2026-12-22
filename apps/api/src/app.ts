@@ -75,6 +75,7 @@ import {
 import mePlans from './routes/me-plans';
 import meRecovery from './routes/me-recovery';
 import meSessions from './routes/me-sessions';
+import sessionContextRoutes from './routes/session-context-routes';
 import workLocation from './routes/work-location';
 import lattice from './routes/lattice';
 import personalAthena from './routes/personal-athena';
@@ -288,6 +289,7 @@ const routes = app
   .route('/me/web-push', webPushRoutes)
   .route('/me/recovery-codes', meRecovery)
   .route('/me/sessions', meSessions)
+  .route('/me/session-context', sessionContextRoutes)
   .route('/me/plans', mePlans)
   .route('/me/drafts', meDrafts)
   .route('/me/device-notification-sources', meDeviceNotificationSources)

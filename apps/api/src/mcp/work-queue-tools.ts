@@ -13,15 +13,16 @@ import { z } from 'zod';
 import { currentProvenance } from '../lib/provenance/context';
 import {
   CAPABILITY_LABELS,
-  ClaimedWork,
-  nextWork,
   SubmitOutcome,
   submitWork,
   type Claimant,
 } from '../services/work-queue';
+import { ClaimedWorkWithContext } from '../contracts/claimed-work';
+import { nextWorkWithContext } from '../services/session-context/claimed';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
+import { mcpContextCaller } from './session-context-caller';
 import { orgIdParam } from './tools-shared';
 
 /** The claimant an MCP call works as: its actor, OAuth client, and activity session. */
@@ -49,7 +50,7 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Take the next task',
       description:
-        'Claim the next open task for this agent: delegated to you or labeled agent-ready, unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. Finish with submit_work.',
+        'Claim the next open task for this agent: delegated to you or labeled agent-ready, unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work. Finish with submit_work.',
       inputSchema: {
         orgId: orgIdParam,
         capabilities: z
@@ -60,7 +61,9 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
           ),
       },
       outputSchema: {
-        work: ClaimedWork.nullable().describe('The claimed task, or null when nothing is ready.'),
+        work: ClaimedWorkWithContext.nullable().describe(
+          'The claimed task, or null when nothing is ready.',
+        ),
       },
       annotations: {
         readOnlyHint: false,
@@ -77,7 +80,7 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
           id: input.orgId,
           orgId: input.orgId,
         });
-        const result = await nextWork({
+        const result = await nextWorkWithContext(mcpContextCaller(ctx), {
           claimant: mcpClaimant(ctx, actor),
           capabilities: input.capabilities ?? [],
         });

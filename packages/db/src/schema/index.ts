@@ -29,6 +29,7 @@ export * from './status';
 export * from './work-location';
 export * from './calendar';
 export * from './event-tasks';
+export * from './session-context';
 export * from './work-location-sync';
 export * from './event';
 export * from './resources';

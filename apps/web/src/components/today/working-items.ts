@@ -11,6 +11,8 @@ import type { InferResponseType } from 'hono/client';
 
 import type { api } from '@/lib/api';
 
+import type { ContextTarget } from './use-work-context';
+
 /** Working now as the API returns it. */
 export type WorkingNow = InferResponseType<(typeof api.v1.hub)['working']['$get'], 200>;
 type WorkingSession = WorkingNow['items'][number];
@@ -26,6 +28,10 @@ export interface WorkingRow {
   readonly organizationId: string | null;
   /** Where the row opens, or null when the work has no page of its own. */
   readonly href: string | null;
+  /** Where context for this work goes, or null when the agent would not read any more. */
+  readonly contextTarget: ContextTarget | null;
+  /** Whether everyone who can see the Task sees this work; Athena's own sessions are private. */
+  readonly shared: boolean;
 }
 
 /** A session's state when it has not said what it is doing. */
@@ -67,6 +73,12 @@ function sessionRow(session: WorkingSession, now: Date): WorkingRow {
     step: sessionStep(session, now),
     organizationId: session.organizationId,
     href: sessionHref(session),
+    // A machine gets its instructions once, when it takes the work, so later context is not read.
+    contextTarget:
+      session.lattice && session.lattice.state !== 'prepared'
+        ? null
+        : { kind: 'session', id: session.sessionId },
+    shared: session.executorKind !== 'athena',
   };
 }
 
@@ -78,6 +90,8 @@ function claimRow(claim: ClaimedWork, now: Date): WorkingRow {
     step: `Started ${relativeTime(claim.claimedAt, now)}`,
     organizationId: claim.organizationId,
     href: `/orgs/${claim.task.organizationId}/tasks/${claim.task.id}`,
+    contextTarget: { kind: 'claim', id: claim.claimId },
+    shared: true,
   };
 }
 

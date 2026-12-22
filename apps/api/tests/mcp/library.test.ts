@@ -10,6 +10,7 @@ describe('MCP Library', () => {
     const client = await connect(s.ctx);
     const templates = await client.listResourceTemplates();
     expect(templates.resourceTemplates.map((template) => template.uriTemplate).sort()).toEqual([
+      'docket://session-context/{itemId}',
       'docket://{org}/library/{kind}/{id}',
       'docket://{org}/library/{kind}/{id}/content',
       'docket://{org}/{type}/{id}',

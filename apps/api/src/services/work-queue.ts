@@ -30,6 +30,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
 import { claimDeliverables, indexDeliverables } from '../content/deliverables';
+import type { ClaimedWork, NextWorkResult } from '../contracts/claimed-work';
 import { NotFoundError, ValidationError } from '../error';
 import { authoredContent } from '../lib/provenance/authored-content';
 import { setTaskState } from '../lib/task-state';
@@ -71,26 +72,6 @@ export interface NextWorkInput {
   readonly capabilities?: readonly string[];
   readonly now?: Date;
 }
-
-/** The claimed task, as `next_work` returns it. */
-export const ClaimedWork = z.object({
-  claimId: z.string(),
-  taskId: z.string(),
-  title: z.string(),
-  description: z.string().nullable(),
-  priority: z.string(),
-  dueDate: z.string().nullable(),
-  claimedAt: z.string(),
-  expiresAt: z.string(),
-  renewed: z.boolean().describe('True when this session already held the claim.'),
-});
-/** One {@link ClaimedWork}. */
-export type ClaimedWork = z.infer<typeof ClaimedWork>;
-
-/** `next_work`'s answer: the claimed task, or none when the queue is empty. */
-export const NextWorkResult = z.object({ work: ClaimedWork.nullable() });
-/** One {@link NextWorkResult}. */
-export type NextWorkResult = z.infer<typeof NextWorkResult>;
 
 /** The outcomes a claimant may submit; `expired` is the queue's own. */
 export const SubmitOutcome = z.enum(['done', 'needs_review', 'blocked']);

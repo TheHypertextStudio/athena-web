@@ -35,7 +35,8 @@
         "./athena-mail-contract",
         "./device-notification-contract",
         "./inbound-contract",
-        "./email-suggestion-contract"
+        "./email-suggestion-contract",
+        "./session-context-contract"
       ],
       "allowedRuntimeDependencies": [
         "@anthropic-ai/sdk",

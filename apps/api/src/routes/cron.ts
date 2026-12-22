@@ -59,6 +59,7 @@ import { latticeDelegationDependencies } from '../agent/lattice-delegation-runti
 import { reapIdleSessions } from '../mcp/session-registry';
 import { runServiceProbes } from '../services/service-probes';
 import { sweepElicitations } from '../services/elicitation-service';
+import { sweepSessionContext } from '../services/session-context/cleanup';
 import { sweepExpiredSessions } from './session-sweep';
 import { sweepExpiredComposerDrafts } from './composer-draft-sweep';
 import { sweepExpiredDeviceNotifications } from '../services/device-notifications/expiry';
@@ -181,8 +182,11 @@ const cron = new Hono()
   // Idempotent: a settled question is never re-swept.
   .post('/elicitation-deadlines', async (c) => {
     if (!authorized(c)) return c.json({ error: 'unauthorized' }, 401);
-    const result = await sweepElicitations(new Date());
-    return c.json({ swept: true, ...result });
+    const now = new Date();
+    const result = await sweepElicitations(now);
+    // Context handed to agent work is deleted within ten minutes of that work ending.
+    const sessionContext = await sweepSessionContext(now);
+    return c.json({ swept: true, ...result, sessionContext });
   })
   // Email-to-task ingest: pull threads from every opted-in Gmail integration and synthesize
   // task suggestions (funnel → synthesize → persist). Idempotent (one suggestion per thread).

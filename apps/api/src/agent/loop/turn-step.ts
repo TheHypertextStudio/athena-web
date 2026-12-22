@@ -23,6 +23,7 @@ import {
   sessionGenerationAuthorized,
   turnContextAuthorized,
 } from '../template-tailoring-session-policy';
+import { sessionContextPrompt } from '../../services/session-context/prompt';
 import type { Toolbox } from '../toolbox';
 import { saveTranscript, toolUsesOf } from '../transcript';
 import { executeApprovedActions } from './action-execution';
@@ -172,6 +173,17 @@ async function prepareNextTurn(ctx: DriveRuntimeContext, state: LoopState): Prom
   return enforceTurnBudget(ctx, state);
 }
 
+/**
+ * The system prompt with the context people have added so far.
+ *
+ * @remarks
+ * Read before every turn, so a note added while Athena is working reaches her next turn.
+ */
+async function systemWithContext(ctx: DriveRuntimeContext): Promise<string> {
+  const added = await sessionContextPrompt({ kind: 'session', id: ctx.session.id });
+  return added === null ? ctx.system : `${ctx.system}\n\n${added}`;
+}
+
 /** Execute one provider turn, enforce stop reasons, and persist the turn atomically. */
 async function runProviderTurnStep(
   ctx: DriveRuntimeContext,
@@ -186,7 +198,7 @@ async function runProviderTurnStep(
   } = await collectProviderTurn(
     ctx.turnRuntime,
     {
-      system: ctx.system,
+      system: await systemWithContext(ctx),
       messages: state.messages,
       tools: ctx.openedToolbox.tools,
       subjectTask: ctx.subjectTask,

@@ -93,6 +93,7 @@ interface Work {
   title: string;
   renewed: boolean;
   expiresAt: string;
+  context: { text: string | null }[];
 }
 
 async function next(client: Client, orgId: string, capabilities?: string[]): Promise<Work | null> {
@@ -331,5 +332,65 @@ describe('submit_work', () => {
 
     expect(result.isError).toBe(true);
     expect((await taskRow(id)).completedAt).toBeNull();
+  });
+});
+
+describe('context on claimed work', () => {
+  it('reaches the agent holding the claim, and is gone from its next task', async () => {
+    const seed = await seedOrg();
+    const id = await seedTask(seed, { title: 'First', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+    const attach = (content: Record<string, unknown>) =>
+      client.callTool({
+        name: 'attach_session_context',
+        arguments: { orgId: seed.orgId, content },
+      }) as Promise<CallToolResult>;
+
+    expect((await attach({ kind: 'text', text: 'Too early' })).isError).toBe(true);
+    expect((await next(client, seed.orgId))?.context).toEqual([]);
+    const added = await attach({ kind: 'text', text: 'The staging login changed' });
+    expect(added.isError ?? false).toBe(false);
+
+    const renewed = await next(client, seed.orgId);
+    expect(renewed?.context.map((item) => item.text)).toEqual(['The staging login changed']);
+
+    await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'done',
+      summary: 'Done.',
+    });
+    await seedTask(seed, { title: 'Second', labels: ['agent-ready'] });
+    expect((await next(client, seed.orgId))?.context).toEqual([]);
+  });
+
+  it('serves a context file to the agent by its item id', async () => {
+    const { addContextFile } = await import('../../src/services/session-context/items');
+    const { mcpContextCaller } = await import('../../src/mcp/session-context-caller');
+    const seed = await seedOrg();
+    await seedTask(seed, { title: 'Read the file', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+    const work = assertDefined(await next(client, seed.orgId));
+    const item = await addContextFile(
+      mcpContextCaller(seed.ctx),
+      { kind: 'claim', id: work.claimId },
+      { name: 'a.txt', mimeType: 'text/plain', bytes: new TextEncoder().encode('hello') },
+    );
+
+    const { contents } = await client.readResource({ uri: `docket://session-context/${item.id}` });
+    const [file] = contents;
+    expect(file && 'blob' in file ? atob(file.blob) : null).toBe('hello');
+  });
+
+  it('is offered only to a connected client', async () => {
+    const seed = await seedOrg();
+    const { buildServer } = await import('../../src/mcp/server');
+    const server = buildServer(seed.ctx);
+    const client = new Client({ name: 'internal', version: '1' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    open.push({ client, server });
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name)).not.toContain('attach_session_context');
   });
 });

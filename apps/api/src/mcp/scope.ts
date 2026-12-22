@@ -131,6 +131,7 @@ export const TOOL_SCOPE: Readonly<Record<string, McpScope>> = {
   // The agent work queue claims and closes tasks, and Import from chat drafts a plan.
   next_work: 'work:write',
   submit_work: 'work:write',
+  attach_session_context: 'work:write',
   import_work: 'work:write',
   // connectors:link — external linking
   link_external: 'connectors:link',

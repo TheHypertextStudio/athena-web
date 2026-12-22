@@ -16,15 +16,16 @@ import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
 import { currentProvenance } from '../lib/provenance/context';
 import { zJson } from '../lib/validate';
+import { requestUserId } from './agent-session-helpers';
 import {
   CAPABILITY_LABELS,
-  NextWorkResult,
   SubmitOutcome,
   SubmitWorkResult,
-  nextWork,
   submitWork,
   type Claimant,
 } from '../services/work-queue';
+import { NextWorkWithContext } from '../contracts/claimed-work';
+import { nextWorkWithContext } from '../services/session-context/claimed';
 
 const nextBody = z.object({
   capabilities: z.array(z.enum(CAPABILITY_LABELS)).optional(),
@@ -60,18 +61,18 @@ const workQueueRouter = new Hono<AppEnv>()
     apiDoc({
       tag: 'Agents',
       summary: 'Claim the next task',
-      response: NextWorkResult,
+      response: NextWorkWithContext,
       description:
-        "Claim the best open task delegated to the caller or labeled `agent-ready`: unblocked, unclaimed, ordered by priority, due date, then age. The task moves to its team's first started state. A caller that already holds a claim gets it back with its 30-minute idle clock reset. Returns `{ work: null }` when nothing is ready.",
+        "Claim the best open task delegated to the caller or labeled `agent-ready`: unblocked, unclaimed, ordered by priority, due date, then age. The task moves to its team's first started state. A caller that already holds a claim gets it back with its 30-minute idle clock reset. `context` holds notes, links and files people added to the work, and is deleted when the claim closes. Returns `{ work: null }` when nothing is ready.",
     }),
     zJson(nextBody),
     async (c) => {
       const body = c.req.valid('json');
-      const result = await nextWork({
-        claimant: restClaimant(c),
-        capabilities: body.capabilities ?? [],
-      });
-      return ok(c, NextWorkResult, result);
+      const result = await nextWorkWithContext(
+        { kind: 'user', userId: requestUserId(c) },
+        { claimant: restClaimant(c), capabilities: body.capabilities ?? [] },
+      );
+      return ok(c, NextWorkWithContext, result);
     },
   )
   .post(

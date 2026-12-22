@@ -15,18 +15,18 @@ import { attachmentStream } from '../content/attachment-stream';
  * tenant boundary for the whole router. Reads require org membership; mutations require
  * `contribute`, matching the tasks router.
  */
-import { attachment, db, externalResource, integration } from '@docket/db';
+import { attachment, db, integration } from '@docket/db';
 import {
   AttachmentCreate,
   AttachmentOut,
   AttachmentRemoved,
 } from '@docket/work/attachment-contract';
-import { canonicalizeResourceUrl } from '@docket/connections/resource-contract';
 import { CursorQuery, pageOf } from '../contracts/pagination';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { createTaskAttachment } from '../content/task-attachment-create';
 import { loadReadableAttachment, MAX_ATTACHMENT_BYTES } from '../content/attachment-file';
 import type { AppEnv } from '../context';
 import { NotFoundError } from '../error';
@@ -34,52 +34,10 @@ import { created, ok } from '../lib/ok';
 import { pageResult, seekAfter } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
 import { zForm, zJson, zParam, zQuery } from '../lib/validate';
-import { enqueueSearchUpsert } from '../search/write-through';
-import { announceTaskChanges, recordTaskChanges } from '../lib/task-audit';
+import { announceTaskChanges } from '../lib/task-audit';
 import { deferAfterResponse } from '../lib/after-response';
 import { removeResourceAttachment } from '../content/resource-removal';
 import { assertTaskCapability, buildTaskViewFilter, loadTask } from './task-helpers';
-
-/**
- * Find or create the shared Library row for a direct URL attachment.
- *
- * A direct link and a structured mention use the same canonical resource so the Library can show
- * every task that uses the material. Provider metadata remains asynchronous, which keeps adding a
- * link independent of network access.
- */
-async function resolveAttachmentResource(
-  organizationId: string,
-  createdBy: string,
-  url: string,
-): Promise<string | null> {
-  const canonical = canonicalizeResourceUrl(url);
-  if (canonical === undefined) return null;
-  await db
-    .insert(externalResource)
-    .values({
-      organizationId,
-      createdBy,
-      provider: canonical.provider,
-      canonicalKey: canonical.canonicalKey,
-      canonicalUrl: canonical.canonicalUrl,
-      externalId: canonical.externalId ?? null,
-      resourceType: canonical.resourceType,
-    })
-    .onConflictDoNothing({
-      target: [externalResource.organizationId, externalResource.canonicalKey],
-    });
-  const rows = await db
-    .select({ id: externalResource.id })
-    .from(externalResource)
-    .where(
-      and(
-        eq(externalResource.organizationId, organizationId),
-        eq(externalResource.canonicalKey, canonical.canonicalKey),
-      ),
-    )
-    .limit(1);
-  return rows[0]?.id ?? null;
-}
 
 /** Max size for an uploaded file attachment (bytes). Bounded to limit upload memory and request duration. */
 const MAX_UPLOAD_BYTES = MAX_ATTACHMENT_BYTES;
@@ -210,39 +168,7 @@ The \`kind\` determines the required fields, enforced at the schema edge: a \`ur
         if (!integrationRow) throw new NotFoundError('Integration not found');
       }
 
-      const externalResourceId =
-        inputBody.kind === 'url' && inputBody.url !== undefined
-          ? await resolveAttachmentResource(orgId, actorId, inputBody.url)
-          : null;
-
-      const inserted = await db
-        .insert(attachment)
-        .values({
-          organizationId: orgId,
-          createdBy: actorId,
-          subjectType: 'task',
-          subjectId: id,
-          kind: inputBody.kind,
-          title: inputBody.title,
-          url: inputBody.url ?? null,
-          sourceIntegrationId: inputBody.sourceIntegrationId ?? null,
-          externalId: inputBody.externalId ?? null,
-          metadata: inputBody.metadata ?? null,
-          externalResourceId,
-        })
-        .returning();
-      const row = inserted[0];
-      /* v8 ignore next -- @preserve defensive: insert always returns a row */
-      if (!row) throw new Error('attachment insert returned no row');
-      await recordTaskChanges({
-        organizationId: orgId,
-        taskId: id,
-        title: target.title,
-        actorId,
-        changes: [{ field: 'resource', label: 'Resource', from: null, to: row.title }],
-      });
-      await enqueueSearchUpsert(orgId, 'attachment', row.id);
-      await enqueueSearchUpsert(orgId, 'task', id);
+      const row = await createTaskAttachment({ orgId, actorId, task: target }, inputBody);
       return created(c, AttachmentOut, attachmentOutput(row), null);
     },
   )

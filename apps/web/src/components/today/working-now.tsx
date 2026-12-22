@@ -2,7 +2,8 @@
 
 /** `today/working-now` — what agents are working on right now. */
 import { ActorAvatar, EntityList, EntityListRow, RowMeta } from '@docket/ui/components';
-import type { JSX } from 'react';
+import { Button } from '@docket/ui/primitives';
+import { type JSX, useState } from 'react';
 
 import Link from '@/components/docket-link';
 import { OrgChip } from '@/components/org-chip';
@@ -10,6 +11,7 @@ import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, useLiveApiQuery } from '@/lib/query';
 
 import { TodaySection } from './today-section';
+import { WorkContextDialog } from './work-context-dialog';
 import { machineQueueLabel, type WorkingRow, workingRows } from './working-items';
 
 /** The most sessions, and the most claims, the API returns in one read. */
@@ -26,10 +28,11 @@ export interface WorkingNowProps {
 /** Props for {@link AgentRow}. */
 interface AgentRowProps extends WorkingNowProps {
   readonly row: WorkingRow;
+  readonly onAddContext: () => void;
 }
 
 /** One piece of work: its Task, who is on it, and the step they are at. */
-function AgentRow({ row, orgName }: AgentRowProps): JSX.Element {
+function AgentRow({ row, orgName, onAddContext }: AgentRowProps): JSX.Element {
   const { href, organizationId } = row;
   return (
     <EntityListRow
@@ -37,6 +40,24 @@ function AgentRow({ row, orgName }: AgentRowProps): JSX.Element {
       title={row.title}
       subtitle={`${row.agentName}: ${row.step}`}
       wrap="all"
+      {...(row.contextTarget === null
+        ? {}
+        : {
+            trailing: (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={(event) => {
+                  // The row around this button is a link to the Task.
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onAddContext();
+                }}
+              >
+                Add context
+              </Button>
+            ),
+          })}
       {...(organizationId === null
         ? {}
         : {
@@ -63,6 +84,7 @@ export function WorkingNow({ orgName }: WorkingNowProps): JSX.Element | null {
     ),
     REFRESH_MS,
   );
+  const [adding, setAdding] = useState<WorkingRow | null>(null);
   if (!data) return null;
   const rows = workingRows(data, new Date());
   const queue = machineQueueLabel(data.latticeQueued);
@@ -72,11 +94,29 @@ export function WorkingNow({ orgName }: WorkingNowProps): JSX.Element | null {
       {rows.length > 0 ? (
         <EntityList aria-label="Working" tone="tonal">
           {rows.map((row) => (
-            <AgentRow key={row.id} row={row} orgName={orgName} />
+            <AgentRow
+              key={row.id}
+              row={row}
+              orgName={orgName}
+              onAddContext={() => {
+                setAdding(row);
+              }}
+            />
           ))}
         </EntityList>
       ) : null}
       {queue === null ? null : <p className="text-on-surface-variant text-body-medium">{queue}</p>}
+      {adding?.contextTarget ? (
+        <WorkContextDialog
+          target={adding.contextTarget}
+          title={adding.title}
+          agentName={adding.agentName}
+          shared={adding.shared}
+          onClose={() => {
+            setAdding(null);
+          }}
+        />
+      ) : null}
     </TodaySection>
   );
 }

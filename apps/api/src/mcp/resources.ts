@@ -60,6 +60,7 @@ import { authorize, scopedActor } from './result';
 import { RESOURCE_READ_SCOPE, requireScope } from './scope';
 import { registerActiveWorkResource } from './active-work-resource';
 import { authorizeLibraryUri, registerLibraryResources } from './library';
+import { registerSessionContextResource } from './session-context-tools';
 
 /** The entity types the `docket://{org}/{type}/{id}` template can read. */
 export const READABLE_TYPES = [
@@ -381,6 +382,7 @@ export function registerResources(server: McpRegistrar, ctx: McpContext): void {
   registerStaticResources(server, ctx);
   registerActiveWorkResource(server, ctx);
   registerLibraryResources(server, ctx);
+  registerSessionContextResource(server, ctx);
 
   server.registerResource(
     'entity',

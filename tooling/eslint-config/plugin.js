@@ -5,6 +5,7 @@ import noOverlayStyleOverride from './rules/no-overlay-style-override.js';
 import noRawErrorText from './rules/no-raw-error-text.js';
 import noRawSurfaceRole from './rules/no-raw-surface-role.js';
 import noServerQueryImport from './rules/no-server-query-import.js';
+import noUnsearchableEntityOption from './rules/no-unsearchable-entity-option.js';
 
 /** Custom policy rules that keep Docket UI composition inside shared primitives. */
 export default {
@@ -16,5 +17,6 @@ export default {
     'no-raw-error-text': noRawErrorText,
     'no-raw-surface-role': noRawSurfaceRole,
     'no-server-query-import': noServerQueryImport,
+    'no-unsearchable-entity-option': noUnsearchableEntityOption,
   },
 };

@@ -252,8 +252,28 @@ const UI_OWNERSHIP_SURFACES = [
   'apps/admin/src/**/*.{ts,tsx}',
 ];
 
-/** Keep every application roster on the one table primitive that owns column-header semantics. */
+/** Keep every choice of a project, person, workspace or other record searchable. */
+const entityChoiceConfig = [
+  {
+    files: ['apps/web/src/**/*.tsx'],
+    // Short lists the product defines, which happen to be keyed by `id`.
+    ignores: [
+      'apps/web/src/components/editor/code-block-frame.tsx',
+      'apps/web/src/components/onboarding/step-schedule.tsx',
+      'apps/web/src/components/settings/add-person-card.tsx',
+      'apps/web/src/components/settings/mcp-setup-panels.tsx',
+    ],
+    plugins: { 'docket-ui': uiOwnershipPlugin },
+    rules: { 'docket-ui/no-unsearchable-entity-option': 'error' },
+  },
+];
+
+/**
+ * Keep every application roster on the one table primitive that owns column-header semantics, and
+ * every choice of a record on the searchable pickers.
+ */
 export const rosterOwnershipConfig = [
+  ...entityChoiceConfig,
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
     plugins: { 'docket-ui': uiOwnershipPlugin },

@@ -16,7 +16,12 @@ import type {
   HubNeedsYouContextRequest,
   HubNeedsYouItem,
 } from '../../contracts/hub-decisions';
-import { needsYouItemKey, type NeedsYouSourceItem } from '../../routes/hub-needs-you-queue';
+import {
+  needsYouItemKey,
+  type NeedsYouSourceItem,
+  needsYouTaskId,
+} from '../../routes/hub-needs-you-queue';
+import { taskResources } from './resources';
 
 type Item = z.input<typeof HubNeedsYouItem>;
 type ContextRequest = z.input<typeof HubNeedsYouContextRequest>;
@@ -127,7 +132,7 @@ function contextUnavailable(hold: LoadedHold, now: Date): boolean {
 }
 
 /**
- * Drop the items the caller set aside and attach the context gathered for the rest.
+ * Drop the items the caller set aside, and add gathered context and the Task's resources to the rest.
  *
  * @param userId - Whose queue this is.
  * @param sources - Their live decisions, questions, and reviews.
@@ -146,18 +151,17 @@ export async function applyNeedsYouHolds(
     const hold = holds.get(key);
     return !hold || !hides(hold, now);
   };
+  const waiting = sources.filter((item) => shown(needsYouItemKey(item)));
+  const resources = await taskResources(waiting.flatMap((item) => needsYouTaskId(item) ?? []));
   return [
-    ...sources.flatMap((item): Item[] => {
-      const key = needsYouItemKey(item);
-      if (!shown(key)) return [];
-      const hold = holds.get(key);
-      return [
-        {
-          ...item,
-          context: hold?.context ?? null,
-          contextUnavailable: hold ? contextUnavailable(hold, now) : false,
-        },
-      ];
+    ...waiting.map((item): Item => {
+      const hold = holds.get(needsYouItemKey(item));
+      return {
+        ...item,
+        context: hold?.context ?? null,
+        contextUnavailable: hold ? contextUnavailable(hold, now) : false,
+        resources: [...(resources.get(needsYouTaskId(item) ?? '') ?? [])],
+      };
     }),
     ...requests.filter((request) => shown(`context:${request.requestId}`)),
   ];

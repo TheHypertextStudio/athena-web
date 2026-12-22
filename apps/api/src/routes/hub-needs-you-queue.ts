@@ -21,8 +21,8 @@ import { pendingElicitationsFor, toElicitationOut } from '../services/elicitatio
 import { agentCard, buildHubDecisions, loadAgentNames } from './hub-decisions';
 import { reviewItemsFor } from './hub-reviews';
 
-/** The fields a hold adds to an item. */
-type HoldFields = 'context' | 'contextUnavailable';
+/** The fields added to an item after it is read. */
+type HoldFields = 'context' | 'contextUnavailable' | 'resources';
 /** One decision, question or review as its own records describe it. */
 export type NeedsYouSourceItem =
   | Omit<z.input<typeof HubNeedsYouDecision>, HoldFields>

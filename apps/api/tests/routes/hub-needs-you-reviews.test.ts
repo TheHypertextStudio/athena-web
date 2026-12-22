@@ -175,6 +175,7 @@ describe('GET /hub/needs-you reviews', () => {
         kind: 'review',
         context: null,
         contextUnavailable: false,
+        resources: [],
         claimId,
         organizationId: org.orgId,
         agent: { actorId: agentActor, name: 'Claude Code', spawnLabel: null },
@@ -184,5 +185,66 @@ describe('GET /hub/needs-you reviews', () => {
       },
     ]);
     expect(out.total).toBe(1);
+  });
+
+  it('carries what is on the Task and its comments, but not what was removed', async () => {
+    const userId = await seedUser();
+    const org = await seedBaseOrg(db, schema);
+    const me = await join(org, userId);
+    const seedOpen = (title: string) =>
+      seedTask(db, schema, org.statusId, {
+        organizationId: org.orgId,
+        teamId: org.teamId,
+        title,
+        state: 'in_progress',
+        assigneeId: me,
+        updatedAt: T0,
+      });
+    const review = await seedOpen('Check the budget');
+    const other = await seedOpen('Not waiting');
+    await submitted({ org, taskId: review.id, claimantActorId: me, outcome: 'needs_review' });
+    const commentId = one(
+      await db
+        .insert(schema.comment)
+        .values({
+          organizationId: org.orgId,
+          subjectType: 'task',
+          subjectId: review.id,
+          body: 'Finished',
+          createdBy: me,
+        })
+        .returning({ id: schema.comment.id }),
+    ).id;
+    const attach = (
+      subjectType: 'task' | 'comment',
+      subjectId: string,
+      title: string,
+      m: number,
+      archivedAt: Date | null = null,
+    ) =>
+      db.insert(schema.attachment).values({
+        organizationId: org.orgId,
+        subjectType,
+        subjectId,
+        kind: 'url',
+        title,
+        url: `https://example.com/${title}`,
+        createdAt: at(m),
+        archivedAt,
+      });
+    await attach('comment', commentId, 'draft', 20);
+    await attach('task', review.id, 'brief', 10);
+    await attach('task', review.id, 'removed', 15, at(16));
+    await attach('task', other.id, 'unrelated', 5);
+
+    const [item] = (await needsYou(userId)).items;
+
+    expect(item).toMatchObject({
+      kind: 'review',
+      resources: [
+        { organizationId: org.orgId, kind: 'url', title: 'brief' },
+        { organizationId: org.orgId, kind: 'url', title: 'draft' },
+      ],
+    });
   });
 });

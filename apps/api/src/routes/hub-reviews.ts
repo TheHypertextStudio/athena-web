@@ -16,7 +16,10 @@ import type { z } from 'zod';
 import type { HubNeedsYouReview } from '../contracts/hub-decisions';
 
 /** A review before anything the caller did with it: see `services/needs-you/holds`. */
-type ReviewItem = Omit<z.input<typeof HubNeedsYouReview>, 'context' | 'contextUnavailable'>;
+type ReviewItem = Omit<
+  z.input<typeof HubNeedsYouReview>,
+  'context' | 'contextUnavailable' | 'resources'
+>;
 
 /**
  * Work agents submitted for the caller to review, newest submission per Task.

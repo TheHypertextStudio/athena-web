@@ -88,6 +88,7 @@ const review = {
   summary: 'Drafted 12 notes.',
   context: null,
   contextUnavailable: false,
+  resources: [],
 } as unknown as NeedsYouItem;
 const request = {
   kind: 'context_request',
@@ -223,6 +224,7 @@ it('says what an approval allows and why', () => {
     rationale: 'The notes are ready to send.',
     context: null,
     contextUnavailable: false,
+    resources: [],
   } as unknown as NeedsYouItem;
   open([decision], [task]);
 
@@ -248,6 +250,26 @@ it('shows context in full under the row it was asked for', () => {
   expect(rows).toHaveTextContent('Context from Priya');
   expect(rows).toHaveTextContent('The board approved it.');
   expect(rows).toHaveTextContent('The list is final.');
+});
+
+it('links the files and links on the Task once, even when two items share it', () => {
+  const resources = [
+    { id: 'a1', organizationId: task.organizationId, kind: 'file', title: 'Donor list.csv' },
+    { id: 'a2', organizationId: task.organizationId, kind: 'url', title: 'Venue contract' },
+  ];
+  open(
+    [
+      { ...review, resources },
+      { ...review, claimId: 'claim-2', resources },
+    ] as NeedsYouItem[],
+    [task],
+  );
+
+  const links = within(screen.getByRole('list', { name: 'Resources' })).getAllByRole('link');
+  expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['Donor list.csv', `/orgs/${task.organizationId}/library/attachment/a1`],
+    ['Venue contract', `/orgs/${task.organizationId}/library/attachment/a2`],
+  ]);
 });
 
 it('says when nobody answered', () => {

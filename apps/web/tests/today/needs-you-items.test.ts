@@ -17,6 +17,7 @@ function question(id: string, taskId: string, expiresAt: string): DecidableItem 
     question: { id, task: { id: taskId }, expiresAt },
     context: null,
     contextUnavailable: false,
+    resources: [],
   } as unknown as DecidableItem;
 }
 

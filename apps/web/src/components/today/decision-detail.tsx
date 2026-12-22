@@ -1,6 +1,6 @@
 /**
  * `today/decision-detail` — what a Needs attention row asks a person to decide, with any context
- * that came back.
+ * that came back and the files and links on its Task.
  *
  * @remarks
  * A review row already says what the agent did in its caption, so only decisions and questions add
@@ -10,6 +10,8 @@ import { Stack } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { StaticMarkdown } from '@/components/editor/static-markdown';
+import { ATTACHMENT_ICON } from '@/components/entity-detail/resource-presentation';
+import { ResourceLink } from '@/components/library/resource-link';
 
 import { type DecidableItem, decidableRef } from './needs-you-items';
 
@@ -25,7 +27,12 @@ interface ItemPartProps {
 
 /** Whether an item has anything to show beyond its row's title and caption. */
 function hasDetail(item: DecidableItem): boolean {
-  return item.kind !== 'review' || item.context !== null || item.contextUnavailable;
+  return (
+    item.kind !== 'review' ||
+    item.context !== null ||
+    item.contextUnavailable ||
+    item.resources.length > 0
+  );
 }
 
 /** The actions an approval allows and why, or the question and what its answer allows. */
@@ -65,6 +72,30 @@ function Context({ item }: ItemPartProps): JSX.Element | null {
   ) : null;
 }
 
+/** The files and links on the Task. Two items about one Task share them, so they show once. */
+function Resources({ items }: DecisionDetailProps): JSX.Element | null {
+  const resources = items[0]?.resources ?? [];
+  if (resources.length === 0) return null;
+  return (
+    <ul aria-label="Resources" className="flex flex-wrap gap-x-4 gap-y-1">
+      {resources.map((resource) => {
+        const Icon = ATTACHMENT_ICON[resource.kind];
+        return (
+          <li key={resource.id} className="min-w-0">
+            <ResourceLink
+              item={{ orgId: resource.organizationId, kind: 'attachment', id: resource.id }}
+              className="text-on-surface text-body-medium flex min-h-10 items-center gap-2 hover:underline"
+            >
+              <Icon aria-hidden className="text-on-surface-variant size-4 shrink-0" />
+              <span className="min-w-0 break-words">{resource.title}</span>
+            </ResourceLink>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Everything a person needs to decide the row, in full, or nothing when the row says it all. */
 export function DecisionDetail({ items }: DecisionDetailProps): JSX.Element | null {
   const shown = items.filter(hasDetail);
@@ -77,6 +108,7 @@ export function DecisionDetail({ items }: DecisionDetailProps): JSX.Element | nu
           <Context item={item} />
         </Stack>
       ))}
+      <Resources items={shown} />
     </Stack>
   );
 }

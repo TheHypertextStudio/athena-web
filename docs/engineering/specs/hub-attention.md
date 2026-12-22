@@ -25,6 +25,12 @@ existing proposal decision routes; questions at `POST /v1/me/elicitations/:id/an
 `/hub/today` `needsAttention.approvals` lists the Tasks behind this queue (`needsYouTaskIds`), so
 Today and Needs you can never disagree. A session with nothing proposed is not an approval.
 
+Each decision, question and review also lists `resources`: the files and links attached to its Task or
+sent with a comment on that Task, which is where an agent's deliverables go when it submits work. To
+put something in front of the person deciding, attach it to the Task, through the Task's Resources tab
+or the `attach_resource` tool. Attaching does not settle or hide the item. An item with no Task, and a
+request for context, has none.
+
 ### Deferring, and asking for context first
 
 Neither one decides anything. Both write a `needs_you_hold` row for one person and one item, and
@@ -87,7 +93,7 @@ These answer different questions and are not duplicates:
 
 - **Web Today** reads `/hub/today`, whose approvals derive from Needs you, and matches each one to
   its Needs you items by Task. The row's menu defers all of them or asks for context on them, and
-  shows any `context` in full. `context_request` items are their own group, Asked of you, each
+  shows any `context` in full, then the `resources`, which open in the Library's side panel. `context_request` items are their own group, Asked of you, each
   with a reply box under the question.
   Its Working section lists running sessions and `claims` as one set of rows, refreshed every 15
   seconds, and leaves out sessions whose question or result already waits in Needs you.

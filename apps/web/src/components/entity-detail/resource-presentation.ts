@@ -1,6 +1,10 @@
 /** Display rules every Resources tab shares, whatever kind of work holds the resource. */
 import { canonicalizeResourceUrl } from '@docket/connections/resource-contract';
-import type { AttachmentOut, ResourcePurpose } from '@docket/work/attachment-contract';
+import type {
+  AttachmentKind,
+  AttachmentOut,
+  ResourcePurpose,
+} from '@docket/work/attachment-contract';
 import { formatBytes } from '@docket/ui';
 import { Calendar, FileText, Link as LinkIcon, Mail } from '@docket/ui/icons';
 
@@ -19,6 +23,15 @@ export const PURPOSES: readonly ResourcePurpose[] = [
   'decision',
   'question',
 ];
+
+/** The icon for each kind of attachment. */
+export const ATTACHMENT_ICON: Readonly<Record<AttachmentKind, typeof LinkIcon>> = {
+  email: Mail,
+  athena_email: Mail,
+  calendar_event: Calendar,
+  file: FileText,
+  url: LinkIcon,
+};
 
 /** How one resource reads in a row. */
 export interface ResourcePresentation {
@@ -46,6 +59,7 @@ function fileDetails(resource: AttachmentOut): readonly string[] {
 
 /** Copy and an icon for one attachment kind, without treating provider context as a plain link. */
 export function attachmentPresentation(resource: AttachmentOut): ResourcePresentation {
+  const Icon = ATTACHMENT_ICON[resource.kind];
   switch (resource.kind) {
     case 'email':
       return {
@@ -53,7 +67,7 @@ export function attachmentPresentation(resource: AttachmentOut): ResourcePresent
         details: present(
           metadataString(resource, 'sender') ?? metadataString(resource, 'fromName'),
         ),
-        Icon: Mail,
+        Icon,
       };
     case 'athena_email':
       return {
@@ -61,7 +75,7 @@ export function attachmentPresentation(resource: AttachmentOut): ResourcePresent
         details: present(
           metadataString(resource, 'fromName') ?? metadataString(resource, 'fromAddress'),
         ),
-        Icon: Mail,
+        Icon,
       };
     case 'calendar_event':
       return {
@@ -69,12 +83,12 @@ export function attachmentPresentation(resource: AttachmentOut): ResourcePresent
         details: present(
           metadataString(resource, 'startsAt') ?? metadataString(resource, 'calendarTitle'),
         ),
-        Icon: Calendar,
+        Icon,
       };
     case 'file':
-      return { label: 'File', details: fileDetails(resource), Icon: FileText };
+      return { label: 'File', details: fileDetails(resource), Icon };
     case 'url':
-      return { label: 'Link', details: [], Icon: LinkIcon };
+      return { label: 'Link', details: [], Icon };
   }
 }
 

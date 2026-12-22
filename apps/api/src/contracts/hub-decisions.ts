@@ -15,7 +15,8 @@ import { ProposalItemOut } from '@docket/athena/agent-contract';
 import { ElicitationOut } from '@docket/athena/elicitation-api';
 import { AgentSessionId } from '@docket/athena/ids';
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
-import { TaskId } from '@docket/work/ids';
+import { AttachmentKind } from '@docket/work/attachment-contract';
+import { AttachmentId, TaskId } from '@docket/work/ids';
 
 /** Who is asking for the decision. */
 export const HubDecisionAgent = z
@@ -115,8 +116,23 @@ export const HubNeedsYouContext = z
 /** Gathered context value. */
 export type HubNeedsYouContext = z.infer<typeof HubNeedsYouContext>;
 
-/** What every item the caller can defer or delegate carries about earlier delegation. */
-const gatheredContext = {
+/** A file or link a person can open while they decide. */
+export const HubNeedsYouResource = z
+  .object({
+    id: AttachmentId.describe('The attachment. Read it as a Library item of kind `attachment`.'),
+    organizationId: OrganizationId.describe('The workspace the resource belongs to.'),
+    kind: AttachmentKind.describe('Whether it is a file, a link, an email or a calendar event.'),
+    title: z.string().describe('What the resource is called.'),
+  })
+  .meta({ id: 'HubNeedsYouResource', description: 'A file or link on the Task being decided.' });
+
+/** What every item the caller can defer or delegate carries besides the item itself. */
+const decidingMaterial = {
+  resources: z
+    .array(HubNeedsYouResource)
+    .describe(
+      'Files and links attached to the Task or sent with its comments, oldest first. Attach one to the Task to add it here. Empty when the item has no Task.',
+    ),
   context: HubNeedsYouContext.nullable().describe(
     'Context that arrived after the caller delegated this item, or null.',
   ),
@@ -128,7 +144,7 @@ const gatheredContext = {
 /** A proposal group waiting for Approve or Reject. */
 export const HubNeedsYouDecision = HubDecisionOut.extend({
   kind: z.literal('decision').describe('An agent proposal to approve or reject.'),
-  ...gatheredContext,
+  ...decidingMaterial,
 }).meta({ id: 'HubNeedsYouDecision', description: 'A pending agent decision in Needs you.' });
 
 /** An agent question addressed to the caller. */
@@ -143,7 +159,7 @@ export const HubNeedsYouQuestion = z
     question: ElicitationOut.describe(
       'The question with its declared answer shape; answer through `POST /v1/me/elicitations/{id}/answer`.',
     ),
-    ...gatheredContext,
+    ...decidingMaterial,
   })
   .meta({ id: 'HubNeedsYouQuestion', description: 'A pending agent question in Needs you.' });
 
@@ -160,7 +176,7 @@ export const HubNeedsYouReview = z
       .string()
       .nullable()
       .describe("The agent's summary of what it did, also posted as a comment on the Task."),
-    ...gatheredContext,
+    ...decidingMaterial,
   })
   .meta({ id: 'HubNeedsYouReview', description: 'Agent work waiting for review in Needs you.' });
 

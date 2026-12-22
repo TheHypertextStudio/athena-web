@@ -12,11 +12,11 @@ CREATE INDEX "search_document_text_gin" ON "public"."search_document" USING gin 
 
 --> statement-breakpoint
 -- Files and links added before this release are indexed again, to pick up the text inside them and
--- their Library types.
+-- their Library types. The cast lets this run in the transaction that adds 'draft' to the type.
 INSERT INTO "public"."search_index_job" ("id", "organization_id", "source_table", "entity_id", "operation", "reason", "dedupe_key")
 SELECT upper(substr(md5('library-text:' || a."id"), 1, 26)), a."organization_id", 'attachment', a."id", 'upsert', 'repair', a."organization_id" || ':attachment:' || a."id" || ':upsert:repair:'
 FROM "public"."attachment" a
-WHERE a."subject_type" <> 'draft'
+WHERE a."subject_type"::text <> 'draft'
 ON CONFLICT DO NOTHING;
 
 --> statement-breakpoint

@@ -22,17 +22,20 @@ import type { FieldCatalog, FieldOption } from '@/components/views/field-catalog
 export const LIBRARY_KINDS = ['external_resource', 'attachment'] as const;
 
 /**
- * What each Library group is called.
+ * What each Library type is called.
  *
  * @remarks
  * Overrides the shared kind registry, whose values are singular row labels ("Resource") and read
  * wrong as a group heading over eleven of them. The words also carry the distinction the page is
- * built on: a linked resource's body lives elsewhere, an attached one was added by hand.
+ * built on: a linked resource's body lives elsewhere, an attached one was added by hand. A
+ * deliverable is a file posted with a comment or an update.
  */
-const LIBRARY_KIND_GROUP_LABEL: Record<(typeof LIBRARY_KINDS)[number], string> = {
+const LIBRARY_TYPE_LABEL = {
   external_resource: 'Linked',
   attachment: 'Attached',
-};
+  deliverable: 'Deliverable',
+  document: 'Document',
+} satisfies Record<(typeof LIBRARY_KINDS)[number] | 'deliverable' | 'document', string>;
 
 const ATTACHMENT_KIND_LABEL: Record<string, string> = {
   email: 'Email',
@@ -74,6 +77,14 @@ export function sourceLabel(value: string): string {
   if (!value.startsWith('attachment:')) return providerLabel(value);
   const kind = value.slice('attachment:'.length);
   return ATTACHMENT_KIND_LABEL[kind] ?? kind.replaceAll('_', ' ');
+}
+
+/** Every Library type a row is found under. A row not indexed since types existed has its kind. */
+export function libraryTypesOf(row: SearchResult): readonly string[] {
+  const types = row.facets['libraryTypes'];
+  return Array.isArray(types)
+    ? types.filter((type): type is string => typeof type === 'string')
+    : [row.kind];
 }
 
 /** Whether the row's title is the resource's real name or a URL standing in for one. */
@@ -129,10 +140,8 @@ export function buildResourceCatalog(rows: readonly SearchResult[]): FieldCatalo
       label: 'Type',
       type: 'enum',
       accessor: (row) => row.kind,
-      options: LIBRARY_KINDS.map((kind) => ({
-        value: kind,
-        label: LIBRARY_KIND_GROUP_LABEL[kind],
-      })),
+      values: libraryTypesOf,
+      options: Object.entries(LIBRARY_TYPE_LABEL).map(([value, label]) => ({ value, label })),
       groupable: true,
     },
     {

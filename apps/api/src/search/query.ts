@@ -73,6 +73,7 @@ function searchCursorFingerprint(
     assigneeIds: normalizedSet(input.params.assigneeIds),
     labelIds: normalizedSet(input.params.labelIds),
     workTypeIds: normalizedSet(input.params.workTypeIds),
+    libraryTypes: normalizedSet(input.params.libraryTypes),
     ids: normalizedSet(input.params.ids),
     statuses: normalizedSet(input.params.statuses),
     healths: normalizedSet(input.params.healths),

@@ -237,7 +237,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
               </span>
               {host ? (
                 <span className="text-on-surface-variant text-label-medium hidden shrink-0 @lg/table:inline">
-                  · {host}
+                  {host}
                 </span>
               ) : null}
             </span>

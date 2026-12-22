@@ -28,6 +28,9 @@ export const HEALTH_FACET_KEYS = ['health'];
 /** Published identity attached to native work; template definitions are never search documents. */
 export const WORK_TEMPLATE_FACET_KEYS = ['workTypeId'];
 
+/** The `facet` JSON key holding every Library type an item is found under. */
+export const LIBRARY_TYPE_FACET_KEYS = ['libraryTypes'];
+
 /** Read a row's `facet` JSON blob as a plain record, or `{}` when it isn't shaped like one. */
 export function facetRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -81,6 +84,7 @@ function passesFacetFilters(facet: Record<string, unknown>, params: SearchQueryP
     [params.statuses, STATUS_FACET_KEYS],
     [params.healths, HEALTH_FACET_KEYS],
     [params.workTypeIds, WORK_TEMPLATE_FACET_KEYS],
+    [params.libraryTypes, LIBRARY_TYPE_FACET_KEYS],
   ];
   return filters.every(([values, keys]) => !values?.length || facetMatchesAny(facet, keys, values));
 }

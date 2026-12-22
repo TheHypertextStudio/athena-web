@@ -6,6 +6,7 @@ import { searchWorkTemplateCondition } from './work-template-filter';
 import { and, desc, inArray, isNull } from 'drizzle-orm';
 
 import { encodeListCursor, seekAfter } from '../lib/list-cursor';
+import { listedDocumentColumns } from './query-columns';
 import { collapseActivityRows } from './query-collapse';
 import { decodeBrowseCursor, encodeBrowseCursor } from './query-cursor';
 import { buildFacetSummaries } from './query-facets';
@@ -210,7 +211,7 @@ async function loadBrowseRows(input: {
   }
 
   const rows = await schema.db
-    .select({ document: schema.searchDocument })
+    .select({ document: await listedDocumentColumns() })
     .from(schema.searchDocument)
     .where(and(...conditions))
     .orderBy(desc(schema.searchDocument.updatedAt), desc(schema.searchDocument.id))

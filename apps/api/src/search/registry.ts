@@ -1,6 +1,7 @@
 import { asc, eq, gt } from 'drizzle-orm';
 
 import { cachedHandlesForUsers } from '../lib/identity/atproto-handles';
+import { attachmentText } from './attachment-text';
 import { activitySearchProjectors } from './projectors/activity';
 import { calendarSearchProjectors } from './projectors/calendar';
 import { contentSearchProjectors } from './projectors/content';
@@ -93,6 +94,10 @@ async function fetchSearchSourceRow(sourceTable: string, entityId: string) {
   const row = rows[0] ?? null;
   if (!row) return null;
   if (sourceTable === 'actor') return (await withActorHandles([row]))[0] ?? null;
+  if (sourceTable === 'attachment') {
+    const file = row as typeof schema.attachment.$inferSelect;
+    return { ...file, contentText: await attachmentText(file) };
+  }
   if (sourceTable !== 'task') return row;
   const labelRows = await db
     .select({ labelId: schema.taskLabel.labelId })

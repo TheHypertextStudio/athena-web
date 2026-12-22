@@ -7,6 +7,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { SearchDocumentKind, SearchOut, SearchUsedIn } from '../contracts/search';
 import { resolveUsedIn, type UsedInTarget } from './used-in';
+import { listedDocumentColumns } from './query-columns';
 import { filterVisibleRows, resolveCallerAccess } from './query-visibility';
 import { rowSortTime } from './query-filters';
 import { toSearchResult } from './query-results';
@@ -66,7 +67,7 @@ export async function loadRecentDocuments(
   // Over-fetch, because visibility filtering happens in app code after the query and can remove
   // an arbitrary share of the page. Three times the ask is enough for realistic grant density.
   const rows = await schema.db
-    .select({ document: schema.searchDocument })
+    .select({ document: await listedDocumentColumns() })
     .from(schema.searchDocument)
     .where(
       and(
@@ -120,7 +121,7 @@ export async function loadVisibleDocuments(
   if (!callerAccessByOrg.has(input.orgId)) return [];
 
   const rows = await schema.db
-    .select({ document: schema.searchDocument })
+    .select({ document: await listedDocumentColumns() })
     .from(schema.searchDocument)
     .where(
       and(

@@ -11,6 +11,7 @@
  * filter in the system. A second read path beside `searchWorkspace` would be a second place for a
  * cross-tenant mistake to live.
  */
+import { linkLibraryTypes } from '../library-types';
 import { baseRankFor } from '../rank';
 import { entityRoute } from '../routes';
 import {
@@ -108,6 +109,7 @@ function projectExternalResource(row: ExternalResourceRow): SearchDocumentDraft 
     facet: {
       provider: row.provider,
       resourceType: row.resourceType,
+      libraryTypes: linkLibraryTypes(row),
       canonicalKey: row.canonicalKey,
       unfurlStatus: row.unfurlStatus,
       titleResolved: resolvedTitle !== null,

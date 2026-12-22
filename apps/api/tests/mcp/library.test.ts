@@ -449,4 +449,38 @@ describe('Library deliverables', () => {
       });
     }
   });
+
+  it('finds a deliverable by a word inside it and lists it under each of its types', async () => {
+    const s = await seed();
+    const linkId = await linked(s);
+    const plainId = await file(s);
+    const deliverableId = await file(s);
+    const [post] = await schema.db
+      .insert(schema.comment)
+      .values({
+        organizationId: s.orgId,
+        createdBy: s.actorId,
+        authorId: s.actorId,
+        subjectType: 'task',
+        subjectId: s.taskId,
+        body: 'Finished work',
+      })
+      .returning({ id: schema.comment.id });
+    await schema.db
+      .update(schema.attachment)
+      .set({ subjectType: 'comment', subjectId: assertDefined(post).id, mimeType: 'text/csv' })
+      .where(eq(schema.attachment.id, deliverableId));
+    await index('attachment', deliverableId);
+    const client = await connect(s.ctx);
+    const found = async (args: Record<string, unknown>): Promise<string[]> =>
+      (await list(client, { orgId: s.orgId, ...args })).items.map((item) => item.id).sort();
+
+    expect(await found({ query: 'contents' })).toEqual([plainId, deliverableId].sort());
+    expect(await found({ kinds: ['deliverable'] })).toEqual([deliverableId]);
+    expect(await found({ kinds: ['document'] })).toEqual([plainId]);
+    expect(await found({ kinds: ['external_resource', 'deliverable'] })).toEqual(
+      [linkId, deliverableId].sort(),
+    );
+    expect(await found({ kinds: ['document'], query: 'contents' })).toEqual([plainId]);
+  });
 });

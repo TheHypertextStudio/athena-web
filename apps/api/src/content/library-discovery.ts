@@ -12,7 +12,13 @@ import {
 import { and, inArray, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 
-import { LibraryRef, type LibrarySummary, type ListResourcesInput } from '../contracts/library';
+import {
+  LibraryKind,
+  LibraryRef,
+  type LibrarySummary,
+  type LibraryType,
+  type ListResourcesInput,
+} from '../contracts/library';
 import type { SearchResult } from '../contracts/search';
 import { BillingGraceExpiredError, NotFoundError, ProductRequiredError } from '../error';
 import { assertProductCapability } from '../product-capability';
@@ -30,6 +36,23 @@ interface LibraryEntry {
   source: LibrarySource;
 }
 
+/**
+ * Narrow a search to the requested Library types.
+ *
+ * @remarks
+ * Links and attachments are search kinds of their own. The narrower types live on each item, and
+ * filtering on them is left out unless one is asked for, so listing everything never depends on it.
+ */
+function libraryTypeFilter(types: readonly LibraryType[]): {
+  kinds: readonly LibraryKind[];
+  libraryTypes?: readonly LibraryType[];
+} {
+  const requested = LibraryKind.options.filter((kind) => types.includes(kind));
+  if (requested.length === types.length)
+    return { kinds: requested.length > 0 ? requested : LibraryKind.options };
+  return { kinds: LibraryKind.options, libraryTypes: types };
+}
+
 /** Browse/search Library material with batched live source and permission checks for each page. */
 export async function listLibraryResources(
   caller: SearchCaller,
@@ -44,7 +67,7 @@ export async function listLibraryResources(
     ...(input.orgId ? { orgId: input.orgId } : {}),
     params: {
       q: input.query,
-      kinds: input.kinds.length ? input.kinds : ['external_resource', 'attachment'],
+      ...libraryTypeFilter(input.kinds),
       limit: input.limit,
       ...(input.cursor ? { cursor: input.cursor } : {}),
     },

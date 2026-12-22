@@ -43,6 +43,7 @@ export interface SearchQueryParams {
   assigneeIds?: readonly string[];
   labelIds?: readonly string[];
   workTypeIds?: readonly string[];
+  libraryTypes?: readonly string[];
   ids?: readonly string[];
   statuses?: readonly string[];
   healths?: readonly string[];
@@ -58,7 +59,9 @@ export type SearchQueryFingerprint = string;
 
 /** One raw `search_document` row, before scoring or filtering, plus the full-text rank the
  * ranked-search scan attaches to it (`0` for rows browse mode never full-text-matched). */
-export type SearchDocumentRow = typeof searchDocument.$inferSelect & { textRank: number };
+export type SearchDocumentRow = Omit<typeof searchDocument.$inferSelect, 'textVector'> & {
+  textRank: number;
+};
 
 /** A candidate row paired with its relevance score and the snippet match that produced it. */
 export interface ScoredRow {

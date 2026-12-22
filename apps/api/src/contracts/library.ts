@@ -7,6 +7,13 @@ import { SearchUsedIn } from './search';
 
 /** The two existing Library material kinds. */
 export const LibraryKind = z.enum(['external_resource', 'attachment']);
+/**
+ * What a Library item can be found by. One item can have several types: a report posted with a
+ * comment is an attachment, a deliverable and a document.
+ */
+export const LibraryType = z.enum([...LibraryKind.options, 'deliverable', 'document']);
+/** A Library type value. */
+export type LibraryType = z.infer<typeof LibraryType>;
 /** An unambiguous Library address. */
 export const LibraryRef = z.object({
   orgId: OrganizationId,
@@ -55,7 +62,7 @@ export type LibraryDetail = z.infer<typeof LibraryDetail>;
 export const ListResourcesInput = z.object({
   orgId: OrganizationId.optional(),
   query: z.string().trim().default(''),
-  kinds: z.array(LibraryKind).default(['external_resource', 'attachment']),
+  kinds: z.array(LibraryType).default(['external_resource', 'attachment']),
   cursor: z.string().optional(),
   limit: z.number().int().min(1).max(100).default(50),
 });

@@ -1,3 +1,4 @@
+import { LibraryType } from '../contracts/library';
 import { SearchDocumentFamily, SearchDocumentKind } from '../contracts/search';
 import { SourceSystemKind } from '@docket/connections/event-contract';
 import { z } from 'zod';
@@ -61,6 +62,8 @@ export const SearchHttpQuery = z.object({
   assigneeIds: csvStringList(),
   labelIds: csvStringList(),
   workTypeIds: csvStringList().pipe(z.array(WorkTypeId)),
+  /** Library types, matched against files and links only. */
+  libraryTypes: csvEnum(LibraryType),
   /** Resolve specific source entity ids, for a deep link to a row that is not on the first page. */
   ids: csvStringList(),
   statuses: csvStringList(),

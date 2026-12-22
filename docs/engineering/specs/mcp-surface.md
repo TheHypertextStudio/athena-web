@@ -571,7 +571,13 @@ Each `{var}` is completable via the **completion API** (§5 capabilities). `mime
 Library discovery and retrieval use `list_resources`, `get_resources`, and
 `docket://{org}/library/{kind}/{id}` (plus `/content` for uploaded bytes). All require `work:read`
 and current MCP product access. Discovery reuses the Library search corpus (`external_resource`
-and `attachment`); omitting `orgId` searches the authenticated caller's accessible workspaces.
+and `attachment`). `kinds` also takes `deliverable` (a file posted with a comment or an update) and
+`document` (a PDF, a word processing file, plain text, or a linked document). Those two are types an
+item has besides its address kind, so results still name `external_resource` or `attachment`. The
+types are stored on each search document as the `libraryTypes` facet, and workspace search takes the
+same values as `libraryTypes`. An uploaded file is found by the words inside it: text, PDF, Word,
+Excel and PowerPoint files of up to 25 MiB are read when they are indexed, and the first 50,000
+characters are kept. Omitting `orgId` searches the authenticated caller's accessible workspaces.
 Registered-agent identity never expands into the owner's user scope. Source reads recheck active,
 unarchived membership and live source/subject state independently of search-index freshness.
 New linked resources enqueue discovery projections before unfurling finishes; pending provider

@@ -84,4 +84,26 @@ describe('Library resource catalog', () => {
       ),
     ).toEqual(['Linked', 'Attached']);
   });
+
+  it('finds a posted report as an attachment, a deliverable and a document', () => {
+    const rows = [
+      row('report', [], {
+        kind: 'attachment',
+        facets: { libraryTypes: ['attachment', 'deliverable', 'document'] },
+      }),
+      row('link', []),
+    ];
+    const catalog = buildResourceCatalog(rows);
+    const typed = (value: string): string[] =>
+      applyView(
+        rows,
+        { filters: [{ field: 'type', op: 'eq', value }], groupBy: null, sort: [] },
+        catalog,
+      ).rows.map((item) => item.id);
+
+    expect(typed('attachment')).toEqual(['report']);
+    expect(typed('deliverable')).toEqual(['report']);
+    expect(typed('document')).toEqual(['report']);
+    expect(typed('external_resource')).toEqual(['link']);
+  });
 });

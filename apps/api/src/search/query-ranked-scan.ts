@@ -2,8 +2,7 @@ import { searchWorkTemplateCondition } from './work-template-filter';
 /**
  * `@docket/api` — the keyset-batched candidate scan behind ranked search.
  */
-import { and, asc, gt, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
-import type { searchDocument } from '@docket/db';
+import { and, asc, getTableColumns, gt, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import type { SearchOut } from '../contracts/search';
 import { addFacetCountRow, createFacetCounts, facetSummaries } from './query-facets';
@@ -138,7 +137,7 @@ async function loadCandidateRows(input: {
 }) {
   const schema = await import('@docket/db');
   const pattern = `%${escapeLikePattern(input.query)}%`;
-  const textVector = searchTextVector(schema.searchDocument);
+  const { textVector, ...document } = getTableColumns(schema.searchDocument);
   const tsQuery = sql`plainto_tsquery('simple', ${input.query})`;
   const fullTextMatch = sql`${textVector} @@ ${tsQuery}`;
   const conditions = [
@@ -166,7 +165,7 @@ async function loadCandidateRows(input: {
   if (input.afterId) conditions.push(gt(schema.searchDocument.id, input.afterId));
   const rows = await schema.db
     .select({
-      document: schema.searchDocument,
+      document,
       textRank: sql<number>`ts_rank_cd(${textVector}, ${tsQuery})`,
     })
     .from(schema.searchDocument)
@@ -174,14 +173,6 @@ async function loadCandidateRows(input: {
     .orderBy(asc(schema.searchDocument.id))
     .limit(input.limit);
   return rows.map((row) => ({ ...row.document, textRank: row.textRank || 0 }));
-}
-
-function searchTextVector(table: typeof searchDocument) {
-  return sql`(
-    setweight(to_tsvector('simple', coalesce(${table.title}, '')), 'A') ||
-    setweight(to_tsvector('simple', coalesce(${table.summary}, '')), 'B') ||
-    setweight(to_tsvector('simple', coalesce(${table.body}, '')), 'C')
-  )`;
 }
 
 function candidateFilters(params: SearchQueryParams) {

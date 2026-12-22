@@ -8,7 +8,16 @@
  * attribution, and visibility metadata for query-time permission filtering.
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 
 import {
   searchDocumentFamily,
@@ -21,6 +30,9 @@ import {
 import { genId } from '../id';
 import { user } from './auth';
 import { organization } from './identity';
+
+/** Postgres full-text vector, which only the database reads. */
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 
 /** Serialized route metadata used to navigate from a search result. */
 export type SearchRouteShape = Record<string, unknown>;
@@ -62,6 +74,11 @@ export const searchDocument = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
     archivedAt: timestamp('archived_at'),
+    // Stored because bodies hold the text of whole files. Computed in the query, it was rebuilt
+    // for every document the caller can see, which took seconds once a workspace had files.
+    textVector: tsvector('text_vector').generatedAlwaysAs(
+      sql`setweight(to_tsvector('simple', coalesce("title", '')), 'A') || setweight(to_tsvector('simple', coalesce("summary", '')), 'B') || setweight(to_tsvector('simple', coalesce("body", '')), 'C')`,
+    ),
   },
   (t) => [
     index('search_document_org_family_rank_idx').on(
@@ -80,14 +97,7 @@ export const searchDocument = pgTable(
     uniqueIndex('search_document_source_uq').on(t.sourceTable, t.entityId),
     index('search_document_subject_idx').on(t.subjectKind, t.subjectId),
     index('search_document_facet_gin').using('gin', t.facet),
-    index('search_document_text_gin').using(
-      'gin',
-      sql`(
-        setweight(to_tsvector('simple', coalesce(${t.title}, '')), 'A') ||
-        setweight(to_tsvector('simple', coalesce(${t.summary}, '')), 'B') ||
-        setweight(to_tsvector('simple', coalesce(${t.body}, '')), 'C')
-      )`,
-    ),
+    index('search_document_text_gin').using('gin', t.textVector),
   ],
 );
 

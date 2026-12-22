@@ -1,6 +1,7 @@
 import { postSubject } from '../../content/post-access';
 import { NotFoundError } from '../../error';
 import { markdownToPlainText } from '../../content/markdown-links';
+import { attachmentLibraryTypes } from '../library-types';
 import { baseRankFor } from '../rank';
 import { contentRoute } from '../routes';
 import {
@@ -126,6 +127,8 @@ export const attachmentSearchProjector = preloadedProjector<
     fileName?: string | null | undefined;
     mimeType?: string | null | undefined;
     byteSize?: number | null | undefined;
+    note?: string | null | undefined;
+    contentText?: string | null | undefined;
   }
 >('attachment', async (row) => {
   if (row.subjectType === 'draft') return null;
@@ -141,10 +144,11 @@ export const attachmentSearchProjector = preloadedProjector<
   return {
     ...contentDocument(row, 'attachment', row.title, parent.kind, parent.id, {
       summary: row.url ?? row.kind,
-      body: row.url,
+      body: [row.url, row.note, row.contentText].filter(Boolean).join('\n'),
       externalUrl: row.url ?? null,
       facet: {
         attachmentKind: row.kind,
+        libraryTypes: attachmentLibraryTypes(row),
         sourceIntegrationId: row.sourceIntegrationId,
         externalId: row.externalId,
         metadata: row.metadata,

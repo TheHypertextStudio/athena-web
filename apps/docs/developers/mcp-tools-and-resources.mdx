@@ -376,8 +376,11 @@ or omit it to search every workspace the authenticated user can access. Register
 restricted to their own workspace and grants. These tools require `work:read` and the existing MCP
 product access in each workspace.
 
-`query` defaults to an empty string, which browses by recency; a nonempty query uses search ranking.
-`kinds` accepts `external_resource` and `attachment`; omitted or empty selects both. `limit` defaults
+`query` defaults to an empty string, which browses by recency; a nonempty query uses search ranking
+and matches the words inside text, PDF, Word, Excel and PowerPoint files as well as titles.
+`kinds` accepts `external_resource`, `attachment`, `deliverable` (a file posted with a comment or an
+update) and `document` (a PDF, word processing file, plain text or linked document); omitted or empty
+selects everything. A result's own `kind` is always `external_resource` or `attachment`. `limit` defaults
 to 50 and accepts 1–100. Pass `nextCursor` as `cursor` with the same workspace, query and filters.
 Search indexing can lag behind writes. A stale page can contain fewer items, including none;
 continue while `nextCursor` is present.

@@ -192,4 +192,16 @@ describe('visibility and lifecycle', () => {
     expect(doc.summary).toBe('The current brand board.');
     expect(doc.body).toBeNull();
   });
+
+  it.each([
+    [{ resourceType: 'document' }, ['external_resource', 'document']],
+    [{ resourceType: 'file', mimeType: 'application/pdf' }, ['external_resource', 'document']],
+    [{ resourceType: 'spreadsheet' }, ['external_resource']],
+  ])('files %o under its Library types', async (overrides, libraryTypes) => {
+    const doc = await externalResourceSearchProjector.project({
+      entityId: 'res-1',
+      row: { ...BASE_ROW, ...overrides },
+    });
+    expect(doc?.facet).toMatchObject({ libraryTypes });
+  });
 });

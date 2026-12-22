@@ -98,6 +98,20 @@ describe('EntityListRow', () => {
     expect(slot).not.toHaveClass('pt-px');
   });
 
+  it('centers the glyph and the text together, so a taller control leaves them level', () => {
+    render(
+      <EntityListRow
+        title="Prepare pricing FAQ"
+        leading={<span data-testid="lead">L</span>}
+        trailing={<button type="button">Open</button>}
+      />,
+    );
+    const group = screen.getByTestId('lead').parentElement?.parentElement;
+    expect(group).toHaveClass('items-center');
+    expect(group).toContainElement(screen.getByText('Prepare pricing FAQ'));
+    expect(group).not.toContainElement(screen.getByText('Open'));
+  });
+
   it('omits the optional slots entirely when not provided', () => {
     const { container } = render(<EntityListRow title="Bare" />);
     // Only the title column wrapper is present (no leading/subtitle/meta/trailing spans).

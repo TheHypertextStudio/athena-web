@@ -74,6 +74,7 @@ import {
 import { buildTimelineLayout, type RowTrack } from './timeline-layout';
 import { TINT_DOT_CLASS, UNSCHEDULED_LANE_CLASS } from './timeline-tint';
 import { BAR_HEIGHT, barInsetFor, rowCenterFor } from './timeline-geometry';
+import { TimelineTrackName } from './timeline-track-name';
 import { DAY_MS, dateAtPct, panWindow, pct, snapDown, zoomWindow } from './time-scale';
 import { useTimelineAutoScroll } from './use-timeline-autoscroll';
 import { useTimelineDrag } from './use-timeline-drag';
@@ -494,27 +495,13 @@ export default function TimelineCanvas<T>({
                       TINT_DOT_CLASS[catalog.tint(track.row)],
                     )}
                   />
-                  <button
-                    type="button"
-                    role="gridcell"
-                    onClick={() => {
+                  <TimelineTrackName
+                    name={catalog.label(track.row)}
+                    detail={catalog.sublabel(track.row)}
+                    onActivate={() => {
                       activate(track.id);
                     }}
-                    // Below @2xl the bars drop their labels, so this column is the only place a
-                    // row is named and it wraps to two lines rather than cutting the name short.
-                    className="text-on-surface text-label-large line-clamp-2 min-w-0 text-left break-words hover:underline @2xl:line-clamp-1"
-                  >
-                    {catalog.label(track.row)}
-                  </button>
-                  {/* Same line, never a second one — row height must not depend on the row. */}
-                  {(() => {
-                    const sub = catalog.sublabel(track.row);
-                    return sub ? (
-                      <span className="text-on-surface-variant text-body-medium shrink-0 truncate">
-                        {sub}
-                      </span>
-                    ) : null;
-                  })()}
+                  />
                 </LabelRow>
               ),
             )}

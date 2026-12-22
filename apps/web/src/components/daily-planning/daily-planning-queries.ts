@@ -201,23 +201,3 @@ export function useApplyDailyReview(date: string) {
     invalidateKeys: [queryKeys.dailyPlanningDay(date), queryKeys.today(date)],
   });
 }
-
-/** Place explicitly deferred work on another day's docket without changing task completion. */
-export function useDeferDailyTask(date: string) {
-  return useApiMutation({
-    mutationFn: (input: { taskId: string; organizationId: string; targetDate: string }) =>
-      unwrap(
-        () =>
-          api.v1['daily-plan'].day[':date'].defer.$post({
-            param: { date },
-            json: {
-              taskId: input.taskId,
-              organizationId: input.organizationId,
-              targetDate: input.targetDate,
-            },
-          }),
-        'Could not move this work.',
-      ),
-    invalidateKeys: [queryKeys.dailyPlanningDay(date), queryKeys.today(date)],
-  });
-}

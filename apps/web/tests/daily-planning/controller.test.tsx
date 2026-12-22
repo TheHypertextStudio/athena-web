@@ -60,6 +60,24 @@ vi.mock('../../src/components/daily-planning/daily-planning-store', () => ({
     setError: vi.fn(),
   }),
 }));
+vi.mock('../../src/components/daily-planning/use-task-deferral', async (original) => ({
+  ...(await original<typeof DeferralModule>()),
+  useTaskDeferral: (options: DeferralModule.TaskDeferralOptions): DeferralModule.TaskDeferral => {
+    return {
+      defer: async (task) => {
+        try {
+          await state.defer(task);
+          options.onMoved(task);
+        } catch {
+          options.onFailed?.();
+        }
+      },
+      deferring: false,
+      reasonFor: null,
+      cancelReason: vi.fn(),
+    };
+  },
+}));
 vi.mock('../../src/components/daily-planning/daily-planning-queries', () => ({
   useDailyPlanningPreferences: () => ({
     data: { timezone: state.timezone },
@@ -78,12 +96,12 @@ vi.mock('../../src/components/daily-planning/daily-planning-queries', () => ({
       },
     };
   },
-  useDeferDailyTask: () => ({ mutateAsync: state.defer }),
   useAvailableDailyWork: () => ({}),
   useApplyDailyReview: () => ({}),
   useCompleteReviewItem: () => ({}),
   useConfirmDailyPlan: () => ({ mutateAsync: state.confirm }),
 }));
+import type * as DeferralModule from '../../src/components/daily-planning/use-task-deferral';
 import { useDailyPlanningController } from '../../src/components/daily-planning/daily-planning-controller';
 
 beforeEach(() => {
@@ -193,7 +211,7 @@ describe('planning entry context', () => {
     const hook = renderHook(() => useDailyPlanningController());
     let moving!: Promise<void>;
     act(() => {
-      moving = hook.result.current.moveTaskToTomorrow('work', 'org');
+      moving = hook.result.current.deferTask('work', 'org');
       hook.result.current.setStage('add');
       void hook.result.current.go('review');
     });

@@ -1,7 +1,7 @@
 'use client';
 
 import type { DailyPlanSession, DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { Task } from './daily-planning-controller';
 import type { EventBlock } from './daily-planning-agenda';
 import { includeSessionBudget, placeSession } from './daily-planning-model';
@@ -51,6 +51,21 @@ function selectedTask(
   };
 }
 
+/** Put a removed task back as it was, without the sessions it had. */
+function restoreSelectedTask(
+  draft: DailyPlanSnapshot,
+  task: DailyPlanSnapshot['tasks'][number],
+): DailyPlanSnapshot {
+  return {
+    ...draft,
+    settings: {
+      ...draft.settings,
+      excludedTaskIds: draft.settings?.excludedTaskIds?.filter((id) => id !== task.taskId),
+    },
+    tasks: [...draft.tasks, task].sort((left, right) => left.sort - right.sort),
+  };
+}
+
 function useTaskNames(date: string) {
   const rename = useRenameDailyTask(date);
   const [taskNames, setTaskNames] = useState<Record<string, string>>({});
@@ -68,6 +83,30 @@ function useTaskNames(date: string) {
     }
   };
   return { taskNames, setTaskNames, failedTitle, renameTask };
+}
+
+/** The open day's draft and how to change it. */
+interface OpenDraft {
+  readonly date: string;
+  readonly draft: DailyPlanSnapshot | null;
+  readonly editDraft: (value: DailyPlanSnapshot) => void;
+}
+
+/** Take a task off the latest draft and put it back, ignoring answers for a day already left. */
+function useDraftRemoval(latest: RefObject<OpenDraft>) {
+  const removeTask = (taskId: string, sourceDate = latest.current.date): void => {
+    const current = latest.current;
+    const draft = current.draft;
+    if (current.date !== sourceDate || draft?.date !== sourceDate) return;
+    current.editDraft(removeSelectedTask(draft, taskId));
+  };
+  const restoreTask = (task: DailyPlanSnapshot['tasks'][number], sourceDate: string): void => {
+    const { date, draft, editDraft } = latest.current;
+    if (date !== sourceDate || draft?.date !== sourceDate) return;
+    if (draft.tasks.some((entry) => entry.taskId === task.taskId)) return;
+    editDraft(restoreSelectedTask(draft, task));
+  };
+  return { removeTask, restoreTask };
 }
 
 /** Edit shared task values and place manual sessions in the planning draft. */
@@ -110,12 +149,7 @@ export function useDailyPlanningTasks(input: {
   const addTask = (taskId: string, organizationId: string, title: string): void => {
     addTasks([{ taskId, organizationId, title }]);
   };
-  const removeTask = (taskId: string, sourceDate = input.date): void => {
-    const current = latest.current;
-    const draft = current.draft;
-    if (current.date !== sourceDate || draft?.date !== sourceDate) return;
-    current.editDraft(removeSelectedTask(draft, taskId));
-  };
+  const { removeTask, restoreTask } = useDraftRemoval(latest);
   const saveSession = (session: DailyPlanSession, value = input.draft): boolean => {
     const draft = value;
     if (!draft) return false;
@@ -146,6 +180,7 @@ export function useDailyPlanningTasks(input: {
     addTask,
     addTasks,
     removeTask,
+    restoreTask,
     saveSession,
   };
 }

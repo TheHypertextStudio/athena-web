@@ -15,6 +15,7 @@ import {
   useDailyPlanningController,
   type ReadyPlanningController,
 } from './daily-planning-controller';
+import { DeferReasonDialog } from './defer-reason-dialog';
 import { DailyPlanningHeader } from './daily-planning-header';
 import { PlanningPanelControls, type PlanningPanels } from './daily-planning-panels';
 import { PlanStage, PlanningActions } from './daily-planning-plan';
@@ -150,6 +151,7 @@ export function DailyPlanningSurface(): JSX.Element {
     >
       <div className="pb-3 sm:px-6 sm:pb-6">
         <StageView plan={plan} panels={panels} />
+        <DeferReasonDialog deferral={plan.deferral} />
       </div>
     </ImmersiveShell>
   );

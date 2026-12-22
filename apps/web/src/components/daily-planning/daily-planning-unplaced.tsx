@@ -95,10 +95,10 @@ function UnplacedTask({
               disabled={plan.deferPending || plan.confirming || Boolean(plan.preview)}
               onSelect={() => {
                 if (plan.isMovingTask() || plan.confirming || plan.preview) return;
-                void plan.moveTaskToTomorrow(task.taskId, task.organizationId);
+                void plan.deferTask(task.taskId, task.organizationId);
               }}
             >
-              Move to tomorrow
+              Defer
             </DropdownMenuItem>
             <DropdownMenuItem
               className="min-h-10"

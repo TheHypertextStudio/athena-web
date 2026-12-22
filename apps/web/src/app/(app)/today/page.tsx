@@ -6,6 +6,7 @@ import { type JSX, useMemo } from 'react';
 import { PartialLoadBanner } from '@/components/feedback';
 import { DayRecapEntry } from '@/components/today/day-recap-entry';
 import { DailyPlanningEntry } from '@/components/daily-planning/daily-planning-entry';
+import { DeferReasonDialog } from '@/components/daily-planning/defer-reason-dialog';
 import SuggestedTasks from '@/components/today/suggested-tasks';
 import { splitReviews, useNeedsYouItems } from '@/components/today/agent-reviews';
 import NeedsAttention from '@/components/today/needs-attention';
@@ -227,6 +228,8 @@ export default function TodayPage(): JSX.Element {
           );
         }}
       />
+
+      <DeferReasonDialog deferral={actions.deferral} />
 
       <WorkingNow orgName={orgName} />
 

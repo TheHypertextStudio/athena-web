@@ -3,11 +3,33 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
 
-const state = vi.hoisted(() => ({ defer: vi.fn() }));
+const state = vi.hoisted(() => ({
+  defer: vi.fn(),
+  restore: undefined as DeferralModule.TaskDeferralOptions['onRestored'],
+}));
+vi.mock('../../src/components/daily-planning/use-task-deferral', async (original) => ({
+  ...(await original<typeof DeferralModule>()),
+  useTaskDeferral: (options: DeferralModule.TaskDeferralOptions): DeferralModule.TaskDeferral => {
+    state.restore = options.onRestored;
+    return {
+      defer: async (task) => {
+        try {
+          await state.defer(task);
+          options.onMoved(task);
+        } catch {
+          options.onFailed?.();
+        }
+      },
+      deferring: false,
+      reasonFor: null,
+      cancelReason: vi.fn(),
+    };
+  },
+}));
 vi.mock('../../src/components/daily-planning/daily-planning-queries', () => ({
   useRenameDailyTask: () => ({ mutateAsync: vi.fn() }),
-  useDeferDailyTask: () => ({ mutateAsync: state.defer }),
 }));
+import type * as DeferralModule from '../../src/components/daily-planning/use-task-deferral';
 import { useDailyPlanningTasks } from '../../src/components/daily-planning/daily-planning-task-state';
 import { useDailyPlanningMove } from '../../src/components/daily-planning/daily-planning-move';
 
@@ -36,7 +58,15 @@ function useHarness(date = initial.date, confirming = false) {
     startAt: `${date}T09:00:00.000Z`,
     actual: [],
   });
-  const move = useDailyPlanningMove({ date, confirming, removeTask: tasks.removeTask, setError });
+  const move = useDailyPlanningMove({
+    date,
+    confirming,
+    draft,
+    titleFor: (taskId) => `Task ${taskId}`,
+    removeTask: tasks.removeTask,
+    restoreTask: tasks.restoreTask,
+    setError,
+  });
   return { draft, editDraft, error, ...move };
 }
 afterEach(cleanup);
@@ -44,7 +74,7 @@ beforeEach(() => {
   state.defer.mockReset();
 });
 
-describe('moving selected work to tomorrow', () => {
+describe('deferring selected work', () => {
   it('retains newer edits and additions when a deferred move finishes', async () => {
     let resolve!: () => void;
     state.defer.mockImplementation(
@@ -56,7 +86,7 @@ describe('moving selected work to tomorrow', () => {
     const hook = renderHook(() => useHarness());
     let moving!: Promise<void>;
     act(() => {
-      moving = hook.result.current.moveTaskToTomorrow('a', 'org');
+      moving = hook.result.current.deferTask('a', 'org');
     });
     expect(hook.result.current.isMovingTask()).toBe(true);
     act(() => {
@@ -94,7 +124,7 @@ describe('moving selected work to tomorrow', () => {
     const hook = renderHook(() => useHarness());
     let moving!: Promise<void>;
     act(() => {
-      moving = hook.result.current.moveTaskToTomorrow('a', 'org');
+      moving = hook.result.current.deferTask('a', 'org');
     });
     act(() => {
       hook.result.current.editDraft({ ...initial, finishAt: '2026-10-07T18:00:00.000Z' });
@@ -105,7 +135,7 @@ describe('moving selected work to tomorrow', () => {
     });
     expect(hook.result.current.draft.tasks).toEqual(initial.tasks);
     expect(hook.result.current.draft.finishAt).toBe('2026-10-07T18:00:00.000Z');
-    expect(hook.result.current.error).toBe('Could not move this task. Your plan is unchanged.');
+    expect(hook.result.current.error).toBe('Could not defer this task. Your plan is unchanged.');
   });
   it('does not remove work from a different date after navigation', async () => {
     let resolve!: () => void;
@@ -120,7 +150,7 @@ describe('moving selected work to tomorrow', () => {
     });
     let moving!: Promise<void>;
     act(() => {
-      moving = hook.result.current.moveTaskToTomorrow('a', 'org');
+      moving = hook.result.current.deferTask('a', 'org');
     });
     act(() => {
       hook.rerender({ date: '2026-10-08' });
@@ -144,8 +174,8 @@ describe('moving selected work to tomorrow', () => {
     const hook = renderHook(() => useHarness());
     let moving!: Promise<void>;
     act(() => {
-      moving = hook.result.current.moveTaskToTomorrow('a', 'org');
-      void hook.result.current.moveTaskToTomorrow('b', 'org');
+      moving = hook.result.current.deferTask('a', 'org');
+      void hook.result.current.deferTask('b', 'org');
     });
     expect(state.defer).toHaveBeenCalledTimes(1);
     await act(async () => {
@@ -154,8 +184,26 @@ describe('moving selected work to tomorrow', () => {
     });
     const confirming = renderHook(() => useHarness(initial.date, true));
     await act(async () => {
-      await confirming.result.current.moveTaskToTomorrow('a', 'org');
+      await confirming.result.current.deferTask('a', 'org');
     });
     expect(state.defer).toHaveBeenCalledTimes(1);
+  });
+  it('puts the task back where it was when the person undoes it', async () => {
+    state.defer.mockResolvedValue(undefined);
+    const hook = renderHook(() => useHarness());
+    await act(async () => {
+      await hook.result.current.deferTask('a', 'org');
+    });
+    expect(state.defer).toHaveBeenCalledWith({
+      taskId: 'a',
+      organizationId: 'org',
+      title: 'Task a',
+    });
+    expect(hook.result.current.draft.tasks.map((task) => task.taskId)).toEqual(['b']);
+    act(() => {
+      state.restore?.({ taskId: 'a', organizationId: 'org', title: 'Task a' });
+    });
+    expect(hook.result.current.draft.tasks).toEqual(initial.tasks);
+    expect(hook.result.current.draft.settings?.excludedTaskIds).toEqual([]);
   });
 });

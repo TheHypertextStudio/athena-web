@@ -64,7 +64,7 @@
       ]
     },
     "whole-portfolio": {
-      "headline": ["Your whole", "portfolio,", "week by week."],
+      "headline": ["Your whole", "portfolio,", "month by month."],
       "sheets": [
         {
           "src": "captures/portfolio-timeline/parts/portfolio-bars/laptop-{appearance}.png",

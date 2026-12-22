@@ -38,6 +38,10 @@ Do not mark work complete just because a commit exists or CI is green. Match evi
 acceptance conditions; retain any runtime, device, provider, or deployment gap. If the user explicitly
 confirms verification, preserve that provenance without inventing independent verification.
 
+When landing a change meets every acceptance condition, put `Docket-Task: <task id>` on its own line in
+the commit message or pull request body. A workspace connected to GitHub then completes the task when
+the change reaches the default branch. Leave the line out when anything remains after landing.
+
 Example: for twelve verified migration tasks, resolve the twelve IDs, batch the compatible state
 change, and put a concise shared outcome on their project. Keep the task specifications useful for
 future readers and report any skipped rows.

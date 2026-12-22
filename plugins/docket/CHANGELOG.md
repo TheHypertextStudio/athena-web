@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Name the task a change finishes with a `Docket-Task:` line, so landing it completes the task.
 - Say that `next_work` can also offer unassigned tasks where the workspace allows it.
 - Add the Weave method: recommend product feature parents with implementation subtasks in separately owned platform
   delivery projects for suitable cross-platform software work. Document independent release,

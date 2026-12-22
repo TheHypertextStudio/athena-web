@@ -72,6 +72,22 @@ describe('RealGitHubObserver.route', () => {
     expect(observer.route('not-json')).toBeNull();
   });
 
+  it('routes a push by repository, branch and head commit, and records no activity', () => {
+    const payload = {
+      ref: 'refs/heads/main',
+      after: 'abc123',
+      commits: [],
+      repository: { full_name: 'acme/app' },
+      installation: { id: 7 },
+    };
+    expect(observer.route(payload)).toEqual({
+      externalWorkspaceId: '7',
+      externalEventId: 'push:acme/app:refs/heads/main:abc123',
+      eventType: 'push',
+    });
+    expect(observer.normalize({ eventType: 'push', payload, receivedAt: RECEIVED_AT })).toEqual([]);
+  });
+
   it('infers pull_request and pull_request_review_comment event types', () => {
     const pr = observer.route({ action: 'opened', pull_request: { id: 5 } });
     expect(pr?.eventType).toBe('pull_request');

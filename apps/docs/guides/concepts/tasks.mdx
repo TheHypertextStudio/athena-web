@@ -54,6 +54,18 @@ when the work begins so [Time](/guides/daily/time) records the interval.
 
 Planning, timeboxing, and timing do not change the Task's status automatically.
 
+## Complete a task from GitHub
+
+When a workspace is connected to GitHub, a change can complete a Task as it lands on the default
+branch. Name the Task in the pull request's title or body, or in the commit message, in either form:
+
+- `Closes` followed by the Task's link. `Fixes` and `Resolves` work too.
+- `Docket-Task:` followed by the Task's ID or link, on its own line.
+
+Docket moves the Task to its team's first completed status and adds the pull request or commit to its
+resources. A link on its own completes nothing, and neither does a pull request closed without
+merging. The change uses the access of the person who connected GitHub, in that workspace only.
+
 ## Repeat a task
 
 Set a recurrence when the same work returns on a cadence. Docket creates occurrences from the

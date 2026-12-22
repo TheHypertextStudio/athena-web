@@ -39,7 +39,7 @@ import type {
 
 /** The GitHub webhook event types Docket ingests, inferred from the payload shape. */
 type GitHubEventType =
-  'issues' | 'issue_comment' | 'pull_request' | 'pull_request_review_comment' | 'unknown';
+  'issues' | 'issue_comment' | 'pull_request' | 'pull_request_review_comment' | 'push' | 'unknown';
 
 /** Build the external person ref from a GitHub user-shaped sub-object (`login`/`id`/`avatar_url`). */
 function actorFrom(user: Record<string, unknown> | undefined): EventActorRef | undefined {
@@ -133,6 +133,7 @@ export class RealGitHubObserver implements Observer {
     if ('comment' in body && 'issue' in body) return 'issue_comment';
     if ('pull_request' in body) return 'pull_request';
     if ('issue' in body) return 'issues';
+    if ('commits' in body && 'ref' in body && 'after' in body) return 'push';
     return 'unknown';
   }
 
@@ -153,13 +154,21 @@ export class RealGitHubObserver implements Observer {
     if (!body) return null;
     const eventType = this.inferEventType(body);
     if (eventType === 'unknown') return null;
-    const action = str(body, 'action') ?? 'event';
     const installation = asRecord(body['installation']);
     const externalWorkspaceId =
       installation && 'id' in installation ? String(installation['id']) : undefined;
+    const workspace = externalWorkspaceId ? { externalWorkspaceId } : {};
+    if (eventType === 'push') {
+      // A push has no entity; its repository, branch and head commit name it.
+      const repository = asRecord(body['repository']);
+      const name = str(repository, 'full_name') ?? '';
+      const head = `${str(body, 'ref') ?? ''}:${str(body, 'after') ?? ''}`;
+      return { ...workspace, externalEventId: `push:${name}:${head}`, eventType };
+    }
+    const action = str(body, 'action') ?? 'event';
     const { id, updatedAt } = this.eventEntity(body);
     return {
-      ...(externalWorkspaceId ? { externalWorkspaceId } : {}),
+      ...workspace,
       externalEventId: `${eventType}:${action}:${id}:${updatedAt}`,
       eventType,
     };
@@ -179,6 +188,7 @@ export class RealGitHubObserver implements Observer {
       case 'pull_request_review_comment':
         return this.normalizeComment(body, event, dedupeKey);
       default:
+        // A push only completes the tasks its commits name (see `github-finished-work.ts`).
         // A ping/health delivery carries no issue/PR/comment — genuinely nothing to record.
         return [];
     }

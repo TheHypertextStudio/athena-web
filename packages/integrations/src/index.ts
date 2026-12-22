@@ -17,6 +17,7 @@ export * from './connector-error';
 export * from './event-detail';
 export * from './fixtures';
 export * from './github-app';
+export * from './github-finished-work';
 export * from './http';
 export * from './json';
 export * from './lattice-gateway';

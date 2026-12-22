@@ -37,6 +37,7 @@ import { setTaskState } from '../lib/task-state';
 import { teamWorkflows } from '../mcp/workflow-states';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { enqueueSearchUpsert } from '../search/write-through';
+import { completeTask } from './complete-task';
 import { lacksOnlyDescription, mayPickUp, pickupRule } from './work-queue-pickup';
 
 /** A claim with no activity for this long expires and its task returns to the pool. */
@@ -291,16 +292,6 @@ async function insertClaim(claimant: Claimant, taskId: string, now: Date) {
   return claim ?? null;
 }
 
-/** The key of the first workflow state of one type on a team. */
-async function firstStateOfType(
-  organizationId: string,
-  teamId: string,
-  type: 'started' | 'completed',
-): Promise<string | null> {
-  const workflows = await teamWorkflows(organizationId, [teamId]);
-  return workflows.get(teamId)?.find((state) => state.type === type)?.key ?? null;
-}
-
 /** Mark a freshly claimed task as started and, for an agent, delegated to it. */
 async function startClaimedTask(claimant: Claimant, row: TaskRow): Promise<TaskRow> {
   if (claimant.isAgent && row.delegateId === null) {
@@ -405,19 +396,6 @@ async function postSummary(input: SubmitWorkInput): Promise<string> {
   return row.id;
 }
 
-/** Move a task to its team's first completed state; returns the resulting state key. */
-async function completeTask(claimant: Claimant, row: TaskRow): Promise<string> {
-  const done = await firstStateOfType(claimant.organizationId, row.teamId, 'completed');
-  if (!done) return row.state;
-  const after = await setTaskState({
-    organizationId: claimant.organizationId,
-    taskId: row.id,
-    state: done,
-    actorId: claimant.actorId,
-  });
-  return after?.state ?? row.state;
-}
-
 /**
  * Close the claimant's claim on a task with an outcome.
  *
@@ -451,7 +429,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<SubmitWorkResu
   /* v8 ignore next -- @preserve defensive: the claim's foreign key cascades on task delete */
   if (!row) throw new NotFoundError('Task not found');
   const commentId = await postSummary(input);
-  const state = input.outcome === 'done' ? await completeTask(claimant, row) : row.state;
+  const state = input.outcome === 'done' ? await completeTask(row, claimant.actorId) : row.state;
   await db
     .update(workClaim)
     .set({

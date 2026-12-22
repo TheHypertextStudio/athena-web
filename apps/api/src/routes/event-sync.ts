@@ -29,6 +29,7 @@ import { and, eq, lt, or } from 'drizzle-orm';
 import { buildObserver, toAppRuntimeEnv, type AppRuntimeEnv } from '../container';
 import { EMPTY_DRAFT_TALLY, writeEventDrafts, type DraftWriteTally } from '../events/write-drafts';
 import { processExternalAgentInboxEvent } from '../lib/external-agent-processor';
+import { completeLandedWork } from '../services/landed-work';
 import { asObserverProvider } from './integration-provider';
 import { LEASE_STALE_MS, runSync } from './integration-sync';
 
@@ -135,6 +136,36 @@ async function ownerUserId(ctx: SweepCtx, integrationId: string): Promise<string
   return userId;
 }
 
+/** Change the native work an event concerns, before recording the event as activity. */
+async function applyToWork(
+  ev: InboundEventRow,
+  provider: ObserverProvider,
+  orgId: string,
+): Promise<void> {
+  if (!ev.integrationId) return;
+  if (provider === 'github') await completeLandedWork(ev.integrationId, ev.payload);
+  // Linear Issue webhooks are both activity and a freshness signal. Reconcile through the same
+  // leased work-graph sync used by manual/scheduled runs before projecting the activity event, so
+  // a create/update/archive appears as a native Docket task during this drain. The run records its
+  // own durable success/failure; a provider outage must not discard the already-verified webhook.
+  if (provider === 'linear' && ev.eventType === 'Issue') {
+    const [connected] = await db
+      .select()
+      .from(integration)
+      .where(
+        and(
+          eq(integration.id, ev.integrationId),
+          eq(integration.organizationId, orgId),
+          eq(integration.status, 'connected'),
+        ),
+      )
+      .limit(1);
+    if (connected?.createdBy) {
+      await runSync(connected, { actorId: connected.createdBy, trigger: 'scheduled' });
+    }
+  }
+}
+
 /** Normalize + persist one inbound event's canonical events; returns what it produced. */
 async function processOne(ev: InboundEventRow, ctx: SweepCtx): Promise<DraftWriteTally> {
   const now = ctx.now;
@@ -171,26 +202,7 @@ async function processOne(ev: InboundEventRow, ctx: SweepCtx): Promise<DraftWrit
     return EMPTY_DRAFT_TALLY;
   }
 
-  // Linear Issue webhooks are both activity and a freshness signal. Reconcile through the same
-  // leased work-graph sync used by manual/scheduled runs before projecting the activity event, so
-  // a create/update/archive appears as a native Docket task during this drain. The run records its
-  // own durable success/failure; a provider outage must not discard the already-verified webhook.
-  if (provider === 'linear' && ev.eventType === 'Issue' && ev.integrationId) {
-    const [connected] = await db
-      .select()
-      .from(integration)
-      .where(
-        and(
-          eq(integration.id, ev.integrationId),
-          eq(integration.organizationId, orgId),
-          eq(integration.status, 'connected'),
-        ),
-      )
-      .limit(1);
-    if (connected?.createdBy) {
-      await runSync(connected, { actorId: connected.createdBy, trigger: 'scheduled' });
-    }
-  }
+  await applyToWork(ev, provider, orgId);
 
   const drafts = observerFor(ctx, provider).normalize({
     eventType: ev.eventType,

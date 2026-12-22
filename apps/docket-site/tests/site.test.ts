@@ -192,6 +192,6 @@ if (preview) {
       assert.match(html, /name="robots" content="noindex,nofollow"/, page);
       assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/, page);
     }
-    assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex"/);
+    assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex,nofollow"/);
   });
 }

@@ -105,6 +105,6 @@ if (preview) {
   await test('hosted previews exclude indexing and contain no local destinations', () => {
     assert.match(html, /name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/);
-    assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex"/);
+    assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex,nofollow"/);
   });
 }

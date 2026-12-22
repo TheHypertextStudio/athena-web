@@ -17,12 +17,35 @@ two copies of the same concept drift apart.
 ## Needs you
 
 One queue of everything an agent is waiting on the caller for: proposed actions (`kind:
-'decision'`) and agent questions (`kind: 'question'`, an `agent_elicitation`). Time-sensitive
+'decision'`), agent questions (`kind: 'question'`, an `agent_elicitation`), agent work to check
+(`kind: 'review'`) and other people's requests for context (`kind: 'context_request'`). Time-sensitive
 questions come first by expiry, then everything by when it was asked. Decisions are answered at the
 existing proposal decision routes; questions at `POST /v1/me/elicitations/:id/answer`.
 
 `/hub/today` `needsAttention.approvals` lists the Tasks behind this queue (`needsYouTaskIds`), so
 Today and Needs you can never disagree. A session with nothing proposed is not an approval.
+
+### Deferring, and asking for context first
+
+Neither one decides anything. Both write a `needs_you_hold` row for one person and one item, and
+the queue leaves that item out until it is due.
+
+| Route                             | Effect                                                             |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `POST /v1/hub/needs-you/defer`    | Hides the item until `until`, which must be before a question ends |
+| `POST /v1/hub/needs-you/delegate` | Asks the caller's Athena or a workspace member for context         |
+| `POST /v1/hub/needs-you/resume`   | Brings the item back now                                           |
+| `POST /v1/hub/needs-you/context`  | Answers another person's request                                   |
+
+- **Athena** reads Docket in a session limited to Docket's own read tools. Her closing message
+  becomes the item's `context`, read from the session, with the web links it cites as `sources`.
+- **A member** must be active in the item's workspace and able to see its Task. The request appears
+  in their own queue as `kind: 'context_request'`, built from the asker's live item, so it goes
+  away when that item is settled. Their answer becomes `context`. They cannot decide the item.
+- **Without an answer** the item returns with `contextUnavailable`: after an hour for Athena, a day
+  for a person, or halfway to a question's deadline when that is sooner. A later answer still
+  attaches.
+- **Holds untouched for 30 days** are deleted by the lifecycle sweep.
 
 ## In flight
 

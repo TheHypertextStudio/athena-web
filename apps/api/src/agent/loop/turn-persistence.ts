@@ -9,6 +9,7 @@ import { NotFoundError } from '../../error';
 import type { SessionRow } from '../../routes/agent-session-helpers';
 import { elicitationRequestFromToolInput } from '../../services/elicitation-service';
 import { classifyTool, decideUserOwnedToolExecution } from '../approval-policy';
+import { requireContextGatheringTool } from '../context-gathering-policy';
 import { materializeSessionElicitations } from '../elicitation-scope';
 import type { principalAthenaPreferences } from '../principal-preferences';
 import { addRunUsage, type RunGenerationLease } from '../run-generation';
@@ -174,6 +175,7 @@ export async function persistAssistantTurn(
   const uses = toolUsesOf(assistantMessage);
   uses.forEach((use) => {
     requireTailoringTool(session, use.name, use.input);
+    requireContextGatheringTool(session, openedToolbox, use.name);
   });
   const proposalGroupId = genId();
   const askedUser = uses.some((use) => use.name === ASK_USER_TOOL);

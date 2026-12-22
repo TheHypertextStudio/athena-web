@@ -9,7 +9,15 @@
  */
 import { Hono } from 'hono';
 
-import { HubNeedsYouOut, HubQueueQuery, HubWorkingOut } from '../contracts/hub-decisions';
+import {
+  HubNeedsYouContextIn,
+  HubNeedsYouDeferIn,
+  HubNeedsYouDelegateIn,
+  HubNeedsYouOut,
+  HubNeedsYouResumeIn,
+  HubQueueQuery,
+  HubWorkingOut,
+} from '../contracts/hub-decisions';
 import {
   HubSinceOut,
   HubSinceQuery,
@@ -22,6 +30,12 @@ import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
 import { zJson, zQuery } from '../lib/validate';
 import { buildHubSince, markHubSinceSeen } from '../services/hub-since';
+import {
+  answerContextRequest,
+  deferNeedsYouItem,
+  delegateNeedsYouItem,
+  resumeNeedsYouItem,
+} from '../services/needs-you/actions';
 import { buildHubNeedsYou } from './hub-needs-you';
 import { buildHubWorking } from './hub-working';
 
@@ -35,7 +49,7 @@ export const hubAttentionRoutes = new Hono<AppEnv>()
       response: HubNeedsYouOut,
       description: `Return everything waiting on the caller's decision or answer, across their personal Athena and every workspace they belong to: pending agent proposal groups they can approve or reject (\`kind: decision\`), agent questions addressed to them (\`kind: question\`), and agent work submitted through \`submit_work\` as \`needs_review\` on a Task they are assigned, or created when it has no assignee (\`kind: review\`). A review stays until anything changes the Task after the submission or another claim takes it; open the Task to act on it. Time-sensitive questions come first, soonest deadline first; everything else is longest-waiting first. Each item carries the context to act without opening the session: the asking agent, the Task when the caller can see it, who started the work, the agent's most recent words, and the literal proposed actions or the question's declared answer shape.
 
-The queue applies the same rules as the action routes, so it never lists something the caller cannot act on: Athena sessions appear only to their owner, registered-agent proposals only to members holding \`assign\` in the owning workspace who can also see the bound Task, and questions only to the person asked. Decide through the route named by \`executorKind\`; answer through \`POST /v1/me/elicitations/{id}/answer\`. \`limit\` caps the returned items; \`total\` counts all of them. This operation requires a Docket session.`,
+The queue applies the same rules as the action routes, so it never lists something the caller cannot act on: Athena sessions appear only to their owner, registered-agent proposals only to members holding \`assign\` in the owning workspace who can also see the bound Task, and questions only to the person asked. Another person asking for the caller's context is \`kind: context_request\`; answering it does not decide their item. Items the caller deferred, or asked someone for context on, are left out until they are due or the context arrives, and then carry it in \`context\`. Decide through the route named by \`executorKind\`; answer through \`POST /v1/me/elicitations/{id}/answer\`. \`limit\` caps the returned items; \`total\` counts all of them. This operation requires a Docket session.`,
     }),
     zQuery(HubQueueQuery),
     async (c) => {
@@ -43,6 +57,72 @@ The queue applies the same rules as the action routes, so it never lists somethi
       if (!session?.user) throw new AuthError();
       const { limit } = c.req.valid('query');
       return ok(c, HubNeedsYouOut, await buildHubNeedsYou(session.user.id, limit));
+    },
+  )
+  .post(
+    '/needs-you/defer',
+    apiDoc({
+      tag: 'Hub',
+      summary: 'Defer something that needs you',
+      status: 204,
+      description: `Set one item aside. It returns at \`until\`, which must be in the future and before a question's \`expiresAt\`. An item that is no longer waiting on the caller returns 404. This operation requires a Docket session.`,
+    }),
+    zJson(HubNeedsYouDeferIn),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      const { item, until } = c.req.valid('json');
+      await deferNeedsYouItem(session.user.id, item, new Date(until));
+      return c.body(null, 204);
+    },
+  )
+  .post(
+    '/needs-you/delegate',
+    apiDoc({
+      tag: 'Hub',
+      summary: 'Ask for context before deciding',
+      status: 204,
+      description: `Ask the caller's Athena, or a person in the item's workspace who can see its Task, to gather context. The item leaves the queue and returns with \`context\` when they answer. Without an answer it returns with \`contextUnavailable\`: after an hour for Athena, after a day for a person, and always before a question expires. Athena can only read Docket while gathering context. The decision stays with the caller. Returns 409 while someone is already gathering context for the item. This operation requires a Docket session.`,
+    }),
+    zJson(HubNeedsYouDelegateIn),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      await delegateNeedsYouItem(session.user.id, c.req.valid('json'));
+      return c.body(null, 204);
+    },
+  )
+  .post(
+    '/needs-you/resume',
+    apiDoc({
+      tag: 'Hub',
+      summary: 'Bring an item back now',
+      status: 204,
+      description: `Undo a deferral or stop waiting for context. A person who has not answered is no longer asked; context Athena finds still arrives on the item. Idempotent. This operation requires a Docket session.`,
+    }),
+    zJson(HubNeedsYouResumeIn),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      await resumeNeedsYouItem(session.user.id, c.req.valid('json').item);
+      return c.body(null, 204);
+    },
+  )
+  .post(
+    '/needs-you/context',
+    apiDoc({
+      tag: 'Hub',
+      summary: 'Send context someone asked for',
+      status: 204,
+      description: `Answer a \`context_request\` item. The summary appears on the item of the person who asked, and they are notified. It does not approve, reject, or answer anything for them. A request that was withdrawn or settled returns 404. This operation requires a Docket session.`,
+    }),
+    zJson(HubNeedsYouContextIn),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      const { requestId, summary } = c.req.valid('json');
+      await answerContextRequest(session.user.id, requestId, summary);
+      return c.body(null, 204);
     },
   )
   .get(

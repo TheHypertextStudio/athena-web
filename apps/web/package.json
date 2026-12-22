@@ -25,10 +25,10 @@
     "clean": "rm -rf .next .turbo *.tsbuildinfo",
     "test:screens": "playwright test e2e/flows/screens.spec.ts",
     "test:e2e:evidence": "E2E_EVIDENCE=1 playwright test",
-    "build:worker": "DOCKET_WORKERS_BUILD=1 NODE_OPTIONS=--max-old-space-size=4096 next build --webpack && tsx ../../packages/service-worker/bin/build.ts --app-root=. --production && opennextjs-cloudflare build --skipNextBuild",
-    "preview:worker": "opennextjs-cloudflare preview",
-    "deploy:worker": "opennextjs-cloudflare deploy",
-    "upload:worker": "opennextjs-cloudflare upload"
+    "build:worker": "DOCKET_WORKERS_BUILD=1 NODE_OPTIONS=--max-old-space-size=4096 next build --webpack && tsx ../../packages/service-worker/bin/build.ts --app-root=. --production && node ../../scripts/open-next-worker.ts build",
+    "preview:worker": "node ../../scripts/open-next-worker.ts preview",
+    "deploy:worker": "node ../../scripts/open-next-worker.ts deploy",
+    "upload:worker": "node ../../scripts/open-next-worker.ts upload"
   },
   "dependencies": {
     "@better-auth/passkey": "catalog:",
@@ -102,7 +102,6 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "axe-core": "^4.13.0",
-    "cf": "1.0.0-beta.18",
     "eslint": "catalog:",
     "jsdom": "^29.1.1",
     "prettier": "3.9.10",
@@ -114,7 +113,7 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "wrangler": "4.148.0",
+    "wrangler": "4.173.1",
     "yaml": "^2.9.1"
   },
   "engines": {

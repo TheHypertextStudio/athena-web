@@ -4,12 +4,4 @@ import studio from '@thehypertextstudio/web-config/prettier';
 export default {
   ...studio,
   plugins: [...(studio.plugins ?? []), 'prettier-plugin-tailwindcss'],
-  // Keep the Wrangler configuration readable as strict JSON.
-  overrides: [
-    ...(studio.overrides ?? []),
-    {
-      files: ['wrangler.jsonc'],
-      options: { parser: 'json', trailingComma: 'none' },
-    },
-  ],
 };

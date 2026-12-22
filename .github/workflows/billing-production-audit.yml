@@ -13,7 +13,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 # Production runs on Cloudflare: the API is the `docket-api-production` Worker configured by
-# apps/api/wrangler.jsonc, and the `docket-athena-runner` Worker cron dispatches scheduled
+# apps/api/cloudflare.config.ts, and the `docket-athena-runner` Worker cron dispatches scheduled
 # reconciliation. This audit reads both Workers back through the Cloudflare API, compares them with
 # that configuration, and reads Stripe and the billing mirror only while reconciliation is on.
 jobs:
@@ -63,7 +63,6 @@ jobs:
             --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --revision "${revision:-unknown}" \
             --service-url "$API_URL" \
-            --api-config apps/api/wrangler.jsonc \
             --api-settings "$reads/api-settings.json" \
             --runner-worker docket-athena-runner \
             --runner-settings "$reads/runner-settings.json" \

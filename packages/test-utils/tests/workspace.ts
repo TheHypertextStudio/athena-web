@@ -9,7 +9,7 @@ const TEST_SOURCE_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]s|[jt]sx)$/;
 const TYPE_DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const PRODUCTION_ENTRYPOINT_DIRECTORIES = new Set(['bin', 'build', 'scripts']);
 const PRODUCTION_CONFIGURATION_FILE =
-  /^(?:esbuild|next|postcss|rollup|tailwind|webpack|wrangler)\.config\.(?:[cm]?[jt]s|[jt]sx)$/;
+  /^(?:cloudflare|esbuild|next|postcss|rollup|tailwind|webpack|wrangler)\.config\.(?:[cm]?[jt]s|[jt]sx)$/;
 const VITE_CONFIGURATION_FILE = /^vite\.config\.(?:[cm]?[jt]s|[jt]sx)$/;
 const WORKSPACE_GROUPS = ['apps', 'domains', 'packages', 'services', 'tooling'] as const;
 

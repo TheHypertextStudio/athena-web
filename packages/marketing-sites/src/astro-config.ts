@@ -80,7 +80,7 @@ function copySharedAssets(sourceDir: string, targetDir: string): void {
   cpSync(sourceDir, targetDir, { recursive: true, force: false });
 }
 
-/** Bundle a Cloudflare Worker entrypoint into `.cloudflare/output/v0/workers/default/bundle/index.mjs`. */
+/** Bundle a Cloudflare Worker entrypoint into `.cloudflare/output/v1/workers/default/bundle/index.mjs`. */
 async function bundleWorkerEntrypoint(entryPath: string, bundleDir: string): Promise<void> {
   await viteBuild({
     configFile: false,
@@ -104,7 +104,7 @@ async function bundleWorkerEntrypoint(entryPath: string, bundleDir: string): Pro
   });
 }
 
-/** Generate Cloudflare Build Output Spec v0 from `cloudflare.config.ts` for `cf deploy --prebuilt`. */
+/** Generate Cloudflare Build Output Specification v1 from `cloudflare.config.ts` for `cf deploy --prebuilt`. */
 async function emitCloudflareOutput(
   cwd: string,
   distDir: string,
@@ -121,7 +121,7 @@ async function emitCloudflareOutput(
     encoding: 'utf8',
   });
   const resolved = JSON.parse(stdout) as CloudflareConfigFactoryResult;
-  const outRoot = resolve(cwd, '.cloudflare/output/v0');
+  const outRoot = resolve(cwd, '.cloudflare/output/v1');
   const workerDir = join(outRoot, 'workers/default');
   const assetsDir = join(workerDir, 'assets');
   rmSync(outRoot, { recursive: true, force: true });
@@ -129,9 +129,10 @@ async function emitCloudflareOutput(
   writeFileSync(
     join(outRoot, 'config.json'),
     JSON.stringify({
-      accountId: resolved.accountId,
+      settings: { accountId: resolved.accountId },
       buildContext: {
-        isPreview: mode === 'preview',
+        // The preview site is a Worker of its own, not one of `cf`'s previews of another Worker.
+        isPreview: false,
         mode,
       },
     }),

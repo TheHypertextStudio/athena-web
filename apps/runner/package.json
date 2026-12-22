@@ -11,32 +11,32 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "build": "wrangler deploy --dry-run --outdir dist",
-    "dev": "tsx ../../scripts/dev-runner.ts wrangler dev --local",
-    "typecheck": "tsc --noEmit && wrangler types --check",
-    "lint": "eslint . --ignore-pattern worker-configuration.d.ts",
-    "lint:fix": "eslint . --ignore-pattern worker-configuration.d.ts --fix",
+    "build": "cf build",
+    "dev": "tsx ../../scripts/dev-runner.ts cf dev",
+    "typecheck": "cf workers types && tsc --noEmit",
+    "lint": "cf workers types && eslint .",
+    "lint:fix": "cf workers types && eslint . --fix",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "clean": "rm -rf dist .turbo .wrangler *.tsbuildinfo",
-    "wrangler:types": "wrangler types",
-    "wrangler:dry-run": "wrangler deploy --dry-run --outdir dist",
-    "wrangler:startup": "wrangler check startup"
+    "clean": "rm -rf dist .turbo .wrangler .cloudflare *.tsbuildinfo",
+    "deploy": "cf deploy",
+    "deploy:check": "cf deploy --dry-run",
+    "cf:types": "cf workers types"
   },
   "dependencies": {
     "@docket/athena": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "0.18.5",
+    "@cloudflare/vitest-plugin": "1.13.1",
     "@docket/eslint-config": "workspace:*",
     "@docket/test-utils": "workspace:*",
     "@docket/tsconfig": "workspace:*",
     "@vitest/coverage-istanbul": "4.1.11",
     "@vitest/coverage-v8": "catalog:",
+    "cf": "1.1.0",
     "typescript": "catalog:",
-    "vite": "catalog:",
     "vitest": "catalog:",
-    "wrangler": "4.111.0"
+    "wrangler": "4.173.1"
   }
 }

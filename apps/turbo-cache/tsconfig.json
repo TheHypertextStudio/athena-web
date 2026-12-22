@@ -6,7 +6,7 @@
     "declarationMap": false,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "types": ["./.cloudflare/types/index.d.ts", "@cloudflare/vitest-pool-workers/types"]
+    "types": ["./.cloudflare/types/index.d.ts", "@cloudflare/vitest-plugin/types"]
   },
   "include": [
     "src/**/*.ts",

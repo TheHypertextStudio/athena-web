@@ -41,19 +41,20 @@ loader's parsing failure on Google font URLs with query parameters.
 
 ## Native Workers commands
 
-The application pins Next 16.3.8, OpenNext 1.20.10 and Wrangler 4.148.0. React remains 19.2.7.
+The application pins Next 16.3.8, OpenNext 1.20.10, `cf` 1.1.0 and Wrangler 4.173.1. React remains 19.2.7.
 Build from the repository root so Turbo first builds the existing monorepo dependencies:
 
 ```sh
 pnpm exec turbo run build:worker --filter=@docket/web
-pnpm --dir apps/web preview:worker --env staging
+pnpm --dir apps/web preview:worker staging
 ```
 
 `build:worker` runs Next's webpack build, the existing production service-worker build and native
 `opennextjs-cloudflare build --skipNextBuild`. It freezes `DOCKET_RUNTIME_TARGET=workers` through
 `DOCKET_WORKERS_BUILD=1`. OpenNext owns `.open-next` output and cache population; `preview:worker`
-runs native OpenNext preview (local Wrangler). No extra artifact assembler, shipping launcher,
-Python lifecycle, prebuilt Wrangler config or release-marker endpoint is needed for local preview.
+fills a local page cache and runs `cf dev`. OpenNext cannot read `cloudflare.config.ts` yet, so
+[`scripts/open-next-worker.ts`](../../scripts/open-next-worker.ts) gives it a temporary Wrangler
+configuration restated from that file. Nothing else sits between the build and `cf`.
 Ordinary CI retains its required validation; the operator staging and production release steps are
 described below.
 
@@ -68,20 +69,20 @@ Never use production secrets for local acceptance.
 After source/runtime review and explicit provider authority, the native staging operations are:
 
 ```sh
-pnpm --dir apps/web upload:worker --env staging --rclone --no-x-provision --env-file /dev/null
-pnpm --dir apps/web deploy:worker --env staging --rclone --no-x-provision --env-file /dev/null
+pnpm --dir apps/web upload:worker staging --rclone
+pnpm --dir apps/web deploy:worker staging --rclone
 ```
 
 Both populate the selected remote cache and write to Cloudflare. Upload creates a version without
 serving it; deploy publishes it. They are separate operator choices, not a sequence required for
-every release. Neither command is run automatically. Production uses `--env production` only
+every release. Neither command is run automatically. Production uses `production` in place of `staging`, only
 after explicit production approval, provider resource preparation and recovery review. Production
 public bindings name the existing app/API, Publishing host, current passkey RP and legacy RP.
 Verify the actual Worker, Images, R2 and custom-domain ownership before deployment acceptance.
 
 ### Production build inputs
 
-Use `env.production.vars` in `wrangler.jsonc` as the source of truth for the public build inputs.
+Use the `production` entry in [`hosting/deployments.ts`](hosting/deployments.ts) as the source of truth for the public build inputs.
 Next embeds public values during its build, so runtime bindings alone cannot set them afterward:
 
 | Build input                 | Worker configuration value  |
@@ -116,13 +117,13 @@ the separately approved cutover.
 production option. It admits only this repository's `main`, checks out the dispatched SHA, and
 requires the latest ordinary push CI run for that exact SHA to have succeeded. It runs the frozen
 install and native Turbo/Next/service-worker/OpenNext build, checks the live main ref, and publishes
-the Worker with `deploy:worker --env staging --rclone --no-x-provision --env-file /dev/null`. It
+the Worker with `deploy:worker staging --rclone`. It
 then uses the existing Google Workload Identity Federation configuration to update only the
 isolated `docket-api-staging` image to the CI-built image for that same commit. It verifies the ready
 revision's image digest and probes its health endpoint. This workflow never invokes the production
 release workflow. Non-main dispatches skip the job.
 
-Public compile values come from `env.staging.vars` in the single `wrangler.jsonc`, including the
+Public compile values come from the `staging` entry in `hosting/deployments.ts`, including the
 existing Mintlify upstream. No missing input is replaced with production values. The deployment
 step alone maps `CLOUDFLARE_STAGING_API_TOKEN` to native `CLOUDFLARE_API_TOKEN`, and
 `CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID` / `CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY` to
@@ -131,15 +132,13 @@ step alone maps `CLOUDFLARE_STAGING_API_TOKEN` to native `CLOUDFLARE_API_TOKEN`,
 Editor access only to `docket-web-staging`; the separate S3 credential needs Object Read & Write
 only on `docket-web-staging-cache`. Supply `RCLONE_S3_NO_CHECK_BUCKET=true` for object-only access.
 OpenNext's supported `--rclone` path avoids its default bucket metadata lookup and temporary cache
-Worker; `--no-x-provision` disables Wrangler resource provisioning. Provision resources separately.
+Worker, and the script turns off `cf`'s resource provisioning. Provision resources separately.
 The API step also needs the repository's `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_PROJECT_ID`
 and `GCP_REGION` variables. It changes only the image, retaining the staging service's existing
 runtime identity, secrets and environment configuration.
 
-There is no `--keep-vars`: source owns nonsecret runtime vars, while provider-managed secrets
-remain separate. `--env-file /dev/null` suppresses final Wrangler dotenv input only. OpenNext
-separately reads `.dev.vars*` and Next-style `.env*`; use a clean checkout without those deployment
-files. Never put cache credentials in Wrangler vars or build inputs. The pinned optional peer
+Source owns nonsecret runtime vars, while provider-managed secrets remain separate. OpenNext reads `.dev.vars*` and Next-style `.env*`; use a clean checkout without those deployment
+files. Never put cache credentials in Worker vars or build inputs. The pinned optional peer
 `rclone.js@0.6.6` downloads the current official rclone executable during installation; the npm
 lock does not pin or checksum that executable. Cache population precedes Worker upload, so a later
 upload failure can leave new cache objects. Actual bucket-scoped upload and deployment still need
@@ -156,7 +155,7 @@ Before dispatch, an operator must establish all of these prerequisites:
 - Verify the existing `docket-web-staging` Worker, Studio account, custom domain, Images and isolated
   `docket-web-staging-cache` R2 resource/authority and record their current version/configuration for
   recovery. Read the current `docket-api-staging` image, service identity and configuration through
-  the authenticated Google account, and retain them for recovery. The selected native flags require
+  the authenticated Google account, and retain them for recovery. The deployment requires
   existing frontend resources and bucket-scoped cache access; they do not create a temporary cache
   Worker. Production Worker, DNS and Cloud Run resources must remain outside this operation.
 - Reconcile the existing isolated API's actual allowed origins/hosts, RP, cookie scope, OAuth and
@@ -184,7 +183,7 @@ acceptance is claimed by this source preparation.
 
 ## Application routing and auth
 
-`wrangler.jsonc` is the single provider configuration. It bundles `worker.ts`, delegates to the
+`hosting/cloudflare.config.ts` is the single provider configuration. It bundles `worker.ts`, delegates to the
 native OpenNext handler, declares `.open-next/assets`, Images and separate R2 bindings per
 environment, and keeps `global_fetch_strictly_public`. The small application Worker preserves
 same-origin API/auth forwarding, native response streaming, cookies, redirects and image TTL.

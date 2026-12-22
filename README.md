@@ -208,12 +208,12 @@ The pinned engine reuses native dependency caches and keeps installed dependenci
 outputs local to the checkout. `./bootstrap worktree check` and `./bootstrap worktree plan` inspect
 setup without changing it. Use the existing `./bootstrap` for the backend development stack and
 local application data.
-The web workspace uses Next.js, OpenNext and Wrangler directly, with pinned dependencies and the
+The web workspace uses Next.js, OpenNext and `cf` directly, with pinned dependencies and the
 existing Turbo prerequisite graph:
 
 ```sh
 pnpm exec turbo run build:worker --filter=@docket/web
-pnpm --dir apps/web preview:worker --env staging
+pnpm --dir apps/web preview:worker staging
 ```
 
 Supply reviewed public build inputs explicitly; the command does not load root `.env.local`.

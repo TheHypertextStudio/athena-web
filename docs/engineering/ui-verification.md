@@ -364,7 +364,7 @@ failure from your own fixtures.
 | `dev-session.ts` times out waiting for `#name`                           | `next dev` compiles a route on first request, and the cold compile outruns the tool's own timeout                      | `curl` the route once to warm it, then re-run                                         |
 | `Invalid origin`, an unexpected 404, or data from work you never did     | Another checkout's stack is answering this one's URLs — every `*.docket.localhost` host is `127.0.0.1`                 | `pnpm dev:doctor` names the foreign pid and cwd; stop it or set `DOCKET_DEV_PORT`     |
 | A launcher exits printing two variables that disagree                    | The environment describes more than one stack; the check refuses to start the app on it                                | Fix the named variable — the message says which symptom it would have caused          |
-| Two worktrees' runners fight, or one answers the other's Athena runs     | `wrangler dev --local` binds `8787` in every checkout                                                                  | Fixed: `apps/runner`'s dev script takes its port from the resolver                    |
+| Two worktrees' runners fight, or one answers the other's Athena runs     | `cf dev` binds `8787` in every checkout                                                                                | Fixed: `apps/runner`'s dev script takes its port from the resolver                    |
 | Env overrides silently ignored                                           | `dotenv-cli`'s `-o/--override` makes the **file** win over the environment — the opposite of what the flag sounds like | Put exports inside the child: `dotenv -e .env.local -- bash -c 'export FOO=…; …'`     |
 
 ## What not to do

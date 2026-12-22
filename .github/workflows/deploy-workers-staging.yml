@@ -44,11 +44,12 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Read public staging build inputs from Wrangler
+      - name: Read public staging build inputs from the Worker configuration
         run: |
           node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync } from 'node:fs';
-          const { env: { staging: { vars } } } = JSON.parse(readFileSync('apps/web/wrangler.jsonc', 'utf8'));
+          import { appendFileSync } from 'node:fs';
+          import { deployments } from './apps/web/hosting/deployments.ts';
+          const { vars } = deployments.staging;
           if (vars.STUDIO_DEPLOYMENT_ENV !== 'staging') throw new Error('Expected staging configuration');
           const inputs = {
             NEXT_PUBLIC_APP_URL: vars.WEB_URL,
@@ -135,7 +136,7 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?Configure the staging Worker token first.}"
           : "${R2_ACCESS_KEY_ID:?Configure the staging cache access key first.}"
           : "${R2_SECRET_ACCESS_KEY:?Configure the staging cache secret key first.}"
-          pnpm --dir apps/web deploy:worker --env staging --rclone --no-x-provision --env-file /dev/null
+          pnpm --dir apps/web deploy:worker staging --rclone
 
       - name: Build and verify Docket preview site
         run: |

@@ -121,7 +121,7 @@ custom domains, data bindings or application secrets.
 Run `pnpm --filter @docket/athena-site deploy:preview` or
 `pnpm --filter @docket/docket-site deploy:preview` from the repository root.
 Each command builds through the native Cloudflare Vite plugin, tests the actual
-`.cloudflare/output/v0/workers/default/assets/` artifact and uploads it using the
+`.cloudflare/output/v1/workers/default/assets/` artifact and uploads it using the
 pinned `cf` CLI and `hypertext-studio` profile. The preview URLs remain stable
 between iterations. Ordinary local builds and local preview servers still use
 `dist/`. Hosted previews remain noindex, with real 404 responses and the existing

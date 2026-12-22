@@ -48,7 +48,7 @@ describe('production billing audit policy', () => {
   it('keeps the production audit read-only and Checkout disabled', () => {
     expect(auditWorkflow).toMatch(/BILLING_ENABLED:\s+['"]?false['"]?/);
     expect(auditWorkflow).toContain('pnpm exec tsx scripts/billing-launch-audit.ts');
-    expect(auditWorkflow).not.toMatch(/wrangler\s+(deploy|secret)/);
+    expect(auditWorkflow).not.toMatch(/\b(cf|wrangler)\s+(deploy|workers|secret)/);
   });
 
   it('publishes sanitized audit and failed-action diagnostics with bounded retention', () => {
@@ -64,7 +64,6 @@ describe('production billing audit policy', () => {
   });
 
   it('proves the deployed kill switch and reconciliation mode against the Worker configuration', () => {
-    expect(auditWorkflow).toContain('--api-config apps/api/wrangler.jsonc');
     expect(auditWorkflow).toContain('--api-settings "$reads/api-settings.json"');
     expect(auditWorkflow).toContain('--runner-schedules "$reads/runner-schedules.json"');
     expect(auditWorkflow).toContain("if: steps.rollout.outputs.observing == 'true'");

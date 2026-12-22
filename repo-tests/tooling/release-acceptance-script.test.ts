@@ -93,10 +93,7 @@ describe('release acceptance runner', () => {
     expect(source).toContain('RELEASE_WEB_RUNTIME:-node');
     expect(source).toContain('RELEASE_ENV_FILE:-');
     expect(source).toContain('build:worker --filter=@docket/web');
-    expect(source).toContain('pnpm run preview:worker --config wrangler.jsonc');
-    expect(source).toContain('--compatibility-flags nodejs_compat');
-    expect(source).toContain('--var DOCKET_LOCAL_ACCEPTANCE:1');
-    expect(source).toContain('--env-file /dev/null');
+    expect(source).toContain('pnpm run preview:worker acceptance');
     expect(source).toContain('RELEASE_LOG_DIRECTORY');
     expect(source).toContain('postgres:17-alpine');
     expect(source).toContain('run_migrations "${DATABASE_URL}" "${ENV_FILE}"');

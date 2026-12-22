@@ -15,11 +15,11 @@ For a local build, provide `NODE_AUTH_TOKEN` from an existing GitHub login with 
 
 ## Architecture
 
-| Service        | Domain                     | Platform  | Notes                                                                                  |
-| -------------- | -------------------------- | --------- | -------------------------------------------------------------------------------------- |
-| `docket` web   | `clearthedocket.com`       | Workers   | Next.js product + marketing; same-origin API/auth proxy                                |
-| `docket-api`   | `api.clearthedocket.com`   | Cloud Run | Hono API, Better Auth, MCP, webhooks, cron endpoints                                   |
-| `docket-admin` | `admin.clearthedocket.com` | Cloud Run | Next.js operator back office (`apps/admin/wrangler.jsonc` targets Workers for cutover) |
+| Service        | Domain                     | Platform  | Notes                                                                           |
+| -------------- | -------------------------- | --------- | ------------------------------------------------------------------------------- |
+| `docket` web   | `clearthedocket.com`       | Workers   | Next.js product + marketing; same-origin API/auth proxy                         |
+| `docket-api`   | `api.clearthedocket.com`   | Cloud Run | Hono API, Better Auth, MCP, webhooks, cron endpoints                            |
+| `docket-admin` | `admin.clearthedocket.com` | Cloud Run | Next.js operator back office (`apps/admin/hosting` targets Workers for cutover) |
 
 ### Cloudflare R2, AI Gateway, and Worker Cron replacements
 
@@ -28,7 +28,7 @@ Docket decouples storage, scheduling, and model inference from GCP incrementally
 1. **Object storage (`R2Blob` + `R2Transfer`):** Set `R2_BLOB_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` on `@docket/api` to use Cloudflare R2 instead of `GCS_BLOB_BUCKET`. When `R2_BLOB_BUCKET` is non-empty outside `local`/`test` mode, `buildBlobStore` selects `R2Blob`, eliminates R2 internet egress charges, and writes single-chunk uploads directly without staging temporary `.partial` objects.
 2. **Scheduled jobs (`docket-athena-runner`):** Set Worker secrets `CRON_SECRET` and `DOCKET_CRON_MODE` (`staging-athena` or `all`) on `apps/runner` (`account_id` `2500680a3b2b0fe6a011c1c25fed5008`) to fan out all 26 `/internal/cron/*` routes from the Worker's existing `* * * * *` cron trigger instead of GCP Cloud Scheduler. Note that `athena-triggers` (`* * * * *`) and `*/5 * * * *` sweeps wake Neon Postgres on every tick; converting `process-events`, `search-index`, and `unfurl-resources` from polling to Cloudflare Queues is the follow-up required to let Neon scale to zero between active sessions.
 3. **AI Gateway routing (`OPENAI_API_BASE` and `CLOUDFLARE_AI_GATEWAY_*`):** Set `CLOUDFLARE_AI_GATEWAY_BASE_URL` + `CLOUDFLARE_AI_GATEWAY_TOKEN` (Anthropic) and `OPENAI_API_BASE` (OpenAI Realtime voice `client_secrets` and browser WebRTC calls) to route inference through Cloudflare AI Gateway without relying on GCP Vertex AI (`GOOGLE_CLOUD_PROJECT`).
-4. **Remaining GCP dependencies:** `.github/workflows/deploy.yml` still deploys `docket-api` (`api.clearthedocket.com`) and `docket-admin` (`admin.clearthedocket.com`) to Cloud Run with Secret Manager bindings. Finishing the exit from Cloud Run requires adding `@opennextjs/cloudflare` build scripts to `apps/admin` against `apps/admin/wrangler.jsonc` and moving `docket-api` onto Cloudflare Containers/Workers with Hyperdrive.
+4. **Remaining GCP dependencies:** `.github/workflows/deploy.yml` still deploys `docket-api` (`api.clearthedocket.com`) and `docket-admin` (`admin.clearthedocket.com`) to Cloud Run with Secret Manager bindings. Finishing the exit from Cloud Run requires deploying `apps/admin` with its `deploy:worker` script and moving `docket-api` onto Cloudflare Containers/Workers with Hyperdrive.
 
 **Passkey RP ID:** `clearthedocket.com`. During the native passkey migration window,
 `BETTER_AUTH_PASSKEY_LEGACY_RP_ID=hypertext.studio` mounts a separate assertion-only bridge
@@ -589,6 +589,31 @@ A check whose boundary could not be read reports `UNKNOWN`, not `FAIL`: an expir
 every variable look absent, and calling that drift would name the wrong cause. Only a definite
 difference fails. The same check runs in `deploy.yml` before the rollout.
 
+### Releasing the live API and web app on Cloudflare
+
+`clearthedocket.com` and `api.clearthedocket.com` run on Cloudflare Workers, and no workflow deploys them. Apply
+the [migrations](#production-migrations) first, sign in with `pnpm exec cf auth login`, then build and deploy:
+
+```bash
+DOCKET_BUILD_REVISION=$(git rev-parse HEAD) pnpm turbo run build --filter=@docket/api
+(cd apps/api && pnpm exec cf deploy --provision=false)
+
+pnpm turbo run build:worker --filter=@docket/web    # with the production NEXT_PUBLIC_* values set
+pnpm --filter @docket/web run deploy:worker production
+```
+
+`GET https://api.clearthedocket.com/v1/health` names the live commit in its `docket-revision` header.
+
+Deploying an earlier Worker version does not undo an API release, because the API's code is in its container image.
+Name the previous release's image instead. `pnpm exec cf containers applications list` shows the image in use, so
+note it before each release:
+
+```bash
+cd apps/api
+DOCKET_API_IMAGE=registry.cloudflare.com/<account>/docket-api-production-docketapicontainer@sha256:<digest> \
+  pnpm exec cf deploy --provision=false --containers-rollout immediate
+```
+
 ### Rolling back
 
 Traffic-only. Migrations are additive by policy precisely so the previous revision keeps working
@@ -768,8 +793,8 @@ There is no provider console: ATProto servers learn about Docket by fetching
 `${BETTER_AUTH_URL}/api/auth/atproto/client-metadata.json`, so the only setup is the key.
 
 1. Generate it: `node scripts/generate-atproto-oauth-key.mjs` prints a one-line private JWK.
-2. Store it as an API secret. For the Cloudflare Worker: `wrangler secret put ATPROTO_OAUTH_PRIVATE_JWK`
-   in `apps/api`, then paste the line.
+2. Store it as an API secret. For the Cloudflare Worker: `pnpm exec cf workers secrets update
+ATPROTO_OAUTH_PRIVATE_JWK --worker docket-api-production` in `apps/api`, then paste the line.
 3. Deploy. `GET /v1/config` now lists `atproto`, and the sign-in page shows **Continue with Bluesky**.
 
 Rotate by replacing the secret. No migration is involved. Behaviour and trust rules are in

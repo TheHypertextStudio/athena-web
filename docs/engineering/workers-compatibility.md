@@ -2,25 +2,29 @@
 
 ## Setup and native commands
 
-Use `./bootstrap worktree prepare` and the pinned Node, pnpm, Next, OpenNext
-and Wrangler packages. See the [web README](../../apps/web/README.md) for the
+Use `./bootstrap worktree prepare` and the pinned Node, pnpm, Next, OpenNext,
+`cf` and Wrangler packages. See the [web README](../../apps/web/README.md) for the
 public build inputs and environment configuration.
 
 ```sh
 pnpm exec turbo run build:worker --filter=@docket/web --concurrency=1
-pnpm --dir apps/web preview:worker --env staging
+pnpm --dir apps/web preview:worker staging
 ```
 
 Turbo owns the monorepo prerequisites. The application builds Next with
 webpack, its existing service worker and official OpenNext output. Native
-preview populates its local cache and starts Wrangler. Keep backend-dependent
+preview populates its local cache and starts `cf dev`. Keep backend-dependent
 local acceptance separate from provider staging.
 
-`apps/web/wrangler.jsonc` is the source for each environment's assets, Images,
-R2 cache, self-reference and public routing inputs. OpenNext owns `.open-next`
+`apps/web/hosting/cloudflare.config.ts` declares the Worker, and `deployments.ts`
+beside it holds what differs between environments: the name, the cache bucket and
+the public routing inputs. OpenNext cannot read that format yet, so
+`scripts/open-next-worker.ts` restates what it needs for each command. The
+admin console in `apps/admin` works the same way. OpenNext owns `.open-next`
 modules, assets and cache seeds. The application Worker preserves API/auth
 forwarding, request-local host configuration, streaming/cookies and image TTL.
-Use `cf` for Cloudflare account/resource administration.
+Use `cf` for deployment and for Cloudflare account and resource administration;
+it runs the pinned Wrangler underneath.
 
 ## Protected staging
 
@@ -47,23 +51,24 @@ staff application and its policy.
 The manual **Deploy Workers staging** workflow requires successful ordinary CI
 for the exact main commit, a protected staging environment and a fresh main-ref
 check immediately before deployment. Jobs are serialized. It builds fresh
-staging output from public inputs declared in Wrangler; source publication
+staging output from the public inputs in `deployments.ts`; source publication
 does not directly deploy this frontend.
 
 Its Worker credential is limited to the staging Worker, and its S3 object
 credentials are limited to the staging cache bucket. The native command is:
 
 ```sh
-pnpm --dir apps/web deploy:worker --env staging --rclone --no-x-provision --env-file /dev/null
+pnpm --dir apps/web deploy:worker staging --rclone
 ```
 
 The protected environment supplies `CLOUDFLARE_API_TOKEN`, `CF_ACCOUNT_ID`,
 `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
-`RCLONE_S3_NO_CHECK_BUCKET=true`. OpenNext populates the selected cache before
-invoking native Wrangler. `--no-x-provision` requires resources to exist.
+`RCLONE_S3_NO_CHECK_BUCKET=true`. OpenNext populates the selected cache, then
+`cf deploy` publishes the Worker. The script never lets `cf` create missing
+resources, so they must already exist.
 The optional `rclone.js` peer downloads its native executable separately from
-the npm lock. Keep deployment dotenv files absent; OpenNext reads them
-independently of Wrangler's final `--env-file` setting.
+the npm lock. Keep deployment dotenv files absent; OpenNext still
+reads them.
 
 ## Local application acceptance
 
@@ -78,8 +83,8 @@ The documentation origin matches the existing core-screen CI setting. Supply the
 input for the Node reference run: `DOCS_MINTLIFY_ORIGIN=https://docket.mintlify.dev pnpm test:release`.
 
 It owns PostgreSQL, migrations, synthetic accounts, processes and cleanup.
-Its explicit local opt-in and compatibility override permit only the declared
-loopback topology. Provider configs retain `global_fetch_strictly_public`.
+It previews the `acceptance` deployment, which alone permits fetches from this
+machine. Every other deployment retains `global_fetch_strictly_public`.
 The ordinary Node branch remains the reference. Do not introduce a second
 stack, archive, lifecycle runner, identity endpoint or cache uploader.
 
@@ -100,7 +105,7 @@ OpenNext copies that declaration into `.open-next/assets`; preserve it when rebu
 publishing so `/_next/static/*` retains one-year immutable caching. Mutable public files
 keep the platform's revalidation policy.
 
-Native OpenNext `deploy:worker` and `upload:worker` both write remote cache and
+`deploy:worker` and `upload:worker` both write remote cache and
 provider state. `deploy` serves the new version; `upload` alone does not accept
 the application. Use native version/deployment history for code rollback and
 retain independent managed-domain/DNS/route reversal steps. Vercel frontend

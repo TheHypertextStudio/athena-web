@@ -1,0 +1,89 @@
+import { bindings, defineConfig, defineContainer, exports } from 'cf/config';
+
+const name = 'docket-api-production';
+
+/** Public production settings, passed on to the container. Secrets live in Cloudflare and never here. */
+export const productionVars = {
+  APP_MODE: 'production',
+  API_URL: 'https://api.clearthedocket.com',
+  WEB_URL: 'https://clearthedocket.com',
+  PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
+  SUPPORT_EMAIL: 'support@clearthedocket.com',
+  CUSTOM_DOMAIN_CNAME_TARGET: 'briefs.clearthedocket.com',
+  BETTER_AUTH_URL: 'https://api.clearthedocket.com',
+  BETTER_AUTH_TRUSTED_ORIGINS: 'https://clearthedocket.com,https://admin.clearthedocket.com',
+  BETTER_AUTH_ALLOWED_HOSTS:
+    'docket.hypertext.studio,docket-api.hypertext.studio,docket-admin.hypertext.studio,clearthedocket.com,api.clearthedocket.com,admin.clearthedocket.com',
+  BETTER_AUTH_PASSKEY_RP_ID: 'clearthedocket.com',
+  BETTER_AUTH_PASSKEY_LEGACY_RP_ID: 'hypertext.studio',
+  BETTER_AUTH_PASSKEY_RP_NAME: 'Docket',
+  BETTER_AUTH_PASSKEY_NATIVE_ORIGINS:
+    'android:apk-key-hash:3zJp1NzJxP5y_mFioPTp7l8EFEfcs472qSV2_DiQ28c,android:apk-key-hash:QcmZeU6GHcumm8Yif8jJo4jlRcItrzp7cE4zoKlsVUI,android:apk-key-hash:VU8XMg64UymzE7z2OYzrr8JlWM2PHzsBCkZF0DUYLbA',
+  APPLE_APP_CLIENT_ID: 'studio.hypertext.docket',
+  GOOGLE_CALENDAR_WEBHOOK_URL: 'https://api.clearthedocket.com/webhooks/calendar/google',
+  GOOGLE_OAUTH_PUBLIC: 'true',
+  GOOGLE_OAUTH_TEST_EMAILS: 'willieechalmers@gmail.com',
+  ADMIN_GOOGLE_SSO_ENABLED: 'false',
+  WORK_LOCATION_PROJECTION_ENABLED: 'false',
+  LINEAR_AGENT_ENABLED: 'false',
+  BILLING_ENABLED: 'false',
+  BILLING_RECONCILIATION_MODE: 'off',
+  STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID: 'acct_1TTQ9DAREPz33Avb',
+  STRIPE_SINGLE_SUBSCRIPTION_REDIRECT_VERIFIED_AT: '2026-08-28T22:15:55Z',
+  MCP_TASKS_ENABLED: 'false',
+  AGENT_MAX_TURNS: '24',
+  ATHENA_ASYNC_RUNNER_ENABLED: 'false',
+  ATHENA_INBOUND_MAIL_HOST: 'mail.clearthedocket.com',
+  NOTIFICATION_TRIAGE_DISPATCH: 'enabled',
+  PHONE_VERIFICATION_ENABLED: 'false',
+  LATTICE_CLIENT_ID: 'https://clearthedocket.com/.well-known/lattice-client.json',
+  LATTICE_LEGACY_CLIENT_ID: 'docket-athena',
+  LATTICE_ACCOUNTS_ISSUER: 'https://auth.uselovelace.com',
+  LATTICE_GATEWAY_URL: 'https://lattice.uselovelace.com',
+  R2_BLOB_BUCKET: 'docket-artifacts-production',
+  R2_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008',
+  CLOUDFLARE_AI_GATEWAY_BASE_URL:
+    'https://gateway.ai.cloudflare.com/v1/2500680a3b2b0fe6a011c1c25fed5008/docket/anthropic',
+  OPENAI_API_BASE:
+    'https://gateway.ai.cloudflare.com/v1/2500680a3b2b0fe6a011c1c25fed5008/docket/openai',
+} as const;
+
+/**
+ * An image that is already in Cloudflare's registry, to deploy instead of building one. The API's code is in the
+ * image, so naming the previous release's image here is how a release is undone.
+ */
+const existingImage = process.env['DOCKET_API_IMAGE'];
+
+const container = defineContainer({
+  name: 'docket-api-production-docketapicontainer',
+  image: existingImage
+    ? { reference: existingImage }
+    : { dockerfile: './cloudflare/Dockerfile', buildContext: './dist' },
+  instanceType: 'basic',
+  maxInstances: 4,
+});
+
+/** The production API: a Worker that passes each request to the Node container it runs. */
+export default defineConfig({
+  accountId: '2500680a3b2b0fe6a011c1c25fed5008',
+  containers: [container],
+  worker: {
+    name,
+    entrypoint: 'cloudflare/worker.mjs',
+    compatibilityDate: '2026-10-10',
+    compatibilityFlags: ['nodejs_compat'],
+    workersDev: true,
+    domains: ['api.clearthedocket.com'],
+    observability: { enabled: true, headSamplingRate: 1 },
+    env: {
+      ...Object.fromEntries(
+        Object.entries(productionVars).map(([key, value]) => [key, bindings.text(value)]),
+      ),
+      DOCKET_API_CONTAINER: bindings.durableObject({
+        worker: name,
+        exportName: 'DocketApiContainer',
+      }),
+    },
+    exports: { DocketApiContainer: exports.durableObject({ storage: 'sqlite', container }) },
+  },
+});

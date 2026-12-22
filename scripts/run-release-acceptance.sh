@@ -226,15 +226,10 @@ main() {
   (
     if [[ "${RELEASE_WEB_RUNTIME}" == workers ]]; then
       cd "${repo_root}/apps/web"
-      # Native preview seeds local R2 and starts Wrangler; only this loopback run permits
-      # private-network fetches. Provider configurations keep their public-fetch restriction.
-      run_release_env pnpm run preview:worker --config wrangler.jsonc \
-        --port "${web_port}" --ip 127.0.0.1 --env-file /dev/null \
-        --compatibility-flags nodejs_compat \
-        --var "API_URL:${API_URL}" --var "WEB_URL:${APP_URL}" \
-        --var PUBLIC_BRIEF_HOST:briefs.docket.localhost \
-        --var BETTER_AUTH_PASSKEY_RP_ID:docket.localhost \
-        --var DOCKET_LOCAL_ACCEPTANCE:1 --var STUDIO_DEPLOYMENT_ENV:staging
+      # The preview fills a local page cache and starts `cf dev`. Its `acceptance` settings, in
+      # apps/web/hosting/deployments.ts, read this stack's addresses and alone permit fetches
+      # from this machine. Hosted Workers keep their public-fetch restriction.
+      run_release_env pnpm run preview:worker acceptance --port "${web_port}" --ip 127.0.0.1
     else
       cd "${standalone_root}"
       run_release_env env HOSTNAME=127.0.0.1 PORT="${web_port}" node server.js

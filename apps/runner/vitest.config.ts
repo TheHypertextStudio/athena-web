@@ -1,19 +1,18 @@
-import { cloudflareTest } from '@cloudflare/vitest-pool-workers';
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
 /** Execute Runner tests inside the Cloudflare Workers runtime. */
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      main: './src/index.ts',
-      wrangler: { configPath: './wrangler.jsonc' },
+      config: './cloudflare.config.ts',
     }),
   ],
   test: {
     include: ['tests/**/*.test.ts'],
     coverage: {
       // Istanbul, not the repo-default v8 provider: these suites execute inside workerd via
-      // @cloudflare/vitest-pool-workers, and workerd exposes no V8 inspector, so the v8 provider
+      // @cloudflare/vitest-plugin, and workerd exposes no V8 inspector, so the v8 provider
       // aborts with ERR_METHOD_NOT_IMPLEMENTED before a single test runs. Istanbul instruments at
       // transform time instead, which workerd runs like any other code.
       provider: 'istanbul',

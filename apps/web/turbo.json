@@ -21,6 +21,8 @@
     },
     "build:worker": {
       "dependsOn": ["^build"],
+      // The Worker's configuration and the script that hands it to OpenNext are compiled into the output.
+      "inputs": ["$TURBO_DEFAULT$", "hosting/**", "$TURBO_ROOT$/scripts/open-next-worker.ts"],
       "env": [
         "DOCKET_WORKERS_BUILD",
         "NEXT_PUBLIC_*",

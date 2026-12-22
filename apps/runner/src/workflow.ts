@@ -151,7 +151,7 @@ export async function advanceDocket(
   throw new Error('Docket generation advance returned an invalid state');
 }
 
-/** Durable Workflow class bound from `wrangler.jsonc`. */
+/** Durable Workflow class bound from `cloudflare.config.ts`. */
 export class AthenaExecutionWorkflow extends WorkflowEntrypoint<RunnerEnv, ExecutionMessage> {
   override async run(event: WorkflowEvent<ExecutionMessage>, step: WorkflowStep): Promise<void> {
     await executeGenerationWorkflow(event.payload, step, {

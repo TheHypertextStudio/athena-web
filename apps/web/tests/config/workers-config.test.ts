@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { imageConfigDefault } from 'next/dist/shared/lib/image-config';
+import { openNextConfiguration } from '../../../../scripts/open-next-worker';
+import cloudflareConfig from '../../hosting/cloudflare.config';
+import { deployments } from '../../hosting/deployments';
 import { workerHostRedirect } from '../../worker-gateway';
 import { readWorkerRuntimeConfig } from '../../worker-runtime-config';
 
@@ -120,16 +123,24 @@ describe('Workers provider configuration', () => {
     ).toBeUndefined();
   });
 
-  it('uses the source Worker and native OpenNext assets directly', () => {
-    const source: unknown = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
-    expect(source).toMatchObject({
-      main: 'worker.ts',
-      assets: { directory: '.open-next/assets', binding: 'ASSETS', run_worker_first: true },
-      compatibility_flags: expect.arrayContaining([
-        'nodejs_compat',
-        'global_fetch_strictly_public',
-      ]),
+  it('runs the source Worker in front of the OpenNext assets', () => {
+    const { worker } = cloudflareConfig({ mode: 'production', isPreview: false });
+    expect(worker).toMatchObject({
+      entrypoint: '../worker.ts',
+      assets: { runWorkerFirst: true },
+      workersDev: false,
+      previewUrls: false,
+      env: { ASSETS: { type: 'assets' }, IMAGES: { type: 'images' } },
     });
+  });
+
+  it('keeps every hosted Worker off private networks', () => {
+    const flags = (mode: string) =>
+      cloudflareConfig({ mode, isPreview: false }).worker.compatibilityFlags;
+    for (const mode of ['development', 'staging', 'production']) {
+      expect(flags(mode)).toEqual(['nodejs_compat', 'global_fetch_strictly_public']);
+    }
+    expect(flags('acceptance')).toEqual(['nodejs_compat']);
   });
 
   it('enforces the Publishing production guard outside Vercel', async () => {
@@ -146,52 +157,51 @@ describe('Workers provider configuration', () => {
     expect(readFileSync('worker.ts', 'utf8')).toContain('public, max-age=14400, must-revalidate');
   });
 
-  it('declares separate native Images and cache bindings for each environment', () => {
-    const config: unknown = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
-    expect(config).toMatchObject({
-      workers_dev: false,
-      preview_urls: false,
-      compatibility_flags: expect.arrayContaining(['nodejs_compat']),
-      env: {
-        staging: {
-          images: { binding: 'IMAGES' },
-          r2_buckets: [
-            {
-              binding: 'NEXT_INC_CACHE_R2_BUCKET',
-              bucket_name: 'docket-web-staging-cache',
-              remote: false,
-            },
-          ],
-        },
-        production: {
-          vars: {
-            STUDIO_DEPLOYMENT_ENV: 'production',
-            WEB_URL: 'https://clearthedocket.com',
-            API_URL: 'https://api.clearthedocket.com',
-            PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
-            BETTER_AUTH_PASSKEY_RP_ID: 'clearthedocket.com',
-            BETTER_AUTH_PASSKEY_LEGACY_RP_ID: 'hypertext.studio',
-            DOCS_MINTLIFY_ORIGIN: 'https://docket.mintlify.dev',
-          },
-          images: { binding: 'IMAGES' },
-          r2_buckets: [
-            {
-              binding: 'NEXT_INC_CACHE_R2_BUCKET',
-              bucket_name: 'docket-web-production-cache',
-              remote: false,
-            },
-          ],
-        },
-      },
+  it.each(['candidate', 'staging', 'production'])('gives %s its own Worker and cache', (name) => {
+    const mode = name === 'candidate' ? 'development' : name;
+    const { worker } = cloudflareConfig({ mode, isPreview: false });
+    expect(worker.name).toBe(`docket-web-${name}`);
+    expect(worker.env).toMatchObject({
+      NEXT_INC_CACHE_R2_BUCKET: { type: 'r2', name: `docket-web-${name}-cache` },
+      WORKER_SELF_REFERENCE: { type: 'worker', worker: `docket-web-${name}` },
     });
-    const production = (config as { env: { production: { vars: Record<string, unknown> } } }).env
-      .production;
-    expect(readWorkerRuntimeConfig(production.vars)).toMatchObject({
+  });
+
+  it('declares a complete production runtime', () => {
+    expect(deployments.production.vars).toEqual({
+      STUDIO_DEPLOYMENT_ENV: 'production',
+      WEB_URL: 'https://clearthedocket.com',
+      API_URL: 'https://api.clearthedocket.com',
+      PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
+      BETTER_AUTH_PASSKEY_RP_ID: 'clearthedocket.com',
+      BETTER_AUTH_PASSKEY_LEGACY_RP_ID: 'hypertext.studio',
+      DOCS_MINTLIFY_ORIGIN: 'https://docket.mintlify.dev',
+    });
+    expect(readWorkerRuntimeConfig(deployments.production.vars)).toMatchObject({
       apiOrigin: 'https://api.clearthedocket.com',
       appOrigin: 'https://clearthedocket.com',
       briefHostname: 'briefs.clearthedocket.com',
       legacyRpHostname: 'hypertext.studio',
       local: false,
+    });
+  });
+
+  it('refuses a mistyped deployment', () => {
+    expect(() => cloudflareConfig({ mode: 'prodcution', isPreview: false })).toThrow('--mode');
+  });
+
+  it('tells OpenNext what the Worker configuration says', () => {
+    const { worker } = cloudflareConfig({ mode: 'staging', isPreview: false });
+    expect(openNextConfiguration(worker)).toEqual({
+      name: 'docket-web-staging',
+      compatibility_date: '2026-10-10',
+      compatibility_flags: ['nodejs_compat', 'global_fetch_strictly_public'],
+      assets: { run_worker_first: true },
+      vars: deployments.staging.vars,
+      r2_buckets: [
+        { binding: 'NEXT_INC_CACHE_R2_BUCKET', bucket_name: 'docket-web-staging-cache' },
+      ],
+      services: [{ binding: 'WORKER_SELF_REFERENCE', service: 'docket-web-staging' }],
     });
   });
 });

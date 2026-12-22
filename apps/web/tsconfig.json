@@ -5,6 +5,7 @@
   ],
   "compilerOptions": {
     "allowJs": false,
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"]
     },

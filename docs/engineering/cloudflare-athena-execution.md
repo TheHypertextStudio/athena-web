@@ -54,7 +54,7 @@ and [Workflow limits](https://developers.cloudflare.com/workflows/reference/limi
 
 ## Resource contract
 
-The checked-in [`wrangler.jsonc`](../../apps/runner/wrangler.jsonc) declares:
+The checked-in [`cloudflare.config.ts`](../../apps/runner/cloudflare.config.ts) declares:
 
 | Resource | Name                      | Purpose                                              |
 | -------- | ------------------------- | ---------------------------------------------------- |
@@ -88,7 +88,7 @@ To replace GCP Cloud Scheduler, set `DOCKET_CRON_MODE` (`off` default, `staging-
 and `CRON_SECRET` on the Worker; its `* * * * *` trigger dispatches `RUNNER_CRON_JOBS` in UTC
 alongside `/internal/athena/execution/dispatch/sweep`. The two HMAC values must be distinct and the
 matching directional value must be identical on both
-sides. Do not put either secret in `wrangler.jsonc`, Queue messages, logs, or repository files.
+sides. Do not put either secret in `cloudflare.config.ts`, Queue messages, logs, or repository files.
 
 Production boot fails when the feature is enabled without the runner URL and both distinct secrets.
 `APP_MODE=local|test` stays synchronous even if the feature flag is accidentally true.
@@ -96,20 +96,20 @@ Production boot fails when the feature is enabled without the runner URL and bot
 ## Provision and deploy
 
 These are operator commands, not repository validation commands. They create or mutate Cloudflare
-resources and must be run only for the intended account after reviewing `wrangler whoami` and the
-active Wrangler profile.
+resources and must be run only for the intended account after reviewing `cf auth whoami`.
+Each `secrets update` asks for the type, then for the value, which it masks.
 
 ```bash
 cd apps/runner
-pnpm exec wrangler queues create docket-athena-runs
-pnpm exec wrangler queues create docket-athena-runs-dlq
-pnpm exec wrangler secret put DOCKET_TO_CLOUDFLARE_HMAC_SECRET
-pnpm exec wrangler secret put CLOUDFLARE_TO_DOCKET_HMAC_SECRET
-pnpm exec wrangler secret put DOCKET_API_URL
+pnpm exec cf queues create --queue-name docket-athena-runs
+pnpm exec cf queues create --queue-name docket-athena-runs-dlq
+pnpm exec cf workers secrets update DOCKET_TO_CLOUDFLARE_HMAC_SECRET --worker docket-athena-runner
+pnpm exec cf workers secrets update CLOUDFLARE_TO_DOCKET_HMAC_SECRET --worker docket-athena-runner
+pnpm exec cf workers secrets update DOCKET_API_URL --worker docket-athena-runner
 # Optional: replace GCP Cloud Scheduler with Worker cron fan-out
-pnpm exec wrangler secret put CRON_SECRET
-pnpm exec wrangler secret put DOCKET_CRON_MODE
-pnpm exec wrangler deploy
+pnpm exec cf workers secrets update CRON_SECRET --worker docket-athena-runner
+pnpm exec cf workers secrets update DOCKET_CRON_MODE --worker docket-athena-runner
+pnpm exec cf deploy
 ```
 
 `DOCKET_API_URL` is operational configuration rather than a credential, but it is stored as a
@@ -119,7 +119,7 @@ exist.
 
 Once the account is provisioned, the `deploy-runner` job in
 [`deploy.yml`](../../.github/workflows/deploy.yml) redeploys the Worker on every push to `main`,
-so the manual `wrangler deploy` above is only for first bring-up and emergencies. That job skips
+so the manual `cf deploy` above is only for first bring-up and emergencies. That job skips
 while the `CLOUDFLARE_ACCOUNT_ID` repository variable is unset.
 
 ## Production rollout and flag flip
@@ -130,7 +130,7 @@ This section addresses the operator taking the deployed-but-idle runner live. St
 
 ### One-time provisioning
 
-1. Confirm `wrangler whoami` shows the Docket production Cloudflare account, then run the
+1. Confirm `cf auth whoami` shows the Docket production Cloudflare account, then run the
    provisioning commands above: create both queues and set the three Worker secrets. Generate two
    distinct 32-or-more-character random secrets; `DOCKET_API_URL` is the production API origin.
 2. Set the GitHub repository variable `CLOUDFLARE_ACCOUNT_ID` and the repository secret
@@ -174,7 +174,7 @@ flip does not touch it.
    `status='delivered'` and the `agent_session_run` row must move `queued → running`. A row stuck
    in `pending` or `failed` means the Worker rejected the signed dispatch — suspect mismatched
    directional secrets first.
-3. `pnpm exec wrangler tail docket-athena-runner` shows one `athena_dispatch_sweep_completed`
+3. `pnpm exec cf observability tail --worker docket-athena-runner` shows one `athena_dispatch_sweep_completed`
    line per minute from cron, plus enqueue traffic during runs.
 4. Long-run survival: start a `run_agent` session sized to outlive the Cloud Run request
    timeout and confirm it keeps committing generations. The Workflow callback chain, not the
@@ -192,14 +192,14 @@ Workflow instances still need draining or deliberate retirement (see Operations 
 pnpm --filter @docket/runner test
 pnpm --filter @docket/runner typecheck
 pnpm --filter @docket/runner lint
-pnpm --filter @docket/runner wrangler:dry-run
-pnpm --filter @docket/runner wrangler:startup
+pnpm --filter @docket/runner build
+pnpm --filter @docket/runner deploy:check
 ```
 
-Wrangler generates [`worker-configuration.d.ts`](../../apps/runner/worker-configuration.d.ts) from
-the checked-in configuration. `wrangler types --check` fails when it drifts. The local test pool
-uses the same configuration and current Workers runtime. Refer to the current [Wrangler
-configuration reference](https://developers.cloudflare.com/workers/wrangler/configuration/) and
+`typecheck` and `lint` first generate the binding and runtime types from the checked-in configuration
+into `apps/runner/.cloudflare/types`, which Git ignores. The tests load the same configuration. Refer
+to the current [configuration
+reference](https://developers.cloudflare.com/cf/projects/cloudflare-config/) and
 [Workers Vitest integration](https://developers.cloudflare.com/workers/testing/vitest-integration/)
 when upgrading.
 
@@ -245,12 +245,15 @@ feature flag first, inspect/drain the Queue and DLQ, and retain database rows fo
 
 ```bash
 cd apps/runner
-pnpm exec wrangler queues pause-delivery docket-athena-runs
-pnpm exec wrangler workflows delete docket-athena-execution
-pnpm exec wrangler delete docket-athena-runner
-pnpm exec wrangler queues delete docket-athena-runs
-pnpm exec wrangler queues delete docket-athena-runs-dlq
+pnpm exec cf queues list
+pnpm exec cf queues edit <runs-queue-id> --settings-delivery-paused
+pnpm exec cf workflows delete docket-athena-execution
+pnpm exec cf workers delete docket-athena-runner
+pnpm exec cf queues delete <runs-queue-id>
+pnpm exec cf queues delete <dlq-queue-id>
 ```
 
+`cf` names a Queue by the id that `queues list` prints.
+
 No provisioning, secret mutation, or teardown command is part of normal CI. The one CI-run
-mutation is `wrangler deploy` inside the gated `deploy-runner` job described above.
+mutation is `cf deploy` inside the gated `deploy-runner` job described above.

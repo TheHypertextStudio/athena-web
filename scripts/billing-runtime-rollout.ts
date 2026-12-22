@@ -2,7 +2,7 @@
  * Verify the deployed billing kill switch, Stripe account, and reconciliation dispatch.
  *
  * Production runs as the `docket-api-production` Cloudflare Worker, configured by
- * `apps/api/wrangler.jsonc`, and scheduled reconciliation is dispatched by the
+ * `apps/api/cloudflare.config.ts`, and scheduled reconciliation is dispatched by the
  * `docket-athena-runner` Worker cron (see `apps/runner/src/cron-sweeps.ts`). The production audit
  * workflow reads both Workers' settings from the Cloudflare API and passes them here; this module
  * compares them with the repository's own Worker configuration.
@@ -11,6 +11,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+import { productionVars } from '../apps/api/cloudflare.config';
 
 /** The cron expression the runner Worker must carry to dispatch `/internal/cron/*` routes. */
 const RUNNER_DISPATCH_CRON = '* * * * *';
@@ -105,47 +107,6 @@ export function evaluateBillingRuntimeRollout(
   };
 }
 
-/**
- * Parse a JSONC document such as `wrangler.jsonc`: JSON plus comments and trailing commas.
- *
- * @param source - The document text.
- * @returns The parsed value.
- * @throws SyntaxError when the document is not valid JSONC.
- */
-export function parseJsonc(source: string): unknown {
-  let output = '';
-  let index = 0;
-  while (index < source.length) {
-    const char = source[index];
-    const next = source[index + 1];
-    if (char === '"') {
-      const end = endOfString(source, index);
-      output += source.slice(index, end);
-      index = end;
-    } else if (char === '/' && next === '/') {
-      while (index < source.length && source[index] !== '\n') index += 1;
-    } else if (char === '/' && next === '*') {
-      const end = source.indexOf('*/', index + 2);
-      if (end === -1) throw new SyntaxError('Unterminated block comment.');
-      index = end + 2;
-    } else {
-      output += char;
-      index += 1;
-    }
-  }
-  return JSON.parse(output.replace(/,(\s*[}\]])/g, '$1'));
-}
-
-function endOfString(source: string, start: number): number {
-  let index = start + 1;
-  while (index < source.length) {
-    if (source[index] === '\\') index += 2;
-    else if (source[index] === '"') return index + 1;
-    else index += 1;
-  }
-  throw new SyntaxError('Unterminated string.');
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -194,10 +155,10 @@ function bound(bindings: readonly WorkerBinding[], name: string): boolean {
   return bindings.some((candidate) => candidate.name === name);
 }
 
-function configuredVar(config: unknown, name: string): string {
-  const vars = isRecord(config) && isRecord(config['vars']) ? config['vars'] : {};
-  const value = vars[name];
-  return typeof value === 'string' ? value : '';
+/** The production API settings a rollout is checked against. */
+export interface ConfiguredBilling {
+  readonly BILLING_RECONCILIATION_MODE: string;
+  readonly STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID: string;
 }
 
 /** Files and values the CLI reads one observation from. */
@@ -205,8 +166,8 @@ export interface ObservationInputs {
   readonly generatedAt: string;
   readonly revision: string;
   readonly serviceUrl: string;
-  /** Parsed `apps/api/wrangler.jsonc`: the configuration production is meant to run. */
-  readonly apiConfig: unknown;
+  /** The settings `apps/api/cloudflare.config.ts` gives production. */
+  readonly configured: ConfiguredBilling;
   readonly apiSettings: unknown;
   readonly runnerWorker: string;
   readonly runnerSettings: unknown;
@@ -229,9 +190,9 @@ export function observationFromCloudflare(inputs: ObservationInputs): BillingRun
     serviceUrl: inputs.serviceUrl,
     checkoutEnabled: plainText(api, 'BILLING_ENABLED') === 'true',
     reconciliationMode: plainText(api, 'BILLING_RECONCILIATION_MODE'),
-    expectedReconciliationMode: configuredVar(inputs.apiConfig, 'BILLING_RECONCILIATION_MODE'),
+    expectedReconciliationMode: inputs.configured.BILLING_RECONCILIATION_MODE,
     stripeAccountId: plainText(api, 'STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID'),
-    expectedStripeAccountId: configuredVar(inputs.apiConfig, 'STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID'),
+    expectedStripeAccountId: inputs.configured.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID,
     dispatcher: {
       worker: inputs.runnerWorker,
       crons: workerCrons(inputs.runnerSchedules),
@@ -248,9 +209,8 @@ function argument(argv: readonly string[], name: string): string {
   return value;
 }
 
-async function readJson(path: string, jsonc = false): Promise<unknown> {
-  const text = await readFile(resolve(path), 'utf8');
-  return jsonc ? parseJsonc(text) : JSON.parse(text);
+async function readJson(path: string): Promise<unknown> {
+  return JSON.parse(await readFile(resolve(path), 'utf8'));
 }
 
 async function runCli(argv: readonly string[]): Promise<number> {
@@ -258,7 +218,7 @@ async function runCli(argv: readonly string[]): Promise<number> {
     generatedAt: argument(argv, '--generated-at'),
     revision: argument(argv, '--revision'),
     serviceUrl: argument(argv, '--service-url'),
-    apiConfig: await readJson(argument(argv, '--api-config'), true),
+    configured: productionVars,
     apiSettings: await readJson(argument(argv, '--api-settings')),
     runnerWorker: argument(argv, '--runner-worker'),
     runnerSettings: await readJson(argument(argv, '--runner-settings')),

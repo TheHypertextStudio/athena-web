@@ -1,19 +1,11 @@
-import { cloudflareTest } from '@cloudflare/vitest-pool-workers';
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
-import { cacheConfig } from './config';
 
 /** Run protocol, cryptographic authentication and R2 tests inside workerd. */
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      main: './src/index.ts',
-      // The existing shared test pool bundles a July workerd; production uses the current date.
-      miniflare: {
-        compatibilityDate: '2026-07-16',
-        compatibilityFlags: ['nodejs_compat'],
-        bindings: cacheConfig.bindings,
-        r2Buckets: ['R2_STORE'],
-      },
+      config: './cloudflare.config.ts',
     }),
   ],
   test: {

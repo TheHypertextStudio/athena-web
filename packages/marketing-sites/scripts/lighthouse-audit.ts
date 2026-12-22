@@ -46,7 +46,7 @@ const BUDGETS: readonly Budget[] = [
 
 /** Prefer Cloudflare prebuilt assets so audits inspect the exact deployed directory. */
 function resolveOutputRoot(appDir: string): string {
-  const cfAssets = resolve(appDir, '.cloudflare/output/v0/workers/default/assets');
+  const cfAssets = resolve(appDir, '.cloudflare/output/v1/workers/default/assets');
   if (existsSync(join(cfAssets, 'index.html'))) return cfAssets;
   return resolve(appDir, 'dist');
 }

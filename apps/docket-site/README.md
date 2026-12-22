@@ -50,7 +50,7 @@ pnpm --filter @docket/docket-site deploy:preview
 
 This builds the preview, checks the actual native Cloudflare asset artifact, and deploys it using the pinned `cf` CLI and the existing `hypertext-studio` authentication profile. It requires a Node version supported by the pinned Cloudflare tooling (24.22+ in the 24 series, or 26.12+). Authenticate that profile before deployment; credentials are never stored in this repository.
 
-`cloudflare.config.ts` accepts only `preview` mode and declares the isolated Worker, `workers.dev` route and real 404 handling. `build:preview` writes `.cloudflare/output/v0/`; ordinary `build` still writes the local `dist/` artifact. Both home and error pages exclude indexing, and the existing `_headers` policy travels with the assets. The preview is publicly viewable for design review; noindex is not access control.
+`cloudflare.config.ts` accepts only `preview` mode and declares the isolated Worker, `workers.dev` route and real 404 handling. `build:preview` writes `.cloudflare/output/v1/`; ordinary `build` still writes the local `dist/` artifact. Both home and error pages exclude indexing, and the existing `_headers` policy travels with the assets. The preview is publicly viewable for design review; noindex is not access control.
 
 The mobile footer places the large wordmark on the rear blueprint plane, with its left edge aligned to the invitation and directory. Responsive clearance separates the mark from the overlapping foreground sheet. Both themes preserve the two distinct materials; all four directory groups and the Studio credit retain their reading order and document scrolling.
 

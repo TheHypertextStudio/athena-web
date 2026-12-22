@@ -110,7 +110,7 @@ describe('checkout identity', () => {
       Array.from({ length: 30 }, (_, index) => derivePortlessRunnerPort(worktree(`wt-${index}`))),
     );
     expect(ports.size).toBeGreaterThanOrEqual(27);
-    // `wrangler dev --local` binds 8787 in every checkout, which is what this replaces.
+    // `cf dev` binds 8787 in every checkout, which is what this replaces.
     expect(ports).not.toContain(8787);
   });
 

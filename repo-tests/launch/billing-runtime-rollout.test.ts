@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
+import { productionVars } from '../../apps/api/cloudflare.config';
 import {
   evaluateBillingRuntimeRollout,
   observationFromCloudflare,
-  parseJsonc,
   type BillingRuntimeObservation,
 } from '../../scripts/billing-runtime-rollout';
 
@@ -93,14 +90,10 @@ describe('observationFromCloudflare', () => {
       generatedAt: '2026-12-18T17:17:00.000Z',
       revision: 'c52f0c3',
       serviceUrl: 'https://api.example',
-      apiConfig: parseJsonc(`{
-        // Production Worker configuration.
-        "vars": {
-          "API_URL": "https://api.example", /* a URL keeps its slashes */
-          "BILLING_RECONCILIATION_MODE": "off",
-          "STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID": "acct_hypertext",
-        },
-      }`),
+      configured: {
+        BILLING_RECONCILIATION_MODE: 'off',
+        STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID: 'acct_hypertext',
+      },
       apiSettings: settings([
         { name: 'BILLING_ENABLED', type: 'plain_text', text: 'false' },
         { name: 'BILLING_RECONCILIATION_MODE', type: 'plain_text', text: 'off' },
@@ -128,7 +121,7 @@ describe('observationFromCloudflare', () => {
         generatedAt: '2026-12-18T17:17:00.000Z',
         revision: 'c52f0c3',
         serviceUrl: 'https://api.example',
-        apiConfig: {},
+        configured: productionVars,
         apiSettings: { success: false, errors: [{ code: 10000 }] },
         runnerWorker: 'docket-athena-runner',
         runnerSettings: settings([]),
@@ -138,17 +131,9 @@ describe('observationFromCloudflare', () => {
   });
 });
 
-describe('parseJsonc', () => {
-  it('reads the production Worker configuration the audit compares against', () => {
-    const config = parseJsonc(
-      readFileSync(resolve(import.meta.dirname, '../../apps/api/wrangler.jsonc'), 'utf8'),
-    ) as { vars: Record<string, string> };
-
-    expect(config.vars['BILLING_RECONCILIATION_MODE']).toMatch(/^(off|shadow|active)$/);
-    expect(config.vars['STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID']).toMatch(/^acct_/);
-  });
-
-  it('rejects an unterminated block comment', () => {
-    expect(() => parseJsonc('{ /* open')).toThrow(SyntaxError);
+describe('the production Worker configuration', () => {
+  it('declares the settings the audit compares against', () => {
+    expect(productionVars.BILLING_RECONCILIATION_MODE).toMatch(/^(off|shadow|active)$/);
+    expect(productionVars.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID).toMatch(/^acct_/);
   });
 });

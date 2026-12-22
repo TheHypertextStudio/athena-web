@@ -2,7 +2,7 @@
  * Start the Athena runner on this checkout's own port.
  *
  * @remarks
- * `wrangler dev --local` binds `8787` unless told otherwise, and that default is the same number in
+ * `cf dev` binds `8787` unless told otherwise, and that default is the same number in
  * every checkout. Under `pnpm dev` the second worktree to start therefore either failed to bind or
  * — worse — the first one answered for both, so a request meant for this branch's runner executed
  * against another branch's worker. It is the same defect the web, api and admin ports had, on the
@@ -32,7 +32,7 @@ export function resolveRunnerPort(
 function main(): void {
   const [command, ...argv] = process.argv.slice(2);
   if (!command) {
-    console.error('dev-runner: expected a command, e.g. `dev-runner wrangler dev --local`');
+    console.error('dev-runner: expected a command, e.g. `dev-runner cf dev`');
     process.exit(2);
   }
 

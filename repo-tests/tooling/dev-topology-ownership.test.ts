@@ -141,11 +141,11 @@ describe('dev topology ownership', () => {
     );
   });
 
-  it("gives the runner a port from the topology rather than wrangler's default", () => {
+  it("gives the runner a port from the topology rather than cf's default", () => {
     const manifest = JSON.parse(
       readFileSync(resolve(REPO_ROOT, 'apps/runner/package.json'), 'utf8'),
     ) as { readonly scripts?: Readonly<Record<string, string>> };
-    // `wrangler dev --local` binds 8787 in every checkout, so two worktrees shared one runner.
+    // `cf dev` binds 8787 in every checkout, so two worktrees shared one runner.
     expect(manifest.scripts?.['dev']).toContain('dev-runner.ts');
   });
 });

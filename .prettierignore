@@ -5,7 +5,8 @@ dist
 coverage
 pnpm-lock.yaml
 .claude
-apps/runner/worker-configuration.d.ts
+.cloudflare
+.open-next
 
 # drizzle-kit writes these snapshots itself on every `db:generate` and reads them back to diff the
 # next migration against. Formatting them makes `pnpm format` and `drizzle-kit` fight over the same

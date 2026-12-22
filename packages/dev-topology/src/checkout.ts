@@ -39,7 +39,7 @@ export const WORKTREE_SLOTS = 150;
  *
  * @remarks
  * Portless assigns the web, api and admin apps their own free ports, so only the runner needs one
- * derived — `wrangler dev --local` has no portless entry and would otherwise bind its fixed 8787 in
+ * derived — `cf dev` has no portless entry and would otherwise bind its fixed 8787 in
  * every checkout.
  *
  * It is a separate range from the explicit-port block because `dev-stack.sh` counts a port held by

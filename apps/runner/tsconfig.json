@@ -5,8 +5,9 @@
     "declaration": false,
     "declarationMap": false,
     "noEmit": true,
-    "types": ["./worker-configuration.d.ts"]
+    "allowImportingTsExtensions": true,
+    "types": ["./.cloudflare/types/index.d.ts"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts", "worker-configuration.d.ts"],
-  "exclude": ["node_modules", "dist", ".wrangler"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts", "cloudflare.config.ts"],
+  "exclude": ["node_modules", "dist", ".wrangler", ".cloudflare"]
 }

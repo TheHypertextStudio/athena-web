@@ -1,0 +1,12 @@
+{
+  "name": "@docket/admin-hosting",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Cloudflare configuration for the Docket admin Worker.",
+  "devDependencies": {
+    "cf": "1.1.0",
+    "wrangler": "4.173.1"
+  }
+}

@@ -22,7 +22,7 @@ trap cleanup EXIT INT TERM
 (
   cd "$ROOT/apps/runner" || exit 1
   exec pnpm exec dotenv -e "$ROOT/.env.local" -- \
-    pnpm exec wrangler dev --local --port "$DOCKET_RUNNER_PORT"
+    pnpm exec cf dev --port "$DOCKET_RUNNER_PORT"
 ) &
 pids="$pids $!"
 

@@ -197,6 +197,19 @@ describe('runScheduledCronSweeps', () => {
     expect(calledPaths).toContain('/internal/cron/document-image-cleanup');
   });
 
+  it('reaches the network when nothing replaces the Workers fetch', async () => {
+    // A closed local port refuses the connection. Getting that far proves workerd accepted the call:
+    // calling the global fetch as a method fails first, with "Illegal invocation".
+    const summary = await runScheduledCronSweeps({
+      ...baseEnv,
+      DOCKET_API_URL: 'http://127.0.0.1:1',
+      DOCKET_CRON_MODE: 'staging-athena',
+    });
+
+    expect(summary).toMatchObject({ due: 1, succeeded: 0, failed: 1 });
+    expect(summary.failures[0]?.error).not.toContain('Illegal invocation');
+  });
+
   it('finishes cron sweeps before rethrowing when the dispatch sweep fails', async () => {
     const fetchMock = vi.fn((url: URL | string) => {
       if (String(url).endsWith('/internal/athena/execution/dispatch/sweep')) {

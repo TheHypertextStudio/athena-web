@@ -2,6 +2,7 @@ import { resolveCronMode, runScheduledCronSweeps } from './cron-sweeps';
 import { consumeExecutionBatch } from './queue';
 import { createRunnerFetchHandler, type RunnerHttpEnv } from './http';
 import { runDispatchSweep } from './scheduled';
+import { workerFetch } from './transport';
 
 export { AthenaExecutionWorkflow } from './workflow';
 
@@ -34,7 +35,7 @@ export default {
     }
     if (resolveCronMode(env.DOCKET_CRON_MODE) !== 'off') {
       const now = controller.scheduledTime ? new Date(controller.scheduledTime) : new Date();
-      const cronSummary = await runScheduledCronSweeps(env, { fetch, now });
+      const cronSummary = await runScheduledCronSweeps(env, { fetch: workerFetch, now });
       console.log(JSON.stringify({ event: 'docket_cron_sweep_completed', ...cronSummary }));
     }
     if (dispatchError) throw dispatchError;

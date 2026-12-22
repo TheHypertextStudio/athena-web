@@ -33,6 +33,8 @@ export function workTargetCollectionKey(
  * it by prefix match.
  */
 export const queryKeys = {
+  /** Every record of every workspace, for a write whose targets the caller can't name. */
+  workspaces: () => ['org'] as const,
   projects: (orgId: string) => ['org', orgId, 'projects'] as const,
   project: (orgId: string, projectId: string) => ['org', orgId, 'projects', projectId] as const,
   // The entity's own row, separate from the composite detail read above it.
@@ -268,6 +270,7 @@ export const queryKeys = {
   libraryItem: (orgId: string, kind: string, id: string) =>
     ['org', orgId, 'library-item', kind, id] as const,
   hubSearch: (query: string) => ['me', 'search', query] as const,
+  todays: () => ['me', 'today'] as const,
   today: (date: string) => ['me', 'today', date] as const,
   /**
    * One narrated day.

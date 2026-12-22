@@ -10,6 +10,7 @@ import { useAthenaActions } from '../../src/components/athena/use-athena-actions
 import type { PersonalAthenaTransport } from '../../src/lib/athena/query-defs';
 import type { PersonalAthenaSessionDetail } from '../../src/lib/athena/presentation';
 import type { RpcResponse } from '../../src/lib/query';
+import { queryKeys } from '../../src/lib/query-keys';
 import { okResponse, problemResponse } from '../support/query';
 
 const detail: PersonalAthenaSessionDetail = {
@@ -133,6 +134,30 @@ describe('useAthenaActions', () => {
       expect(api.sendMessage).toHaveBeenCalledTimes(1);
     });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('reads the page again after a decision or an undo, which can change any record on it', async () => {
+    const api = transport();
+    vi.mocked(api.decide).mockResolvedValueOnce(okResponse(detail));
+    vi.mocked(api.undoChange).mockResolvedValueOnce(
+      okResponse({ changeSetId: 'change_2' } as never),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const task = queryKeys.task('org_1', 'task_1');
+    render(
+      <QueryClientProvider client={client}>
+        <Harness api={api} />
+      </QueryClientProvider>,
+    );
+
+    for (const button of ['Decide', 'Undo']) {
+      client.setQueryData(task, { description: 'Before' });
+      expect(client.getQueryState(task)?.isInvalidated).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      await waitFor(() => {
+        expect(client.getQueryState(task)?.isInvalidated).toBe(true);
+      });
+    }
   });
 
   it('names a gone change on a 404 undo, and a settled change on a 409 undo', async () => {

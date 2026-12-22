@@ -78,6 +78,20 @@ interface CreateWorkInput {
   readonly context?: PersonalAthenaContext;
 }
 
+/**
+ * What Athena's own writes can leave out of date.
+ *
+ * @remarks
+ * An approved change or an undo is carried out before its request answers, and it can touch any
+ * record, usually one on the page the person decided from.
+ */
+const CHANGED_WORK = [
+  queryKeys.workspaces(),
+  queryKeys.todays(),
+  queryKeys.hubNeedsYou(),
+  queryKeys.hubWorking(),
+] as const;
+
 function useAthenaProposalMutations(
   selectedId: string,
   transport: PersonalAthenaTransport,
@@ -96,6 +110,7 @@ function useAthenaProposalMutations(
       queryKeys.athena(),
       queryKeys.athenaSession(selectedId),
       queryKeys.athenaSessionProposals(selectedId),
+      ...CHANGED_WORK,
     ],
     failureTitle: 'Could not record your decision.',
     onSuccess: onSelected,
@@ -165,6 +180,7 @@ export function useAthenaActions({
       );
     },
     ...common('Could not record your decision.', onSelected),
+    invalidateKeys: [queryKeys.athena(), ...CHANGED_WORK],
     ...namedFailure('Could not record your decision.', decideFailureTitle),
   });
   const { decideGroup, editProposal } = useAthenaProposalMutations(
@@ -181,6 +197,7 @@ export function useAthenaActions({
     mutationFn: (changeSetId) =>
       unwrap(() => transport.undoChange(changeSetId), 'Could not undo this change.'),
     ...common<AthenaUndoOut>('Could not undo this change.', () => undefined),
+    invalidateKeys: [queryKeys.athena(), ...CHANGED_WORK],
     ...namedFailure('Could not undo this change.', undoFailureTitle),
   });
 

@@ -178,7 +178,6 @@ async function buildSubmissionContext(
     deadlineAt,
     toolPolicy: [],
     executionMode: 'long_running',
-    model: 'poolside/laguna-s-2.1',
     input: {
       organizationId: row.organizationId,
       taskId: row.taskId,

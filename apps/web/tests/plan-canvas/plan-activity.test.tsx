@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest';
 import { PlanActivityProvider, PlanAthenaAction } from '@/components/plan-canvas/plan-activity';
 
-vi.mock('@/lib/query', () => ({ useLiveApiQuery: () => ({ data: undefined }) }));
+vi.mock('@/lib/query', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useLiveApiQuery: () => ({ data: undefined }),
+}));
 vi.mock('@/components/plan-canvas/plan-conversation', () => ({
   PlanRailConversation: ({ orgId }: { orgId: string }) => {
     const [value, setValue] = useState('');

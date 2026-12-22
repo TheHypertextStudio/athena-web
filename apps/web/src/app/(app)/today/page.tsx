@@ -12,6 +12,7 @@ import NeedsAttention from '@/components/today/needs-attention';
 import { MorningReview } from '@/components/today/morning-review';
 import { TodayPrompt } from '@/components/today/today-prompt';
 import DayPlan from '@/components/today/day-plan';
+import { WorkingNow } from '@/components/today/working-now';
 import ProjectStatus from '@/components/today/project-status';
 import { useAthenaPanel } from '@/components/athena/athena-panel-provider';
 import { useSession } from '@/lib/auth-client';
@@ -226,6 +227,8 @@ export default function TodayPage(): JSX.Element {
           );
         }}
       />
+
+      <WorkingNow orgName={orgName} />
 
       <ProjectStatus cards={data?.statusCards ?? []} orgName={orgName} />
 

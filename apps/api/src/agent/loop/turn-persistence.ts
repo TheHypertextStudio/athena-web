@@ -10,6 +10,7 @@ import type { SessionRow } from '../../routes/agent-session-helpers';
 import { elicitationRequestFromToolInput } from '../../services/elicitation-service';
 import { classifyTool, decideUserOwnedToolExecution } from '../approval-policy';
 import { requireContextGatheringTool } from '../context-gathering-policy';
+import { requireSuggestionTool, suggestionDecision } from '../event-suggestion-policy';
 import { materializeSessionElicitations } from '../elicitation-scope';
 import type { principalAthenaPreferences } from '../principal-preferences';
 import { addRunUsage, type RunGenerationLease } from '../run-generation';
@@ -110,10 +111,14 @@ async function insertElicitationActivity(
 async function insertActionActivity(params: InsertActionActivityParams): Promise<void> {
   const { tx, session, agentRow, principalPreferences, openedToolbox, proposalGroupId, use } =
     params;
-  const decision = decideUserOwnedToolExecution(
-    agentRow.approvalPolicy,
-    principalPreferences.approvalMode,
-    classifyTool(openedToolbox.annotations(use.name), openedToolbox.annotationSource(use.name)),
+  const decision = suggestionDecision(
+    session,
+    use.name,
+    decideUserOwnedToolExecution(
+      agentRow.approvalPolicy,
+      principalPreferences.approvalMode,
+      classifyTool(openedToolbox.annotations(use.name), openedToolbox.annotationSource(use.name)),
+    ),
   );
   const target = openedToolbox.resolve(use.name);
   if (target.connection === DOCKET_CONNECTION && target.rawName === 'define_template') {
@@ -176,6 +181,7 @@ export async function persistAssistantTurn(
   uses.forEach((use) => {
     requireTailoringTool(session, use.name, use.input);
     requireContextGatheringTool(session, openedToolbox, use.name);
+    requireSuggestionTool(session, openedToolbox, use);
   });
   const proposalGroupId = genId();
   const askedUser = uses.some((use) => use.name === ASK_USER_TOOL);

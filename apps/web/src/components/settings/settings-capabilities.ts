@@ -241,6 +241,12 @@ export const SETTINGS_NODES = {
     'Display',
     'Choose how calendar content appears.',
   ),
+  calendarEventTasks: personalNode(
+    'calendar-event-tasks',
+    'calendar',
+    'Tasks from events',
+    'Choose which kinds of event get tasks, such as travel and deadlines.',
+  ),
   calendarVisibility: personalNode(
     'calendar-visibility',
     'calendar',

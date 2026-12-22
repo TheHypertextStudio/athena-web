@@ -38,18 +38,13 @@ import {
   CalendarRangeQuery,
   CalendarSettingsOut,
   CalendarListUpdate,
-  CalendarSyncResultOut,
 } from '@docket/planning/calendar-contract';
 import { TaskOut } from '@docket/work/task-model';
 import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import {
-  countCalendarWriteState,
-  drainDueCalendarItemWrites,
-  retryCalendarItemWrite,
-} from '../calendar/calendar-outbox';
+import { retryCalendarItemWrite } from '../calendar/calendar-outbox';
 import {
   readCalendarItemsInRange,
   readCalendarLayers,
@@ -86,9 +81,10 @@ import { assertSharedWorkWritable } from '../product-capability';
 
 import { calendarItemRelationRoutes } from './calendar-item-relation-routes';
 import { calendarLayerShareRoutes } from './calendar-layer-share-routes';
+import { eventTaskRoutes } from './event-task-routes';
 import { readCalendarSettings, requireUserId } from './calendar-shared';
-import { syncCalendarConnections } from './calendar-sync-engine';
 import { createDefaultCalendarSyncModules } from './calendar-sync-modules';
+import { calendarSyncRoutes } from './calendar-sync-routes';
 import { toOut } from './task-helpers';
 
 const idParam = z.object({ id: z.string() });
@@ -387,30 +383,8 @@ const meCalendar = new Hono<AppEnv>()
     },
   )
   .route('/', calendarLayerShareRoutes)
-  .post(
-    '/sync',
-    apiDoc({
-      tag: 'Me',
-      summary: 'Sync Google Calendar',
-      response: CalendarSyncResultOut,
-      description:
-        'Synchronize every linked calendar account, currently Google, and retry provider changes whose backoff period has elapsed. The response reports the completed account work and any failures.',
-    }),
-    async (c) => {
-      const userId = requireUserId(c);
-      const syncModules = createDefaultCalendarSyncModules();
-      const pullResult = await syncCalendarConnections(db, { userId, adapters: syncModules });
-      const now = new Date();
-      const drainResult = await drainDueCalendarItemWrites(db, { userId, now, syncModules });
-      const { writesPending, conflicts } = await countCalendarWriteState(db, userId);
-      return ok(c, CalendarSyncResultOut, {
-        ...pullResult,
-        writesApplied: drainResult.applied,
-        writesPending,
-        conflicts,
-      });
-    },
-  )
+  .route('/', calendarSyncRoutes)
+  .route('/', eventTaskRoutes)
   .post(
     '/events/:id/create-task',
     apiDoc({

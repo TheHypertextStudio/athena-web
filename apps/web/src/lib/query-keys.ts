@@ -314,6 +314,7 @@ export const queryKeys = {
     ['me', 'athena', 'sessions', sessionId, 'proposals'] as const,
   latticeConnection: () => ['me', 'athena', 'lattice'] as const,
   latticeDevices: () => ['me', 'athena', 'lattice', 'devices'] as const,
+  eventTaskSettings: () => ['me', 'event-tasks'] as const,
   calendarLayers: () => ['me', 'calendar-layers'] as const,
   calendarShares: (organizationId: string) => ['me', 'calendar-shares', organizationId] as const,
   scheduleComparison: (

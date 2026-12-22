@@ -49,6 +49,8 @@ export interface TrustedCreationInvocation {
     readonly initiativeId?: string | null;
   };
   readonly labelIds?: readonly string[];
+  /** What the work is about. Replaces `{event}` in the titles a template gives the work below it. */
+  readonly subject?: string;
   readonly retainedBinding?: RetainedRootBinding;
   /** Private server-authored schedule context; it never grants archive or retained execution rights. */
   readonly scheduleContext?: {

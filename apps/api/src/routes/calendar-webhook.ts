@@ -27,6 +27,7 @@ import { validateGoogleWebhookHeaders } from './calendar-google-adapter';
 import { syncSingleLayer } from './calendar-sync-engine';
 import { createDefaultCalendarSyncModules } from './calendar-sync-modules';
 import { env } from '../env';
+import { refreshEventTasks } from '../services/event-tasks/reconcile';
 import { createGoogleWorkLocationTransport } from '../services/work-location/google-transport';
 import {
   drainWorkLocationWrites,
@@ -118,12 +119,14 @@ const calendarWebhook = new Hono().post('/:provider', async (c) => {
   if (outcome === 'invalid') return c.json({ error: 'not found' }, 404);
   if (outcome === 'sync') return c.json({ received: true });
 
+  const now = new Date();
   await syncSingleLayer(db, {
     userId: layer.userId,
     layerId: layer.id,
     adapters: createDefaultCalendarSyncModules(),
-    now: new Date(),
+    now,
   });
+  await refreshEventTasks(layer.userId, now);
   return c.json({ received: true });
 });
 

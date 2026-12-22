@@ -182,6 +182,7 @@
         "./work-schedule",
         "./daily-capacity",
         "./deferral",
+        "./event-tasks",
         "./daily-plan-flow",
         "./daily-proposal",
         "./daily-plan-execution",

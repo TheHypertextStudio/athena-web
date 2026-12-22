@@ -39,6 +39,7 @@ import {
 } from '@/lib/query';
 import { useDebouncedAutosave } from '@/lib/use-debounced-autosave';
 import { LoadFailure, QueryLoadFailure } from '@/components/feedback';
+import { EventTasksSection } from '@/components/settings/event-tasks-section';
 import { SettingsGroup } from '@/components/settings/settings-group';
 import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
 import { SettingsSectionPage } from '@/components/settings/settings-section-page';
@@ -287,6 +288,8 @@ export default function CalendarSettingsPage(): JSX.Element {
           </SettingsGroup>
         </>
       )}
+
+      <EventTasksSection />
 
       <SettingsGroup capability={SETTINGS_NODES.calendarVisibility}>
         {sharedWorkspaces.length === 0 ? (

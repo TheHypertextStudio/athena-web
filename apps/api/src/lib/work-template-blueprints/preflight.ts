@@ -220,7 +220,8 @@ async function resolveCreationPlan(
     choices: options.optionalChoices,
   });
   assertSchedulePlanBinding(tx, command, planned.tree);
-  const tree = await resolveBlueprintLabelDefaults(tx, selected.caller.orgId, planned.tree);
+  const labelled = await resolveBlueprintLabelDefaults(tx, selected.caller.orgId, planned.tree);
+  const tree = nameSubject(labelled, command.invocation.subject);
   if (tree.nodes.length + (root?.milestones.length ?? 0) > 500)
     throw new BlueprintError(
       'blueprint_limit',
@@ -237,6 +238,24 @@ async function resolveCreationPlan(
   if (!reviewOptions && options.previewToken && options.previewToken !== previewToken)
     throw new ConflictError('The creation preview changed.', 'blueprint_preview_stale');
   return { selected, root, graph, context: planned.context, options, tree, previewToken, retained };
+}
+
+/** A title with `{event}` replaced by what the work is about. */
+export function withSubject(title: string, subject: string): string {
+  return title.replaceAll('{event}', () => subject);
+}
+
+/** Put the subject's name into each generated title that asks for it. */
+function nameSubject(tree: PlannedWorkTree, subject: string | undefined): PlannedWorkTree {
+  if (subject === undefined) return tree;
+  return {
+    ...tree,
+    nodes: tree.nodes.map((node) =>
+      'title' in node.fields && node.fields.title !== undefined
+        ? { ...node, fields: { ...node.fields, title: withSubject(node.fields.title, subject) } }
+        : node,
+    ),
+  };
 }
 
 async function retainedPreparation(tx: TemplateTransaction, command: OrdinaryWorkCommand) {

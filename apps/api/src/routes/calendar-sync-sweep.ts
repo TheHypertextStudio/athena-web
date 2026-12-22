@@ -24,6 +24,7 @@ import { ne } from 'drizzle-orm';
 
 import { drainDueCalendarItemWrites } from '../calendar/calendar-outbox';
 import { env } from '../env';
+import { refreshEventTasks } from '../services/event-tasks/reconcile';
 
 import { registerOrRenewWatches, syncCalendarConnections } from './calendar-sync-engine';
 import { createDefaultCalendarSyncModules } from './calendar-sync-modules';
@@ -73,6 +74,7 @@ export async function sweepCalendarSync(now: Date): Promise<CalendarSyncSweepTal
     try {
       const pullResult = await syncCalendarConnections(db, { userId: row.userId, now, adapters });
       errors.push(...pullResult.errors);
+      errors.push(...(await refreshEventTasks(row.userId, now)));
 
       const drainResult = await drainDueCalendarItemWrites(db, {
         userId: row.userId,

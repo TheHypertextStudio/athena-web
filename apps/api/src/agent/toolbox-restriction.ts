@@ -4,11 +4,22 @@ import { eq } from 'drizzle-orm';
 
 import { CapabilityError } from '../error';
 import { isContextGathering, isOwnReadTool } from './context-gathering-policy';
+import { isEventSuggestion, isSuggestionTool } from './event-suggestion-policy';
 import { isTemplateTailoring } from './template-tailoring-policy';
 import type { Toolbox, ToolboxExecutor } from './toolbox';
 
-/** What a restricted session may use: only `define_template`, or only Docket's own reads. */
-export type ToolboxRestriction = 'template_only' | 'read_only';
+/**
+ * What a restricted session may use: only `define_template`, only Docket's own reads, or those
+ * reads plus the tool that proposes tasks.
+ */
+export type ToolboxRestriction = 'template_only' | 'read_only' | 'suggest_tasks';
+
+/** The restriction a stored session carries, or null for an ordinary one. */
+function restrictionOf(session: typeof agentSession.$inferSelect): ToolboxRestriction | null {
+  if (isTemplateTailoring(session)) return 'template_only';
+  if (isContextGathering(session)) return 'read_only';
+  return isEventSuggestion(session) ? 'suggest_tasks' : null;
+}
 
 /**
  * How a stored session limits its toolbox, checked against the toolbox's own owner.
@@ -25,15 +36,15 @@ export async function sessionToolboxRestriction(
   if (!sessionId) return null;
   const [session] = await db.select().from(agentSession).where(eq(agentSession.id, sessionId));
   if (!session) return null;
-  const tailoring = isTemplateTailoring(session);
-  if (!tailoring && !isContextGathering(session)) return null;
+  const restriction = restrictionOf(session);
+  if (!restriction) return null;
   if (
     executor.kind !== 'athena' ||
     session.executorKind !== 'athena' ||
     session.ownerUserId !== executor.ownerUserId
   )
     throw new CapabilityError();
-  return tailoring ? 'template_only' : 'read_only';
+  return restriction;
 }
 
 /**
@@ -55,12 +66,13 @@ export function restrictToolbox(toolbox: Toolbox, restriction: ToolboxRestrictio
         }),
     };
   }
+  const permitted = restriction === 'suggest_tasks' ? isSuggestionTool : isOwnReadTool;
   return {
     ...toolbox,
-    tools: toolbox.tools.filter((tool) => isOwnReadTool(toolbox, tool.name)),
+    tools: toolbox.tools.filter((tool) => permitted(toolbox, tool.name)),
     callTool: (name, input) =>
-      isOwnReadTool(toolbox, name)
+      permitted(toolbox, name)
         ? toolbox.callTool(name, input)
-        : Promise.resolve({ content: 'This session may only read.', isError: true }),
+        : Promise.resolve({ content: 'This session may not use that tool.', isError: true }),
   };
 }

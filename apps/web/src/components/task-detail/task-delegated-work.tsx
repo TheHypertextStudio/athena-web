@@ -100,7 +100,7 @@ export function TaskDelegatedWork({ orgId, taskId }: TaskDelegatedWorkProps): JS
   if (jobs.length === 0) return null;
 
   return (
-    <DetailSection id="delegated-work" title="Delegated work" subset="agent-activity">
+    <DetailSection id="delegated-work" title="Delegated work" collateralPart="agent-activity">
       {railShowsWork ? (
         <ul className="flex flex-col gap-1">
           {jobs.map((job) => (

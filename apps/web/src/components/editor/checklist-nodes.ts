@@ -7,7 +7,7 @@
  * @remarks
  * `TaskItem` is Tiptap's own. `TaskList` is Tiptap's own plus one decoration plugin.
  *
- * Release captures crop a task brief to its acceptance criteria. The brief is a ProseMirror
+ * Release captures show a task brief's acceptance criteria on their own. The brief is a ProseMirror
  * document, so React cannot put an attribute on one of its lists, and an attribute written into
  * the editor's DOM by hand would be undone on the next transaction. A node decoration is the
  * editor's own way to add one.
@@ -24,7 +24,7 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-import { COLLATERAL_SUBSET_ATTRIBUTE } from '@/lib/collateral';
+import { COLLATERAL_PART_ATTRIBUTE } from '@/lib/collateral';
 
 /** The heading text that opens the section, compared without case or surrounding space. */
 const SECTION_HEADING = 'acceptance criteria';
@@ -67,7 +67,7 @@ function acceptanceCriteriaMarker(): Plugin<DecorationSet> {
         if (range === null) return DecorationSet.empty;
         return DecorationSet.create(state.doc, [
           Decoration.node(range.from, range.to, {
-            [COLLATERAL_SUBSET_ATTRIBUTE]: 'acceptance-criteria',
+            [COLLATERAL_PART_ATTRIBUTE]: 'acceptance-criteria',
           }),
         ]);
       },

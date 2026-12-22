@@ -97,8 +97,8 @@ export async function pause(seconds: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, (seconds * 1000) / pace));
 }
 
-/** A page region a capture can crop to. Each id marks exactly one element on its page. */
-export type CollateralSubset =
+/** A page region a release capture shows on its own. Each id marks exactly one element on its page. */
+export type CollateralPart =
   | 'acceptance-criteria'
   | 'task-header'
   | 'plan-spine'
@@ -106,5 +106,5 @@ export type CollateralSubset =
   | 'portfolio-bars'
   | 'agent-activity';
 
-/** The attribute a capture looks for, as a selector `[data-collateral-subset="<id>"]`. */
-export const COLLATERAL_SUBSET_ATTRIBUTE = 'data-collateral-subset';
+/** The attribute the collateral tool finds each matrix part by. */
+export const COLLATERAL_PART_ATTRIBUTE = 'data-collateral-part';

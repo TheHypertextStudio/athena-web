@@ -127,7 +127,7 @@ function PlanSpineFrame({ nodes }: PlanSpineFrameProps): JSX.Element | null {
     <ViewportPortal>
       <div
         aria-hidden="true"
-        data-collateral-subset="plan-spine"
+        data-collateral-part="plan-spine"
         className="pointer-events-none absolute"
         style={{
           transform: `translate(${String(rect.x)}px, ${String(rect.y)}px)`,

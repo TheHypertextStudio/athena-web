@@ -7,7 +7,7 @@ import { PartialLoadBanner } from '@/components/feedback';
 import { DayRecapEntry } from '@/components/today/day-recap-entry';
 import { DailyPlanningEntry } from '@/components/daily-planning/daily-planning-entry';
 import SuggestedTasks from '@/components/today/suggested-tasks';
-import { useSplitReviews } from '@/components/today/agent-reviews';
+import { splitReviews, useNeedsYouItems } from '@/components/today/agent-reviews';
 import NeedsAttention from '@/components/today/needs-attention';
 import { MorningReview } from '@/components/today/morning-review';
 import { TodayPrompt } from '@/components/today/today-prompt';
@@ -80,7 +80,11 @@ function TodayWork({
   readonly onTaskAdded: () => void;
   readonly onPlan: () => void;
 }): JSX.Element {
-  const split = useSplitReviews(attention.approvals);
+  const waiting = useNeedsYouItems();
+  const split = useMemo(
+    () => splitReviews(attention.approvals, waiting),
+    [attention.approvals, waiting],
+  );
   const plan = (
     <DayPlan
       plan={data?.plan ?? []}
@@ -112,6 +116,9 @@ function TodayWork({
       blocked={attention.blocked}
       dueToday={attention.dueToday}
       orgName={orgName}
+      waiting={waiting}
+      date={date}
+      displayTimezone={displayTimezone}
     />
   ) : null;
   return data?.planState === 'active' ? (

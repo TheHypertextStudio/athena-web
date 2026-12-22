@@ -80,7 +80,10 @@ These answer different questions and are not duplicates:
 
 ## Clients
 
-- **Web Today** reads `/hub/today`, whose approvals derive from Needs you.
+- **Web Today** reads `/hub/today`, whose approvals derive from Needs you, and matches each one to
+  its Needs you items by Task. The row's menu defers all of them or asks for context on them, and
+  shows any `context` in full. `context_request` items are their own group, Asked of you, each
+  with a reply box under the question.
 - **MCP `brief`** returns `needsYou` (up to 20) and `changed` (top 5 stories) beside the day plan.
 - **Android** Home, Needs you widget and Brief widget read Needs you, Working and Since, and mark
   Since read through the server marker.

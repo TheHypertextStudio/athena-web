@@ -10,11 +10,11 @@ keeping is saved to the Task on purpose.
 
 ## What it can be attached to
 
-| `kind`    | Work                                             | Who reads it                    | Who adds to it                                      |
-| --------- | ------------------------------------------------ | ------------------------------- | --------------------------------------------------- |
-| `session` | A session Athena runs                            | The person she works for        | The same person                                     |
-| `session` | A registered agent's session                     | Anyone who can see the Task     | `contribute` on the Task, and the agent             |
-| `claim`   | A Task taken from the work queue (`next_work`)   | Anyone who can see the Task     | `contribute` on the Task, and the agent holding it  |
+| `kind`    | Work                                           | Who reads it                | Who adds to it                                     |
+| --------- | ---------------------------------------------- | --------------------------- | -------------------------------------------------- |
+| `session` | A session Athena runs                          | The person she works for    | The same person                                    |
+| `session` | A registered agent's session                   | Anyone who can see the Task | `contribute` on the Task, and the agent            |
+| `claim`   | A Task taken from the work queue (`next_work`) | Anyone who can see the Task | `contribute` on the Task, and the agent holding it |
 
 Work the caller cannot see is `404`. The ongoing Athena conversation is also `404`: it never ends, so
 context on it would never be deleted.

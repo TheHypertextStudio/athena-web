@@ -18,6 +18,10 @@ const detailPath = join(
   root,
   'apps/web/src/app/(app)/orgs/[orgId]/initiatives/[initiativeId]/initiative-detail-client.tsx',
 );
+const detailOverviewPath = join(
+  root,
+  'apps/web/src/components/initiatives/initiative-overview.tsx',
+);
 const mastheadPath = join(
   root,
   'apps/web/src/components/initiatives/initiative-masthead-metadata.tsx',
@@ -96,10 +100,13 @@ describe('Initiative visual contract', () => {
 
   it('keeps Initiative overview document-first: the document and a latest update, nothing else', () => {
     const detail = source(detailPath);
-    expect(detail).toContain('<TemplateAwareEntityDocument');
-    expect(detail).toContain('<LatestUpdateSummary');
-    expect(detail.indexOf('<TemplateAwareEntityDocument')).toBeLessThan(
-      detail.indexOf('<LatestUpdateSummary'),
+    const overview = source(detailOverviewPath);
+    // The page mounts the tab; the tab's own component decides the order of its contents.
+    expect(detail).toMatch(/<InitiativeOverview\s/);
+    expect(overview).toContain('<TemplateAwareEntityDocument');
+    expect(overview).toContain('<LatestUpdateSummary');
+    expect(overview.indexOf('<TemplateAwareEntityDocument')).toBeLessThan(
+      overview.indexOf('<LatestUpdateSummary'),
     );
     expect(detail).toContain("tab === 'overview' || tab === 'updates'");
     // The connected-work rollup card used to sit between them: two headline-sized zeros counting
@@ -107,6 +114,7 @@ describe('Initiative visual contract', () => {
     // you to go to that tab. The counts are the rows on that tab, and the health spread now sits
     // beside them.
     expect(detail).not.toContain('<InitiativeOverviewSummary');
+    expect(overview).not.toContain('<InitiativeOverviewSummary');
   });
 
   it('gives the Initiative overview a restrained canonical MD3 headline scale', () => {

@@ -35,6 +35,7 @@ export const initiativeRow: InitiativeRow = {
   targetDateResolution: null,
   targetDateFiscalYearStartMonth: null,
   health: null,
+  goal: null,
 };
 
 /** A complete Project storage fixture for aggregate projection tests. */

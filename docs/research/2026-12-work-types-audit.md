@@ -12,18 +12,18 @@ per-template status set and no new relationship.
 
 ## What a template can change
 
-| Aspect                            | Template can set it   | Where                                                         |
-| --------------------------------- | --------------------- | ------------------------------------------------------------- |
-| Name, icon, purpose               | Yes                   | `domains/work/src/contracts/work-template.ts`                 |
-| Starting text, priority, cadence  | Yes                   | `payload` in the same file                                    |
-| Starting status                   | Yes                   | `defaultStatusKey`                                            |
-| Child work, dates, dependencies   | Yes                   | `blueprint`, `docs/engineering/specs/work-template-blueprints.md` |
-| Repeating work                    | Programs only         | `defaultSchedules`                                            |
-| The set of statuses               | No, by design         | Statuses belong to the workspace or a team (`packages/db/src/schema/work-status.ts`) |
-| Fields                            | Initiatives, one goal | `screen.measure` and `initiative.goal`, added with this audit |
-| What the page leads with          | Initiatives only      | `screen`, added with this audit                               |
-| Default list view                 | No                    | Saved views are separate (`domains/work/src/contracts/saved-view.ts`) |
-| Its place on Today                | No                    | Today treats every Task the same                              |
+| Aspect                           | Template can set it   | Where                                                                                |
+| -------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| Name, icon, purpose              | Yes                   | `domains/work/src/contracts/work-template.ts`                                        |
+| Starting text, priority, cadence | Yes                   | `payload` in the same file                                                           |
+| Starting status                  | Yes                   | `defaultStatusKey`                                                                   |
+| Child work, dates, dependencies  | Yes                   | `blueprint`, `docs/engineering/specs/work-template-blueprints.md`                    |
+| Repeating work                   | Programs only         | `defaultSchedules`                                                                   |
+| The set of statuses              | No, by design         | Statuses belong to the workspace or a team (`packages/db/src/schema/work-status.ts`) |
+| Fields                           | Initiatives, one goal | `screen.measure` and `initiative.goal`, added with this audit                        |
+| What the page leads with         | Initiatives only      | `screen`, added with this audit                                                      |
+| Default list view                | No                    | Saved views are separate (`domains/work/src/contracts/saved-view.ts`)                |
+| Its place on Today               | No                    | Today treats every Task the same                                                     |
 
 ## Product launch
 

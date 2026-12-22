@@ -46,6 +46,7 @@ export async function createBillingLifecycleDb(): Promise<BillingLifecycleDbFixt
       working_weekdays integer[] not null default '{1,2,3,4,5}',
       work_template_authoring text not null default 'contributors',
       approval_routing jsonb,
+      agent_pickup text not null default 'labeled',
       initiative_max_depth integer not null default 2,
       auto_complete_parent_tasks boolean not null default true,
       estimation_scale estimation_scale not null default 'fibonacci',

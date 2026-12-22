@@ -31,6 +31,7 @@ vi.mock('../../src/app/(app)/today/use-today-data', () => ({
 }));
 vi.mock('../../src/app/(app)/today/use-today-actions', () => ({
   useTodayActions: () => ({
+    deferral: { defer: vi.fn(), deferring: false, reasonFor: null, cancelReason: vi.fn() },
     completing: false,
     suggestionBusy: false,
     complete: vi.fn(),

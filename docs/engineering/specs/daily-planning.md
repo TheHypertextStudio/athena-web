@@ -65,18 +65,31 @@ Task placement and duration provenance distinguish human choices from generated 
 
 Today derives Now and following work from individual accepted allocations. Recorded intervals and completed tasks remove work from execution without rewriting commitments. Fixed events take precedence over the next task unless work is already active. An active day shows Plan and Now before the attention backlog. Unplanned days keep attention first, and approvals remain visible in both states. An accepted-plan edit enters the planner rather than invoking legacy inline timebox writes.
 
-Accepted shared-agenda entries retain their session identity. Legacy inline bounds controls and item removal cannot mutate them; Adjust plan opens the revision flow. The API rejects legacy timebox edits and removal on accepted days. A pending move to tomorrow guards confirmation and navigation, applies removal against the latest draft only after success, and retains the edited task on failure.
+Accepted shared-agenda entries retain their session identity. Legacy inline bounds controls and item removal cannot mutate them; Adjust plan opens the revision flow. The API rejects legacy timebox edits and removal on accepted days. A pending deferral guards confirmation and navigation, applies removal against the latest draft only after success, and retains the edited task on failure.
 
 ## Planning usage data
 
 Docket records what happens to planned work so planning can respond to habits such as repeated deferral. Each decision writes one `planning_event` row (`hubId`, `userId`, `date`, `taskId`, `organizationId`, `kind`, `destinationDate`, `at`). The kinds are `deferred`, `removed`, `carried_over` and `completed`. The row's date is the day the task was planned for.
 
-- `POST /v1/daily-plan/day/:date/defer` puts the task on a later day, once, and records `deferred` with that destination in the same transaction. It leaves the day's draft and accepted plan alone; the client saves its draft without the task. Web's Move to tomorrow and Android's defer swipe both use it.
+- `POST /v1/daily-plan/day/:date/defer` puts the task on a later day, once, and records `deferred` with that destination in the same transaction. See Deferring.
+- `DELETE /v1/daily-plan/day/:date/deferrals/:taskId` undoes a deferral: the task returns to the day it left and the `deferred` event is deleted. On an accepted day only the later day's item is removed.
 - `PUT /day/:date/draft` records `removed` for each task the save drops, except a task already deferred from that day, because that save is the same deferral.
 - The review of earlier work records `deferred` for Another date, `carried_over` for Today (destination: the review day), `removed` for Backlog and `completed` for Done, in the review's transaction.
 - Marking a plan item done, through `PATCH /v1/daily-plan/:id` or `plan_day`, records `completed` once. `plan_day`'s `remove` records `removed`.
 
 `GET /v1/me/planning/stats?days=N` (default 14, at most 90) returns one entry per day ending today in the Hub timezone, with distinct planned, completed and deferred tasks, and the tasks deferred on two or more of those days. Planned counts the original accepted commitment plus any task with an event that day. Completed also counts a planned task whose `completedAt` falls on that day, so completions made outside planning still count. `plan_day` returns the last seven days as its `planning` field. The data is private to the person: only their own session or token reads it, and no workspace or admin surface does. Migration `0202` backfills events from review decisions and from tasks dropped between an accepted plan's original and current revisions.
+
+## Deferring
+
+Web's Defer, on Today's Now card and on unscheduled work in the planner, sends no `targetDate`. Docket moves the task to the first workday after today (or after the day it leaves, if that is later) with room for its planned minutes. The minutes come from the day's plan, else the task's estimate, else 45. Room is the day's working hours, less calendar commitments, less the minutes already planned there; work already on that day's calendar counts once. A workday is one with saved working hours, or Monday to Friday when the person has saved none. If no day in the next two weeks has room, the task goes to the day with the most. Unless the day's plan is accepted, the item leaves the day in the same transaction and keeps its place for Undo.
+
+The response names the destination and a friction level, counted from the person's own `planning_event` rows and plans, including the deferral being made:
+
+- `none`: the notice says where the task went and offers Undo.
+- `warn`: more than 30% of the work was deferred on at least three of the last five days. The same notice adds that in one sentence.
+- `reason_required`: the task is being deferred from a third different day. Without a `reason` the request returns 409 (`defer_reason_required`) and moves nothing. Web asks for one of Blocked, Not important right now, Needs more information or Other, with a comment that Other requires. The reason is posted on the task as a comment, so this notice offers no Undo.
+
+A client that sends `targetDate` chooses the day itself. Its request always moves the task, leaves the original day alone, and returns the level without requiring a reason. The rules are in `domains/planning/src/deferral.ts`.
 
 ## Release acceptance
 

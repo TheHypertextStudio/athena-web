@@ -97,7 +97,7 @@ async function loadComment(orgId: string, id: string): Promise<CommentRow> {
 }
 
 /** Reapply idempotent comment projections after a fresh write or an uncertain-response replay. */
-async function projectCommentWrite(
+export async function projectCommentWrite(
   orgId: string,
   row: CommentRow,
   attachmentIds: readonly string[] = [],

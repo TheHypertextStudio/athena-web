@@ -2,17 +2,24 @@
 
 import type { HubTodayOut, HubTodayPlanItem, HubTodaySuggestion } from '../../../lib/contracts/hub';
 import { notifyFailure } from '@docket/ui/components';
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import { useAgendaTimeboxMutation } from '@/components/agenda/agenda-timebox-mutation';
 import { CALENDAR_ITEMS_PREFIX } from '@/components/calendar/calendar-mutation-cache';
+import {
+  type DeferrableTask,
+  type TaskDeferral,
+  useTaskDeferral,
+} from '@/components/daily-planning/use-task-deferral';
 import { useTimerControls } from '@/components/time-tracking/use-timer';
 import { api } from '@/lib/api';
 import { optimisticPatch, queryKeys, unwrap, useApiMutation } from '@/lib/query';
 
 /** Inline actions available from Today without reproducing detailed workflows. */
 export interface TodayActions {
+  /** The deferral in progress, for the prompt that asks why. */
+  readonly deferral: TaskDeferral;
   readonly completing: boolean;
   readonly suggestionBusy: boolean;
   readonly complete: (item: HubTodayPlanItem) => void;
@@ -60,6 +67,28 @@ function withoutItem(previous: HubTodayOut, planItemId: string): HubTodayOut {
   };
 }
 
+/** Defer from Today, refreshing every read of the day once the task has moved or come back. */
+function useTodayDeferral(date: string, dayKeys: readonly QueryKey[]): TaskDeferral {
+  const queryClient = useQueryClient();
+  const refresh = ({ taskId, organizationId }: DeferrableTask): void => {
+    for (const queryKey of [...dayKeys, queryKeys.task(organizationId, taskId)]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  };
+  return useTaskDeferral({
+    date,
+    onMoved: (task) => {
+      optimisticPatch<HubTodayOut>(queryClient, queryKeys.today(date), (previous) =>
+        previous.plan
+          .filter((entry) => entry.id === task.taskId)
+          .reduce((day, entry) => withoutItem(day, entry.planItemId), previous),
+      );
+      refresh(task);
+    },
+    onRestored: refresh,
+  });
+}
+
 /** Bind semantic Today mutations and shared cache invalidation to one date. */
 export function useTodayActions(date: string): TodayActions {
   const queryClient = useQueryClient();
@@ -94,21 +123,7 @@ export function useTodayActions(date: string): TodayActions {
     invalidateKeys: dayKeys,
   });
 
-  const deferMutation = useApiMutation({
-    mutationFn: (item: HubTodayPlanItem) =>
-      unwrap(
-        () => api.v1['daily-plan'][':id'].$delete({ param: { id: item.planItemId } }),
-        'Could not defer that task.',
-      ),
-    onMutate: (item) =>
-      optimisticPatch<HubTodayOut>(queryClient, queryKeys.today(date), (previous) =>
-        withoutItem(previous, item.planItemId),
-      ),
-    onError: (_error, _item, context) => context?.rollback(),
-    onSettled: (_data, _error, item) =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.task(item.organizationId, item.id) }),
-    invalidateKeys: dayKeys,
-  });
+  const deferral = useTodayDeferral(date, dayKeys);
 
   const promoteMutation = useApiMutation({
     mutationFn: (vars: { item: HubTodayPlanItem; beforeSort: number }) =>
@@ -213,13 +228,18 @@ export function useTodayActions(date: string): TodayActions {
   );
 
   return {
+    deferral,
     completing: completeMutation.isPending,
     suggestionBusy: addMutation.isPending || starting,
     complete: (item) => {
       completeMutation.mutate(item);
     },
     defer: (item) => {
-      deferMutation.mutate(item);
+      void deferral.defer({
+        taskId: item.id,
+        organizationId: item.organizationId,
+        title: item.title,
+      });
     },
     promote: (item, beforeSort) => {
       promoteMutation.mutate({ item, beforeSort });

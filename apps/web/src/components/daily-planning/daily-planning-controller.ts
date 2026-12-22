@@ -330,7 +330,10 @@ export function useDailyPlanningController() {
   const move = useDailyPlanningMove({
     date,
     confirming,
+    draft: store.draft,
+    titleFor: store.titleFor,
     removeTask: store.removeTask,
+    restoreTask: store.restoreTask,
     setError: store.setError,
   });
   const undo = usePlanUndo(store, confirm);

@@ -1,7 +1,7 @@
 # AGENTS.md - Project Athena Agent Guidelines
 
-> **Version**: 2.3.0
-> **Last Updated**: 2026-09-23
+> **Version**: 2.4.0
+> **Last Updated**: 2026-12-22
 > **Applies To**: All AI coding agents working on Project Athena
 
 This document defines the operational framework for AI agents contributing to Project Athena. All agents MUST adhere to these guidelines to ensure consistent, high-quality, autonomous development.
@@ -110,6 +110,22 @@ Every normal commit requires a substantive body with at least 100 non-comment ch
 must use plain language rather than a mandatory template. Explain what changed and why it belongs
 in the feature-oriented slice; use larger Markdown sections only when they improve readability.
 
+This repository takes no pull requests, so the commit body is the only explanation other developers
+get. It exists to give them understanding. A developer who took no part in the work must be able to
+read it, explain the change to someone else, and know which parts deserve the hardest look. Match
+the depth to the change: a small fix needs a few sentences, and a change of a thousand lines never
+fits in a few sentences. The 100-character minimum is a floor for the smallest commits, not a target.
+Cover each of these that applies:
+
+- The problem, and what behaves differently now
+- The design, and how its parts work together
+- The parts of the code it touches, and where to start reading
+- The decisions, what was passed over, and what the choice costs
+- For visible changes, what a person sees now and where any committed screenshots are
+- Anything not tried or not yet known to work; leave out test counts and passing checks
+
+Write what the diff cannot show. A list of files or the diff retold in prose explains nothing.
+
 Every commit created from a recognized agent environment requires a `Co-authored-by` trailer. The
 validator detects Codex, Claude Code, Cursor Agent, GitHub Copilot Agent, or the explicit
 `DOCKET_COMMIT_AGENT` marker. Human terminal commits do not require an agent trailer.
@@ -214,7 +230,8 @@ Commit behavior:
 
 1. Commit atomically after each completed task
 2. Use only `feat`, `fix`, or `chore` Conventional Commit types
-3. Include a substantive plain-language body for every normal commit
+3. Include a plain-language body whose depth matches the change, as [Commit Convention](#commit-convention)
+   describes
 4. No user approval required (project override)
 
 ---

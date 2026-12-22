@@ -26,6 +26,7 @@ const calls = vi.hoisted(() => ({
   resume: vi.fn(),
   delegate: vi.fn(),
   context: vi.fn(),
+  answers: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -55,6 +56,7 @@ vi.mock('@/lib/api', () => {
             returns: post(calls.resume),
             delegations: post(calls.delegate),
             context: post(calls.context),
+            answers: post(calls.answers),
           },
         },
         orgs: {
@@ -100,6 +102,12 @@ const request = {
   title: 'Renew the venue contract',
   detail: 'Sign for **two years**.',
   note: 'What did we pay last year?',
+} as unknown as NeedsYouItem;
+const blocked = {
+  ...review,
+  kind: 'blocked',
+  reason: 'Which date should I ask for?',
+  summary: 'Drafted the email to the venue.',
 } as unknown as NeedsYouItem;
 
 /** The section reading the same two cached queries Today reads. */
@@ -299,6 +307,42 @@ it('lets a person answer a teammate who asked for context', async () => {
   });
   await waitFor(() => {
     expect(screen.queryByLabelText('Asked of you')).not.toBeInTheDocument();
+  });
+});
+
+it('lets a person answer an agent that had to stop', async () => {
+  open([blocked], []);
+  const group = screen.getByLabelText('Asked of you');
+  expect(within(group).getByText('Which date should I ask for?')).toBeInTheDocument();
+  expect(group).toHaveTextContent('Notes bot, about Send the donor notes');
+  expect(group).toHaveTextContent('Drafted the email to the venue.');
+  expect(within(group).getByRole('link', { name: task.title })).toHaveAttribute(
+    'href',
+    `/orgs/${task.organizationId}/tasks/${task.id}`,
+  );
+
+  fireEvent.change(within(group).getByLabelText(`Reply to Notes bot about ${task.title}`), {
+    target: { value: 'March 14.' },
+  });
+  fireEvent.click(within(group).getByRole('button', { name: 'Send' }));
+
+  await waitFor(() => {
+    expect(calls.answers).toHaveBeenCalledWith({ claimId: 'claim-1', answer: 'March 14.' });
+  });
+  await waitFor(() => {
+    expect(screen.queryByLabelText('Asked of you')).not.toBeInTheDocument();
+  });
+});
+
+it("defers an agent's question", async () => {
+  open([blocked], []);
+  await choose('In 1 hour');
+
+  await waitFor(() => {
+    expect(calls.defer).toHaveBeenCalledWith({
+      item: { kind: 'blocked', claimId: 'claim-1' },
+      until: expect.stringMatching(/Z$/) as string,
+    });
   });
 });
 

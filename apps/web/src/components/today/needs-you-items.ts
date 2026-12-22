@@ -16,6 +16,10 @@ export type NeedsYouQueue = InferResponseType<NeedsYouRoutes['$get'], 200>;
 export type NeedsYouItem = NeedsYouQueue['items'][number];
 /** Another person asking the signed-in person for context. */
 export type ContextRequestItem = Extract<NeedsYouItem, { kind: 'context_request' }>;
+/** An agent that had to stop until this person answers its question. */
+export type BlockedItem = Extract<NeedsYouItem, { kind: 'blocked' }>;
+/** An item answered in writing, in its own row. */
+export type ReplyItem = ContextRequestItem | BlockedItem;
 /** An item a person decides, so one they can defer or ask for context on. */
 export type DecidableItem = Exclude<NeedsYouItem, ContextRequestItem>;
 /** How the API names an item a person decides. */
@@ -31,6 +35,11 @@ export function isContextRequest(item: NeedsYouItem): item is ContextRequestItem
   return item.kind === 'context_request';
 }
 
+/** Whether an item wants a written answer. */
+export function isReplyItem(item: NeedsYouItem): item is ReplyItem {
+  return isContextRequest(item) || item.kind === 'blocked';
+}
+
 /** Name an item the way the defer, delegate, and resume routes expect. */
 export function decidableRef(item: DecidableItem): DecidableRef {
   switch (item.kind) {
@@ -43,7 +52,8 @@ export function decidableRef(item: DecidableItem): DecidableRef {
     case 'question':
       return { kind: 'question', elicitationId: item.question.id };
     case 'review':
-      return { kind: 'review', claimId: item.claimId };
+    case 'blocked':
+      return { kind: item.kind, claimId: item.claimId };
   }
 }
 
@@ -52,13 +62,13 @@ export function decidableTaskId(item: DecidableItem): string | null {
   return item.kind === 'question' ? item.question.task.id : (item.task?.id ?? null);
 }
 
-/** Group the items a person decides by the Task row that shows them. */
+/** Group the items a person decides by the Task row that shows them. Reply items have their own row. */
 export function decidableByTask(
   items: readonly NeedsYouItem[],
 ): ReadonlyMap<string, readonly DecidableItem[]> {
   const byTask = new Map<string, DecidableItem[]>();
   for (const item of items) {
-    if (isContextRequest(item)) continue;
+    if (isReplyItem(item)) continue;
     const taskId = decidableTaskId(item);
     if (taskId === null) continue;
     const group = byTask.get(taskId);

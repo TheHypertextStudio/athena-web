@@ -18,12 +18,21 @@ two copies of the same concept drift apart.
 
 One queue of everything an agent is waiting on the caller for: proposed actions (`kind:
 'decision'`), agent questions (`kind: 'question'`, an `agent_elicitation`), agent work to check
-(`kind: 'review'`) and other people's requests for context (`kind: 'context_request'`). Time-sensitive
+(`kind: 'review'`), questions from agents that had to stop (`kind: 'blocked'`) and other people's
+requests for context (`kind: 'context_request'`). Time-sensitive
 questions come first by expiry, then everything by when it was asked. Decisions are answered at the
-existing proposal decision routes; questions at `POST /v1/me/elicitations/:id/answer`.
+existing proposal decision routes; questions at `POST /v1/me/elicitations/:id/answer`; stopped agents
+at `POST /v1/hub/needs-you/answers`.
+
+A `blocked` item comes from `submit_work` with a `blockerReason`. The answer becomes a comment on the
+Task and is stored on the claim, which returns the Task to the queue, and `next_work` hands both the
+question and the answer to whichever agent takes it next (`services/work-queue-blocker.ts`). An agent
+that names a `blockerTaskId` instead asks nobody: the Task gets a dependency and returns when that
+Task closes.
 
 `/hub/today` `needsAttention.approvals` lists the Tasks behind this queue (`needsYouTaskIds`), so
-Today and Needs you can never disagree. A session with nothing proposed is not an approval.
+Today and Needs you can never disagree. Items answered in writing (`blocked`, `context_request`) are
+not approvals and are left out of it. A session with nothing proposed is not an approval.
 
 Each decision, question and review also lists `resources`: the files and links attached to its Task or
 sent with a comment on that Task, which is where an agent's deliverables go when it submits work. To
@@ -93,8 +102,8 @@ These answer different questions and are not duplicates:
 
 - **Web Today** reads `/hub/today`, whose approvals derive from Needs you, and matches each one to
   its Needs you items by Task. The row's menu defers all of them or asks for context on them, and
-  shows any `context` in full, then the `resources`, which open in the Library's side panel. `context_request` items are their own group, Asked of you, each
-  with a reply box under the question.
+  shows any `context` in full, then the `resources`, which open in the Library's side panel. `context_request` and
+  `blocked` items are their own group, Asked of you, each with a reply box under the question.
   Its Working section lists running sessions and `claims` as one set of rows, refreshed every 15
   seconds, and leaves out sessions whose question or result already waits in Needs you.
 - **MCP `brief`** returns `needsYou` (up to 20) and `changed` (top 5 stories) beside the day plan.

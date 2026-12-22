@@ -40,6 +40,12 @@ export function describeNeedsYouItem(item: NeedsYouSourceItem): NeedsYouSubject 
   if (item.kind === 'review') {
     return { title: item.task.title, detail: item.summary ?? '' };
   }
+  if (item.kind === 'blocked') {
+    return {
+      title: item.task.title,
+      detail: [item.reason, item.summary].filter(Boolean).join('\n\n'),
+    };
+  }
   // What would happen comes first, then why, the order an approval row uses.
   const [only, ...others] = item.items;
   const actions =

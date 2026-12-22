@@ -2,6 +2,15 @@
 import { SessionContextItemOut } from '@docket/athena/session-context-contract';
 import { z } from 'zod';
 
+/** A question an earlier claim on this task raised, and the answer a person gave. */
+export const AnsweredBlocker = z.object({
+  reason: z.string().describe('What stopped the earlier claim.'),
+  answer: z.string().describe("The person's answer, as Markdown."),
+  answeredBy: z.string().nullable().describe('Who answered, or null when they are gone.'),
+});
+/** One {@link AnsweredBlocker}. */
+export type AnsweredBlocker = z.infer<typeof AnsweredBlocker>;
+
 /** The claimed task, as `next_work` returns it. */
 export const ClaimedWork = z.object({
   claimId: z.string(),
@@ -13,6 +22,9 @@ export const ClaimedWork = z.object({
   claimedAt: z.string(),
   expiresAt: z.string(),
   renewed: z.boolean().describe('True when this session already held the claim.'),
+  answeredBlocker: AnsweredBlocker.nullable().describe(
+    'The newest answer to a blocker on this task, or null when there is none.',
+  ),
 });
 /** One {@link ClaimedWork}. */
 export type ClaimedWork = z.infer<typeof ClaimedWork>;

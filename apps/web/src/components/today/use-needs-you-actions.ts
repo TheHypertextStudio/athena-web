@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * `today/use-needs-you-actions` — defer an item, ask someone for context on it, or answer another
- * person who asked.
+ * `today/use-needs-you-actions` — defer an item, ask someone for context on it, or answer the
+ * person or agent who asked.
  *
  * @remarks
  * The row leaves as soon as the person chooses, so both cached reads that draw it are patched
@@ -18,12 +18,12 @@ import { api } from '@/lib/api';
 import { optimisticPatch, queryKeys, unwrap, useApiMutation } from '@/lib/query';
 
 import {
-  type ContextRequestItem,
   type DecidableItem,
   decidableRef,
   formatDeferTime,
   type NeedsYouItem,
   type NeedsYouQueue,
+  type ReplyItem,
 } from './needs-you-items';
 
 /** The Task row an action applies to, with every waiting item it stands for. */
@@ -52,10 +52,10 @@ export interface AskInput extends NeedsYouTarget {
   readonly note: string;
 }
 
-/** Answer another person's request. */
+/** Answer another person's request, or an agent that had to stop. */
 export interface AnswerInput {
-  readonly request: ContextRequestItem;
-  readonly summary: string;
+  readonly request: ReplyItem;
+  readonly text: string;
 }
 
 /** The three writes, each reporting success so a dialog knows when to close. */
@@ -196,21 +196,26 @@ function useAsk(date: string) {
   });
 }
 
-/** Send the context a teammate asked for. */
+/** Write an answer through the route its item belongs to. */
+function sendAnswer({ request, text }: AnswerInput) {
+  const routes = api.v1.hub['needs-you'];
+  return request.kind === 'blocked'
+    ? routes.answers.$post({ json: { claimId: request.claimId, answer: text } })
+    : routes.context.$post({ json: { requestId: request.requestId, summary: text } });
+}
+
+/** Send the answer a teammate or a stopped agent is waiting for. */
 function useAnswer(date: string) {
   const remove = useRemoveFromToday(date);
   return useApiMutation({
-    mutationFn: ({ request, summary }: AnswerInput) =>
-      unwrap(
-        () =>
-          api.v1.hub['needs-you'].context.$post({
-            json: { requestId: request.requestId, summary },
-          }),
-        'Could not send your answer.',
-      ),
+    mutationFn: (input: AnswerInput) =>
+      unwrap(() => sendAnswer(input), 'Could not send your answer.'),
     onSuccess: (_data, { request }) => {
       remove([request], null);
-      notify({ title: `Answer sent to ${request.from.name}`, tone: 'positive' });
+      notify({
+        title: request.kind === 'blocked' ? 'Answer sent' : `Answer sent to ${request.from.name}`,
+        tone: 'positive',
+      });
     },
     invalidateKeys: keysFor(date),
     failureTitle: 'Could not send your answer.',

@@ -2,7 +2,7 @@
  * `@docket/api` — the items behind Hub Needs you, before what the caller did with them.
  *
  * @remarks
- * Decisions, questions and reviews are derived from their own records on every read. Deferring an
+ * Decisions, questions, reviews and blockers are derived from their own records on every read. Deferring an
  * item or asking someone for context lives in `needs_you_hold` and is laid over this list by
  * {@link ../services/needs-you/holds}, so an item settled anywhere disappears here first and a hold
  * can never keep it alive.
@@ -12,6 +12,7 @@ import { inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type {
+  HubNeedsYouBlocked,
   HubNeedsYouDecision,
   HubNeedsYouQuestion,
   HubNeedsYouRef,
@@ -19,15 +20,16 @@ import type {
 } from '../contracts/hub-decisions';
 import { pendingElicitationsFor, toElicitationOut } from '../services/elicitation-service';
 import { agentCard, buildHubDecisions, loadAgentNames } from './hub-decisions';
-import { reviewItemsFor } from './hub-reviews';
+import { handedBackItemsFor } from './hub-reviews';
 
 /** The fields added to an item after it is read. */
 type HoldFields = 'context' | 'contextUnavailable' | 'resources';
-/** One decision, question or review as its own records describe it. */
+/** One decision, question, review or blocker as its own records describe it. */
 export type NeedsYouSourceItem =
   | Omit<z.input<typeof HubNeedsYouDecision>, HoldFields>
   | Omit<z.input<typeof HubNeedsYouQuestion>, HoldFields>
-  | Omit<z.input<typeof HubNeedsYouReview>, HoldFields>;
+  | Omit<z.input<typeof HubNeedsYouReview>, HoldFields>
+  | Omit<z.input<typeof HubNeedsYouBlocked>, HoldFields>;
 type QuestionItem = Extract<NeedsYouSourceItem, { kind: 'question' }>;
 type ElicitationEntry = Awaited<ReturnType<typeof pendingElicitationsFor>>[number];
 
@@ -67,6 +69,8 @@ export function needsYouRefKey(ref: HubNeedsYouRef): string {
       return `question:${ref.elicitationId}`;
     case 'review':
       return `review:${ref.claimId}`;
+    case 'blocked':
+      return `blocked:${ref.claimId}`;
     case 'context_request':
       return `context:${ref.requestId}`;
   }
@@ -75,7 +79,7 @@ export function needsYouRefKey(ref: HubNeedsYouRef): string {
 /** The key a hold stores for one item in the queue. */
 export function needsYouItemKey(item: NeedsYouSourceItem): string {
   if (item.kind === 'decision') return `decision:${item.sessionId}:${item.proposalGroupId}`;
-  return item.kind === 'question' ? `question:${item.question.id}` : `review:${item.claimId}`;
+  return item.kind === 'question' ? `question:${item.question.id}` : `${item.kind}:${item.claimId}`;
 }
 
 /** The Task an item is about, when there is one. */
@@ -87,17 +91,17 @@ export function needsYouTaskId(item: NeedsYouSourceItem): string | null {
  * Everything waiting on one person, including items they set aside.
  *
  * @param userId - The person whose queue to read.
- * @returns decisions, questions, and reviews, unsorted.
+ * @returns decisions, questions, reviews, and blockers, unsorted.
  */
 export async function loadNeedsYouItems(userId: string): Promise<NeedsYouSourceItem[]> {
-  const [decisions, questions, reviews] = await Promise.all([
+  const [decisions, questions, handedBack] = await Promise.all([
     buildHubDecisions(userId),
     pendingElicitationsFor(userId).then(questionItems),
-    reviewItemsFor(userId),
+    handedBackItemsFor(userId),
   ]);
   return [
     ...decisions.map((decision) => ({ kind: 'decision' as const, ...decision })),
     ...questions,
-    ...reviews,
+    ...handedBack,
   ];
 }

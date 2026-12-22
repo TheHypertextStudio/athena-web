@@ -103,6 +103,8 @@ The effects are estimates from the table at the top, not measurements.
 
 ### 1. Close a task when its work lands
 
+Done. See `apps/api/src/services/landed-work.ts`. It needs a connected GitHub App.
+
 Expected effect: finished tasks recorded per hour rise from 0.007 toward the rate work really lands.
 Files: `packages/integrations/src/github.ts`, `apps/api/src/routes/event-sync.ts`,
 `apps/api/src/lib/automation/rules-store.ts`, `apps/api/src/lib/automation/handlers-task-state.ts`.
@@ -116,6 +118,8 @@ Files: `packages/integrations/src/github.ts`, `apps/api/src/routes/event-sync.ts
 > workspace and a person without access.
 
 ### 2. Open the agent queue without a label
+
+Done. See `apps/api/src/services/work-queue-pickup.ts`. Existing workspaces have to turn it on.
 
 Expected effect: up to 55 unassigned tasks become available to agents at once, instead of none.
 Files: `apps/api/src/services/work-queue.ts`, `apps/api/src/mcp/work-queue-tools.ts`,
@@ -174,6 +178,8 @@ Expected effect: fewer finished tasks wait for a person to close them. Files:
 > that did the work check it. Test a full match, a missing point, no stated criteria and Undo.
 
 ### 7. Turn a blocker into a question
+
+Done. See `apps/api/src/services/work-queue-blocker.ts`.
 
 Expected effect: blocked tasks return to the queue as soon as someone answers, with no task to edit.
 Files: `apps/api/src/services/work-queue.ts`, `apps/api/src/services/elicitation-service.ts`.

@@ -4,7 +4,7 @@
  * @remarks
  * One queue across the caller's personal Athena and every workspace they belong to: pending
  * proposal groups they can decide, agent questions addressed to them, agent work handed back for
- * review ({@link loadNeedsYouItems}), and other people's requests for context
+ * review or stopped on a question ({@link loadNeedsYouItems}), and other people's requests for context
  * ({@link contextRequestItemsFor}). Items the caller deferred, or is waiting on context for, are
  * left out until they are due ({@link applyNeedsYouHolds}). Before this read, decisions and
  * questions reached clients through separate surfaces (`/hub/decisions`, `/hub/today` approvals, the elicitation
@@ -42,7 +42,7 @@ export function compareNeedsYou(a: Item, b: Item): number {
 function itemId(item: Item): string {
   if (item.kind === 'decision') return item.proposalGroupId;
   if (item.kind === 'question') return item.question.id;
-  return item.kind === 'review' ? item.claimId : item.requestId;
+  return item.kind === 'context_request' ? item.requestId : item.claimId;
 }
 
 /**
@@ -67,7 +67,8 @@ export async function buildHubNeedsYou(
 
 /**
  * The Tasks the caller's Needs you items are about, for Today's approvals pane, so Today and Needs
- * you can never disagree about what is waiting.
+ * you can never disagree about what is waiting. Requests that want a written answer are not
+ * approvals and are left out.
  *
  * @param userId - The authenticated user.
  */
@@ -76,7 +77,7 @@ export async function needsYouTaskIds(userId: string): Promise<string[]> {
   const ids = items.flatMap((item) => {
     if (item.kind === 'question') return [item.question.task.id];
     if (item.kind === 'review') return [item.task.id];
-    if (item.kind === 'context_request') return [];
+    if (item.kind === 'context_request' || item.kind === 'blocked') return [];
     return item.task ? [item.task.id] : [];
   });
   return [...new Set(ids)];

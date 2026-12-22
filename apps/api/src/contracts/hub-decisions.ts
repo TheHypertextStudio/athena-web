@@ -180,6 +180,26 @@ export const HubNeedsYouReview = z
   })
   .meta({ id: 'HubNeedsYouReview', description: 'Agent work waiting for review in Needs you.' });
 
+/** Work an agent stopped on, with the question that stopped it. */
+export const HubNeedsYouBlocked = z
+  .object({
+    kind: z.literal('blocked').describe('A question from an agent that had to stop.'),
+    claimId: z
+      .string()
+      .describe('The work-queue claim; answer through `POST /v1/hub/needs-you/answers`.'),
+    organizationId: OrganizationId.describe('The workspace the Task belongs to.'),
+    agent: HubDecisionAgent,
+    task: HubDecisionTask,
+    requestedAt: z.string().describe('ISO-8601 instant the agent stopped.'),
+    reason: z.string().describe('What stopped the work, in the words of the agent.'),
+    summary: z
+      .string()
+      .nullable()
+      .describe('What the agent did before it stopped, also posted as a comment on the Task.'),
+    ...decidingMaterial,
+  })
+  .meta({ id: 'HubNeedsYouBlocked', description: 'Work waiting for an answer in Needs you.' });
+
 /** Another person asking the caller for context on something they have to decide. */
 export const HubNeedsYouContextRequest = z
   .object({
@@ -209,11 +229,13 @@ export const HubNeedsYouItem = z
     HubNeedsYouDecision,
     HubNeedsYouQuestion,
     HubNeedsYouReview,
+    HubNeedsYouBlocked,
     HubNeedsYouContextRequest,
   ])
   .meta({
     id: 'HubNeedsYouItem',
-    description: 'A decision, question, review, or context request waiting on the caller.',
+    description:
+      'A decision, question, review, stopped work, or context request waiting on the caller.',
   });
 /** Needs you item value. */
 export type HubNeedsYouItem = z.infer<typeof HubNeedsYouItem>;
@@ -249,6 +271,10 @@ const ReviewRef = z.object({
   kind: z.literal('review'),
   claimId: z.string().min(1).describe('The work-queue claim under review.'),
 });
+const BlockedRef = z.object({
+  kind: z.literal('blocked'),
+  claimId: z.string().min(1).describe('The work-queue claim that stopped.'),
+});
 const ContextRequestRef = z.object({
   kind: z.literal('context_request'),
   requestId: z.string().min(1).describe('The context request.'),
@@ -256,7 +282,7 @@ const ContextRequestRef = z.object({
 
 /** Names one item in the caller's queue. */
 export const HubNeedsYouRef = z
-  .discriminatedUnion('kind', [DecisionRef, QuestionRef, ReviewRef, ContextRequestRef])
+  .discriminatedUnion('kind', [DecisionRef, QuestionRef, ReviewRef, BlockedRef, ContextRequestRef])
   .meta({ id: 'HubNeedsYouRef', description: "One item in the caller's Needs you queue." });
 /** Needs you reference value. */
 export type HubNeedsYouRef = z.infer<typeof HubNeedsYouRef>;
@@ -274,7 +300,7 @@ export const HubNeedsYouDeferIn = z
 /** Body for asking someone to gather context first. */
 export const HubNeedsYouDelegateIn = z
   .object({
-    item: z.discriminatedUnion('kind', [DecisionRef, QuestionRef, ReviewRef]),
+    item: z.discriminatedUnion('kind', [DecisionRef, QuestionRef, ReviewRef, BlockedRef]),
     to: z
       .discriminatedUnion('kind', [
         z.object({ kind: z.literal('athena') }),
@@ -294,6 +320,14 @@ export type HubNeedsYouDelegateIn = z.infer<typeof HubNeedsYouDelegateIn>;
 export const HubNeedsYouResumeIn = z
   .object({ item: HubNeedsYouRef })
   .meta({ id: 'HubNeedsYouResumeIn', description: 'Bring an item back now.' });
+
+/** Body for answering an agent that had to stop. */
+export const HubNeedsYouAnswerIn = z
+  .object({
+    claimId: z.string().min(1).describe('The claim being answered.'),
+    answer: z.string().trim().min(1).max(10_000).describe('The answer, as Markdown.'),
+  })
+  .meta({ id: 'HubNeedsYouAnswerIn', description: 'An answer that puts the Task back to work.' });
 
 /** Body for answering another person's request for context. */
 export const HubNeedsYouContextIn = z

@@ -14,7 +14,8 @@
  *   urgent pane" (`apps/api/src/contracts/hub.ts`), and the product doctrine backs it: an agent never
  *   quietly changes things on someone's behalf. A signature outranks anything self-scheduled, so
  *   it sits first.
- * - **Asked of you** — a teammate has a decision to make and asked this person for context.
+ * - **Asked of you** — a teammate has a decision to make and asked this person for context, or an
+ *   agent stopped on a question only a person can answer. Both are answered in the row.
  * - **Blocked** — a dependency is incomplete, so the task cannot move no matter what else happens.
  * - **Due today** — a deadline lands today on a task that was never accepted into the plan. This is
  *   the one thing on the page a person could otherwise miss entirely.
@@ -41,16 +42,16 @@ import { EntityList } from '@docket/ui/components';
 import { Stack } from '@docket/ui/primitives';
 import { type JSX, type ReactNode, useMemo } from 'react';
 
-import { ContextRequests } from './context-requests';
 import { DecisionDetail } from './decision-detail';
 import HubTaskRow from './hub-task-row';
 import {
   type DecidableItem,
   decidableByTask,
-  isContextRequest,
+  isReplyItem,
   type NeedsYouItem,
 } from './needs-you-items';
 import { NeedsYouMenu } from './needs-you-menu';
+import { ReplyRequests } from './reply-requests';
 import { TodaySection } from './today-section';
 import { type NeedsYouActions, useNeedsYouActions } from './use-needs-you-actions';
 
@@ -174,7 +175,7 @@ export default function NeedsAttention({
 }: NeedsAttentionProps): JSX.Element | null {
   const actions = useNeedsYouActions({ date, displayTimezone });
   const waitingByTask = useMemo(() => decidableByTask(waiting), [waiting]);
-  const requests = useMemo(() => waiting.filter(isContextRequest), [waiting]);
+  const requests = useMemo(() => waiting.filter(isReplyItem), [waiting]);
   const counts = [reviews, approvals, requests, blocked, dueToday].map((group) => group.length);
   const total = counts.reduce((sum, count) => sum + count, 0);
   if (total === 0) return null;
@@ -191,10 +192,11 @@ export default function NeedsAttention({
           <DecisionRows heading="Approvals" tasks={approvals} {...decisions} />
         </Group>
         <Group heading="Asked of you" count={requests.length} showCount={showCount}>
-          <ContextRequests
+          <ReplyRequests
             heading="Asked of you"
             requests={requests}
             orgName={orgName}
+            displayTimezone={displayTimezone}
             actions={actions}
           />
         </Group>

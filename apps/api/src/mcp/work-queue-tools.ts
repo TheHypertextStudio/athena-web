@@ -50,7 +50,7 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Take the next task',
       description:
-        'Claim the next open task for this agent: delegated to you, labeled agent-ready, or unassigned where the workspace allows it; unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work. Finish with submit_work.',
+        'Claim the next open task for this agent: delegated to you, labeled agent-ready, or unassigned where the workspace allows it; unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work and any answered blocker. Finish with submit_work.',
       inputSchema: {
         orgId: orgIdParam,
         capabilities: z
@@ -96,7 +96,7 @@ function registerSubmitWork(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Submit claimed work',
       description:
-        'Close your claim on a task from next_work. done completes it; needs_review leaves it started for a person to check; blocked keeps it out of the queue until the task changes and needs blockerReason. The summary is posted as a task comment with any attachmentIds.',
+        'Close your claim on a task from next_work. done completes it; needs_review leaves it started for a person to check; blocked asks a person blockerReason, or waits for blockerTaskId, and then returns to the queue. The summary is posted as a task comment with any attachmentIds.',
       inputSchema: {
         orgId: orgIdParam,
         taskId: TaskId.describe('The task you claimed with next_work.'),
@@ -106,7 +106,8 @@ function registerSubmitWork(server: McpRegistrar, ctx: McpContext): void {
           .string()
           .min(1)
           .optional()
-          .describe('Required when outcome is blocked: what stops the work.'),
+          .describe('For blocked: the question a person has to answer.'),
+        blockerTaskId: TaskId.optional().describe('For blocked: the task that must finish first.'),
         attachmentIds: DeliverableIds.optional().describe(
           'Private deliverable drafts from upload_deliverable to attach to the summary.',
         ),
@@ -134,6 +135,7 @@ function registerSubmitWork(server: McpRegistrar, ctx: McpContext): void {
           outcome: input.outcome,
           summary: input.summary,
           blockerReason: input.blockerReason,
+          blockerTaskId: input.blockerTaskId,
           attachmentIds: input.attachmentIds,
         });
         return jsonResult(result);

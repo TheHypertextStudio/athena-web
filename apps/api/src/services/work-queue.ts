@@ -25,7 +25,7 @@ import {
   type WorkClaimOutcome,
 } from '@docket/db';
 import { canActor } from '@docket/authz';
-import { and, asc, eq, exists, gt, inArray, isNull, lt, not, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, isNull, lt, not, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -38,6 +38,7 @@ import { teamWorkflows } from '../mcp/workflow-states';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { enqueueSearchUpsert } from '../search/write-through';
 import { completeTask } from './complete-task';
+import { answeredBlocker, isHandedBack, waitForTask } from './work-queue-blocker';
 import { lacksOnlyDescription, mayPickUp, pickupRule } from './work-queue-pickup';
 
 /** A claim with no activity for this long expires and its task returns to the pool. */
@@ -85,8 +86,10 @@ export interface SubmitWorkInput {
   readonly outcome: SubmitOutcome;
   /** What was done, posted on the task as a comment. */
   readonly summary: string;
-  /** Required for `blocked`: what stops the work. */
+  /** What stops the work, for `blocked`: a question for a person unless a task is named. */
   readonly blockerReason?: string | undefined;
+  /** The task that has to finish first, for `blocked`. */
+  readonly blockerTaskId?: string | undefined;
   /** Private deliverable drafts to attach to the summary comment. */
   readonly attachmentIds?: readonly string[] | undefined;
   readonly now?: Date;
@@ -150,7 +153,7 @@ function isOpen(row: TaskRow): boolean {
 }
 
 /** Project a claim and its task into the public {@link ClaimedWork}. */
-function claimedWork(claim: ClaimRow, row: TaskRow, renewed: boolean): ClaimedWork {
+async function claimedWork(claim: ClaimRow, row: TaskRow, renewed: boolean): Promise<ClaimedWork> {
   return {
     claimId: claim.id,
     taskId: row.id,
@@ -161,6 +164,7 @@ function claimedWork(claim: ClaimRow, row: TaskRow, renewed: boolean): ClaimedWo
     claimedAt: claim.claimedAt.toISOString(),
     expiresAt: new Date(claim.lastActivityAt.getTime() + CLAIM_IDLE_MS).toISOString(),
     renewed,
+    answeredBlocker: await answeredBlocker(row.id),
   };
 }
 
@@ -212,18 +216,6 @@ async function candidateTasks(
       .from(workClaim)
       .where(and(eq(workClaim.taskId, task.id), isNull(workClaim.releasedAt))),
   );
-  const parkedSinceLastChange = exists(
-    db
-      .select({ one: sql`1` })
-      .from(workClaim)
-      .where(
-        and(
-          eq(workClaim.taskId, task.id),
-          inArray(workClaim.outcome, ['blocked', 'needs_review']),
-          gt(workClaim.releasedAt, task.updatedAt),
-        ),
-      ),
-  );
   // Lattice routing turns a labeled task into its owner's Athena assignment; the queue must not
   // hand the same task to a second agent while that assignment is running.
   const activeAssignment = exists(
@@ -265,7 +257,7 @@ async function candidateTasks(
         not(liveClaim),
         not(activeAssignment),
         not(openBlocker),
-        not(parkedSinceLastChange),
+        not(isHandedBack()),
         not(lacksCapability(capabilities)),
       ),
     )
@@ -350,7 +342,7 @@ export async function nextWork(input: NextWorkInput): Promise<NextWorkResult> {
     const claim = await insertClaim(claimant, row.id, now);
     if (!claim) continue;
     const started = await startClaimedTask(claimant, row);
-    return { work: claimedWork(claim, started, false), needDescription: 0 };
+    return { work: await claimedWork(claim, started, false), needDescription: 0 };
   }
   if (rule === 'labeled') return { work: null, needDescription: 0 };
   const undescribed = await candidateTasks(
@@ -396,28 +388,39 @@ async function postSummary(input: SubmitWorkInput): Promise<string> {
   return row.id;
 }
 
+/** What a submission says stops the work; both null unless it is `blocked`. */
+function blockerOf(input: SubmitWorkInput) {
+  if (input.outcome !== 'blocked') return { blockerReason: null, blockerTaskId: null };
+  const { blockerReason = null, blockerTaskId = null } = input;
+  if (!blockerTaskId && !blockerReason?.trim()) {
+    throw new ValidationError([
+      {
+        message: 'A blocked submission needs a blockerReason or a blockerTaskId',
+        path: ['blockerReason'],
+      },
+    ]);
+  }
+  return { blockerReason, blockerTaskId };
+}
+
 /**
  * Close the claimant's claim on a task with an outcome.
  *
  * @remarks
- * `done` completes the task. `needs_review` leaves it started for a person to check, and
- * `blocked` leaves it where it is; both keep the task out of the queue until someone changes it,
- * and the claim keeps its outcome so review lists can find it. Every outcome posts the summary as a task
- * comment, with deliverables attached.
+ * `done` completes the task. `needs_review` leaves it started for a person to check. `blocked`
+ * leaves it where it is, waiting for the task it names or for a person's answer (see
+ * `work-queue-blocker.ts`). The claim keeps its outcome so Needs you can find it. Every outcome
+ * posts the summary as a task comment, with deliverables attached.
  *
  * @param input - The claimant, task, outcome, summary, and optional deliverables.
  * @returns the closed claim's id, the summary comment, and the task's resulting state.
- * @throws {ValidationError} When `blocked` has no reason.
+ * @throws {ValidationError} When `blocked` has neither a reason nor a task.
  * @throws {NotFoundError} When the claimant holds no live claim on the task.
  */
 export async function submitWork(input: SubmitWorkInput): Promise<SubmitWorkResult> {
   const now = input.now ?? new Date();
   const { claimant } = input;
-  if (input.outcome === 'blocked' && !input.blockerReason?.trim()) {
-    throw new ValidationError([
-      { message: 'A blocked submission needs a blockerReason', path: ['blockerReason'] },
-    ]);
-  }
+  const blocker = blockerOf(input);
   await expireIdleClaims(claimant.organizationId, now);
   const [claim] = await db
     .select()
@@ -428,6 +431,11 @@ export async function submitWork(input: SubmitWorkInput): Promise<SubmitWorkResu
   const [row] = await db.select().from(task).where(eq(task.id, input.taskId)).limit(1);
   /* v8 ignore next -- @preserve defensive: the claim's foreign key cascades on task delete */
   if (!row) throw new NotFoundError('Task not found');
+  if (blocker.blockerTaskId) {
+    const { organizationId, actorId } = claimant;
+    const { blockerTaskId } = blocker;
+    await waitForTask({ organizationId, actorId, blocked: row, blockerTaskId });
+  }
   const commentId = await postSummary(input);
   const state = input.outcome === 'done' ? await completeTask(row, claimant.actorId) : row.state;
   await db
@@ -437,7 +445,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<SubmitWorkResu
       lastActivityAt: now,
       outcome: input.outcome satisfies WorkClaimOutcome,
       summary: input.summary,
-      blockerReason: input.outcome === 'blocked' ? (input.blockerReason ?? null) : null,
+      ...blocker,
     })
     .where(eq(workClaim.id, claim.id));
   return { claimId: claim.id, taskId: row.id, outcome: input.outcome, commentId, state };

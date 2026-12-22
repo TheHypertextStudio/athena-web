@@ -1,5 +1,4 @@
 import { actor, cycle, db, project, task, taskDependency } from '@docket/db';
-import type { TaskActivityChange } from '@docket/connections/activity-contract';
 import {
   SubtaskCreate,
   TaskDependencyCreate,
@@ -14,11 +13,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import type { AppEnv } from '../context';
-import { ConflictError, CycleError, NotFoundError, ValidationError } from '../error';
-import { insertAuditEvents } from '../lib/provenance/audit-events';
+import { ConflictError, NotFoundError, ValidationError } from '../error';
 import { recordTaskDependency, settleTaskCreation } from '../lib/provenance/task-change-sets';
-import { serializableTx } from '../lib/serializable-tx';
-import { taskActivityRows } from '../lib/task-audit';
 import { labelsForSubjects, replaceLabels, resolveLabelSet } from '../lib/labels';
 import { encodeIdCursor, pageResultById, seekAfterId } from '../lib/list-cursor';
 import { created, ok, resourceUrl } from '../lib/ok';
@@ -26,6 +22,7 @@ import { apiDoc } from '../lib/openapi-route';
 import { finishTaskStateTransition } from '../lib/task-state';
 import { zJson, zParam, zQuery } from '../lib/validate';
 import { enqueueSearchUpsert } from '../search/write-through';
+import { addTaskDependency, writeDependencyActivity } from '../services/task-dependency';
 
 import {
   assertTaskCapability,
@@ -37,12 +34,8 @@ import {
   loadTask,
   toOut,
   toRef,
-  wouldCreateCycle,
 } from './task-helpers';
 import { landingTaskTransition, resolveTaskStatus } from '../lib/work-status';
-
-/** An open database transaction. */
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function listVisibleSubtasks(
   organizationId: string,
@@ -75,66 +68,6 @@ async function listVisibleSubtasks(
     visibleRows.push(...rows.filter(canView));
   }
   return visibleRows;
-}
-
-/** One endpoint's activity entry for a dependency edge. */
-interface DependencyActivity {
-  readonly taskId: string;
-  readonly title: string;
-  readonly change: TaskActivityChange;
-}
-
-/** Write the activity rows for both endpoints of a dependency edge through its transaction. */
-async function writeDependencyActivity(
-  tx: Tx,
-  tool: string,
-  orgId: string,
-  actorId: string,
-  activity: readonly DependencyActivity[],
-): Promise<void> {
-  await insertAuditEvents(
-    tx,
-    tool,
-    activity.flatMap((entry) =>
-      taskActivityRows({
-        organizationId: orgId,
-        taskId: entry.taskId,
-        title: entry.title,
-        actorId,
-        changes: [entry.change],
-      }),
-    ),
-  );
-}
-
-function dependencyActivities(
-  pathTask: typeof task.$inferSelect,
-  otherTask: typeof task.$inferSelect,
-  blockingTaskId: string,
-  blockedTaskId: string,
-) {
-  return [
-    {
-      taskId: blockingTaskId,
-      title: pathTask.id === blockingTaskId ? pathTask.title : otherTask.title,
-      change: {
-        field: 'dependency',
-        label: 'Dependency',
-        from: null,
-        to: `Blocks ${blockedTaskId === pathTask.id ? pathTask.title : otherTask.title}`,
-      },
-    },
-    {
-      taskId: blockedTaskId,
-      title: pathTask.id === blockedTaskId ? pathTask.title : otherTask.title,
-      change: {
-        field: 'dependency',
-        label: 'Dependency',
-        from: null,
-        to: `Blocked by ${blockingTaskId === pathTask.id ? pathTask.title : otherTask.title}`,
-      },
-    },
-  ];
 }
 
 /** Subtask + dependency routes, mounted on the tasks router at `/`. */
@@ -373,46 +306,14 @@ A task cannot block itself, and a new relationship cannot create a dependency cy
 
       const otherTask = await loadTask(orgId, otherId);
       await assertTaskCapability(orgId, actorId, otherTask, 'contribute');
-      const dependencyActivity = dependencyActivities(
-        pathTask,
-        otherTask,
-        blockingTaskId,
-        blockedTaskId,
-      );
-
-      // The duplicate-check, acyclic reachability check, and the insert run in one
-      // SERIALIZABLE transaction (data-model §7.4): READ COMMITTED lets two concurrent
-      // inserts of A→B and B→A each pass the guard and both commit, producing a 2-cycle.
-      await serializableTx(async (tx) => {
-        const existing = await tx
-          .select()
-          .from(taskDependency)
-          .where(
-            and(
-              eq(taskDependency.blockingTaskId, blockingTaskId),
-              eq(taskDependency.blockedTaskId, blockedTaskId),
-              eq(taskDependency.organizationId, orgId),
-            ),
-          )
-          .limit(1);
-        if (existing[0]) throw new ConflictError('Dependency edge already exists');
-
-        if (await wouldCreateCycle(tx, orgId, blockingTaskId, blockedTaskId)) {
-          throw new CycleError();
-        }
-
-        await tx
-          .insert(taskDependency)
-          .values({ blockingTaskId, blockedTaskId, organizationId: orgId });
-        await writeDependencyActivity(tx, 'add_dependency', orgId, actorId, dependencyActivity);
-        await recordTaskDependency(tx, {
-          orgId,
-          actorId,
-          blockingTaskId,
-          blockedTaskId,
-          linked: true,
-        });
+      const onPath = blockingTaskId === pathTask.id;
+      const added = await addTaskDependency({
+        orgId,
+        actorId,
+        blocking: onPath ? pathTask : otherTask,
+        blocked: onPath ? otherTask : pathTask,
       });
+      if (!added) throw new ConflictError('Dependency edge already exists');
 
       return created(
         c,

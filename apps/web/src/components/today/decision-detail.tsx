@@ -3,8 +3,8 @@
  * that came back and the files and links on its Task.
  *
  * @remarks
- * A review row already says what the agent did in its caption, so only decisions and questions add
- * their own words here.
+ * A review row already says what the agent did in its caption, and a stopped agent's question is its
+ * row's title, so only decisions and questions add their own words here.
  */
 import { Stack } from '@docket/ui/primitives';
 import type { JSX } from 'react';
@@ -28,7 +28,8 @@ interface ItemPartProps {
 /** Whether an item has anything to show beyond its row's title and caption. */
 function hasDetail(item: DecidableItem): boolean {
   return (
-    item.kind !== 'review' ||
+    item.kind === 'decision' ||
+    item.kind === 'question' ||
     item.context !== null ||
     item.contextUnavailable ||
     item.resources.length > 0
@@ -37,7 +38,7 @@ function hasDetail(item: DecidableItem): boolean {
 
 /** The actions an approval allows and why, or the question and what its answer allows. */
 function Ask({ item }: ItemPartProps): JSX.Element | null {
-  if (item.kind === 'review') return null;
+  if (item.kind === 'review' || item.kind === 'blocked') return null;
   const lines =
     item.kind === 'question'
       ? [item.question.question]

@@ -43,6 +43,14 @@ export const workClaim = pgTable(
     outcome: text('outcome').$type<WorkClaimOutcome>(),
     summary: text('summary'),
     blockerReason: text('blocker_reason'),
+    /** The task this one waits for, when that is what blocks it. Nobody is asked about it. */
+    blockerTaskId: text('blocker_task_id').references(() => task.id, { onDelete: 'set null' }),
+    /** What a person answered to `blockerReason`; the task is back in the queue once it is set. */
+    blockerAnswer: text('blocker_answer'),
+    blockerAnsweredBy: text('blocker_answered_by').references(() => actor.id, {
+      onDelete: 'set null',
+    }),
+    blockerAnsweredAt: timestamp('blocker_answered_at', { withTimezone: true }),
   },
   (t) => [
     uniqueIndex('work_claim_live_task_uq')
@@ -57,6 +65,10 @@ export const workClaim = pgTable(
     check(
       'work_claim_released_outcome_check',
       sql`(${t.releasedAt} is null) = (${t.outcome} is null)`,
+    ),
+    check(
+      'work_claim_blocker_answer_check',
+      sql`(${t.blockerAnswer} is null) = (${t.blockerAnsweredAt} is null)`,
     ),
   ],
 );

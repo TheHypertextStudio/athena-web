@@ -1,33 +1,34 @@
 /**
- * `@docket/api` — agent work handed back for review, for Hub Needs you.
+ * `@docket/api` — work agents handed back to a person, for Hub Needs you.
  *
  * @remarks
  * An agent that closes a work-queue claim with `needs_review` leaves the Task started and posts its
- * summary there. The Task's assignee, or its creator when it has no assignee, is asked to check it.
- * The review stands until anything changes the Task after the submission (completing, cancelling,
+ * summary there. One that closes it with `blocked` and a reason has a question. The Task's
+ * assignee, or its creator when it has no assignee, is asked to check the work or answer. A Task
+ * that waits for another Task asks nobody.
+ * The item stands until it is answered, or until anything changes the Task after the submission (completing, cancelling,
  * reassigning, or editing it) or another claim takes it, which is the same rule that keeps the
  * Task out of the agent queue.
  */
 import { actor, db, task, workClaim } from '@docket/db';
-import { and, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { z } from 'zod';
 
-import type { HubNeedsYouReview } from '../contracts/hub-decisions';
+import type { HubNeedsYouBlocked, HubNeedsYouReview } from '../contracts/hub-decisions';
 
-/** A review before anything the caller did with it: see `services/needs-you/holds`. */
-type ReviewItem = Omit<
-  z.input<typeof HubNeedsYouReview>,
-  'context' | 'contextUnavailable' | 'resources'
->;
+/** The fields {@link ../services/needs-you/holds} adds. */
+type HoldFields = 'context' | 'contextUnavailable' | 'resources';
+type ReviewItem = Omit<z.input<typeof HubNeedsYouReview>, HoldFields>;
+type BlockedItem = Omit<z.input<typeof HubNeedsYouBlocked>, HoldFields>;
 
 /**
- * Work agents submitted for the caller to review, newest submission per Task.
+ * Work agents handed back to the caller to review or unblock, newest submission per Task.
  *
  * @param userId - The authenticated user.
- * @returns one item per Task still waiting for review.
+ * @returns one item per Task still waiting on the caller.
  */
-export async function reviewItemsFor(userId: string): Promise<ReviewItem[]> {
+export async function handedBackItemsFor(userId: string): Promise<(ReviewItem | BlockedItem)[]> {
   const callerActors = db
     .select({ id: actor.id })
     .from(actor)
@@ -38,7 +39,9 @@ export async function reviewItemsFor(userId: string): Promise<ReviewItem[]> {
     .select({
       claimId: workClaim.id,
       releasedAt: workClaim.releasedAt,
+      outcome: workClaim.outcome,
       summary: workClaim.summary,
+      reason: workClaim.blockerReason,
       clientName: workClaim.clientName,
       taskId: task.id,
       organizationId: task.organizationId,
@@ -55,7 +58,15 @@ export async function reviewItemsFor(userId: string): Promise<ReviewItem[]> {
     )
     .where(
       and(
-        eq(workClaim.outcome, 'needs_review'),
+        or(
+          eq(workClaim.outcome, 'needs_review'),
+          and(
+            eq(workClaim.outcome, 'blocked'),
+            isNotNull(workClaim.blockerReason),
+            isNull(workClaim.blockerTaskId),
+            isNull(workClaim.blockerAnsweredAt),
+          ),
+        ),
         gt(workClaim.releasedAt, task.updatedAt),
         isNull(later.id),
         isNull(task.archivedAt),
@@ -69,12 +80,11 @@ export async function reviewItemsFor(userId: string): Promise<ReviewItem[]> {
     )
     .orderBy(desc(workClaim.releasedAt));
   const seen = new Set<string>();
-  const items: ReviewItem[] = [];
+  const items: (ReviewItem | BlockedItem)[] = [];
   for (const row of rows) {
     if (seen.has(row.taskId) || !row.releasedAt) continue;
     seen.add(row.taskId);
-    items.push({
-      kind: 'review',
+    const shared = {
       claimId: row.claimId,
       organizationId: row.organizationId,
       agent: {
@@ -85,7 +95,12 @@ export async function reviewItemsFor(userId: string): Promise<ReviewItem[]> {
       task: { id: row.taskId, organizationId: row.organizationId, title: row.title },
       requestedAt: row.releasedAt.toISOString(),
       summary: row.summary,
-    });
+    };
+    items.push(
+      row.outcome === 'blocked'
+        ? { kind: 'blocked', reason: row.reason ?? '', ...shared }
+        : { kind: 'review', ...shared },
+    );
   }
   return items;
 }

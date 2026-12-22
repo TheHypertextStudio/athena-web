@@ -30,7 +30,10 @@ When no assignment was named and you are working unattended, take work from the 
 `next_work` to claim the best ready task (delegated to you, labeled `agent-ready`, or unassigned where
 the workspace allows it), call it again within 30 minutes to keep the claim on long work, and close it
 with `submit_work`: `done` with a summary of what changed, `needs_review` when a person must check it,
-or `blocked` with the reason. Call `next_work` again for the next task until it returns no work.
+or `blocked`. When another task has to finish first, name it in `blockerTaskId`. Otherwise write
+`blockerReason` as one question a person can answer without opening the task. If the work you claim
+has an `answeredBlocker`, start from that answer. Call `next_work` again for the next task until it
+returns no work.
 
 Parent context informs decisions; it does not enlarge authority. Do not invent hierarchy, persist
 chat associations the host has not saved, or claim a project succeeded merely because its tasks did.

@@ -101,6 +101,7 @@ interface Work {
   renewed: boolean;
   expiresAt: string;
   context: { text: string | null }[];
+  answeredBlocker: { reason: string; answer: string; answeredBy: string | null } | null;
 }
 
 async function next(client: Client, orgId: string, capabilities?: string[]): Promise<Work | null> {
@@ -403,6 +404,59 @@ describe('submit_work', () => {
       .set({ updatedAt: new Date(Date.now() + 1000) })
       .where(eq(schema.task.id, id));
     expect((await next(await connect(seed, 'agent-c'), seed.orgId))?.taskId).toBe(id);
+  });
+
+  it('waits for the task it names, asks nobody, and comes back when that task closes', async () => {
+    const seed = await seedOrg();
+    const { completeTask } = await import('../../src/services/complete-task');
+    const { handedBackItemsFor } = await import('../../src/routes/hub-reviews');
+    const { principal } = seed.ctx;
+    if (principal.kind !== 'user') throw new Error('The seed signs in a person');
+    const first = await seedTask(seed, { title: 'Buy the domain' });
+    const id = await seedTask(seed, {
+      title: 'Point the domain',
+      labels: ['agent-ready'],
+      assigneeId: seed.actorId,
+    });
+    const client = await connect(seed, 'agent-a');
+    await next(client, seed.orgId);
+    const blocked = { orgId: seed.orgId, taskId: id, outcome: 'blocked', summary: 'Checked DNS.' };
+
+    expect((await submit(client, { ...blocked, blockerTaskId: id })).isError).toBe(true);
+    const result = await submit(client, { ...blocked, blockerTaskId: first });
+
+    expect(result.isError ?? false).toBe(false);
+    const edges = await schema.db
+      .select()
+      .from(schema.taskDependency)
+      .where(eq(schema.taskDependency.blockedTaskId, id));
+    expect(edges.map((edge) => edge.blockingTaskId)).toEqual([first]);
+    expect(await handedBackItemsFor(principal.userId)).toEqual([]);
+    expect(await next(await connect(seed, 'agent-b'), seed.orgId)).toBeNull();
+
+    await completeTask(await taskRow(first), seed.actorId);
+    expect((await next(await connect(seed, 'agent-c'), seed.orgId))?.taskId).toBe(id);
+  });
+
+  it('refuses to wait for a task that is already closed', async () => {
+    const seed = await seedOrg();
+    const { completeTask } = await import('../../src/services/complete-task');
+    const first = await seedTask(seed, { title: 'Already bought' });
+    await completeTask(await taskRow(first), seed.actorId);
+    const id = await seedTask(seed, { title: 'Point it', labels: ['agent-ready'] });
+    const client = await connect(seed, 'agent-a');
+    await next(client, seed.orgId);
+
+    const result = await submit(client, {
+      orgId: seed.orgId,
+      taskId: id,
+      outcome: 'blocked',
+      summary: 'Checked.',
+      blockerTaskId: first,
+    });
+
+    expect(result.isError).toBe(true);
+    expect((await next(client, seed.orgId))?.renewed).toBe(true);
   });
 
   it('refuses a submission without a live claim', async () => {

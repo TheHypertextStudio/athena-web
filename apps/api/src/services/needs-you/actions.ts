@@ -31,6 +31,7 @@ import {
   needsYouTaskId,
   type NeedsYouSourceItem,
 } from '../../routes/hub-needs-you-queue';
+import { answerBlocker, type BlockerAnswer } from '../work-queue-blocker';
 import { contextRequestItemsFor, describeNeedsYouItem } from './requests';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -54,7 +55,7 @@ type HoldTarget = Pick<
 >;
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Find a decision, question, or review in the caller's queue. */
+/** Find an item other than a context request in the caller's queue. */
 async function findItem(userId: string, key: string): Promise<NeedsYouSourceItem> {
   const item = (await loadNeedsYouItems(userId)).find((entry) => needsYouItemKey(entry) === key);
   if (!item) throw new NotFoundError('This item is no longer waiting on you');
@@ -299,6 +300,12 @@ async function requireContextRequest(userId: string, requestId: string) {
   );
   if (!request) throw new NotFoundError('This request is no longer open');
   return request;
+}
+
+/** Answer an agent that had to stop, when its question is in this person's queue. */
+export async function answerNeedsYouBlocker(input: BlockerAnswer): Promise<void> {
+  await findItem(input.userId, needsYouRefKey({ kind: 'blocked', claimId: input.claimId }));
+  await answerBlocker(input);
 }
 
 /** Send context back to the person who asked. */

@@ -2,6 +2,7 @@ import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloud
 import { isExecutionMessage, type ExecutionMessage } from '@docket/athena/execution-protocol';
 
 import { signInternalRequest } from './hmac';
+import { workerFetch } from './transport';
 
 /** Docket callback configuration shared by Workflow and scheduled requests. */
 export interface DocketWorkflowEnv {
@@ -105,7 +106,7 @@ export async function advanceDocket(
   env: DocketWorkflowEnv,
   message: ExecutionMessage,
   reason: 'run' | 'wake',
-  dependencies: WorkflowHttpDependencies = { fetch },
+  dependencies: WorkflowHttpDependencies = { fetch: workerFetch },
 ): Promise<GenerationAdvance> {
   const path = '/internal/athena/execution/advance';
   const body = JSON.stringify({ ...message, reason });

@@ -1,4 +1,5 @@
 import { signInternalRequest, verifyInternalRequest } from './hmac';
+import { workerFetch } from './transport';
 import { isExecutionMessage } from '@docket/athena/execution-protocol';
 
 const NONCE_CLAIM_PATH = '/internal/athena/execution/nonces/claim';
@@ -126,7 +127,7 @@ function earlyResponse(request: Request, url: URL): Response | null {
 
 /** Build the signed `/enqueue` and `/wake` handler with an injectable Docket transport. */
 export function createRunnerFetchHandler(
-  dependencies: RunnerHttpDependencies = { fetch },
+  dependencies: RunnerHttpDependencies = { fetch: workerFetch },
 ): (request: Request, env: RunnerHttpEnv) => Promise<Response> {
   return async (request, env) => {
     const url = new URL(request.url);

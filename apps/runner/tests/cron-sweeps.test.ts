@@ -197,6 +197,32 @@ describe('runScheduledCronSweeps', () => {
     expect(calledPaths).toContain('/internal/cron/document-image-cleanup');
   });
 
+  it('calls the global fetch on its own, as the deployed Workers runtime requires', async () => {
+    // The deployed runtime throws when its fetch is called as a method of another object. The test
+    // runtime does not, so this stand-in makes the same check.
+    const calledPaths: string[] = [];
+    vi.stubGlobal('fetch', function (this: unknown, url: URL | string) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      calledPaths.push(new URL(String(url)).pathname);
+      return Promise.resolve(Response.json({ claimed: 0, delivered: 0, retried: 0, failed: 0 }));
+    });
+
+    await worker.scheduled(
+      { scheduledTime: Date.parse('2026-11-18T04:37:00.000Z') } as ScheduledController,
+      {
+        ...baseEnv,
+        DOCKET_CRON_MODE: 'all',
+        ATHENA_RUN_QUEUE: { send: vi.fn() },
+        ATHENA_WORKFLOW: { get: vi.fn() },
+        CLOUDFLARE_TO_DOCKET_HMAC_SECRET: 'cloudflare-to-docket-secret',
+        DOCKET_TO_CLOUDFLARE_HMAC_SECRET: 'docket-to-cloudflare-secret',
+      } as never,
+    );
+
+    expect(calledPaths).toContain('/internal/athena/execution/dispatch/sweep');
+    expect(calledPaths).toContain('/internal/cron/athena-triggers');
+  });
+
   it('finishes cron sweeps before rethrowing when the dispatch sweep fails', async () => {
     const fetchMock = vi.fn((url: URL | string) => {
       if (String(url).endsWith('/internal/athena/execution/dispatch/sweep')) {

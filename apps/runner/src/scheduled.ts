@@ -1,4 +1,5 @@
 import { signInternalRequest } from './hmac';
+import { workerFetch } from './transport';
 
 const DISPATCH_SWEEP_PATH = '/internal/athena/execution/dispatch/sweep';
 /** Outer deadline for a bounded sweep containing up to 25 sequential deliveries. */
@@ -37,7 +38,7 @@ function isDispatchSweepResult(value: unknown): value is DispatchSweepResult {
 /** Invoke Docket's protected bounded outbox sweep from the Worker cron. */
 export async function runDispatchSweep(
   env: DispatchSweepEnv,
-  dependencies: DispatchSweepDependencies = { fetch },
+  dependencies: DispatchSweepDependencies = { fetch: workerFetch },
 ): Promise<DispatchSweepResult> {
   const body = '{}';
   const headers = await signInternalRequest({

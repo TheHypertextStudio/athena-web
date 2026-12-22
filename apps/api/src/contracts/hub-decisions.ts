@@ -90,9 +90,45 @@ export const HubDecisionOut = z
 /** Hub decision value. */
 export type HubDecisionOut = z.infer<typeof HubDecisionOut>;
 
+/** Someone or something that supplied context for a Needs you item. */
+export const HubContextSource = z
+  .object({
+    title: z.string().describe('What the source is called.'),
+    url: z.string().nullable().describe('Where to open it, or null when it has no link.'),
+  })
+  .meta({ id: 'HubContextSource', description: 'A source the gathered context points to.' });
+
+/** Context gathered after the caller delegated an item. */
+export const HubNeedsYouContext = z
+  .object({
+    from: z
+      .object({
+        actorId: ActorId.nullable().describe("The person's actor id; null for Athena."),
+        name: z.string().describe('Who gathered the context.'),
+      })
+      .describe('Who gathered the context.'),
+    summary: z.string().describe('What they found, as Markdown.'),
+    at: z.string().describe('ISO-8601 instant the context arrived.'),
+    sources: z.array(HubContextSource).describe('The links the summary cites, in order.'),
+  })
+  .meta({ id: 'HubNeedsYouContext', description: 'Context added to a delegated item.' });
+/** Gathered context value. */
+export type HubNeedsYouContext = z.infer<typeof HubNeedsYouContext>;
+
+/** What every item the caller can defer or delegate carries about earlier delegation. */
+const gatheredContext = {
+  context: HubNeedsYouContext.nullable().describe(
+    'Context that arrived after the caller delegated this item, or null.',
+  ),
+  contextUnavailable: z
+    .boolean()
+    .describe('True when the caller asked for context and it could not be gathered in time.'),
+};
+
 /** A proposal group waiting for Approve or Reject. */
 export const HubNeedsYouDecision = HubDecisionOut.extend({
   kind: z.literal('decision').describe('An agent proposal to approve or reject.'),
+  ...gatheredContext,
 }).meta({ id: 'HubNeedsYouDecision', description: 'A pending agent decision in Needs you.' });
 
 /** An agent question addressed to the caller. */
@@ -107,6 +143,7 @@ export const HubNeedsYouQuestion = z
     question: ElicitationOut.describe(
       'The question with its declared answer shape; answer through `POST /v1/me/elicitations/{id}/answer`.',
     ),
+    ...gatheredContext,
   })
   .meta({ id: 'HubNeedsYouQuestion', description: 'A pending agent question in Needs you.' });
 
@@ -123,15 +160,44 @@ export const HubNeedsYouReview = z
       .string()
       .nullable()
       .describe("The agent's summary of what it did, also posted as a comment on the Task."),
+    ...gatheredContext,
   })
   .meta({ id: 'HubNeedsYouReview', description: 'Agent work waiting for review in Needs you.' });
 
+/** Another person asking the caller for context on something they have to decide. */
+export const HubNeedsYouContextRequest = z
+  .object({
+    kind: z.literal('context_request').describe('A person asking the caller for context.'),
+    requestId: z.string().describe('The request; answer through `POST /v1/hub/needs-you/context`.'),
+    organizationId: OrganizationId.describe('The workspace both people belong to.'),
+    agent: HubDecisionAgent.describe('The agent whose work the decision is about.'),
+    from: z
+      .object({
+        actorId: ActorId.describe("The asking person's actor id."),
+        name: z.string().describe('Who is asking.'),
+      })
+      .describe('The person who has to decide.'),
+    requestedAt: z.string().describe('ISO-8601 instant the caller was asked.'),
+    title: z.string().describe('What the decision is about.'),
+    detail: z.string().describe('What is being decided, as Markdown.'),
+    note: z.string().nullable().describe('What the person asked for in their own words, or null.'),
+  })
+  .meta({
+    id: 'HubNeedsYouContextRequest',
+    description: 'A request for context. Answering it does not decide the item.',
+  });
+
 /** One thing waiting on the caller. */
 export const HubNeedsYouItem = z
-  .discriminatedUnion('kind', [HubNeedsYouDecision, HubNeedsYouQuestion, HubNeedsYouReview])
+  .discriminatedUnion('kind', [
+    HubNeedsYouDecision,
+    HubNeedsYouQuestion,
+    HubNeedsYouReview,
+    HubNeedsYouContextRequest,
+  ])
   .meta({
     id: 'HubNeedsYouItem',
-    description: 'A decision, question, or review waiting on the caller.',
+    description: 'A decision, question, review, or context request waiting on the caller.',
   });
 /** Needs you item value. */
 export type HubNeedsYouItem = z.infer<typeof HubNeedsYouItem>;
@@ -153,6 +219,73 @@ export const HubNeedsYouOut = z
   .meta({ id: 'HubNeedsYouOut', description: "What is waiting on the caller's decision." });
 /** Needs you value. */
 export type HubNeedsYouOut = z.infer<typeof HubNeedsYouOut>;
+
+const DecisionRef = z.object({
+  kind: z.literal('decision'),
+  sessionId: AgentSessionId.describe('The session that proposed the group.'),
+  proposalGroupId: z.string().min(1).describe('The proposal group.'),
+});
+const QuestionRef = z.object({
+  kind: z.literal('question'),
+  elicitationId: z.string().min(1).describe("The question's id."),
+});
+const ReviewRef = z.object({
+  kind: z.literal('review'),
+  claimId: z.string().min(1).describe('The work-queue claim under review.'),
+});
+const ContextRequestRef = z.object({
+  kind: z.literal('context_request'),
+  requestId: z.string().min(1).describe('The context request.'),
+});
+
+/** Names one item in the caller's queue. */
+export const HubNeedsYouRef = z
+  .discriminatedUnion('kind', [DecisionRef, QuestionRef, ReviewRef, ContextRequestRef])
+  .meta({ id: 'HubNeedsYouRef', description: "One item in the caller's Needs you queue." });
+/** Needs you reference value. */
+export type HubNeedsYouRef = z.infer<typeof HubNeedsYouRef>;
+
+/** Body for setting an item aside until a time. */
+export const HubNeedsYouDeferIn = z
+  .object({
+    item: HubNeedsYouRef,
+    until: z.iso
+      .datetime({ offset: true })
+      .describe('When the item returns. In the future, and before a question expires.'),
+  })
+  .meta({ id: 'HubNeedsYouDeferIn', description: 'Set an item aside until a time.' });
+
+/** Body for asking someone to gather context first. */
+export const HubNeedsYouDelegateIn = z
+  .object({
+    item: z.discriminatedUnion('kind', [DecisionRef, QuestionRef, ReviewRef]),
+    to: z
+      .discriminatedUnion('kind', [
+        z.object({ kind: z.literal('athena') }),
+        z.object({
+          kind: z.literal('member'),
+          actorId: ActorId.describe("A person in the item's workspace."),
+        }),
+      ])
+      .describe("The caller's Athena, or a person in the item's workspace."),
+    note: z.string().trim().min(1).max(2000).optional().describe('What the caller wants to know.'),
+  })
+  .meta({ id: 'HubNeedsYouDelegateIn', description: 'Ask for context before deciding.' });
+/** Delegation body value. */
+export type HubNeedsYouDelegateIn = z.infer<typeof HubNeedsYouDelegateIn>;
+
+/** Body for bringing a deferred or delegated item back now. */
+export const HubNeedsYouResumeIn = z
+  .object({ item: HubNeedsYouRef })
+  .meta({ id: 'HubNeedsYouResumeIn', description: 'Bring an item back now.' });
+
+/** Body for answering another person's request for context. */
+export const HubNeedsYouContextIn = z
+  .object({
+    requestId: z.string().min(1).describe('The request being answered.'),
+    summary: z.string().trim().min(1).max(10_000).describe('The context, as Markdown.'),
+  })
+  .meta({ id: 'HubNeedsYouContextIn', description: 'Context for the person who asked.' });
 
 /** Query for the Hub queues. */
 export const HubQueueQuery = z.object({

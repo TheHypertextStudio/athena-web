@@ -132,9 +132,9 @@ async function loadDecidableSessions(userId: string, scope: CallerScope): Promis
     );
 }
 
-/** Load the bound Tasks the caller can see, keyed by id. */
+/** Load the Tasks these rows name that the caller can see, keyed by id. */
 export async function loadVisibleTasks(
-  sessions: readonly SessionRow[],
+  sessions: readonly Pick<SessionRow, 'taskId'>[],
   callers: readonly ActiveCallerActor[],
 ): Promise<Map<string, TaskRef>> {
   const taskIds = [...new Set(sessions.flatMap((s) => (s.taskId ? [s.taskId] : [])))];

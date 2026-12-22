@@ -48,6 +48,7 @@ import {
   sweepUnreferencedDocumentImages,
 } from '../content/document-image-cleanup';
 import { getDocumentImageReferenceReconciler } from '../content/document-image-reference-registry';
+import { sweepNeedsYouHolds } from '../services/needs-you/holds';
 import { processSearchIndexJobs } from '../search/process-jobs';
 import { processObjectCommandEffectJobs } from '../lib/object-command-effects';
 import { sweepAthenaAssignmentTriggers } from '../agent/assignments';
@@ -129,6 +130,7 @@ const cron = new Hono()
     const attachmentBlobCleanup = await processAttachmentBlobCleanup(100);
     const deliverableUploadSessions = await sweepExpiredDeliverableUploadSessions(now);
     const expiredMcpContentReceipts = await sweepExpiredMcpContentReceipts(now);
+    const staleNeedsYouHolds = await sweepNeedsYouHolds(now);
     return c.json({
       swept: false,
       reason: 'billing_data_deletion_disabled',
@@ -140,6 +142,7 @@ const cron = new Hono()
       attachmentBlobCleanup,
       deliverableUploadSessions,
       expiredMcpContentReceipts,
+      staleNeedsYouHolds,
     });
   })
   // Background connector mirroring: re-syncs every due `mirror` integration so connectors

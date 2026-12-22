@@ -28,7 +28,7 @@ import { buildServer } from '../mcp/server';
 import type { ToolAnnotationHints, ToolAnnotationSource } from './approval-policy';
 import { listConnectedMcpTools } from './list-mcp-tools';
 import { registerTemplateExecutor } from './template-authority';
-import { tailoringToolboxRestricted } from './template-tailoring-policy';
+import { restrictToolbox, sessionToolboxRestriction } from './toolbox-restriction';
 import { openRemoteToolboxConnections, type OpenedRemoteToolbox } from './toolbox-remote';
 import { DOCKET_CONNECTION } from './docket-connection';
 
@@ -317,7 +317,7 @@ export async function openToolbox(
   executor: ToolboxExecutor,
   sessionId: string | null = null,
 ): Promise<Toolbox> {
-  const restricted = await tailoringToolboxRestricted(executor, sessionId);
+  const restriction = await sessionToolboxRestriction(executor, sessionId);
   const ctx = await registeredExecutorContext(executor, sessionId);
   // The Athena session id rides into the server so a tool that creates a conversation-owned
   // artifact (a plan draft) can attach itself to the conversation that opened it. Athena runs
@@ -345,8 +345,8 @@ export async function openToolbox(
 
   // ── Remote connections: every connected org/personal MCP server joins the union,
   // namespaced `<alias>__<name>`, with session elicitation wired when inside a session. A
-  // tailoring-restricted toolbox stays first-party only, so it opens no remote server at all.
-  const { remoteSessions, remoteDefs, remoteAnnotations }: OpenedRemoteToolbox = restricted
+  // restricted toolbox stays first-party only, so it opens no remote server at all.
+  const { remoteSessions, remoteDefs, remoteAnnotations }: OpenedRemoteToolbox = restriction
     ? { remoteSessions: new Map(), remoteDefs: [], remoteAnnotations: new Map() }
     : await openRemoteToolboxConnections(executor, sessionId, (tool) =>
         isRemoteToolVisibleTo(tool, 'model'),
@@ -372,8 +372,8 @@ export async function openToolbox(
     return { connection: DOCKET_CONNECTION, rawName: name };
   };
 
-  return {
-    tools: restricted ? defs.filter((tool) => tool.name === 'define_template') : defs,
+  const toolbox: Toolbox = {
+    tools: defs,
     annotations: (name) => annotationsByName.get(name),
     // Deliberately the same test `resolve` applies, because the two must agree on what "Docket's
     // own" means: `ask_user` is loop-owned and appended straight to `defs`, so it is never in
@@ -386,8 +386,6 @@ export async function openToolbox(
       docketNames.has(name) || name === ASK_USER_TOOL ? 'first_party' : 'remote',
     resolve,
     callTool: async (name, input) => {
-      if (restricted)
-        return { content: 'This session may only propose templates for review.', isError: true };
       const target = resolve(name);
       if (target.connection !== DOCKET_CONNECTION) {
         const remote = remoteSessions.get(target.connection);
@@ -414,4 +412,5 @@ export async function openToolbox(
       }
     },
   };
+  return restriction ? restrictToolbox(toolbox, restriction) : toolbox;
 }

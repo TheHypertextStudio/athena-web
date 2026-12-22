@@ -96,7 +96,17 @@ describe('Working on Today', () => {
 
   it('says how many Tasks wait for the machine even when nothing is running', async () => {
     show({ latticeQueued: 3 });
-    expect(await screen.findByText('3 tasks are waiting for your Lattice machine')).toBeVisible();
+    expect(await screen.findByText('3 tasks are waiting for your Lattice machine.')).toBeVisible();
+  });
+
+  it('says when the machine is tried again after its tasks keep failing', async () => {
+    const at = new Date(2026, 11, 22, 11, 40);
+    show({ latticeRestsUntil: at.toISOString() });
+    expect(
+      await screen.findByText(
+        /^The last three tasks failed on your Lattice machine\. Next try at 11:40/,
+      ),
+    ).toBeVisible();
   });
 
   it('shows nothing when no agent is working', async () => {

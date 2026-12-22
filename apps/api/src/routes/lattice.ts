@@ -73,6 +73,9 @@ const LatticeStatusOut = z
     ),
     connected: z.boolean().describe('Whether an approved Lovelace grant is stored.'),
     enabled: z.boolean().describe('Whether Athena’s turns currently run on the connected device.'),
+    readyWork: z
+      .boolean()
+      .describe('Whether a free machine takes ready tasks nobody labeled for it.'),
     deviceId: z.string().nullable().describe('The chosen device id; null when none is chosen.'),
     deviceName: z.string().nullable().describe('The chosen device’s name at selection time.'),
     deviceStatus: DeviceStatusEnum.nullable().describe(
@@ -165,10 +168,19 @@ const LatticeDeviceSelect = z
   })
   .meta({ id: 'LatticeDeviceSelect', description: 'Point Athena at one device.' });
 
-/** Turning the connection on or off without losing the grant or the device choice. */
-const LatticeEnableUpdate = z
-  .object({ enabled: z.boolean().describe('Whether Athena’s turns run on the device.') })
-  .meta({ id: 'LatticeEnableUpdate', description: 'Switch the Lattice backend on or off.' });
+/** What the owner can change without losing the grant or the device choice. */
+const LatticeConnectionUpdate = z
+  .object({
+    enabled: z.boolean().optional().describe('Whether Athena’s turns run on the device.'),
+    readyWork: z
+      .boolean()
+      .optional()
+      .describe('Whether a free machine takes ready tasks nobody labeled for it.'),
+  })
+  .refine((update) => update.enabled !== undefined || update.readyWork !== undefined, {
+    error: 'Give at least one setting to change',
+  })
+  .meta({ id: 'LatticeConnectionUpdate', description: 'Change how Docket uses the device.' });
 
 /** Return the authenticated owner or fail closed. */
 function requestOwner(c: { get(key: 'session'): AppEnv['Variables']['session'] }): string {
@@ -202,6 +214,17 @@ function hasApprovedLatticeGrant(row: LatticeConnectionRow | null): boolean {
   );
 }
 
+/** What the owner's connection says before they have one. */
+const NEVER_CONNECTED = {
+  enabled: false,
+  readyWork: true,
+  deviceId: null,
+  deviceName: null,
+  deviceStatus: null,
+  grantedScope: null,
+  lastFailureReason: null,
+} as const;
+
 /**
  * Project a connection row (or its absence) into the public Settings status DTO.
  *
@@ -212,19 +235,21 @@ export function toLatticeStatus(
   row: LatticeConnectionRow | null,
 ): z.input<typeof LatticeStatusOut> {
   const configured = latticeConfigured();
+  const stored = row ?? NEVER_CONNECTED;
   return {
     available: configured,
     deploymentReason: configured ? null : 'not_configured',
     // An approved grant remains stored after a gateway or refresh refusal. Settings must keep
     // showing its device and the reconnect action until the owner explicitly disconnects it.
     connected: hasApprovedLatticeGrant(row),
-    enabled: row?.enabled ?? false,
-    deviceId: row?.deviceId ?? null,
-    deviceName: row?.deviceName ?? null,
-    deviceStatus: toDeviceStatus(row?.deviceStatus ?? null),
+    enabled: stored.enabled,
+    readyWork: stored.readyWork,
+    deviceId: stored.deviceId,
+    deviceName: stored.deviceName,
+    deviceStatus: toDeviceStatus(stored.deviceStatus),
     scopes: [...LATTICE_SCOPES],
-    grantedScope: row?.grantedScope ?? null,
-    unavailableReason: toUnavailableReason(row?.lastFailureReason ?? null),
+    grantedScope: stored.grantedScope,
+    unavailableReason: toUnavailableReason(stored.lastFailureReason),
   };
 }
 
@@ -441,17 +466,17 @@ const lattice = new Hono<AppEnv>()
     '/lattice',
     apiDoc({
       tag: 'Athena',
-      summary: 'Switch the Lattice backend on or off',
+      summary: 'Change how Docket uses the Lattice device',
       response: LatticeStatusOut,
       description:
-        'Turn the connected Lattice backend on or off without discarding the grant or the device choice. Switching off returns Athena to the routed default backend.',
+        'Turn the connected Lattice backend on or off without discarding the grant or the device choice. Switching off returns Athena to the routed default backend. `readyWork` decides whether a free machine also takes tasks from the agent work queue, or only those labeled `lattice`.',
     }),
-    zJson(LatticeEnableUpdate),
+    zJson(LatticeConnectionUpdate),
     async (c) => {
       assertLatticeAvailable();
       const ownerUserId = requestOwner(c);
       const row = await requireConnection(ownerUserId);
-      const { enabled } = c.req.valid('json');
+      const { enabled, readyWork } = c.req.valid('json');
       if (enabled && !row.deviceId) {
         // Mirrors `lattice_connection_enabled_needs_device_check` so the caller gets an actionable
         // state rather than a constraint violation.
@@ -462,7 +487,10 @@ const lattice = new Hono<AppEnv>()
       }
       const [updated] = await db
         .update(latticeConnection)
-        .set({ enabled })
+        .set({
+          ...(enabled === undefined ? {} : { enabled }),
+          ...(readyWork === undefined ? {} : { readyWork }),
+        })
         .where(eq(latticeConnection.id, row.id))
         .returning();
       return ok(c, LatticeStatusOut, toLatticeStatus(updated ?? row));

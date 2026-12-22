@@ -103,6 +103,7 @@ const UNCONNECTED = {
   deploymentReason: null,
   connected: false,
   enabled: false,
+  readyWork: true,
   deviceId: null,
   deviceName: null,
   deviceStatus: null,

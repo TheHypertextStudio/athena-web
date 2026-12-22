@@ -11,12 +11,8 @@ import { TaskId } from '@docket/work/ids';
 import { z } from 'zod';
 
 import { currentProvenance } from '../lib/provenance/context';
-import {
-  CAPABILITY_LABELS,
-  SubmitOutcome,
-  submitWork,
-  type Claimant,
-} from '../services/work-queue';
+import { SubmitOutcome, submitWork, type Claimant } from '../services/work-queue';
+import { CAPABILITY_LABELS } from '../services/work-queue-candidates';
 import { ClaimedWorkWithContext, NextWorkWithContext } from '../contracts/claimed-work';
 import { nextWorkWithContext } from '../services/session-context/claimed';
 import type { McpActor, McpContext } from './auth';

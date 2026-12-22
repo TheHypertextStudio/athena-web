@@ -5,12 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  agentSession,
-  athenaAssignment,
-  latticeConnection,
-  sessionActivity,
-} from '../../src/schema';
+import { agentSession, athenaAssignment, sessionActivity } from '../../src/schema';
 
 const migrationsFolder = resolve(import.meta.dirname, '../../drizzle');
 const migrationName = '0115_violet_squadron_supreme.sql';
@@ -76,14 +71,12 @@ describe('Lattice reply-key lifecycle migration', () => {
       `INSERT INTO "user" (id, name, email)
        VALUES ('user_lattice_upgrade', 'Upgrade owner', 'lattice-upgrade@example.test')`,
     );
-    await db.insert(latticeConnection).values({
-      id: 'connection_lattice_upgrade',
-      ownerUserId: 'user_lattice_upgrade',
-      status: 'connected',
-      enabled: true,
-      deviceId: 'lat_upgrade',
-      accountId: 'acct_upgrade',
-    });
+    // Raw SQL again: the Drizzle table names 0216's `ready_work`.
+    await client.query(
+      `INSERT INTO lattice_connection (id, owner_user_id, status, enabled, device_id, account_id)
+       VALUES ('connection_lattice_upgrade', 'user_lattice_upgrade', 'connected', true,
+          'lat_upgrade', 'acct_upgrade')`,
+    );
     await db.insert(athenaAssignment).values({
       id: 'assignment_lattice_upgrade',
       ownerUserId: 'user_lattice_upgrade',

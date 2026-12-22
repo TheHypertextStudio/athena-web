@@ -285,10 +285,22 @@ actions and asserts the input count is 0.
 enabled Lattice connection becomes that person's Athena assignment automatically
 (`apps/api/src/agent/lattice-routing.ts`). The five-minute Athena trigger tick runs the routing, so it
 inherits that floor. Each machine runs at most one delegation (`prepared` or `submitted`) at a time;
-the rest wait in priority, due date, then age order. A task is routed once per owner: an existing
-assignment in any status, an open agent claim, or completion keeps it out. The assignment's result
+the rest wait in priority, due date, then age order. A task is routed once per owner, and only while
+it is free by the rule `next_work` uses (`isFree` in `services/work-queue-candidates.ts`): open, not
+claimed, not blocked by an open task, and not waiting for a person. The assignment's result
 returns as a proposal in Needs you like any other. `GET /v1/hub/working` shows routed work with its
 machine name and state and reports the waiting count as `latticeQueued`.
+
+**Ready work.** A machine with a free slot and no labeled task waiting takes the task `next_work`
+would hand the owner's agents next, under each workspace's own pickup rule. The owner turns this off
+with `readyWork` on `PATCH /v1/me/athena/lattice`, shown in Settings as "Start tasks agents can pick
+up". It is on by default.
+
+**Failures.** After three failed runs in a row a machine is sent nothing for an hour after the last
+one, so a machine that is asleep or has lost its model does not fail its way through the queue. The
+pause ends by itself, and one more failure starts another. Canceled runs do not count.
+`/v1/hub/working` reports it as `latticeRestsUntil`. A task whose run failed goes back to the agent
+work queue, but not to the same owner's machine.
 
 ## 8. Independence from Docket's fallback backend
 

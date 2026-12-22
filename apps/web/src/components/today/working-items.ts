@@ -13,6 +13,8 @@ import type { api } from '@/lib/api';
 
 import type { ContextTarget } from './use-work-context';
 
+const CLOCK = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+
 /** Working now as the API returns it. */
 export type WorkingNow = InferResponseType<(typeof api.v1.hub)['working']['$get'], 200>;
 type WorkingSession = WorkingNow['items'][number];
@@ -111,10 +113,22 @@ export function workingRows(working: WorkingNow, now: Date): WorkingRow[] {
   ];
 }
 
-/** How many Tasks wait for the person's own machine, or null when none do. */
-export function machineQueueLabel(queued: number | undefined): string | null {
-  if (!queued) return null;
-  return queued === 1
-    ? '1 task is waiting for your Lattice machine'
-    : `${String(queued)} tasks are waiting for your Lattice machine`;
+/**
+ * What the person's own machine is doing about waiting work, or null when there is nothing to say.
+ *
+ * @param working - Working now as the API returned it.
+ * @returns how many Tasks wait for it, and when it is tried again after repeated failures.
+ */
+export function machineLabel(
+  working: Pick<WorkingNow, 'latticeQueued' | 'latticeRestsUntil'>,
+): string | null {
+  const queued = working.latticeQueued ?? 0;
+  const waiting =
+    queued === 1
+      ? '1 task is waiting for your Lattice machine.'
+      : `${String(queued)} tasks are waiting for your Lattice machine.`;
+  const resting = working.latticeRestsUntil
+    ? `The last three tasks failed on your Lattice machine. Next try at ${CLOCK.format(new Date(working.latticeRestsUntil))}.`
+    : null;
+  return [queued > 0 ? waiting : null, resting].filter(Boolean).join(' ') || null;
 }

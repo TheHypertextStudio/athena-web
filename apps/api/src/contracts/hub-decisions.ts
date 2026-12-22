@@ -437,6 +437,12 @@ export const HubWorkingOut = z
       .describe(
         "Tasks labeled `lattice` waiting for a free slot on the caller's Lattice machines.",
       ),
+    latticeRestsUntil: z.iso
+      .datetime()
+      .nullish()
+      .describe(
+        "When the caller's Lattice machine is next sent work, after its last three runs failed. Null when it is not resting.",
+      ),
   })
   .meta({ id: 'HubWorkingOut', description: 'Agents working across the caller’s workspaces.' });
 /** Working agents value. */

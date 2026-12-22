@@ -25,7 +25,7 @@ interface AddTaskOptions {
 async function addTask(
   fixture: LatticeFixture,
   title: string,
-  options: AddTaskOptions,
+  options: AddTaskOptions = { labeled: false },
 ): Promise<{ id: string }> {
   const target = one(
     await db.select().from(schema.task).where(eq(schema.task.id, fixture.targetTask.id)),
@@ -50,23 +50,24 @@ async function addTask(
   return created;
 }
 
-/** Attach the organization's `lattice` label to a task, creating the label once. */
-async function labelLattice(fixture: LatticeFixture, taskId: string): Promise<void> {
+/** Attach an organization label, `lattice` unless named, to a task, creating the label once. */
+async function labelLattice(
+  fixture: LatticeFixture,
+  taskId: string,
+  name = 'lattice',
+): Promise<void> {
   const existing = await db
     .select({ id: schema.label.id })
     .from(schema.label)
     .where(
-      and(
-        eq(schema.label.organizationId, fixture.organization.id),
-        eq(schema.label.name, 'lattice'),
-      ),
+      and(eq(schema.label.organizationId, fixture.organization.id), eq(schema.label.name, name)),
     );
   const label =
     existing[0] ??
     one(
       await db
         .insert(schema.label)
-        .values({ organizationId: fixture.organization.id, name: 'lattice', color: '#3366ff' })
+        .values({ organizationId: fixture.organization.id, name, color: '#3366ff' })
         .returning({ id: schema.label.id }),
     );
   await db
@@ -83,6 +84,34 @@ async function assignmentsOn(fixture: LatticeFixture, taskIds: readonly string[]
       and(
         eq(schema.athenaAssignment.ownerUserId, fixture.owner.id),
         inArray(schema.athenaAssignment.entityId, [...taskIds]),
+      ),
+    );
+}
+
+/** Settle the machine's running work as `status`, the way the relay sweep does. */
+async function settleRunning(fixture: LatticeFixture, status: 'failed' | 'canceled', at: Date) {
+  const settled = await db
+    .update(schema.agentDelegation)
+    .set({
+      status,
+      failureCode: status === 'failed' ? 'execution_failed' : null,
+      replyKeyCiphertext: null,
+      settledAt: at,
+    })
+    .where(
+      and(
+        eq(schema.agentDelegation.connectionId, fixture.connection.id),
+        inArray(schema.agentDelegation.status, ['prepared', 'submitted']),
+      ),
+    )
+    .returning({ sessionId: schema.agentDelegation.sessionId });
+  await db
+    .update(schema.agentSession)
+    .set({ status, endedAt: at })
+    .where(
+      inArray(
+        schema.agentSession.id,
+        settled.map((row) => row.sessionId),
       ),
     );
 }
@@ -188,5 +217,105 @@ describe('Lattice routing', () => {
       finished.id,
     ]);
     expect(assignments.map((row) => row.id)).toEqual([fixture.assignment.id]);
+  });
+
+  it('takes work any agent could take once no labeled task is waiting', async () => {
+    const fixture = await seed();
+    const ready = await addTask(fixture, 'Summarize the survey', {
+      labeled: false,
+      priority: 'urgent',
+    });
+    await labelLattice(fixture, ready.id, 'agent-ready');
+    const labeled = await addTask(fixture, 'Transcribe the call', { labeled: true });
+
+    await route();
+    expect(await assignmentsOn(fixture, [ready.id, labeled.id])).toMatchObject([
+      { entityId: labeled.id },
+    ]);
+
+    await settleRunning(fixture, 'canceled', new Date());
+    const freed = await route();
+
+    expect(machineOf(freed, fixture)).toMatchObject({ running: 1, queued: 0 });
+    expect(await assignmentsOn(fixture, [ready.id])).toHaveLength(1);
+  });
+
+  it('takes only labeled work when its owner turned the rest off', async () => {
+    const fixture = await seed();
+    const ready = await addTask(fixture, 'Summarize the survey');
+    await labelLattice(fixture, ready.id, 'agent-ready');
+    await db
+      .update(schema.latticeConnection)
+      .set({ readyWork: false })
+      .where(eq(schema.latticeConnection.id, fixture.connection.id));
+
+    expect(machineOf(await route(), fixture)).toMatchObject({ running: 0 });
+    expect(await assignmentsOn(fixture, [ready.id])).toHaveLength(0);
+  });
+
+  it('leaves a task alone while another task blocks it', async () => {
+    const fixture = await seed();
+    const blocking = await addTask(fixture, 'Get the recording');
+    const blocked = await addTask(fixture, 'Transcribe the recording', { labeled: true });
+    await db.insert(schema.taskDependency).values({
+      organizationId: fixture.organization.id,
+      blockingTaskId: blocking.id,
+      blockedTaskId: blocked.id,
+    });
+
+    expect(machineOf(await route(), fixture)).toMatchObject({ running: 0, queued: 0 });
+
+    await db
+      .update(schema.task)
+      .set({ completedAt: new Date() })
+      .where(eq(schema.task.id, blocking.id));
+    expect(machineOf(await route(), fixture)).toMatchObject({ running: 1, queued: 0 });
+  });
+
+  it('rests for an hour after three failures in a row and says so in Working', async () => {
+    const fixture = await seed();
+    for (const title of ['One', 'Two', 'Three', 'Four']) {
+      await addTask(fixture, title, { labeled: true });
+    }
+    const hourAgo = new Date(Date.now() - 61 * 60_000);
+    for (const at of [hourAgo, hourAgo, new Date()]) {
+      await route();
+      await settleRunning(fixture, 'failed', at);
+    }
+
+    expect(machineOf(await route(), fixture)).toMatchObject({ running: 0, queued: 1 });
+    const { buildHubWorking } = await import('../../src/routes/hub-working');
+    const resting = await buildHubWorking(fixture.owner.id, 10);
+    expect(resting.latticeRestsUntil).not.toBeNull();
+
+    await db
+      .update(schema.agentDelegation)
+      .set({ settledAt: hourAgo })
+      .where(eq(schema.agentDelegation.connectionId, fixture.connection.id));
+    expect(machineOf(await route(), fixture)).toMatchObject({ running: 1, queued: 0 });
+    const working = await buildHubWorking(fixture.owner.id, 10);
+    expect(working.latticeRestsUntil).toBeNull();
+  });
+
+  it('offers a task to other agents again after its run on the machine failed', async () => {
+    const fixture = await seed();
+    const ready = await addTask(fixture, 'Summarize the survey');
+    await labelLattice(fixture, ready.id, 'agent-ready');
+    const { nextWork } = await import('../../src/services/work-queue');
+    const claimant = {
+      organizationId: fixture.organization.id,
+      actorId: fixture.ownerActor.id,
+      isAgent: false,
+      clientId: null,
+      clientName: null,
+      sessionKey: null,
+    };
+    await route();
+    expect((await nextWork({ claimant })).work).toBeNull();
+
+    await settleRunning(fixture, 'failed', new Date());
+
+    expect(machineOf(await route(), fixture)).toMatchObject({ running: 0 });
+    expect((await nextWork({ claimant })).work?.taskId).toBe(ready.id);
   });
 });

@@ -157,6 +157,9 @@ Expected effect: removes one wait per Athena change in Docket. Files:
 
 ### 5. Send ready work to an idle Lattice machine
 
+Done, except choosing how many jobs a machine runs at once. See
+`apps/api/src/agent/lattice-routing.ts`. Not yet run on a real paired machine.
+
 Expected effect: a paired machine works through the queue overnight without anyone starting an agent.
 Files: `apps/api/src/agent/lattice-routing.ts`, `apps/api/src/agent/lattice-delegations.ts`.
 

@@ -14,7 +14,7 @@ import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type { HubAgentWorkOut, HubWorkingOut } from '../contracts/hub-decisions';
-import { eligibleLatticeTasks } from '../agent/lattice-routing';
+import { eligibleLatticeTasks, latticeRestsUntil } from '../agent/lattice-routing';
 import { pendingElicitationsFor } from '../services/elicitation-service';
 import { claimedWorkFor } from './hub-claimed-work';
 import {
@@ -146,15 +146,24 @@ async function loadLatticeWork(sessionIds: readonly string[]): Promise<Map<strin
   return bySession;
 }
 
-/** Labeled tasks waiting for a slot on the caller's Lattice machines; zero without one. */
-async function latticeQueueDepth(userId: string): Promise<number> {
+/** The caller's Lattice machine: labeled tasks waiting for it, and when it takes work again. */
+async function latticeMachine(
+  userId: string,
+): Promise<Pick<z.input<typeof HubWorkingOut>, 'latticeQueued' | 'latticeRestsUntil'>> {
   const [connection] = await db
     .select({ id: latticeConnection.id })
     .from(latticeConnection)
     .where(and(eq(latticeConnection.ownerUserId, userId), eq(latticeConnection.enabled, true)))
     .limit(1);
-  if (!connection) return 0;
-  return (await eligibleLatticeTasks(userId)).length;
+  if (!connection) return { latticeQueued: 0, latticeRestsUntil: null };
+  const [waiting, restsUntil] = await Promise.all([
+    eligibleLatticeTasks(userId),
+    latticeRestsUntil(connection.id, new Date()),
+  ]);
+  return {
+    latticeQueued: waiting.length,
+    latticeRestsUntil: restsUntil?.toISOString() ?? null,
+  };
 }
 
 /**
@@ -170,12 +179,12 @@ export async function buildHubWorking(
 ): Promise<z.input<typeof HubWorkingOut>> {
   const scope = await loadCallerScope(userId);
   const orgIds = [...new Set(scope.callers.map((caller) => caller.organizationId))];
-  const [candidates, latticeQueued, claims] = await Promise.all([
+  const [candidates, machine, claims] = await Promise.all([
     loadWorkingSessions(userId, orgIds),
-    latticeQueueDepth(userId),
+    latticeMachine(userId),
     claimedWorkFor(scope.callers, limit),
   ]);
-  if (candidates.length === 0) return { items: [], total: 0, claims, latticeQueued };
+  if (candidates.length === 0) return { items: [], total: 0, claims, ...machine };
 
   const tasks = await loadVisibleTasks(candidates, scope.callers);
   const visible = new Set(withinTaskVisibility(candidates, tasks).map((row) => row.id));
@@ -197,6 +206,6 @@ export async function buildHubWorking(
     items: shown.map((row) => toWork(row, tasks, agents, questions, lattice)),
     total: sessions.length,
     claims,
-    latticeQueued,
+    ...machine,
   };
 }

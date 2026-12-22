@@ -75,6 +75,8 @@ export const latticeConnection = pgTable(
     status: integrationStatus('status').notNull().default('pending'),
     /** Whether Athena's turns should actually run on this connection right now. */
     enabled: boolean('enabled').notNull().default(false),
+    /** Whether a free machine takes ready tasks nobody labeled for it. */
+    readyWork: boolean('ready_work').notNull().default(true),
     /** The `lat_…` personal runtime the person chose; null until they pick one. */
     deviceId: text('device_id'),
     /** The device's display name at selection time, so the UI can name it before a gateway read. */

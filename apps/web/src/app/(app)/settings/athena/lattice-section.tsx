@@ -7,11 +7,10 @@
  * Turnkey in three clicks: connect, approve on Lovelace, pick a computer. No URL, key, or token
  * field anywhere in this section.
  */
-import { CheckCircle2, CircleDashed, CloudOff, Computer, XCircle } from '@docket/ui/icons';
+import { Computer } from '@docket/ui/icons';
 import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
 import {
   Button,
-  Chip,
   ControlGroup,
   DecorativeIcon,
   Row,
@@ -40,22 +39,20 @@ import {
 
 import {
   LATTICE_DEPLOYMENT_COPY,
-  LATTICE_DEVICE_STATUS_COPY,
   LATTICE_FEDCM_FALLBACK_COPY,
   LATTICE_UNAVAILABLE_REASON_MESSAGE,
   type LatticeAuthorizationOutcome,
   type LatticeDeploymentReason,
   type LatticeUnavailableReason,
 } from './lattice-copy';
+import { LatticeDevices } from './lattice-devices';
 import { LatticeEmptyDevices } from './lattice-empty-devices';
+import { LatticeReadyWork } from './lattice-ready-work';
 import {
   requestLatticeFedCM,
   type LatticeAuthorizationStart,
   type LatticeFedCMResult,
 } from './lattice-fedcm';
-
-/** The device states the API reports. */
-type DeviceStatus = 'unpaired' | 'reachable' | 'offline' | 'revoked';
 
 /** The two ceremony-in-flight labels shared by the connected and unconnected live regions. */
 const OPENING_LOVELACE = 'Opening Lovelace…';
@@ -100,20 +97,6 @@ function ceremonyIssueMessage(outcome: Exclude<LatticeAuthorizationOutcome, 'con
   return CEREMONY_ISSUE_MESSAGE[outcome];
 }
 
-/** The leading glyph for one device state, plus the tone to frame it in when that state is worth calling out. */
-function deviceIcon(status: DeviceStatus): typeof CheckCircle2 {
-  switch (status) {
-    case 'reachable':
-      return CheckCircle2;
-    case 'offline':
-      return CloudOff;
-    case 'unpaired':
-      return CircleDashed;
-    case 'revoked':
-      return XCircle;
-  }
-}
-
 /** Whether renewed Lovelace consent can resolve this failure. */
 function authorizationNeedsAttention(
   statusReason: LatticeUnavailableReason | null,
@@ -124,14 +107,6 @@ function authorizationNeedsAttention(
     (reason) => reason === 'authorization_expired' || reason === 'insufficient_scopes',
   );
 }
-
-/** Retint a device row's icon frame for the states worth a tonal call-out; ready/asleep stay neutral. */
-const DEVICE_ICON_TONE: Readonly<Record<DeviceStatus, string>> = {
-  reachable: '',
-  offline: '',
-  unpaired: '',
-  revoked: 'bg-error/12 text-error',
-};
 
 /**
  * The redirect transport, offered as a deliberate second click after an invoked FedCM dialog.
@@ -586,54 +561,18 @@ export function LatticeSection(): JSX.Element {
             retrying={devicesQ.isFetching}
           />
         ) : (
-          <ul className="flex flex-col" aria-live="polite" aria-atomic="false">
-            {devices.map((device) => (
-              <SettingRow
-                key={device.id}
-                as="li"
-                leading={
-                  <DecorativeIcon
-                    icon={deviceIcon(device.status)}
-                    className={DEVICE_ICON_TONE[device.status]}
-                  />
-                }
-                label={device.name}
-                description={LATTICE_DEVICE_STATUS_COPY[device.status]}
-                trailing={
-                  device.selected ? (
-                    <ControlGroup>
-                      <Chip variant="assist" icon={<CheckCircle2 />} selected asChild>
-                        <span>In use</span>
-                      </Chip>
-                      <Button
-                        variant={status.enabled ? 'secondary' : 'default'}
-                        onClick={() => {
-                          setEnabled.mutate(!status.enabled);
-                        }}
-                        disabled={setEnabled.isPending}
-                      >
-                        {status.enabled ? 'Turn off' : 'Turn on'}
-                      </Button>
-                    </ControlGroup>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        chooseDevice.mutate(device.id);
-                      }}
-                      disabled={chooseDevice.isPending || device.status === 'revoked'}
-                    >
-                      Use this
-                    </Button>
-                  )
-                }
-              />
-            ))}
-          </ul>
+          <LatticeDevices
+            devices={devices}
+            enabled={status.enabled}
+            choosing={chooseDevice.isPending}
+            switching={setEnabled.isPending}
+            onChoose={chooseDevice.mutate}
+            onEnabledChange={setEnabled.mutate}
+          />
         )}
 
+        <LatticeReadyWork enabled={status.enabled} readyWork={status.readyWork} />
         {ceremonyIssue ? <CeremonyIssue message={ceremonyIssue} /> : null}
-
         <Text token="body-medium" tone="muted" role="status" aria-live="polite" className="px-4">
           {actionStatus}
         </Text>

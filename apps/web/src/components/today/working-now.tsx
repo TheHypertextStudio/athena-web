@@ -12,7 +12,7 @@ import { apiQueryOptions, queryKeys, useLiveApiQuery } from '@/lib/query';
 
 import { TodaySection } from './today-section';
 import { WorkContextDialog } from './work-context-dialog';
-import { machineQueueLabel, type WorkingRow, workingRows } from './working-items';
+import { machineLabel, type WorkingRow, workingRows } from './working-items';
 
 /** The most sessions, and the most claims, the API returns in one read. */
 const WORKING_LIMIT = '100';
@@ -87,8 +87,8 @@ export function WorkingNow({ orgName }: WorkingNowProps): JSX.Element | null {
   const [adding, setAdding] = useState<WorkingRow | null>(null);
   if (!data) return null;
   const rows = workingRows(data, new Date());
-  const queue = machineQueueLabel(data.latticeQueued);
-  if (rows.length === 0 && queue === null) return null;
+  const machine = machineLabel(data);
+  if (rows.length === 0 && machine === null) return null;
   return (
     <TodaySection id="working-heading" heading="Working" count={rows.length || undefined}>
       {rows.length > 0 ? (
@@ -105,7 +105,9 @@ export function WorkingNow({ orgName }: WorkingNowProps): JSX.Element | null {
           ))}
         </EntityList>
       ) : null}
-      {queue === null ? null : <p className="text-on-surface-variant text-body-medium">{queue}</p>}
+      {machine === null ? null : (
+        <p className="text-on-surface-variant text-body-medium">{machine}</p>
+      )}
       {adding?.contextTarget ? (
         <WorkContextDialog
           target={adding.contextTarget}

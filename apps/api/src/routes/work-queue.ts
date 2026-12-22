@@ -17,13 +17,8 @@ import { apiDoc } from '../lib/openapi-route';
 import { currentProvenance } from '../lib/provenance/context';
 import { zJson } from '../lib/validate';
 import { requestUserId } from './agent-session-helpers';
-import {
-  CAPABILITY_LABELS,
-  SubmitOutcome,
-  SubmitWorkResult,
-  submitWork,
-  type Claimant,
-} from '../services/work-queue';
+import { SubmitOutcome, SubmitWorkResult, submitWork, type Claimant } from '../services/work-queue';
+import { CAPABILITY_LABELS } from '../services/work-queue-candidates';
 import { NextWorkWithContext } from '../contracts/claimed-work';
 import { nextWorkWithContext } from '../services/session-context/claimed';
 

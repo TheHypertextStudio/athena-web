@@ -13,20 +13,9 @@
  * and an agent claiming work through a person's token must not move what Curfew sees as that
  * person's active work.
  */
-import {
-  athenaAssignment,
-  comment,
-  db,
-  label,
-  task,
-  taskDependency,
-  taskLabel,
-  workClaim,
-  type WorkClaimOutcome,
-} from '@docket/db';
+import { comment, db, task, workClaim, type WorkClaimOutcome } from '@docket/db';
 import { canActor } from '@docket/authz';
-import { and, asc, eq, exists, inArray, isNull, lt, not, sql, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { and, eq, isNull, lt } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { claimDeliverables, indexDeliverables } from '../content/deliverables';
@@ -38,23 +27,12 @@ import { teamWorkflows } from '../mcp/workflow-states';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { enqueueSearchUpsert } from '../search/write-through';
 import { completeTask } from './complete-task';
-import { answeredBlocker, isHandedBack, waitForTask } from './work-queue-blocker';
+import { answeredBlocker, waitForTask } from './work-queue-blocker';
+import { candidateTasks, type TaskRow } from './work-queue-candidates';
 import { lacksOnlyDescription, mayPickUp, pickupRule } from './work-queue-pickup';
 
 /** A claim with no activity for this long expires and its task returns to the pool. */
 export const CLAIM_IDLE_MS = 30 * 60 * 1000;
-/**
- * Labels that name a capability a claimant must declare before it may take the task.
- *
- * @remarks
- * `lattice` marks work that needs a Lattice-connected machine (local models, a build host).
- */
-export const CAPABILITY_LABELS = ['lattice'] as const;
-/** The most candidates one `next_work` call examines before reporting an empty queue. */
-const CANDIDATE_LIMIT = 50;
-const PRIORITY_ORDER = sql`case ${task.priority}
-  when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 when 'low' then 3 else 4 end`;
-
 /** Who holds a claim: an actor, plus the client and session it worked through. */
 export interface Claimant {
   readonly organizationId: string;
@@ -107,7 +85,6 @@ export const SubmitWorkResult = z.object({
 export type SubmitWorkResult = z.infer<typeof SubmitWorkResult>;
 
 type ClaimRow = typeof workClaim.$inferSelect;
-type TaskRow = typeof task.$inferSelect;
 
 /** The SQL that selects a claimant's own live claims. */
 function claimantWhere(claimant: Claimant) {
@@ -190,81 +167,6 @@ async function renewHeldClaim(claimant: Claimant, now: Date): Promise<ClaimedWor
   return claimedWork(renewed, row, true);
 }
 
-/** Tasks carrying a capability label this claimant did not declare. */
-function lacksCapability(capabilities: readonly string[]) {
-  const missing = CAPABILITY_LABELS.filter((name) => !capabilities.includes(name));
-  if (missing.length === 0) return sql`false`;
-  return exists(
-    db
-      .select({ one: sql`1` })
-      .from(taskLabel)
-      .innerJoin(label, eq(label.id, taskLabel.labelId))
-      .where(and(eq(taskLabel.taskId, task.id), inArray(label.name, missing))),
-  );
-}
-
-/** Open, unclaimed, unblocked tasks that match `eligible`, best first. */
-async function candidateTasks(
-  claimant: Claimant,
-  capabilities: readonly string[],
-  eligible: SQL | undefined,
-): Promise<TaskRow[]> {
-  const blocker = alias(task, 'blocker');
-  const liveClaim = exists(
-    db
-      .select({ one: sql`1` })
-      .from(workClaim)
-      .where(and(eq(workClaim.taskId, task.id), isNull(workClaim.releasedAt))),
-  );
-  // Lattice routing turns a labeled task into its owner's Athena assignment; the queue must not
-  // hand the same task to a second agent while that assignment is running.
-  const activeAssignment = exists(
-    db
-      .select({ one: sql`1` })
-      .from(athenaAssignment)
-      .where(
-        and(
-          eq(athenaAssignment.entityType, 'task'),
-          eq(athenaAssignment.entityId, task.id),
-          eq(athenaAssignment.status, 'active'),
-        ),
-      ),
-  );
-  const openBlocker = exists(
-    db
-      .select({ one: sql`1` })
-      .from(taskDependency)
-      .innerJoin(blocker, eq(blocker.id, taskDependency.blockingTaskId))
-      .where(
-        and(
-          eq(taskDependency.blockedTaskId, task.id),
-          isNull(blocker.completedAt),
-          isNull(blocker.canceledAt),
-          isNull(blocker.archivedAt),
-        ),
-      ),
-  );
-  return db
-    .select()
-    .from(task)
-    .where(
-      and(
-        eq(task.organizationId, claimant.organizationId),
-        isNull(task.archivedAt),
-        isNull(task.completedAt),
-        isNull(task.canceledAt),
-        eligible,
-        not(liveClaim),
-        not(activeAssignment),
-        not(openBlocker),
-        not(isHandedBack()),
-        not(lacksCapability(capabilities)),
-      ),
-    )
-    .orderBy(PRIORITY_ORDER, sql`${task.dueDate} asc nulls last`, asc(task.createdAt))
-    .limit(CANDIDATE_LIMIT);
-}
-
 /** Insert a live claim; `null` when another claimant won the task first. */
 async function insertClaim(claimant: Claimant, taskId: string, now: Date) {
   const [claim] = await db
@@ -324,11 +226,12 @@ export async function nextWork(input: NextWorkInput): Promise<NextWorkResult> {
   if (held) return { work: held, needDescription: 0 };
   const capabilities = input.capabilities ?? [];
   const rule = await pickupRule(claimant.organizationId);
-  const candidates = await candidateTasks(
-    claimant,
+  const { organizationId, actorId } = claimant;
+  const candidates = await candidateTasks({
+    organizationId,
     capabilities,
-    mayPickUp(rule, claimant.actorId),
-  );
+    eligible: mayPickUp(rule, actorId),
+  });
   const canView = await buildTaskViewFilter(claimant.organizationId, claimant.actorId);
   for (const row of candidates) {
     if (!canView(row)) continue;
@@ -345,11 +248,11 @@ export async function nextWork(input: NextWorkInput): Promise<NextWorkResult> {
     return { work: await claimedWork(claim, started, false), needDescription: 0 };
   }
   if (rule === 'labeled') return { work: null, needDescription: 0 };
-  const undescribed = await candidateTasks(
-    claimant,
+  const undescribed = await candidateTasks({
+    organizationId,
     capabilities,
-    lacksOnlyDescription(claimant.actorId),
-  );
+    eligible: lacksOnlyDescription(actorId),
+  });
   return { work: null, needDescription: undescribed.filter(canView).length };
 }
 

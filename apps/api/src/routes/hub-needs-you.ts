@@ -3,51 +3,22 @@
  *
  * @remarks
  * One queue across the caller's personal Athena and every workspace they belong to: pending
- * proposal groups they can decide ({@link buildHubDecisions}) and agent questions addressed to
- * them ({@link pendingElicitationsFor}), and agent work handed back for review
- * ({@link reviewItemsFor}). Before this read, decisions and questions reached
- * clients through separate surfaces (`/hub/decisions`, `/hub/today` approvals, the elicitation
+ * proposal groups they can decide, agent questions addressed to them, agent work handed back for
+ * review ({@link loadNeedsYouItems}), and other people's requests for context
+ * ({@link contextRequestItemsFor}). Items the caller deferred, or is waiting on context for, are
+ * left out until they are due ({@link applyNeedsYouHolds}). Before this read, decisions and
+ * questions reached clients through separate surfaces (`/hub/decisions`, `/hub/today` approvals, the elicitation
  * list, and an "asks you" line in Working now), so every client rebuilt its own idea of what was
  * waiting. Acting stays on the existing routes, so each action keeps one code path.
  */
-import { agentSession, db } from '@docket/db';
-import { inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import type { HubNeedsYouItem, HubNeedsYouOut } from '../contracts/hub-decisions';
-import { pendingElicitationsFor, toElicitationOut } from '../services/elicitation-service';
-import { agentCard, buildHubDecisions, loadAgentNames } from './hub-decisions';
-import { reviewItemsFor } from './hub-reviews';
+import { applyNeedsYouHolds } from '../services/needs-you/holds';
+import { contextRequestItemsFor } from '../services/needs-you/requests';
+import { loadNeedsYouItems } from './hub-needs-you-queue';
 
 type Item = z.input<typeof HubNeedsYouItem>;
-type ElicitationEntry = Awaited<ReturnType<typeof pendingElicitationsFor>>[number];
-
-/** The asking session's agent identity for each question. */
-async function questionItems(entries: readonly ElicitationEntry[]): Promise<Item[]> {
-  if (entries.length === 0) return [];
-  const sessions = await db
-    .select({
-      id: agentSession.id,
-      agentId: agentSession.agentId,
-      spawnLabel: agentSession.spawnLabel,
-    })
-    .from(agentSession)
-    .where(inArray(agentSession.id, [...new Set(entries.map((entry) => entry.row.sessionId))]));
-  const byId = new Map(sessions.map((session) => [session.id, session]));
-  const agents = await loadAgentNames([
-    ...new Set(sessions.flatMap((session) => (session.agentId ? [session.agentId] : []))),
-  ]);
-  return entries.map((entry) => {
-    const session = byId.get(entry.row.sessionId) ?? { agentId: null, spawnLabel: null };
-    return {
-      kind: 'question',
-      organizationId: entry.row.organizationId,
-      agent: agentCard(session, agents),
-      requestedAt: entry.row.createdAt.toISOString(),
-      question: toElicitationOut(entry),
-    };
-  });
-}
 
 /** Whether an item has a deadline that makes waiting costly. */
 function urgent(item: Item): boolean {
@@ -70,7 +41,8 @@ export function compareNeedsYou(a: Item, b: Item): number {
 /** A stable id for tie-breaking. */
 function itemId(item: Item): string {
   if (item.kind === 'decision') return item.proposalGroupId;
-  return item.kind === 'question' ? item.question.id : item.claimId;
+  if (item.kind === 'question') return item.question.id;
+  return item.kind === 'review' ? item.claimId : item.requestId;
 }
 
 /**
@@ -78,22 +50,18 @@ function itemId(item: Item): string {
  *
  * @param userId - The authenticated user.
  * @param limit - The most items to return; `total` still counts all of them.
- * @returns Decisions, questions, and reviews waiting on the caller, in {@link compareNeedsYou} order.
+ * @returns Decisions, questions, reviews, and context requests waiting on the caller, in {@link compareNeedsYou} order.
  */
 export async function buildHubNeedsYou(
   userId: string,
   limit: number,
 ): Promise<z.input<typeof HubNeedsYouOut>> {
-  const [decisions, questions, reviews] = await Promise.all([
-    buildHubDecisions(userId),
-    pendingElicitationsFor(userId).then(questionItems),
-    reviewItemsFor(userId),
+  const now = new Date();
+  const [sources, requests] = await Promise.all([
+    loadNeedsYouItems(userId),
+    contextRequestItemsFor(userId),
   ]);
-  const items: Item[] = [
-    ...decisions.map((decision) => ({ kind: 'decision' as const, ...decision })),
-    ...questions,
-    ...reviews,
-  ].sort(compareNeedsYou);
+  const items = (await applyNeedsYouHolds(userId, sources, requests, now)).sort(compareNeedsYou);
   return { items: items.slice(0, limit), total: items.length };
 }
 
@@ -108,6 +76,7 @@ export async function needsYouTaskIds(userId: string): Promise<string[]> {
   const ids = items.flatMap((item) => {
     if (item.kind === 'question') return [item.question.task.id];
     if (item.kind === 'review') return [item.task.id];
+    if (item.kind === 'context_request') return [];
     return item.task ? [item.task.id] : [];
   });
   return [...new Set(ids)];

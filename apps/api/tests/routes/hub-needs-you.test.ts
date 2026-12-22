@@ -417,7 +417,7 @@ describe('GET /hub/needs-you questions', () => {
           ? item.proposalGroupId
           : item.kind === 'question'
             ? item.question.id
-            : item.claimId,
+            : null,
       ),
     ).toEqual([urgent, calm, 'g1']);
     expect(out.items[1]).toMatchObject({

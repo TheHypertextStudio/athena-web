@@ -70,9 +70,11 @@ exchange the code for tokens.
 If the browser does not expose FedCM, Docket navigates to Lovelace immediately from the original
 click. Once a native dialog is invoked, Docket keeps an explicit **Continue on Lovelace** action
 visible while it waits. A browser that never finishes the dialog is aborted after 45 seconds and
-the same redirect remains available. Docket never redirects automatically after a native dialog
-was invoked. The copy names the way forward without guessing whether the dialog was hidden,
-dismissed, or failed. The redirect callback and FedCM completion endpoint call the same
+the same redirect remains available. When Lovelace itself answers the ceremony with an error, the
+browser reports `IdentityCredentialError` and Docket opens the redirect, because the person already
+chose to continue and the native route cannot finish. Dismissing the dialog never redirects. The
+settings page renews its prepared attempt five minutes before it expires while the page is visible,
+so a tab left open does not start a sign-in that can no longer complete. The redirect callback and FedCM completion endpoint call the same
 attempt-completion service, so scope validation, one-time consumption, credential sealing, and
 connection transitions cannot drift between transports.
 

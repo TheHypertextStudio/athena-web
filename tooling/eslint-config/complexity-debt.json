@@ -2648,10 +2648,6 @@
       "max": 23,
       "excess": 11
     },
-    "max-lines": {
-      "max": 520,
-      "excess": 20
-    },
     "max-lines-per-function": {
       "max": 239,
       "excess": 161

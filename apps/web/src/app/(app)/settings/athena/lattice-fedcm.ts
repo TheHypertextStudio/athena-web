@@ -67,6 +67,20 @@ function authorizationCode(credential: unknown): string | null {
 }
 
 /**
+ * Whether the ceremony ended because Lovelace answered with an error.
+ *
+ * Browsers reject with `IdentityCredentialError` only for an error the provider returned. A person
+ * closing the dialog produces a different exception, so the two can be told apart by name.
+ */
+function providerRefused(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    Reflect.get(error, 'name') === 'IdentityCredentialError'
+  );
+}
+
+/**
  * Detect active-mode FedCM using Web IDL member-access feature detection.
  *
  * Browsers that understand `identity.mode` read the getter synchronously while converting the
@@ -95,14 +109,14 @@ export function supportsActiveFedCMMode(credentials: FedCMCredentials): boolean 
  * Prefer an active native FedCM ceremony, preserving redirect as an explicit fallback.
  *
  * @remarks
- * Unsupported browsers select redirect immediately because no native dialog was invoked. Once a
- * supported browser is asked to show FedCM, every dismissal or failure returns `fallback`; this
- * function never navigates from a catch branch, so closing the native dialog cannot surprise the
- * person with a full-page redirect.
+ * Unsupported browsers select redirect immediately because no native dialog was invoked. An error
+ * returned by Lovelace also selects redirect: the person chose to continue and the native route
+ * cannot finish. A dismissal, a stall, or any other failure returns `fallback`, so closing the
+ * native dialog cannot surprise the person with a full-page redirect.
  *
  * @param started - Browser-safe representation of one server-created PKCE attempt.
  * @param environment - Browser capability boundary; injected by tests.
- * @returns A code, an immediate unsupported-browser redirect, or an explicit fallback offer.
+ * @returns A code, a redirect to follow now, or an explicit fallback offer.
  */
 export async function requestLatticeFedCM(
   started: LatticeAuthorizationStart,
@@ -147,8 +161,11 @@ export async function requestLatticeFedCM(
     return code
       ? { kind: 'code', authorizationCode: code }
       : { kind: 'fallback', authorizationUrl: started.authorizationUrl };
-  } catch {
-    return { kind: 'fallback', authorizationUrl: started.authorizationUrl };
+  } catch (error) {
+    return {
+      kind: providerRefused(error) ? 'redirect' : 'fallback',
+      authorizationUrl: started.authorizationUrl,
+    };
   } finally {
     clearTimeout(timeout);
   }

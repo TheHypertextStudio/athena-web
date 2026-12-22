@@ -106,6 +106,24 @@ describe('requestLatticeFedCM', () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it('continues on the redirect when Lovelace answers the dialog with an error', async () => {
+    const refusal = Object.assign(new Error('Error retrieving a token.'), {
+      name: 'IdentityCredentialError',
+      error: 'temporarily_unavailable',
+    });
+
+    await expect(
+      requestLatticeFedCM(STARTED, {
+        IdentityCredential: {},
+        activeFedCMModeSupported: true,
+        navigator: { credentials: { get: vi.fn().mockRejectedValue(refusal) } },
+      }),
+    ).resolves.toEqual({
+      kind: 'redirect',
+      authorizationUrl: STARTED.authorizationUrl,
+    });
+  });
+
   it('offers the same explicit fallback when no OAuth code is returned', async () => {
     const get = vi.fn().mockResolvedValue({ token: '' });
 

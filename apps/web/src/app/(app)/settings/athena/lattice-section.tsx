@@ -19,7 +19,7 @@ import {
   Text,
 } from '@docket/ui/primitives';
 import { useAppSearchParams } from '@/lib/app-location';
-import { type JSX, useEffect, useRef, useState } from 'react';
+import { type JSX, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
@@ -48,11 +48,7 @@ import {
 import { LatticeDevices } from './lattice-devices';
 import { LatticeEmptyDevices } from './lattice-empty-devices';
 import { LatticeReadyWork } from './lattice-ready-work';
-import {
-  requestLatticeFedCM,
-  type LatticeAuthorizationStart,
-  type LatticeFedCMResult,
-} from './lattice-fedcm';
+import { useLatticeAuthorization } from './use-lattice-authorization';
 
 /** The two ceremony-in-flight labels shared by the connected and unconnected live regions. */
 const OPENING_LOVELACE = 'Opening Lovelace…';
@@ -141,124 +137,6 @@ function AuthorizationFallback({
       </Stack>
     </div>
   );
-}
-
-/** A native-code completion result in addition to the transport helper's three outcomes. */
-type AuthorizationAction =
-  | Exclude<LatticeFedCMResult, { readonly kind: 'code' }>
-  | { readonly kind: 'completed'; readonly status: LatticeAuthorizationOutcome };
-
-/** A browser ceremony started directly by the click, paired with its pre-created server attempt. */
-interface PendingAuthorizationCeremony {
-  readonly started: LatticeAuthorizationStart;
-  readonly result: Promise<LatticeFedCMResult>;
-  /** `prepareGeneration` at the moment this ceremony started, so a stale resolution is ignored. */
-  readonly generation: number;
-}
-
-/**
- * Own the native-first ceremony and its explicit redirect-fallback state.
- *
- * @param enabled - Whether a server attempt should be prepared eagerly.
- * @param onCompleted - Called synchronously inside the completion mutation's `onSuccess`, before
- * this hook's own state commits, so a caller patching other state (e.g. the connection query's
- * cache) does it in the same render as the outcome rather than a `useEffect` later.
- */
-function useLatticeAuthorization(
-  enabled: boolean,
-  onCompleted?: (outcome: LatticeAuthorizationOutcome) => void,
-): {
-  readonly authorize: ReturnType<
-    typeof useApiMutation<AuthorizationAction, PendingAuthorizationCeremony>
-  >;
-  readonly prepare: ReturnType<typeof useApiMutation<LatticeAuthorizationStart, number>>;
-  readonly authorizationReady: boolean;
-  readonly fallbackUrl: string | null;
-  readonly resetAuthorization: () => void;
-  readonly startAuthorization: () => void;
-} {
-  const [started, setStarted] = useState<LatticeAuthorizationStart | null>(null);
-  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
-  const prepareGeneration = useRef(0);
-
-  const prepare = useApiMutation<LatticeAuthorizationStart, number>({
-    mutationFn: () =>
-      unwrap(
-        () => api.v1.me.athena.lattice.authorize.$post(),
-        'Could not start the Lovelace connection.',
-      ),
-    onSuccess: (authorization, generation) => {
-      if (generation === prepareGeneration.current) setStarted(authorization);
-    },
-  });
-
-  useEffect(() => {
-    if (!enabled || started || prepare.isPending || prepare.isError) return;
-    prepare.mutate(prepareGeneration.current);
-  }, [enabled, prepare.isError, prepare.isPending, prepare.mutate, started]);
-
-  const authorize = useApiMutation<AuthorizationAction, PendingAuthorizationCeremony>({
-    mutationFn: async ({ started: prepared, result }) => {
-      const fedcm = await result;
-      if (fedcm.kind !== 'code') return fedcm;
-      const completed = await unwrap(
-        () =>
-          api.v1.me.athena.lattice.authorize.code.$post({
-            json: {
-              attemptId: prepared.attemptId,
-              authorizationCode: fedcm.authorizationCode,
-            },
-          }),
-        'Could not finish the Lovelace connection.',
-      );
-      return { kind: 'completed', status: completed.status };
-    },
-    onSuccess: (data, { generation }) => {
-      // A disconnect that landed while this ceremony was in flight already reset the hook for a
-      // fresh attempt; applying a stale ceremony's outcome now would resurrect state (including a
-      // `connected: true` cache write) the person has since explicitly undone.
-      if (generation !== prepareGeneration.current) return;
-      setFallbackUrl(null);
-      if (data.kind === 'redirect') {
-        window.location.assign(data.authorizationUrl);
-        return;
-      }
-      if (data.kind === 'fallback') {
-        setFallbackUrl(data.authorizationUrl);
-        return;
-      }
-      // Authorization attempts are single-use. Prepare a fresh one for a later reconnect instead
-      // of retaining the completed PKCE state in this mounted settings section.
-      setStarted(null);
-      onCompleted?.(data.status);
-    },
-    invalidateKeys: [queryKeys.latticeConnection(), queryKeys.latticeDevices()],
-  });
-
-  return {
-    authorize,
-    prepare,
-    authorizationReady: started !== null,
-    fallbackUrl,
-    resetAuthorization: () => {
-      prepareGeneration.current += 1;
-      prepare.reset();
-      authorize.reset();
-      setStarted(null);
-      setFallbackUrl(null);
-    },
-    startAuthorization: () => {
-      if (!started) return;
-      // Keep a usable redirect visible while the browser owns a FedCM dialog. Some browsers leave
-      // that promise pending without showing a prompt, so waiting for rejection would strand the
-      // person on "Connecting…" with no way forward.
-      setFallbackUrl(started.authorizationUrl);
-      // Active-mode FedCM requires transient user activation. Calling the browser boundary here,
-      // before React Query or another network round trip, keeps it on the original click stack.
-      const result = requestLatticeFedCM(started);
-      authorize.mutate({ started, result, generation: prepareGeneration.current });
-    },
-  };
 }
 
 /** The unconnected branch's own live-region status line. */

@@ -2,6 +2,7 @@
 
 import type { CSSProperties, JSX, MouseEventHandler, PointerEventHandler, ReactNode } from 'react';
 
+import { useIsScheduleItemRunning } from './scheduling-now';
 import type { ScheduleItem, ScheduleItemDensity } from './scheduling-types';
 
 /**
@@ -20,6 +21,24 @@ import type { ScheduleItem, ScheduleItemDensity } from './scheduling-types';
  * lands below the lane headings rather than underneath them.
  */
 const STICKY_LABEL_STYLE = { top: 'var(--schedule-sticky-top, 0px)' } satisfies CSSProperties;
+
+/**
+ * Break the current-time line around a label instead of letting it strike the words out.
+ *
+ * @remarks
+ * The line runs beneath every item, but timeboxes and other provisional items have translucent
+ * fills, so it showed through behind their text and read as a strikethrough. Each label paints the
+ * colours it already sits on (surface, today's lane tint, the item's fill), which hides the line
+ * behind the words and leaves it visible across the rest of the item. Only the item the line
+ * crosses gets a backing.
+ */
+const LABEL_BACKING_CLASS =
+  '-mx-1 w-fit max-w-[calc(100%+0.5rem)] px-1 bg-surface bg-(image:--schedule-label-backing)';
+
+const LABEL_BACKING_STYLE = {
+  '--schedule-label-backing':
+    'linear-gradient(var(--schedule-item-fill), var(--schedule-item-fill)), linear-gradient(color-mix(in oklab, var(--color-primary-container) 10%, transparent), color-mix(in oklab, var(--color-primary-container) 10%, transparent))',
+} as CSSProperties;
 
 /** Props for the openable/movable or intentionally static body of one timed item. */
 interface SchedulingItemBodyProps {
@@ -62,6 +81,7 @@ const TITLE_CLAMP_CLASS = {
 
 /** Render the visible title/time content shared by interactive and opaque item bodies. */
 function ItemBodyContent({
+  item,
   density,
   height,
   width,
@@ -69,8 +89,13 @@ function ItemBodyContent({
   content,
 }: Pick<
   SchedulingItemBodyProps,
-  'density' | 'height' | 'width' | 'timeRange' | 'content'
+  'item' | 'density' | 'height' | 'width' | 'timeRange' | 'content'
 >): JSX.Element {
+  const running = useIsScheduleItemRunning(item);
+  const labelClass = running ? LABEL_BACKING_CLASS : 'w-full';
+  const labelStyle = running
+    ? { ...STICKY_LABEL_STYLE, ...LABEL_BACKING_STYLE }
+    : STICKY_LABEL_STYLE;
   const startOnly = width < 136 && timeRange.includes(' – ');
   const visibleTime = startOnly ? (timeRange.split(' – ')[0] ?? timeRange) : timeRange;
   // A block too short for a time line still gets its title. It used to render as a featureless
@@ -80,7 +105,7 @@ function ItemBodyContent({
   // buys one 14px line inside an 18px block, so the round-3 type floor holds.
   if (density === 'marker') {
     return (
-      <span className="text-label-large sticky block w-full truncate" style={STICKY_LABEL_STYLE}>
+      <span className={`text-label-large sticky block truncate ${labelClass}`} style={labelStyle}>
         {content}
       </span>
     );
@@ -88,7 +113,7 @@ function ItemBodyContent({
 
   if (density === 'compact') {
     return (
-      <span className="sticky block w-full truncate" style={STICKY_LABEL_STYLE}>
+      <span className={`sticky block truncate ${labelClass}`} style={labelStyle}>
         {content}
         <span aria-hidden="true"> · </span>
         <span
@@ -109,19 +134,19 @@ function ItemBodyContent({
   // unclipped or it establishes a scrollport and strands the sticky label (see
   // {@link STICKY_LABEL_STYLE}); a clipped grandchild does not.
   return (
-    <span className="sticky flex min-w-0 flex-col" style={STICKY_LABEL_STYLE}>
+    <span className="sticky flex min-w-0 flex-col" style={labelStyle}>
       {/* No `block` beside `line-clamp-*`: both utilities set `display`, and whichever Tailwind
           emits later wins regardless of the order they appear in this attribute. `block` won, the
           clamp silently did nothing, and a long title ran straight out of the bottom of its own
           card. `line-clamp-*` already supplies the `-webkit-box` display it needs. */}
       <span
-        className={`text-title-small w-full ${TITLE_CLAMP_CLASS[titleLineClamp(height, width)]}`}
+        className={`text-title-small ${labelClass} ${TITLE_CLAMP_CLASS[titleLineClamp(height, width)]}`}
       >
         {content}
       </span>
       <span
         aria-hidden={startOnly || undefined}
-        className="text-body-medium block w-full truncate text-(--schedule-item-foreground) tabular-nums"
+        className={`text-body-medium block truncate text-(--schedule-item-foreground) tabular-nums ${labelClass}`}
       >
         {visibleTime}
       </span>

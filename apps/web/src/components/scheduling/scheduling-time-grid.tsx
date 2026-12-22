@@ -3,6 +3,7 @@
 import { CRITICAL_PAINT } from '@docket/ui/primitives';
 import { type JSX, type ReactNode, useMemo } from 'react';
 
+import { SchedulingNowContext } from './scheduling-now';
 import {
   deriveScheduleTicks,
   scheduleWallPositionForInstant,
@@ -202,7 +203,7 @@ export function SchedulingTimeGrid({
             </div>
           ))}
         </div>
-        {children}
+        <SchedulingNowContext value={now}>{children}</SchedulingNowContext>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-5 flex"

@@ -47,6 +47,10 @@ interface TaskSeed {
   readonly priority?: 'urgent' | 'high' | 'medium' | 'low' | 'none';
   readonly delegateId?: string;
   readonly labels?: readonly string[];
+  readonly description?: string;
+  readonly assigneeId?: string;
+  readonly parentTaskId?: string;
+  readonly state?: 'todo' | 'in_progress';
 }
 
 /** Insert a `todo` task, attaching labels by name. */
@@ -59,8 +63,11 @@ async function seedTask(seed: McpUpdateSeed, values: TaskSeed): Promise<string> 
       title: values.title,
       priority: values.priority ?? 'none',
       delegateId: values.delegateId ?? null,
-      state: 'todo',
-      statusId: seed.statusId('task', 'todo'),
+      description: values.description ?? null,
+      assigneeId: values.assigneeId ?? null,
+      parentTaskId: values.parentTaskId ?? null,
+      state: values.state ?? 'todo',
+      statusId: seed.statusId('task', values.state ?? 'todo'),
       visibility: 'public',
     })
     .returning({ id: schema.task.id });
@@ -117,6 +124,86 @@ async function taskRow(id: string) {
 async function seedOrg(capabilities: readonly Capability[] = ['contribute']) {
   return seedMcpUpdateOrg(schema.db, schema, capabilities);
 }
+
+/** Let agents in this workspace take unassigned tasks. */
+async function openQueue(seed: McpUpdateSeed): Promise<void> {
+  await schema.db
+    .update(schema.organization)
+    .set({ agentPickup: 'unassigned' })
+    .where(eq(schema.organization.id, seed.orgId));
+}
+
+describe('next_work where agents may take unassigned tasks', () => {
+  it('offers a described task no one has taken, without a label', async () => {
+    const seed = await seedOrg();
+    const described = 'Write the page.';
+    const parent = await seedTask(seed, {
+      title: 'Parent',
+      priority: 'urgent',
+      description: described,
+    });
+    await seedTask(seed, {
+      title: 'Mine',
+      priority: 'urgent',
+      description: described,
+      assigneeId: seed.actorId,
+    });
+    await seedTask(seed, {
+      title: 'Already started',
+      priority: 'urgent',
+      description: described,
+      state: 'in_progress',
+    });
+    const open = await seedTask(seed, {
+      title: 'Subtask',
+      description: described,
+      parentTaskId: parent,
+    });
+    const client = await connect(seed, 'agent-a');
+    expect(await next(client, seed.orgId)).toBeNull();
+
+    await openQueue(seed);
+
+    expect((await next(client, seed.orgId))?.taskId).toBe(open);
+    expect(await next(await connect(seed, 'agent-b'), seed.orgId)).toBeNull();
+  });
+
+  it('counts the tasks it left out for want of a description', async () => {
+    const seed = await seedOrg();
+    await openQueue(seed);
+    await seedTask(seed, { title: 'No description' });
+    await seedTask(seed, { title: 'Blank description', description: '  ' });
+    await seedTask(seed, { title: 'Assigned', assigneeId: seed.actorId });
+    const client = await connect(seed, 'agent-a');
+    const result = (await client.callTool({
+      name: 'next_work',
+      arguments: { orgId: seed.orgId },
+    })) as CallToolResult;
+    expect(result.structuredContent).toEqual({ work: null, needDescription: 2 });
+  });
+
+  it('gives two agents asking at once different tasks', async () => {
+    const seed = await seedOrg();
+    await openQueue(seed);
+    await seedTask(seed, { title: 'A', description: 'Do A.' });
+    await seedTask(seed, { title: 'B', description: 'Do B.' });
+    const clients = await Promise.all(['agent-1', 'agent-2'].map((id) => connect(seed, id)));
+    const works = await Promise.all(clients.map((client) => next(client, seed.orgId)));
+    expect(new Set(works.map((work) => work?.title))).toEqual(new Set(['A', 'B']));
+  });
+
+  it('offers a task again after its claim expires', async () => {
+    const seed = await seedOrg();
+    await openQueue(seed);
+    const only = await seedTask(seed, { title: 'Only', description: 'Do it.' });
+    await next(await connect(seed, 'agent-a'), seed.orgId);
+    await schema.db
+      .update(schema.workClaim)
+      .set({ lastActivityAt: new Date(Date.now() - 31 * 60 * 1000) })
+      .where(eq(schema.workClaim.taskId, only));
+    expect((await next(await connect(seed, 'agent-b'), seed.orgId))?.taskId).toBe(only);
+  });
+});
 
 describe('next_work', () => {
   it('claims the highest-priority ready task and starts it', async () => {

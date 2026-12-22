@@ -228,6 +228,16 @@ export const ESTIMATION_SCALES: Readonly<
   ],
 };
 
+/**
+ * Which open tasks an agent may take from the work queue without being delegated them.
+ *
+ * `labeled` offers tasks labeled `agent-ready`. `unassigned` also offers tasks that have a
+ * description and that no one is assigned to or has started.
+ */
+export const AgentPickup = z.enum(['labeled', 'unassigned']);
+/** One {@link AgentPickup}. */
+export type AgentPickup = z.infer<typeof AgentPickup>;
+
 /** Settings that control the work model within one workspace context. */
 export const WorkspaceSettingsOut = z
   .object({
@@ -243,6 +253,9 @@ export const WorkspaceSettingsOut = z
     estimationScale: EstimationScale.describe(
       "The workspace's task-estimation scale. Determines which point values the task " +
         'estimate picker offers; see {@link ESTIMATION_SCALES}.',
+    ),
+    agentPickup: AgentPickup.describe(
+      'Which open tasks an agent may take from the work queue without being delegated them: `labeled` for tasks labeled `agent-ready`, or `unassigned` to add tasks that have a description and that no one is assigned to or has started. New personal workspaces use `unassigned`; others use `labeled`.',
     ),
     fiscalYearStartMonth: z
       .number()

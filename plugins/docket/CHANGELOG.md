@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Say that `next_work` can also offer unassigned tasks where the workspace allows it.
 - Add the Weave method: recommend product feature parents with implementation subtasks in separately owned platform
   delivery projects for suitable cross-platform software work. Document independent release,
   assignment, shared work, acceptance, and verified cross-project relationships.

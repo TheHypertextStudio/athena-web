@@ -251,7 +251,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
       tag: 'Orgs',
       summary: 'Get workspace work-structure settings',
       description:
-        'Returns workspace-owned work settings: Initiative hierarchy depth, parent Task completion, task estimates, the fiscal-year start, and the working weekdays used for template date offsets.',
+        'Returns workspace-owned work settings: Initiative hierarchy depth, parent Task completion, which tasks agents may pick up, task estimates, the fiscal-year start, and the working weekdays used for template date offsets.',
       response: WorkspaceSettingsOut,
     }),
     async (c) => {
@@ -260,6 +260,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
         .select({
           initiativeMaxDepth: organization.initiativeMaxDepth,
           autoCompleteParentTasks: organization.autoCompleteParentTasks,
+          agentPickup: organization.agentPickup,
           estimationScale: organization.estimationScale,
           fiscalYearStartMonth: organization.fiscalYearStartMonth,
           workingWeekdays: organization.workingWeekdays,
@@ -314,6 +315,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
           .returning({
             initiativeMaxDepth: organization.initiativeMaxDepth,
             autoCompleteParentTasks: organization.autoCompleteParentTasks,
+            agentPickup: organization.agentPickup,
             estimationScale: organization.estimationScale,
             fiscalYearStartMonth: organization.fiscalYearStartMonth,
             workingWeekdays: organization.workingWeekdays,

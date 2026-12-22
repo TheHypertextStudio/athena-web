@@ -27,10 +27,10 @@ before work tools. Read [Subagents](../../references/subagents.md) only when coo
    the explicit tracking gap. Reconcile current state before writing.
 
 When no assignment was named and you are working unattended, take work from the queue: call
-`next_work` to claim the best ready task (delegated to you or labeled `agent-ready`), call it again
-within 30 minutes to keep the claim on long work, and close it with `submit_work`: `done` with a
-summary of what changed, `needs_review` when a person must check it, or `blocked` with the reason.
-Call `next_work` again for the next task until it returns no work.
+`next_work` to claim the best ready task (delegated to you, labeled `agent-ready`, or unassigned where
+the workspace allows it), call it again within 30 minutes to keep the claim on long work, and close it
+with `submit_work`: `done` with a summary of what changed, `needs_review` when a person must check it,
+or `blocked` with the reason. Call `next_work` again for the next task until it returns no work.
 
 Parent context informs decisions; it does not enlarge authority. Do not invent hierarchy, persist
 chat associations the host has not saved, or claim a project succeeded merely because its tasks did.

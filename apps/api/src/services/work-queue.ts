@@ -25,7 +25,7 @@ import {
   type WorkClaimOutcome,
 } from '@docket/db';
 import { canActor } from '@docket/authz';
-import { and, asc, eq, exists, gt, inArray, isNull, lt, not, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, inArray, isNull, lt, not, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -37,11 +37,10 @@ import { setTaskState } from '../lib/task-state';
 import { teamWorkflows } from '../mcp/workflow-states';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { enqueueSearchUpsert } from '../search/write-through';
+import { lacksOnlyDescription, mayPickUp, pickupRule } from './work-queue-pickup';
 
 /** A claim with no activity for this long expires and its task returns to the pool. */
 export const CLAIM_IDLE_MS = 30 * 60 * 1000;
-/** The label that puts a task in every agent's queue without delegating it to one. */
-export const AGENT_READY_LABEL = 'agent-ready';
 /**
  * Labels that name a capability a claimant must declare before it may take the task.
  *
@@ -199,19 +198,13 @@ function lacksCapability(capabilities: readonly string[]) {
   );
 }
 
-/** Open, unclaimed, unblocked tasks this claimant may be handed, best first. */
+/** Open, unclaimed, unblocked tasks that match `eligible`, best first. */
 async function candidateTasks(
   claimant: Claimant,
   capabilities: readonly string[],
+  eligible: SQL | undefined,
 ): Promise<TaskRow[]> {
   const blocker = alias(task, 'blocker');
-  const agentReady = exists(
-    db
-      .select({ one: sql`1` })
-      .from(taskLabel)
-      .innerJoin(label, eq(label.id, taskLabel.labelId))
-      .where(and(eq(taskLabel.taskId, task.id), eq(label.name, AGENT_READY_LABEL))),
-  );
   const liveClaim = exists(
     db
       .select({ one: sql`1` })
@@ -267,7 +260,7 @@ async function candidateTasks(
         isNull(task.archivedAt),
         isNull(task.completedAt),
         isNull(task.canceledAt),
-        or(eq(task.delegateId, claimant.actorId), agentReady),
+        eligible,
         not(liveClaim),
         not(activeAssignment),
         not(openBlocker),
@@ -334,19 +327,25 @@ async function startClaimedTask(claimant: Claimant, row: TaskRow): Promise<TaskR
  * A claimant that already holds a live claim gets that claim back with its idle clock reset, so
  * calling `next_work` again is how a long-running agent keeps its hold. Otherwise the queue
  * offers open, unclaimed tasks that Athena is not already working on, whose blockers are all
- * closed, and that are either delegated to the caller or labeled {@link AGENT_READY_LABEL},
- * ordered by priority, due date, then age. A task the caller cannot contribute to is skipped.
+ * closed, and that the workspace lets this caller pick up (see `work-queue-pickup.ts`), ordered by
+ * priority, due date, then age. A task the caller cannot contribute to is skipped.
  *
  * @param input - The claimant, its declared capabilities, and the clock.
- * @returns the claimed work, or `{ work: null }` when the queue is empty.
+ * @returns the claimed work, or no work and how many tasks only lack a description.
  */
 export async function nextWork(input: NextWorkInput): Promise<NextWorkResult> {
   const now = input.now ?? new Date();
   const { claimant } = input;
   await expireIdleClaims(claimant.organizationId, now);
   const held = await renewHeldClaim(claimant, now);
-  if (held) return { work: held };
-  const candidates = await candidateTasks(claimant, input.capabilities ?? []);
+  if (held) return { work: held, needDescription: 0 };
+  const capabilities = input.capabilities ?? [];
+  const rule = await pickupRule(claimant.organizationId);
+  const candidates = await candidateTasks(
+    claimant,
+    capabilities,
+    mayPickUp(rule, claimant.actorId),
+  );
   const canView = await buildTaskViewFilter(claimant.organizationId, claimant.actorId);
   for (const row of candidates) {
     if (!canView(row)) continue;
@@ -360,9 +359,15 @@ export async function nextWork(input: NextWorkInput): Promise<NextWorkResult> {
     const claim = await insertClaim(claimant, row.id, now);
     if (!claim) continue;
     const started = await startClaimedTask(claimant, row);
-    return { work: claimedWork(claim, started, false) };
+    return { work: claimedWork(claim, started, false), needDescription: 0 };
   }
-  return { work: null };
+  if (rule === 'labeled') return { work: null, needDescription: 0 };
+  const undescribed = await candidateTasks(
+    claimant,
+    capabilities,
+    lacksOnlyDescription(claimant.actorId),
+  );
+  return { work: null, needDescription: undescribed.filter(canView).length };
 }
 
 /** Post the submission summary on the task as a comment carrying any deliverables. */

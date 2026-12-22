@@ -70,6 +70,7 @@ export async function createOrganizationInTransaction(
       slug: input.slug,
       purpose: input.purpose,
       isPersonal: input.isPersonal,
+      agentPickup: input.isPersonal ? 'unassigned' : 'labeled',
       vocabulary: input.vocabulary,
     })
     .returning();

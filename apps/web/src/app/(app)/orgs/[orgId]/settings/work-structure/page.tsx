@@ -12,6 +12,7 @@ import { QueryLoadFailure } from '@/components/feedback';
 import { useTypedRoute } from '@/lib/app-location';
 import { useState, type JSX } from 'react';
 
+import { AgentPickupSetting } from '@/components/settings/agent-pickup-setting';
 import { SettingRowStatus } from '@/components/settings/setting-row-status';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { api } from '@/lib/api';
@@ -39,6 +40,15 @@ const MONTH_NAMES = Array.from({ length: 12 }, (_, month) =>
 function scaleValuesCopy(scale: EstimationScale): string | null {
   const options = ESTIMATION_SCALES[scale];
   return options.length > 0 ? options.map((o) => o.label).join(', ') : null;
+}
+
+/** Says who can change these settings, for a member who cannot. */
+function ManagersOnlyNote(): JSX.Element {
+  return (
+    <p className="bg-surface-container text-on-surface-variant text-body-medium rounded-md px-3 py-2">
+      Only workspace owners and admins can change this.
+    </p>
+  );
 }
 
 /** Configure the maximum Initiative hierarchy depth for a workspace. */
@@ -144,7 +154,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
   return (
     <SettingsSectionPage
       title="Work structure"
-      description="Set planning calendars, Initiative depth, parent task completion, and task estimates."
+      description="Set planning calendars, Initiative depth, parent task completion, agent work, and task estimates."
     >
       {/* placeholder: the workspace's configured initiative-nesting depth and estimation scale,
           and whether the caller is permitted to change them. The headings and explanations above
@@ -155,11 +165,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
         <QueryLoadFailure title="Work structure settings" query={settingsQ} />
       ) : (
         <section aria-labelledby="initiative-depth" className="flex max-w-2xl flex-col gap-5">
-          {!permissionLoading && !canManage ? (
-            <p className="bg-surface-container text-on-surface-variant text-body-medium rounded-md px-3 py-2">
-              Only workspace owners and admins can change this.
-            </p>
-          ) : null}
+          {!permissionLoading && !canManage ? <ManagersOnlyNote /> : null}
           <div>
             <h3 id="initiative-depth" className="text-on-surface text-title-small">
               Initiative hierarchy depth
@@ -243,6 +249,8 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             saved={saveParentCompletion.isSuccess}
             idleLabel={autoCompleteParents ? 'On' : 'Off'}
           />
+
+          <AgentPickupSetting orgId={orgId} value={settingsQ.data.agentPickup} />
 
           <div>
             <h3 id="estimation-scale" className="text-on-surface text-title-small">

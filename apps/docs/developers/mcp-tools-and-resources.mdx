@@ -332,14 +332,20 @@ prompts in `domains/work/prompts/chat-import`.
 
 #### Agent work queue
 
-`next_work` gives an agent one task at a time. It offers open tasks that are delegated to the
-caller or labeled `agent-ready`, whose blocking tasks are all closed and that no one else has
-claimed, ordered by priority, then due date, then age. It skips tasks the caller cannot contribute
-to, and tasks Athena is already working on through an active assignment, including tasks Docket
-routed to their owner's Lattice machine. Tasks labeled `lattice` go only to a caller that passes
-`capabilities: ["lattice"]`. Claiming
-moves the task to its team's first started state and, for an agent principal, makes the agent its
-delegate. It does not start a time record.
+`next_work` gives an agent one task at a time. It offers open tasks that are delegated to the caller
+or labeled `agent-ready`. When a workspace sets **Tasks agents can pick up** to **Unassigned, with a
+description**, it also offers tasks that have a description, no assignee and no open subtasks, and
+that no one has started. New personal workspaces start with that setting.
+
+An offered task has no open blocking tasks and no other claim. Tasks are ordered by priority, then
+due date, then age. The queue skips tasks the caller cannot contribute to, and tasks Athena is
+already working on through an active assignment, including tasks Docket routed to their owner's
+Lattice machine. Tasks labeled `lattice` go only to a caller that passes `capabilities:
+["lattice"]`. When nothing is ready, `work` is null and `needDescription` counts the tasks left out
+only because they have no description.
+
+Claiming moves the task to its team's first started state and, for an agent principal, makes the
+agent its delegate. It does not start a time record.
 
 A claim belongs to the caller, its OAuth client, and its activity session. Calling `next_work`
 again from the same session returns the held claim with `renewed: true` and resets its idle clock.

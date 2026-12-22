@@ -17,6 +17,7 @@ import {
   seedBaseOrg,
   seedStatuses,
 } from '../support/routes-harness';
+import { DEFAULT_WORKSPACE_SETTINGS } from '../support/workspace-settings';
 import type agentSessionsRouter from '../../src/routes/agent-sessions';
 import type dailyPlanRouter from '../../src/routes/daily-plan';
 import type hubRouter from '../../src/routes/hub';
@@ -62,13 +63,6 @@ beforeAll(async () => {
 
 const MISSING = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 const J = { 'content-type': 'application/json' };
-const DEFAULT_WORKSPACE_SETTINGS = {
-  initiativeMaxDepth: 2,
-  autoCompleteParentTasks: true,
-  estimationScale: 'fibonacci',
-  fiscalYearStartMonth: 0,
-  workingWeekdays: [1, 2, 3, 4, 5],
-};
 async function body<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
@@ -496,11 +490,15 @@ describe('orgs router', () => {
 
     // It is seeded with the same machinery: a default team + an owning human actor.
     const rows = await db
-      .select({ isPersonal: schema.organization.isPersonal })
+      .select({
+        isPersonal: schema.organization.isPersonal,
+        agentPickup: schema.organization.agentPickup,
+      })
       .from(schema.organization)
       .where(eq(schema.organization.id, result.organization.id))
       .limit(1);
     expect(rows[0]?.isPersonal).toBe(true);
+    expect(rows[0]?.agentPickup).toBe('unassigned');
     expect(result.defaultTeam.id).toBeTruthy();
     expect(result.ownerActorId).toBeTruthy();
   });

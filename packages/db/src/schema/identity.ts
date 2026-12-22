@@ -169,6 +169,11 @@ export const organization = pgTable(
       .notNull()
       .default('contributors'),
     approvalRouting: jsonb('approval_routing').$type<ApprovalRouting>(),
+    /** Which open tasks `next_work` may hand to an agent that nobody delegated them to. */
+    agentPickup: text('agent_pickup')
+      .$type<'labeled' | 'unassigned'>()
+      .notNull()
+      .default('labeled'),
     initiativeMaxDepth: integer('initiative_max_depth').notNull().default(2),
     autoCompleteParentTasks: boolean('auto_complete_parent_tasks').notNull().default(true),
     estimationScale: estimationScale('estimation_scale').notNull().default('fibonacci'),
@@ -205,6 +210,7 @@ export const organization = pgTable(
       'organization_work_template_authoring_valid',
       sql`${t.workTemplateAuthoring} in ('contributors', 'admins')`,
     ),
+    check('organization_agent_pickup_valid', sql`${t.agentPickup} in ('labeled', 'unassigned')`),
     index('organization_lifecycle_idx').on(t.lifecycleState),
     check('organization_initiative_max_depth_check', sql`${t.initiativeMaxDepth} between 1 and 5`),
     check(

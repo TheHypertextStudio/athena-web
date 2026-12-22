@@ -41,6 +41,7 @@ let workspaceName: string;
 const settings = () => ({
   initiativeMaxDepth: 2,
   autoCompleteParentTasks: true,
+  agentPickup: 'labeled',
   estimationScale: 'fibonacci',
   fiscalYearStartMonth: 0,
   workingWeekdays: weekdays,

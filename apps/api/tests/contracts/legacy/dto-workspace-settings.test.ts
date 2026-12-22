@@ -9,6 +9,7 @@ describe('workspace settings DTOs', () => {
       WorkspaceSettingsOut.parse({
         initiativeMaxDepth: 2,
         autoCompleteParentTasks: true,
+        agentPickup: 'labeled',
         estimationScale: 'fibonacci',
         fiscalYearStartMonth: 0,
         workingWeekdays: [1, 2, 3, 4, 5],

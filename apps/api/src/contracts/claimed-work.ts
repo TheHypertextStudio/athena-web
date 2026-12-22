@@ -17,8 +17,19 @@ export const ClaimedWork = z.object({
 /** One {@link ClaimedWork}. */
 export type ClaimedWork = z.infer<typeof ClaimedWork>;
 
+/** How many tasks an empty queue left out for want of a description. */
+const NeedDescription = z
+  .number()
+  .int()
+  .describe(
+    'When work is null: open tasks not offered because they have no description, up to 50.',
+  );
+
 /** `next_work`'s answer: the claimed task, or none when the queue is empty. */
-export const NextWorkResult = z.object({ work: ClaimedWork.nullable() });
+export const NextWorkResult = z.object({
+  work: ClaimedWork.nullable(),
+  needDescription: NeedDescription,
+});
 /** One {@link NextWorkResult}. */
 export type NextWorkResult = z.infer<typeof NextWorkResult>;
 
@@ -30,6 +41,9 @@ export const ClaimedWorkWithContext = ClaimedWork.extend({
 });
 
 /** The queue's answer with context: the claimed task, or none when the queue is empty. */
-export const NextWorkWithContext = z.object({ work: ClaimedWorkWithContext.nullable() });
+export const NextWorkWithContext = z.object({
+  work: ClaimedWorkWithContext.nullable(),
+  needDescription: NeedDescription,
+});
 /** One {@link NextWorkWithContext}. */
 export type NextWorkWithContext = z.infer<typeof NextWorkWithContext>;

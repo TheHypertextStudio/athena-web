@@ -54,6 +54,7 @@ beforeEach(() => {
     jsonResponse(true, {
       initiativeMaxDepth: 2,
       autoCompleteParentTasks: true,
+      agentPickup: 'labeled',
       estimationScale: 'fibonacci',
       fiscalYearStartMonth: 0,
     }),
@@ -67,6 +68,7 @@ beforeEach(() => {
           typeof json['autoCompleteParentTasks'] === 'boolean'
             ? json['autoCompleteParentTasks']
             : true,
+        agentPickup: json['agentPickup'] ?? 'labeled',
         estimationScale: 'fibonacci',
         fiscalYearStartMonth: 'fiscalYearStartMonth' in json ? json['fiscalYearStartMonth'] : 0,
       }),
@@ -84,6 +86,7 @@ describe('work structure planning calendar', () => {
       jsonResponse(true, {
         initiativeMaxDepth: 2,
         autoCompleteParentTasks: false,
+        agentPickup: 'labeled',
         estimationScale: 'fibonacci',
         fiscalYearStartMonth: 0,
       }),
@@ -96,6 +99,21 @@ describe('work structure planning calendar', () => {
     });
     expect(parentCompletion).toHaveAttribute('aria-checked', 'false');
     expect(parentCompletion).toHaveTextContent('Off');
+  });
+
+  it('lets a manager open unassigned tasks to agents', async () => {
+    const user = userEvent.setup();
+    render(<WorkStructureSettingsPage />, { wrapper: wrapper() });
+
+    const pickup = await screen.findByRole('combobox', { name: 'Tasks agents can pick up' });
+    expect(pickup).toHaveValue('labeled');
+    await user.selectOptions(pickup, 'Unassigned, with a description');
+    await waitFor(() => {
+      expect(settingsPatch).toHaveBeenCalledWith({
+        param: { orgId: 'org_1' },
+        json: { agentPickup: 'unassigned' },
+      });
+    });
   });
 
   it('restores the fetched parent completion policy when saving fails', async () => {

@@ -3,7 +3,7 @@
  *
  * @remarks
  * An agent connected over MCP pulls one task at a time: `next_work` claims the best open task
- * delegated to it or labeled `agent-ready`, and `submit_work` closes the claim with an outcome and
+ * it is allowed to pick up, and `submit_work` closes the claim with an outcome and
  * a summary. The queue itself lives in {@link import('../services/work-queue')}.
  */
 import { DeliverableIds } from '@docket/work/attachment-contract';
@@ -17,7 +17,7 @@ import {
   submitWork,
   type Claimant,
 } from '../services/work-queue';
-import { ClaimedWorkWithContext } from '../contracts/claimed-work';
+import { ClaimedWorkWithContext, NextWorkWithContext } from '../contracts/claimed-work';
 import { nextWorkWithContext } from '../services/session-context/claimed';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
@@ -50,7 +50,7 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Take the next task',
       description:
-        'Claim the next open task for this agent: delegated to you or labeled agent-ready, unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work. Finish with submit_work.',
+        'Claim the next open task for this agent: delegated to you, labeled agent-ready, or unassigned where the workspace allows it; unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work. Finish with submit_work.',
       inputSchema: {
         orgId: orgIdParam,
         capabilities: z
@@ -64,6 +64,7 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
         work: ClaimedWorkWithContext.nullable().describe(
           'The claimed task, or null when nothing is ready.',
         ),
+        needDescription: NextWorkWithContext.shape.needDescription,
       },
       annotations: {
         readOnlyHint: false,

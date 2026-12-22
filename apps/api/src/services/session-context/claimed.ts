@@ -18,10 +18,10 @@ export async function nextWorkWithContext(
   caller: ContextCaller,
   input: NextWorkInput,
 ): Promise<NextWorkWithContext> {
-  const { work } = await nextWork(input);
-  if (!work) return { work: null };
+  const { work, needDescription } = await nextWork(input);
+  if (!work) return { work: null, needDescription };
   const { items } = await readSessionContext(caller, { kind: 'claim', id: work.claimId });
-  return { work: { ...work, context: items } };
+  return { work: { ...work, context: items }, needDescription };
 }
 
 /**

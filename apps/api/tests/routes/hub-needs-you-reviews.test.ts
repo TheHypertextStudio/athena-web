@@ -173,6 +173,8 @@ describe('GET /hub/needs-you reviews', () => {
     expect(out.items).toEqual([
       {
         kind: 'review',
+        context: null,
+        contextUnavailable: false,
         claimId,
         organizationId: org.orgId,
         agent: { actorId: agentActor, name: 'Claude Code', spawnLabel: null },

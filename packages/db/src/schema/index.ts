@@ -16,6 +16,7 @@ export * from './work-status';
 export * from './work-template';
 export * from './work';
 export * from './work-claim';
+export * from './needs-you-hold';
 export * from './joins';
 export * from './agents';
 export * from './athena-chapters';

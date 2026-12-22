@@ -6,6 +6,7 @@ import type {
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { getContainer } from '../../src/container';
 import type sessionContextRoutes from '../../src/routes/session-context-routes';
 import {
   contextClient,
@@ -149,6 +150,41 @@ describe('one item', () => {
       ['Plan', 'url'],
     ]);
     expect((await contextOf(at.ownerId, at.claim)).items.map((one) => one.title)).toEqual(['Plan']);
+  });
+
+  it('saves a file with its own name and bytes, and names an unnameable note', async () => {
+    const at = await seedContextWorld();
+    const owner = as(at.ownerId);
+    const file = await item(
+      await owner.upload(at.claim, new File(['a,b'], 'costs.csv', { type: 'text/csv' })),
+    );
+    const note = await item(await owner.add(at.claim, { kind: 'text', text: '???' }));
+
+    await item(await owner.save(file.id), 200);
+    await item(await owner.save(note.id), 200);
+
+    const kept = await resources(at);
+    expect(kept.map((row) => [row.fileName, row.mimeType, row.byteSize]).sort()).toEqual([
+      ['Notes.md', 'text/markdown', 3],
+      ['costs.csv', 'text/csv', 3],
+    ]);
+  });
+
+  it('is not found when its bytes are gone or the id names nothing', async () => {
+    const at = await seedContextWorld();
+    const owner = as(at.ownerId);
+    const file = await item(await owner.upload(at.claim, new File(['a,b'], 'costs.csv')));
+    const { db, sessionContextItem } = at.schema;
+    const [row] = await db
+      .select({ blobKey: sessionContextItem.blobKey })
+      .from(sessionContextItem)
+      .where(eq(sessionContextItem.id, file.id));
+    await getContainer().blob.delete(row?.blobKey ?? '');
+
+    expect((await owner.download(file.id)).status).toBe(404);
+    expect((await owner.save(file.id)).status).toBe(404);
+    expect(await resources(at)).toEqual([]);
+    expect((await owner.download(at.taskId)).status).toBe(404);
   });
 
   it('is refused when it is empty, not a web link, or the twenty-first', async () => {

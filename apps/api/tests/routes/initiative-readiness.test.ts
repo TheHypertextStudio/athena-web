@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
@@ -124,6 +125,30 @@ describe('initiative readiness', () => {
     });
     expect(projects[1]).toMatchObject({ tasks: { total: 1, completed: 1 }, nextTask: null });
     expect(projects[2]).toMatchObject({ tasks: { total: 0, completed: 0 }, targetDate: null });
+  });
+
+  it('leaves the lead and the due date empty when a project and its next task have none', async () => {
+    const launch = await seedLaunch();
+    const projectId = await seedProject(launch, 'Build', null);
+    await db.update(schema.project).set({ leadId: null }).where(eq(schema.project.id, projectId));
+    await seedTask(launch, projectId, 'Pick a name');
+
+    const { projects } = await readiness(launch);
+
+    expect(projects).toMatchObject([
+      { lead: null, nextTask: { title: 'Pick a name', dueDate: null } },
+    ]);
+  });
+
+  it('orders projects that share a date by name, and lists nothing without projects', async () => {
+    const launch = await seedLaunch();
+    expect(await readiness(launch)).toEqual({ projects: [] });
+    await seedProject(launch, 'Website', new Date('2027-03-06'));
+    await seedProject(launch, 'Press', new Date('2027-03-06'));
+
+    const { projects } = await readiness(launch);
+
+    expect(projects.map((project) => project.name)).toEqual(['Press', 'Website']);
   });
 
   it('answers 404 for an initiative that does not exist', async () => {

@@ -53,6 +53,11 @@ Running, pending and waiting agent sessions with their current step. A session w
 caller carries `questionId`, which points at its item in Needs you. The question is shown only
 there.
 
+`claims` lists the Tasks agents took from the work queue through `next_work` and still hold, such as
+Claude Code on a laptop. Those agents run outside Docket, so they have a claim and no session. A
+claim idle for 30 minutes is left out because the Task is back in the queue. `latticeQueued` counts
+the caller's Tasks labeled `lattice` that wait for a free slot on their machine.
+
 ## What changed for you
 
 Personal, not the workspace firehose (`/hub/stream`) or the audit log (`/hub/activity`). It reads
@@ -84,6 +89,8 @@ These answer different questions and are not duplicates:
   its Needs you items by Task. The row's menu defers all of them or asks for context on them, and
   shows any `context` in full. `context_request` items are their own group, Asked of you, each
   with a reply box under the question.
+  Its Working section lists running sessions and `claims` as one set of rows, refreshed every 15
+  seconds, and leaves out sessions whose question or result already waits in Needs you.
 - **MCP `brief`** returns `needsYou` (up to 20) and `changed` (top 5 stories) beside the day plan.
 - **Android** Home, Needs you widget and Brief widget read Needs you, Working and Since, and mark
   Since read through the server marker.

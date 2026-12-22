@@ -352,6 +352,20 @@ export const HubAgentWorkOut = z
 /** Working agent value. */
 export type HubAgentWorkOut = z.infer<typeof HubAgentWorkOut>;
 
+/** A Task an agent holds from the work queue right now. */
+export const HubClaimedWorkOut = z
+  .object({
+    claimId: z.string().describe('The live work-queue claim.'),
+    organizationId: OrganizationId.describe('The workspace the Task belongs to.'),
+    agent: HubDecisionAgent.describe('The client that took the Task, such as `Claude Code`.'),
+    task: HubDecisionTask,
+    claimedAt: z.string().describe('ISO-8601 instant the agent took the Task.'),
+    lastActivityAt: z.string().describe('ISO-8601 instant the agent last used the claim.'),
+  })
+  .meta({ id: 'HubClaimedWorkOut', description: 'A Task an agent holds from the work queue.' });
+/** Claimed work value. */
+export type HubClaimedWorkOut = z.infer<typeof HubClaimedWorkOut>;
+
 /** The agents working for the caller right now. */
 export const HubWorkingOut = z
   .object({
@@ -359,6 +373,12 @@ export const HubWorkingOut = z
       .array(HubAgentWorkOut)
       .describe('Working sessions, most recently active first, at most `limit` of them.'),
     total: z.number().int().nonnegative().describe('How many sessions are working in all.'),
+    claims: z
+      .array(HubClaimedWorkOut)
+      .optional()
+      .describe(
+        'Tasks agents hold from the work queue, most recently active first, at most `limit` of them. `total` does not count these.',
+      ),
     latticeQueued: z
       .number()
       .int()

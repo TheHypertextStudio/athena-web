@@ -5,7 +5,11 @@ import { apiJson, waitForApiResponse } from './helpers/net';
 import { TIMEOUTS } from './helpers/constants';
 import type { Page } from '@playwright/test';
 import type { BlueprintCreationPreview } from '@docket/work/work-template-blueprint';
-import { blueprintWorkspace, seedBlueprintTemplate } from './helpers/work-template-blueprints';
+import {
+  blueprintWorkspace,
+  openProjectTypeDetails,
+  seedBlueprintTemplate,
+} from './helpers/work-template-blueprints';
 
 const sessionPath = process.env['E2E_WORK_TEMPLATE_SESSION'];
 if (sessionPath) test.use({ storageState: sessionPath });
@@ -114,15 +118,15 @@ test('updates a published blueprint selectively while preserving authored notes 
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await page.getByRole('button', { name: 'Template actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Update template', exact: true }).click();
-  const review = page.getByRole('dialog', { name: 'Update template', exact: true });
-  await expect(review).toContainText('Version 2');
+  const details = await openProjectTypeDetails(page);
+  await expect(details).toContainText('Definition revision 1');
+  await details.getByRole('button', { name: 'Review definition update', exact: true }).click();
+  const review = page.getByRole('dialog', { name: 'Update work type', exact: true });
   await review
     .getByRole('checkbox', { name: `Add ${additionTitle} (1 item)`, exact: true })
     .check();
   const applied = waitForApiResponse(page, /\/template\/update$/, { method: 'POST' });
-  await review.getByRole('button', { name: 'Update template', exact: true }).click();
+  await review.getByRole('button', { name: 'Update work type', exact: true }).click();
   expect((await applied).ok()).toBe(true);
   const updated = await apiJson<ProjectRow>(page, `/v1/orgs/${orgId}/projects/${project.id}`);
   expect(updated.workTypeVersionId).toBe(versionTwo.latestVersion?.id);

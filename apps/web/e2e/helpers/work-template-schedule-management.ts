@@ -5,6 +5,7 @@ import { expect } from './fixtures';
 import { apiJson, waitForApiResponse } from './net';
 import { blueprintWorkspace, seedBlueprintTemplate } from './work-template-blueprints';
 import { TIMEOUTS } from './constants';
+import { selectTab } from './ui';
 
 /** Verify real schedule lifecycle and a retry after the first run response was lost. */
 export async function verifyCanonicalProgramSchedule(page: Page): Promise<void> {
@@ -52,7 +53,7 @@ export async function verifyCanonicalProgramSchedule(page: Page): Promise<void> 
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await page.getByRole('tab', { name: 'Schedules', exact: true }).click();
+  await selectTab(page, 'Schedules');
   const card = page.getByRole('article', { name: schedule.name, exact: true });
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Pause', exact: true }).click();

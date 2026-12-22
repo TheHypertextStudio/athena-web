@@ -9,6 +9,7 @@
  */
 import type { Locator, Page, TestInfo } from '@playwright/test';
 
+import { TIMEOUTS } from './constants';
 import { expect } from './fixtures';
 
 /** An assertion handle for the first non-empty error alert, e.g. `await expectAlert(page).toBeVisible()`. */
@@ -40,6 +41,21 @@ export async function attachShot(
  */
 export async function setColorScheme(page: Page, scheme: 'light' | 'dark'): Promise<void> {
   await page.emulateMedia({ colorScheme: scheme });
+}
+
+/**
+ * Select a page tab and wait until it is the selected one.
+ *
+ * A tab is visible in the server-rendered page before React attaches its click handler, so a click
+ * right after navigation can do nothing. Clicking a tab that is already selected changes nothing,
+ * which makes the retry safe.
+ */
+export async function selectTab(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole('tab', { name, exact: true });
+  await expect(async () => {
+    await tab.click({ timeout: 1000 });
+    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 1000 });
+  }).toPass({ timeout: TIMEOUTS.pageReady });
 }
 
 /** How {@link chooseEntity} names the option to pick. */

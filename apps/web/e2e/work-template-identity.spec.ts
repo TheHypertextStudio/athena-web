@@ -7,6 +7,7 @@ import { expect, test } from './helpers/fixtures';
 import { apiJson, waitForApiResponse } from './helpers/net';
 import {
   blueprintWorkspace,
+  openProjectTypeDetails,
   selectWorkDefinitionSection,
 } from './helpers/work-template-blueprints';
 import { renderedContrastRatio } from './helpers/calendar-ui';
@@ -218,7 +219,7 @@ test('Event project retains its publication, then changes identity without repla
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await expect(page.getByRole('button', { name: 'Template actions', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Project actions', exact: true })).toBeVisible();
   await page.goto(`/orgs/${orgId}/work-templates/${draft.id}`, { waitUntil: 'commit' });
   await page
     .getByRole('textbox', { name: 'Document', exact: true })
@@ -228,15 +229,16 @@ test('Event project retains its publication, then changes identity without repla
   expect((await saved).ok()).toBe(true);
   const versionTwo = await publish(page);
   await page.goto(`/orgs/${orgId}/projects/${project.id}`, { waitUntil: 'commit' });
-  await page.getByRole('button', { name: 'Template actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Change template', exact: true }).click();
-  await page.getByRole('menuitem', { name: `${name} · Version 2`, exact: true }).click();
-  const preview = page.getByRole('dialog', { name: 'Update template', exact: true });
+  await page.getByRole('button', { name: 'Project actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Change work type', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search Work type', exact: true }).fill(name);
+  await page.getByRole('option').filter({ hasText: name }).getByRole('button').click();
+  const preview = page.getByRole('dialog', { name: 'Update work type', exact: true });
   await expect(preview).toContainText(
     'Choose which changes to use. Nothing changes until you confirm.',
   );
   const changed = waitForApiResponse(page, /\/template\/update$/, { method: 'POST' });
-  await preview.getByRole('button', { name: 'Update template', exact: true }).click();
+  await preview.getByRole('button', { name: 'Update work type', exact: true }).click();
   expect((await changed).ok()).toBe(true);
   const reopened = await apiJson<{ workTypeVersionId: string; description: string }>(
     page,
@@ -244,7 +246,7 @@ test('Event project retains its publication, then changes identity without repla
   );
   expect(reopened.workTypeVersionId).toBe(versionTwo.latestVersion?.id);
   expect(reopened.description).toBe(project.description);
-  await expect(page.getByText('Version 2', { exact: true })).toBeVisible();
+  await expect(await openProjectTypeDetails(page)).toContainText('Definition revision 2');
   await page.goto(`/orgs/${orgId}/projects`, { waitUntil: 'commit' });
   const display = page.getByRole('dialog', { name: 'Display view', exact: true });
   const grouping = display.getByRole('combobox', { name: 'Group by', exact: true });

@@ -73,6 +73,29 @@ async function chooseDate(
   await calendar.getByRole('button', { name: date }).click();
 }
 
+/** The first Monday of next month and the Monday after it, which always share a calendar page. */
+function upcomingScheduleDates(): { readonly startsOn: string; readonly changesOn: string } {
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  start.setUTCDate(1 + ((8 - start.getUTCDay()) % 7));
+  const change = new Date(start);
+  change.setUTCDate(start.getUTCDate() + 7);
+  return {
+    startsOn: start.toISOString().slice(0, 10),
+    changesOn: change.toISOString().slice(0, 10),
+  };
+}
+
+/** Format an ISO date the way the date-change list shows it, such as `Sep 21, 2026`. */
+function shortDate(date: string): string {
+  return new Date(`${date}T12:00:00.000Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 test('a person defines default work and changes one date', async ({ page, context }) => {
   await fixtureOpenFreeMap(page);
   await bypassStalledDevProxy(page);
@@ -124,16 +147,17 @@ test('a person defines default work and changes one date', async ({ page, contex
   await expect(savedPlaces.getByText('Home', { exact: true })).toBeVisible();
   await expect(savedPlaces.getByText('Current', { exact: true })).toBeVisible();
 
-  await page.clock.setFixedTime('2026-09-08T12:00:00.000Z');
+  // Onboarding already saved a default schedule from today, and a new version has to start later.
+  const { startsOn, changesOn } = upcomingScheduleDates();
+  await page.clock.setFixedTime(`${startsOn}T18:00:00.000Z`);
   await page.goto('/settings/work-schedule', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Work schedule' })).toBeVisible({
     timeout: TIMEOUTS.pageReady,
   });
-  await page.getByRole('button', { name: 'Create default schedule' }).click();
-  const scheduleDialog = page.getByRole('dialog', { name: 'Create default schedule' });
-  await chooseDate(page, scheduleDialog, 'Schedule applies from', '2026-09-14');
+  await page.getByRole('button', { name: 'Edit default schedule' }).click();
+  const scheduleDialog = page.getByRole('dialog', { name: 'Edit default schedule' });
+  await chooseDate(page, scheduleDialog, 'Schedule applies from', startsOn);
   await scheduleDialog.getByRole('button', { name: /Monday/ }).click();
-  await scheduleDialog.getByRole('button', { name: 'Add work period' }).click();
   await chooseEntity(scheduleDialog.getByRole('combobox', { name: 'Location for period 1' }), {
     label: 'Ceramics studio',
   });
@@ -145,21 +169,21 @@ test('a person defines default work and changes one date', async ({ page, contex
 
   await page.getByRole('button', { name: 'Add date change' }).click();
   const dateDialog = page.getByRole('dialog', { name: 'Add date change' });
-  await chooseDate(page, dateDialog, 'Date', '2026-09-21');
+  await chooseDate(page, dateDialog, 'Date', changesOn);
   await dateDialog.getByRole('button', { name: 'Add work period' }).click();
   await chooseEntity(dateDialog.getByRole('combobox', { name: 'Location for period 1' }), {
     label: 'Main library',
   });
   await dateDialog.getByRole('button', { name: 'Save date change' }).click();
   await expect(dateDialog).not.toBeVisible();
-  await expect(page.getByText('Sep 21, 2026')).toBeVisible();
+  await expect(page.getByText(shortDate(changesOn))).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByText('9:00 AM–5:00 PM · Ceramics studio').first()).toBeVisible({
     timeout: TIMEOUTS.pageReady,
   });
-  await expect(page.getByText('Sep 21, 2026')).toBeVisible();
+  await expect(page.getByText(shortDate(changesOn))).toBeVisible();
 });
 
 test('a person resolves an unmatched connected-account place name', async ({ page }) => {

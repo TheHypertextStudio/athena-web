@@ -15,7 +15,7 @@ import {
 } from './helpers/work-template-blueprints';
 import { TIMEOUTS } from './helpers/constants';
 import { verifyCanonicalProgramSchedule } from './helpers/work-template-schedule-management';
-import { chooseEntity } from './helpers/ui';
+import { chooseEntity, selectTab } from './helpers/ui';
 
 const session = process.env['E2E_WORK_TEMPLATE_SESSION'];
 if (session) test.use({ storageState: session });
@@ -228,7 +228,7 @@ async function verifyIndependentCopies(
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await page.getByRole('tab', { name: 'Schedules', exact: true }).click();
+  await selectTab(page, 'Schedules');
   await page
     .getByRole('button', { name: 'Edit future runs for Monthly community dinner', exact: true })
     .click();

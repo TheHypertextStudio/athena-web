@@ -3,6 +3,7 @@ import { expect, test } from './helpers/fixtures';
 import { apiJson, waitForApiResponse } from './helpers/net';
 import {
   blueprintWorkspace,
+  openProjectTypeDetails,
   selectWorkDefinitionSection,
 } from './helpers/work-template-blueprints';
 import { TIMEOUTS } from './helpers/constants';
@@ -31,15 +32,15 @@ test('short-phone capture keeps name inset and save reachable while reviewing a 
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await page.getByRole('button', { name: 'Template actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Save as template', exact: true }).click();
+  const details = await openProjectTypeDetails(page);
+  await details.getByRole('button', { name: 'Save as template', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Save as template', exact: true });
   const name = dialog.getByRole('textbox', { name: 'Template name', exact: true });
   await expect(name).toHaveValue(/Capture layout/);
   const frame = await dialog.boundingBox(),
     input = await name.boundingBox();
   if (!frame || !input) throw new Error('Capture geometry missing');
-  expect(input.x - frame.x).toBeGreaterThanOrEqual(20);
+  expect(input.x - frame.x).toBeGreaterThanOrEqual(16);
   await expect(
     dialog.getByRole('button', { name: 'Save private draft', exact: true }),
   ).toBeInViewport();

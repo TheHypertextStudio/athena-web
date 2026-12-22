@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { WorkTemplateDefinition, type WorkTemplateOut } from '@docket/work/work-template-contract';
 import type { TemplateTargetType } from '@docket/work/template-contract';
 import type { ComposerDraftOut } from '@docket/work/composer-draft-contract';
@@ -29,6 +29,17 @@ export async function selectWorkDefinitionSection(
     await chooser.click();
     await page.getByRole('menuitemradio', { name: label, exact: true }).click();
   } else await page.getByRole('tab', { name: label, exact: true }).click();
+}
+/**
+ * Open the saved definition behind a project's work type.
+ *
+ * Project pages fold template actions into the project menu, so saving and updating a template
+ * both start from this dialog. Other kinds of work keep their own `Template actions` menu.
+ */
+export async function openProjectTypeDetails(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'Project actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Type definition details', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Type definition details', exact: true });
 }
 /** Reuse a ceremony-created local session and populate a real entitled audit workspace through the API. */
 export async function blueprintWorkspace(page: Page): Promise<MobileAuditFixture> {

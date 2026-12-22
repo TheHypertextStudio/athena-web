@@ -7,7 +7,7 @@ import type { Page, Route } from '@playwright/test';
 import { signUpAndOnboard } from '../helpers/app';
 import { TIMEOUTS } from '../helpers/constants';
 import { expect, test } from '../helpers/fixtures';
-import { setColorScheme } from '../helpers/ui';
+import { chooseEntity, setColorScheme } from '../helpers/ui';
 
 const SHOT_DIR = resolve(
   '../../docs/design/audits/screenshots/2026-09-05-work-schedule-and-places',
@@ -32,9 +32,9 @@ async function seedSchedule(page: Page): Promise<void> {
   await dialog.getByLabel('Schedule applies from').fill('2026-09-07');
   await dialog.getByRole('button', { name: /Monday/ }).click();
   await dialog.getByRole('button', { name: 'Add work period' }).click();
-  await dialog
-    .getByRole('combobox', { name: 'Location for period 1' })
-    .selectOption({ label: 'Eastside library' });
+  await chooseEntity(dialog.getByRole('combobox', { name: 'Location for period 1' }), {
+    label: 'Eastside library',
+  });
   for (const weekday of ['Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
     await dialog.getByRole('button', { name: 'Copy day' }).click();
     await page.getByRole('menuitem', { name: weekday }).click();

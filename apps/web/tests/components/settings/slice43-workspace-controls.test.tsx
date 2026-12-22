@@ -1,4 +1,5 @@
 import { ActorId, OrganizationId, RoleId } from '@docket/identity-access/ids';
+import { chooseEntity } from '../../support/pickers';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -277,7 +278,7 @@ describe('Slice 4.3 workspace UI controls', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Ada Lovelace' })).toBeInTheDocument();
+      expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Add to team' }));
@@ -306,7 +307,7 @@ describe('Slice 4.3 workspace UI controls', () => {
     );
 
     const mapSelect = await screen.findByLabelText('Map External Ada');
-    fireEvent.change(mapSelect, { target: { value: ACTOR_ID_1 } });
+    chooseEntity(mapSelect, ACTOR_ID_1);
 
     await waitFor(() => {
       expect(externalActorsPatchMock).toHaveBeenCalledWith({

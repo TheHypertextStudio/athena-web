@@ -1,7 +1,7 @@
 'use client';
 
 import type { SourcePersonReferenceOut } from '@docket/connections/integration-contract';
-import { ActorAvatar } from '@docket/ui/components';
+import { ActorAvatar, EntitySelect } from '@docket/ui/components';
 import { useFocusOnMount } from '@docket/ui/hooks';
 import {
   Button,
@@ -9,7 +9,6 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Select,
   Text,
 } from '@docket/ui/primitives';
 import { useState, useRef, useEffect, type JSX } from 'react';
@@ -80,8 +79,7 @@ interface ResolutionProps {
   onDone: () => void;
 }
 function useResolutionForm(source: SourcePersonReferenceOut) {
-  const [search, setSearch] = useState('');
-  const searchRef = useRef<HTMLInputElement>(null);
+  const personRef = useRef<HTMLButtonElement>(null);
   const [personName, setPersonName] = useState(source.displayName.slice(0, 120));
   const [selected, setSelected] = useState(source.actorId ?? '');
   const [decision, setDecision] = useState<ResolutionAction | null>(null);
@@ -97,7 +95,7 @@ function useResolutionForm(source: SourcePersonReferenceOut) {
     setDecision(null);
     setError(null);
     requestAnimationFrame(() => {
-      searchRef.current?.focus();
+      personRef.current?.focus();
     });
   };
   const rename = (name: string): void => {
@@ -105,11 +103,9 @@ function useResolutionForm(source: SourcePersonReferenceOut) {
     setRequestId(crypto.randomUUID());
   };
   return {
-    searchRef,
+    personRef,
     cancel,
     rename,
-    search,
-    setSearch,
     selected,
     setSelected,
     decision,
@@ -295,15 +291,6 @@ function ResolutionChoices({
           Could not load suggested matches.
         </Text>
       ) : null}
-      <Input
-        ref={state.searchRef}
-        aria-label="Search workspace people"
-        placeholder="Search people…"
-        value={state.search}
-        onChange={(event) => {
-          state.setSearch(event.target.value);
-        }}
-      />
       <ExistingPersonSelect state={state} />
       <Button
         type="button"
@@ -344,24 +331,18 @@ function candidateReason(reason: string): string {
 
 function ExistingPersonSelect({ state }: { state: ResolutionState }): JSX.Element {
   return (
-    <Select
+    <EntitySelect
+      ref={state.personRef}
       aria-label="Existing person"
       value={state.selected}
-      onChange={(event) => {
-        state.setSelected(event.target.value);
-      }}
-    >
-      <option value="">Choose a person</option>
-      {state.people.data?.items
-        .filter((person) =>
-          person.displayName.toLocaleLowerCase().includes(state.search.toLocaleLowerCase()),
-        )
-        .map((person) => (
-          <option key={person.actorId} value={person.actorId}>
-            {person.displayName}
-          </option>
-        ))}
-    </Select>
+      onChange={state.setSelected}
+      placeholder="Choose a person"
+      loading={state.people.isPending}
+      options={(state.people.data?.items ?? []).map((person) => ({
+        value: person.actorId,
+        label: person.displayName,
+      }))}
+    />
   );
 }
 

@@ -25,6 +25,7 @@ import { ListChecks } from '@docket/ui/icons';
 import { Button, Row, Skeleton, Stack, Text } from '@docket/ui/primitives';
 import { useQueries } from '@tanstack/react-query';
 import Link from '@/components/docket-link';
+import { fetchAllMembers, fetchAllRoles } from '@/lib/org-collection-pages';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { type JSX, useMemo, useState } from 'react';
 
@@ -196,11 +197,7 @@ function TaskRow({ task, orgLabel }: TaskRowProps): JSX.Element {
   const membersQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.members(task.organizationId),
-      () =>
-        api.v1.orgs[':orgId'].members.$get({
-          param: { orgId: task.organizationId },
-          query: { limit: '100' },
-        }),
+      () => fetchAllMembers(api, task.organizationId),
       'Could not load members.',
       { staleTime: STALE.static },
     ),
@@ -208,11 +205,7 @@ function TaskRow({ task, orgLabel }: TaskRowProps): JSX.Element {
   const rolesQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.roles(task.organizationId),
-      () =>
-        api.v1.orgs[':orgId'].roles.$get({
-          param: { orgId: task.organizationId },
-          query: { limit: '100' },
-        }),
+      () => fetchAllRoles(api, task.organizationId),
       'Could not load roles.',
       { staleTime: STALE.static },
     ),

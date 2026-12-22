@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import type { TemplateOut } from '@docket/work/template-contract';
+import { findAndChooseOption } from '../support/pickers';
 import { assertDefined } from '@docket/test-utils';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -186,11 +187,9 @@ describe('description templates inside an existing entity editor', () => {
   it('starts an empty editor from a template without a scope header', async () => {
     const { onChange } = renderTemplateEditor('');
 
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Start from template' }), {
-      button: 0,
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
     expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Strategic Initiative/ }));
+    await findAndChooseOption(/Strategic Initiative/);
 
     const surface = await screen.findByRole('textbox', { name: 'Description' });
     await waitFor(() => {
@@ -268,10 +267,8 @@ describe('description templates inside an existing entity editor', () => {
     } as TemplateOut;
     const { onSave } = renderTemplateAwareTaskEditor({ templates: [formatted] });
 
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Start from template' }), {
-      button: 0,
-    });
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Formatted Template/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
+    await findAndChooseOption(/Formatted Template/);
     const surface = await screen.findByRole('textbox', { name: 'Description' });
     await waitFor(() => expect(surface).toHaveTextContent('const answer = 42'));
     fireEvent.blur(surface);
@@ -292,15 +289,13 @@ describe('description templates inside an existing entity editor', () => {
       ],
     });
 
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Start from template' }), {
-      button: 0,
-    });
-    const menu = await screen.findByRole('menu');
-    expect(within(menu).getByRole('menuitem', { name: /Organization template/ })).toBeVisible();
-    expect(within(menu).getByRole('menuitem', { name: /Matching team template/ })).toBeVisible();
-    expect(within(menu).getByRole('menuitem', { name: /My template/ })).toBeVisible();
-    expect(within(menu).queryByRole('menuitem', { name: /Wrong team template/ })).toBeNull();
-    expect(within(menu).queryByRole('menuitem', { name: /Their template/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
+    const menu = await screen.findByRole('listbox');
+    expect(within(menu).getByRole('option', { name: /Organization template/ })).toBeVisible();
+    expect(within(menu).getByRole('option', { name: /Matching team template/ })).toBeVisible();
+    expect(within(menu).getByRole('option', { name: /My template/ })).toBeVisible();
+    expect(within(menu).queryByRole('option', { name: /Wrong team template/ })).toBeNull();
+    expect(within(menu).queryByRole('option', { name: /Their template/ })).toBeNull();
     expect(within(menu).queryByText('Workspace')).toBeNull();
   });
 

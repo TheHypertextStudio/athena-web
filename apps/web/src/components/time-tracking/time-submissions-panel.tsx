@@ -10,6 +10,7 @@ import type {
   TimeSubmissionMeasure,
   TimeSubmissionOut,
 } from '../../lib/contracts/time';
+import { EntitySelect } from '@docket/ui/components';
 import {
   Badge,
   Button,
@@ -265,20 +266,13 @@ function SubmissionFormControls({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="Recipient workspace">
-        <Select
+        <EntitySelect
           aria-label="Recipient workspace"
           value={targetOrgId}
-          onChange={(event) => {
-            onOrgChange(event.target.value);
-          }}
-        >
-          {orgs.length === 0 ? <option value="">No workspace available</option> : null}
-          {orgs.map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </Select>
+          onChange={onOrgChange}
+          placeholder={orgs.length === 0 ? 'No workspace available' : undefined}
+          options={orgs.map((org) => ({ value: org.id, label: org.name }))}
+        />
       </Field>
       <Field label="Reported measure">
         <Select

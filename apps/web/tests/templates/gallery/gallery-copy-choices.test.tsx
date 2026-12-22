@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
+import { chooseEntity } from '../../support/pickers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   WorkTemplateGalleryPreview,
@@ -50,11 +51,11 @@ describe('explicit destination mappings', () => {
       onChange,
     };
     const view = render(<GalleryCopyChoices {...props} />);
-    expect(screen.getByRole('combobox', { name: 'Map Bug for Bug report' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Map Bug for Bug report' })).toHaveTextContent(
+      'Leave out',
+    );
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Map Bug for Bug report' }), {
-      target: { value: labelId },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Map Bug for Bug report' }), labelId);
     const changed = WorkTemplateGalleryPreviewRequest.parse(onChange.mock.calls[0]?.[0]);
     expect(changed.labels).toEqual([
       { sourceSlug: 'bug-report', suggestion: 'Bug', destinationLabelId: labelId },
@@ -62,10 +63,10 @@ describe('explicit destination mappings', () => {
     view.rerender(
       <GalleryCopyChoices {...props} request={changed} preview={{ ...preview, omissions: [] }} />,
     );
-    expect(screen.getByRole('combobox', { name: 'Map Bug for Bug report' })).toHaveValue(labelId);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Map Bug for Bug report' }), {
-      target: { value: '' },
-    });
+    expect(screen.getByRole('combobox', { name: 'Map Bug for Bug report' })).toHaveTextContent(
+      'Bug',
+    );
+    chooseEntity(screen.getByRole('combobox', { name: 'Map Bug for Bug report' }), '');
     expect(onChange.mock.calls[1]?.[0].labels).toEqual([]);
   });
 });

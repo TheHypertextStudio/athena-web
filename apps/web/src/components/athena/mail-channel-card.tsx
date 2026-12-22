@@ -2,7 +2,8 @@
 
 import type { AthenaMailChannelOut } from '@docket/athena/athena-mail-contract';
 import { OrganizationId } from '@docket/identity-access/ids';
-import { Button, Checkbox, Field, Select, Skeleton, Surface, Text } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Button, Checkbox, Field, Skeleton, Surface, Text } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 import { useApiMutation, useApiQuery } from '@/lib/query';
 import { unwrap } from '@/lib/query-core';
@@ -208,23 +209,18 @@ function WorkspaceChoice({
 }): JSX.Element {
   return (
     <Field label="Workspace for email requests">
-      <Select
+      <EntitySelect
         value={value}
         disabled={disabled}
-        onChange={(event) => {
-          onChange(event.currentTarget.value);
-        }}
-      >
-        <option value="">Choose a workspace</option>
-        {previous && !workspaces.some((workspace) => workspace.id === previous) ? (
-          <option value={previous}>Previous workspace (access unavailable)</option>
-        ) : null}
-        {workspaces.map((workspace) => (
-          <option key={workspace.id} value={workspace.id}>
-            {workspace.name}
-          </option>
-        ))}
-      </Select>
+        onChange={onChange}
+        placeholder="Choose a workspace"
+        options={[
+          ...(previous && !workspaces.some((workspace) => workspace.id === previous)
+            ? [{ value: previous, label: 'Previous workspace (access unavailable)' }]
+            : []),
+          ...workspaces.map((workspace) => ({ value: workspace.id, label: workspace.name })),
+        ]}
+      />
     </Field>
   );
 }

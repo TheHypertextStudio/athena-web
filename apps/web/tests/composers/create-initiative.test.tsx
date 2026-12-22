@@ -1,5 +1,6 @@
 /** Behavior tests for legacy and shell-global Initiative creation. */
 import { QueryClientProvider } from '@tanstack/react-query';
+import { chooseEntity } from '../support/pickers';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type JSX, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -277,7 +278,7 @@ describe('GlobalInitiativeComposer', () => {
     expect(screen.getAllByRole('button', { name: /Owner/ })).toHaveLength(1);
     expect(document.querySelectorAll('[data-testid="ChevronRightIcon"]')).toHaveLength(1);
 
-    fireEvent.pointerDown(template, { button: 0, ctrlKey: false });
+    fireEvent.click(template);
     expect(await screen.findByText('My theme')).toBeVisible();
     expect(screen.queryByText('Team theme')).toBeNull();
   });
@@ -348,9 +349,7 @@ describe('GlobalInitiativeComposer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Priority — No priority' }));
     fireEvent.click(await screen.findByText('High priority'));
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(membersGet).toHaveBeenCalledWith({
         param: { orgId: TARGET_ORG_ID },

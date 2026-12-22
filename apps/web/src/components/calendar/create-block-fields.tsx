@@ -2,7 +2,8 @@
 
 /** The text fields of calendar quick create: the title and the optional details. */
 import { type WorkPlaceOut } from '@docket/planning/work-location-contract';
-import { Input, Select, Textarea } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Input, Textarea } from '@docket/ui/primitives';
 import { type JSX, type RefObject, useId } from 'react';
 
 /** Props for {@link CreateBlockTitleField}. */
@@ -91,19 +92,12 @@ export function CreateBlockDetailsFields(props: CreateBlockDetailsFieldsProps): 
       </label>
       <label className={FIELD_LABEL_CLASS}>
         <span className={FIELD_CAPTION_CLASS}>Saved place</span>
-        <Select
+        <EntitySelect
           value={props.workPlaceId}
-          onChange={(event) => {
-            props.onWorkPlaceChange(event.target.value);
-          }}
-        >
-          <option value="">No saved place</option>
-          {props.workPlaces.map((place) => (
-            <option key={place.id} value={place.id}>
-              {place.name}
-            </option>
-          ))}
-        </Select>
+          onChange={props.onWorkPlaceChange}
+          clearLabel="No saved place"
+          options={props.workPlaces.map((place) => ({ value: place.id, label: place.name }))}
+        />
       </label>
     </div>
   );

@@ -26,6 +26,7 @@ import {
   ListCell,
   ListRow,
   type ListViewRowProps,
+  MenuPickerList,
   StatusIcon,
   type WorkflowStateType,
 } from '@docket/ui/components';
@@ -268,23 +269,15 @@ export function TriageRow({
             <FolderKanban className="h-4 w-4" />
             Move to {projectNoun.toLowerCase()}
           </ContextMenuSubTrigger>
-          <ContextMenuSubContent className="max-h-72 min-w-[12rem] overflow-y-auto">
-            {projects.length > 0 ? (
-              projects.map((project) => (
-                <ContextMenuItem
-                  key={project.id}
-                  onSelect={() => {
-                    onAssignProject(project.id);
-                  }}
-                >
-                  <span className="truncate">{project.name}</span>
-                </ContextMenuItem>
-              ))
-            ) : (
-              <ContextMenuItem disabled>
-                No {projectNoun.toLowerCase()} to move into yet
-              </ContextMenuItem>
-            )}
+          <ContextMenuSubContent>
+            <MenuPickerList
+              menu="context"
+              ariaLabel={projectNoun}
+              searchPlaceholder={`Find a ${projectNoun.toLowerCase()}…`}
+              idleText={`No ${projectNoun.toLowerCase()} to move into yet`}
+              options={projects.map((project) => ({ value: project.id, label: project.name }))}
+              onSelect={onAssignProject}
+            />
           </ContextMenuSubContent>
         </ContextMenuSub>
 
@@ -293,23 +286,15 @@ export function TriageRow({
             <Target className="h-4 w-4" />
             Send to {programNoun.toLowerCase()}
           </ContextMenuSubTrigger>
-          <ContextMenuSubContent className="max-h-72 min-w-[12rem] overflow-y-auto">
-            {programs.length > 0 ? (
-              programs.map((program) => (
-                <ContextMenuItem
-                  key={program.id}
-                  onSelect={() => {
-                    onAssignProgram(program.id);
-                  }}
-                >
-                  <span className="truncate">{program.name}</span>
-                </ContextMenuItem>
-              ))
-            ) : (
-              <ContextMenuItem disabled>
-                No {programNoun.toLowerCase()} to send to yet
-              </ContextMenuItem>
-            )}
+          <ContextMenuSubContent>
+            <MenuPickerList
+              menu="context"
+              ariaLabel={programNoun}
+              searchPlaceholder={`Find a ${programNoun.toLowerCase()}…`}
+              idleText={`No ${programNoun.toLowerCase()} to send to yet`}
+              options={programs.map((program) => ({ value: program.id, label: program.name }))}
+              onSelect={onAssignProgram}
+            />
           </ContextMenuSubContent>
         </ContextMenuSub>
 

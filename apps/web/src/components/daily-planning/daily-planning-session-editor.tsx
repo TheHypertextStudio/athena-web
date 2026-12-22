@@ -2,6 +2,7 @@
 
 import type { DailyPlanSession, DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
 import { instantAt } from '@docket/planning/zoned-time';
+import { EntitySelect } from '@docket/ui/components';
 import {
   Button,
   Checkbox,
@@ -12,7 +13,6 @@ import {
   DialogBody,
   DialogFooter,
   Input,
-  Select,
 } from '@docket/ui/primitives';
 import { useId, useState, type JSX } from 'react';
 import { clockValue, type EventBlock } from './daily-planning-agenda';
@@ -213,19 +213,17 @@ function AddAllocation({
   return (
     <label className="text-body-medium block">
       Add to block
-      <Select
+      <EntitySelect
         value=""
-        onChange={(event) => {
-          if (event.target.value) onAdd(event.target.value);
+        onChange={(next) => {
+          if (next) onAdd(next);
         }}
-      >
-        <option value="">Choose task</option>
-        {tasks.map((task) => (
-          <option key={task.taskId} value={task.taskId}>
-            {props.names.get(task.taskId) ?? 'Task'}
-          </option>
-        ))}
-      </Select>
+        placeholder="Choose task"
+        options={tasks.map((task) => ({
+          value: task.taskId,
+          label: props.names.get(task.taskId) ?? 'Task',
+        }))}
+      />
     </label>
   );
 }

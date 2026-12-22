@@ -1,6 +1,7 @@
 'use client';
 
 import type { MemberOut } from '@docket/identity-access/member-contract';
+import { EntitySelect } from '@docket/ui/components';
 import { Trash2 } from '@docket/ui/icons';
 import { Button, Field, Select } from '@docket/ui/primitives';
 import { useState, type JSX, type SyntheticEvent } from 'react';
@@ -81,24 +82,21 @@ function TeamMemberAddForm({
   return (
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_11rem_auto] sm:items-end">
       <Field label="Person">
-        <Select
+        <EntitySelect
           aria-label="Person to add to team"
           value={selectedActorId}
           disabled={candidates.length === 0 || pending}
-          onChange={(e) => {
-            onActorChange(e.target.value);
-          }}
-        >
-          {candidates.length === 0 ? (
-            <option value="">All workspace members are already on this team</option>
-          ) : (
-            candidates.map((candidate) => (
-              <option key={candidate.actorId} value={candidate.actorId}>
-                {candidate.displayName}
-              </option>
-            ))
-          )}
-        </Select>
+          onChange={onActorChange}
+          placeholder={
+            candidates.length === 0
+              ? 'All workspace members are already on this team'
+              : 'Choose a person'
+          }
+          options={candidates.map((candidate) => ({
+            value: candidate.actorId,
+            label: candidate.displayName,
+          }))}
+        />
       </Field>
       <Field label="Team role">
         <Select

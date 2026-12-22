@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { LabelGroupOut, LabelOut } from '@docket/work/label-contract';
-import { Field, Select } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Field } from '@docket/ui/primitives';
 import { QueryLoadFailure } from '@/components/feedback';
 import { labelsDef, labelGroupsDef } from '@/components/labels/queries';
 import { useApiQuery } from '@/lib/query';
@@ -61,39 +62,27 @@ function LabelChoices({
   return (
     <div className="grid min-w-0 gap-4 sm:grid-cols-2">
       <Field label="Label group">
-        <Select
+        <EntitySelect
           value={groupId}
           disabled={disabled}
-          onChange={(event) => {
-            onChoose(event.target.value, '');
+          onChange={(next) => {
+            onChoose(next, '');
           }}
-        >
-          <option value="">Choose a group</option>
-          {groups.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.name}
-            </option>
-          ))}
-        </Select>
+          placeholder="Choose a group"
+          options={groups.map((group) => ({ value: group.id, label: group.name }))}
+        />
       </Field>
       {groupId ? (
         <Field label="Label to replace">
-          <Select
+          <EntitySelect
             value={labelId}
             disabled={disabled || matching.length === 0}
-            onChange={(event) => {
-              onChoose(groupId, event.target.value);
+            onChange={(next) => {
+              onChoose(groupId, next);
             }}
-          >
-            <option value="">
-              {matching.length ? 'Choose a label' : 'No labels in this group'}
-            </option>
-            {matching.map((label) => (
-              <option key={label.id} value={label.id}>
-                {label.name}
-              </option>
-            ))}
-          </Select>
+            placeholder={matching.length ? 'Choose a label' : 'No labels in this group'}
+            options={matching.map((label) => ({ value: label.id, label: label.name }))}
+          />
         </Field>
       ) : null}
     </div>

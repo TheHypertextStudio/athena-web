@@ -10,6 +10,7 @@ import type {
   WorkScheduleSegment,
 } from '@docket/planning/work-location-contract';
 import { addCalendarDays } from '@docket/planning/calendar-date';
+import { EntitySelect } from '@docket/ui/components';
 import { Copy, Plus, Trash2 } from '@docket/ui/icons';
 import {
   Button,
@@ -372,22 +373,22 @@ export function WorkScheduleEditorDialog({
                       </label>
                       <label className={FIELD_LABEL_CLASS}>
                         Location
-                        <Select
+                        <EntitySelect
                           aria-label={`Location for period ${String(index + 1)}`}
                           value={segmentLocationValue(segment)}
-                          onChange={(event) => {
-                            const location = segmentLocation(event.target.value, places);
+                          onChange={(next) => {
+                            const location = segmentLocation(next, places);
                             updateSegment(index, { ...segment, location });
                           }}
-                        >
-                          {places.map((place) => (
-                            <option key={place.id} value={`place:${place.id}`}>
-                              {place.name}
-                            </option>
-                          ))}
-                          <option value="mobile">Mobile</option>
-                          <option value="undecided">Undecided</option>
-                        </Select>
+                          options={[
+                            ...places.map((place) => ({
+                              value: `place:${place.id}`,
+                              label: place.name,
+                            })),
+                            { value: 'mobile', label: 'Mobile' },
+                            { value: 'undecided', label: 'Undecided' },
+                          ]}
+                        />
                       </label>
                       <Button
                         type="button"
@@ -597,24 +598,21 @@ function DatedSegmentRow(props: {
       </label>
       <label className={FIELD_LABEL_CLASS}>
         Location
-        <Select
+        <EntitySelect
           aria-label={`Location for period ${String(props.index + 1)}`}
           value={segmentLocationValue(props.segment)}
-          onChange={(event) => {
+          onChange={(next) => {
             props.onChange({
               ...props.segment,
-              location: segmentLocation(event.target.value, props.places),
+              location: segmentLocation(next, props.places),
             });
           }}
-        >
-          {props.places.map((place) => (
-            <option key={place.id} value={`place:${place.id}`}>
-              {place.name}
-            </option>
-          ))}
-          <option value="mobile">Mobile</option>
-          <option value="undecided">Undecided</option>
-        </Select>
+          options={[
+            ...props.places.map((place) => ({ value: `place:${place.id}`, label: place.name })),
+            { value: 'mobile', label: 'Mobile' },
+            { value: 'undecided', label: 'Undecided' },
+          ]}
+        />
       </label>
       <Button
         type="button"

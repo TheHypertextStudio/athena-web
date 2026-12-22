@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { chooseEntity } from '../support/pickers';
 import { ContextProvider } from '@docket/ui/components';
 import type { ComponentProps } from 'react';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -145,8 +146,8 @@ it('uses the selected publication name and loads matching work only after a labe
   expect(screen.getByRole('heading', { name: 'Apply Event to existing work' })).toBeVisible();
   expect(screen.queryByText('New name in the draft')).not.toBeInTheDocument();
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Label group'), { target: { value: groupId } });
-  fireEvent.change(screen.getByLabelText('Label to replace'), { target: { value: labelId } });
+  chooseEntity(screen.getByLabelText('Label group'), groupId);
+  chooseEntity(screen.getByLabelText('Label to replace'), labelId);
   expect(screen.getByRole('checkbox', { name: 'Community dinner' })).not.toBeChecked();
   expect(screen.queryByText('Ancestor context')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Review selection' })).toBeDisabled();
@@ -168,8 +169,8 @@ it('uses the selected publication name and loads matching work only after a labe
 });
 it('preserves the selected label and checked work when returning from the exact server review', () => {
   const view = render(page());
-  fireEvent.change(screen.getByLabelText('Label group'), { target: { value: groupId } });
-  fireEvent.change(screen.getByLabelText('Label to replace'), { target: { value: labelId } });
+  chooseEntity(screen.getByLabelText('Label group'), groupId);
+  chooseEntity(screen.getByLabelText('Label to replace'), labelId);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Community dinner' }));
   mocks.review = LabelTemplateConversionReview.parse({
     labelGroupId: groupId,
@@ -194,7 +195,7 @@ it('preserves the selected label and checked work when returning from the exact 
   expect(mocks.confirm).toHaveBeenCalledOnce();
   mocks.review = null;
   view.rerender(page());
-  expect(screen.getByLabelText('Label to replace')).toHaveValue(labelId);
+  expect(screen.getByLabelText('Label to replace')).toHaveTextContent('Event label');
   expect(screen.getByRole('checkbox', { name: 'Community dinner' })).toBeChecked();
 });
 it.each(['checking', 'unknown'])(
@@ -223,8 +224,8 @@ it('validates a retained label before loading work and never preselects examples
       />
     </ContextProvider>,
   );
-  expect(screen.getByLabelText('Label group')).toHaveValue(groupId);
-  expect(screen.getByLabelText('Label to replace')).toHaveValue(labelId);
+  expect(screen.getByLabelText('Label group')).toHaveTextContent('Type');
+  expect(screen.getByLabelText('Label to replace')).toHaveTextContent('Event label');
   expect(screen.getByRole('checkbox', { name: 'Community dinner' })).not.toBeChecked();
   expect(mocks.prepare).not.toHaveBeenCalled();
   expect(mocks.confirm).not.toHaveBeenCalled();
@@ -283,7 +284,7 @@ it('restores reviewed request IDs only after checking the actual current label a
     ],
   });
   render(page());
-  expect(screen.getByLabelText('Label to replace')).toHaveValue(labelId);
+  expect(screen.getByLabelText('Label to replace')).toHaveTextContent('Event label');
   expect(screen.getByRole('checkbox', { name: 'Community dinner' })).toBeChecked();
   const action = screen.getByRole('button', { name: 'Review 1 item' });
   expect(action.closest('footer')).not.toBeNull();
@@ -321,7 +322,7 @@ it('does not restore selected IDs into a missing label or a different published 
   };
   render(page());
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Label group')).toHaveValue('');
+  expect(screen.getByLabelText('Label group')).not.toHaveTextContent('Type');
 });
 it('restores the saved explicit selection ahead of original navigation hints', () => {
   mocks.choices = LabelTemplateConversionChoices.parse({
@@ -347,7 +348,7 @@ it('restores the saved explicit selection ahead of original navigation hints', (
       />
     </ContextProvider>,
   );
-  expect(screen.getByLabelText('Label to replace')).toHaveValue(labelId);
+  expect(screen.getByLabelText('Label to replace')).toHaveTextContent('Event label');
   expect(screen.getByRole('checkbox', { name: 'Community dinner' })).toBeChecked();
 });
 it('offers the template exit while an interrupted reviewed submission still has an unknown outcome', () => {

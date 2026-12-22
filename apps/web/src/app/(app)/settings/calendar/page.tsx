@@ -10,7 +10,7 @@
  * `/orgs/[orgId]/settings/calendar` (which this page used to delegate to, purely to reach a
  * workspace id it never used) has been removed.
  */
-import { EmptyState } from '@docket/ui/components';
+import { EmptyState, EntitySelect } from '@docket/ui/components';
 import { Users } from '@docket/ui/icons';
 import { Button, Checkbox, Select } from '@docket/ui/primitives';
 import NextLink from '@/components/docket-link';
@@ -243,22 +243,15 @@ export default function CalendarSettingsPage(): JSX.Element {
 
             <label className="text-label-large flex flex-col gap-1">
               <span>Calendar</span>
-              <Select
+              <EntitySelect
                 value={draft.defaultLayerId ?? ''}
-                onChange={(event) => {
-                  const layer = destinations.find(
-                    (candidate) => candidate.id === event.target.value,
-                  );
+                onChange={(next) => {
+                  const layer = destinations.find((candidate) => candidate.id === next);
                   setDraft((current) => ({ ...current, defaultLayerId: layer?.id ?? null }));
                 }}
-              >
-                <option value="">Docket calendar</option>
-                {destinations.map((layer) => (
-                  <option key={layer.id} value={layer.id}>
-                    {layer.title}
-                  </option>
-                ))}
-              </Select>
+                clearLabel="Docket calendar"
+                options={destinations.map((layer) => ({ value: layer.id, label: layer.title }))}
+              />
             </label>
           </SettingsGroup>
 
@@ -312,18 +305,11 @@ export default function CalendarSettingsPage(): JSX.Element {
           <>
             <label className="text-label-large flex flex-col gap-1">
               <span>Share with</span>
-              <Select
+              <EntitySelect
                 value={workspaceId}
-                onChange={(event) => {
-                  setWorkspaceId(event.target.value);
-                }}
-              >
-                {sharedWorkspaces.map((org) => (
-                  <option key={org.id} value={org.id}>
-                    {org.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={setWorkspaceId}
+                options={sharedWorkspaces.map((org) => ({ value: org.id, label: org.name }))}
+              />
             </label>
 
             <div className="bg-surface-container overflow-hidden rounded-xl">

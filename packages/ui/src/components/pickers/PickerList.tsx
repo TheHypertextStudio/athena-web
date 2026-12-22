@@ -41,7 +41,7 @@ import {
 } from '../../primitives/menu-styles';
 
 import { PickerSearchField } from './PickerSearchField';
-import { type PickerOption, optionMatches } from './types';
+import { type PickerOption, optionMatches, textMatches } from './types';
 
 /**
  * Row metrics for the "clear" row and every option row.
@@ -361,11 +361,16 @@ export function PickerList<TValue extends string = string>({
   // uniform across every row kind — the create row is reachable by Down-arrow like any other.
   const rows = React.useMemo<PickerRow<TValue>[]>(() => {
     const list: PickerRow<TValue>[] = [];
-    if (clear) list.push({ kind: 'clear' });
+    const searching = trimmedQuery.length > 0;
+    if (clear && !searching) list.push({ kind: 'clear' });
     for (const option of filtered) list.push({ kind: 'option', option });
+    // Once someone types, Enter takes the first row, so "No project" cannot stay on top: typing a
+    // project's name and pressing Enter would clear the field instead of setting it.
+    if (clear && searching && textMatches([clear.label], trimmedQuery))
+      list.push({ kind: 'clear' });
     if (showCreate) list.push({ kind: 'create' });
     return list;
-  }, [clear, filtered, showCreate]);
+  }, [clear, filtered, showCreate, trimmedQuery]);
 
   const selectedValue = !multiple && typeof selected === 'string' ? selected : null;
   const chosenRowKey = React.useMemo(() => {

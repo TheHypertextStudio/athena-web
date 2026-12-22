@@ -2,15 +2,9 @@
 
 import { useState, type JSX } from 'react';
 import { ActorId } from '@docket/identity-access/ids';
+import { EntitySelect } from '@docket/ui/components';
 import { useFocusOnMount } from '@docket/ui/hooks';
-import {
-  Button,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Select,
-  Text,
-} from '@docket/ui/primitives';
+import { Button, Popover, PopoverContent, PopoverTrigger, Text } from '@docket/ui/primitives';
 import { api } from '@/lib/api';
 import { useApiListQuery, useApiMutation, unwrap } from '@/lib/query';
 import { userErrorMessage } from '@/lib/problem';
@@ -101,24 +95,20 @@ function ConsolidationChoices({
       <Text token="body-medium">
         Choose the person to keep. Existing work and references will follow that person.
       </Text>
-      <Select
+      <EntitySelect
         aria-label="Person to keep"
         value={state.survivor}
-        onChange={(event) => {
-          state.setSurvivor(event.target.value);
+        onChange={(next) => {
+          state.setSurvivor(next);
           state.preview.reset();
         }}
         disabled={state.merge.isPending || state.preview.isPending}
-      >
-        <option value="">Choose a person</option>
-        {state.roster.data?.items
+        placeholder="Choose a person"
+        loading={state.roster.isPending}
+        options={(state.roster.data?.items ?? [])
           .filter((person) => person.actorId !== actorId)
-          .map((person) => (
-            <option key={person.actorId} value={person.actorId}>
-              {person.displayName}
-            </option>
-          ))}
-      </Select>
+          .map((person) => ({ value: person.actorId, label: person.displayName }))}
+      />
       {state.preview.data ? (
         <ConsolidationConfirmation state={state} />
       ) : (

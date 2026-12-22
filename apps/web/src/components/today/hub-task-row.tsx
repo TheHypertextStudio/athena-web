@@ -35,6 +35,7 @@ import { EditableTitle } from '@/components/editor/editable-title';
 import { OrgChip } from '@/components/org-chip';
 import { ObjectSurface } from '@/components/objects/object-surface';
 import { useRenameDailyTask } from '@/components/daily-planning/daily-planning-queries';
+import { fetchAllMembers, fetchAllRoles } from '@/lib/org-collection-pages';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, STALE, useApiListQuery } from '@/lib/query';
 import { todayISODate } from '@/lib/today';
@@ -71,7 +72,7 @@ function useCanRename(organizationId: string): boolean {
   const members = useApiListQuery(
     apiQueryOptions(
       queryKeys.members(organizationId),
-      () => api.v1.orgs[':orgId'].members.$get({ param: { orgId: organizationId }, query: {} }),
+      () => fetchAllMembers(api, organizationId),
       'Could not load members.',
       { staleTime: STALE.static },
     ),
@@ -79,7 +80,7 @@ function useCanRename(organizationId: string): boolean {
   const roles = useApiListQuery(
     apiQueryOptions(
       queryKeys.roles(organizationId),
-      () => api.v1.orgs[':orgId'].roles.$get({ param: { orgId: organizationId }, query: {} }),
+      () => fetchAllRoles(api, organizationId),
       'Could not load roles.',
       { staleTime: STALE.static },
     ),

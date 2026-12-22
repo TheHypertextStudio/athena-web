@@ -11,6 +11,7 @@ import { apiJson, waitForApiResponse } from './helpers/net';
 import { visitBlueprintDailyPlanner } from './helpers/work-template-blueprints';
 import { hasVisibleKeyboardFocus, renderedContrastRatio } from './helpers/calendar-ui';
 import { TIMEOUTS } from './helpers/constants';
+import { chooseEntity } from './helpers/ui';
 
 const session = process.env['E2E_WORK_TEMPLATE_SESSION'];
 if (session) test.use({ storageState: session });
@@ -100,9 +101,10 @@ async function enterCopy(page: Page, fixture: SourceFixture, publication = false
     page.getByRole('heading', { name: 'Copy a work template', exact: true }),
   ).toBeVisible();
   await scale(page);
-  await page
-    .getByLabel('Destination workspace', { exact: false })
-    .selectOption(fixture.destination);
+  await chooseEntity(
+    page.getByLabel('Destination workspace', { exact: false }),
+    fixture.destination,
+  );
   const review = page.getByRole('button', { name: 'Review copy', exact: true });
   await assertControl(page, review);
   await review.press('Enter');

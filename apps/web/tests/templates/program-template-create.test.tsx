@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { findAndChooseOption } from '../support/pickers';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgramTemplateCreate } from '@/components/programs/program-template-create';
 const mocks = vi.hoisted(() => ({ openCreate: vi.fn() }));
@@ -27,15 +28,11 @@ vi.mock('@/lib/query', () => ({
 describe('Program template creation', () => {
   it('opens the ordinary project composer with a selected publication and containing Program', async () => {
     render(<ProgramTemplateCreate orgId="org" programId="program" onCreated={vi.fn()} />);
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'New from template' }), {
-      button: 0,
-      ctrlKey: false,
-      pointerType: 'mouse',
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'New from template' }));
     expect(
-      screen.queryByRole('menuitem', { name: /Restricted|Blank project/ }),
+      screen.queryByRole('option', { name: /Restricted|Blank project/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'New Event' }));
+    await findAndChooseOption('Event');
     expect(mocks.openCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'project',

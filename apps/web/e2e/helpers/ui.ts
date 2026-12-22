@@ -41,3 +41,22 @@ export async function attachShot(
 export async function setColorScheme(page: Page, scheme: 'light' | 'dark'): Promise<void> {
   await page.emulateMedia({ colorScheme: scheme });
 }
+
+/** How {@link chooseEntity} names the option to pick. */
+export type EntityChoice = string | { readonly label: string };
+
+/**
+ * Open a searchable form field and pick one option, as `selectOption` does for a native select.
+ *
+ * @param control - The field to open.
+ * @param choice - The option's value, or its visible label.
+ */
+export async function chooseEntity(control: Locator, choice: EntityChoice): Promise<void> {
+  await control.click();
+  const options = control.page().getByRole('listbox').last();
+  const option =
+    typeof choice === 'string'
+      ? options.locator(`[role="option"][id$="-option-value-${encodeURIComponent(choice)}"]`)
+      : options.getByRole('option', { name: choice.label });
+  await option.first().getByRole('button').click();
+}

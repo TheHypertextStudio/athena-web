@@ -11,6 +11,7 @@ import {
   type BlueprintRuntimeTemplate,
   selectWorkDefinitionSection,
 } from './helpers/work-template-blueprints';
+import { chooseEntity } from './helpers/ui';
 
 const sessionPath = process.env['E2E_WORK_TEMPLATE_SESSION'];
 if (sessionPath) test.use({ storageState: sessionPath });
@@ -129,7 +130,8 @@ for (const kind of ['initiative', 'program', 'project', 'task'] as const) {
     await expect(templateControl).toBeEnabled();
     await templateControl.click();
     await page
-      .getByRole('menuitem', { name: new RegExp(`^${seeded.publication.definition.name}`) })
+      .getByRole('option', { name: new RegExp(`^${seeded.publication.definition.name}`) })
+      .getByRole('button')
       .click();
     await page.getByRole('button', { name: 'Apply starting fields', exact: true }).click();
     await composer.getByRole('button', { name: 'Review included work', exact: true }).click();
@@ -137,7 +139,7 @@ for (const kind of ['initiative', 'program', 'project', 'task'] as const) {
     await expect(review.getByText(seeded.childTitle, { exact: true })).toBeVisible();
     await assertCompactReview(review, seeded.childTitle);
     const team = review.getByRole('combobox', { name: 'Team for included work', exact: true });
-    if (await team.isVisible()) await team.selectOption(workspace.teamId);
+    if (await team.isVisible()) await chooseEntity(team, workspace.teamId);
     await review
       .getByRole('checkbox', { name: `Include ${seeded.optionalTitle}`, exact: true })
       .uncheck();
@@ -206,7 +208,10 @@ test('rejects a stale nested publication preview and retains the authored Projec
     .getByRole('button')
     .first()
     .click();
-  await page.getByRole('menuitem', { name: new RegExp(`^${root.definition.name}`) }).click();
+  await page
+    .getByRole('option', { name: new RegExp(`^${root.definition.name}`) })
+    .getByRole('button')
+    .click();
   await page.getByRole('button', { name: 'Apply starting fields', exact: true }).click();
   const name = `Retained stale review ${Date.now()}`;
   await composer.getByPlaceholder('Project name', { exact: true }).fill(name);
@@ -214,7 +219,7 @@ test('rejects a stale nested publication preview and retains the authored Projec
   const review = page.getByRole('dialog', { name: 'Included work', exact: true });
   await expect(review.getByText(seeded.childTitle, { exact: true })).toBeVisible();
   const team = review.getByRole('combobox', { name: 'Team for included work', exact: true });
-  if (await team.isVisible()) await team.selectOption(workspace.teamId);
+  if (await team.isVisible()) await chooseEntity(team, workspace.teamId);
   const optional = review.getByRole('checkbox', {
     name: `Include ${seeded.optionalTitle}`,
     exact: true,

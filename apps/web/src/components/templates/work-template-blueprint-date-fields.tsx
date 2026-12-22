@@ -1,4 +1,5 @@
 import { useState, type JSX } from 'react';
+import { EntitySelect } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { Checkbox, Field, Input, Select } from '@docket/ui/primitives';
 import type { BlueprintDateRule, BlueprintStep } from '@docket/work/work-template-blueprint';
@@ -45,26 +46,26 @@ export function WorkTemplateBlueprintDateFields(props: DateProps): JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <Field label={label === 'Start' ? 'Starts' : label === 'Due' ? 'Is due' : 'Target date'}>
-        <Select
+        <EntitySelect
           value={ruleKind(value)}
           disabled={disabled}
-          onChange={(event) => {
-            onChange(changeKind(event.target.value, value));
+          onChange={(next) => {
+            onChange(changeKind(next, value));
           }}
-        >
-          <option value="none">Choose later</option>
-          <option value="parent">{parentDateLabel}</option>
-          {siblings
-            .filter((step) => step.kind === 'milestone')
-            .map((step) => (
-              <option key={step.key} value={`milestone:${step.key}`}>
-                {blueprintStepName(step)}’s target date
-              </option>
-            ))}
-          {siblings.some((step) => step.kind === 'task') ? (
-            <option value="after_completion">After other {tasks} finish</option>
-          ) : null}
-        </Select>
+          options={[
+            { value: 'none', label: 'Choose later' },
+            { value: 'parent', label: parentDateLabel },
+            ...siblings
+              .filter((step) => step.kind === 'milestone')
+              .map((step) => ({
+                value: `milestone:${step.key}`,
+                label: `${blueprintStepName(step)}’s target date`,
+              })),
+            ...(siblings.some((step) => step.kind === 'task')
+              ? [{ value: 'after_completion', label: `After other ${tasks} finish` }]
+              : []),
+          ]}
+        />
       </Field>
       {value && value.kind !== 'none' ? <TimingDetails {...props} value={value} /> : null}
     </div>

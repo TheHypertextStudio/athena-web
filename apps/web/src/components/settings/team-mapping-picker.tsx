@@ -5,7 +5,7 @@
  *
  * @remarks
  * Renders one row per external team (fetched live from `GET /:id/lists`) with a Docket-team
- * `<Select>`. Choosing "Not synced" — the default for a team not yet present in
+ * picker. Choosing "Not synced" — the default for a team not yet present in
  * `config.teamMappings` — excludes that external team from the mapping table entirely: an
  * external team absent from `teamMappings` is NOT synced (no fallback), so "Not synced" is a
  * real, explicit state rather than a placeholder. Controlled: the caller owns the mapping state
@@ -13,7 +13,8 @@
  */
 import type { ConnectorResourceRef } from '@docket/connections/integration-contract';
 import type { TeamOut } from '../../lib/contracts/team';
-import { Select, Skeleton } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Skeleton } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { LoadFailure } from '@/components/feedback';
@@ -71,21 +72,16 @@ export default function TeamMappingPicker({
           <span className="text-on-surface text-body-medium min-w-0 flex-1 truncate">
             {team.title}
           </span>
-          <Select
+          <EntitySelect
             aria-label={`Docket team for ${team.title}`}
             value={mapping[team.id] ?? NOT_SYNCED}
-            onChange={(e) => {
-              onChange(team.id, e.target.value);
+            onChange={(next) => {
+              onChange(team.id, next);
             }}
-            className="shrink-0"
-          >
-            <option value={NOT_SYNCED}>Not synced</option>
-            {orgTeams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </Select>
+            className="w-56 shrink-0"
+            clearLabel="Not synced"
+            options={orgTeams.map((t) => ({ value: t.id, label: t.name }))}
+          />
         </li>
       ))}
     </ul>

@@ -2,6 +2,7 @@
 
 import type { ViewScope } from '@docket/work/saved-view-contract';
 import { TeamId } from '@docket/identity-access/ids';
+import { EntitySelect } from '@docket/ui/components';
 import {
   Button,
   Dialog,
@@ -83,19 +84,12 @@ function SaveWorkViewFormFields({
       {viewScope === 'team' ? (
         <label className="text-label-large flex flex-col gap-2">
           Team
-          <Select
+          <EntitySelect
             value={viewTeamId}
-            onChange={(event) => {
-              onViewTeamIdChange(event.target.value);
-            }}
-          >
-            <option value="">Choose a team</option>
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </Select>
+            onChange={onViewTeamIdChange}
+            placeholder="Choose a team"
+            options={teams.map((team) => ({ value: team.id, label: team.name }))}
+          />
         </label>
       ) : null}
     </DialogBody>

@@ -18,6 +18,7 @@ import { OrganizationId } from '@docket/identity-access/ids';
 import type { AthenaMailAttachBody } from '@docket/athena/athena-mail-contract';
 type MailAttachmentSubject = AthenaMailAttachBody['subjectType'];
 import { type SearchOut } from '../../lib/contracts/search';
+import { EntitySelect } from '@docket/ui/components';
 import { Folder, Layers, Search as SearchIcon, TaskAlt, Target } from '@docket/ui/icons';
 import {
   Button,
@@ -31,7 +32,6 @@ import {
   DialogTitle,
   Field,
   Input,
-  Select,
   Text,
 } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
@@ -213,19 +213,15 @@ export function MailAttachDialog({
 
         <DialogBody className="flex flex-col gap-4">
           <Field label="Workspace">
-            <Select
+            <EntitySelect
               controlSize="lg"
               value={organizationId}
-              onChange={(e) => {
-                setOrganizationId(e.currentTarget.value);
-              }}
-            >
-              {workspaces.map((workspace) => (
-                <option key={workspace.id} value={workspace.id}>
-                  {workspace.name}
-                </option>
-              ))}
-            </Select>
+              onChange={setOrganizationId}
+              options={workspaces.map((workspace) => ({
+                value: workspace.id,
+                label: workspace.name,
+              }))}
+            />
           </Field>
 
           <Field

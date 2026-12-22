@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { EntitySelect } from '@docket/ui/components';
 import { Badge, Button, Field, Select } from '@docket/ui/primitives';
 import type { BlueprintStep } from '@docket/work/work-template-blueprint';
 import { WorkTypeId, WorkTypeVersionId } from '@docket/work/ids';
@@ -92,35 +93,32 @@ function ReferencePicker({
       label="Start from template"
       description="Start blank, or use another template’s starting contents and included work."
     >
-      <Select
+      <EntitySelect
         disabled={disabled}
         value={reference?.workTypeId ?? ''}
-        onChange={(event) => {
-          if (pendingDraft?.id === event.target.value) return;
+        onChange={(next) => {
+          if (pendingDraft?.id === next) return;
           onChange({
             ...step,
-            template: event.target.value
+            template: next
               ? {
-                  workTypeId: WorkTypeId.parse(event.target.value),
+                  workTypeId: WorkTypeId.parse(next),
                   selection: { kind: 'latest' },
                 }
               : null,
           });
         }}
-      >
-        <option value="">Start blank</option>
-        {reference && !selected ? (
-          <option value={reference.workTypeId}>Saved template</option>
-        ) : null}
-        {pendingDraft ? (
-          <option value={pendingDraft.id}>Unpublished {pendingDraft.definition.name}</option>
-        ) : null}
-        {choices.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.definition.name}
-          </option>
-        ))}
-      </Select>
+        clearLabel="Start blank"
+        options={[
+          ...(reference && !selected
+            ? [{ value: reference.workTypeId, label: 'Saved template' }]
+            : []),
+          ...(pendingDraft
+            ? [{ value: pendingDraft.id, label: `Unpublished ${pendingDraft.definition.name}` }]
+            : []),
+          ...choices.map((item) => ({ value: item.id, label: item.definition.name })),
+        ]}
+      />
     </Field>
   );
 }
@@ -188,31 +186,28 @@ function PinnedReference({
 }: ReferenceProps & { pinnedId: string }): JSX.Element {
   return (
     <Field label="Version to keep">
-      <Select
+      <EntitySelect
         disabled={disabled || pending}
         value={pinnedId}
-        onChange={(event) => {
+        onChange={(next) => {
           onChange({
             ...step,
             template: {
               ...reference,
               selection: {
                 kind: 'pinned',
-                workTypeVersionId: WorkTypeVersionId.parse(event.target.value),
+                workTypeVersionId: WorkTypeVersionId.parse(next),
               },
             },
           });
         }}
-      >
-        {!versions.some((version) => version.id === pinnedId) ? (
-          <option value={pinnedId}>Version unavailable — choose another</option>
-        ) : null}
-        {versions.map((version) => (
-          <option key={version.id} value={version.id}>
-            Version {version.number}
-          </option>
-        ))}
-      </Select>
+        options={[
+          ...(!versions.some((version) => version.id === pinnedId)
+            ? [{ value: pinnedId, label: 'Version unavailable — choose another' }]
+            : []),
+          ...versions.map((version) => ({ value: version.id, label: `Version ${version.number}` })),
+        ]}
+      />
     </Field>
   );
 }

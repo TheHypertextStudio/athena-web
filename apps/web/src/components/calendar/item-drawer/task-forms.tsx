@@ -2,7 +2,8 @@
 
 import { OrganizationId } from '@docket/identity-access/ids';
 import { TaskId } from '@docket/work/ids';
-import { Button, FieldError, Input, Select, Surface } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Button, FieldError, Input, Surface } from '@docket/ui/primitives';
 import { type JSX, type SubmitEventHandler, useId, useState } from 'react';
 
 import { useActiveOrg } from '@/components/active-org';
@@ -122,18 +123,13 @@ function OrganizationPicker({
   return (
     <label className="text-label-large flex flex-col gap-1">
       <span className="text-on-surface-variant">Organization</span>
-      <Select
+      <EntitySelect
         value={organizationId ?? ''}
-        onChange={(event) => {
-          onChange(OrganizationId.parse(event.target.value));
+        onChange={(next) => {
+          onChange(OrganizationId.parse(next));
         }}
-      >
-        {organizations.map((org) => (
-          <option key={org.id} value={org.id}>
-            {org.name}
-          </option>
-        ))}
-      </Select>
+        options={organizations.map((org) => ({ value: org.id, label: org.name }))}
+      />
     </label>
   );
 }

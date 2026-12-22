@@ -20,19 +20,12 @@
  */
 import type { WorkTemplateOut } from '@docket/work/work-template-contract';
 import type { TemplateOut, TemplateTargetType } from '@docket/work/template-contract';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@docket/ui/primitives';
-import { ChevronDown, LayoutTemplate, Settings } from '@docket/ui/icons';
-import Link from '@/components/docket-link';
+import { OptionPicker } from '@docket/ui/components';
+import { ChevronDown, LayoutTemplate } from '@docket/ui/icons';
+import { Button } from '@docket/ui/primitives';
 import { type JSX, useEffect, useMemo, useRef } from 'react';
 
+import { ManageTemplatesLink } from '@/components/templates/manage-templates-link';
 import { workTemplateHref } from '@/components/templates/work-template-navigation';
 import {
   sortTemplates,
@@ -93,14 +86,29 @@ export function TemplateMenu({
 }: TemplateMenuProps): JSX.Element | null {
   if (templates.length === 0) return null;
 
-  const ordered = sortTemplates(templates);
-  const groups = SCOPE_ORDER.map((scope) => ({
-    scope,
-    items: ordered.filter((template) => template.scope === scope),
-  })).filter((group) => group.items.length > 0);
+  // The list prints a heading wherever the group changes, so scopes have to be contiguous.
+  const ordered = SCOPE_ORDER.flatMap((scope) =>
+    sortTemplates(templates).filter((template) => template.scope === scope),
+  );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <OptionPicker
+      ariaLabel="Template"
+      searchPlaceholder="Find a template…"
+      placeholder={triggerLabel}
+      value={null}
+      disabled={disabled}
+      options={ordered.map((template) => ({
+        value: template.id,
+        label: template.name,
+        group: showScopeLabels ? SCOPE_LABEL[template.scope] : undefined,
+        hint: template.publicationState === 'draft' ? 'Draft' : undefined,
+        supporting: template.description ?? undefined,
+      }))}
+      onChange={(templateId) => {
+        const template = ordered.find((candidate) => candidate.id === templateId);
+        if (template) onApply(template);
+      }}
+      trigger={
         <Button
           type="button"
           variant={inline || compact ? 'secondary' : 'ghost'}
@@ -117,36 +125,9 @@ export function TemplateMenu({
           <span className={inline ? 'whitespace-nowrap' : 'truncate'}>{triggerLabel}</span>
           <ChevronDown className="size-4 shrink-0" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" width="lg">
-        {groups.map((group) => (
-          <div key={group.scope}>
-            {showScopeLabels ? (
-              <DropdownMenuLabel>{SCOPE_LABEL[group.scope]}</DropdownMenuLabel>
-            ) : null}
-            {group.items.map((template) => (
-              <DropdownMenuItem
-                key={template.id}
-                onSelect={() => {
-                  onApply(template);
-                }}
-                {...(template.description ? { supporting: template.description } : {})}
-              >
-                {template.name}
-                {template.publicationState === 'draft' ? ' · Draft' : ''}
-              </DropdownMenuItem>
-            ))}
-          </div>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href={manageHref} {...(onManage !== undefined ? { onClick: onManage } : {})}>
-            <Settings />
-            Manage templates…
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      }
+      footer={<ManageTemplatesLink href={manageHref} onNavigate={onManage} />}
+    />
   );
 }
 

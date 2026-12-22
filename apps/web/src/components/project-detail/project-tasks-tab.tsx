@@ -22,6 +22,7 @@ import { useOptionalActiveOrg } from '@/components/active-org';
 import TaskGraphPanel from '@/components/canvas/task-graph-panel';
 import { PartialLoadBanner } from '@/components/feedback';
 import { RESOLVING_LABEL } from '@/components/views/field-catalog';
+import { fetchAllAgents } from '@/lib/org-collection-pages';
 import { api } from '@/lib/api';
 import { projectDetailAggregateDef } from '@/lib/detail-aggregate';
 import { projectWorkSectionsDef } from '@/lib/fetch-project-sections';
@@ -131,7 +132,7 @@ function useProjectActorDirectory(orgId: string): ActorDirectory {
   const agentsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.agents(orgId),
-      () => api.v1.orgs[':orgId'].agents.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllAgents(api, orgId),
       'Could not load agents.',
     ),
   );

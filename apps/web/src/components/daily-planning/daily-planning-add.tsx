@@ -20,7 +20,7 @@ import {
   Skeleton,
 } from '@docket/ui/primitives';
 import { Ellipsis, Filter as FilterIcon, Plus, X } from '@docket/ui/icons';
-import { EntityList, EntityListRow, InlineBanner } from '@docket/ui/components';
+import { EntityList, EntityListRow, EntitySelect, InlineBanner } from '@docket/ui/components';
 import { useId, useRef, useState, type JSX } from 'react';
 import Link from '@/components/docket-link';
 import type { ReadyPlanningController } from './daily-planning-controller';
@@ -119,20 +119,18 @@ function WorkFilters({ plan }: { readonly plan: ReadyPlanningController }): JSX.
             </Select>
           </Field>
           <Field label="Workspace">
-            <Select
+            <EntitySelect
               controlSize="sm"
               value={plan.workOrganization}
-              onChange={(event) => {
-                plan.setWorkOrganization(event.target.value);
+              onChange={(next) => {
+                plan.setWorkOrganization(next);
               }}
-            >
-              <option value="">All workspaces</option>
-              {workspaces.map((workspace) => (
-                <option key={workspace.id} value={workspace.id}>
-                  {workspace.name}
-                </option>
-              ))}
-            </Select>
+              clearLabel="All workspaces"
+              options={workspaces.map((workspace) => ({
+                value: workspace.id,
+                label: workspace.name,
+              }))}
+            />
           </Field>
           <label
             htmlFor={dueOnlyId}

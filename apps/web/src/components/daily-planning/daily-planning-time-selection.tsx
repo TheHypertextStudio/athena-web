@@ -10,9 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  Select,
 } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
+import { EntitySelect, InlineBanner } from '@docket/ui/components';
 import { useId, useState, type JSX } from 'react';
 import type { ScheduleRegionSelection } from '@/components/scheduling';
 import type { ReadyPlanningController } from './daily-planning-controller';
@@ -92,18 +91,16 @@ function TimeSelectionFields({
     <>
       <label className="text-body-medium block">
         Task to schedule
-        <Select
+        <EntitySelect
           value={form.taskId}
-          onChange={(event) => {
-            form.setTaskId(event.target.value);
+          onChange={(next) => {
+            form.setTaskId(next);
           }}
-        >
-          {form.tasks.map((task) => (
-            <option key={task.taskId} value={task.taskId}>
-              {plan.titleFor(task.taskId)}
-            </option>
-          ))}
-        </Select>
+          options={form.tasks.map((task) => ({
+            value: task.taskId,
+            label: plan.titleFor(task.taskId),
+          }))}
+        />
       </label>
       <div className="flex flex-wrap gap-3">
         <label htmlFor={startId} className="text-body-medium">

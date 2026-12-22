@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseEntity } from '../../support/pickers';
 import { describe, expect, it, vi } from 'vitest';
 import { PersonConsolidationControl } from '@/components/people/person-consolidation-control';
 
@@ -70,9 +71,10 @@ describe('person consolidation review', () => {
     render(<PersonConsolidationControl orgId="org" actorId="01ARZ3NDEKTSV4RRFFQ69G5FAV" />);
     fireEvent.click(screen.getByRole('button', { name: 'Combine duplicate person' }));
     expect(screen.queryByRole('button', { name: 'Confirm combination' })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Person to keep' }), {
-      target: { value: '01ARZ3NDEKTSV4RRFFQ69G5FAW' },
-    });
+    chooseEntity(
+      screen.getByRole('combobox', { name: 'Person to keep' }),
+      '01ARZ3NDEKTSV4RRFFQ69G5FAW',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Review combination' }));
     expect(mocks.merge).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm combination' }));

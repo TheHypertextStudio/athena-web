@@ -15,6 +15,7 @@
  * The RPC client is mocked; the lead + initiative rosters are fed through the mocked `$get`s.
  */
 import { assertDefined } from '@docket/test-utils';
+import { chooseEntity } from '../support/pickers';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { type JSX, useState } from 'react';
@@ -487,9 +488,9 @@ describe('CreateProjectDialog — robust composer', () => {
     expect(screen.getByRole('group', { name: 'Composer context' })).toHaveClass('flex-nowrap');
     expect(template).toHaveClass('h-8', 'rounded-full', 'border');
 
-    fireEvent.pointerDown(template);
-    const menu = await screen.findByRole('menu');
-    expect(within(menu).getByRole('menuitem', { name: 'General project' })).toBeVisible();
+    fireEvent.click(template);
+    const menu = await screen.findByRole('listbox');
+    expect(within(menu).getByRole('option', { name: 'General project' })).toBeVisible();
     expect(within(menu).queryByText('Workspace')).not.toBeInTheDocument();
     expect(within(menu).queryByText('Team')).not.toBeInTheDocument();
     fireEvent.keyDown(menu, { key: 'Escape' });
@@ -565,7 +566,9 @@ describe('CreateProjectDialog — robust composer', () => {
     );
     const { onCreated } = renderGlobalProject({ delayedOpening: true });
 
-    expect(screen.getByRole('combobox', { name: 'Workspace' })).toHaveValue(TARGET_ORG_ID);
+    expect(screen.getByRole('combobox', { name: 'Workspace' })).toHaveTextContent(
+      'Bravo workspace',
+    );
     fireEvent.change(screen.getByLabelText(/^(Project|Engagement) name$/), {
       target: { value: 'Delayed project' },
     });
@@ -595,11 +598,9 @@ describe('CreateProjectDialog — robust composer', () => {
     );
     renderGlobalProject();
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Team — currently Delivery/ })).toBeVisible();
+      expect(screen.getByRole('button', { name: /Team — Delivery/ })).toBeVisible();
       expect(programsGet).toHaveBeenCalledWith(
         expect.objectContaining({ param: { orgId: TARGET_ORG_ID } }),
       );
@@ -607,10 +608,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.change(screen.getByLabelText(/^(Project|Engagement) name$/), {
       target: { value: 'Round trip' },
     });
-    fireEvent.pointerDown(screen.getByRole('button', { name: /Team — currently Delivery/ }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(screen.getByRole('button', { name: /Team — Delivery/ }));
     fireEvent.click(await screen.findByText('Operations'));
     fireEvent.click(screen.getByRole('button', { name: /Lead/ }));
     fireEvent.click(await screen.findByText('Target Lead'));
@@ -621,9 +619,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.click(await screen.findByText('Delivery initiative'));
     fireEvent.click(initiatives);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), ORG_ID);
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Create Project' })).toBeEnabled();
       expect(programsGet).toHaveBeenCalledWith(
@@ -694,9 +690,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.click(await screen.findByText('Q3 Reliability'));
     fireEvent.click(initiatives);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
 
     await waitFor(() => {
       expect(programsGet).toHaveBeenCalledWith(

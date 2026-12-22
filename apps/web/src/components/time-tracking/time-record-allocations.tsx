@@ -5,6 +5,7 @@
  * non-counting contexts and additional historical intervals to sibling components.
  */
 import type { TimeAllocationTargetKind, TimeRecordOut } from '../../lib/contracts/time';
+import { EntitySelect } from '@docket/ui/components';
 import { Button, FieldError, Input, Select, Surface, Text } from '@docket/ui/primitives';
 import { Plus, Trash2 } from '@docket/ui/icons';
 import { useEffect, useState, type JSX } from 'react';
@@ -21,6 +22,7 @@ import {
 } from '@/lib/query';
 
 import { AddIntervalSection, ContextsSection } from './time-record-contexts-intervals';
+import { TimeTargetPicker } from './time-target-picker';
 
 interface AllocationRowDraft {
   readonly targetKind: TimeAllocationTargetKind;
@@ -171,7 +173,7 @@ function useAllocationsEditor(record: TimeRecordOut, categories: readonly Catego
 
   function submit(): void {
     if (rows.some((row) => row.targetId.trim().length === 0)) {
-      setValidationError('Provide a target ID for every allocation.');
+      setValidationError('Choose what each split counts toward.');
       return;
     }
     if (rows.length > 0 && totalBps !== 10_000) {
@@ -257,52 +259,49 @@ function AllocationTargetControl({
 }: AllocationTargetControlProps): JSX.Element {
   if (row.targetKind === 'workspace' && orgs.length > 0) {
     return (
-      <Select
+      <EntitySelect
         aria-label="Allocation workspace"
         disabled={locked}
         value={row.targetId}
-        onChange={(event) => {
-          onChange({ ...row, targetId: event.target.value, organizationId: event.target.value });
+        onChange={(next) => {
+          onChange({ ...row, targetId: next, organizationId: next });
         }}
-      >
-        <option value="">Choose workspace…</option>
-        {orgs.map((org) => (
-          <option key={org.id} value={org.id}>
-            {org.name}
-          </option>
-        ))}
-      </Select>
+        placeholder="Choose workspace…"
+        options={orgs.map((org) => ({ value: org.id, label: org.name }))}
+      />
     );
   }
   if (row.targetKind === 'category' && categories.length > 0) {
     return (
-      <Select
+      <EntitySelect
         aria-label="Allocation category"
         disabled={locked}
         value={row.targetId}
-        onChange={(event) => {
-          onChange({ ...row, targetId: event.target.value });
+        onChange={(next) => {
+          onChange({ ...row, targetId: next });
         }}
-      >
-        <option value="">Choose category…</option>
-        {categories.map((cat) => (
-          <option key={cat.id} value={cat.id}>
-            {cat.name}
-          </option>
-        ))}
-      </Select>
+        placeholder="Choose category…"
+        options={categories.map((cat) => ({ value: cat.id, label: cat.name }))}
+      />
+    );
+  }
+  if (row.targetKind === 'task' || row.targetKind === 'project') {
+    return (
+      <TimeTargetPicker
+        aria-label={`Allocation ${row.targetKind}`}
+        kind={row.targetKind}
+        disabled={locked}
+        value={row.targetId}
+        onChange={(target) => {
+          onChange({ ...row, targetId: target.id, organizationId: target.organizationId });
+        }}
+      />
     );
   }
   return (
-    <Input
-      aria-label="Allocation target ID"
-      disabled={locked}
-      placeholder="Target ID"
-      value={row.targetId}
-      onChange={(event) => {
-        onChange({ ...row, targetId: event.target.value });
-      }}
-    />
+    <Text token="body-medium" tone="muted" className="self-center">
+      {row.targetKind === 'category' ? 'No categories yet' : 'No workspaces'}
+    </Text>
   );
 }
 
@@ -321,7 +320,11 @@ function AllocationDraftRow({
         disabled={locked}
         value={row.targetKind}
         onChange={(event) => {
-          onChange({ ...row, targetKind: event.target.value as TimeAllocationTargetKind });
+          onChange({
+            ...row,
+            targetKind: event.target.value as TimeAllocationTargetKind,
+            targetId: '',
+          });
         }}
       >
         <option value="task">Task</option>

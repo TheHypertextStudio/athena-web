@@ -15,6 +15,7 @@ import {
 } from './helpers/work-template-blueprints';
 import { TIMEOUTS } from './helpers/constants';
 import { verifyCanonicalProgramSchedule } from './helpers/work-template-schedule-management';
+import { chooseEntity } from './helpers/ui';
 
 const session = process.env['E2E_WORK_TEMPLATE_SESSION'];
 if (session) test.use({ storageState: session });
@@ -97,14 +98,17 @@ async function authorRoutine(
   const nested = page.getByRole('group', { name: /^Child work:/ });
   await nested.getByRole('textbox', { name: 'Title', exact: true }).fill('Confirm the next host');
   await nested.getByRole('button', { name: 'Dates', exact: true }).click();
-  await nested.getByRole('combobox', { name: 'Is due', exact: true }).selectOption('parent');
+  await chooseEntity(nested.getByRole('combobox', { name: 'Is due', exact: true }), 'parent');
   await nested.getByRole('button', { name: 'Back to included work', exact: true }).click();
   await page.getByRole('button', { name: 'Add repeating work', exact: true }).click();
   await page
     .getByRole('region', { name: 'Work to repeat', exact: true })
     .getByRole('button')
     .click();
-  await page.getByRole('menuitem', { name: new RegExp(`^${eventName}`) }).click();
+  await page
+    .getByRole('option', { name: new RegExp(`^${eventName}`) })
+    .getByRole('button')
+    .click();
   await page
     .getByRole('textbox', { name: 'Repeating work name', exact: true })
     .fill('Monthly community dinner');
@@ -258,14 +262,18 @@ async function createReviewedProgram(
     .getByRole('button')
     .first()
     .click();
-  await page.getByRole('menuitem', { name: /^Community gatherings/ }).click();
+  await page
+    .getByRole('option', { name: /^Community gatherings/ })
+    .getByRole('button')
+    .click();
   await page.getByRole('button', { name: 'Apply starting fields', exact: true }).click();
   await composer.getByPlaceholder('Program name', { exact: true }).fill('Neighborhood gatherings');
   await composer.getByRole('button', { name: 'Review included work', exact: true }).click();
   const review = page.getByRole('dialog', { name: 'Included work', exact: true });
-  await review
-    .getByRole('combobox', { name: 'Team for included work', exact: true })
-    .selectOption(teamId);
+  await chooseEntity(
+    review.getByRole('combobox', { name: 'Team for included work', exact: true }),
+    teamId,
+  );
   await expect(
     review.getByRole('heading', { name: 'Independent schedules', exact: true }),
   ).toBeVisible();

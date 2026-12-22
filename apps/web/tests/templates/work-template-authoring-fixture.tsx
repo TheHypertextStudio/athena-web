@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { changeControl } from '../support/pickers';
 import { beforeEach, vi } from 'vitest';
 import { WorkTemplateOut } from '@docket/work/work-template-contract';
 import type * as QueryModule from '@/lib/query';
@@ -155,7 +156,7 @@ export function change(label: string, value: string, scope: HTMLElement = docume
               : 'Responsibility';
     fireEvent.click(within(scope).getByRole('button', { name: disclosure }));
   }
-  fireEvent.change(within(scope).getByLabelText(label), { target: { value } });
+  changeControl(within(scope).getByLabelText(label), value);
 }
 export function section(label: string): void {
   const tab = screen.queryByRole('tab', { name: label });

@@ -3,9 +3,11 @@
 /** Controlled creation of one exact, personal historical time record. */
 import { Temporal } from '@js-temporal/polyfill';
 import type { OrgSummary } from '../../lib/contracts/organization';
+import { EntitySelect } from '@docket/ui/components';
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -14,7 +16,6 @@ import {
   Field,
   FieldError,
   Input,
-  Select,
 } from '@docket/ui/primitives';
 import { useEffect, useMemo, useState, type JSX } from 'react';
 
@@ -73,36 +74,24 @@ function TimeWorkFields(props: TimeWorkFieldsProps): JSX.Element {
   return (
     <>
       <Field label="Workspace">
-        <Select
+        <EntitySelect
           value={workspace}
-          onChange={(event) => {
-            setWorkspace(event.target.value);
+          onChange={(next) => {
+            setWorkspace(next);
             setTaskId('');
           }}
-        >
-          <option value="">Choose a workspace</option>
-          {workspaces.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-            </option>
-          ))}
-        </Select>
+          placeholder="Choose a workspace"
+          options={workspaces.map((entry) => ({ value: entry.id, label: entry.name }))}
+        />
       </Field>
       <Field label="Task">
-        <Select
+        <EntitySelect
           value={taskId}
-          onChange={(event) => {
-            setTaskId(event.target.value);
-          }}
+          onChange={setTaskId}
           disabled={!workspace || tasksPending}
-        >
-          <option value="">Create a task from a title instead</option>
-          {tasks.map((task) => (
-            <option key={task.id} value={task.id}>
-              {task.title}
-            </option>
-          ))}
-        </Select>
+          clearLabel="Create a task from a title instead"
+          options={tasks.map((task) => ({ value: task.id, label: task.title }))}
+        />
       </Field>
       {!taskId ? (
         <Field label="What did you work on?">
@@ -238,7 +227,7 @@ export function TimeAddPastDialog(props: TimeAddPastDialogProps): JSX.Element {
             Record time you already worked. The exact times will appear in your work history.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-4">
+        <DialogBody className="flex flex-col gap-4">
           <TimeWorkFields
             workspace={workspace}
             setWorkspace={setWorkspace}
@@ -275,7 +264,7 @@ export function TimeAddPastDialog(props: TimeAddPastDialogProps): JSX.Element {
             />
           </div>
           {error ? <FieldError>{error}</FieldError> : null}
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button
             variant="ghost"

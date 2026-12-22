@@ -18,6 +18,7 @@ import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { usePlanActorResolver } from '@/components/plan-canvas/plan-actors';
 import type { PlanCanvasPanelProps } from '@/components/plan-canvas/plan-canvas-panel';
 import { EMPTY_PLAN_DIFF, planDiff, type PlanDiff } from '@/components/plan-canvas/plan-diff';
+import { fetchAllMembers, fetchAllRoles } from '@/lib/org-collection-pages';
 import { api } from '@/lib/api';
 import type { UndoPlanCommit } from '@/components/plan-canvas/use-plan-view';
 import type { PlanOpsController } from '@/lib/plan-draft/defs';
@@ -119,14 +120,14 @@ export function usePlanRouteData(orgId: string, planId: string): PlanRouteData {
   const membersQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.members(orgId),
-      () => api.v1.orgs[':orgId'].members.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllMembers(api, orgId),
       'Could not load members.',
     ),
   );
   const rolesQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.roles(orgId),
-      () => api.v1.orgs[':orgId'].roles.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllRoles(api, orgId),
       'Could not load roles.',
     ),
   );

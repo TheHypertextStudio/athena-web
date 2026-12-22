@@ -50,7 +50,7 @@ import {
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { api } from '@/lib/api';
 import { useTypedRoute } from '@/lib/app-location';
-import { fetchAllEntityDisplays } from '@/lib/org-collection-pages';
+import { fetchAllEntityDisplays, fetchAllTeams } from '@/lib/org-collection-pages';
 import {
   apiQueryOptions,
   queryKeys,
@@ -95,7 +95,7 @@ export default function LabelsSettingsPage(): JSX.Element {
   const teamsQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.teams(orgId),
-      () => api.v1.orgs[':orgId'].teams.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllTeams(api, orgId),
       'Could not load teams.',
       { enabled: !hideScope, staleTime: STALE.static },
     ),

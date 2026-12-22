@@ -12,7 +12,8 @@
  * mutation that sent it. All controls are styled design-system components (no bare
  * inputs/selects).
  */
-import { Checkbox, Button, Input, Select, Field } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Checkbox, Button, Input, Field } from '@docket/ui/primitives';
 import { Plus } from '@docket/ui/icons';
 import type { JSX } from 'react';
 import { useId, useState } from 'react';
@@ -204,21 +205,14 @@ function InvitationPersonField({
       label="Person"
       description="Keep their existing assignments and mentions when they accept."
     >
-      <Select
+      <EntitySelect
         aria-label="Person to invite"
         value={value}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
+        onChange={onChange}
         disabled={disabled}
-      >
-        <option value="">Someone new</option>
-        {people.map((person) => (
-          <option key={person.actorId} value={person.actorId}>
-            {person.displayName}
-          </option>
-        ))}
-      </Select>
+        clearLabel="Someone new"
+        options={people.map((person) => ({ value: person.actorId, label: person.displayName }))}
+      />
     </Field>
   );
 }

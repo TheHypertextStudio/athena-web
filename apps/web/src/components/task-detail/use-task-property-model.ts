@@ -28,6 +28,7 @@ import {
   programOptions as toProgramOptions,
   projectOptions as toProjectOptions,
 } from '@/components/pickers/options';
+import { fetchAllEntityDisplays } from '@/lib/org-collection-pages';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, useApiListQuery } from '@/lib/query';
 import { useEstimationScale } from '@/lib/use-estimation-scale';
@@ -71,11 +72,7 @@ function useEntityDisplays(
   const query = useApiListQuery(
     apiQueryOptions(
       queryKeys.entityDisplays(orgId, subjectType),
-      () =>
-        api.v1.orgs[':orgId'].display[':subjectType'].$get({
-          param: { orgId, subjectType },
-          query: { limit: '100' },
-        }),
+      () => fetchAllEntityDisplays(api, orgId, subjectType),
       `Could not load ${subjectType} icons.`,
       { enabled },
     ),

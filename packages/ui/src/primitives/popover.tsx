@@ -107,6 +107,8 @@ export interface PopoverContentProps extends Omit<
   readonly presentation?: PopoverPresentation | undefined;
   /** Width tier for the selected presentation. */
   readonly width?: MenuWidth | PanelWidth | undefined;
+  /** Widen to the trigger when it is wider than `width`, as a form field's list does. */
+  readonly matchTriggerWidth?: boolean | undefined;
   /** Viewport-aware maximum height for a panel presentation. */
   readonly maxHeight?: PanelMaxHeight | undefined;
   /** Compatibility escape hatch while existing panels migrate to named slots. */
@@ -121,6 +123,7 @@ export function PopoverContent({
   collisionPadding = OVERLAY_COLLISION_PADDING,
   presentation = 'menu',
   width = 'md',
+  matchTriggerWidth = false,
   maxHeight = 'available',
   ...props
 }: PopoverContentProps): React.JSX.Element {
@@ -141,6 +144,7 @@ export function PopoverContent({
           surfaceClass,
           'pointer-events-auto z-(--z-popover) min-h-0 origin-[var(--radix-popover-content-transform-origin)] outline-none',
           PANEL_MAX_HEIGHT[maxHeight],
+          matchTriggerWidth && 'min-w-[var(--radix-popover-trigger-width)]',
           // A menu surface always scrolls itself; a panel delegates to `PopoverBody` and falls
           // back to scrolling only when no body claims the job.
           isMenu ? 'overflow-x-hidden overflow-y-auto' : OVERLAY_SCROLL_FALLBACK,

@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { WorkPlaceId } from '@docket/planning/ids';
+import { chooseEntity } from '../support/pickers';
 import { type WorkPlaceOut } from '@docket/planning/work-location-contract';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
@@ -217,7 +218,7 @@ describe('CreateBlockForm progressive quick create', () => {
     );
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Research' } });
     fireEvent.click(screen.getByRole('button', { name: 'More options' }));
-    fireEvent.change(screen.getByLabelText('Saved place'), { target: { value: LIBRARY_ID } });
+    chooseEntity(screen.getByLabelText('Saved place'), LIBRARY_ID);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(mutate).toHaveBeenCalledWith(

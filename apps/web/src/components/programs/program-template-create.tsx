@@ -1,13 +1,8 @@
 'use client';
 import { type JSX, useState } from 'react';
 import type { ProjectOut } from '@/lib/contracts/project';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@docket/ui/primitives';
+import { OptionPicker } from '@docket/ui/components';
+import { Button } from '@docket/ui/primitives';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { workTemplatesDef } from '@/components/templates/work-template-queries';
 import { useApiQuery } from '@/lib/query';
@@ -32,44 +27,43 @@ export function ProgramTemplateCreate({
     (item) => !item.isBase && item.offeredTeamIds.length === 0,
   );
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
-        <Button variant="secondary">New from template</Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {query.isError ? (
-          <DropdownMenuItem
-            onSelect={(event) => {
-              event.preventDefault();
+    <OptionPicker
+      ariaLabel="Project template"
+      searchPlaceholder="Find a template…"
+      placeholder="New from template"
+      value={null}
+      onOpenChange={setOpen}
+      loading={query.isPending}
+      idleText="No workspace project templates"
+      options={templates.map((item) => ({
+        value: item.id,
+        label: item.definition.name,
+        supporting: item.definition.description ?? undefined,
+      }))}
+      onChange={(templateId) => {
+        if (templateId === null) return;
+        openCreate({
+          kind: 'project',
+          initialWorkspaceId: orgId,
+          defaultProgramId: programId,
+          defaultTemplateId: templateId,
+          sameWorkspaceCompletion: 'stay',
+          onCreated,
+        });
+      }}
+      trigger={<Button variant="secondary">New from template</Button>}
+      footer={
+        query.isError ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
               void query.refetch();
             }}
           >
             Templates unavailable · Retry
-          </DropdownMenuItem>
-        ) : query.isPending ? (
-          <DropdownMenuItem disabled>Loading templates…</DropdownMenuItem>
-        ) : templates.length === 0 ? (
-          <DropdownMenuItem disabled>No workspace project templates</DropdownMenuItem>
-        ) : (
-          templates.map((item) => (
-            <DropdownMenuItem
-              key={item.id}
-              onSelect={() => {
-                openCreate({
-                  kind: 'project',
-                  initialWorkspaceId: orgId,
-                  defaultProgramId: programId,
-                  defaultTemplateId: item.id,
-                  sameWorkspaceCompletion: 'stay',
-                  onCreated,
-                });
-              }}
-            >
-              New {item.definition.name}
-            </DropdownMenuItem>
-          ))
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </Button>
+        ) : null
+      }
+    />
   );
 }

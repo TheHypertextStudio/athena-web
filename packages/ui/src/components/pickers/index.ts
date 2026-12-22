@@ -10,11 +10,13 @@
  * members/projects/etc. and own the optimistic PATCH.
  *
  * - {@link PropertyTrigger} — the shared compact trigger (value chip ↔ "Set <field>" prompt).
+ * - {@link MenuPickerList} — that same list inside a dropdown or context submenu.
  * - {@link PickerList} — the searchable, roving listbox engine inside a popover.
  * - {@link OptionPicker} — generic searchable single-select (engine for actor/entity).
  * - {@link EnumPicker} — short unsearchable enum menu (status / priority / health).
  * - {@link ActorPicker} — searchable actor preset (assignee / lead / owner).
  * - {@link EntityPicker} — searchable entity preset (project / program / initiative / cycle / team).
+ * - {@link EntitySelect} — the same searchable list behind a form field, for dialogs and settings.
  * - {@link LabelsPicker} — searchable multi-select labels.
  * - {@link DatePicker} / {@link DateRangePicker} — the ISO date / date-range pickers.
  * - {@link CalendarGrid} — the keyboard-operable month grid both date pickers are built on.
@@ -55,10 +57,12 @@ export {
   type DateRangePickerProps,
 } from './DatePicker';
 export { EntityPicker, type EntityPickerProps } from './EntityPicker';
+export { EntitySelect, type EntitySelectProps } from './EntitySelect';
 export { EnumPicker, type EnumPickerProps } from './EnumPicker';
 export { LabelsPicker, type LabelsPickerProps } from './LabelsPicker';
 export { EntityMultiPicker, type EntityMultiPickerProps } from './EntityMultiPicker';
 export { OptionPicker, type OptionPickerProps } from './OptionPicker';
+export { MenuPickerList, type MenuPickerListProps } from './MenuPickerList';
 export { PickerList, type PickerListProps } from './PickerList';
 export { PropertyTrigger, type PropertyTriggerProps } from './PropertyTrigger';
 export {
@@ -73,4 +77,4 @@ export {
   type TimeframeOption,
   timeframeResolutionMonths,
 } from './timeframe-options';
-export { type PickerOption, optionMatches } from './types';
+export { type PickerOption, optionMatches, textMatches } from './types';

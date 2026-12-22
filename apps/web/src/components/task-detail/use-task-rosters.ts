@@ -20,6 +20,7 @@ import type { ProgramOut } from '@docket/work/program-contract';
 import type { TaskDetail } from '@docket/work/task-model';
 import { useCallback, useMemo, useState } from 'react';
 
+import { fetchAllAgents, fetchAllPrograms, fetchAllProjects } from '@/lib/org-collection-pages';
 import type { ProjectOut } from '@/lib/contracts/project';
 import { api } from '@/lib/api';
 import { projectMilestonesDef } from '@/lib/project-milestones-def';
@@ -109,7 +110,7 @@ export function useTaskRosters(orgId: string, task: TaskDetail | null): TaskRost
   const agentsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.agents(orgId),
-      () => api.v1.orgs[':orgId'].agents.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllAgents(api, orgId),
       'Could not load agents.',
       { enabled: Boolean(task?.delegateId), staleTime: STALE.static },
     ),
@@ -117,7 +118,7 @@ export function useTaskRosters(orgId: string, task: TaskDetail | null): TaskRost
   const projectsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.projects(orgId),
-      () => api.v1.orgs[':orgId'].projects.$get({ param: { orgId }, query: {} }),
+      () => fetchAllProjects(api, orgId),
       'Could not load projects.',
       { enabled: wants('projects'), staleTime: STALE.static },
     ),
@@ -125,7 +126,7 @@ export function useTaskRosters(orgId: string, task: TaskDetail | null): TaskRost
   const programsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.programs(orgId),
-      () => api.v1.orgs[':orgId'].programs.$get({ param: { orgId }, query: {} }),
+      () => fetchAllPrograms(api, orgId),
       'Could not load programs.',
       { enabled: wants('programs'), staleTime: STALE.static },
     ),

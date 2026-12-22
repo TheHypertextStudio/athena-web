@@ -192,7 +192,10 @@ test('Event project retains its publication, then changes identity without repla
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   const composer = page.getByRole('dialog', { name: 'New project', exact: true });
   await composer.getByRole('button', { name: /^Blank project$/ }).click();
-  await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
+  await page
+    .getByRole('option', { name: new RegExp(`^${name}`) })
+    .getByRole('button')
+    .click();
   await page.getByRole('button', { name: 'Apply starting fields', exact: true }).click();
   await expect(composer.getByRole('textbox', { name: 'Project name', exact: true })).toHaveValue(
     'Community dinner',

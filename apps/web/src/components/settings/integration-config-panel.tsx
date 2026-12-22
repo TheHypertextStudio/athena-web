@@ -26,9 +26,9 @@ import {
 } from '@docket/connections/integration-contract';
 import { type TeamOut } from '../../lib/contracts/team';
 import { cn } from '@docket/ui';
-import { InlineBanner } from '@docket/ui/components';
+import { EntitySelect, InlineBanner } from '@docket/ui/components';
 import { Check } from '@docket/ui/icons';
-import { Checkbox, Select, Skeleton, focusRing } from '@docket/ui/primitives';
+import { Checkbox, Skeleton, focusRing } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
 import type { JSX } from 'react';
 import { useState } from 'react';
@@ -381,22 +381,16 @@ export function IntegrationConfigPanel({
           >
             Land mirrored work in
           </label>
-          <Select
+          <EntitySelect
             id={`team-${integration.id}`}
             value={teamId}
-            onChange={(e) => {
-              const nextTeamId = e.target.value;
+            onChange={(nextTeamId) => {
               setTeamId(nextTeamId);
               commit(buildPayload({ twoWay, teamId: nextTeamId, allMode, listIds, teamMap }));
             }}
-          >
-            <option value="">First team (default)</option>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </Select>
+            clearLabel="First team (default)"
+            options={teams.map((t) => ({ value: t.id, label: t.name }))}
+          />
         </div>
       ) : null}
 

@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { chooseEntity } from '../support/pickers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
 import type { EventBlock } from '../../src/components/daily-planning/daily-planning-agenda';
@@ -172,9 +173,7 @@ describe('daily planning block editor controls', () => {
   });
   it('adds an unscheduled task through the labeled picker', () => {
     const { onSave } = mount();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Add to block' }), {
-      target: { value: 'd' },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Add to block' }), 'd');
     expect(screen.getByRole('spinbutton', { name: 'Duration for Check launch' })).toHaveValue(30);
     fireEvent.click(screen.getByRole('button', { name: 'Save block' }));
     expect(onSave).toHaveBeenCalledWith(

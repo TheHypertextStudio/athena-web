@@ -15,7 +15,7 @@ import type { LabelOut } from '@docket/work/label-contract';
 import type { TeamOut } from '../../lib/contracts/team';
 import { cn } from '@docket/ui';
 import { ROW_BASE, ROW_INTERACTIVE } from '@/components/settings/setting-row';
-import { LabelChip } from '@docket/ui/components';
+import { LabelChip, MenuPickerList } from '@docket/ui/components';
 import {
   Button,
   DropdownMenu,
@@ -49,6 +49,9 @@ export interface LabelSettingsRowProps {
   /** Delete this label. */
   onDelete: () => void;
 }
+
+/** The picker value that makes a label available to every team. */
+const WHOLE_WORKSPACE = 'workspace';
 
 /** Render the usage count, or the phrase that makes a zero actionable. */
 function usageText(count: number | undefined): string {
@@ -115,27 +118,20 @@ export function LabelSettingsRow({
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Limit to a team</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {label.teamId ? (
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        onScope(null);
-                      }}
-                    >
-                      Whole workspace
-                    </DropdownMenuItem>
-                  ) : null}
-                  {teams
-                    .filter((t) => t.id !== label.teamId)
-                    .map((t) => (
-                      <DropdownMenuItem
-                        key={t.id}
-                        onSelect={() => {
-                          onScope(t.id);
-                        }}
-                      >
-                        {t.name}
-                      </DropdownMenuItem>
-                    ))}
+                  <MenuPickerList
+                    menu="dropdown"
+                    ariaLabel="Team"
+                    searchPlaceholder="Find a team…"
+                    selected={label.teamId ?? WHOLE_WORKSPACE}
+                    options={[
+                      { value: WHOLE_WORKSPACE, label: 'Whole workspace' },
+                      ...teams.map((team) => ({ value: team.id, label: team.name })),
+                    ]}
+                    onSelect={(next) => {
+                      const teamId = next === WHOLE_WORKSPACE ? null : next;
+                      if (teamId !== (label.teamId ?? null)) onScope(teamId);
+                    }}
+                  />
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ) : null}

@@ -1,4 +1,5 @@
 import { event, choice, props, addition } from './work-template-identity-fixtures';
+import { findAndChooseOption } from '../support/pickers';
 import userEvent from '@testing-library/user-event';
 import { DropdownMenuItem } from '@docket/ui/primitives';
 import { UserFacingError } from '@/lib/problem';
@@ -144,7 +145,7 @@ describe('existing work template header', () => {
     expect(await screen.findByText('Event')).toBeVisible();
     expect(screen.queryByText(/Version 1/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Change work type' }));
-    await user.click(await screen.findByRole('menuitem', { name: /Meeting/ }));
+    await findAndChooseOption(/Meeting/);
     expect(await screen.findByRole('dialog')).toBeVisible();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Change work type' })).toBeVisible();
@@ -185,7 +186,7 @@ describe('existing work template header', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Change template' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Meeting/ }));
+    await findAndChooseOption(/Meeting/);
     await screen.findByRole('dialog');
     expect(mocks.mutate).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toHaveTextContent(
@@ -214,9 +215,11 @@ describe('existing work template header', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Change template' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'More templates…' }));
-    expect(mocks.fetchNext).toHaveBeenCalledOnce();
-    expect(screen.getByRole('menuitem', { name: /Meeting/ })).toBeVisible();
+    expect(await screen.findByRole('option', { name: /Meeting/ })).toBeVisible();
+    await waitFor(() => {
+      expect(mocks.fetchNext).toHaveBeenCalledOnce();
+    });
+    expect(screen.getByRole('option', { name: /Meeting/ })).toBeVisible();
   });
 
   it('keeps a failed preview and offers application-owned retry copy', async () => {
@@ -228,7 +231,7 @@ describe('existing work template header', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Change template' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Meeting/ }));
+    await findAndChooseOption(/Meeting/);
     await screen.findByRole('dialog');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Could not change the template. Try again.',
@@ -243,7 +246,7 @@ describe('existing work template header', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Change template' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Meeting/ }));
+    await findAndChooseOption(/Meeting/);
     await screen.findByRole('dialog');
     const document = screen.getByRole('checkbox', { name: 'Starting document' });
     expect(document).not.toBeChecked();
@@ -272,7 +275,7 @@ describe('existing work template header', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Change template' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Meeting/ }));
+    await findAndChooseOption(/Meeting/);
     await screen.findByRole('dialog');
     expect(screen.queryByRole('button', { name: 'Change template' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry preview' })).toBeVisible();
@@ -486,7 +489,7 @@ it('states the pinned current version before offering a reviewed alternative', a
   expect(
     screen.getByRole('menuitem', { name: 'Current template: Event · Version 1' }),
   ).toHaveAttribute('aria-disabled', 'true');
-  await user.click(screen.getByRole('menuitem', { name: /Meeting/ }));
+  await findAndChooseOption(/Meeting/);
   await screen.findByRole('dialog');
   expect(mocks.mutate).not.toHaveBeenCalled();
 });

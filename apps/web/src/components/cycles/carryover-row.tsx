@@ -14,8 +14,7 @@
  * `<select>`s — with focus rings and keyboard operation.
  */
 import type { CycleCarryoverAction } from '@docket/work/cycle-contract';
-import { cn } from '@docket/ui';
-import { StatusIcon, type WorkflowStateType } from '@docket/ui/components';
+import { EntityPicker, StatusIcon, type WorkflowStateType } from '@docket/ui/components';
 import { ChevronDown } from '@docket/ui/icons';
 import {
   Button,
@@ -92,9 +91,6 @@ export function CarryoverRow({
   onTargetChange,
 }: CarryoverRowProps): JSX.Element {
   const needsTarget = item.action === 'move';
-  const targetLabel = item.targetCycleId
-    ? (targets.find((t) => t.id === item.targetCycleId)?.label ?? 'Choose a cycle')
-    : 'Choose a cycle';
   const noTargets = targets.length === 0;
 
   const object = {
@@ -146,31 +142,18 @@ export function CarryoverRow({
 
         {/* Destination picker — only when moving. */}
         {needsTarget ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={noTargets}
-                className={cn('gap-1.5', !item.targetCycleId && 'text-on-surface-variant')}
-              >
-                <span>{noTargets ? 'No cycle to move to' : targetLabel}</span>
-                <ChevronDown className="h-4 w-4 opacity-60" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" width="md">
-              <DropdownMenuRadioGroup
-                value={item.targetCycleId ?? ''}
-                onValueChange={onTargetChange}
-              >
-                {targets.map((target) => (
-                  <DropdownMenuRadioItem key={target.id} value={target.id}>
-                    {target.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <EntityPicker
+            ariaLabel="Destination cycle"
+            triggerVariant="secondary"
+            searchPlaceholder="Find a cycle…"
+            placeholder={noTargets ? 'No cycle to move to' : 'Choose a cycle'}
+            disabled={noTargets}
+            value={item.targetCycleId}
+            options={targets.map((target) => ({ value: target.id, label: target.label }))}
+            onChange={(next) => {
+              if (next !== null) onTargetChange(next);
+            }}
+          />
         ) : null}
       </div>
     </ObjectSurface>

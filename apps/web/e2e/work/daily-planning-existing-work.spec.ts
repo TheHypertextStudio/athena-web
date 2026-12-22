@@ -11,6 +11,7 @@ import {
   snapshot,
   type DayRead,
 } from '../helpers/daily-planning';
+import { chooseEntity } from '../helpers/ui';
 
 test('opens a fixed calendar event from the planning agenda', async ({ page }) => {
   const context = await setupPlan(page, 'planning-event', [], 1);
@@ -101,7 +102,7 @@ test('can add and reschedule work intentionally left out of the proposed day', a
   ).toHaveValue('60');
   await showPlanningPanel(page, 'Agenda');
   await page.getByRole('button', { name: 'Schedule work', exact: true }).click();
-  await page.getByLabel('Task to schedule').selectOption(created.id);
+  await chooseEntity(page.getByLabel('Task to schedule'), created.id);
   await page.getByLabel('Start time', { exact: true }).fill('10:00');
   await page.getByRole('button', { name: 'Save block', exact: true }).click();
   const block = page

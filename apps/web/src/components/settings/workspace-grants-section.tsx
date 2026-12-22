@@ -2,6 +2,7 @@
 
 import type { GrantOut } from '@/lib/contracts/grant';
 import type { MemberOut } from '@docket/identity-access/member-contract';
+import { EntitySelect } from '@docket/ui/components';
 import { Trash2 } from '@docket/ui/icons';
 import { Badge, Button, Field, Input, Select, Skeleton } from '@docket/ui/primitives';
 import { useState, type JSX, type SyntheticEvent } from 'react';
@@ -128,18 +129,11 @@ function GrantForm({ orgId, members, saving, onSubmitGrant }: GrantFormProps): J
   return (
     <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-5 sm:items-end">
       <Field label="Person">
-        <Select
+        <EntitySelect
           value={resolvedSubject}
-          onChange={(e) => {
-            setSubjectId(e.target.value);
-          }}
-        >
-          {members.map((member) => (
-            <option key={member.actorId} value={member.actorId}>
-              {member.displayName}
-            </option>
-          ))}
-        </Select>
+          onChange={setSubjectId}
+          options={members.map((member) => ({ value: member.actorId, label: member.displayName }))}
+        />
       </Field>
       <Field label="Effect">
         <Select

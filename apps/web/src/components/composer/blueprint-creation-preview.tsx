@@ -1,6 +1,6 @@
 'use client';
 import type { JSX, ReactNode } from 'react';
-import { InlineBanner } from '@docket/ui/components';
+import { EntitySelect, InlineBanner } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import {
   Button,
@@ -13,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
-  Select,
 } from '@docket/ui/primitives';
 import type {
   BlueprintCreationPreview,
@@ -143,25 +142,16 @@ function CreationTeamField({
       label="Team for included work"
       description="Children can use this team when their parent has none."
     >
-      <Select
+      <EntitySelect
         value={options.creationTeamId ?? ''}
         disabled={pending}
-        onChange={(event) => {
+        onChange={(next) => {
           const { creationTeamId: _previous, ...rest } = options;
-          onChange(
-            event.target.value
-              ? { ...rest, creationTeamId: TeamId.parse(event.target.value) }
-              : rest,
-          );
+          onChange(next ? { ...rest, creationTeamId: TeamId.parse(next) } : rest);
         }}
-      >
-        <option value="">No fallback team</option>
-        {teams.map((team) => (
-          <option key={team.id} value={team.id}>
-            {team.name}
-          </option>
-        ))}
-      </Select>
+        clearLabel="No fallback team"
+        options={teams.map((team) => ({ value: team.id, label: team.name }))}
+      />
     </Field>
   );
 }

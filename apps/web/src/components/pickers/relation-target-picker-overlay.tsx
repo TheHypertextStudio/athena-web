@@ -87,6 +87,11 @@ function milestoneScopeSubject(
   return subjects[0]?.id ?? null;
 }
 
+/** What people call several of a target kind. */
+function plural(noun: string): string {
+  return noun === 'actor' ? 'people' : `${noun}s`;
+}
+
 /** Choose a target and invoke the same relation action that a pointer drop invokes. */
 export function RelationTargetPickerOverlay({
   request,
@@ -223,7 +228,7 @@ export function RelationTargetPickerOverlay({
       >
         {activeError ? (
           <OverlayErrorBanner
-            title={userErrorMessage(activeError, `Could not load ${targetNoun}s.`)}
+            title={userErrorMessage(activeError, `Could not load ${plural(targetNoun)}.`)}
           />
         ) : loading ? (
           <div className="flex flex-col gap-1.5 p-1.5" aria-hidden="true">
@@ -332,8 +337,8 @@ export function RelationTargetPickerOverlay({
                 actionScope: 'all',
               })).then(close);
             }}
-            searchPlaceholder={`Choose a ${targetNoun}…`}
-            emptyText={`No ${targetNoun}s`}
+            searchPlaceholder={`Search ${plural(targetNoun)}…`}
+            emptyText={`No ${plural(targetNoun)}`}
             ariaLabel={`Target ${targetNoun}`}
             clear={null}
           />

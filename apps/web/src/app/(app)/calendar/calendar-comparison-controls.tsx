@@ -14,27 +14,25 @@
  * Choosing who to compare is a *setting*, so it now lives behind a trailing toolbar control that
  * costs one button of width and nothing when closed. Inside, the border boxes are gone — a popover
  * already is a surface, and a border drawn inside one is pure noise — and every control resolves to
- * the same MD3 token system as the rest of the row. Each person reads as a row with an inline
- * identity glyph and a check on the selected state rather than a bare pill.
+ * the same MD3 token system as the rest of the row. People are a searchable list, so a large
+ * workspace is as quick to pick from as a small one.
  *
  * @see {@link CalendarComparisonControls}
  */
 import type { OrgSummary } from '../../../lib/contracts/organization';
-import { cn } from '@docket/ui';
-import { Check, ChevronDown, Users } from '@docket/ui/icons';
+import { EntitySelect, PickerList } from '@docket/ui/components';
+import { ChevronDown, Users } from '@docket/ui/icons';
 import {
   Avatar,
   AvatarFallback,
   Button,
   type ButtonProps,
-  focusRingInset,
   Popover,
   PopoverBody,
   PopoverContent,
   PopoverTrigger,
-  Select,
 } from '@docket/ui/primitives';
-import { type JSX, useId } from 'react';
+import type { JSX } from 'react';
 
 import { CALENDAR_CONTROL_CLASS } from '@/components/calendar/calendar-toolbar-control';
 
@@ -116,8 +114,6 @@ export function CalendarComparisonControls({
   onWorkspaceChange,
   onActorChange,
 }: CalendarComparisonControlsProps): JSX.Element {
-  const peopleLabelId = useId();
-
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -127,60 +123,40 @@ export function CalendarComparisonControls({
         <PopoverBody className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-label-large text-on-surface-variant px-1">Workspace</span>
-            <Select
-              name="comparison-workspace"
+            <EntitySelect
               value={workspaceId}
-              onChange={(event) => {
-                onWorkspaceChange(event.target.value);
-              }}
-            >
-              {workspaces.length === 0 ? <option value="">No shared workspaces</option> : null}
-              {workspaces.map((workspace) => (
-                <option key={workspace.id} value={workspace.id}>
-                  {workspace.name}
-                </option>
-              ))}
-            </Select>
+              onChange={onWorkspaceChange}
+              placeholder={workspaces.length === 0 ? 'No shared workspaces' : undefined}
+              options={workspaces.map((workspace) => ({
+                value: workspace.id,
+                label: workspace.name,
+              }))}
+            />
           </label>
 
           <div className="flex min-w-0 flex-col gap-1">
-            <span id={peopleLabelId} className="text-label-large text-on-surface-variant px-1">
-              People
-            </span>
+            <span className="text-label-large text-on-surface-variant px-1">People</span>
             {members.length > 0 ? (
-              <ul aria-labelledby={peopleLabelId} className="flex flex-col">
-                {members.map((member) => {
-                  const selected = selectedActorIds.includes(member.actorId);
-                  return (
-                    <li key={member.actorId}>
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={selected}
-                        onClick={() => {
-                          onActorChange(member.actorId, !selected);
-                        }}
-                        className={cn(
-                          'hover:bg-surface-container-highest flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors motion-reduce:transition-none',
-                          focusRingInset,
-                        )}
-                      >
-                        <Avatar aria-hidden="true" className="size-6 shrink-0">
-                          <AvatarFallback className="text-label-medium">
-                            {initials(member.displayName)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-body-medium text-on-surface min-w-0 flex-1 truncate">
-                          {member.displayName}
-                        </span>
-                        {selected ? (
-                          <Check className="text-primary size-4 shrink-0" aria-hidden="true" />
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <PickerList
+                multiple
+                ariaLabel="People"
+                searchPlaceholder="Find a person…"
+                selected={selectedActorIds}
+                options={members.map((member) => ({
+                  value: member.actorId,
+                  label: member.displayName,
+                  icon: (
+                    <Avatar className="size-6 shrink-0">
+                      <AvatarFallback className="text-label-medium">
+                        {initials(member.displayName)}
+                      </AvatarFallback>
+                    </Avatar>
+                  ),
+                }))}
+                onSelect={(actorId) => {
+                  onActorChange(actorId, !selectedActorIds.includes(actorId));
+                }}
+              />
             ) : membersPending ? (
               // placeholder: workspace people available for calendar comparison — unknown until org members resolve
               <p className="text-body-medium text-on-surface-variant px-1">Loading people…</p>

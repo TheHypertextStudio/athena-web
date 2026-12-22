@@ -1,7 +1,7 @@
 'use client';
 import type { JSX } from 'react';
-import { Button, Field, Select } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
+import { Button, Field } from '@docket/ui/primitives';
+import { EntitySelect, InlineBanner } from '@docket/ui/components';
 import { QueryLoadFailure } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import { workTemplateHref } from '../work-template-navigation';
@@ -143,23 +143,21 @@ function SourceVersionChoice({ memory, options, locked, onChange }: OptionsProps
         </dl>
       ) : (
         <Field label="Copy from">
-          <Select
+          <EntitySelect
             value={sourceKey}
             disabled={locked || options.template.isPending || options.history.isFetching}
-            onChange={(event) => {
+            onChange={(next) => {
               const selected = options.choices.find(
-                (choice) => JSON.stringify(choice.source) === event.target.value,
+                (choice) => JSON.stringify(choice.source) === next,
               );
               if (selected) onChange({ ...memory, source: selected.source });
             }}
-          >
-            {!options.selected ? <option value={sourceKey}>Choose a saved source</option> : null}
-            {options.choices.map((choice) => (
-              <option key={JSON.stringify(choice.source)} value={JSON.stringify(choice.source)}>
-                {choice.label}
-              </option>
-            ))}
-          </Select>
+            placeholder="Choose a saved source"
+            options={options.choices.map((choice) => ({
+              value: JSON.stringify(choice.source),
+              label: choice.label,
+            }))}
+          />
         </Field>
       )}
       <p className="text-body-medium text-on-surface-variant">
@@ -181,23 +179,18 @@ function SourceDestinationChoice({ memory, options, locked, onChange }: OptionsP
   return (
     <>
       <Field label="Destination workspace">
-        <Select
+        <EntitySelect
           value={memory.destinationOrgId ?? ''}
           disabled={locked}
-          onChange={(event) => {
+          onChange={(next) => {
             onChange({
               ...memory,
-              destinationOrgId: orgs.find((org) => org.id === event.target.value)?.id ?? null,
+              destinationOrgId: orgs.find((org) => org.id === next)?.id ?? null,
             });
           }}
-        >
-          <option value="">Choose a workspace</option>
-          {orgs.map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </Select>
+          placeholder="Choose a workspace"
+          options={orgs.map((org) => ({ value: org.id, label: org.name }))}
+        />
       </Field>
       {options.policy.isError ? (
         <QueryLoadFailure title="Template permissions" query={options.policy} />

@@ -79,7 +79,7 @@ describe('PlanWorkForEventForm', () => {
     expect(alert).not.toHaveTextContent(/server detail/);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('option', { name: 'Workshop prep' })).toBeInTheDocument();
+    expect(await screen.findByText('Workshop prep')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -88,7 +88,7 @@ describe('PlanWorkForEventForm', () => {
     apiCalls.bind.mockResolvedValue(problemResponse('server detail', 500, 'internal'));
     render(renderForm());
 
-    await screen.findByRole('option', { name: 'Workshop prep' });
+    await screen.findByText('Workshop prep');
     fireEvent.click(screen.getByRole('button', { name: 'Plan work around this event' }));
 
     await waitFor(() => {

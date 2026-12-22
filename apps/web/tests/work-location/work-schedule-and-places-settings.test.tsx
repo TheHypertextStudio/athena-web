@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseEntity } from '../support/pickers';
 import { TooltipProvider } from '@docket/ui/primitives';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -336,9 +337,7 @@ describe('WorkScheduleSettingsPage', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'End day for period 1' }), {
       target: { value: '1' },
     });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Location for period 2' }), {
-      target: { value: 'mobile' },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Location for period 2' }), 'mobile');
     fireEvent.click(screen.getByRole('button', { name: 'Save date change' }));
 
     expect(mutate).toHaveBeenCalledWith(

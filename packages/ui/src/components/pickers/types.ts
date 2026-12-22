@@ -51,14 +51,32 @@ export interface PickerOption<TValue extends string = string> {
 }
 
 /**
- * Case-insensitive substring match of a query against an option's label + keywords.
+ * Whether every word of a query appears somewhere in the given texts, ignoring case.
+ *
+ * @remarks
+ * Words match independently and in any order, so "launch acme" finds the project "Launch" whose
+ * keyword is its workspace, "Acme".
+ *
+ * @param texts - The searchable texts of one choice.
+ * @param query - What the person typed; an empty query matches everything.
+ */
+export function textMatches(texts: readonly string[], query: string): boolean {
+  if (query.trim() === '') return true;
+  const haystacks = texts.map((text) => text.toLowerCase());
+  return query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => haystacks.some((text) => text.includes(word)));
+}
+
+/**
+ * Whether an option's label and keywords contain every word of a query.
  *
  * @param option - The option to test.
- * @param query - The trimmed lower-cased search query.
+ * @param query - What the person typed.
  * @returns true when the option matches (an empty query matches everything).
  */
 export function optionMatches(option: PickerOption, query: string): boolean {
-  if (query.length === 0) return true;
-  if (option.label.toLowerCase().includes(query)) return true;
-  return (option.keywords ?? []).some((keyword) => keyword.toLowerCase().includes(query));
+  return textMatches([option.label, ...(option.keywords ?? [])], query);
 }

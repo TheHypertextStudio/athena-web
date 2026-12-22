@@ -26,6 +26,7 @@ import { Button, Skeleton, Surface, surfaceToneVariable } from '@docket/ui/primi
 import { cn } from '@docket/ui/lib/utils';
 import { type Edge, type Node, type ReactFlowInstance } from '@xyflow/react';
 import { useQueryClient } from '@tanstack/react-query';
+import { fetchAllAgents, fetchAllProjects, fetchAllTeams } from '@/lib/org-collection-pages';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -35,6 +36,7 @@ import { projectMilestonesDef } from '@/lib/project-milestones-def';
 import { useAppPathname } from '@/lib/app-location';
 import { apiQueryOptions, queryKeys, useApiListQuery } from '@/lib/query';
 import { useOrgCapability } from '@/lib/use-org-capability';
+import { orgMembersDef, orgRolesDef } from '@/lib/use-org-membership';
 import {
   type FieldOption,
   type ViewFilterTerm,
@@ -159,38 +161,26 @@ export default function TaskGraphPanel({
   const { orgId } = scope;
 
   // Org reference data for avatars, project chips, the edit gate, and filter options.
-  const membersQ = useApiListQuery(
-    apiQueryOptions(
-      queryKeys.members(orgId),
-      () => api.v1.orgs[':orgId'].members.$get({ param: { orgId }, query: { limit: '100' } }),
-      'Could not load members.',
-    ),
-  );
+  const membersQ = useApiListQuery(orgMembersDef(orgId));
   const agentsQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.agents(orgId),
-      () => api.v1.orgs[':orgId'].agents.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllAgents(api, orgId),
       'Could not load agents.',
     ),
   );
   const projectsQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.projects(orgId),
-      () => api.v1.orgs[':orgId'].projects.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllProjects(api, orgId),
       'Could not load projects.',
     ),
   );
-  const rolesQ = useApiListQuery(
-    apiQueryOptions(
-      queryKeys.roles(orgId),
-      () => api.v1.orgs[':orgId'].roles.$get({ param: { orgId }, query: { limit: '100' } }),
-      'Could not load roles.',
-    ),
-  );
+  const rolesQ = useApiListQuery(orgRolesDef(orgId));
   const teamsQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.teams(orgId),
-      () => api.v1.orgs[':orgId'].teams.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllTeams(api, orgId),
       'Could not load teams.',
     ),
   );

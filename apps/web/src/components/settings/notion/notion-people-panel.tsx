@@ -20,8 +20,8 @@
  */
 import type { NotionWorkspacePerson } from '@docket/connections/notion/mirror-contract';
 import { CheckCircle2, CircleAlert, User, UserOff, Users } from '@docket/ui/icons';
-import { EmptyState } from '@docket/ui/components';
-import { Avatar, AvatarFallback, Button, Select, Skeleton, Text } from '@docket/ui/primitives';
+import { EmptyState, EntitySelect } from '@docket/ui/components';
+import { Avatar, AvatarFallback, Button, Skeleton, Text } from '@docket/ui/primitives';
 import NextLink from '@/components/docket-link';
 import type { JSX, ReactNode } from 'react';
 import { useState } from 'react';
@@ -226,23 +226,21 @@ function UnmatchedRow(props: {
       </span>
       {props.canManage ? (
         <div className="flex shrink-0 items-center gap-2">
-          <Select
+          <EntitySelect
             aria-label={`What should Docket do about ${props.name}?`}
             value={choice}
             disabled={props.busy}
-            onChange={(e) => {
-              setChoice(e.target.value);
-            }}
+            onChange={setChoice}
             className="w-56"
-          >
-            <option value="create_actor">Add to Docket as a new person</option>
-            <option value="skip">Don’t sync them</option>
-            {props.roster.map((member) => (
-              <option key={member.id} value={`match:${member.id}`}>
-                This is {member.displayName}
-              </option>
-            ))}
-          </Select>
+            options={[
+              { value: 'create_actor', label: 'Add to Docket as a new person' },
+              { value: 'skip', label: 'Don’t sync them' },
+              ...props.roster.map((member) => ({
+                value: `match:${member.id}`,
+                label: `This is ${member.displayName}`,
+              })),
+            ]}
+          />
           <Button
             disabled={props.busy}
             onClick={() => {

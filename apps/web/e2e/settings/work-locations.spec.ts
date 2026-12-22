@@ -4,6 +4,7 @@ import type { Locator, Page, Route } from '@playwright/test';
 import { signUpAndOnboard } from '../helpers/app';
 import { TIMEOUTS } from '../helpers/constants';
 import { expect, test } from '../helpers/fixtures';
+import { chooseEntity } from '../helpers/ui';
 
 async function fixtureOpenFreeMap(page: Page): Promise<void> {
   await page.route('https://tiles.openfreemap.org/styles/**', async (route) => {
@@ -133,9 +134,9 @@ test('a person defines default work and changes one date', async ({ page, contex
   await chooseDate(page, scheduleDialog, 'Schedule applies from', '2026-09-14');
   await scheduleDialog.getByRole('button', { name: /Monday/ }).click();
   await scheduleDialog.getByRole('button', { name: 'Add work period' }).click();
-  await scheduleDialog
-    .getByRole('combobox', { name: 'Location for period 1' })
-    .selectOption({ label: 'Ceramics studio' });
+  await chooseEntity(scheduleDialog.getByRole('combobox', { name: 'Location for period 1' }), {
+    label: 'Ceramics studio',
+  });
   await scheduleDialog.getByRole('button', { name: 'Copy day' }).click();
   await page.getByRole('menuitem', { name: 'Tuesday' }).click();
   await scheduleDialog.getByRole('button', { name: 'Save schedule' }).click();
@@ -146,9 +147,9 @@ test('a person defines default work and changes one date', async ({ page, contex
   const dateDialog = page.getByRole('dialog', { name: 'Add date change' });
   await chooseDate(page, dateDialog, 'Date', '2026-09-21');
   await dateDialog.getByRole('button', { name: 'Add work period' }).click();
-  await dateDialog
-    .getByRole('combobox', { name: 'Location for period 1' })
-    .selectOption({ label: 'Main library' });
+  await chooseEntity(dateDialog.getByRole('combobox', { name: 'Location for period 1' }), {
+    label: 'Main library',
+  });
   await dateDialog.getByRole('button', { name: 'Save date change' }).click();
   await expect(dateDialog).not.toBeVisible();
   await expect(page.getByText('Sep 21, 2026')).toBeVisible();
@@ -213,7 +214,7 @@ test('a person resolves an unmatched connected-account place name', async ({ pag
 
   await page.getByRole('button', { name: 'Resolve' }).click();
   const dialog = page.getByRole('dialog', { name: 'Resolve Decatur Cafe' });
-  await dialog.getByRole('combobox', { name: 'Saved place' }).selectOption({
+  await chooseEntity(dialog.getByRole('combobox', { name: 'Saved place' }), {
     label: 'Decatur cafe',
   });
   await dialog.getByRole('button', { name: 'Resolve', exact: true }).click();

@@ -19,6 +19,7 @@
  */
 import type { CalendarItemOut, CalendarLayerOut } from '@docket/planning/calendar-contract';
 import type { WorkPlaceOut } from '@docket/planning/work-location-contract';
+import { EntitySelect } from '@docket/ui/components';
 import { Ellipsis, Home, MessageSquare, Trash2 } from '@docket/ui/icons';
 import {
   Button,
@@ -30,7 +31,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Select,
 } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
@@ -109,22 +109,17 @@ export function CalendarItemWorkspace({
 
         {workPlaces.length > 0 || item.workPlaceId ? (
           <PropertyPanelRow icon={<Home />} label="Saved place">
-            <Select
+            <EntitySelect
               aria-label="Saved place"
               variant="plain"
               value={editor.workPlaceId}
               disabled={!editor.canEdit}
-              onChange={(event) => {
-                editor.setWorkPlace(event.target.value);
+              onChange={(next) => {
+                editor.setWorkPlace(next);
               }}
-            >
-              <option value="">Choose a saved place</option>
-              {workPlaces.map((place) => (
-                <option key={place.id} value={place.id}>
-                  {place.name}
-                </option>
-              ))}
-            </Select>
+              placeholder="Choose a saved place"
+              options={workPlaces.map((place) => ({ value: place.id, label: place.name }))}
+            />
           </PropertyPanelRow>
         ) : null}
 

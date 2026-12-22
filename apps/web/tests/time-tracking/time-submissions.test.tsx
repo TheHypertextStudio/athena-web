@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   timelineGet: vi.fn(),
   orgsGet: vi.fn(),
   orgSubmissionsGet: vi.fn(),
+  tasksGet: vi.fn(),
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -24,6 +25,7 @@ vi.mock('@/lib/api', () => ({
           $get: mocks.orgsGet,
           ':orgId': {
             'time-submissions': { $get: mocks.orgSubmissionsGet },
+            tasks: { $get: mocks.tasksGet },
           },
         },
         {},
@@ -63,6 +65,7 @@ vi.mock('@/components/docket-link', () => ({
 }));
 
 import { WorkspaceTimeReportsSection } from '@/components/settings/workspace-time-reports-section';
+import { choosePickerOption, findAndChooseOption } from '../support/pickers';
 import { TimeRecordAllocationsPanel } from '@/components/time-tracking/time-record-allocations';
 import { TimeSubmissionsPanel } from '@/components/time-tracking/time-submissions-panel';
 import type { TimeRecordOut } from '@/lib/contracts/time';
@@ -120,7 +123,17 @@ beforeEach(() => {
     json: () =>
       Promise.resolve({
         items: [{ id: 'org_1', name: 'Acme', slug: 'acme', avatar: null, isPersonal: false }],
-        nextCursor: null,
+      }),
+  });
+  mocks.tasksGet.mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: () =>
+      Promise.resolve({
+        items: [
+          { id: 'tsk_1', title: 'Ship allocations UI' },
+          { id: 'tsk_99', title: 'Write the release notes' },
+        ],
       }),
   });
   mocks.timelineGet.mockResolvedValue({
@@ -202,13 +215,41 @@ describe('Time Ledger Slice 4.1 UI', () => {
       expect(mocks.allocationsPut).toHaveBeenCalledTimes(1);
     });
 
-    fireEvent.change(screen.getByLabelText('Context target ID'), {
-      target: { value: 'tsk_99' },
-    });
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Linked work' }));
+    await findAndChooseOption('Write the release notes');
     fireEvent.click(screen.getByRole('button', { name: 'Attach' }));
     await waitFor(() => {
       expect(mocks.contextsPost).toHaveBeenCalledTimes(1);
     });
+    expect(mocks.contextsPost.mock.calls[0]?.[0].json.entityRef).toMatchObject({
+      externalId: 'tsk_99',
+      title: 'Write the release notes',
+    });
+  });
+
+  it('splits time to a task found by name, never by a typed id', async () => {
+    wrap(<TimeRecordAllocationsPanel record={sampleRecord} categories={[]} timezone="UTC" />);
+
+    fireEvent.change(screen.getByLabelText('Allocation target kind'), {
+      target: { value: 'task' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save allocations' }));
+    expect(screen.getByText('Choose what each split counts toward.')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Allocation task' }));
+    await screen.findByRole('option', { name: 'Ship allocations UI' });
+    fireEvent.change(screen.getByPlaceholderText('Find a task…'), { target: { value: 'release' } });
+    expect(screen.queryByRole('option', { name: 'Ship allocations UI' })).not.toBeInTheDocument();
+    choosePickerOption('Write the release notes');
+    fireEvent.click(screen.getByRole('button', { name: 'Save allocations' }));
+
+    await waitFor(() => {
+      expect(mocks.allocationsPut).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.allocationsPut.mock.calls[0]?.[0].json.allocations).toEqual([
+      { targetKind: 'task', targetId: 'tsk_99', basisPoints: 10_000, organizationId: 'org_1' },
+    ]);
   });
 
   it('submits an explicit time report snapshot via TimeSubmissionsPanel', async () => {

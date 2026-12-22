@@ -3,7 +3,8 @@
 import type { ExternalActorOut } from '@docket/connections/integration-contract';
 import { ActorId } from '@docket/identity-access/ids';
 import type { MemberOut } from '@docket/identity-access/member-contract';
-import { Select, Skeleton } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Skeleton } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
@@ -41,21 +42,16 @@ function ExternalActorRow({
           {externalActor.matchedBy ? ` · matched via ${externalActor.matchedBy}` : ' · unmatched'}
         </p>
       </div>
-      <Select
+      <EntitySelect
         aria-label={`Map ${externalActor.displayName}`}
         value={externalActor.actorId ?? ''}
         disabled={saving}
-        onChange={(e) => {
-          onChangeActor(e.target.value || null);
+        onChange={(next) => {
+          onChangeActor(next || null);
         }}
-      >
-        <option value="">Unmatched</option>
-        {members.map((member) => (
-          <option key={member.actorId} value={member.actorId}>
-            {member.displayName}
-          </option>
-        ))}
-      </Select>
+        clearLabel="Unmatched"
+        options={members.map((member) => ({ value: member.actorId, label: member.displayName }))}
+      />
     </li>
   );
 }

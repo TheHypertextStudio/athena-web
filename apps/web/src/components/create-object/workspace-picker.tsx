@@ -1,8 +1,8 @@
 'use client';
 
+import { EntitySelect } from '@docket/ui/components';
 import { Building } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
-import { Select } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { useCreationContext } from './creation-context';
@@ -51,23 +51,16 @@ export function WorkspacePicker({
     <label className={cn('flex min-w-48 items-center gap-1.5', className)}>
       <Building className="text-on-surface-variant size-4 shrink-0 opacity-70" aria-hidden="true" />
       <span className="sr-only">Workspace</span>
-      <Select
+      <EntitySelect
         aria-label="Workspace"
         value={targetWorkspaceId ?? ''}
         disabled={disabled}
         variant="plain"
         controlSize="sm"
-        onChange={(event) => {
-          setTargetWorkspaceId(event.target.value);
-        }}
-      >
-        {targetWorkspaceId === null ? <option value="">Select workspace</option> : null}
-        {workspaces.map((candidate) => (
-          <option key={candidate.id} value={candidate.id}>
-            {candidate.name}
-          </option>
-        ))}
-      </Select>
+        onChange={setTargetWorkspaceId}
+        placeholder="Select workspace"
+        options={workspaces.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+      />
     </label>
   );
 }

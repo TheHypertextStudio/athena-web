@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { LabelTemplateSuggestionSources } from '@docket/work/template-gallery-contract';
 import { TemplateTargetType } from '@docket/work/template-contract';
+import { EntitySelect } from '@docket/ui/components';
 import { Field, Select } from '@docket/ui/primitives';
 import { useVocabulary } from '@docket/ui/hooks';
 import { ConversionWorkPicker } from '../label-conversion/work-picker';
@@ -21,44 +22,32 @@ export function LabelSuggestionChoices(props: Props): JSX.Element {
     <div className="flex min-w-0 flex-col gap-5">
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label="Label group">
-          <Select
+          <EntitySelect
             value={selection.labelGroupId}
             disabled={disabled}
-            onChange={(event) => {
+            onChange={(next) => {
               onChange({
                 ...selection,
-                labelGroupId: event.target.value,
+                labelGroupId: next,
                 labelId: '',
                 workIds: [],
               });
             }}
-          >
-            <option value="">Choose a group</option>
-            {sources.groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </Select>
+            placeholder="Choose a group"
+            options={sources.groups.map((group) => ({ value: group.id, label: group.name }))}
+          />
         </Field>
         {selection.labelGroupId ? (
           <Field label="Label">
-            <Select
+            <EntitySelect
               value={selection.labelId}
               disabled={disabled || matching.length === 0}
-              onChange={(event) => {
-                onChange({ ...selection, labelId: event.target.value, workIds: [] });
+              onChange={(next) => {
+                onChange({ ...selection, labelId: next, workIds: [] });
               }}
-            >
-              <option value="">
-                {matching.length ? 'Choose a label' : 'No labels in this group'}
-              </option>
-              {matching.map((label) => (
-                <option key={label.id} value={label.id}>
-                  {label.name}
-                </option>
-              ))}
-            </Select>
+              placeholder={matching.length ? 'Choose a label' : 'No labels in this group'}
+              options={matching.map((label) => ({ value: label.id, label: label.name }))}
+            />
           </Field>
         ) : null}
       </div>

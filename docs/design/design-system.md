@@ -534,7 +534,12 @@ application wrote; never an exception message, a provider's `error_description`,
 <Input variant="filled" controlSize="sm" placeholder="Search projects" />
 ```
 
-Anything needing search, per-option icons, or grouping is a `DropdownMenu`, not a `Select`.
+`Select` is only for fixed lists, such as priority or role. Anything people create (projects, people,
+teams, tasks, workspaces, labels, places) can grow long, so it must be searchable: use `EntitySelect`
+in a form, `OptionPicker` or `EntityPicker` on a compact trigger, and `MenuPickerList` in a submenu.
+Load every page of the list with a `fetchAll*` read, because search only finds what was loaded.
+
+Per-option icons or grouping in a fixed list is a `DropdownMenu`, not a `Select`.
 
 ---
 

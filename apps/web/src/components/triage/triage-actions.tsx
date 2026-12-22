@@ -17,9 +17,10 @@
  *
  * Entity nouns ("project"/"program") are vocabulary-resolved by the caller and passed in as
  * `projectNoun` / `programNoun` so org skins apply. The trigger's `onClick` stops propagation
- * so opening the menu never also opens the underlying task row. Submenus are disabled with an
- * explanatory item when the org has no projects/programs to sort into yet.
+ * so opening the menu never also opens the underlying task row. Both submenus are searchable,
+ * and say so when the org has no projects/programs to sort into yet.
  */
+import { MenuPickerList } from '@docket/ui/components';
 import { Ellipsis, FolderKanban, Target, XCircle } from '@docket/ui/icons';
 import {
   Button,
@@ -134,23 +135,15 @@ export function TriageActions({
             <FolderKanban className="h-4 w-4" />
             Move to {projectNoun.toLowerCase()}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="max-h-72 min-w-[12rem] overflow-y-auto">
-            {projects.length > 0 ? (
-              projects.map((project) => (
-                <DropdownMenuItem
-                  key={project.id}
-                  onSelect={() => {
-                    onAssignProject(project.id);
-                  }}
-                >
-                  <span className="truncate">{project.name}</span>
-                </DropdownMenuItem>
-              ))
-            ) : (
-              <DropdownMenuItem disabled>
-                No {projectNoun.toLowerCase()} to move into yet
-              </DropdownMenuItem>
-            )}
+          <DropdownMenuSubContent>
+            <MenuPickerList
+              menu="dropdown"
+              ariaLabel={projectNoun}
+              searchPlaceholder={`Find a ${projectNoun.toLowerCase()}…`}
+              idleText={`No ${projectNoun.toLowerCase()} to move into yet`}
+              options={projects.map((project) => ({ value: project.id, label: project.name }))}
+              onSelect={onAssignProject}
+            />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 
@@ -159,23 +152,15 @@ export function TriageActions({
             <Target className="h-4 w-4" />
             Send to {programNoun.toLowerCase()}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="max-h-72 min-w-[12rem] overflow-y-auto">
-            {programs.length > 0 ? (
-              programs.map((program) => (
-                <DropdownMenuItem
-                  key={program.id}
-                  onSelect={() => {
-                    onAssignProgram(program.id);
-                  }}
-                >
-                  <span className="truncate">{program.name}</span>
-                </DropdownMenuItem>
-              ))
-            ) : (
-              <DropdownMenuItem disabled>
-                No {programNoun.toLowerCase()} to send to yet
-              </DropdownMenuItem>
-            )}
+          <DropdownMenuSubContent>
+            <MenuPickerList
+              menu="dropdown"
+              ariaLabel={programNoun}
+              searchPlaceholder={`Find a ${programNoun.toLowerCase()}…`}
+              idleText={`No ${programNoun.toLowerCase()} to send to yet`}
+              options={programs.map((program) => ({ value: program.id, label: program.name }))}
+              onSelect={onAssignProgram}
+            />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 

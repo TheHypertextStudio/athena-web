@@ -351,8 +351,9 @@ export interface SelectProps extends Omit<React.ComponentProps<'select'>, 'size'
  * off-token value the launch audit flagged. `appearance-none` removes the platform arrow; the
  * trailing padding reserves the chevron's column so the value text never runs under it.
  *
- * Use this for short, flat, single-choice lists. Anything that needs search, icons per option, or
- * grouping is a `DropdownMenu`, not a select.
+ * Use this for a short, fixed set of choices the product defines, such as a status or a weekday.
+ * Anything people create (a workspace, project, person, team, label, place) can grow without limit
+ * and must be searchable: use `EntitySelect`, which draws this same field over a searchable list.
  */
 export function Select({
   className,
@@ -405,7 +406,7 @@ export interface FieldProps extends Omit<React.ComponentProps<'div'>, 'title'> {
    * and this prop is the most tempting place to violate it.
    */
   readonly error?: string;
-  /** The control. Exactly one {@link Input}, {@link Textarea}, or {@link Select}. */
+  /** The control. Exactly one {@link Input}, {@link Textarea}, {@link Select}, or `EntitySelect`. */
   readonly children: React.ReactNode;
   /**
    * A small control beside the label, such as a {@link RichTooltip} that explains the field. It

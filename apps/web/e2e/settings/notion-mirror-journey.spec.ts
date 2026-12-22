@@ -11,6 +11,7 @@ import { signUpAndOnboard } from '../helpers/app';
 import { apiFetch } from '../helpers/net';
 import { orgHref, TIMEOUTS } from '../helpers/constants';
 import { expect, test } from '../helpers/fixtures';
+import { chooseEntity } from '../helpers/ui';
 
 test('a person can reach Notion from Connections and create the databases', async ({ page }) => {
   const { orgId } = await signUpAndOnboard(page, 'NotionJourney');
@@ -99,8 +100,8 @@ test('a person can reach Notion from Connections and create the databases', asyn
   const samDecision = sam.getByRole('combobox', {
     name: 'What should Docket do about Sam Ortega?',
   });
-  await samDecision.selectOption('skip');
-  await expect(samDecision).toHaveValue('skip');
+  await chooseEntity(samDecision, 'skip');
+  await expect(samDecision).toContainText('sync');
   await sam.getByRole('button', { name: 'Apply' }).click();
   await expect(samDecision).toHaveCount(0, { timeout: TIMEOUTS.ui });
   await expect(decisions).toHaveCount(1, { timeout: TIMEOUTS.ui });

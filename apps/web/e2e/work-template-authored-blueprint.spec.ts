@@ -6,6 +6,7 @@ import {
   selectWorkDefinitionSection,
 } from './helpers/work-template-blueprints';
 import { TIMEOUTS } from './helpers/constants';
+import { chooseEntity } from './helpers/ui';
 
 const session = process.env['E2E_WORK_TEMPLATE_SESSION'];
 if (session) test.use({ storageState: session });
@@ -72,7 +73,7 @@ test('authors a private Project child outline and relative due date, reopens it,
     .getByRole('textbox', { name: 'Document', exact: true })
     .fill('Record the venue agreement and accessibility requirements.');
   await child.getByRole('button', { name: 'Dates', exact: true }).click();
-  await child.getByRole('combobox', { name: 'Is due', exact: true }).selectOption('parent');
+  await chooseEntity(child.getByRole('combobox', { name: 'Is due', exact: true }), 'parent');
   await child
     .getByRole('spinbutton', { name: 'Due: days before (−) or after (+)', exact: true })
     .fill('-3');

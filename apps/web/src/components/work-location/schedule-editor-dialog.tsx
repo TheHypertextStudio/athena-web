@@ -7,6 +7,7 @@ import type {
   WorkLocationSchedule,
   WorkPlaceOut,
 } from '@docket/planning/work-location-contract';
+import { EntitySelect } from '@docket/ui/components';
 import {
   Button,
   Checkbox,
@@ -276,18 +277,11 @@ export function ScheduleEditorDialog({
           <DialogBody className="grid content-start gap-4 @2xl:grid-cols-2">
             <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
               Place
-              <Select
+              <EntitySelect
                 value={placeId}
-                onChange={(event) => {
-                  setPlaceId(event.target.value);
-                }}
-              >
-                {places.map((place) => (
-                  <option key={place.id} value={place.id}>
-                    {place.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={setPlaceId}
+                options={places.map((place) => ({ value: place.id, label: place.name }))}
+              />
             </label>
             <ScheduleModeField
               value={mode}

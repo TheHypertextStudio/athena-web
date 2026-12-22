@@ -6,7 +6,8 @@ import type {
   CalendarProcessBindingOut,
   ProcessDefinitionSummaryOut,
 } from '../../lib/contracts/recurrence';
-import { Button, Select } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Button } from '@docket/ui/primitives';
 import Link from '@/components/docket-link';
 import { type JSX, type SubmitEventHandler, useEffect, useState } from 'react';
 
@@ -154,35 +155,26 @@ export function PlanWorkForEventForm({ item, onDone }: PlanWorkForEventFormProps
       </p>
       <label className="text-label-large flex flex-col gap-1">
         <span className="text-on-surface-variant">Workspace</span>
-        <Select
+        <EntitySelect
           value={organizationId}
-          onChange={(event) => {
-            setOrganizationId(event.target.value);
+          onChange={(next) => {
+            setOrganizationId(next);
             setDefinitionId('');
           }}
-        >
-          {orgs.map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </Select>
+          options={orgs.map((org) => ({ value: org.id, label: org.name }))}
+        />
       </label>
       <label className="text-label-large flex flex-col gap-1">
         <span className="text-on-surface-variant">Reusable work</span>
-        <Select
+        <EntitySelect
           value={selectedDefinition?.id ?? ''}
           disabled={definitions.isPending || options.length === 0}
-          onChange={(event) => {
-            setDefinitionId(event.target.value);
-          }}
-        >
-          {options.map((definition: ProcessDefinitionSummaryOut) => (
-            <option key={definition.id} value={definition.id}>
-              {definition.name}
-            </option>
-          ))}
-        </Select>
+          onChange={setDefinitionId}
+          options={options.map((definition: ProcessDefinitionSummaryOut) => ({
+            value: definition.id,
+            label: definition.name,
+          }))}
+        />
       </label>
       <ReusableWorkStatus
         failed={definitions.isError}

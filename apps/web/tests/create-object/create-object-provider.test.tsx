@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
 import { ActorId, OrganizationId, RoleId, TeamId } from '@docket/identity-access/ids';
+import { chooseEntity } from '../support/pickers';
 import { type InitiativeOut } from '@docket/work/initiative-contract';
 import { type MemberOut } from '@docket/identity-access/member-contract';
 import { type OrgOut, type OrgSummary } from '../../src/lib/contracts/organization';
@@ -815,9 +816,7 @@ describe('CreateObjectProvider', () => {
     expect(screen.getByTestId('target-workspace')).toHaveAttribute('data-workspace-id', BRAVO_ID);
     expect(screen.getByTestId('initial-workspace')).toHaveAttribute('data-workspace-id', BRAVO_ID);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: ALPHA_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), ALPHA_ID);
 
     expect(screen.getByTestId('target-workspace')).toHaveAttribute('data-workspace-id', ALPHA_ID);
     expect(screen.getByTestId('initial-workspace')).toHaveAttribute('data-workspace-id', BRAVO_ID);
@@ -828,9 +827,7 @@ describe('CreateObjectProvider', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open project' }));
     fireEvent.click(screen.getByRole('button', { name: 'Publish workspace memberships' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: ALPHA_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), ALPHA_ID);
 
     await waitFor(() => {
       expect(screen.getByTestId('target-workspace')).toHaveAttribute('data-workspace-id', ALPHA_ID);
@@ -863,9 +860,7 @@ describe('CreateObjectProvider', () => {
       expect(screen.getByTestId('can-create')).toHaveTextContent('true');
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: BRAVO_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), BRAVO_ID);
 
     expect(screen.getByTestId('target-workspace')).toHaveTextContent(BRAVO_ID);
     expect(screen.getByTestId('shell-workspace')).toHaveTextContent(ALPHA_ID);

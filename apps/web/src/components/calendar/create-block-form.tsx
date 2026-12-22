@@ -9,7 +9,7 @@ import {
 import { CalendarLayerId } from '@docket/planning/ids';
 import { type CalendarPreferences } from '@docket/planning/hub-preferences-contract';
 import { type WorkPlaceOut } from '@docket/planning/work-location-contract';
-import { SHELL_DESKTOP_QUERY, useShellOverlayHost } from '@docket/ui/components';
+import { EntitySelect, SHELL_DESKTOP_QUERY, useShellOverlayHost } from '@docket/ui/components';
 import { Plus, X } from '@docket/ui/icons';
 import { useMediaQuery } from '@docket/ui/hooks';
 import {
@@ -22,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
   type PopoverVirtualAnchorRef,
-  Select,
 } from '@docket/ui/primitives';
 import { type JSX, type SubmitEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -322,21 +321,16 @@ export default function CreateBlockForm({
       {intent === 'event' ? (
         <label className="flex flex-col gap-1">
           <span className="text-label-large text-on-surface-variant">Calendar</span>
-          <Select
+          <EntitySelect
             value={layerId}
-            onChange={(event) => {
+            onChange={(next) => {
               layerEdited.current = true;
-              setLayerId(event.target.value ? CalendarLayerId.parse(event.target.value) : '');
+              setLayerId(next ? CalendarLayerId.parse(next) : '');
               setDirty(true);
             }}
-          >
-            <option value="">Docket calendar</option>
-            {destinations.map((layer) => (
-              <option key={layer.id} value={layer.id}>
-                {layer.title}
-              </option>
-            ))}
-          </Select>
+            clearLabel="Docket calendar"
+            options={destinations.map((layer) => ({ value: layer.id, label: layer.title }))}
+          />
         </label>
       ) : null}
 

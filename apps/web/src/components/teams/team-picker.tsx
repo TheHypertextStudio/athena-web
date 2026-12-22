@@ -8,7 +8,7 @@
  * and Triage queue). Most orgs have a single team — the seeded "General" team — so this
  * control renders nothing when there is one (or zero) team to choose from: the lone team is
  * implied and a picker would be noise. When an org has several teams it renders a
- * design-system {@link DropdownMenu} radio group so the caller can retarget the create without
+ * searchable {@link OptionPicker} so the caller can retarget the create without
  * leaving the inline composer. It is a controlled component: the parent owns the selected
  * `teamId` and is told of changes through {@link TeamPickerProps.onChange}.
  *
@@ -16,18 +16,7 @@
  */
 import { defaultEntityDisplay } from '@docket/work/entity-display-contract';
 import { type TeamOut } from '../../lib/contracts/team';
-import { ChevronDown } from '@docket/ui/icons';
-import { cn } from '@docket/ui/lib/utils';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@docket/ui/primitives';
+import { OptionPicker } from '@docket/ui/components';
 import type { JSX } from 'react';
 
 import { EntityIconGlyph } from '@/components/entity-display/entity-icon-glyph';
@@ -97,65 +86,35 @@ function TeamPickerControl({
   const displayById = new Map(
     (teamDisplaysQ.data?.items ?? []).map((display) => [display.subjectId, display]),
   );
-  const selected = teams.find((t) => t.id === value) ?? null;
-  const selectedDisplay =
-    selected === null
-      ? null
-      : (displayById.get(selected.id) ?? defaultEntityDisplay('team', selected.id));
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          aria-label={`Team — currently ${selected?.name ?? 'none selected'}`}
-          className={cn(
-            'text-on-surface text-body-medium h-auto justify-start gap-1.5 px-2 py-1.5',
-            className,
-          )}
-        >
-          {selectedDisplay === null ? null : (
+    <OptionPicker
+      ariaLabel="Team"
+      searchPlaceholder="Find a team…"
+      placeholder="Select team"
+      value={value}
+      disabled={disabled}
+      triggerClassName={className}
+      onChange={(next) => {
+        if (next !== null) onChange(next);
+      }}
+      options={teams.map((team) => {
+        const display = displayById.get(team.id) ?? defaultEntityDisplay('team', team.id);
+        return {
+          value: team.id,
+          label: team.name,
+          keywords: [team.key],
+          icon: (
             <EntityIconGlyph
               subjectType="team"
-              glyph={selectedDisplay.glyph}
-              colorKey={selectedDisplay.colorKey}
-              customColor={selectedDisplay.customColor}
+              glyph={display.glyph}
+              colorKey={display.colorKey}
+              customColor={display.customColor}
               size={16}
             />
-          )}
-          <span className="max-w-32 truncate">{selected?.name ?? 'Select team'}</span>
-          <ChevronDown className="size-4 opacity-70" aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" width="sm">
-        <DropdownMenuLabel>Create in team</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
-          {...(value !== null ? { value } : {})}
-          onValueChange={(next) => {
-            onChange(next);
-          }}
-        >
-          {teams.map((team) => {
-            const display = displayById.get(team.id) ?? defaultEntityDisplay('team', team.id);
-            return (
-              <DropdownMenuRadioItem key={team.id} value={team.id}>
-                <EntityIconGlyph
-                  subjectType="team"
-                  glyph={display.glyph}
-                  colorKey={display.colorKey}
-                  customColor={display.customColor}
-                  size={16}
-                />
-                {team.name}
-              </DropdownMenuRadioItem>
-            );
-          })}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          ),
+        };
+      })}
+    />
   );
 }

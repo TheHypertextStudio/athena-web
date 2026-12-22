@@ -7,6 +7,7 @@ import {
   nestedId,
   versionId,
 } from './work-template-authoring-fixture';
+import { optionValue } from '../support/pickers';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { VocabularyProvider } from '@docket/ui/hooks';
@@ -357,13 +358,13 @@ describe('blueprint sample authoring', () => {
     const task = add('task');
     change('Title', 'Prepare venue', task);
     fireEvent.click(within(task).getByRole('button', { name: 'Template and location' }));
-    const milestoneKey = within(task)
-      .getByRole('option', { name: 'Dinner day' })
-      .getAttribute('value');
-    if (!milestoneKey) throw new Error('Missing Milestone parent');
+    const parentField = within(task).getByLabelText('Included under');
+    fireEvent.click(parentField);
+    const milestoneKey = optionValue('Dinner day');
+    fireEvent.click(parentField);
     change('Is due', `milestone:${milestoneKey}`, task);
     change('Included under', milestoneKey, task);
-    expect(within(task).getByLabelText('Is due')).toHaveValue('none');
+    expect(within(task).getByLabelText('Is due')).not.toHaveTextContent('Dinner day');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => {
       expect(mocks.draft).toHaveBeenCalled();
@@ -378,6 +379,9 @@ describe('blueprint sample authoring', () => {
     render(<WorkTemplateForm orgId="org" initial={template()} onCreated={vi.fn()} />);
     const task = add('task');
     change('Is due', 'parent', task);
+    await waitFor(() => {
+      expect(within(task).getByLabelText('Is due')).toHaveFocus();
+    });
     const days = within(task).getByLabelText('Due: days before (−) or after (+)');
     await user.clear(days);
     await user.type(days, '-21');

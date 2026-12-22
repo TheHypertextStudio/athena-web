@@ -1,4 +1,5 @@
-import { Button, DecorativeIcon, Select } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Button, DecorativeIcon } from '@docket/ui/primitives';
 import type { IdentityOut } from '@docket/identity-access/identity-contract';
 import NextLink from '@/components/docket-link';
 import { Layers } from '@docket/ui/icons';
@@ -47,23 +48,22 @@ export function LinearAddAccountRow({ model }: LinearAddAccountRowProps): JSX.El
       </div>
       {model.available.length > 0 ? (
         <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:col-span-1 sm:col-start-2">
-          <Select
+          <EntitySelect
             id="linear-identity"
             value={model.selectedId}
-            onChange={(event) => {
-              model.setSelectedId(event.target.value);
+            onChange={(next) => {
+              model.setSelectedId(next);
             }}
             className="min-w-0"
-          >
-            <option value="">Choose an account</option>
-            {model.available.map((identity) => (
-              <option key={identity.accountId} value={identity.accountId}>
-                {identity.email ??
-                  identity.name ??
-                  `Linear account …${identity.accountId.slice(-8)}`}
-              </option>
-            ))}
-          </Select>
+            placeholder="Choose an account"
+            options={model.available.map((identity) => ({
+              value: identity.accountId,
+              label:
+                identity.email ??
+                identity.name ??
+                `Linear account …${identity.accountId.slice(-8)}`,
+            }))}
+          />
           <Button
             controlSize="md"
             variant="secondary"

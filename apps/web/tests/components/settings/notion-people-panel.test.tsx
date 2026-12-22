@@ -10,6 +10,7 @@
  * The cases here therefore pin the bucketing itself, not just that the request goes out.
  */
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { chooseEntity } from '../../support/pickers';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -126,7 +127,7 @@ describe('NotionPeoplePanel — deciding about a person', () => {
     renderPanel();
 
     const { select, apply } = await decisionRow();
-    await userEvent.selectOptions(select, 'skip');
+    chooseEntity(select, 'skip');
     await userEvent.click(apply);
 
     expect(resolvePost).toHaveBeenCalledWith({

@@ -11,7 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@docket/ui/primitives';
 import { ChevronDown, Ellipsis } from '@docket/ui/icons';
-import { type JSX, type ReactNode, type RefObject, useState, useRef } from 'react';
+import { type JSX, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { MenuPickerList } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { WorkTypeDefinitionDetails } from './work-type-definition-details';
 import { workTypeDisplayName } from './work-type-name';
@@ -116,6 +117,11 @@ function TemplateChoices({
     workTemplateChoicesDef(props.orgId, props.kind, props.teamId, true),
   );
   const items = choices.data?.pages.flatMap((page) => page.items) ?? [];
+  // A search has to reach every template, so the remaining pages load without being asked for.
+  const { fetchNextPage, hasNextPage, isError, isFetching } = choices;
+  useEffect(() => {
+    if (hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isError, isFetching]);
   return (
     <>
       <DropdownMenuItem
@@ -140,72 +146,74 @@ function TemplateChoices({
         >
           Templates unavailable · Retry
         </DropdownMenuItem>
-      ) : choices.isPending ? (
-        <DropdownMenuItem disabled>Loading templates…</DropdownMenuItem>
       ) : (
-        <TemplateChoiceItems props={props} items={items} queue={queue} />
+        <TemplateChoiceList
+          props={props}
+          items={items}
+          queue={queue}
+          loading={choices.isPending || choices.hasNextPage}
+        />
       )}
-      {choices.hasNextPage ? (
+      {choices.isError && items.length ? (
         <DropdownMenuItem
-          disabled={choices.isFetchingNextPage}
           onSelect={(event) => {
             event.preventDefault();
             void choices.fetchNextPage();
           }}
         >
-          {choices.isError
-            ? 'More templates unavailable · Retry'
-            : choices.isFetchingNextPage
-              ? 'Loading…'
-              : 'More templates…'}
+          More templates unavailable · Retry
         </DropdownMenuItem>
       ) : null}
     </>
   );
 }
 
-function TemplateChoiceItems({
+function TemplateChoiceList({
   props,
   items,
   queue,
+  loading,
 }: {
   readonly props: ChoiceMenuProps;
   readonly items: readonly WorkTemplateChoice[];
   readonly queue: (action: () => void) => void;
+  readonly loading: boolean;
 }): JSX.Element {
   const familyName = useVocabulary(props.kind);
-  const isCurrent = (choice: WorkTemplateChoice): boolean =>
-    choice.id === props.current?.id && choice.versionId === props.versionId;
+  const current = items.find(
+    (choice) => choice.id === props.current?.id && choice.versionId === props.versionId,
+  );
   return (
     <>
-      {items.some(isCurrent) ? null : (
+      {current ? null : (
         <DropdownMenuItem disabled>
           {props.presentation === 'menu'
             ? `Current work type: ${props.current ? workTypeDisplayName(props.current, familyName) : familyName}`
             : `Current template: ${props.current?.name} · Version ${props.current?.versionNumber}`}
         </DropdownMenuItem>
       )}
-      {items.map((choice) => (
-        <DropdownMenuItem
-          key={choice.id}
-          disabled={isCurrent(choice)}
-          onSelect={() => {
+      <MenuPickerList
+        menu="dropdown"
+        ariaLabel={props.presentation === 'menu' ? 'Work type' : 'Template'}
+        searchPlaceholder={props.presentation === 'menu' ? 'Find a work type…' : 'Find a template…'}
+        loading={loading}
+        selected={current?.id}
+        options={items.map((choice) => ({
+          value: choice.id,
+          label:
+            props.presentation === 'menu' ? workTypeDisplayName(choice, familyName) : choice.name,
+          hint: props.presentation === 'menu' ? undefined : `Version ${choice.versionNumber}`,
+          icon: workTemplateGlyph(props.kind, choice.icon),
+          disabled: choice === current,
+        }))}
+        onSelect={(choiceId) => {
+          const choice = items.find((candidate) => candidate.id === choiceId);
+          if (choice)
             queue(() => {
               props.onSelect(choice);
             });
-          }}
-        >
-          {workTemplateGlyph(props.kind, choice.icon)}
-          {props.presentation === 'menu'
-            ? workTypeDisplayName(choice, familyName)
-            : `${choice.name} · Version ${choice.versionNumber}`}
-          {isCurrent(choice)
-            ? props.presentation === 'menu'
-              ? ' · Current'
-              : ' · Current template'
-            : ''}
-        </DropdownMenuItem>
-      ))}
+        }}
+      />
     </>
   );
 }

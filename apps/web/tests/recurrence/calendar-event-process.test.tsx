@@ -129,7 +129,7 @@ describe('calendar event process setup', () => {
         'Choose the reusable work Docket should create for this event and each future occurrence.',
       ),
     ).toBeTruthy();
-    expect(await screen.findByRole('option', { name: 'Meetup event work' })).toBeTruthy();
+    expect(await screen.findByText('Meetup event work')).toBeTruthy();
 
     const submit = assertDefined(
       screen.getAllByRole('button', { name: 'Add tasks for each event' }).at(-1),

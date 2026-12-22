@@ -64,6 +64,7 @@ import {
 } from '@/components/selection';
 import { useTaskHierarchyDrop } from '@/components/tasks/task-hierarchy-drop';
 import { useTimerRecord } from '@/components/time-tracking';
+import { fetchAllEntityDisplays } from '@/lib/org-collection-pages';
 import { objectKey, objectTargetProps } from '@/lib/actions';
 import { formatCalendarDate } from '@/lib/format-date';
 import { api } from '@/lib/api';
@@ -356,11 +357,7 @@ export function TaskTable({
       organizationId
         ? queryKeys.entityDisplays(organizationId, 'task')
         : ['entity-displays', 'task'],
-      () =>
-        api.v1.orgs[':orgId'].display[':subjectType'].$get({
-          param: { orgId: organizationId ?? '', subjectType: 'task' },
-          query: { limit: '100' },
-        }),
+      () => fetchAllEntityDisplays(api, organizationId ?? '', 'task'),
       'Could not load task display settings.',
       { enabled: organizationId !== null },
     ),

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseEntity } from '../support/pickers';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { ContextProvider } from '@docket/ui/components';
 import type { ComponentProps } from 'react';
@@ -84,8 +85,8 @@ function page() {
   );
 }
 function choose(): void {
-  fireEvent.change(screen.getByLabelText('Label group'), { target: { value: groupId } });
-  fireEvent.change(screen.getByLabelText('Label'), { target: { value: labelId } });
+  chooseEntity(screen.getByLabelText('Label group'), groupId);
+  chooseEntity(screen.getByLabelText('Label'), labelId);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Welcome volunteers' }));
 }
 it('reviews only explicit examples before generation and resumes the real saved request', async () => {

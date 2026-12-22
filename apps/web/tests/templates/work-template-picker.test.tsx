@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { findAndChooseOption } from '../support/pickers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkTemplatePicker } from '@/components/composer/work-template-picker';
 
@@ -73,12 +74,8 @@ describe('persistent work-template picker', () => {
         disabled={false}
       />,
     );
-    fireEvent.pointerDown(screen.getByRole('button', { name: /Event/ }), {
-      button: 0,
-      ctrlKey: false,
-      pointerType: 'mouse',
-    });
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Blank project/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Event/ }));
+    await findAndChooseOption(/Blank project/);
     expect(onSelect).toHaveBeenCalledWith(base);
   });
   it('retains an unavailable identity visibly instead of silently swapping its template', () => {

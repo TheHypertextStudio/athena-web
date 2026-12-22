@@ -88,7 +88,7 @@ import {
 } from '../../src/components/programs/create-program';
 import { firstJson, jsonResponse, statusMessages } from '../support/http';
 import { seededQueryClient } from '../support/seeded-query-client';
-import { choosePickerOption } from '../support/pickers';
+import { chooseEntity, choosePickerOption } from '../support/pickers';
 
 const ORG_ID = '0RG00000000000000000000001';
 const OWNER_ID = 'ADA00000000000000000000002';
@@ -304,7 +304,7 @@ describe('CreateProgramDialog — visibility picker', () => {
     expect(screen.getAllByRole('button', { name: /Owner/ })).toHaveLength(1);
     expect(document.querySelectorAll('[data-testid="ChevronRightIcon"]')).toHaveLength(1);
 
-    fireEvent.pointerDown(template, { button: 0, ctrlKey: false });
+    fireEvent.click(template);
     expect(await screen.findByText('My program')).toBeVisible();
     expect(screen.queryByText('Team program')).toBeNull();
   });
@@ -372,9 +372,7 @@ describe('CreateProgramDialog — visibility picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Visibility — Public' }));
     choosePickerOption(/Private/);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(membersGet).toHaveBeenCalledWith({
         param: { orgId: TARGET_ORG_ID },

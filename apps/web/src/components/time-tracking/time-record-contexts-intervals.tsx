@@ -6,7 +6,8 @@
 import type { CanonicalEntityKind } from '@docket/connections/event-contract';
 import { Temporal } from '@js-temporal/polyfill';
 import type { TimeContextRole, TimeRecordOut } from '../../lib/contracts/time';
-import { Button, Field, FieldError, Input, Select, Surface, Text } from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Button, Field, FieldError, Select, Surface, Text } from '@docket/ui/primitives';
 import { Plus, Trash2 } from '@docket/ui/icons';
 import { useEffect, useState, type JSX } from 'react';
 
@@ -18,7 +19,10 @@ import {
   type LocalInputOccurrence,
 } from '@/components/calendar/datetime-input';
 import { api } from '@/lib/api';
-import { unwrap, useApiMutation } from '@/lib/query';
+import { calendarItemsDef } from '@/components/calendar/calendar-data';
+import { unwrap, useApiMutation, useApiQuery } from '@/lib/query';
+
+import { type TimeTargetKind, TimeTargetPicker } from './time-target-picker';
 
 const CONTEXT_ROLES: readonly { readonly value: TimeContextRole; readonly label: string }[] = [
   { value: 'related', label: 'Related work' },
@@ -28,14 +32,36 @@ const CONTEXT_ROLES: readonly { readonly value: TimeContextRole; readonly label:
   { value: 'agent_context', label: 'Agent run' },
 ];
 
-const CONTEXT_KINDS: readonly { readonly value: CanonicalEntityKind; readonly label: string }[] = [
-  { value: 'work_item', label: 'Task' },
-  { value: 'project', label: 'Project' },
-  { value: 'program', label: 'Program' },
-  { value: 'initiative', label: 'Initiative' },
-  { value: 'cycle', label: 'Cycle' },
+/** How far either side of a session its calendar items are offered. */
+const CALENDAR_REACH = Temporal.Duration.from({ hours: 24 * 14 });
+
+interface ContextKind {
+  readonly value: CanonicalEntityKind;
+  readonly label: string;
+  /** The workspace work this kind searches, absent for calendar items. */
+  readonly target?: TimeTargetKind;
+}
+
+const CONTEXT_KINDS: readonly ContextKind[] = [
+  { value: 'work_item', label: 'Task', target: 'task' },
+  { value: 'project', label: 'Project', target: 'project' },
+  { value: 'program', label: 'Program', target: 'program' },
+  { value: 'initiative', label: 'Initiative', target: 'initiative' },
+  { value: 'cycle', label: 'Cycle', target: 'cycle' },
   { value: 'calendar_event', label: 'Calendar item' },
 ];
+
+/** The entity a person picked to link, before it is attached. */
+interface ContextChoice {
+  readonly id: string;
+  readonly title: string;
+}
+
+interface CalendarItemPickerProps {
+  readonly startedAt: string;
+  readonly value: string;
+  readonly onChange: (choice: ContextChoice) => void;
+}
 
 interface ContextListProps {
   readonly contexts: TimeRecordOut['contexts'];
@@ -52,11 +78,12 @@ interface ContextsSectionProps {
 interface ContextAttachRowProps {
   readonly role: TimeContextRole;
   readonly kind: CanonicalEntityKind;
-  readonly externalId: string;
+  readonly record: TimeRecordOut;
+  readonly choice: ContextChoice | null;
   readonly pending: boolean;
   readonly onRoleChange: (role: TimeContextRole) => void;
   readonly onKindChange: (kind: CanonicalEntityKind) => void;
-  readonly onExternalIdChange: (id: string) => void;
+  readonly onChoose: (choice: ContextChoice) => void;
   readonly onAttach: () => void;
 }
 
@@ -115,11 +142,10 @@ function ContextList({ contexts, locked, removePending, onRemove }: ContextListP
 export function ContextsSection({ record, locked }: ContextsSectionProps): JSX.Element {
   const [role, setRole] = useState<TimeContextRole>('related');
   const [kind, setKind] = useState<CanonicalEntityKind>('work_item');
-  const [externalId, setExternalId] = useState('');
-  const [label, setLabel] = useState('');
+  const [choice, setChoice] = useState<ContextChoice | null>(null);
 
   const addContext = useApiMutation({
-    mutationFn: () =>
+    mutationFn: (chosen: ContextChoice) =>
       unwrap(
         () =>
           api.v1.time.records[':id'].contexts.$post({
@@ -129,10 +155,10 @@ export function ContextsSection({ record, locked }: ContextsSectionProps): JSX.E
               entityRef: {
                 kind,
                 source: 'docket',
-                externalId: externalId.trim(),
-                title: label.trim() || null,
+                externalId: chosen.id,
+                title: chosen.title,
                 url: null,
-                docketEntityId: externalId.trim(),
+                docketEntityId: chosen.id,
               },
               ...(record.organizationId ? { organizationId: record.organizationId } : {}),
             },
@@ -141,8 +167,7 @@ export function ContextsSection({ record, locked }: ContextsSectionProps): JSX.E
       ),
     invalidateKeys: [['me', 'time']],
     onSuccess: () => {
-      setExternalId('');
-      setLabel('');
+      setChoice(null);
     },
   });
 
@@ -173,16 +198,17 @@ export function ContextsSection({ record, locked }: ContextsSectionProps): JSX.E
         <ContextAttachRow
           role={role}
           kind={kind}
-          externalId={externalId}
+          record={record}
+          choice={choice}
           pending={addContext.isPending}
           onRoleChange={setRole}
-          onKindChange={setKind}
-          onExternalIdChange={(value) => {
-            setExternalId(value);
-            if (!label) setLabel(value);
+          onKindChange={(next) => {
+            setKind(next);
+            setChoice(null);
           }}
+          onChoose={setChoice}
           onAttach={() => {
-            addContext.mutate(undefined);
+            if (choice) addContext.mutate(choice);
           }}
         />
       )}
@@ -190,16 +216,54 @@ export function ContextsSection({ record, locked }: ContextsSectionProps): JSX.E
   );
 }
 
+/** Search the calendar items around a session. */
+function CalendarItemPicker({ startedAt, value, onChange }: CalendarItemPickerProps): JSX.Element {
+  const start = Temporal.Instant.from(startedAt);
+  const itemsQ = useApiQuery(
+    calendarItemsDef(
+      start.subtract(CALENDAR_REACH).toString(),
+      start.add(CALENDAR_REACH).toString(),
+    ),
+  );
+  const items = itemsQ.data?.items ?? [];
+  return (
+    <EntitySelect
+      aria-label="Linked calendar item"
+      value={value}
+      placeholder="Choose a calendar item…"
+      searchPlaceholder="Find a calendar item…"
+      idleText="Nothing on the calendar within two weeks of this session"
+      loading={itemsQ.isPending}
+      options={items.map((item) => ({
+        value: item.id,
+        label: item.title,
+        hint: item.startsAt ? shortDay(item.startsAt) : undefined,
+      }))}
+      onChange={(id) => {
+        const item = items.find((candidate) => candidate.id === id);
+        if (item) onChange({ id: item.id, title: item.title });
+      }}
+    />
+  );
+}
+
+/** A calendar item's day, such as "Dec 18", which tells repeats of one event apart. */
+function shortDay(instant: string): string {
+  return new Date(instant).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
 function ContextAttachRow({
   role,
   kind,
-  externalId,
+  record,
+  choice,
   pending,
   onRoleChange,
   onKindChange,
-  onExternalIdChange,
+  onChoose,
   onAttach,
 }: ContextAttachRowProps): JSX.Element {
+  const target = CONTEXT_KINDS.find((entry) => entry.value === kind)?.target;
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_8rem_minmax(0,1fr)_auto]">
       <Select
@@ -228,19 +292,26 @@ function ContextAttachRow({
           </option>
         ))}
       </Select>
-      <Input
-        aria-label="Context target ID"
-        placeholder="Entity ID (and optional label)"
-        value={externalId}
-        onChange={(event) => {
-          onExternalIdChange(event.target.value);
-        }}
-      />
+      {target ? (
+        <TimeTargetPicker
+          aria-label="Linked work"
+          kind={target}
+          organizationId={record.organizationId}
+          value={choice?.id ?? ''}
+          onChange={onChoose}
+        />
+      ) : (
+        <CalendarItemPicker
+          startedAt={record.startedAt ?? record.createdAt}
+          value={choice?.id ?? ''}
+          onChange={onChoose}
+        />
+      )}
       <Button
         type="button"
         size="sm"
         variant="secondary"
-        disabled={pending || externalId.trim().length === 0}
+        disabled={pending || choice === null}
         onClick={onAttach}
       >
         Attach

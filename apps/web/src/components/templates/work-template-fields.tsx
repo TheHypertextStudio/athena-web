@@ -1,7 +1,7 @@
 'use client';
 import type { JSX } from 'react';
 import { Field, Input, Select, Textarea, Surface, Text, fieldSurface } from '@docket/ui/primitives';
-import { EntityMultiPicker } from '@docket/ui/components';
+import { EntityMultiPicker, EntitySelect } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { TemplateTargetType } from '@docket/work/template-contract';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
@@ -198,20 +198,15 @@ function DraftPrivacyFields({
       </Field>
       {form.scope === 'team' ? (
         <Field label="Private draft team">
-          <Select
+          <EntitySelect
             value={form.teamId}
             disabled={form.pending}
-            onChange={(event) => {
-              form.setTeamId(event.target.value);
+            onChange={(next) => {
+              form.setTeamId(next);
             }}
-          >
-            <option value="">Choose a team</option>
-            {teams.map((team) => (
-              <option key={team.value} value={team.value}>
-                {team.label}
-              </option>
-            ))}
-          </Select>
+            placeholder="Choose a team"
+            options={teams.map((team) => ({ value: team.value, label: team.label }))}
+          />
         </Field>
       ) : null}
     </>

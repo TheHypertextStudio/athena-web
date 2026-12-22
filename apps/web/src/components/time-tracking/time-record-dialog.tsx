@@ -3,6 +3,7 @@
 /** Read and safely repair one personal Time Ledger record without turning its list row into a form. */
 import { Temporal } from '@js-temporal/polyfill';
 import type { TimeRecordOut } from '../../lib/contracts/time';
+import { EntitySelect } from '@docket/ui/components';
 import {
   Button,
   Dialog,
@@ -15,7 +16,6 @@ import {
   Field,
   FieldError,
   Input,
-  Select,
   Surface,
   Text,
 } from '@docket/ui/primitives';
@@ -232,19 +232,15 @@ export function TimeRecordDialog({
               />
             </Field>
             <Field label="Category">
-              <Select
+              <EntitySelect
                 value={categoryId}
-                onChange={(event) => {
-                  setCategoryId(event.target.value);
-                }}
-              >
-                <option value="">No category</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={setCategoryId}
+                clearLabel="No category"
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+              />
             </Field>
             {record.taskId && record.organizationId ? (
               <Link

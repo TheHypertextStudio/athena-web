@@ -16,6 +16,7 @@
  * The RPC client is mocked so these assert real behavior without touching the live API.
  */
 import { IntegrationId } from '@docket/connections/ids';
+import { chooseEntity } from '../../support/pickers';
 import { OrganizationId, TeamId } from '@docket/identity-access/ids';
 import { type IntegrationOut } from '@docket/connections/integration-contract';
 import { type TeamOut } from '../../../src/lib/contracts/team';
@@ -196,7 +197,7 @@ describe('IntegrationConfigPanel — Linear team-mapping picker', () => {
 
     const engSelect = await screen.findByLabelText('Docket team for Engineering');
     // The mapping change autosaves — there is no Save button.
-    fireEvent.change(engSelect, { target: { value: TEAM_ENG_ID } });
+    chooseEntity(engSelect, TEAM_ENG_ID);
 
     await waitFor(() => {
       expect(integrationPatch).toHaveBeenCalledTimes(1);
@@ -216,7 +217,7 @@ describe('IntegrationConfigPanel — Linear team-mapping picker', () => {
 
     const engSelect = await screen.findByLabelText('Docket team for Engineering');
     // Changing Engineering autosaves; Ops stays unmapped.
-    fireEvent.change(engSelect, { target: { value: TEAM_ENG_ID } });
+    chooseEntity(engSelect, TEAM_ENG_ID);
 
     await waitFor(() => {
       expect(integrationPatch).toHaveBeenCalledTimes(1);
@@ -237,8 +238,8 @@ describe('IntegrationConfigPanel — Linear team-mapping picker', () => {
       }),
     );
 
-    const opsSelect = await screen.findByLabelText<HTMLSelectElement>('Docket team for Ops');
-    expect(opsSelect.value).toBe(TEAM_OPS_ID);
+    const opsSelect = await screen.findByLabelText('Docket team for Ops');
+    expect(opsSelect).toHaveTextContent('Ops');
   });
 });
 
@@ -249,7 +250,7 @@ describe('IntegrationConfigPanel — two-way write-scope re-auth', () => {
 
     // A read-only field change autosaves; this save fails for an unrelated reason (still writeBack: false).
     const engSelect = await screen.findByLabelText('Docket team for Engineering');
-    fireEvent.change(engSelect, { target: { value: TEAM_ENG_ID } });
+    chooseEntity(engSelect, TEAM_ENG_ID);
 
     // The failure is presented once, as a notice, and carries no server prose.
     const alert = await screen.findByRole('alert');

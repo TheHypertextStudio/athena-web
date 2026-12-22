@@ -80,7 +80,7 @@ describe('contextual identity resolution', () => {
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Person name' }), { key: 'Escape' });
     expect(screen.getByText('Same person?')).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole('textbox', { name: 'Search workspace people' })).toHaveFocus(),
+      expect(screen.getByRole('combobox', { name: 'Existing person' })).toHaveFocus(),
     );
     expect(mocks.resolve).not.toHaveBeenCalled();
   });

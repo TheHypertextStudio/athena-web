@@ -14,16 +14,8 @@
  */
 import type { WorkStatusCategory, WorkStatusEntityType } from '@docket/work/work-status-contract';
 import { WORK_STATUS_CATEGORIES } from '@docket/work/work-status-contract';
-import { ChevronDown } from '@docket/ui/icons';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@docket/ui/primitives';
+import { EntityPicker } from '@docket/ui/components';
+import { Button } from '@docket/ui/primitives';
 import type { JSX, ReactNode } from 'react';
 
 import { StatusCategoryGroup } from './status-category-group';
@@ -134,10 +126,6 @@ export function StatusEntitySection({
 }: StatusEntitySectionProps): JSX.Element {
   const inherited = scopeTeamId !== null && !scopeForked;
   const blocked = deleteBlockers(statuses);
-  const scopeName =
-    scopeTeamId === null
-      ? 'Workspace default'
-      : (teams.find((team) => team.id === scopeTeamId)?.name ?? 'Team');
 
   return (
     <section className="flex min-w-0 flex-col gap-4" aria-labelledby={`statuses-${entityType}`}>
@@ -150,38 +138,20 @@ export function StatusEntitySection({
         </div>
 
         {teams.length > 0 && onScopeChange !== undefined ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="secondary" size="sm">
-                {scopeName}
-                <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => {
-                  onScopeChange(null);
-                }}
-              >
-                Workspace default
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel>Teams</DropdownMenuLabel>
-              {teams.map((team) => (
-                <DropdownMenuItem
-                  key={team.id}
-                  onSelect={() => {
-                    onScopeChange(team.id);
-                  }}
-                >
-                  {team.name}
-                  {team.forked ? (
-                    <span className="text-on-surface-variant ml-2">Customized</span>
-                  ) : null}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <EntityPicker
+            ariaLabel="Statuses for"
+            triggerVariant="secondary"
+            searchPlaceholder="Find a team…"
+            placeholder="Workspace default"
+            clearLabel="Workspace default"
+            value={scopeTeamId}
+            options={teams.map((team) => ({
+              value: team.id,
+              label: team.name,
+              hint: team.forked ? 'Customized' : undefined,
+            }))}
+            onChange={onScopeChange}
+          />
         ) : null}
       </div>
 

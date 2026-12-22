@@ -10,7 +10,7 @@ import type {
   AthenaTriggerOut,
 } from '@docket/athena/athena-contract';
 import { Sparkles } from '@docket/ui/icons';
-import { EmptyState } from '@docket/ui/components';
+import { EmptyState, EntitySelect } from '@docket/ui/components';
 import {
   Badge,
   Button,
@@ -186,19 +186,14 @@ function CreateAssignmentForm({ onCreated }: CreateAssignmentFormProps): JSX.Ele
     <Surface tone="well" shape="small" pad="comfortable" className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Workspace">
-          <Select
+          <EntitySelect
             aria-label="Assignment workspace"
             value={form.targetOrgId}
-            onChange={(event) => {
-              form.setOrganizationId(event.target.value);
+            onChange={(next) => {
+              form.setOrganizationId(next);
             }}
-          >
-            {form.orgs.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
-              </option>
-            ))}
-          </Select>
+            options={form.orgs.map((org) => ({ value: org.id, label: org.name }))}
+          />
         </Field>
         <Field label="Target kind">
           <Select

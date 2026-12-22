@@ -7,16 +7,8 @@ import type {
   WeeklyObjective,
   WeeklyObjectiveCheckIn,
 } from '@docket/planning/weekly-focus-contract';
-import {
-  Button,
-  Field,
-  Input,
-  Select,
-  Skeleton,
-  Stack,
-  Surface,
-  Text,
-} from '@docket/ui/primitives';
+import { EntitySelect } from '@docket/ui/components';
+import { Button, Field, Input, Skeleton, Stack, Surface, Text } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
@@ -357,18 +349,16 @@ function ObjectiveFields(props: {
           ) : null}
         </div>
         <Field label="Workspace">
-          <Select
+          <EntitySelect
             value={props.objective.organizationId}
-            onChange={(event) => {
-              props.onChange({ organizationId: event.target.value });
+            onChange={(next) => {
+              props.onChange({ organizationId: next });
             }}
-          >
-            {props.workspaces.map((workspace) => (
-              <option key={workspace.id} value={workspace.id}>
-                {workspace.name}
-              </option>
-            ))}
-          </Select>
+            options={props.workspaces.map((workspace) => ({
+              value: workspace.id,
+              label: workspace.name,
+            }))}
+          />
         </Field>
         <Field label="What matters">
           <Input

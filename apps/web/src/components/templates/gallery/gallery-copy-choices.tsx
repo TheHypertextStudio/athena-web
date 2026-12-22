@@ -7,8 +7,8 @@ import type {
   WorkTemplateGalleryPreview,
   WorkTemplateGalleryPreviewRequest,
 } from '@docket/work/template-gallery-contract';
-import { Field, Select } from '@docket/ui/primitives';
-import { EntityMultiPicker } from '@docket/ui/components';
+import { Field } from '@docket/ui/primitives';
+import { EntityMultiPicker, EntitySelect } from '@docket/ui/components';
 import { gallerySourceKey } from './gallery-metadata';
 
 /** Actual destination choices and current policy, supplied by the existing authorized picker services. */
@@ -39,14 +39,14 @@ function LabelChoice({
       label={`Map ${suggestion} for ${item.name}`}
       description="Choose an existing destination label, or leave it out."
     >
-      <Select
+      <EntitySelect
         disabled={props.disabled}
         value={existing?.destinationLabelId ?? ''}
-        onChange={(event) => {
+        onChange={(next) => {
           const labels = props.request.labels.filter(
             (choice) => choice.sourceSlug !== item.slug || choice.suggestion !== suggestion,
           );
-          const option = props.labelOptions.find((entry) => entry.value === event.target.value);
+          const option = props.labelOptions.find((entry) => entry.value === next);
           props.onChange({
             ...props.request,
             labels: option
@@ -61,14 +61,9 @@ function LabelChoice({
               : labels,
           });
         }}
-      >
-        <option value="">Leave out</option>
-        {props.labelOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
+        clearLabel="Leave out"
+        options={props.labelOptions.map((option) => ({ value: option.value, label: option.label }))}
+      />
     </Field>
   );
 }

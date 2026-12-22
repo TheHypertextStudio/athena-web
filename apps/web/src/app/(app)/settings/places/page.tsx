@@ -9,7 +9,7 @@ import type {
 } from '@docket/planning/work-location-contract';
 import { WorkScheduleUnmatchedPlacePayload } from '@docket/planning/work-location-contract';
 import { Home, MapPin, MoreHorizontal, Plus, Target } from '@docket/ui/icons';
-import { ConfirmDestructiveDialog, EmptyState } from '@docket/ui/components';
+import { ConfirmDestructiveDialog, EmptyState, EntitySelect } from '@docket/ui/components';
 import {
   Badge,
   Button,
@@ -27,7 +27,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Select,
   Switch,
 } from '@docket/ui/primitives';
 import { type JSX, useMemo, useState } from 'react';
@@ -364,20 +363,13 @@ function PlacesDialogs(props: {
           <DialogBody>
             <label className="text-on-surface-variant text-label-large flex flex-col gap-1">
               Saved place
-              <Select
+              <EntitySelect
                 aria-label="Saved place"
                 value={props.resolutionPlaceId}
-                onChange={(event) => {
-                  props.onResolutionPlaceChange(event.target.value);
-                }}
-              >
-                <option value="">Choose a place</option>
-                {props.places.map((place) => (
-                  <option key={place.id} value={place.id}>
-                    {place.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={props.onResolutionPlaceChange}
+                placeholder="Choose a place"
+                options={props.places.map((place) => ({ value: place.id, label: place.name }))}
+              />
             </label>
           </DialogBody>
           <DialogFooter>

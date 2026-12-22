@@ -1,5 +1,6 @@
 /** Behavior tests for legacy and shell-global Team creation. */
 import { QueryClientProvider } from '@tanstack/react-query';
+import { chooseEntity } from '../support/pickers';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type JSX, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -197,9 +198,7 @@ describe('GlobalTeamComposer', () => {
       target: { value: 'Preserve this guidance.' },
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Create pod' })).toBeEnabled();
     });

@@ -1,8 +1,9 @@
 'use client';
 import { useId, type JSX } from 'react';
+import { EntitySelect } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { ChevronLeft } from '@docket/ui/icons';
-import { Button, Checkbox, Field, Select } from '@docket/ui/primitives';
+import { Button, Checkbox, Field } from '@docket/ui/primitives';
 import type { Blueprint, BlueprintStep } from '@docket/work/work-template-blueprint';
 import type { BlueprintWorkKind } from '@docket/work/blueprints';
 import type { WorkTemplateOut } from '@docket/work/work-template-contract';
@@ -253,22 +254,15 @@ function ParentField({
   );
   return (
     <Field label="Included under">
-      <Select
+      <EntitySelect
         value={step.parentStepKey ?? ''}
         disabled={disabled}
-        onChange={(event) => {
-          onChange(reparentBlueprintChild(blueprint, step.key, event.target.value || null));
+        onChange={(next) => {
+          onChange(reparentBlueprintChild(blueprint, step.key, next || null));
         }}
-      >
-        {blueprintChildKinds(rootKind).includes(step.kind) ? (
-          <option value="">This work</option>
-        ) : null}
-        {choices.map((other) => (
-          <option key={other.key} value={other.key}>
-            {blueprintStepName(other)}
-          </option>
-        ))}
-      </Select>
+        clearLabel={blueprintChildKinds(rootKind).includes(step.kind) ? 'This work' : undefined}
+        options={choices.map((other) => ({ value: other.key, label: blueprintStepName(other) }))}
+      />
     </Field>
   );
 }

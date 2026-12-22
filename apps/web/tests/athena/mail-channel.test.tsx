@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseEntity } from '../support/pickers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeQueryWrapper, okResponse } from '../support/query';
 
@@ -59,9 +60,10 @@ describe('Athena email setup', () => {
     show(<MailChannelCard />);
     expect(await screen.findByLabelText('Enable email conversations')).not.toBeChecked();
     expect(screen.getByLabelText('Automatically reply to me')).not.toBeChecked();
-    fireEvent.change(screen.getByLabelText('Workspace for email requests'), {
-      target: { value: '01KY2ZK3JXKTE6RENXVVJN2Y19' },
-    });
+    chooseEntity(
+      screen.getByLabelText('Workspace for email requests'),
+      '01KY2ZK3JXKTE6RENXVVJN2Y19',
+    );
     fireEvent.click(screen.getByLabelText('Enable email conversations'));
     expect(screen.getByRole('button', { name: 'Save email settings' })).toBeDisabled();
     fireEvent.click(screen.getByLabelText('Automatically reply to me'));
@@ -110,9 +112,10 @@ describe('Athena email setup', () => {
   it('keeps unsaved consent when saving fails and hides provider diagnostics', async () => {
     handlers.save.mockRejectedValue(new Error('secret provider diagnostic'));
     show(<MailChannelCard />);
-    fireEvent.change(await screen.findByLabelText('Workspace for email requests'), {
-      target: { value: '01KY2ZK3JXKTE6RENXVVJN2Y19' },
-    });
+    chooseEntity(
+      await screen.findByLabelText('Workspace for email requests'),
+      '01KY2ZK3JXKTE6RENXVVJN2Y19',
+    );
     fireEvent.click(screen.getByLabelText('Enable email conversations'));
     fireEvent.click(screen.getByLabelText('Automatically reply to me'));
     fireEvent.click(screen.getByRole('button', { name: 'Save email settings' }));

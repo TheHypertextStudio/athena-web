@@ -30,7 +30,11 @@ import {
 import { useState } from 'react';
 
 import { api } from '@/lib/api';
-import { fetchAllMembers, fetchAllNotionPeople } from '@/lib/org-collection-pages';
+import {
+  fetchAllIntegrations,
+  fetchAllMembers,
+  fetchAllNotionPeople,
+} from '@/lib/org-collection-pages';
 import { UserFacingError } from '@/lib/problem';
 import {
   STALE,
@@ -122,7 +126,7 @@ export function useNotionMirror(orgId: string): NotionMirrorModel {
   const integrationsQ = useApiQuery(
     apiQueryOptions(
       queryKeys.integrations(orgId),
-      () => api.v1.orgs[':orgId'].integrations.$get({ param: { orgId }, query: { limit: '100' } }),
+      () => fetchAllIntegrations(api, orgId),
       'Could not load connections.',
     ),
   );

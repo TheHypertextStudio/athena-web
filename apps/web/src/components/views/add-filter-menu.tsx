@@ -1,12 +1,12 @@
 'use client';
 
 import { useFocusOnMount } from '@docket/ui/hooks';
+import { MenuPickerList } from '@docket/ui/components';
 import { Filter } from '@docket/ui/icons';
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
@@ -117,20 +117,15 @@ function OperatorBranch<T>({ field, op, onCommit }: OperatorBranchProps<T>): JSX
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>{opLabel}…</DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="min-w-[12rem]">
-          {options.length === 0 ? (
-            <DropdownMenuItem disabled>No options</DropdownMenuItem>
-          ) : (
-            options.map((option) => (
-              <DropdownMenuItem
-                key={option.value}
-                onSelect={() => {
-                  onCommit(op === 'in' || op === 'nin' ? [option.value] : option.value);
-                }}
-              >
-                {option.label}
-              </DropdownMenuItem>
-            ))
-          )}
+          <MenuPickerList
+            menu="dropdown"
+            ariaLabel={field.label}
+            idleText="No options"
+            options={options.map((option) => ({ value: option.value, label: option.label }))}
+            onSelect={(value) => {
+              onCommit(op === 'in' || op === 'nin' ? [value] : value);
+            }}
+          />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
     );

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CalendarComparisonControls } from '../../src/app/(app)/calendar/calendar-comparison-controls';
 import { assertDefined } from '@docket/test-utils';
+import { chooseEntity, choosePickerOption } from '../support/pickers';
 
 const WORKSPACES: readonly OrgSummary[] = [
   {
@@ -79,15 +80,14 @@ describe('CalendarComparisonControls', () => {
       '@2xl:shrink-0',
     );
     expect(screen.queryByRole('combobox', { name: 'Workspace' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
   });
 
   it('changes the compared workspace from an MD3-tokenized control', async () => {
     const { onWorkspaceChange } = await openPopover();
 
     const workspace = screen.getByRole('combobox', { name: 'Workspace' });
-    expect(workspace).toHaveAttribute('name', 'comparison-workspace');
-    // What this guards is provenance: the control is drawn by the shared Select primitive rather
+    // What this guards is provenance: the control is drawn by the shared field rather
     // than by the hand-rolled `bg-surface` + shadow pair that put two token systems in one view.
     //
     // So it asserts `fieldSurface`'s variant-agnostic base, not a particular treatment. Naming the
@@ -97,17 +97,17 @@ describe('CalendarComparisonControls', () => {
     expect(workspace.className.split(/\s+/)).not.toContain('bg-surface');
     expect(workspace.className).not.toContain('shadow');
 
-    fireEvent.change(workspace, { target: { value: assertDefined(WORKSPACES[0]).id } });
+    chooseEntity(workspace, assertDefined(WORKSPACES[0]).id);
     expect(onWorkspaceChange).toHaveBeenCalledWith(assertDefined(WORKSPACES[0]).id);
   });
 
   it('gives each person an inline identity glyph and an honest selected state', async () => {
     await openPopover();
 
-    const ada = screen.getByRole('checkbox', { name: 'Ada Lovelace' });
-    const grace = screen.getByRole('checkbox', { name: 'Grace Hopper' });
-    expect(ada).toHaveAttribute('aria-checked', 'true');
-    expect(grace).toHaveAttribute('aria-checked', 'false');
+    const ada = screen.getByRole('option', { name: 'Ada Lovelace' });
+    const grace = screen.getByRole('option', { name: 'Grace Hopper' });
+    expect(ada).toHaveAttribute('aria-selected', 'true');
+    expect(grace).toHaveAttribute('aria-selected', 'false');
     // The avatar is decoration beside the name, never part of the row's accessible name.
     expect(ada).toHaveTextContent('AL');
     expect(ada.className).not.toContain('border');
@@ -116,11 +116,20 @@ describe('CalendarComparisonControls', () => {
   it('toggles a person off and on', async () => {
     const { onActorChange } = await openPopover();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Ada Lovelace' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Grace Hopper' }));
+    choosePickerOption('Ada Lovelace');
+    choosePickerOption('Grace Hopper');
 
     expect(onActorChange).toHaveBeenNthCalledWith(1, 'actor-1', false);
     expect(onActorChange).toHaveBeenNthCalledWith(2, 'actor-2', true);
+  });
+
+  it('finds a person by typing part of their name', async () => {
+    await openPopover();
+
+    fireEvent.change(screen.getByPlaceholderText('Find a person…'), { target: { value: 'hop' } });
+
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: 'Grace Hopper' })).toBeInTheDocument();
   });
 
   it('renders a named empty state when no people are available', async () => {

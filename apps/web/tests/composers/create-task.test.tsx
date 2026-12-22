@@ -1,5 +1,6 @@
 /** Behavior tests for the ordinary Task composer and its shared creation contract. */
 import { taskTemplate } from './create-task-fixtures';
+import { chooseEntity } from '../support/pickers';
 import { OrganizationId, TeamId } from '@docket/identity-access/ids';
 import { type TeamOut } from '../../src/lib/contracts/team';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -515,7 +516,7 @@ describe('CreateTaskDialog — robust composer', () => {
     renderGlobalTask();
 
     const workspace = screen.getByRole('combobox', { name: 'Workspace' });
-    const team = screen.getByRole('button', { name: /Team — currently General/ });
+    const team = screen.getByRole('button', { name: /Team — General/ });
     const template = await screen.findByRole('button', { name: 'Start from template' });
     const title = screen.getByLabelText('Task title');
 
@@ -558,7 +559,7 @@ describe('CreateTaskDialog — robust composer', () => {
       expect(templatesGet).toHaveBeenCalled();
     });
 
-    const team = screen.getByRole('button', { name: /Team — currently General/ });
+    const team = screen.getByRole('button', { name: /Team — General/ });
     const title = screen.getByLabelText('Task title');
 
     expect(team).toBeVisible();
@@ -603,7 +604,9 @@ describe('CreateTaskDialog — robust composer', () => {
     taskPost.mockResolvedValue(jsonResponse(true, { id: 'task_delayed_cross', title: 'Delayed' }));
     const { onCreated } = renderGlobalTask({ teams: TEAMS, delayedOpening: true });
 
-    expect(screen.getByRole('combobox', { name: 'Workspace' })).toHaveValue(TARGET_ORG_ID);
+    expect(screen.getByRole('combobox', { name: 'Workspace' })).toHaveTextContent(
+      'Bravo workspace',
+    );
     fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Delayed' } });
     expect(screen.getByRole('button', { name: 'Create task' })).toBeDisabled();
     expect(taskPost).not.toHaveBeenCalled();
@@ -658,11 +661,8 @@ describe('CreateTaskDialog — robust composer', () => {
     );
     const { closeCreate } = renderGlobalTask();
 
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Start from template' }), {
-      button: 0,
-      ctrlKey: false,
-    });
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Manage templates…' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Manage templates…' }));
 
     expect(closeCreate).toHaveBeenCalledOnce();
   });
@@ -675,11 +675,9 @@ describe('CreateTaskDialog — robust composer', () => {
     );
     renderGlobalTask();
 
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Start from template' }), {
-      button: 0,
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
 
-    const menu = await screen.findByRole('menu');
+    const menu = await screen.findByRole('listbox');
     expect(within(menu).queryByText('Yours')).not.toBeInTheDocument();
     expect(within(menu).getByText('My template')).toBeVisible();
   });
@@ -694,10 +692,7 @@ describe('CreateTaskDialog — robust composer', () => {
 
     fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Retargeted' } });
     fireEvent.click(screen.getByRole('button', { name: /Cycle/ }));
-    fireEvent.pointerDown(screen.getByRole('button', { name: /Team — currently General/ }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(screen.getByRole('button', { name: /Team — General/ }));
     fireEvent.click(await screen.findByText('Platform'));
 
     await waitFor(() => {
@@ -737,9 +732,7 @@ describe('CreateTaskDialog — robust composer', () => {
     fireEvent.click(await screen.findByText('Bug'));
     fireEvent.click(labelsTrigger);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
 
     await waitFor(() => {
       expect(teamGet).toHaveBeenCalledWith({
@@ -792,10 +785,7 @@ describe('CreateTaskDialog — robust composer', () => {
     await waitFor(() => {
       expect(templatesGet).toHaveBeenCalled();
     });
-    fireEvent.pointerDown(await screen.findByRole('button', { name: 'Start from template' }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
 
     expect(await screen.findByText('Workspace template')).toBeVisible();
     expect(screen.getByText('My template')).toBeVisible();
@@ -1077,9 +1067,7 @@ describe('CreateTaskDialog — robust composer', () => {
       request: { afterCreate, navigateAfterCreate },
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(teamGet).toHaveBeenCalledWith({
         param: { orgId: TARGET_ORG_ID, teamId: TARGET_TEAM_ID },
@@ -1112,9 +1100,7 @@ describe('CreateTaskDialog — robust composer', () => {
       request: { afterCreate },
     });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(teamGet).toHaveBeenCalledWith({
         param: { orgId: TARGET_ORG_ID, teamId: TARGET_TEAM_ID },
@@ -1155,9 +1141,7 @@ describe('CreateTaskDialog — robust composer', () => {
     });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(teamGet).toHaveBeenCalledWith({
         param: { orgId: TARGET_ORG_ID, teamId: TARGET_TEAM_ID },
@@ -1185,10 +1169,9 @@ describe('CreateTaskDialog — robust composer', () => {
     });
 
     const destination = screen.getByRole('combobox', { name: 'Workspace' });
-    await act(async () => {
-      fireEvent.change(destination, { target: { value: ORG_ID } });
-    });
     expect(destination).toBeDisabled();
+    fireEvent.click(destination);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Discard this draft?')).not.toBeInTheDocument();
@@ -1208,9 +1191,7 @@ describe('CreateTaskDialog — robust composer', () => {
     });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Workspace' }), {
-      target: { value: TARGET_ORG_ID },
-    });
+    chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), TARGET_ORG_ID);
     await waitFor(() => {
       expect(teamGet).toHaveBeenCalledWith({
         param: { orgId: TARGET_ORG_ID, teamId: TARGET_TEAM_ID },

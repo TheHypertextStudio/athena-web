@@ -23,7 +23,11 @@ import {
   surfaceToneColor,
   Text,
 } from '@docket/ui/primitives';
-import { ResponsiveControlGroup, type ResponsiveControlItem } from '@docket/ui/components';
+import {
+  MenuPickerList,
+  ResponsiveControlGroup,
+  type ResponsiveControlItem,
+} from '@docket/ui/components';
 import { Filter, Plus, Schedule, X } from '@docket/ui/icons';
 import { type JSX, useMemo, useState } from 'react';
 
@@ -407,34 +411,35 @@ function TimeFilterItems({
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>Workspace</DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          {workspaces.map((workspace) => (
-            <DropdownMenuItem
-              key={workspace.id}
-              onSelect={() => {
-                onPatch({ workspaceId: workspace.id });
-              }}
-            >
-              {state.workspaceId === workspace.id ? '✓ ' : ''}
-              {workspace.name}
-            </DropdownMenuItem>
-          ))}
+          <MenuPickerList
+            menu="dropdown"
+            ariaLabel="Workspace"
+            searchPlaceholder="Find a workspace…"
+            selected={state.workspaceId}
+            options={workspaces.map((workspace) => ({
+              value: workspace.id,
+              label: workspace.name,
+            }))}
+            onSelect={(next) => {
+              onPatch({ workspaceId: next });
+            }}
+          />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       {state.workspaceId ? (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Project</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
-            {projects.map((project) => (
-              <DropdownMenuItem
-                key={project.id}
-                onSelect={() => {
-                  onPatch({ projectId: project.id });
-                }}
-              >
-                {state.projectId === project.id ? '✓ ' : ''}
-                {project.name}
-              </DropdownMenuItem>
-            ))}
+            <MenuPickerList
+              menu="dropdown"
+              ariaLabel="Project"
+              searchPlaceholder="Find a project…"
+              selected={state.projectId}
+              options={projects.map((project) => ({ value: project.id, label: project.name }))}
+              onSelect={(next) => {
+                onPatch({ projectId: next });
+              }}
+            />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       ) : null}
@@ -442,36 +447,34 @@ function TimeFilterItems({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Task</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
-            {tasks
-              .filter((task) => task.projectId === state.projectId)
-              .map((task) => (
-                <DropdownMenuItem
-                  key={task.id}
-                  onSelect={() => {
-                    onPatch({ taskId: task.id });
-                  }}
-                >
-                  {state.taskId === task.id ? '✓ ' : ''}
-                  {task.title}
-                </DropdownMenuItem>
-              ))}
+            <MenuPickerList
+              menu="dropdown"
+              ariaLabel="Task"
+              searchPlaceholder="Find a task…"
+              selected={state.taskId}
+              options={tasks
+                .filter((task) => task.projectId === state.projectId)
+                .map((task) => ({ value: task.id, label: task.title }))}
+              onSelect={(next) => {
+                onPatch({ taskId: next });
+              }}
+            />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       ) : null}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>Category</DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          {categories.map((category) => (
-            <DropdownMenuItem
-              key={category.id}
-              onSelect={() => {
-                onPatch({ categoryId: category.id });
-              }}
-            >
-              {state.categoryId === category.id ? '✓ ' : ''}
-              {category.name}
-            </DropdownMenuItem>
-          ))}
+          <MenuPickerList
+            menu="dropdown"
+            ariaLabel="Category"
+            searchPlaceholder="Find a category…"
+            selected={state.categoryId}
+            options={categories.map((category) => ({ value: category.id, label: category.name }))}
+            onSelect={(next) => {
+              onPatch({ categoryId: next });
+            }}
+          />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       <DropdownMenuSub>
@@ -491,23 +494,12 @@ function TimeFilterItems({
         </DropdownMenuSubContent>
       </DropdownMenuSub>
       <DropdownMenuSeparator />
-      <DropdownMenuLabel>Cycle period</DropdownMenuLabel>
-      {cycles.map((cycle) => (
-        <DropdownMenuItem
-          key={cycle.id}
-          onSelect={() => {
-            onState(
-              applyTimeReviewPatch(state, {
-                period: 'cycle',
-                cycleId: cycle.id,
-                workspaceId: cycle.workspaceId,
-              }),
-            );
-          }}
-        >
-          {cycle.workspaceName} · {cycle.name}
-        </DropdownMenuItem>
-      ))}
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>Cycle</DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <CyclePeriodItems state={state} cycles={cycles} onState={onState} />
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
     </>
   );
 }
@@ -544,28 +536,30 @@ function CyclePeriodItems({
   onState,
 }: Pick<TimeFilterProps, 'state' | 'cycles' | 'onState'>): JSX.Element {
   return (
-    <>
-      <DropdownMenuLabel>Choose a cycle</DropdownMenuLabel>
-      {cycles.map((cycle) => (
-        <DropdownMenuItem
-          key={cycle.id}
-          onSelect={() => {
-            onState(
-              applyTimeReviewPatch(state, {
-                period: 'cycle',
-                cycleId: cycle.id,
-                workspaceId: cycle.workspaceId,
-              }),
-            );
-          }}
-        >
-          {cycle.workspaceName} · {cycle.name}
-        </DropdownMenuItem>
-      ))}
-      {cycles.length === 0 ? (
-        <DropdownMenuItem disabled>No cycles are available to you.</DropdownMenuItem>
-      ) : null}
-    </>
+    <MenuPickerList
+      menu="dropdown"
+      ariaLabel="Cycle"
+      searchPlaceholder="Find a cycle…"
+      idleText="No cycles are available to you."
+      selected={state.period === 'cycle' ? state.cycleId : null}
+      options={cycles.map((cycle) => ({
+        value: cycle.id,
+        label: cycle.name,
+        supporting: cycle.workspaceName,
+        keywords: [cycle.workspaceName],
+      }))}
+      onSelect={(cycleId) => {
+        const cycle = cycles.find((candidate) => candidate.id === cycleId);
+        if (!cycle) return;
+        onState(
+          applyTimeReviewPatch(state, {
+            period: 'cycle',
+            cycleId: cycle.id,
+            workspaceId: cycle.workspaceId,
+          }),
+        );
+      }}
+    />
   );
 }
 

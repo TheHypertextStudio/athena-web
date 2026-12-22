@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BlueprintStep } from '@docket/work/work-template-blueprint';
 import { WorkTemplateOut } from '@docket/work/work-template-contract';
@@ -72,11 +72,9 @@ it('keeps the exact reserved pin and names its authorized unpublished draft with
       onChange={change}
     />,
   );
-  expect(
-    within(screen.getByRole('combobox', { name: 'Start from template' })).getByRole('option', {
-      name: 'Unpublished Vendor booking',
-    }),
-  ).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Start from template' })).toHaveTextContent(
+    'Unpublished Vendor booking',
+  );
   expect(screen.queryByRole('combobox', { name: 'Template version' })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Review Vendor booking' })).toHaveAttribute(
     'href',

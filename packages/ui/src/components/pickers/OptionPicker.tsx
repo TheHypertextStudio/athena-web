@@ -86,6 +86,13 @@ export interface OptionPickerProps<TValue extends string = string> {
   triggerVariant?: 'ghost' | 'secondary' | undefined;
   /** Extra classes for the trigger. */
   triggerClassName?: string | undefined;
+  /**
+   * Replace the property trigger with another control, such as the form field
+   * {@link EntitySelect} draws. It must forward its ref and props to a button.
+   */
+  trigger?: React.ReactElement | undefined;
+  /** Make the list at least as wide as the trigger. For a trigger drawn as a form field. */
+  matchTriggerWidth?: boolean | undefined;
   /** Optional action area below the option list. */
   footer?: React.ReactNode | undefined;
 }
@@ -132,7 +139,7 @@ export function OptionPicker<TValue extends string = string>(
   const active = value !== null ? options.find((option) => option.value === value) : undefined;
 
   // A read-only or disabled picker never opens; render the trigger affordance only.
-  const trigger = (
+  const trigger = props.trigger ?? (
     <PropertyTrigger
       icon={active?.icon ?? triggerIcon}
       label={active?.label}
@@ -154,6 +161,7 @@ export function OptionPicker<TValue extends string = string>(
       </PopoverTrigger>
       <PopoverContent
         width="lg"
+        matchTriggerWidth={props.matchTriggerWidth}
         onEscapeKeyDown={(event) => {
           if (confirmation) {
             event.preventDefault();
@@ -183,7 +191,9 @@ function OptionPickerList<TValue extends string>({
   close,
   clearLabel,
   ...props
-}: Omit<OptionPickerProps<TValue>, 'placeholder'> & { close: () => void }): React.JSX.Element {
+}: Omit<OptionPickerProps<TValue>, 'placeholder' | 'trigger'> & {
+  close: () => void;
+}): React.JSX.Element {
   const select = (next: TValue | null): void => {
     onChange(next);
     close();

@@ -52,3 +52,18 @@ same `{ hidden, order }` shape and merge rule as `navigation`:
 The Task aggregate (`GET /v1/orgs/:orgId/tasks/:taskId/aggregate-detail`) names every entity
 these properties refer to in `references.named` (`{ kind, id, name }`), so a client shows owner,
 delegate, project, program, milestone, cycle and parent names from one read.
+
+## Today cards
+
+The `today` group holds the cards a person added to Today, in the order they show:
+
+```json
+{ "today": { "cards": ["open-time", "project:<organizationId>:<projectId>"] } }
+```
+
+- `open-time` shows the next free time and what fits it. `project:…` shows what is next in one project.
+- The current task and Today's plan are not listed; they always show.
+- `cards` replaces the stored list, so removing a card sends the list without it.
+- Clients skip cards they do not know and keep them when they write.
+- Android adds and removes cards. A choice made offline is saved on the device and sent with the next
+  read. Web reads the group as a follow-up.

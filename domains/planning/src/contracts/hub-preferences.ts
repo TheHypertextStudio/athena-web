@@ -130,6 +130,30 @@ export const TaskPropertyPreferences = z
 /** Task property preferences value. */
 export type TaskPropertyPreferences = z.infer<typeof TaskPropertyPreferences>;
 
+/**
+ * A card a person can add to Today: a built-in one such as `open-time`, or an entity's as
+ * `<kind>:<organizationId>:<id>`. Clients skip cards they do not know and keep them when they write,
+ * so a card can be added on one client without migrating the others.
+ */
+export const TodayCardRef = z
+  .string()
+  .max(160)
+  .regex(/^[a-z][a-z-]*(:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+)?$/)
+  .describe('A Today card such as `open-time` or `project:<organizationId>:<projectId>`.');
+
+/** The cards the person added to Today, beside the ones every Today shows. */
+export const TodayPreferences = z
+  .object({
+    cards: z
+      .array(TodayCardRef)
+      .max(32)
+      .optional()
+      .describe('Added cards in the order they show. The current task and the plan always show.'),
+  })
+  .describe('What the person added to Today, shared by every client.');
+/** Today preferences value. */
+export type TodayPreferences = z.infer<typeof TodayPreferences>;
+
 /** Personal Hub preferences. */
 export const HubPreferences = z
   .object({
@@ -158,6 +182,7 @@ export const HubPreferences = z
     taskProperties: TaskPropertyPreferences.optional().describe(
       'Which properties Task pages show and in what order, on every client.',
     ),
+    today: TodayPreferences.optional().describe('Which cards the person added to Today.'),
     viewState: z
       .array(PersonalWorkViewState)
       .optional()

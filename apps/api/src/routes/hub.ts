@@ -146,6 +146,7 @@ export function mergeHubPreferences(
     ...(patch.taskProperties
       ? { taskProperties: { ...current.taskProperties, ...patch.taskProperties } }
       : {}),
+    ...(patch.today ? { today: { ...current.today, ...patch.today } } : {}),
   };
 }
 /** Resolve Hub activity's public raw-ID cursor to its internal `(createdAt, id)` keyset position. */

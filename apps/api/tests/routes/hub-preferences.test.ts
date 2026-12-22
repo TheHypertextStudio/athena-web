@@ -189,6 +189,29 @@ describe('Hub preferences', () => {
     });
   });
 
+  it('stores the cards added to Today, replaces them on the next choice, and rejects a bad one', async () => {
+    const schema = await getDb();
+    const userId = await seedUserWithHub(schema.db, schema, 'HubTodayCards');
+    const app = appWithSession(hubRouter, fakeSession(userId));
+    const project = 'project:01ARZ3NDEKTSV4RRFFQ69G5FAV:01ARZ3NDEKTSV4RRFFQ69G5FAW';
+    const patch = (preferences: object) =>
+      app.request('/preferences', {
+        method: 'PATCH',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(preferences),
+      });
+
+    expect((await patch({ today: { cards: ['open-time', project] } })).status).toBe(200);
+    expect((await patch({ density: 'compact' })).status).toBe(200);
+    const kept = await app.request('/preferences', { method: 'GET' });
+    expect((await body<HubPreferences>(kept)).today).toEqual({ cards: ['open-time', project] });
+
+    expect((await patch({ today: { cards: [project] } })).status).toBe(200);
+    expect((await patch({ today: { cards: ['Open time'] } })).status).toBe(422);
+    const read = await app.request('/preferences', { method: 'GET' });
+    expect((await body<HubPreferences>(read)).today).toEqual({ cards: [project] });
+  });
+
   it('keeps preferences readable and writable when one stored view override went stale', async () => {
     const schema = await getDb();
     const userId = await seedUserWithHub(schema.db, schema, 'HubStaleViewState');

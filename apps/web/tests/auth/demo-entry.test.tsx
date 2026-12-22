@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 vi.mock('../../src/app/(auth)/_lib/server-entry-guard', () => ({
+  readReturnPath: () => Promise.resolve(null),
   redirectAuthenticatedVisitor: redirect,
 }));
 vi.mock('../../src/app/(auth)/sign-in/sign-in-client', () => ({ SignInClient: () => null }));

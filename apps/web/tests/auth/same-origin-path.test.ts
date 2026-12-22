@@ -33,6 +33,9 @@ const CROSS_ORIGIN: readonly string[] = [
   '\\\\evil.example',
   '\\/evil.example',
   'https://user:pass@evil.example/',
+  // These stay on the origin until the dot segments collapse, leaving a `//` path behind.
+  '/.//evil.example',
+  '/x/..//evil.example/path',
 ];
 
 /** Values that are genuinely same-origin and must be preserved intact. */

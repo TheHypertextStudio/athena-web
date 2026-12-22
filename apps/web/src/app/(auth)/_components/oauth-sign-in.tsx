@@ -43,7 +43,7 @@ import Link from 'next/link';
 import { type JSX, useCallback, useState } from 'react';
 
 import { atprotoSignInHref } from '@/lib/atproto-sign-in';
-import { safeSameOriginPath } from '@/lib/auth-navigation';
+import { currentReturnTarget, onboardingPath } from '@/lib/auth-navigation';
 import { authClient } from '@/lib/auth-client';
 import { userErrorMessage } from '@/lib/problem';
 import { usePublicConfig } from '@/lib/public-config';
@@ -59,9 +59,6 @@ import { AuthError, Spinner } from './auth-feedback';
  * user who was bounced out of a protected route carries a `?callbackURL=`, and that wins.
  */
 const RETURN_DESTINATION = '/open';
-
-/** Where a brand-new account lands — it belongs to no organization yet. */
-const NEW_ACCOUNT_DESTINATION = '/onboarding';
 
 /** How each offerable provider presents itself. */
 interface ProviderPresentation {
@@ -124,19 +121,6 @@ export function isOfferable(config: PublicConfigOut, provider: SignInProvider): 
   );
 }
 
-/**
- * The safe `?callbackURL=` return-to path, or `null`.
- *
- * @remarks
- * Shares {@link safeSameOriginPath} with the passkey path, which is the single open-redirect
- * guard every auth-adjacent return path in the app goes through. It matters more here than there:
- * this value is handed to the provider and comes back through a cross-origin redirect.
- */
-function safeCallbackPath(): string | null {
-  if (typeof window === 'undefined') return null;
-  return safeSameOriginPath(new URLSearchParams(window.location.search).get('callbackURL'));
-}
-
 /** Props for {@link AtprotoProviderLink}. */
 interface AtprotoProviderLinkProps {
   /** Whether another provider's sign-in is already leaving the page. */
@@ -157,7 +141,7 @@ function AtprotoProviderLink({ disabled }: AtprotoProviderLinkProps): JSX.Elemen
       disabled={disabled}
       data-testid="oauth-sign-in-atproto"
     >
-      <Link href={atprotoSignInHref(safeCallbackPath())}>
+      <Link href={atprotoSignInHref(currentReturnTarget())}>
         <span className="absolute left-8 flex items-center justify-center" aria-hidden="true">
           <AtSign />
         </span>
@@ -193,8 +177,8 @@ export function OAuthSignIn(): JSX.Element | null {
     authClient.signIn
       .social({
         provider,
-        callbackURL: safeCallbackPath() ?? RETURN_DESTINATION,
-        newUserCallbackURL: NEW_ACCOUNT_DESTINATION,
+        callbackURL: currentReturnTarget() ?? RETURN_DESTINATION,
+        newUserCallbackURL: onboardingPath(currentReturnTarget()),
       })
       .catch((caught: unknown) => {
         setError(userErrorMessage(caught, 'We could not start that sign-in. Please try again.'));

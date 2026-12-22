@@ -12,6 +12,10 @@ import { workerRequestConfig } from './lib/worker-request-context';
  * in lockstep with {@link config}'s matcher by `apps/web/tests/auth/entry-gate.test.ts` — the
  * matcher cannot be derived from this array at runtime because Next statically analyses the
  * exported `config` at build time.
+ *
+ * Every folder in the `(app)` route group belongs here, and that test reads the folders to check. A
+ * missing one fails twice: a signed-out visitor loses the page they asked for, and the layout
+ * cannot tell which route its document was built for, so later navigation keeps the old page.
  */
 const PROTECTED_SEGMENTS: readonly string[] = [
   'today',
@@ -26,7 +30,11 @@ const PROTECTED_SEGMENTS: readonly string[] = [
   'search',
   'settings',
   'athena',
+  'drafts',
   'exports',
+  'external-agent',
+  'invitations',
+  'time',
   'workspaces',
   'orgs',
   'billing',
@@ -356,8 +364,16 @@ export const config = {
     '/settings/:path*',
     '/athena',
     '/athena/:path*',
+    '/drafts',
+    '/drafts/:path*',
     '/exports',
     '/exports/:path*',
+    '/external-agent',
+    '/external-agent/:path*',
+    '/invitations',
+    '/invitations/:path*',
+    '/time',
+    '/time/:path*',
     '/workspaces',
     '/workspaces/:path*',
     '/orgs',

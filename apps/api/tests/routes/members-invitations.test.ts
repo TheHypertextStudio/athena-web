@@ -12,7 +12,13 @@ import {
   grantDocketPro,
 } from '../support/routes-harness';
 import { getSession, resetAuthMocks } from '../support/auth-mock';
-import { seedPeopleWorkspace, seedPeopleUser } from '../support/people-fixtures';
+import {
+  type InvitationSeed,
+  type SeededInvitation,
+  seedPeopleInvitation,
+  seedPeopleUser,
+  seedPeopleWorkspace,
+} from '../support/people-fixtures';
 import { env } from '../../src/env';
 import type membersRouter from '../../src/routes/members';
 import { assertDefined } from '@docket/test-utils';
@@ -41,27 +47,13 @@ const seedOrgWithOwner = (opts: { personal?: boolean } = {}) => seedPeopleWorksp
 const seedUser = (name = 'New') => seedPeopleUser(schema, name);
 
 /** Insert an invitation row; returns the row id + token. */
-async function makeInvite(
+const makeInvite = (
   orgId: string,
   roleId: string,
   invitedBy: string,
-  opts: { status?: 'pending' | 'accepted'; expiresAt?: Date; email?: string } = {},
-): Promise<{ id: string; token: string }> {
-  const token = `tok-${Math.random().toString(36).slice(2)}`;
-  const [row] = await db
-    .insert(schema.invitation)
-    .values({
-      organizationId: orgId,
-      email: opts.email ?? `inv-${Math.random().toString(36).slice(2)}@e.com`,
-      roleId,
-      token,
-      invitedBy,
-      status: opts.status ?? 'pending',
-      expiresAt: opts.expiresAt ?? new Date(Date.now() + 86_400_000),
-    })
-    .returning({ id: schema.invitation.id });
-  return { id: assertDefined(row).id, token };
-}
+  options?: InvitationSeed,
+): Promise<SeededInvitation> =>
+  seedPeopleInvitation(schema, { orgId, roleId, invitedBy, ...options });
 
 describe('members router — invitation flow', () => {
   it('POST /invitations creates a pending invite, returns inviteUrl, and emails the invitee; GET /invitations lists only pending ones', async () => {

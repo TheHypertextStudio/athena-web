@@ -91,36 +91,11 @@ export async function purgeLocalSessionState(
 }
 
 /**
- * The single **explicit** sign-out path: end the session and leave nothing of it behind.
+ * End the exact account's session and clear what it left in this browser.
  *
- * @remarks
- * Centralized because signing out has to tear down three separate stores, and doing that correctly
- * in two places was never going to stay correct. Once entity snapshots persist to IndexedDB, a
- * sign-out that only ends the session leaves the previous person's recently opened work readable
- * by whoever opens the browser next.
- *
- * The durable outbox purge runs first. Its exclusive barrier waits for any locked queue transition,
- * stores the new revocation epoch, and announces the purge to peers. A failure leaves every runtime
- * and the network session untouched. Once revocation succeeds, this tab invalidates its local owner
- * before the network sign-out can begin.
- *
- * **Only ever call this for a deliberate user action** — the account menu and the command palette's
- * "Sign out". It is emphatically not a reaction to a `401`: this function *destroys* the session,
- * so invoking it on suspicion turns a possibly-transient failure into a certain sign-out. That was
- * the exact mechanism behind the "Docket keeps asking me to sign in" bug; see
- * {@link file://./session-recovery.ts} for what a `401` does instead.
- *
- * The final step is a **full document load**, not `router.replace`. A client navigation would leave
- * the old user's React tree, provider state, and any in-flight requests alive in the same
- * JavaScript context; a real navigation guarantees none of it survives.
- *
- * @param queryClient - The active client, whose in-memory cache is cleared.
- * @param expectedUserId - The account rendered by the control that started sign-out.
+ * @returns Whether this tab should leave. `false` means another account took over meanwhile.
  */
-export async function signOutAndPurge(
-  queryClient: QueryClient,
-  expectedUserId: string,
-): Promise<void> {
+async function endSession(queryClient: QueryClient, expectedUserId: string): Promise<boolean> {
   const owner = captureOutboxOwner();
   if (owner?.userId !== expectedUserId) {
     throw new Error('Could not finish sign-out safely');
@@ -154,12 +129,48 @@ export async function signOutAndPurge(
   if (transition.value === 'rollback-failed' || transition.value === 'commit-failed') {
     throw new SignOutCleanupError();
   }
-  if (transition.replacementRequested || transition.value === 'owner-changed') return;
+  if (transition.replacementRequested || transition.value === 'owner-changed') return false;
   if (transition.value === 'failed') {
     const restored = await restoreOutboxUserAfterFailedSignOut(expectedUserId);
-    if (restored === 'superseded') return;
+    if (restored === 'superseded') return false;
     if (restored === 'failed') throw new SignOutCleanupError();
     throw new Error('Could not finish sign-out safely');
   }
-  window.location.replace('/sign-in');
+  return true;
+}
+
+/**
+ * The single **explicit** sign-out path: end the session and leave nothing of it behind.
+ *
+ * @remarks
+ * Centralized because signing out has to tear down three separate stores, and doing that correctly
+ * in two places was never going to stay correct. Once entity snapshots persist to IndexedDB, a
+ * sign-out that only ends the session leaves the previous person's recently opened work readable
+ * by whoever opens the browser next.
+ *
+ * The durable outbox purge runs first. Its exclusive barrier waits for any locked queue transition,
+ * stores the new revocation epoch, and announces the purge to peers. A failure leaves every runtime
+ * and the network session untouched. Once revocation succeeds, this tab invalidates its local owner
+ * before the network sign-out can begin.
+ *
+ * **Only ever call this for a deliberate user action** — the account menu and the command palette's
+ * "Sign out". It is emphatically not a reaction to a `401`: this function *destroys* the session,
+ * so invoking it on suspicion turns a possibly-transient failure into a certain sign-out. That was
+ * the exact mechanism behind the "Docket keeps asking me to sign in" bug; see
+ * {@link file://./session-recovery.ts} for what a `401` does instead.
+ *
+ * The final step is a **full document load**, not `router.replace`. A client navigation would leave
+ * the old user's React tree, provider state, and any in-flight requests alive in the same
+ * JavaScript context; a real navigation guarantees none of it survives.
+ *
+ * @param queryClient - The active client, whose in-memory cache is cleared.
+ * @param expectedUserId - The account rendered by the control that started sign-out.
+ * @param destination - The application path to load once signed out.
+ */
+export async function signOutAndPurge(
+  queryClient: QueryClient,
+  expectedUserId: string,
+  destination = '/sign-in',
+): Promise<void> {
+  if (await endSession(queryClient, expectedUserId)) window.location.replace(destination);
 }

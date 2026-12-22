@@ -20,6 +20,8 @@ export interface WizardShellProps {
   totalKnown?: boolean | undefined;
   /** A short label above the title (e.g. "Get started"). */
   eyebrow: string;
+  /** Who or what the step is about, shown in place of the eyebrow. */
+  mark?: ReactNode | undefined;
   /** The step's headline. */
   title: string;
   /** A clear explanation of the step. */
@@ -85,6 +87,30 @@ function WizardProgressBar({
   );
 }
 
+/** The part of {@link WizardShellProps} that says what the step is. */
+type WizardHeadingProps = Pick<WizardShellProps, 'eyebrow' | 'mark' | 'title' | 'subtitle'>;
+
+/** The step's title block. */
+function WizardHeading({ eyebrow, mark, title, subtitle }: WizardHeadingProps): JSX.Element {
+  return (
+    <div className="mb-8 flex flex-col gap-2">
+      {mark ? (
+        <div className="mb-3">{mark}</div>
+      ) : (
+        <Text token="label-large" tone="muted">
+          {eyebrow}
+        </Text>
+      )}
+      <Text as="h1" token="headline-large" className="text-balance">
+        {title}
+      </Text>
+      <Text as="p" token="body-large" tone="muted" className="max-w-xl text-balance">
+        {subtitle}
+      </Text>
+    </div>
+  );
+}
+
 /**
  * The full-bleed, animated frame shared across sign-up and onboarding steps.
  */
@@ -94,6 +120,7 @@ export function WizardShell({
   totalSteps,
   totalKnown = true,
   eyebrow,
+  mark,
   title,
   subtitle,
   children,
@@ -145,17 +172,7 @@ export function WizardShell({
           key={stepKey}
           className="animate-in fade-in slide-in-from-bottom-2 flex flex-1 flex-col duration-(--dur-slow) ease-(--ease-out) motion-reduce:animate-none"
         >
-          <div className="mb-8 flex flex-col gap-2">
-            <Text token="label-large" tone="muted">
-              {eyebrow}
-            </Text>
-            <Text as="h1" token="headline-large" className="text-balance">
-              {title}
-            </Text>
-            <Text as="p" token="body-large" tone="muted" className="max-w-xl text-balance">
-              {subtitle}
-            </Text>
-          </div>
+          <WizardHeading eyebrow={eyebrow} mark={mark} title={title} subtitle={subtitle} />
 
           <div className="flex-1">{children}</div>
         </div>

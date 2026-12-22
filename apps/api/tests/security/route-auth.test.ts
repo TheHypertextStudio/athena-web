@@ -24,17 +24,24 @@ interface OpenApiDocument {
 }
 
 /**
- * The `/v1` routes that may answer an unauthenticated request with 200.
+ * The `/v1` routes that may answer an unauthenticated request, and the status each probe gets.
  *
  * @remarks
- * Exactly one, and it is a deliberate product requirement rather than an oversight: the sign-in
+ * Exactly two, and each is a deliberate product requirement rather than an oversight. The sign-in
  * page must learn which auth buttons and connectors to render *before* anyone has a session, so
  * `GET /v1/config` opts out of the global gate (`security: []`, and `/v1/config` is listed in
  * `PUBLIC_PATHS` in `src/permissions/require-auth.ts`). Its payload is asserted below to carry
  * only public deployment configuration — never user, tenant, or credential data. Anything else
  * answering 200 unauthenticated is a security hole and fails this suite.
+ *
+ * `GET /v1/invitations/{token}/introduction` tells someone who followed an invitation who sent it,
+ * before they have an account. Its unguessable token is the credential, so the probe's made-up one
+ * gets a 404; `tests/routes/members-invitations.test.ts` pins the fields a real one returns.
  */
-const PUBLIC_ROUTES = new Set(['GET /v1/config']);
+const PUBLIC_ROUTES: ReadonlyMap<string, number> = new Map([
+  ['GET /v1/config', 200],
+  ['GET /v1/invitations/{token}/introduction', 404],
+]);
 
 /**
  * The only top-level keys `GET /v1/config` may return.
@@ -225,8 +232,9 @@ describe('route auth matrix', () => {
     for (const route of probes) {
       const response = await probe(route);
       const name = `${route.method} ${route.template}`;
-      if (PUBLIC_ROUTES.has(name)) {
-        if (response.status !== 200)
+      const publicStatus = PUBLIC_ROUTES.get(name);
+      if (publicStatus !== undefined) {
+        if (response.status !== publicStatus)
           unexpected.push(`${name} → ${String(response.status)} (public route must serve)`);
         continue;
       }
@@ -239,7 +247,7 @@ describe('route auth matrix', () => {
       unexpected,
       [
         'Every /v1 route that returns user data must reject an unauthenticated caller with 401/403.',
-        `Public allowlist: ${[...PUBLIC_ROUTES].join(', ')}`,
+        `Public allowlist: ${[...PUBLIC_ROUTES.keys()].join(', ')}`,
         unexpected.join('\n'),
       ].join('\n'),
     ).toEqual([]);
@@ -255,7 +263,7 @@ describe('route auth matrix', () => {
     }
   });
 
-  it('serves only public deployment configuration from the one allowlisted route', async () => {
+  it('serves only public deployment configuration from the config route', async () => {
     const response = await server.request('/v1/config');
     expect(response.status).toBe(200);
 
@@ -266,7 +274,7 @@ describe('route auth matrix', () => {
     const unexpectedKeys = Object.keys(payload).filter((key) => !PUBLIC_CONFIG_KEYS.has(key));
     expect(
       unexpectedKeys,
-      'GET /v1/config is the only unauthenticated 200; it may carry deployment config only.',
+      'GET /v1/config answers anyone, so it may carry deployment config only.',
     ).toEqual([]);
 
     expect(payload).toHaveProperty('adminGoogleSso', expect.any(Boolean));

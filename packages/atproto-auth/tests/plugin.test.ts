@@ -167,6 +167,17 @@ describe('atprotoAuth plugin', () => {
     expect(env.db['user']?.every((u) => !u['did'])).toBe(true);
   });
 
+  it('tells sign-up where the person was headed', async () => {
+    env = setup('/sign-up?from=atproto');
+    const response = await roundTrip(env.auth, '/sign-in/atproto', {
+      handle: 'alice.test',
+      callbackURL: '/invitations/tok-abc',
+    });
+    expect(response.headers.get('location')).toBe(
+      '/sign-up?from=atproto&callbackURL=%2Finvitations%2Ftok-abc',
+    );
+  });
+
   it('parks an unknown DID for sign-up, bound to this browser by cookie', async () => {
     env = setup('/sign-up?from=atproto');
     const response = await roundTrip(env.auth, '/sign-in/atproto', { handle: 'alice.test' });

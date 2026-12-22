@@ -1,8 +1,10 @@
 import { env } from '@docket/env/web';
 import type { JSX } from 'react';
 
+import { readInvitationIntroduction } from '../_lib/invitation-introduction';
 import {
   type AuthScreenSearchParams,
+  readReturnPath,
   redirectAuthenticatedVisitor,
 } from '../_lib/server-entry-guard';
 
@@ -36,15 +38,19 @@ export default async function SignUpPage({
   searchParams: AuthScreenSearchParams;
 }): Promise<JSX.Element> {
   await redirectAuthenticatedVisitor(searchParams);
+  const returnPath = await readReturnPath(searchParams);
+  const invitation = await readInvitationIntroduction(returnPath);
   // Back from an ATProto server with an account Docket doesn't know: the name is all that's left.
-  if ((await searchParams)['with'] === 'atproto') return <AtprotoSignUp />;
+  if ((await searchParams)['with'] === 'atproto') {
+    return <AtprotoSignUp returnPath={returnPath} invitation={invitation} />;
+  }
   return (
     <>
       {/* React hoists this into <head>, where Chrome reads origin-trial tokens. */}
       {EMAIL_VERIFICATION_TRIAL_TOKEN ? (
         <meta httpEquiv="origin-trial" content={EMAIL_VERIFICATION_TRIAL_TOKEN} />
       ) : null}
-      <SignUpClient />
+      <SignUpClient returnPath={returnPath} invitation={invitation} />
     </>
   );
 }

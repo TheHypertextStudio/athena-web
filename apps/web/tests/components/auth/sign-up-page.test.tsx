@@ -29,6 +29,7 @@ vi.mock('../../../src/app/(auth)/_lib/webauthn', () => ({
   isWebAuthnSupported: () => true,
 }));
 
+import { introduction } from '../../support/invitation';
 import { SignUpClient } from '../../../src/app/(auth)/sign-up/sign-up-client';
 
 function submitEmailStep(): void {
@@ -96,6 +97,54 @@ describe('SignUpClient', () => {
       context: 'signup-intent:tok',
     });
     expect(signInPasskey).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an invitation through sign-up and into setup', async () => {
+    authFetch.mockImplementation((path: string) => {
+      if (path === '/sign-up/request-code') return Promise.resolve({ data: { status: true } });
+      if (path === '/sign-up/verify-code')
+        return Promise.resolve({ data: { intent: 'signup-intent:tok' } });
+      return Promise.resolve({ data: { nonce: 'n_1' } });
+    });
+    addPasskey.mockResolvedValue({ error: null });
+    signInPasskey.mockResolvedValue({ error: null });
+
+    render(<SignUpClient returnPath="/invitations/tok-abc" />);
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/sign-in?callbackURL=%2Finvitations%2Ftok-abc',
+    );
+    submitEmailStep();
+    fireEvent.change(await screen.findByLabelText('Verification code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create passkey' }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith(
+        '/onboarding?stepOffset=3&callbackURL=%2Finvitations%2Ftok-abc',
+      );
+    });
+  });
+
+  it('names the workspace being joined and who invited you', () => {
+    render(<SignUpClient returnPath="/invitations/tok-abc" invitation={introduction()} />);
+
+    expect(screen.getByRole('heading', { name: 'Join Acme Corp' })).toBeInTheDocument();
+    expect(screen.getByText(/^Maya Chen invited you\./)).toBeInTheDocument();
+  });
+
+  it('joins nothing when the invitation is closed', () => {
+    render(
+      <SignUpClient
+        returnPath="/invitations/tok-abc"
+        invitation={introduction({ status: 'expired' })}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.queryByText(/accept your invitation/)).not.toBeInTheDocument();
   });
 
   it('skips the 6-digit code step when Chrome EVP provides a verified token', async () => {

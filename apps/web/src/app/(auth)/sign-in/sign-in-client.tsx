@@ -1,12 +1,27 @@
 'use client';
 
+import type { InvitationIntroductionOut } from '@docket/identity-access/member-contract';
 import { useRedirectIfAuthenticated } from '@docket/ui/hooks';
 import { Button } from '@docket/ui/primitives';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type JSX, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type JSX,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import { safeSameOriginPath } from '@/lib/auth-navigation';
+import {
+  askForNewInvitation,
+  closedInvitationHeadline,
+  invitationHeadline,
+} from '@/components/invitations/invitation-copy';
+import { InvitationMark } from '@/components/invitations/invitation-mark';
+import { invitationReturnPath, withReturnPath } from '@/lib/auth-navigation';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { fetchAllOrganizations } from '@/lib/org-collection-pages';
@@ -52,21 +67,6 @@ const SESSION_SETTLE_ATTEMPTS = 4;
 const SESSION_SETTLE_DELAY_MS = 125;
 
 const SESSION_COOKIE_ERROR = 'We could not finish signing you in. Please try again.';
-
-/**
- * The safe `?callbackURL=` return-to path, or `null`.
- *
- * @remarks
- * A mid-session expiry redirect (see `authentication-interlock.tsx`) sends the user to
- * `/sign-in?callbackURL=<where they were>`; honoring it lands them back on that surface after
- * re-authenticating instead of always dumping them at {@link HOME_DESTINATION}. Open-redirect
- * safety comes from {@link safeSameOriginPath}, the one implementation every auth-adjacent return
- * path shares.
- */
-function safeCallbackPath(): string | null {
-  if (typeof window === 'undefined') return null;
-  return safeSameOriginPath(new URLSearchParams(window.location.search).get('callbackURL'));
-}
 
 /**
  * The full same-origin URL to resume an in-flight MCP/OAuth authorization, or `null`.
@@ -177,6 +177,94 @@ function SignInMethods({
   );
 }
 
+/** Props for {@link SignUpPrompt}. */
+interface SignUpPromptProps {
+  readonly returnPath: string | null;
+}
+
+/** The way to account creation, which keeps the page this person was headed to. */
+function SignUpPrompt({ returnPath }: SignUpPromptProps): JSX.Element {
+  return (
+    <>
+      New to Docket?{' '}
+      <Link
+        href={withReturnPath('/sign-up', returnPath)}
+        className="text-primary font-emphasis underline-offset-4 hover:underline"
+      >
+        Create an account
+      </Link>
+    </>
+  );
+}
+
+/** What the top of the sign-in screen says. */
+interface SignInIntro {
+  readonly title: string;
+  readonly description?: string;
+  readonly mark?: ReactNode;
+  readonly footer?: ReactNode;
+}
+
+/** Introduce the invitation someone followed here, or plain sign-in without one. */
+function signInIntro(
+  invitation: InvitationIntroductionOut | null,
+  returnPath: string | null,
+): SignInIntro {
+  const footer = <SignUpPrompt returnPath={returnPath} />;
+  if (invitation === null) {
+    const invited = invitationReturnPath(returnPath) !== null;
+    return { title: invited ? 'Sign in to accept your invitation' : 'Sign in', footer };
+  }
+  const mark = <InvitationMark invitation={invitation} />;
+  const closed = closedInvitationHeadline(invitation);
+  // Creating an account is one of the two buttons here, so the footer does not repeat it.
+  if (closed === null) return { title: invitationHeadline(invitation), mark };
+  return {
+    title: closed,
+    description:
+      invitation.status === 'accepted'
+        ? 'If you used it, sign in to open the workspace.'
+        : askForNewInvitation(invitation),
+    mark,
+    footer,
+  };
+}
+
+/** Props for {@link JoinWithNewAccount}. */
+interface JoinWithNewAccountProps {
+  readonly invitation: InvitationIntroductionOut | null;
+  readonly returnPath: string | null;
+}
+
+/** Account creation as a full choice beside signing in, for someone invited who may be new. */
+function JoinWithNewAccount({
+  invitation,
+  returnPath,
+}: JoinWithNewAccountProps): JSX.Element | null {
+  if (invitation?.status !== 'pending') return null;
+  return (
+    <Button asChild size="lg" variant="secondary">
+      <Link href={withReturnPath('/sign-up', returnPath)}>Create an account</Link>
+    </Button>
+  );
+}
+
+/** Props for {@link SignInClient}. */
+export interface SignInClientProps {
+  /** Whether this visit exchanges an operator-supplied demo link. */
+  readonly demoMode?: boolean;
+  /**
+   * Where to go after signing in, already checked by the server to stay on this site.
+   *
+   * @remarks
+   * A mid-session expiry (see `authentication-interlock.tsx`), a signed-out deep link and an
+   * invitation all arrive here with one. `null` means the ordinary landing place.
+   */
+  readonly returnPath?: string | null;
+  /** Who sent the invitation this visit returns to, or `null` when there is none to show. */
+  readonly invitation?: InvitationIntroductionOut | null;
+}
+
 /**
  * The passwordless, passkey-first sign-in screen.
  *
@@ -212,8 +300,13 @@ function SignInMethods({
  *
  * @returns The sign-in screen.
  */
-export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean }): JSX.Element {
+export function SignInClient({
+  demoMode = false,
+  returnPath = null,
+  invitation = null,
+}: SignInClientProps): JSX.Element {
   const router = useRouter();
+  const invitationPath = invitationReturnPath(returnPath);
   const passkeyRpIdRef = usePasskeyPruningRpId();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -255,12 +348,13 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
       if (!isMounted()) return;
       if (res.ok) {
         const { items } = await res.json();
-        if (items.length === 0) {
+        // An invited person already has a workspace waiting, so they skip creating one.
+        if (items.length === 0 && invitationPath === null) {
           router.push(ONBOARDING_DESTINATION);
           return;
         }
         // Honor a safe return-to from a session-expiry redirect; otherwise land in the cockpit.
-        router.push(safeCallbackPath() ?? HOME_DESTINATION);
+        router.push(returnPath ?? HOME_DESTINATION);
         return;
       }
       if (res.status === 401) {
@@ -273,7 +367,7 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
       setError('We could not load your workspaces. Please try signing in again.');
       return;
     }
-  }, [router]);
+  }, [router, returnPath, invitationPath]);
 
   /**
    * Run a passkey authentication ceremony and route on success.
@@ -333,7 +427,7 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
     (destination) => {
       navigateAfterSignIn(router, destination);
     },
-    () => oidcAuthorizeResumeUrl() ?? safeCallbackPath() ?? HOME_DESTINATION,
+    () => oidcAuthorizeResumeUrl() ?? returnPath ?? HOME_DESTINATION,
   );
 
   // After hydration, reflect real WebAuthn capability and, where supported, arm the
@@ -357,20 +451,7 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
   const canSubmit = hydrated && passkeySupported && !pending;
 
   return (
-    <AuthShell
-      title="Sign in"
-      footer={
-        <>
-          New to Docket?{' '}
-          <Link
-            href="/sign-up"
-            className="text-primary font-emphasis underline-offset-4 hover:underline"
-          >
-            Create an account
-          </Link>
-        </>
-      }
-    >
+    <AuthShell {...signInIntro(invitation, returnPath)}>
       <div className="flex flex-col gap-4">
         {/* A hidden field carries the webauthn autocomplete token so browsers that support
             conditional mediation can surface saved passkeys in their native autofill UI. */}
@@ -402,12 +483,13 @@ export function SignInClient({ demoMode = false }: { readonly demoMode?: boolean
             void authenticate(false);
           }}
         />
+        <JoinWithNewAccount invitation={invitation} returnPath={returnPath} />
       </div>
 
       <p className="text-on-surface-variant text-body-medium">
         Can&apos;t sign in?{' '}
         <Link
-          href="/recover"
+          href={withReturnPath('/recover', returnPath)}
           className="text-primary font-emphasis underline-offset-4 hover:underline"
         >
           Recover your account

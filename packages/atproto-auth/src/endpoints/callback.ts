@@ -21,6 +21,7 @@ import {
   type FlowState,
   parseFlowState,
   type PluginRuntime,
+  withCallbackURL,
   withErrorCode,
 } from '../flow';
 import { type AtprotoIdentity, readIdentity } from '../identity';
@@ -143,7 +144,10 @@ async function parkForSignUp(
   }
   const token = await parkIdentity(ctx.context.internalAdapter, identity);
   await writePendingCookie(ctx, token);
-  throw ctx.redirect(rt.options.signUpURL);
+  const { signUpURL } = rt.options;
+  // Carry a destination the caller chose, such as an invitation, so sign-up can continue to it.
+  const chosen = state.callbackURL !== rt.defaultCallbackURL;
+  throw ctx.redirect(chosen ? withCallbackURL(signUpURL, state.callbackURL) : signUpURL);
 }
 
 /** Run a callback to one of its three endings. */

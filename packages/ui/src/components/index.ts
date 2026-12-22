@@ -9,6 +9,7 @@
 export { AppBar, type AppBarProps } from './shell/AppBar';
 export { ActorAvatar, type ActorAvatarProps, type ActorKind } from './atoms/ActorAvatar';
 export { AuthLayout, type AuthLayoutProps } from './auth/AuthLayout';
+export { WorkspaceAvatar, type WorkspaceAvatarProps } from './atoms/WorkspaceAvatar';
 export { DragHandle, type DragHandleProps } from './atoms/DragHandle';
 export { ImmersiveShell, type ImmersiveShellProps } from './shell/ImmersiveShell';
 export { ActivityPanels, type ActivityPanelsProps } from './shell/ActivityPanels';

@@ -73,3 +73,44 @@ export async function seedPeopleUser(
     .returning({ id: schema.user.id, email: schema.user.email });
   return { id: assertDefined(user).id, email: assertDefined(user).email };
 }
+
+/** What a test may choose about a seeded invitation. */
+export interface InvitationSeed {
+  readonly status?: 'pending' | 'accepted';
+  readonly expiresAt?: Date;
+  readonly email?: string;
+}
+
+/** The workspace, role and inviter every invitation needs. */
+export interface InvitationTarget extends InvitationSeed {
+  readonly orgId: string;
+  readonly roleId: string;
+  readonly invitedBy: string;
+}
+
+/** A seeded invitation's id, and the token its link carries. */
+export interface SeededInvitation {
+  readonly id: string;
+  readonly token: string;
+}
+
+/** Insert an invitation row, pending for a day unless told otherwise. */
+export async function seedPeopleInvitation(
+  schema: typeof DbModule,
+  { orgId, roleId, invitedBy, status, expiresAt, email }: InvitationTarget,
+): Promise<SeededInvitation> {
+  const token = `tok-${Math.random().toString(36).slice(2)}`;
+  const [row] = await schema.db
+    .insert(schema.invitation)
+    .values({
+      organizationId: orgId,
+      email: email ?? `inv-${Math.random().toString(36).slice(2)}@e.com`,
+      roleId,
+      token,
+      invitedBy,
+      status: status ?? 'pending',
+      expiresAt: expiresAt ?? new Date(Date.now() + 86_400_000),
+    })
+    .returning({ id: schema.invitation.id });
+  return { id: assertDefined(row).id, token };
+}

@@ -99,8 +99,18 @@ export function parseFlowState(raw: string | null | undefined): FlowState | null
 
 /** Append `error=<code>` to an absolute or relative URL. */
 export function withErrorCode(target: string, code: string): string {
+  return withQueryValue(target, 'error', code);
+}
+
+/** Append `callbackURL=<url>` to an absolute or relative URL, so the page it names can return. */
+export function withCallbackURL(target: string, callbackURL: string): string {
+  return withQueryValue(target, 'callbackURL', callbackURL);
+}
+
+/** Set one query value on an absolute or relative URL, keeping it absolute or relative. */
+function withQueryValue(target: string, name: string, value: string): string {
   const url = new URL(target, 'https://placeholder.invalid');
-  url.searchParams.set('error', code);
+  url.searchParams.set(name, value);
   return url.origin === 'https://placeholder.invalid'
     ? `${url.pathname}${url.search}${url.hash}`
     : url.toString();

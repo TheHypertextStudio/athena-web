@@ -10,6 +10,7 @@ import { useAuthenticationRecovery } from '@/components/authentication-interlock
 import {
   activateProTrial,
   dispatchInvitations,
+  joinInvitedWorkspace,
   persistAthenaMode,
   persistFirstPlanTasks,
 } from '@/components/onboarding/onboarding-actions';
@@ -27,10 +28,12 @@ import {
   isStepTotalKnown,
   previousStepFor,
   primaryButtonLabel,
+  resolveInvitedSteps,
   resolveOnboardingSteps,
 } from '@/components/onboarding/wizard-flow';
 import { api } from '@/lib/api';
 import type { OrgCreate } from '@/lib/contracts/organization';
+import { currentReturnTarget, invitationReturnPath } from '@/lib/auth-navigation';
 import { passkey, useSession } from '@/lib/auth-client';
 import { useAppRouter } from '@/lib/interactions/navigation';
 import { userErrorMessage } from '@/lib/problem';
@@ -189,6 +192,7 @@ interface BuildOnboardingReturnInput {
   firstName: string | undefined;
   stepNumber: number;
   totalSteps: number;
+  invited: boolean;
   backTarget: OnboardingStep | undefined;
   error: string | null;
   pending: boolean;
@@ -204,6 +208,7 @@ function buildOnboardingReturn(params: BuildOnboardingReturnInput) {
     firstName,
     stepNumber,
     totalSteps,
+    invited,
     backTarget,
     error,
     pending,
@@ -218,7 +223,7 @@ function buildOnboardingReturn(params: BuildOnboardingReturnInput) {
     firstName,
     stepNumber,
     totalSteps,
-    totalKnown: isStepTotalKnown(s.step, s.intent),
+    totalKnown: invited || isStepTotalKnown(s.step, s.intent),
     backTarget,
     setIntent: (next: OnboardingIntent) => {
       setError(null);
@@ -326,17 +331,36 @@ function useProvisioningHelpers(params: UseProvisioningHelpersInput) {
   return { advanceToNext, runAsyncStep, provisionWorkspace };
 }
 
+/** What finishing setup does: open Today, or join the workspace whose invitation brought them. */
+function useFinishSetup(
+  invitationPath: string | null,
+  setPending: (value: boolean) => void,
+): () => void {
+  const router = useAppRouter();
+  return useCallback(() => {
+    if (invitationPath === null) {
+      router.push('/today');
+      return;
+    }
+    setPending(true);
+    void joinInvitedWorkspace(invitationPath).then((destination) => {
+      router.push(destination);
+    });
+  }, [router, invitationPath, setPending]);
+}
+
 /** Encapsulates onboarding step state, workspace provisioning, and step persistence. */
 export function useOnboardingFlow() {
-  const router = useAppRouter();
   const { data: session } = useSession();
   const s = useOnboardingDraftState();
   const [stepOffset, setStepOffset] = useState(0);
+  const [invitationPath, setInvitationPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
     setStepOffset(readStepOffset());
+    setInvitationPath(invitationReturnPath(currentReturnTarget()));
   }, []);
   const passkeysQ = useApiQuery(
     apiQueryOptions(
@@ -345,15 +369,18 @@ export function useOnboardingFlow() {
       'Could not check your passkeys.',
     ),
   );
+  const invited = invitationPath !== null;
+  const needsPasskey = passkeysQ.data?.items.length === 0;
   const steps = useMemo(
-    () => resolveOnboardingSteps(s.intent, s.planTier, passkeysQ.data?.items.length === 0),
-    [s.intent, s.planTier, passkeysQ.data?.items.length],
+    () =>
+      invited
+        ? resolveInvitedSteps(needsPasskey)
+        : resolveOnboardingSteps(s.intent, s.planTier, needsPasskey),
+    [invited, needsPasskey, s.intent, s.planTier],
   );
   const stepIndex = Math.max(0, steps.indexOf(s.step));
   const backTarget = previousStepFor(steps, stepIndex, s.orgId !== null);
-  const onFinish = useCallback(() => {
-    router.push('/today');
-  }, [router]);
+  const onFinish = useFinishSetup(invitationPath, setPending);
   const { advanceToNext, runAsyncStep, provisionWorkspace } = useProvisioningHelpers({
     s,
     steps,
@@ -390,6 +417,7 @@ export function useOnboardingFlow() {
     firstName: firstNameOf(session?.user.name),
     stepNumber: stepOffset + stepIndex + 1,
     totalSteps: stepOffset + steps.length,
+    invited,
     backTarget,
     error,
     pending,

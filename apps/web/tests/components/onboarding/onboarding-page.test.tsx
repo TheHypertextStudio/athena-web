@@ -18,6 +18,7 @@ const {
   trialPost,
   rolesGet,
   invitationsPost,
+  acceptancePost,
   recoveryGet,
   recoveryPost,
   hubPrefsPatch,
@@ -34,6 +35,7 @@ const {
   trialPost: vi.fn(),
   rolesGet: vi.fn(),
   invitationsPost: vi.fn(),
+  acceptancePost: vi.fn(),
   recoveryGet: vi.fn(),
   recoveryPost: vi.fn(),
   hubPrefsPatch: vi.fn(),
@@ -67,6 +69,7 @@ vi.mock('../../../src/lib/api', () => ({
           capture: { $post: capturePost },
         },
       }),
+      invitations: { ':token': { acceptance: { $post: acceptancePost } } },
       'daily-plan': { $post: dailyPlanPost },
       hub: { preferences: { $patch: hubPrefsPatch } },
       'schedule-week': { preferences: { $put: scheduleWeekPut } },
@@ -124,6 +127,7 @@ beforeEach(() => {
   trialPost.mockResolvedValue(jsonResponse(true, { productKey: 'docket_pro', status: 'trialing' }));
   rolesGet.mockResolvedValue(jsonResponse(true, { items: [{ id: 'role_mem', key: 'member' }] }));
   invitationsPost.mockResolvedValue(jsonResponse(true, { id: 'inv_1' }));
+  acceptancePost.mockResolvedValue(jsonResponse(true, { organizationId: 'org_acme' }));
   hubPrefsPatch.mockResolvedValue(jsonResponse(true, {}));
   workScheduleGet.mockResolvedValue(jsonResponse(true, { versions: [], exceptions: [] }));
   workSchedulePut.mockResolvedValue(jsonResponse(true, { id: 'plan_1' }));
@@ -134,6 +138,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/');
 });
 
 async function passRecoveryStep(): Promise<void> {
@@ -299,4 +304,70 @@ describe('OnboardingPage — team fork & social passkey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     expect(push).toHaveBeenCalledWith('/today');
   });
+});
+
+describe('OnboardingPage — invited person', () => {
+  it('asks only for recovery codes, then joins the workspace', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/onboarding?stepOffset=3&callbackURL=%2Finvitations%2Ftok-abc',
+    );
+    renderPage(<OnboardingPage />);
+
+    expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+    await passRecoveryStep();
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/orgs/org_acme/my-work');
+    });
+    expect(acceptancePost).toHaveBeenCalledWith({ param: { token: 'tok-abc' } });
+    expect(orgPost).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['refused', () => Promise.resolve(jsonResponse(false, {}))],
+    ['unreachable', () => Promise.reject(new Error('offline'))],
+  ])('opens the invitation, which says why, when joining is %s', async (_, outcome) => {
+    acceptancePost.mockImplementation(outcome);
+    window.history.replaceState(null, '', '/onboarding?callbackURL=%2Finvitations%2Ftok-abc');
+    renderPage(<OnboardingPage />);
+
+    await passRecoveryStep();
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/invitations/tok-abc');
+    });
+  });
+
+  it('adds the passkey step when the account has none', async () => {
+    window.history.replaceState(null, '', '/onboarding?callbackURL=%2Finvitations%2Ftok-abc');
+    listUserPasskeys.mockResolvedValue(jsonResponse(true, { items: [] }));
+    renderPage(<OnboardingPage />);
+
+    await screen.findByText('Step 1 of 2');
+    await passRecoveryStep();
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/orgs/org_acme/my-work');
+    });
+  });
+
+  it.each(['https://evil.example/invitations/tok', '//evil.example/invitations/tok', '/today'])(
+    'runs ordinary setup for %s',
+    async (target) => {
+      window.history.replaceState(
+        null,
+        '',
+        `/onboarding?${new URLSearchParams({ callbackURL: target }).toString()}`,
+      );
+      renderPage(<OnboardingPage />);
+
+      await passRecoveryStep();
+
+      expect(await screen.findByRole('heading', { name: 'How will you use Docket?' })).toBeTruthy();
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -175,6 +175,22 @@ describe('OAuthSignIn', () => {
     });
   });
 
+  it('keeps an invitation when the provider creates a new account', async () => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Finvitations%2Ftok-abc');
+    configGet.mockResolvedValue(jsonResponse(config({ oauthProviders: ['google'] })));
+
+    renderOAuth();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
+
+    await waitFor(() => {
+      expect(signInSocial).toHaveBeenCalledWith({
+        provider: 'google',
+        callbackURL: '/invitations/tok-abc',
+        newUserCallbackURL: '/onboarding?callbackURL=%2Finvitations%2Ftok-abc',
+      });
+    });
+  });
+
   it('sends ATProto to its own step, carrying the return path', async () => {
     window.history.replaceState(null, '', '/sign-in?callbackURL=%2Ftasks');
     configGet.mockResolvedValue(jsonResponse(config({ oauthProviders: ['atproto'] })));

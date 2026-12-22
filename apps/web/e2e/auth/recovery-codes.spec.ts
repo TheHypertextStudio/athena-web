@@ -20,11 +20,12 @@ test.describe('recovery codes', () => {
 
     // ── Generate recovery codes (passkey step-up auto-approved by the virtual authenticator) ──
     await page.goto(settingsHref(orgId, 'security'));
-    await page.getByRole('button', { name: /Generate recovery codes/ }).click();
+    // Setup already issued a first set, so settings offers to replace it.
+    await page.getByRole('button', { name: 'Regenerate codes' }).click();
     const dialog = page.getByRole('dialog', {
       name: /(?:Generate|Save your) recovery codes/,
     });
-    await dialog.getByRole('button', { name: 'Generate codes' }).click();
+    await dialog.getByRole('button', { name: 'Regenerate codes' }).click();
 
     // The one-time reveal shows ten numbered codes.
     const items = dialog.locator('ol li');

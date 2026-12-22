@@ -1,33 +1,57 @@
 'use client';
 
+import type { InvitationIntroductionOut } from '@docket/identity-access/member-contract';
 import { useFocusOnMount } from '@docket/ui/hooks';
 import { Fingerprint } from '@docket/ui/icons';
 import { Button, Input, Surface, Text } from '@docket/ui/primitives';
 import Link from 'next/link';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
+import { InvitationMark } from '@/components/invitations/invitation-mark';
 import { WizardShell } from '@/components/onboarding/wizard-shell';
+import { invitationReturnPath, withReturnPath } from '@/lib/auth-navigation';
 
 import { AuthError, Spinner } from '../_components/auth-feedback';
 import { type SignUpFlowState, type SignUpStep, useSignUpFlow } from './use-sign-up-flow';
 import { VerifiedEmailField } from './verified-email-field';
 
-function headerCopy(
-  step: SignUpStep,
-  email: string,
-): {
-  eyebrow: string;
-  title: string;
-  subtitle: string;
-} {
-  if (step === 'collect') {
+/** What the top of one sign-up step says. */
+interface StepHeading {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly mark?: ReactNode;
+}
+
+/** The first step: the workspace being joined, or what Docket is for anyone else. */
+function collectHeading(
+  invitation: InvitationIntroductionOut | null,
+  returnPath: string | null,
+): StepHeading {
+  const eyebrow = 'Get started';
+  // A closed link has nothing to join, so its holder signs up like anyone else.
+  if (invitation?.status === 'pending') {
+    const { invitedBy, organizationName } = invitation;
+    const inviter = invitedBy === null ? '' : `${invitedBy.displayName} invited you. `;
     return {
-      eyebrow: 'Get started',
-      title: 'Create your account',
-      subtitle:
-        'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
+      eyebrow,
+      title: `Join ${organizationName}`,
+      subtitle: `${inviter}Create your Docket account to join.`,
+      mark: <InvitationMark invitation={invitation} />,
     };
   }
+  const invited = invitation === null && invitationReturnPath(returnPath) !== null;
+  return {
+    eyebrow,
+    title: 'Create your account',
+    subtitle: invited
+      ? 'Sign up with your email to accept your invitation.'
+      : 'Docket brings your tasks, calendar, and daily plan into one place. Sign up with your email — no password needed.',
+  };
+}
+
+/** The steps after the email, which read the same for everyone. */
+function laterHeading(step: Exclude<SignUpStep, 'collect'>, email: string): StepHeading {
   if (step === 'verify') {
     return {
       eyebrow: 'Email verification',
@@ -154,13 +178,27 @@ function SignUpStepFields({ flow }: SignUpStepFieldsProps): JSX.Element {
   );
 }
 
+/** Props for {@link SignUpClient}. */
+export interface SignUpClientProps {
+  /** The page that sent this person here, already checked by the server to stay on this site. */
+  readonly returnPath?: string | null;
+  /** Who sent the invitation this visit returns to, or `null` when there is none to show. */
+  readonly invitation?: InvitationIntroductionOut | null;
+}
+
 /**
  * The unified, full-bleed passwordless sign-up flow: email verification (Chrome EVP with 6-digit
  * code fallback) followed by dedicated passkey enrollment, flowing seamlessly into onboarding.
  */
-export function SignUpClient(): JSX.Element {
-  const flow = useSignUpFlow();
-  const copy = headerCopy(flow.step, flow.email);
+export function SignUpClient({
+  returnPath = null,
+  invitation = null,
+}: SignUpClientProps): JSX.Element {
+  const flow = useSignUpFlow(returnPath);
+  const heading =
+    flow.step === 'collect'
+      ? collectHeading(invitation, returnPath)
+      : laterHeading(flow.step, flow.email);
   const currentStepNumber =
     flow.step === 'collect' ? 1 : flow.step === 'verify' ? 2 : flow.skippedEmailStep ? 2 : 3;
 
@@ -170,16 +208,14 @@ export function SignUpClient(): JSX.Element {
       stepNumber={currentStepNumber}
       totalSteps={currentStepNumber}
       totalKnown={false}
-      eyebrow={copy.eyebrow}
-      title={copy.title}
-      subtitle={copy.subtitle}
+      {...heading}
       onBack={flow.goBack}
       leftFooter={
         flow.step === 'collect' ? (
           <Text as="p" token="body-medium" tone="muted">
             Already have an account?{' '}
             <Link
-              href="/sign-in"
+              href={withReturnPath('/sign-in', returnPath)}
               className="text-primary text-label-large underline-offset-4 hover:underline"
             >
               Sign in

@@ -12,12 +12,15 @@
  *
  * @see docs/engineering/specs/atproto-sign-in.md
  */
+import type { InvitationIntroductionOut } from '@docket/identity-access/member-contract';
 import { Button, Field, Input, Text } from '@docket/ui/primitives';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type JSX, useEffect, useState } from 'react';
 
+import { InvitationMark } from '@/components/invitations/invitation-mark';
 import { WizardShell } from '@/components/onboarding/wizard-shell';
+import { onboardingPath } from '@/lib/auth-navigation';
 import {
   ATPROTO_ADOPT_SIGN_IN_HREF,
   ATPROTO_SIGN_IN_PATH,
@@ -64,7 +67,10 @@ interface AtprotoSignUpForm {
 }
 
 /** Name prefilled from the person's ATProto profile; submit creates the account. */
-function useAtprotoSignUpForm(identity: PendingState): AtprotoSignUpForm {
+function useAtprotoSignUpForm(
+  identity: PendingState,
+  returnPath: string | null,
+): AtprotoSignUpForm {
   const router = useRouter();
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
@@ -88,7 +94,7 @@ function useAtprotoSignUpForm(identity: PendingState): AtprotoSignUpForm {
       setFailure(null);
       void signUpWithAtproto(name.trim()).then((result) => {
         if (result.kind === 'created') {
-          router.push('/onboarding?stepOffset=1');
+          router.push(onboardingPath(returnPath, 1));
           return;
         }
         setPending(false);
@@ -98,11 +104,23 @@ function useAtprotoSignUpForm(identity: PendingState): AtprotoSignUpForm {
   };
 }
 
+/** Props for {@link AtprotoSignUp}. */
+export interface AtprotoSignUpProps {
+  /** The page that sent this person here, already checked by the server to stay on this site. */
+  readonly returnPath?: string | null;
+  /** Who sent the invitation this visit returns to, or `null` when there is none to show. */
+  readonly invitation?: InvitationIntroductionOut | null;
+}
+
 /** The ATProto sign-up screen. */
-export function AtprotoSignUp(): JSX.Element {
+export function AtprotoSignUp({
+  returnPath = null,
+  invitation = null,
+}: AtprotoSignUpProps): JSX.Element {
   const identity = usePendingIdentity();
-  const form = useAtprotoSignUpForm(identity);
+  const form = useAtprotoSignUpForm(identity, returnPath);
   const handle = typeof identity === 'object' ? identity.handle : null;
+  const joining = invitation?.status === 'pending' ? invitation : null;
   const ready = typeof identity === 'object' && !form.pending && form.name.trim() !== '';
 
   return (
@@ -112,7 +130,8 @@ export function AtprotoSignUp(): JSX.Element {
       totalSteps={1}
       totalKnown={false}
       eyebrow="Get started"
-      title="Create your account"
+      mark={joining === null ? undefined : <InvitationMark invitation={joining} />}
+      title={joining === null ? 'Create your account' : `Join ${joining.organizationName}`}
       subtitle={
         handle ? `You’ll sign in as @${handle}.` : 'You’ll sign in with your ATProto account.'
       }

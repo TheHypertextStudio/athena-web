@@ -1,12 +1,17 @@
 /**
- * `@docket/api` — session-authenticated invitation preview and acceptance routes (mounted at `/v1/invitations`).
+ * `@docket/api` — invitation introduction, preview and acceptance routes (mounted at `/v1/invitations`).
  *
  * @remarks
  * Intentionally mounted outside `orgContextMiddleware`: an invitee is not yet a member of the
  * target organization, so org-membership middleware would reject them with 404. Possession of the
- * opaque token authorizes previewing and accepting that invitation for the authenticated user.
+ * opaque token authorizes a signed-out visitor to see who sent it, and a signed-in one to preview
+ * and accept it.
  */
-import { InvitationPreviewOut, MemberOut } from '@docket/identity-access/member-contract';
+import {
+  InvitationIntroductionOut,
+  InvitationPreviewOut,
+  MemberOut,
+} from '@docket/identity-access/member-contract';
 import { Hono } from 'hono';
 
 import type { AppEnv } from '../context';
@@ -18,6 +23,7 @@ import { enqueueSearchUpsert } from '../search/write-through';
 
 import {
   acceptInvitationByToken,
+  getInvitationIntroduction,
   getInvitationPreview,
   toMemberOut,
   tokenParam,
@@ -31,7 +37,7 @@ const invitations = new Hono<AppEnv>()
       summary: 'Preview an invitation by token',
       response: InvitationPreviewOut,
       description:
-        'Return the workspace name, target role, invited email, and effective status for an opaque invitation token so a prospective member can review the offer before accepting.',
+        'Return the workspace, who sent the invitation, some of its members, the target role, invited email, and effective status for an opaque invitation token so a prospective member can review the offer before accepting.',
     }),
     zParam(tokenParam),
     async (c) => {
@@ -39,6 +45,19 @@ const invitations = new Hono<AppEnv>()
       if (!session?.user) throw new AuthError();
       return ok(c, InvitationPreviewOut, await getInvitationPreview(c.req.valid('param').token));
     },
+  )
+  .get(
+    '/:token/introduction',
+    apiDoc({
+      tag: 'Members',
+      summary: 'Introduce an invitation before sign-in',
+      response: InvitationIntroductionOut,
+      description:
+        'Return who sent an invitation, the workspace it opens, and whether it can still be used, so the sign-in and sign-up screens can say what the person was invited to. Possession of the opaque token is the only authority; the invited email, role, and other members require a session.',
+    }),
+    zParam(tokenParam),
+    async (c) =>
+      ok(c, InvitationIntroductionOut, await getInvitationIntroduction(c.req.valid('param').token)),
   )
   .post(
     '/:token/acceptance',

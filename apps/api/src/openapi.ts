@@ -99,8 +99,9 @@ approval gate layered on top.
 
 - **Authentication** — first-party Docket clients use the secure session cookie. External clients
   use an OAuth 2.1 access token on operations that explicitly list \`restOAuth\`; the initial REST
-  OAuth surface is \`GET /v1/orgs\` with \`work:read\`. \`GET /v1/config\` is public. Every other
-  operation remains session-only until its runtime access policy adds an OAuth scope requirement.
+  OAuth surface is \`GET /v1/orgs\` with \`work:read\`. \`GET /v1/config\` and
+  \`GET /v1/invitations/{token}/introduction\` are public. Every other operation
+  remains session-only until its runtime access policy adds an OAuth scope requirement.
 - **Identifiers** — every entity has a branded **ULID**: 26 Crockford-base32 chars matching
   \`^[0-9A-HJKMNP-TV-Z]{26}$\`. Each entity type has its own branded id, so ids are not
   interchangeable across resources.

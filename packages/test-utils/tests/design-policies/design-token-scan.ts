@@ -140,7 +140,7 @@ export const RULE_ROOTS: Partial<Record<DesignTokenRule, readonly string[]>> = {
  */
 export const SMALL_LABEL_FILES: readonly string[] = [
   'packages/ui/src/components/atoms/ActorAvatar.tsx',
-  'packages/ui/src/components/shell/WorkspaceSwitcher.tsx',
+  'packages/ui/src/components/atoms/WorkspaceAvatar.tsx',
   'packages/ui/src/lib/utils.ts',
   'packages/ui/src/primitives/text.tsx',
 ];

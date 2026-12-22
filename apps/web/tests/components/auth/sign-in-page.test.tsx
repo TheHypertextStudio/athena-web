@@ -49,6 +49,9 @@ vi.mock('../../../src/app/(auth)/_lib/webauthn', () => ({
   signalPasskeyOutcome: vi.fn(),
 }));
 
+import { safeServerReturnPath } from '../../../src/lib/server-session';
+import type { InvitationIntroductionOut } from '@docket/identity-access/member-contract';
+import { introduction } from '../../support/invitation';
 import { SignInClient } from '../../../src/app/(auth)/sign-in/sign-in-client';
 
 /** A `Response`-like stub whose `ok`/`status`/`json()` the page reads. */
@@ -80,13 +83,21 @@ async function expectSessionRecoveryError(): Promise<void> {
  * though none of the assertions below are about those buttons. Retry-free, and with a fresh client
  * per render so one test's cached config never leaks into the next.
  */
-function renderSignIn(strict = false, demoMode = false): { rerender: () => void } {
+function renderSignIn(
+  strict = false,
+  demoMode = false,
+  invitation: InvitationIntroductionOut | null = null,
+): { rerender: () => void } {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // The route's server half resolves this and passes it down.
+  const returnPath = safeServerReturnPath(
+    new URLSearchParams(window.location.search).get('callbackURL'),
+  );
   const tree = (
     <QueryClientProvider client={client}>
-      <SignInClient demoMode={demoMode} />
+      <SignInClient demoMode={demoMode} returnPath={returnPath} invitation={invitation} />
     </QueryClientProvider>
   );
   const rendered = strict ? <StrictMode>{tree}</StrictMode> : tree;
@@ -302,6 +313,79 @@ describe('SignInClient', () => {
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith('/settings/athena?mcp=connected');
     });
+  });
+
+  it('takes an invited person with no workspace to the invitation, not to setup', async () => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Finvitations%2Ftok-abc');
+    signInPasskey.mockResolvedValue({ error: null });
+    orgsGet.mockResolvedValue(jsonResponse(200, { items: [] }));
+
+    renderSignIn();
+    expect(
+      screen.getByRole('heading', { name: 'Sign in to accept your invitation' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/invitations/tok-abc');
+    });
+    expect(push).not.toHaveBeenCalledWith('/onboarding');
+  });
+
+  it('still sends someone with no workspace to setup from any other page', async () => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Fsettings%2Fathena');
+    signInPasskey.mockResolvedValue({ error: null });
+    orgsGet.mockResolvedValue(jsonResponse(200, { items: [] }));
+
+    renderSignIn();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with a passkey' }));
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith('/onboarding');
+    });
+  });
+
+  it('keeps the invitation on the way to sign-up and recovery', () => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Finvitations%2Ftok-abc');
+
+    renderSignIn();
+
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/sign-up?callbackURL=%2Finvitations%2Ftok-abc',
+    );
+    expect(screen.getByRole('link', { name: 'Recover your account' })).toHaveAttribute(
+      'href',
+      '/recover?callbackURL=%2Finvitations%2Ftok-abc',
+    );
+  });
+
+  it('says who invited you to what, and offers an account to someone new', () => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Finvitations%2Ftok-abc');
+
+    renderSignIn(false, false, introduction());
+
+    expect(
+      screen.getByRole('heading', { name: 'Maya Chen invited you to Acme Corp' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Create an account' })).toHaveLength(1);
+  });
+
+  it.each([
+    ['expired', 'Your invitation to Acme Corp has expired', 'Ask Maya Chen for a new one.'],
+    ['revoked', 'Your invitation to Acme Corp was canceled', 'Ask Maya Chen for a new one.'],
+    [
+      'accepted',
+      'Your invitation to Acme Corp was already used',
+      'If you used it, sign in to open the workspace.',
+    ],
+  ] as const)('says before sign-in that an invitation is %s', (status, title, next) => {
+    window.history.replaceState(null, '', '/sign-in?callbackURL=%2Finvitations%2Ftok-abc');
+
+    renderSignIn(false, false, introduction({ status }));
+
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.getByText(next)).toBeInTheDocument();
   });
 
   it('falls back to /today when there is no ?callbackURL=', async () => {

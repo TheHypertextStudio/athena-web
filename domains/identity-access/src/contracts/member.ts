@@ -165,25 +165,58 @@ export const InvitationCreatedOut = InvitationOut.extend({
 /** Newly created invitation value. */
 export type InvitationCreatedOut = z.infer<typeof InvitationCreatedOut>;
 
-/** Invitee-facing preview of an invitation resolved by opaque token. */
-export const InvitationPreviewOut = z
+/** Someone an invitation shows by name and picture. */
+const InvitationPerson = z
   .object({
-    id: InvitationId.describe('Stable ULID identifier of the invitation.'),
+    displayName: z.string().describe("The person's display name in the workspace."),
+    avatar: z.string().nullable().describe('Their picture, or null when they have none.'),
+  })
+  .meta({ id: 'InvitationPerson', description: 'A person shown on an invitation.' });
+
+/** Effective invitation status, where a pending invitation past its deadline reads as expired. */
+const InvitationEffectiveStatus = z
+  .enum(['pending', 'accepted', 'revoked', 'expired'])
+  .describe('Effective invitation status including time-based expiration.');
+
+/** What a link shows before sign-in: who sent it and which workspace it opens. */
+export const InvitationIntroductionOut = z
+  .object({
     organizationId: OrganizationId.describe('The organization the invitation grants access to.'),
     organizationName: z.string().describe('Display name of the target organization.'),
-    email: z.string().describe('The email address the invitation was issued to.'),
-    roleId: RoleId.describe('The id of the org role the invitee will hold once they accept.'),
-    roleName: z.string().describe('Display name of the role the invitee will hold.'),
-    asGuest: z.boolean().describe('True when this is a guest-seat invitation.'),
-    status: z
-      .enum(['pending', 'accepted', 'revoked', 'expired'])
-      .describe('Effective invitation status including time-based expiration.'),
-    expiresAt: z.string().describe('ISO-8601 expiration timestamp.'),
+    organizationAvatar: z.string().nullable().describe('The organization picture, or null.'),
+    invitedBy: InvitationPerson.nullable().describe(
+      'Who sent the invitation, or null when they have left the organization.',
+    ),
+    status: InvitationEffectiveStatus,
   })
   .meta({
-    id: 'InvitationPreviewOut',
-    description: 'Invitee-facing preview of an organization invitation.',
+    id: 'InvitationIntroductionOut',
+    description: 'What an invitation link shows someone who has not signed in yet.',
   });
+/** Signed-out invitation introduction value. */
+export type InvitationIntroductionOut = z.infer<typeof InvitationIntroductionOut>;
+
+/** Invitee-facing preview of an invitation resolved by opaque token. */
+export const InvitationPreviewOut = InvitationIntroductionOut.extend({
+  id: InvitationId.describe('Stable ULID identifier of the invitation.'),
+  organizationPurpose: z
+    .string()
+    .nullable()
+    .describe('What the organization says it is for, or null.'),
+  people: z
+    .array(InvitationPerson)
+    .max(5)
+    .describe('Up to five current members, longest-standing first.'),
+  peopleCount: z.number().int().describe('How many people belong to the organization.'),
+  email: z.string().describe('The email address the invitation was issued to.'),
+  roleId: RoleId.describe('The id of the org role the invitee will hold once they accept.'),
+  roleName: z.string().describe('Display name of the role the invitee will hold.'),
+  asGuest: z.boolean().describe('True when this is a guest-seat invitation.'),
+  expiresAt: z.string().describe('ISO-8601 expiration timestamp.'),
+}).meta({
+  id: 'InvitationPreviewOut',
+  description: 'Invitee-facing preview of an organization invitation.',
+});
 /** Invitee-facing invitation preview value. */
 export type InvitationPreviewOut = z.infer<typeof InvitationPreviewOut>;
 

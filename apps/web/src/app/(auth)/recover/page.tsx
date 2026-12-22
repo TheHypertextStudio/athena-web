@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { type JSX, useEffect, useState } from 'react';
 
 import { authClient, passkey, twoFactor } from '@/lib/auth-client';
+import { currentReturnTarget, withReturnPath } from '@/lib/auth-navigation';
 import { userErrorMessage } from '@/lib/problem';
 
 import { AuthError, Spinner } from '../_components/auth-feedback';
@@ -46,6 +47,31 @@ function formatRecoveryCode(raw: string): string {
   return alnum.length > 5 ? `${alnum.slice(0, 5)}-${alnum.slice(5)}` : alnum;
 }
 
+/** What only the browser knows about this visit. */
+interface Visit {
+  readonly hydrated: boolean;
+  readonly passkeySupported: boolean;
+  /** The page that sent this person to sign in, which recovering returns them to. */
+  readonly returnPath: string | null;
+}
+
+/** Read passkey support and the return target once the page hydrates. */
+function useVisit(): Visit {
+  const [visit, setVisit] = useState<Visit>({
+    hydrated: false,
+    passkeySupported: true,
+    returnPath: null,
+  });
+  useEffect(() => {
+    setVisit({
+      hydrated: true,
+      passkeySupported: isWebAuthnSupported(),
+      returnPath: currentReturnTarget(),
+    });
+  }, []);
+  return visit;
+}
+
 /**
  * The account-recovery screen: sign back in with a backup code, then re-enrol a passkey.
  *
@@ -64,13 +90,7 @@ export default function RecoverPage(): JSX.Element {
   const [phase, setPhase] = useState<'verify' | 'enroll'>('verify');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  const [passkeySupported, setPasskeySupported] = useState(true);
-
-  useEffect(() => {
-    setHydrated(true);
-    setPasskeySupported(isWebAuthnSupported());
-  }, []);
+  const { hydrated, passkeySupported, returnPath } = useVisit();
 
   /** Arm the challenge, verify the backup code, and advance to passkey re-enrolment on success. */
   async function recover(): Promise<void> {
@@ -114,7 +134,7 @@ export default function RecoverPage(): JSX.Element {
         );
         return;
       }
-      router.push(HOME_DESTINATION);
+      router.push(returnPath ?? HOME_DESTINATION);
     } catch (caught) {
       setError(
         passkeyErrorMessage(caught, 'We could not set up your new passkey. Please try again.'),
@@ -133,7 +153,7 @@ export default function RecoverPage(): JSX.Element {
         description="You are signed in. Add a passkey now or skip this step."
         footer={
           <Link
-            href={HOME_DESTINATION}
+            href={returnPath ?? HOME_DESTINATION}
             className="text-primary font-emphasis underline-offset-4 hover:underline"
           >
             Skip for now
@@ -180,7 +200,7 @@ export default function RecoverPage(): JSX.Element {
         <>
           Remembered it?{' '}
           <Link
-            href="/sign-in"
+            href={withReturnPath('/sign-in', returnPath)}
             className="text-primary font-emphasis underline-offset-4 hover:underline"
           >
             Back to sign in

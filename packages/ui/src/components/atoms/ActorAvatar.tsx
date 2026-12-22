@@ -16,26 +16,19 @@
  */
 import * as React from 'react';
 
+import { avatarInitials } from '../../lib/avatar-initials';
 import { cn } from '../../lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '../../primitives';
 
 /** The actor kinds, mirroring `ActorOut.kind` in `domain packages`. */
 export type ActorKind = 'human' | 'agent' | 'team';
 
-/** Compute up-to-two-letter initials from a display name for the avatar fallback. */
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words.at(0);
-  if (!first) return '?';
-  if (words.length === 1) return first.slice(0, 2).toUpperCase();
-  const last = words.at(-1);
-  const firstChar = first.at(0);
-  const lastChar = last?.at(0);
-  /* v8 ignore start -- unreachable: past the length checks `words` has >= 2 non-empty entries, so these only narrow noUncheckedIndexedAccess. */
-  if (last === undefined || firstChar === undefined || lastChar === undefined)
-    return first.slice(0, 2).toUpperCase();
-  /* v8 ignore stop */
-  return (firstChar + lastChar).toUpperCase();
+/** The size, in pixels, from which initials take a title style instead of a label. */
+const LARGE_AVATAR = 40;
+
+/** The type style for initials inside an avatar of the given size in pixels. */
+function initialsType(size: number): string {
+  return size >= LARGE_AVATAR ? 'text-title-large' : 'text-label-small';
 }
 
 /** Per-kind shape classes that make each actor kind visually distinct. */
@@ -105,9 +98,9 @@ export function ActorAvatar({
           />
         ) : null}
         <AvatarFallback
-          className={cn('text-label-small', KIND_SHAPE_CLASS[kind], KIND_TONE_CLASS[kind])}
+          className={cn(initialsType(size), KIND_SHAPE_CLASS[kind], KIND_TONE_CLASS[kind])}
         >
-          {fallback ?? initialsOf(name)}
+          {fallback ?? avatarInitials(name)}
         </AvatarFallback>
       </Avatar>
     </span>

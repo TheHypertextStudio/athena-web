@@ -312,6 +312,14 @@ describe('signOutAndPurge', () => {
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
+  it('loads the page the caller asked for once signed out', async () => {
+    mocks.signOut.mockResolvedValue('signed-out');
+
+    await signOutAndPurge({ clear: vi.fn() } as never, 'user-a', '/sign-in?callbackURL=%2Ftasks');
+
+    expect(replaceLocation).toHaveBeenCalledExactlyOnceWith('/sign-in?callbackURL=%2Ftasks');
+  });
+
   it('does not navigate after the server reports that the current account changed', async () => {
     mocks.signOut.mockResolvedValue('owner-changed');
     const queryClient = { clear: vi.fn() };

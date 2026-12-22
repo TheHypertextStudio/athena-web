@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 
 import type { JSX } from 'react';
 
+import { readInvitationIntroduction } from '../_lib/invitation-introduction';
 import {
   type AuthScreenSearchParams,
+  readReturnPath,
   redirectAuthenticatedVisitor,
 } from '../_lib/server-entry-guard';
 
@@ -37,7 +39,14 @@ export default async function SignInPage({
   // The POST credential exchange is the single authoritative access decision.
   const demoMode = params['demo'] !== undefined;
   if (!demoMode) await redirectAuthenticatedVisitor(searchParams);
-  return <SignInClient demoMode={demoMode} />;
+  const returnPath = await readReturnPath(searchParams);
+  return (
+    <SignInClient
+      demoMode={demoMode}
+      returnPath={returnPath}
+      invitation={await readInvitationIntroduction(returnPath)}
+    />
+  );
 }
 
 /** Keep operator-distributed demo entry links out of search results. */

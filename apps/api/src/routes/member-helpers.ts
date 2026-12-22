@@ -2,12 +2,13 @@ import { actor, db, genId, invitation, organization, role } from '@docket/db';
 import { OrganizationId } from '@docket/identity-access/ids';
 import type {
   InvitationCreatedOut,
+  InvitationIntroductionOut,
   InvitationOut,
   InvitationPreviewOut,
   MemberInvite,
   MemberOut,
 } from '@docket/identity-access/member-contract';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { getContainer } from '../container';
@@ -141,39 +142,95 @@ async function acceptInvitationRow(
   return created;
 }
 
+/** One invitation with the workspace and person it names. */
+async function readInvitation(token: string) {
+  const rows = await db
+    .select({
+      inv: invitation,
+      org: organization,
+      roleName: role.name,
+      inviter: { displayName: actor.displayName, avatar: actor.avatar },
+    })
+    .from(invitation)
+    .innerJoin(organization, eq(organization.id, invitation.organizationId))
+    .innerJoin(role, eq(role.id, invitation.roleId))
+    .leftJoin(actor, eq(actor.id, invitation.invitedBy))
+    .where(eq(invitation.token, token))
+    .limit(1);
+  const hit = rows[0];
+  if (!hit) throw new NotFoundError('Invitation not found');
+  return hit;
+}
+
+/** Shape the part of an invitation anyone holding its link may see. */
+function toInvitationIntroduction({
+  inv,
+  org,
+  inviter,
+}: Awaited<ReturnType<typeof readInvitation>>): z.input<typeof InvitationIntroductionOut> {
+  return {
+    organizationId: inv.organizationId,
+    organizationName: org.name,
+    organizationAvatar: org.avatar,
+    invitedBy: inviter,
+    status:
+      inv.status === 'pending' && inv.expiresAt.getTime() < Date.now() ? 'expired' : inv.status,
+  };
+}
+
 /**
- * Resolve an invitation token into an invitee-facing preview carrying org and role names.
+ * Resolve an invitation token into what a signed-out visitor sees.
+ *
+ * @remarks
+ * Links get forwarded, so this leaves out the invited address, the role and the other members.
+ *
+ * @throws {NotFoundError} when no invitation matches the token.
+ */
+export async function getInvitationIntroduction(
+  token: string,
+): Promise<z.input<typeof InvitationIntroductionOut>> {
+  return toInvitationIntroduction(await readInvitation(token));
+}
+
+/** How many members an invitation shows by face. */
+const INVITATION_PEOPLE_SHOWN = 5;
+
+/**
+ * Resolve an invitation token into the preview a signed-in invitee decides from.
  *
  * @throws {NotFoundError} when no invitation matches the token.
  */
 export async function getInvitationPreview(
   token: string,
 ): Promise<z.input<typeof InvitationPreviewOut>> {
-  const rows = await db
-    .select({
-      inv: invitation,
-      orgName: organization.name,
-      roleName: role.name,
-    })
-    .from(invitation)
-    .innerJoin(organization, eq(organization.id, invitation.organizationId))
-    .innerJoin(role, eq(role.id, invitation.roleId))
-    .where(eq(invitation.token, token))
-    .limit(1);
-  const hit = rows[0];
-  if (!hit) throw new NotFoundError('Invitation not found');
-  const { inv, orgName, roleName } = hit;
-  const effectiveStatus =
-    inv.status === 'pending' && inv.expiresAt.getTime() < Date.now() ? 'expired' : inv.status;
+  const hit = await readInvitation(token);
+  const { inv, org, roleName } = hit;
+  const members = and(
+    eq(actor.organizationId, inv.organizationId),
+    eq(actor.kind, 'human'),
+    eq(actor.status, 'active'),
+    isNotNull(actor.userId),
+    isNull(actor.archivedAt),
+  );
+  const [people, peopleCount] = await Promise.all([
+    db
+      .select({ displayName: actor.displayName, avatar: actor.avatar })
+      .from(actor)
+      .where(members)
+      .orderBy(asc(actor.createdAt), asc(actor.id))
+      .limit(INVITATION_PEOPLE_SHOWN),
+    db.$count(actor, members),
+  ]);
   return {
+    ...toInvitationIntroduction(hit),
     id: inv.id,
-    organizationId: inv.organizationId,
-    organizationName: orgName,
+    organizationPurpose: org.purpose,
+    people,
+    peopleCount,
     email: inv.email,
     roleId: inv.roleId,
     roleName,
     asGuest: inv.asGuest,
-    status: effectiveStatus,
     expiresAt: inv.expiresAt.toISOString(),
   };
 }

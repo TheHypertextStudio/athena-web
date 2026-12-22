@@ -212,6 +212,8 @@ const WORK_WRITE_ROUTES: readonly string[] = [
  */
 export const REST_OPERATION_ACCESS: ReadonlyMap<string, ApiAccess> = new Map<string, ApiAccess>([
   ['GET /v1/config', { kind: 'public' }],
+  // The opaque token is the authority: whoever holds the link may see who sent it and from where.
+  ['GET /v1/invitations/:token/introduction', { kind: 'public' }],
   ['GET /v1/public/time/status', { kind: 'share-token', header: 'X-Docket-Share-Token' }],
   ...WORK_READ_ROUTES.map((key): readonly [string, ApiAccess] => [key, WORK_READ]),
   ...WORK_WRITE_ROUTES.map((key): readonly [string, ApiAccess] => [key, WORK_WRITE]),

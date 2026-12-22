@@ -26,6 +26,9 @@
  * The return value is rebuilt as `pathname + search + hash`, so even for an input that passes, no
  * attacker-chosen origin, credentials or port can ride along into the caller's redirect.
  *
+ * A path that itself begins with `//` is refused too. `/.//evil.example` resolves within the origin,
+ * but its normalised pathname is `//evil.example`, which a browser reads as another site.
+ *
  * Returns `null` rather than a fallback destination: each caller picks its own landing place, and
  * baking one in here would quietly send someone to the wrong surface instead of the caller's.
  *
@@ -43,7 +46,7 @@ export function sameOriginPath(value: string | null | undefined, origin: string)
   if (!value) return null;
   try {
     const resolved = new URL(value, origin);
-    if (resolved.origin !== origin) return null;
+    if (resolved.origin !== origin || resolved.pathname.startsWith('//')) return null;
     return `${resolved.pathname}${resolved.search}${resolved.hash}`;
   } catch {
     return null;

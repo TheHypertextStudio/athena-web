@@ -16,11 +16,7 @@
 import * as React from 'react';
 
 import { ChevronDown, Plus } from '../../icons';
-import { getOrgAccent } from '../../lib/org-accent';
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   DropdownMenu,
@@ -31,6 +27,7 @@ import {
   DropdownMenuTrigger,
   Skeleton,
 } from '../../primitives';
+import { WorkspaceAvatar } from '../atoms/WorkspaceAvatar';
 import { useContextState } from './ContextProvider';
 import { useShellDrawer } from './ShellDrawerContext';
 import type { Workspace } from './workspaces';
@@ -63,20 +60,22 @@ export interface WorkspaceSwitcherProps {
   readonly viewTransitionName?: string;
 }
 
-/** Compute up-to-two-letter initials from a workspace name for the avatar fallback. */
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words.at(0);
-  if (!first) return '?';
-  if (words.length === 1) return first.slice(0, 2).toUpperCase();
-  const last = words.at(-1);
-  const firstChar = first.at(0);
-  const lastChar = last?.at(0);
-  /* v8 ignore start -- unreachable: `words` has >= 2 entries here; this only narrows noUncheckedIndexedAccess. */
-  if (last === undefined || firstChar === undefined || lastChar === undefined)
-    return first.slice(0, 2).toUpperCase();
-  /* v8 ignore stop */
-  return (firstChar + lastChar).toUpperCase();
+/** One of the caller's workspaces as an avatar, larger where it stands alone in the rail. */
+function WorkspaceMark({
+  workspace,
+  rail = false,
+}: {
+  readonly workspace: Workspace;
+  readonly rail?: boolean;
+}): React.JSX.Element {
+  return (
+    <WorkspaceAvatar
+      id={workspace.id}
+      name={workspace.name}
+      avatarUrl={workspace.avatar}
+      size={rail ? 'medium' : 'small'}
+    />
+  );
 }
 
 /** Clamp a raw attention count to a compact, sidebar-friendly label (`99+` ceiling). */
@@ -102,28 +101,6 @@ function AttentionBadge({
   );
 }
 
-/** The workspace avatar: an org's accent-tinted initials avatar (or its image). */
-function WorkspaceAvatar({
-  workspace,
-  rail = false,
-}: {
-  readonly workspace: Workspace;
-  readonly rail?: boolean;
-}): React.JSX.Element {
-  return (
-    <Avatar
-      data-slot="workspace-avatar"
-      className={rail ? 'size-8 rounded-md ring-1' : 'size-6 rounded-md ring-1'}
-      style={{ '--tw-ring-color': getOrgAccent(workspace.id) } as React.CSSProperties}
-    >
-      {workspace.avatar ? <AvatarImage src={workspace.avatar} alt="" /> : null}
-      <AvatarFallback className="text-label-small rounded-md">
-        {initialsOf(workspace.name)}
-      </AvatarFallback>
-    </Avatar>
-  );
-}
-
 /** A single selectable workspace row inside the switcher menu. */
 function WorkspaceMenuRow({
   workspace,
@@ -142,7 +119,7 @@ function WorkspaceMenuRow({
       // rather than a private surface tone that bypasses them.
       selected={active}
     >
-      <WorkspaceAvatar workspace={workspace} />
+      <WorkspaceMark workspace={workspace} />
       {/* A real workspace name can be longer than any menu: "Willie Enterprises (dba Vibe Code
           Cleanup Company)" is 49 characters. It ellipsizes rather than wrapping or widening the
           menu, so `title` carries the full value for the hover/assistive reveal — an ellipsis with
@@ -219,7 +196,7 @@ export function WorkspaceSwitcher({
               aria-hidden="true"
             />
           ) : active ? (
-            <WorkspaceAvatar workspace={active} rail={collapsed} />
+            <WorkspaceMark workspace={active} rail={collapsed} />
           ) : (
             <span
               className={

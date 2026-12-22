@@ -5,6 +5,7 @@
 import type { AthenaApprovalMode } from '@docket/planning/hub-preferences-contract';
 
 import { api } from '@/lib/api';
+import { invitationToken } from '@/lib/auth-navigation';
 
 import { localDateIso } from './schedule-model';
 
@@ -40,6 +41,31 @@ export async function dispatchInvitations(orgId: string, emails: readonly string
     if (!res.ok && res.status !== 409) {
       throw new Error(`Could not send invitation to ${email}.`);
     }
+  }
+}
+
+/**
+ * Join the workspace someone signed up from an invitation to join.
+ *
+ * @remarks
+ * Signing up from the link is the acceptance, so there is nothing left to confirm.
+ *
+ * @param invitationPath - The `/invitations/<token>` path they arrived with.
+ * @returns The workspace's page, or the invitation itself when it could not be accepted, because
+ *   that page says why.
+ */
+export async function joinInvitedWorkspace(invitationPath: string): Promise<string> {
+  const token = invitationToken(invitationPath);
+  if (token === null) return invitationPath;
+  try {
+    const res = await api.v1.invitations[':token'].acceptance.$post({
+      param: { token },
+    });
+    if (!res.ok) return invitationPath;
+    const { organizationId } = await res.json();
+    return `/orgs/${organizationId}/my-work`;
+  } catch {
+    return invitationPath;
   }
 }
 

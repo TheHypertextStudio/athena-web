@@ -38,6 +38,15 @@ function first(
 }
 
 /**
+ * The safe `?callbackURL=` this auth screen should return to, or `null`.
+ *
+ * @param searchParams - The route's `searchParams` promise, passed straight through.
+ */
+export async function readReturnPath(searchParams: AuthScreenSearchParams): Promise<string | null> {
+  return safeServerReturnPath(first(await searchParams, 'callbackURL'));
+}
+
+/**
  * Send an already-authenticated visitor out of an auth screen before any markup is produced.
  *
  * @remarks
@@ -84,5 +93,5 @@ export async function redirectAuthenticatedVisitor(
   const session = await readServerSession();
   if (session.state !== 'authenticated') return;
 
-  redirect(safeServerReturnPath(first(params, 'callbackURL')) ?? HOME_DESTINATION);
+  redirect((await readReturnPath(searchParams)) ?? HOME_DESTINATION);
 }

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { authClient, passkey, signIn } from '@/lib/auth-client';
+import { onboardingPath } from '@/lib/auth-navigation';
 import { userErrorMessage } from '@/lib/problem';
 
 import { passkeyErrorMessage } from '../_lib/passkey-error';
@@ -312,8 +313,13 @@ function useHydratedWebAuthn(): HydratedWebAuthn {
   return state;
 }
 
-/** Encapsulates sign-up state, Chrome EVP detection, code verification, and passkey creation. */
-export function useSignUpFlow(): SignUpFlowState {
+/**
+ * Encapsulates sign-up state, Chrome EVP detection, code verification, and passkey creation.
+ *
+ * @param returnPath - The validated page that sent this person here. An invitation carries on
+ *   through onboarding.
+ */
+export function useSignUpFlow(returnPath: string | null): SignUpFlowState {
   const router = useRouter();
   const s = useSignUpDraftState();
   const { hydrated, passkeySupported } = useHydratedWebAuthn();
@@ -327,7 +333,7 @@ export function useSignUpFlow(): SignUpFlowState {
     (dest) => {
       router.push(dest);
     },
-    HOME_DESTINATION,
+    returnPath ?? HOME_DESTINATION,
   );
   async function runPending(action: () => Promise<void>, fallbackError: string): Promise<void> {
     s.setError(null);
@@ -383,7 +389,7 @@ export function useSignUpFlow(): SignUpFlowState {
         evpToken: evpTokenRef.current?.value.trim() ?? '',
         runPending,
         onComplete: (offset) => {
-          router.push(`/onboarding?stepOffset=${String(offset)}`);
+          router.push(onboardingPath(returnPath, offset));
         },
       });
     },

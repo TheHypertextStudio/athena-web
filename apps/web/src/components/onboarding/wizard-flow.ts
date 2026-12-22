@@ -47,6 +47,17 @@ export function resolveOnboardingSteps(
   return needsPasskey ? [...base, 'passkey'] : base;
 }
 
+/**
+ * Onboarding steps for someone who arrived through an invitation.
+ *
+ * @remarks
+ * The workspace, its plan and its team already exist, so only the steps that keep them able to sign
+ * back in remain.
+ */
+export function resolveInvitedSteps(needsPasskey: boolean): readonly OnboardingStep[] {
+  return needsPasskey ? ['recovery', 'passkey'] : ['recovery'];
+}
+
 /** Whether the user has settled their fork so total step count can be displayed accurately. */
 export function isStepTotalKnown(step: OnboardingStep, intent: OnboardingIntent | null): boolean {
   if (intent === null || step === 'recovery' || step === 'intent') return false;
@@ -98,6 +109,8 @@ const CTA_LABEL_RESOLVERS: Record<OnboardingStep, (p: PrimaryCtaParams) => strin
 };
 
 const PENDING_CTA_LABELS: Partial<Record<OnboardingStep, string>> = {
+  // Only an invited person waits here: this is their last step before the workspace opens.
+  recovery: 'Joining…',
   plan: 'Setting things up…',
   name: 'Setting things up…',
   invite: 'Sending invites…',

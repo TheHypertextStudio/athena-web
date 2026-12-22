@@ -105,18 +105,20 @@ async function playStory(id: string): Promise<void> {
     signalDone('error', `Docket has no collateral story named ${id}`);
     return;
   }
+  let finishedSteps = 0;
   try {
-    let readySignalled = false;
     for (const step of story) {
       await runStep(step);
-      if (!readySignalled) {
-        readySignalled = true;
-        signalReady();
-      }
+      finishedSteps += 1;
+      if (finishedSteps === 1) signalReady();
     }
     signalDone('ok');
   } catch (error) {
-    signalDone('error', error instanceof Error ? error.message : String(error));
+    console.error(error);
+    signalDone(
+      'error',
+      `Story ${id} stopped at step ${finishedSteps + 1} of ${story.length}. The browser console has the cause.`,
+    );
   }
 }
 

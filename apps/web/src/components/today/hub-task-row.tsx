@@ -28,7 +28,7 @@ import { EntityListRow, RowMeta, StatusIcon } from '@docket/ui/components';
 import { CircleStop, OpenInNew } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
 import Link from '@/components/docket-link';
-import { useEffect, useState, type JSX } from 'react';
+import { type JSX, type ReactNode, useEffect, useState } from 'react';
 
 import { formatDay } from '@/components/date-picker';
 import { EditableTitle } from '@/components/editor/editable-title';
@@ -61,6 +61,27 @@ export interface HubTaskRowProps {
    * link sit inside the row. Task actions live beside it in `day-plan.tsx`.
    */
   readonly className?: string;
+  /** Extra content under the summary, shown in full. */
+  readonly detail?: ReactNode;
+  /** Controls placed before the details link. */
+  readonly actions?: ReactNode;
+}
+
+/** The lines under the title, or nothing when the row has neither a summary nor extra detail. */
+function subtitleProps(
+  summary: string | null,
+  detail: ReactNode,
+): { readonly subtitle?: ReactNode; readonly wrap?: 'all' } {
+  if (summary === null && !detail) return {};
+  return {
+    subtitle: (
+      <>
+        {summary}
+        {detail}
+      </>
+    ),
+    wrap: 'all',
+  };
 }
 
 /** Whether an item carries the accepted-plan enrichment. */
@@ -129,6 +150,39 @@ function TaskRowMeta({
   );
 }
 
+/** The rename a row performs, with the title that failed to save so the row can offer a retry. */
+interface TitleEdit {
+  readonly visibleTitle: string;
+  readonly failedTitle: string | null;
+  readonly saveTitle: (title: string) => void;
+}
+
+/** Show a new title at once and keep it on screen while a failed save waits for a retry. */
+function useTitleEdit(task: HubTaskRowProps['task']): TitleEdit {
+  const rename = useRenameDailyTask(todayISODate());
+  const [visibleTitle, setVisibleTitle] = useState(task.title);
+  const [failedTitle, setFailedTitle] = useState<string | null>(null);
+  useEffect(() => {
+    if (!failedTitle) setVisibleTitle(task.title);
+  }, [task.title, failedTitle]);
+  const save = async (title: string): Promise<void> => {
+    setVisibleTitle(title);
+    try {
+      await rename.mutateAsync({ organizationId: task.organizationId, taskId: task.id, title });
+      setFailedTitle(null);
+    } catch {
+      setFailedTitle(title);
+    }
+  };
+  return {
+    visibleTitle,
+    failedTitle,
+    saveTitle: (title) => {
+      void save(title);
+    },
+  };
+}
+
 /**
  * One cross-workspace task row, draggable onto the calendar and linking into the task.
  *
@@ -142,6 +196,8 @@ export default function HubTaskRow({
   lead,
   displayTimezone,
   className,
+  detail,
+  actions,
 }: HubTaskRowProps): JSX.Element {
   const href = `/orgs/${task.organizationId}/tasks/${task.id}`;
   const object = {
@@ -151,21 +207,7 @@ export default function HubTaskRow({
     title: task.title,
   };
   const canRename = useCanRename(task.organizationId);
-  const rename = useRenameDailyTask(todayISODate());
-  const [visibleTitle, setVisibleTitle] = useState(task.title);
-  const [failedTitle, setFailedTitle] = useState<string | null>(null);
-  useEffect(() => {
-    if (!failedTitle) setVisibleTitle(task.title);
-  }, [task.title, failedTitle]);
-  const saveTitle = async (title: string): Promise<void> => {
-    setVisibleTitle(title);
-    try {
-      await rename.mutateAsync({ organizationId: task.organizationId, taskId: task.id, title });
-      setFailedTitle(null);
-    } catch {
-      setFailedTitle(title);
-    }
-  };
+  const { visibleTitle, failedTitle, saveTitle } = useTitleEdit(task);
 
   return (
     <ObjectSurface object={object} surfaceId="today">
@@ -173,7 +215,7 @@ export default function HubTaskRow({
         {...(className === undefined ? {} : { className })}
         interactive={false}
         leading={<StatusIcon type={task.stateType} />}
-        {...(task.summary === null ? {} : { subtitle: task.summary, wrap: 'all' as const })}
+        {...subtitleProps(task.summary, detail)}
         title={
           <>
             {lead ? (
@@ -183,9 +225,7 @@ export default function HubTaskRow({
             ) : null}
             <EditableTitle
               value={visibleTitle}
-              onSave={(title) => {
-                void saveTitle(title);
-              }}
+              onSave={saveTitle}
               canEdit={canRename}
               ariaLabel={`Task title: ${visibleTitle}`}
               className="text-on-surface text-title-medium min-w-0"
@@ -199,12 +239,13 @@ export default function HubTaskRow({
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  void saveTitle(failedTitle);
+                  saveTitle(failedTitle);
                 }}
               >
                 Retry
               </Button>
             ) : null}
+            {actions}
             <Button asChild variant="ghost" size="sm" iconOnly>
               <Link href={href} aria-label={`Open ${visibleTitle} details`}>
                 <OpenInNew aria-hidden="true" />

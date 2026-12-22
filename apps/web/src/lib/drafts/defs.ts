@@ -182,8 +182,7 @@ export async function patchComposerDraft(
 
 /** Delete a draft the person no longer wants; a draft already gone is not an error. */
 export async function deleteComposerDraft(draftId: string): Promise<void> {
-  // A delete answers 204 with no body, so it cannot go through `unwrap`, which parses one. The
-  // typed client only names the 204, so the response is read as a plain `Response` to see a 404.
+  // The typed client only names the 204, so the response is read as a plain `Response` to see a 404.
   const response: Response = await api.v1.me.drafts[':id'].$delete({ param: { id: draftId } });
   if (response.ok) return;
   const error = await readProblemError(response, 'Could not delete that draft.');

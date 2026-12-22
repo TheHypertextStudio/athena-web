@@ -1,0 +1,297 @@
+import '@testing-library/jest-dom/vitest';
+
+import type { HubTaskItem, HubTodayOut } from '../../src/lib/contracts/hub';
+import type { NeedsYouItem, NeedsYouQueue } from '../../src/components/today/needs-you-items';
+import { dismissAllNotices, Toaster } from '@docket/ui/components';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { JSX } from 'react';
+
+import NeedsAttention from '../../src/components/today/needs-attention';
+import { queryKeys } from '../../src/lib/query';
+
+/** The one prop the stand-in chip draws. */
+interface OrgChipStub {
+  readonly name: string;
+}
+
+/** The RPC client's argument for a JSON write. */
+interface JsonCall {
+  readonly json: unknown;
+}
+
+const calls = vi.hoisted(() => ({
+  defer: vi.fn(),
+  resume: vi.fn(),
+  delegate: vi.fn(),
+  context: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('../../src/components/org-chip', () => ({
+  OrgChip: ({ name }: OrgChipStub) => <span>{name}</span>,
+}));
+vi.mock('@/lib/auth-client', () => ({ useSession: () => ({ data: { user: { id: 'me' } } }) }));
+vi.mock('@/lib/api', () => {
+  const page = (items: readonly unknown[]) => () => Promise.resolve(Response.json({ items }));
+  const member = (actorId: string, displayName: string, userId: string): unknown => ({
+    actorId,
+    displayName,
+    userId,
+    avatar: null,
+    status: 'active',
+    roleId: null,
+  });
+  const post = (record: (json: unknown) => Response) => ({
+    $post: ({ json }: JsonCall) => Promise.resolve(record(json)),
+  });
+  return {
+    api: {
+      v1: {
+        hub: {
+          'needs-you': {
+            deferrals: post(calls.defer),
+            returns: post(calls.resume),
+            delegations: post(calls.delegate),
+            context: post(calls.context),
+          },
+        },
+        orgs: {
+          ':orgId': {
+            members: { $get: page([member('a-me', 'Me', 'me'), member('a-p', 'Priya', 'p')]) },
+            roles: { $get: page([]) },
+          },
+        },
+      },
+    },
+  };
+});
+
+const DATE = '2026-10-06';
+const task = {
+  id: '01JQ00000000000000000000T1',
+  organizationId: '01JQ000000000000000000000A',
+  title: 'Send the donor notes',
+  summary: null,
+  state: 'todo',
+  stateType: 'unstarted',
+  dueDate: null,
+} as unknown as HubTaskItem;
+const review = {
+  kind: 'review',
+  claimId: 'claim-1',
+  organizationId: task.organizationId,
+  agent: { actorId: 'bot', name: 'Notes bot', spawnLabel: null },
+  task: { id: task.id, organizationId: task.organizationId, title: task.title },
+  requestedAt: '2026-10-06T10:00:00.000Z',
+  summary: 'Drafted 12 notes.',
+  context: null,
+  contextUnavailable: false,
+} as unknown as NeedsYouItem;
+const request = {
+  kind: 'context_request',
+  requestId: 'req-1',
+  organizationId: task.organizationId,
+  agent: { actorId: 'bot', name: 'Notes bot', spawnLabel: null },
+  from: { actorId: 'a-p', name: 'Priya' },
+  requestedAt: '2026-10-06T10:00:00.000Z',
+  title: 'Renew the venue contract',
+  detail: 'Sign for **two years**.',
+  note: 'What did we pay last year?',
+} as unknown as NeedsYouItem;
+
+/** The section reading the same two cached queries Today reads. */
+function Page(): JSX.Element {
+  const queue = useQuery<NeedsYouQueue>({ queryKey: queryKeys.hubNeedsYou(), enabled: false });
+  const today = useQuery<HubTodayOut>({ queryKey: queryKeys.today(DATE), enabled: false });
+  return (
+    <NeedsAttention
+      reviews={today.data?.needsAttention.approvals ?? []}
+      approvals={[]}
+      blocked={[]}
+      dueToday={[]}
+      orgName={() => 'Acme'}
+      waiting={queue.data?.items ?? []}
+      date={DATE}
+      displayTimezone="America/Los_Angeles"
+    />
+  );
+}
+
+function open(items: readonly NeedsYouItem[], approvals: readonly HubTaskItem[]): void {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(queryKeys.hubNeedsYou(), { items, total: items.length });
+  client.setQueryData(queryKeys.today(DATE), { needsAttention: { approvals } });
+  render(
+    <QueryClientProvider client={client}>
+      <Page />
+      <Toaster />
+    </QueryClientProvider>,
+  );
+}
+
+async function choose(name: string): Promise<void> {
+  fireEvent.keyDown(screen.getByRole('button', { name: `More actions for ${task.title}` }), {
+    key: 'Enter',
+  });
+  fireEvent.click(await screen.findByRole('menuitem', { name }));
+}
+
+const reviewRef = { kind: 'review', claimId: 'claim-1' };
+
+beforeEach(() => {
+  for (const call of Object.values(calls)) {
+    call.mockReset().mockImplementation(() => new Response(null, { status: 204 }));
+  }
+});
+afterEach(() => {
+  dismissAllNotices();
+  cleanup();
+});
+
+it('defers a row, takes it off the page, and brings it back with Undo', async () => {
+  open([review], [task]);
+  await choose('In 1 hour');
+
+  await waitFor(() => {
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
+  expect(calls.defer).toHaveBeenCalledWith({
+    item: reviewRef,
+    until: expect.stringMatching(/Z$/) as string,
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => {
+    expect(calls.resume).toHaveBeenCalledWith({ item: reviewRef });
+  });
+});
+
+it('puts the row back when the defer fails', async () => {
+  calls.defer.mockImplementation(() => new Response('{}', { status: 500 }));
+  open([review], [task]);
+  await choose('Tomorrow morning');
+
+  expect(await screen.findByText('Something went wrong on our side.')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /Needs attention/ })).toBeInTheDocument();
+});
+
+it('asks for a time later than now before deferring to a picked time', async () => {
+  open([review], [task]);
+  await choose('Pick a time');
+  const dialog = await screen.findByRole('dialog', { name: 'Defer until' });
+  fireEvent.change(within(dialog).getByLabelText('Date and time'), {
+    target: { value: '2020-01-01T09:00' },
+  });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Defer' }));
+
+  expect(await within(dialog).findByText('Choose a time later than now.')).toBeInTheDocument();
+  expect(calls.defer).not.toHaveBeenCalled();
+});
+
+it('asks Athena unless a teammate is chosen, and never lists the person themselves', async () => {
+  open([review], [task]);
+  await choose('Ask for context');
+  const dialog = await screen.findByRole('dialog', { name: 'Ask for context' });
+  fireEvent.click(within(dialog).getByLabelText('Who to ask'));
+  expect(await screen.findByRole('option', { name: /Priya/ })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Me' })).not.toBeInTheDocument();
+  const priya = screen.getByRole('option', { name: /Priya/ });
+  fireEvent.click(within(priya).getByRole('button'));
+  fireEvent.change(within(dialog).getByLabelText(/What do you want to know/), {
+    target: { value: 'Who approved the list?' },
+  });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Ask' }));
+
+  await waitFor(() => {
+    expect(calls.delegate).toHaveBeenCalledWith({
+      item: reviewRef,
+      to: { kind: 'member', actorId: 'a-p' },
+      note: 'Who approved the list?',
+    });
+  });
+  expect(await screen.findByText('Asked Priya for context')).toBeInTheDocument();
+});
+
+it('says what an approval allows and why', () => {
+  const decision = {
+    kind: 'decision',
+    sessionId: 'session-1',
+    proposalGroupId: 'g1',
+    task: { id: task.id, organizationId: task.organizationId, title: task.title },
+    items: [{ summary: 'Send 38 emails' }, { summary: 'Mark the task done' }],
+    rationale: 'The notes are ready to send.',
+    context: null,
+    contextUnavailable: false,
+  } as unknown as NeedsYouItem;
+  open([decision], [task]);
+
+  const rows = screen.getByLabelText('Review');
+  expect(within(rows).getByText('Send 38 emails')).toBeInTheDocument();
+  expect(within(rows).getByText('Mark the task done')).toBeInTheDocument();
+  expect(within(rows).getByText('The notes are ready to send.')).toBeInTheDocument();
+});
+
+it('shows context in full under the row it was asked for', () => {
+  const answered = {
+    ...review,
+    context: {
+      from: { actorId: 'a-p', name: 'Priya' },
+      summary: 'The board approved it.\n\nThe list is final.',
+      at: '2026-10-06T11:00:00.000Z',
+      sources: [],
+    },
+  } as unknown as NeedsYouItem;
+  open([answered], [task]);
+
+  const rows = screen.getByLabelText('Review');
+  expect(rows).toHaveTextContent('Context from Priya');
+  expect(rows).toHaveTextContent('The board approved it.');
+  expect(rows).toHaveTextContent('The list is final.');
+});
+
+it('says when nobody answered', () => {
+  open([{ ...review, contextUnavailable: true } as NeedsYouItem], [task]);
+  expect(screen.getByLabelText('Review')).toHaveTextContent('Nobody answered your request');
+});
+
+it('lets a person answer a teammate who asked for context', async () => {
+  open([request], []);
+  const group = screen.getByLabelText('Asked of you');
+  expect(within(group).getByText('What did we pay last year?')).toBeInTheDocument();
+  expect(group).toHaveTextContent('Priya, about Renew the venue contract');
+  expect(group).toHaveTextContent('Sign for two years.');
+
+  const send = within(group).getByRole('button', { name: 'Send' });
+  expect(send).toBeDisabled();
+  fireEvent.change(within(group).getByLabelText('Reply to Priya about Renew the venue contract'), {
+    target: { value: '$4,200 for the year.' },
+  });
+  fireEvent.click(send);
+
+  await waitFor(() => {
+    expect(calls.context).toHaveBeenCalledWith({
+      requestId: 'req-1',
+      summary: '$4,200 for the year.',
+    });
+  });
+  await waitFor(() => {
+    expect(screen.queryByLabelText('Asked of you')).not.toBeInTheDocument();
+  });
+});
+
+it('keeps a reply that did not send', async () => {
+  calls.context.mockImplementation(() => new Response('{}', { status: 500 }));
+  open([request], []);
+  const field = screen.getByLabelText('Reply to Priya about Renew the venue contract');
+  fireEvent.change(field, { target: { value: 'About $4,200.' } });
+  fireEvent.keyDown(field, { key: 'Enter', metaKey: true });
+
+  await waitFor(() => {
+    expect(calls.context).toHaveBeenCalled();
+  });
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+  });
+  expect(field).toHaveValue('About $4,200.');
+});

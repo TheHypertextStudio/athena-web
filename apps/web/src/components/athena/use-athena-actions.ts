@@ -9,7 +9,8 @@ import {
   type PersonalAthenaTransport,
 } from '@/lib/athena/query-defs';
 import type { PersonalAthenaContext, PersonalAthenaSessionDetail } from '@/lib/athena/presentation';
-import { ApiRequestError, queryKeys, unwrap, useApiMutation } from '@/lib/query';
+import { ApiRequestError, unwrap, useApiMutation } from '@/lib/query';
+import { queryKeys } from '@/lib/query-keys';
 
 interface AthenaActionsOptions {
   readonly selectedId: string;

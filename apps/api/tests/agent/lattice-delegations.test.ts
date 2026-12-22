@@ -208,7 +208,6 @@ describe('durable Lattice assignment delegations', () => {
         docketTaskId: fixture.targetTask.id,
         docketAssignmentId: fixture.assignment.id,
       },
-      model: 'poolside/laguna-s-2.1',
     });
 
     deps.pollResult = {

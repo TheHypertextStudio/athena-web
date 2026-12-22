@@ -6,7 +6,8 @@
  * pending, running, or waiting on a question, across the caller's personal Athena and their
  * workspaces. Visibility follows session delivery, not deciding: an Athena session only for its
  * owner, a registered agent's session for any member of its workspace, and a task-bound one only
- * while its Task is visible. Mobile Home and the Working widget read it.
+ * while its Task is visible. Tasks held from the work queue come from `hub-claimed-work.ts`. Web
+ * Today, mobile Home and the Working widget read it.
  */
 import { agentDelegation, agentSession, db, latticeConnection } from '@docket/db';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
@@ -15,6 +16,7 @@ import type { z } from 'zod';
 import type { HubAgentWorkOut, HubWorkingOut } from '../contracts/hub-decisions';
 import { eligibleLatticeTasks } from '../agent/lattice-routing';
 import { pendingElicitationsFor } from '../services/elicitation-service';
+import { claimedWorkFor } from './hub-claimed-work';
 import {
   agentCard,
   loadAgentNames,
@@ -159,7 +161,7 @@ async function latticeQueueDepth(userId: string): Promise<number> {
  * Build the list of agents working for the caller right now.
  *
  * @param userId - The authenticated user.
- * @param limit - The most sessions to return; `total` still counts all of them.
+ * @param limit - The most sessions, and the most claims, to return; `total` counts every session.
  * @returns working sessions, most recently active first.
  */
 export async function buildHubWorking(
@@ -168,9 +170,12 @@ export async function buildHubWorking(
 ): Promise<z.input<typeof HubWorkingOut>> {
   const scope = await loadCallerScope(userId);
   const orgIds = [...new Set(scope.callers.map((caller) => caller.organizationId))];
-  const candidates = await loadWorkingSessions(userId, orgIds);
-  const latticeQueued = await latticeQueueDepth(userId);
-  if (candidates.length === 0) return { items: [], total: 0, latticeQueued };
+  const [candidates, latticeQueued, claims] = await Promise.all([
+    loadWorkingSessions(userId, orgIds),
+    latticeQueueDepth(userId),
+    claimedWorkFor(scope.callers, limit),
+  ]);
+  if (candidates.length === 0) return { items: [], total: 0, claims, latticeQueued };
 
   const tasks = await loadVisibleTasks(candidates, scope.callers);
   const visible = new Set(withinTaskVisibility(candidates, tasks).map((row) => row.id));
@@ -191,6 +196,7 @@ export async function buildHubWorking(
   return {
     items: shown.map((row) => toWork(row, tasks, agents, questions, lattice)),
     total: sessions.length,
+    claims,
     latticeQueued,
   };
 }

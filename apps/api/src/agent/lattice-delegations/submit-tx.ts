@@ -13,6 +13,8 @@ import { authorizeDelegation } from './authorization';
 import { settleCancellationIntent } from './cancellation';
 import { ownerAlreadyCanceled, settledAs, settleFailureInTransaction } from './settlement';
 import {
+  DEVICE_RETRY_MS,
+  DEVICE_WAIT_MS,
   SUBMISSION_DEADLINE_GRACE_MS,
   SUBMISSION_LEASE_MS,
   TRANSIENT_RETRY_MS,
@@ -271,6 +273,39 @@ export async function deferRateLimitedSubmission(
       .where(eq(agentSession.id, row.sessionId));
     return 'skipped';
   });
+}
+
+/**
+ * Keep work waiting while its device is offline, so a short sleep does not stop it.
+ *
+ * @remarks
+ * The wait is counted from when the work was given, and the stored reachability is what tells the
+ * session detail that the work is waiting (`isWaitingForDevice`).
+ *
+ * @param row - The leased, prepared delegation.
+ * @param now - The instant of this pass.
+ * @returns whether the work keeps waiting; `false` once the wait is over and it should stop.
+ */
+export async function waitForOfflineDevice(row: DelegationRow, now: Date): Promise<boolean> {
+  const waitEndsAt = row.createdAt.getTime() + DEVICE_WAIT_MS;
+  if (now.getTime() >= waitEndsAt) return false;
+  await db
+    .update(agentDelegation)
+    .set({
+      runtimeReachability: 'unreachable',
+      nextPollAt: new Date(Math.min(now.getTime() + DEVICE_RETRY_MS, waitEndsAt)),
+      submissionLeaseToken: null,
+      submissionLeaseExpiresAt: null,
+    })
+    .where(
+      and(
+        eq(agentDelegation.id, row.id),
+        eq(agentDelegation.status, 'prepared'),
+        // An owner who canceled during this pass is settled by the scheduler's cancellation pass.
+        eq(agentDelegation.submissionLeaseToken, row.submissionLeaseToken ?? ''),
+      ),
+    );
+  return true;
 }
 
 /** Transition a leased prepared delegation to `submitted` and advance its session state. */

@@ -13,6 +13,7 @@ import { athenaChapterRoutes } from './me-athena-chapter-routes';
 import meAthenaChanges from './me-athena-undo';
 import { currentChat } from './me-athena/chat-helpers';
 import { decisionRoutes } from './me-athena/decision-routes';
+import { resendRoutes } from './me-athena/resend-routes';
 import { overviewChatRoutes } from './me-athena/overview-chat-routes';
 import { createSessionRoutes } from './me-athena/session-routes';
 import { streamRoutes } from './me-athena/stream-routes';
@@ -27,6 +28,7 @@ const meAthena = new Hono<AppEnv>()
   )
   .route('/', streamRoutes)
   .route('/', createSessionRoutes({ dispatchAthenaWork, interruptAthenaWork }))
+  .route('/', resendRoutes)
   .route('/', decisionRoutes);
 
 export default meAthena;

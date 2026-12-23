@@ -17,6 +17,7 @@ import { resolveAthenaDisplay, resolveAthenaDisplays } from '../me-athena-contex
 import { toPersonalActivityOut } from '../me-athena-activity';
 import { athenaWorkConditions, type AthenaWorkScope } from '../me-athena-scope';
 
+import { deviceFailureFor } from './device-recovery';
 import {
   DEFAULT_ACTIVITY_QUERY,
   DEFAULT_OVERVIEW_QUERY,
@@ -316,14 +317,16 @@ export async function personalDetail(
   query: ActivityHistoryQuery = DEFAULT_ACTIVITY_QUERY,
 ): Promise<z.input<typeof AthenaSessionDetailOut>> {
   const session = await loadOwnedSession(ownerUserId, id);
-  const [summary, page] = await Promise.all([
+  const [summary, page, deviceFailure] = await Promise.all([
     personalSummaryForSession(ownerUserId, session),
     sessionActivityHistoryPage(id, query),
+    deviceFailureFor(session),
   ]);
   return {
     ...summary,
     activities: page.activities.map(toPersonalActivityOut),
     ...(page.nextCursor ? { activityNextCursor: page.nextCursor } : {}),
+    ...(deviceFailure ? { deviceFailure } : {}),
   };
 }
 

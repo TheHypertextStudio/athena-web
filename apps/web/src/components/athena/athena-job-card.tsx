@@ -42,6 +42,7 @@ import {
 } from '@/lib/athena/query-defs';
 import { queryKeys, useApiQuery } from '@/lib/query';
 
+import { JobDevicePicker } from './job-device-picker';
 import { JobCardBody, type JobMenuAction, JobOverflowMenu, JobReplyForm } from './job-card-parts';
 import { pendingCommentReview, ReviewRequest } from './pending-comment-review';
 import { type AssignmentRepeat, useAssignmentRepeat } from './use-assignment-repeat';
@@ -296,6 +297,9 @@ function JobCardSections({
 }: JobCardSectionsProps): JSX.Element {
   return (
     <>
+      {detail?.deviceFailure?.canResend ? (
+        <JobDevicePicker sessionId={job.id} waiting={detail.deviceFailure.waiting} />
+      ) : null}
       {replyOpen && !permissions.isFinished ? (
         <JobReplyForm
           pending={actions.pending}

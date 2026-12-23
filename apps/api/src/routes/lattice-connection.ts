@@ -18,7 +18,9 @@ import { db, latticeConnection, latticeCredential } from '@docket/db';
 import {
   LatticeUnavailableError,
   LatticeOAuthError,
+  deviceUnavailableReason,
   latticeCredentialNeedsRefresh,
+  listLatticeDevices,
   parseLatticeCredential,
   refreshLatticeCredential,
   type LatticeCredentialRecord,
@@ -305,4 +307,49 @@ export async function latticeGatewayContext(
     accessToken: credential.accessToken,
     baseUrl,
   };
+}
+
+/**
+ * Point Athena at one of the owner's devices, after checking the live account for it.
+ *
+ * @remarks
+ * Selecting a device the account does not have would leave a connection that fails every turn, so
+ * the stored choice only changes once the gateway has confirmed the device.
+ *
+ * @param connection - The owner-matched connection row.
+ * @param deviceId - The device to use.
+ * @param enabled - Whether Athena's work runs on it from now on.
+ * @param mustBeReady - Refuse a device that could not take work right now.
+ * @returns The updated connection.
+ * @throws {LatticeUnavailableError} `device_missing` when the account does not have the device, the
+ * device's own reason when `mustBeReady` rules it out, or any reason the gateway could not be read.
+ */
+export async function pointAtLatticeDevice(
+  connection: LatticeConnectionRow,
+  deviceId: string,
+  enabled: boolean,
+  mustBeReady = false,
+): Promise<LatticeConnectionRow> {
+  const devices = await listLatticeDevices(await latticeGatewayContext(connection));
+  const device = devices.find((candidate) => candidate.id === deviceId);
+  if (!device) throw new LatticeUnavailableError('device_missing');
+  const refusal = mustBeReady ? deviceUnavailableReason(device.status) : null;
+  if (refusal) throw new LatticeUnavailableError(refusal);
+  const [updated] = await db
+    .update(latticeConnection)
+    .set({
+      accountId: device.accountId,
+      deviceId: device.id,
+      deviceName: device.name,
+      deviceStatus: device.status,
+      enabled,
+      status: 'connected',
+      lastFailureReason: null,
+      lastFailureAt: null,
+      lastVerifiedAt: new Date(),
+    })
+    .where(eq(latticeConnection.id, connection.id))
+    .returning();
+  /* v8 ignore next -- @preserve defensive: the row was just loaded and connections are never deleted */
+  return updated ?? connection;
 }

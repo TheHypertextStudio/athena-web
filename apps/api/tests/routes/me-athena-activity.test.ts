@@ -126,7 +126,7 @@ describe('toPersonalActivityOut', () => {
       }),
     );
     expect(out.body).toEqual({
-      text: 'Athena did not receive the Lattice result before it expired.',
+      text: 'Athena stopped because the chosen computer did not answer in time.',
     });
   });
 

@@ -6,7 +6,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { okResponse } from '../support/query';
 
-const { chatGet, personalPost, elicitationsGet, presencePost, mcpWidgetsGet } = vi.hoisted(() => ({
+const {
+  chatGet,
+  personalPost,
+  elicitationsGet,
+  presencePost,
+  mcpWidgetsGet,
+  devicesGet,
+  resendPost,
+} = vi.hoisted(() => ({
+  devicesGet: vi.fn(),
+  resendPost: vi.fn(),
   chatGet: vi.fn(),
   personalPost: vi.fn(),
   elicitationsGet: vi.fn(),
@@ -37,6 +47,8 @@ vi.mock('../../src/lib/api', () => ({
               json: async () => ({ items: [], nextCursor: null }),
             }),
           },
+          lattice: { devices: { $get: devicesGet } },
+          sessions: { ':id': { resend: { $post: resendPost } } },
           'mcp-apps': { widgets: { $get: mcpWidgetsGet } },
         },
         elicitations: { $get: elicitationsGet, presence: { $post: presencePost } },
@@ -268,6 +280,67 @@ describe('AthenaWorkspace', () => {
         scrollTargets.some((target) => target.getAttribute('data-athena-job') === 'needs_1'),
       ).toBe(true);
     });
+  });
+
+  it('moves on to the new run after stopped work is sent to another computer', async () => {
+    const stopped = job({
+      id: 'stopped_1',
+      objective: 'Draft the release note',
+      status: 'failed',
+      queueState: 'finished',
+    });
+    const resent = job({ id: 'resent_1', objective: 'Draft the release note, second run' });
+    const lanes = {
+      needsYou: [],
+      working: [] as PersonalAthenaSessionSummary[],
+      finished: [stopped],
+    };
+    const source = transport();
+    vi.mocked(source.queue).mockImplementation(() =>
+      Promise.resolve(
+        okResponse({
+          counts: { needsYou: 0, working: lanes.working.length, finished: 1 },
+          currentChat: null,
+          sessions: lanes,
+        }),
+      ),
+    );
+    vi.mocked(source.detail).mockImplementation((id: string) =>
+      Promise.resolve(
+        okResponse({
+          ...(id === 'resent_1' ? resent : stopped),
+          activities: [],
+          ...(id === 'stopped_1'
+            ? {
+                deviceFailure: {
+                  reason: 'offline',
+                  deviceName: 'Mac Studio',
+                  waiting: false,
+                  canResend: true,
+                },
+              }
+            : {}),
+        }),
+      ),
+    );
+    devicesGet.mockResolvedValue(
+      okResponse({
+        devices: [{ id: 'lat_laptop', name: 'MacBook Air', status: 'reachable', ready: true }],
+        unavailableReason: null,
+      }),
+    );
+    resendPost.mockImplementation(() => {
+      lanes.working = [resent];
+      return Promise.resolve(okResponse({ ...resent, activities: [] }));
+    });
+    renderWorkspace({ transport: source });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to MacBook Air' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Draft the release note, second run' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Stopped because Mac Studio is offline')).not.toBeInTheDocument();
   });
 
   it('switches the ledger when another filter is picked', async () => {

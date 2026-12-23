@@ -5,7 +5,7 @@
  * These intentionally sit between the personal API and React. The personal API lane can replace
  * the structural transport types without changing the rail, job card, or work-ledger components.
  */
-import type { SessionActivityOut } from '@docket/athena/agent-contract';
+import type { AthenaDeviceFailureOut, SessionActivityOut } from '@docket/athena/agent-contract';
 import type { McpAppPresentation } from '@docket/integrations/mcp-apps-contract';
 
 import { describeToolActivity } from './describe-proposal';
@@ -111,6 +111,8 @@ export interface PersonalAthenaSessionDetail extends PersonalAthenaSessionSummar
   readonly decision?: PersonalAthenaDecision | null | undefined;
   readonly activities: readonly PersonalAthenaActivity[];
   readonly activityNextCursor?: string | undefined;
+  /** Set when the computer the work was sent to is holding it up or stopped it. */
+  readonly deviceFailure?: AthenaDeviceFailureOut | undefined;
   readonly result?:
     | {
         readonly title: string;

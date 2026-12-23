@@ -13,6 +13,10 @@
  * machine whose last three runs all failed rests for an hour, and a connection that needs its owner
  * to sign in again gets nothing until they do.
  *
+ * A machine that is asleep, or no longer on the account, cannot take anything. Docket sends it one
+ * labeled task, which names the device and asks the owner to pick another, and holds the rest until
+ * a device can take them.
+ *
  * Each machine takes at most {@link LATTICE_MACHINE_CONCURRENCY} delegations at once; the rest
  * wait and are reported as queue depth. A task is routed at most once per owner: an existing
  * assignment on it, in any status, means a person already decided what happens to it.
@@ -47,6 +51,7 @@ import { buildTaskViewFilter } from '../routes/task-helpers';
 import { candidateTasks, isFree, workOrder, type TaskRow } from '../services/work-queue-candidates';
 import { mayPickUp, pickupRule } from '../services/work-queue-pickup';
 import { createAthenaAssignment } from './assignments';
+import { checkDevice, deviceFailureReason, isWaitingForDevice } from './lattice-delegations/device';
 import type { LatticeDelegationDependencies } from './lattice-delegations/types';
 import { latticeDelegationDependencies } from './lattice-delegation-runtime';
 
@@ -129,6 +134,38 @@ export async function latticeRestsUntil(connectionId: string, now: Date): Promis
   return until > now ? until : null;
 }
 
+/**
+ * Whether the connection's chosen device can take work now.
+ *
+ * @remarks
+ * A relay that cannot be read says nothing about the device, so work still goes ahead and the
+ * submission's own retry handles the outage.
+ */
+async function deviceIsReady(
+  connection: ConnectionRow,
+  deps: LatticeDelegationDependencies,
+): Promise<boolean> {
+  try {
+    const target = { latticeId: connection.deviceId ?? '', accountId: connection.accountId };
+    return checkDevice(await deps.listRuntimes(connection), target, new Date()).ok;
+  } catch (err) {
+    console.error(`lattice routing could not check connection ${connection.id}:`, err);
+    return true;
+  }
+}
+
+/** Whether the owner's latest run already shows them that the chosen device cannot work. */
+async function ownerKnowsDeviceIsOut(connection: ConnectionRow): Promise<boolean> {
+  const [latest] = await db
+    .select()
+    .from(agentDelegation)
+    .where(eq(agentDelegation.connectionId, connection.id))
+    .orderBy(desc(agentDelegation.createdAt))
+    .limit(1);
+  if (latest?.runtimeId !== connection.deviceId) return false;
+  return isWaitingForDevice(latest) || deviceFailureReason(latest.failureCode) !== null;
+}
+
 /** The owner already has an assignment on the task, whatever became of it. */
 function routedFor(ownerUserId: string): SQL {
   return exists(
@@ -205,9 +242,9 @@ async function nextReadyTask(
   return null;
 }
 
-/** The objective a routed assignment hands Athena on the Lattice machine. */
+/** The objective for a routed assignment, task title first because lists cut long objectives off. */
 function objectiveFor(title: string): string {
-  return `Do this task and report what you did, with anything that needs my decision: ${title}`;
+  return `${title}\n\nDo this task and report what you did, with anything that needs my decision.`;
 }
 
 /** Start one task on the owner's machine; `false` when the owner can no longer reach it. */
@@ -235,23 +272,42 @@ async function startOnMachine(
   }
 }
 
+/** How many tasks one pass may start on a machine, and whether unlabeled work counts. */
+interface RoutingAllowance {
+  readonly starts: number;
+  readonly readyWork: boolean;
+}
+
+/** Decide what one machine may be given in this pass, before any task is chosen. */
+async function routingAllowance(
+  connection: ConnectionRow,
+  free: number,
+  deps: LatticeDelegationDependencies,
+): Promise<RoutingAllowance> {
+  const nothing = { starts: 0, readyWork: false };
+  if (free <= 0 || (await latticeRestsUntil(connection.id, new Date())) !== null) return nothing;
+  if (await deviceIsReady(connection, deps))
+    return { starts: free, readyWork: connection.readyWork };
+  return (await ownerKnowsDeviceIsOut(connection)) ? nothing : { starts: 1, readyWork: false };
+}
+
 /** Fill one machine's free slots: labeled tasks first, then work any agent could take. */
 async function routeMachine(
   connection: ConnectionRow,
   concurrency: number,
   deps: LatticeDelegationDependencies,
 ): Promise<{ routed: number; machine: LatticeRoutingMachine }> {
-  const { id: connectionId, deviceName, ownerUserId, readyWork } = connection;
+  const { id: connectionId, deviceName, ownerUserId } = connection;
   const waiting = await eligibleLatticeTasks(ownerUserId);
-  const restsUntil = await latticeRestsUntil(connectionId, new Date());
   let running = await runningDelegations(connectionId);
+  const allowed = await routingAllowance(connection, concurrency - running, deps);
   let routed = 0;
   let labeled = 0;
   const tried = new Set<string>();
-  while (restsUntil === null && running < concurrency) {
+  while (routed < allowed.starts && running < concurrency) {
     const next =
       waiting.find((row) => !tried.has(row.id)) ??
-      (readyWork ? await nextReadyTask(ownerUserId, tried) : null);
+      (allowed.readyWork ? await nextReadyTask(ownerUserId, tried) : null);
     if (!next) break;
     tried.add(next.id);
     if (!(await startOnMachine(ownerUserId, next, deps))) continue;

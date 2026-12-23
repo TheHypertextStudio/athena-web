@@ -244,6 +244,7 @@ export function adaptAthenaDetail(detail: AthenaApiSessionDetail): PersonalAthen
     ...summary,
     activities,
     ...(detail.activityNextCursor ? { activityNextCursor: detail.activityNextCursor } : {}),
+    deviceFailure: detail.deviceFailure,
     decision: pendingApproval
       ? {
           kind: 'approval',

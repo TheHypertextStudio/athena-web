@@ -125,6 +125,8 @@ async function createPreparedDelegationInTx(input: PreparedDelegationTxInput): P
     taskId,
     connectionId: connection.id,
     runtimeId: input.runtimeId,
+    // Kept from the start, so work that never left Docket can still name the device it was for.
+    runtimeName: connection.deviceName,
     logicalSubmissionId: input.logicalSubmissionId,
     workId: input.workId,
     replyKeyCiphertext: input.replyKeyCiphertext,

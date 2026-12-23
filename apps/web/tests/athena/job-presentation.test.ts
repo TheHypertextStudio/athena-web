@@ -227,6 +227,24 @@ describe('jobStatusLine', () => {
   });
 });
 
+describe('a run that has not done anything yet', () => {
+  it('says when it started instead of repeating the request', () => {
+    const detail = detailWith({
+      activities: [
+        {
+          id: 'asked',
+          type: 'message',
+          author: 'user',
+          createdAt: '2026-07-15T16:00:00.000Z',
+          text: summary.objective,
+        },
+      ],
+    });
+
+    expect(jobStatusLine(detail, summary, NOW)).toMatch(/^Started /);
+  });
+});
+
 describe('decisionSentence', () => {
   it('describes the newest tool activity when it carried its raw call through', () => {
     const detail = detailWith({

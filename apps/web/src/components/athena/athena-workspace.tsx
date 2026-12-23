@@ -22,6 +22,7 @@ import {
   ledgerFilterOf,
   resolveLedgerFilter,
 } from '@/components/athena/athena-work-ledger';
+import { FollowWorkContext } from '@/components/athena/follow-work';
 import { usePageContext } from '@/components/athena/page-context';
 import { VoiceLaunch } from '@/components/athena/voice-launch';
 import { api } from '@/lib/api';
@@ -70,6 +71,8 @@ interface LedgerFocus {
   readonly selected: PersonalAthenaSessionSummary | undefined;
   readonly scrollId: string | null;
   readonly select: (id: string) => void;
+  /** Select a run that just started, as soon as the queue lists it. */
+  readonly follow: (id: string) => void;
   readonly scrolled: () => void;
 }
 
@@ -81,6 +84,8 @@ function useLedgerFocus(
   const [filter, setFilter] = useState<AthenaWorkLedgerFilter>('needs_you');
   const [selectedId, setSelectedId] = useState(initialSessionId);
   const [scrollId, setScrollId] = useState(initialSessionId);
+  const [followedId, setFollowedId] = useState<string | null>(null);
+  const followed = jobs.find((job) => job.id === followedId);
   const linked =
     scrollId === initialSessionId ? jobs.find((job) => job.id === initialSessionId) : undefined;
   const activeFilter = linked ? ledgerFilterOf(linked) : filter;
@@ -93,6 +98,13 @@ function useLedgerFocus(
       setScrollId(selected.id);
     }
   }, [selected, selectedId]);
+  useEffect(() => {
+    if (!followed) return;
+    setFilter(ledgerFilterOf(followed));
+    setSelectedId(followed.id);
+    setScrollId(followed.id);
+    setFollowedId(null);
+  }, [followed]);
   return {
     filter: activeFilter,
     selected,
@@ -107,6 +119,7 @@ function useLedgerFocus(
       setSelectedId(id);
       setScrollId(id);
     },
+    follow: setFollowedId,
     scrolled: () => {
       setFilter(activeFilter);
       setScrollId(null);
@@ -372,13 +385,15 @@ export function AthenaWorkspace({
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         <WorkColumn queue={queue} jobs={jobs} focus={focus} repeating={repeating} />
-        <ThreadColumn
-          workspaceId={workspaceId}
-          invocationContext={invocationContext ?? pageContext}
-          transport={transport}
-          initialActivityId={initialActivityId}
-          focus={focus}
-        />
+        <FollowWorkContext value={focus.follow}>
+          <ThreadColumn
+            workspaceId={workspaceId}
+            invocationContext={invocationContext ?? pageContext}
+            transport={transport}
+            initialActivityId={initialActivityId}
+            focus={focus}
+          />
+        </FollowWorkContext>
       </div>
     </Surface>
   );

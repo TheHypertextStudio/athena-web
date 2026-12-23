@@ -8,7 +8,11 @@
  * thread and merge them with the thread's own activity stream into one chronological list.
  */
 import type { ElicitationOut } from '@docket/athena/elicitation-api';
-import type { SessionActivityOut } from '@docket/athena/agent-contract';
+import type {
+  AthenaDeviceFailureOut,
+  AthenaDeviceFailureReason,
+  SessionActivityOut,
+} from '@docket/athena/agent-contract';
 import { relativeTime } from '@docket/ui';
 
 import { describeToolActivity } from './describe-proposal';
@@ -179,9 +183,14 @@ interface StateLineInput {
   readonly now: Date;
 }
 
-/** A running job's line: its newest step, or when it started. */
+/**
+ * A running job's line: its newest step, or when it started. The person's own request is already
+ * the entry's title, so until Athena does something the line says when the work began.
+ */
 function runningLine({ detail, summary, now }: StateLineInput): string {
-  const narration = detail ? newestActivityLine(detail) : null;
+  if (detail?.deviceFailure) return deviceFailureLine(detail.deviceFailure);
+  const begun = detail !== null && newestActivity(detail)?.title !== 'You asked';
+  const narration = begun ? newestActivityLine(detail) : null;
   return narration ?? `Started ${relativeTime(summary.createdAt, now)}`;
 }
 
@@ -213,6 +222,26 @@ function stoppedProgress(detail: PersonalAthenaSessionDetail): string {
   return newest ? `at ${newest}` : 'before its first step';
 }
 
+/** What each device failure says after the computer's name. */
+const DEVICE_FAILURE_PREDICATE: Readonly<Record<AthenaDeviceFailureReason, string>> = {
+  offline: 'is offline',
+  missing: 'is no longer on your Lovelace account',
+  unavailable: 'could not take the work',
+  no_reply: 'did not answer',
+};
+
+/**
+ * What the computer is doing to the work, by name: "Mac Studio is offline. Athena is waiting for
+ * it." while Docket waits, then "Stopped because Mac Studio is offline".
+ */
+function deviceFailureLine({ reason, deviceName, waiting }: AthenaDeviceFailureOut): string {
+  if (waiting) {
+    return `${deviceName ?? 'The chosen computer'} is offline. Athena is waiting for it.`;
+  }
+  const name = deviceName ?? 'the chosen computer';
+  return `Stopped because ${name} ${DEVICE_FAILURE_PREDICATE[reason]}`;
+}
+
 /**
  * A stopped job's line, always concrete: the step that failed, the step that never ran, or how far
  * the work got — "Stopped · Could not set state to In Progress", "Canceled · Did not send the
@@ -222,6 +251,7 @@ function stoppedLine({ detail, summary }: StateLineInput): string {
   const status = detail?.status ?? summary.status;
   const verb = status === 'canceled' ? 'Canceled' : 'Stopped';
   if (!detail) return verb;
+  if (detail.deviceFailure) return deviceFailureLine(detail.deviceFailure);
   const cause = jobFailureCause(detail) ?? unfinishedStepSentence(detail);
   if (cause) return `${verb} · ${cause}`;
   return `${verb} ${stoppedProgress(detail)}`;

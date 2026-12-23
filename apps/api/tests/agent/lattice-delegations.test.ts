@@ -926,7 +926,7 @@ describe('durable Lattice assignment delegations', () => {
       one(await db.select().from(schema.agentSession).where(eq(schema.agentSession.id, sessionId))),
     ).toMatchObject({
       status: 'failed',
-      currentStep: 'Athena did not receive the Lattice result before it expired.',
+      currentStep: 'Athena stopped because the chosen computer did not answer in time.',
     });
   });
 
@@ -938,7 +938,7 @@ describe('durable Lattice assignment delegations', () => {
     vi.mocked(deps.listRuntimes).mockResolvedValue([
       {
         ...runtime,
-        reachability: 'unreachable',
+        reachability: 'reachable',
         lastSeenAt: '2026-08-29T18:43:00.000Z',
       },
     ]);
@@ -984,7 +984,7 @@ describe('durable Lattice assignment delegations', () => {
       workState: 'rate_limited',
       nextPollAt: new Date(preparedAt.getTime() + 13_750),
       runtimeName: 'Mac Studio',
-      runtimeReachability: 'unreachable',
+      runtimeReachability: 'reachable',
       runtimeLastSeenAt: new Date('2026-08-29T18:43:00.000Z'),
       relayQueuePosition: null,
     });
@@ -3040,7 +3040,7 @@ describe('durable Lattice assignment delegations', () => {
       status: 'failed',
       failureCode: 'access_lost',
       workState: 'cancelled',
-      runtimeName: null,
+      runtimeName: 'Mac Studio',
       relayQueuePosition: null,
     });
     expect(
@@ -3220,7 +3220,7 @@ describe('durable Lattice assignment delegations', () => {
         status: 'failed',
         failureCode: 'oauth_invalid',
         workState: acceptedState === 'offline_queued' ? 'cancelled' : null,
-        runtimeName: null,
+        runtimeName: 'Mac Studio',
         relayQueuePosition: null,
         nextPollAt: null,
       });

@@ -21,7 +21,7 @@ export const LATTICE_DEVICE_STATUS_COPY: Readonly<
   Record<'unpaired' | 'reachable' | 'offline' | 'revoked', string>
 > = {
   reachable: 'Ready',
-  offline: 'Asleep',
+  offline: 'Offline',
   unpaired: 'Not set up',
   revoked: 'Disabled',
 };

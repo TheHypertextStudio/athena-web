@@ -26,6 +26,10 @@ export const DELEGATION_DEADLINE_MS = 30 * 60_000;
 export const MAX_POLL_BATCH = 10;
 /** Maximum prepared delegations submitted per scheduler pass. */
 export const MAX_SUBMIT_BATCH = 10;
+/** How long work waits for an offline device before it stops. */
+export const DEVICE_WAIT_MS = 5 * 60_000;
+/** How often waiting work asks again whether its device is back. */
+export const DEVICE_RETRY_MS = 60_000;
 /** Backoff delay before retrying transient relay or authorization errors. */
 export const TRANSIENT_RETRY_MS = 5_000;
 /** Lease duration granted to an active submitter claiming a prepared delegation. */

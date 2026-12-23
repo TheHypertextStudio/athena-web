@@ -27,6 +27,7 @@ import { QueryLoadFailure } from '@/components/feedback';
 import { SettingsGroup } from '@/components/settings/settings-group';
 import { SettingRow } from '@/components/settings/setting-row';
 import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
+import { latticeDevicesDef } from '@/lib/athena/lattice-defs';
 import { UserFacingError } from '@/lib/problem';
 import {
   apiQueryOptions,
@@ -277,14 +278,7 @@ export function LatticeSection(): JSX.Element {
 
   // Devices are only asked for once a grant exists — there is nothing to list before that, and
   // asking would spend a gateway round trip to learn what the status already said.
-  const devicesQ = useApiQuery(
-    apiQueryOptions(
-      queryKeys.latticeDevices(),
-      () => api.v1.me.athena.lattice.devices.$get(),
-      'Could not load your computers.',
-      { staleTime: STALE.volatile, enabled: connected },
-    ),
-  );
+  const devicesQ = useApiQuery(latticeDevicesDef(connected));
 
   // The device list succeeding is proof the gateway (and the grant behind it) is reachable right
   // now — a live signal fresher than whatever standing reason the connection status query still

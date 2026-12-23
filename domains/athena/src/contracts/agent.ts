@@ -12,9 +12,17 @@
 import { z } from 'zod';
 
 export { TurnContentBlock, TurnMessage } from '../turn-protocol';
+export {
+  AthenaDeviceFailureOut,
+  AthenaDeviceFailureReason,
+  AthenaSessionResendBody,
+} from './device-failure';
+export { AthenaPulseOut, AthenaQueueCounts } from './queue-counts';
 
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
 import { AgentId, AgentSessionId, AthenaAssignmentId, SessionActivityId } from '../ids';
+import { AthenaDeviceFailureOut } from './device-failure';
+import { AthenaQueueCounts } from './queue-counts';
 import { TaskId } from '@docket/work/ids';
 
 /** Per-agent approval policy: suggest only, act-with-approval, or fully autonomous. */
@@ -490,31 +498,12 @@ export const AthenaSessionDetailOut = AthenaSessionSummaryOut.extend({
     .describe(
       'Opaque cursor for the next older activity window; absent when the complete visible history is loaded.',
     ),
+  deviceFailure: AthenaDeviceFailureOut.optional().describe(
+    'Present when the work stopped because of the person’s own device.',
+  ),
 }).meta({ id: 'AthenaSessionDetailOut', description: 'Private Athena work and activity detail.' });
 /** Personal Athena detail value. */
 export type AthenaSessionDetailOut = z.infer<typeof AthenaSessionDetailOut>;
-
-/** Counts for the three personal Athena work lanes. */
-export const AthenaQueueCounts = z
-  .object({
-    needsYou: z.number().int().nonnegative().describe('Sessions awaiting user input or approval.'),
-    working: z.number().int().nonnegative().describe('Pending or actively running sessions.'),
-    finished: z.number().int().nonnegative().describe('Completed, failed, or canceled sessions.'),
-  })
-  .meta({ id: 'AthenaQueueCounts', description: 'Personal Athena work counts by queue lane.' });
-/** Athena queue-count value. */
-export type AthenaQueueCounts = z.infer<typeof AthenaQueueCounts>;
-
-/** Compact counts used by the ambient pulse without loading private session history. */
-export const AthenaPulseOut = z
-  .object({
-    needsYou: z.number().int().nonnegative().describe('Sessions awaiting owner input.'),
-    working: z.number().int().nonnegative().describe('Pending or actively running sessions.'),
-  })
-  .strict()
-  .meta({ id: 'AthenaPulseOut', description: 'Compact personal Athena pulse counts.' });
-/** Personal Athena pulse value. */
-export type AthenaPulseOut = z.infer<typeof AthenaPulseOut>;
 
 /** Personal Athena work grouped for direct queue rendering. */
 export const AthenaQueueOut = z

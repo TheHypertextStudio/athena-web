@@ -14,7 +14,8 @@ import {
   relayTerminalFailureCode,
 } from './authorization';
 import { cancelRemoteWork, settleCancellationIntent } from './cancellation';
-import { loadReplyKey, usableWorkKey } from './keys';
+import { checkDevice } from './device';
+import { loadReplyKey } from './keys';
 import {
   recordTransientRelayFailure,
   settleCanceled,
@@ -29,6 +30,7 @@ import {
   deferRateLimitedSubmission,
   recordAcceptedSubmission,
   submissionClaim,
+  waitForOfflineDevice,
   type SubmitOutcome,
 } from './submit-tx';
 import type {
@@ -141,14 +143,20 @@ async function buildSubmissionContext(
 ): Promise<ContextBuildResult> {
   const { row, validated, now, deps } = input;
   const { connection, replyKey, deadlineAt } = validated;
-  const runtimes = await deps.listRuntimes(connection);
-  const runtime = runtimes.find((candidate) => candidate.latticeId === row.runtimeId);
-  if (runtime?.accountId !== connection.accountId) {
+  const device = checkDevice(
+    await deps.listRuntimes(connection),
+    { latticeId: row.runtimeId, accountId: connection.accountId },
+    now,
+  );
+  if (!device.ok) {
+    if (device.code === 'device_offline' && (await waitForOfflineDevice(row, now))) {
+      return { ok: false, outcome: 'skipped' };
+    }
     const outcome = settledAs(
       await settleFailure({
         delegationId: row.id,
         sessionId: row.sessionId,
-        code: 'runtime_not_found',
+        code: device.code,
         workState: null,
         now,
       }),
@@ -156,20 +164,7 @@ async function buildSubmissionContext(
     );
     return { ok: false, outcome };
   }
-  const workKey = usableWorkKey(runtime, now);
-  if (!workKey) {
-    const outcome = settledAs(
-      await settleFailure({
-        delegationId: row.id,
-        sessionId: row.sessionId,
-        code: 'runtime_key_expired',
-        workState: null,
-        now,
-      }),
-      'failed',
-    );
-    return { ok: false, outcome };
-  }
+  const { runtime, workKey } = device;
   const instruction = await promptForSession(row);
   const command = deps.buildAgentTaskCommand({
     instruction,

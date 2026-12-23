@@ -144,8 +144,14 @@ path displays provider diagnostics. Backend resolution runs inside the generatio
 so an unusable grant settles the claimed run as failed instead of leaving it running until its
 lease expires.
 
-Tests count Docket generation rows and remote submissions. An offline selected runtime keeps the
-delegation queued and produces zero Docket generation rows.
+Tests count Docket generation rows and remote submissions. Before each submission Docket reads the
+owner's devices from the relay (`checkDevice` in `lattice-delegations/device.ts`). When the selected
+device is gone from the account or has no usable key, the delegation fails at once. When it is
+offline, the delegation stays `prepared` and is checked again on each scheduler pass for five
+minutes (`DEVICE_WAIT_MS`), then fails. The production scheduler runs every five minutes, so there
+the wait lasts between five and ten minutes, and a device that comes back is noticed on the next
+pass. None of these submit anything or produce Docket generation rows. The owner can choose where
+the work goes at any point; see **Held up by a device** in section 7.
 
 The sequence diagram separates the two execution paths and shows where Docket owns durable state:
 [`lattice-athena-round-trip.mmd`](./lattice-athena-round-trip.mmd).
@@ -259,8 +265,8 @@ Durable authorization checks the stored account and runtime together before subm
 
 `GET|PATCH|DELETE /v1/me/athena/lattice`, `POST /v1/me/athena/lattice/authorize`,
 `POST /v1/me/athena/lattice/authorize/code`, `GET /v1/me/athena/lattice/devices`,
-`POST /v1/me/athena/lattice/device`, and the browser callback at
-`/internal/integrations/lattice/callback`.
+`POST /v1/me/athena/lattice/device`, `POST /v1/me/athena/sessions/:id/resend`, and the browser
+callback at `/internal/integrations/lattice/callback`.
 
 Durable assignment jobs use the OAuth-protected gateway routes
 `GET /v1/personal-relay/lattices`, `POST /v1/personal-relay/work-items`,
@@ -297,6 +303,19 @@ machine name and state and reports the waiting count as `latticeQueued`.
 would hand the owner's agents next, under each workspace's own pickup rule. The owner turns this off
 with `readyWork` on `PATCH /v1/me/athena/lattice`, shown in Settings as "Start tasks agents can pick
 up". It is on by default.
+
+**Held up by a device.** A session whose run is waiting for its device, or failed because of it,
+carries `deviceFailure` on its detail: a `reason` (`offline`, `missing`, `unavailable`, or
+`no_reply`), the device's name when the work was sent, `waiting`, and `canResend`. The work entry shows the reason and one button for each
+ready device. `POST /v1/me/athena/sessions/:id/resend` takes the chosen `deviceId`, saves it as the
+connection's device, turns the connection on if it was off, cancels the run if it was still waiting,
+and starts a new run of the same assignment. It answers `lattice_unavailable` when that device is not ready and `conflict` when the
+work was already sent again. A run that failed on the device for its own reasons
+(`execution_failed`) is not a device failure and offers no device.
+
+While the selected device cannot take work, routing starts one labeled task, which tells the
+owner, and holds everything else until the device is back or the owner picks another. A relay that
+cannot be read says nothing about the device, so routing continues as normal.
 
 **Failures.** After three failed runs in a row a machine is sent nothing for an hour after the last
 one, so a machine that is asleep or has lost its model does not fail its way through the queue. The
@@ -458,7 +477,7 @@ Exact historical lease IDs/expiry payloads and unseen HTTP attempt counts were n
 
 Live recovery checks independently reviewed:
 
-- Stop the managed daemon, observe Asleep and refused Retry, restart, then receive one exact
+- Stop the managed daemon, observe Offline and refused Retry, restart, then receive one exact
   `OFFLINE-RECOVERED-1003` response on the same selected device.
 - Reset a send response after the canonical answer is visible: the answer remains, with no Retry,
   empty composer, and no second POST. This covers that observed response-loss timing.

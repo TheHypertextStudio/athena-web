@@ -555,10 +555,13 @@ export function JobCardBody({
   );
   const activities: readonly AthenaActivityPresentation[] = useMemo(() => {
     const raw = detail?.activities ?? [];
+    // The state line already names a device failure, so its step would only repeat it.
+    const stateLineSaysWhy = detail?.deviceFailure !== undefined;
     return raw
+      .filter((activity) => !(stateLineSaysWhy && activity.type === 'error'))
       .map(presentAthenaActivity)
       .filter((entry): entry is AthenaActivityPresentation => entry !== null);
-  }, [detail?.activities]);
+  }, [detail?.activities, detail?.deviceFailure]);
 
   function handleUndo(changeSetId: string): void {
     onUndo(changeSetId, () => {

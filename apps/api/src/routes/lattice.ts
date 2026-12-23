@@ -46,6 +46,7 @@ import {
   latticeConfigured,
   latticeGatewayContext,
   loadLatticeConnection,
+  pointAtLatticeDevice,
   recordLatticeFailure,
   type LatticeConnectionRow,
 } from './lattice-connection';
@@ -431,28 +432,8 @@ const lattice = new Hono<AppEnv>()
       const row = await requireConnection(ownerUserId);
       const body = c.req.valid('json');
       try {
-        const context = await latticeGatewayContext(row);
-        const devices = await listLatticeDevices(context);
-        const device = devices.find((candidate) => candidate.id === body.deviceId);
-        // Selecting a device the account does not have would produce a connection that fails every
-        // turn with `device_missing`; refusing here keeps the stored state truthful.
-        if (!device) throw new LatticeUnavailableError('device_missing');
-        const [updated] = await db
-          .update(latticeConnection)
-          .set({
-            accountId: device.accountId,
-            deviceId: device.id,
-            deviceName: device.name,
-            deviceStatus: device.status,
-            enabled: body.enabled ?? true,
-            status: 'connected',
-            lastFailureReason: null,
-            lastFailureAt: null,
-            lastVerifiedAt: new Date(),
-          })
-          .where(eq(latticeConnection.id, row.id))
-          .returning();
-        return ok(c, LatticeStatusOut, toLatticeStatus(updated ?? row));
+        const updated = await pointAtLatticeDevice(row, body.deviceId, body.enabled ?? true);
+        return ok(c, LatticeStatusOut, toLatticeStatus(updated));
       } catch (cause) {
         const reason = await reasonFor(cause, ownerUserId);
         return ok(c, LatticeStatusOut, {

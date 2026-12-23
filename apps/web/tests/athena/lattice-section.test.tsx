@@ -394,7 +394,7 @@ describe('LatticeSection carries no supplemental status text', () => {
 
     await screen.findByText('Mac Studio');
     // Reconnecting Lovelace never wakes a sleeping computer, so the button's weight stays scoped
-    // to account-level reasons; the device row's own "Asleep" label already carries this one.
+    // to account-level reasons; the device row's own "Offline" label already carries this one.
     const reconnect = screen.getByRole('button', { name: 'Reconnect' });
     expect(reconnect.className).not.toContain('bg-secondary-container');
   });

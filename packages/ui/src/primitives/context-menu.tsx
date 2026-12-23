@@ -50,7 +50,7 @@
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu';
 import * as React from 'react';
 
-import { Check, ChevronRight, Circle } from '../icons';
+import { Check, ChevronRight } from '../icons';
 
 import { cn } from '../lib/utils';
 import { OVERLAY_COLLISION_PADDING } from './overlay-inset';
@@ -340,7 +340,7 @@ export function ContextMenuCheckboxItem({
   );
 }
 
-/** Menu item with a radio indicator; one per {@link ContextMenuRadioGroup} is active. */
+/** Single-choice menu item, checked when chosen; one per {@link ContextMenuRadioGroup} is active. */
 export function ContextMenuRadioItem({
   className,
   children,
@@ -360,7 +360,7 @@ export function ContextMenuRadioItem({
     >
       <span className="absolute left-4 flex size-5 items-center justify-center">
         <ContextMenuPrimitive.ItemIndicator>
-          <Circle className="size-2.5 fill-current" />
+          <Check className="size-5" />
         </ContextMenuPrimitive.ItemIndicator>
       </span>
       {children}

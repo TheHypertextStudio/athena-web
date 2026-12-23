@@ -284,22 +284,11 @@ function PickerOptionRow<TValue extends string>({
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate">{option.label}</span>
             {option.supporting ? (
-              <span
-                className={cn(menuSupporting('standard'), {
-                  'text-on-tertiary-container': multiple && chosen,
-                })}
-              >
-                {option.supporting}
-              </span>
+              <span className={menuSupporting('standard')}>{option.supporting}</span>
             ) : null}
           </span>
           {option.hint ? (
-            <span
-              className={cn(
-                'text-label-large shrink-0 tabular-nums',
-                multiple && chosen ? 'text-on-tertiary-container' : 'text-on-surface-variant',
-              )}
-            >
+            <span className="text-on-surface-variant text-label-large shrink-0 tabular-nums">
               {option.hint}
             </span>
           ) : null}

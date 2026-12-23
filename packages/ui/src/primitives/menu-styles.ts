@@ -22,7 +22,9 @@
  * The spec gives menus exactly two, and {@link MenuVariant} is that choice:
  *
  * - **`standard`** — surface-based. `surface-container-low` container, `on-surface` label,
- *   `on-surface-variant` icons, selection in `tertiary-container`. Almost every menu.
+ *   `on-surface-variant` icons, selection in `surface-container-highest`. Almost every menu.
+ *   The spec selects into `tertiary-container`; Docket keeps selection neutral and marks it with
+ *   a check, because that role is pink in this palette.
  * - **`vibrant`** — tertiary-based, higher emphasis, "used sparingly" per the spec. The whole
  *   container is `tertiary-container` and selection escalates to solid `tertiary`. It is also
  *   the only mapping where icons change colour on interaction, shifting to `tertiary` while the
@@ -292,14 +294,14 @@ const STATE_LAYER: Readonly<Record<MenuVariant, string>> = {
  *
  * @remarks
  * A state layer is the "on" role laid over the component's own container, so on a selected row it
- * mixes into `tertiary-container` (standard) or `tertiary` (vibrant). An alpha fill would let the
+ * mixes into `surface-container-highest` (standard) or `tertiary` (vibrant). An alpha fill would let the
  * menu surface show through and land on a different colour than the spec names.
  */
 const SELECTED_STATE_LAYER: Readonly<Record<MenuVariant, string>> = {
   standard:
-    'hover:bg-[color-mix(in_oklab,var(--on-tertiary-container)_8%,var(--tertiary-container))] ' +
-    'focus:not-hover:bg-[color-mix(in_oklab,var(--on-tertiary-container)_10%,var(--tertiary-container))] ' +
-    'active:bg-[color-mix(in_oklab,var(--on-tertiary-container)_10%,var(--tertiary-container))]',
+    'hover:bg-[color-mix(in_oklab,var(--on-surface)_8%,var(--surface-container-highest))] ' +
+    'focus:not-hover:bg-[color-mix(in_oklab,var(--on-surface)_10%,var(--surface-container-highest))] ' +
+    'active:bg-[color-mix(in_oklab,var(--on-surface)_10%,var(--surface-container-highest))]',
   vibrant:
     'hover:bg-[color-mix(in_oklab,var(--on-tertiary)_8%,var(--tertiary))] ' +
     'focus:not-hover:bg-[color-mix(in_oklab,var(--on-tertiary)_10%,var(--tertiary))] ' +
@@ -368,7 +370,7 @@ export function menuItemClass(variant: MenuVariant, options?: MenuItemClassOptio
     SELECTED_STATE_LAYER[variant],
     variant === 'vibrant'
       ? 'bg-tertiary text-on-tertiary [&_svg]:text-on-tertiary'
-      : 'bg-tertiary-container text-on-tertiary-container [&_svg]:text-on-tertiary-container',
+      : 'bg-surface-container-highest text-on-surface [&_svg]:text-on-surface',
   );
 }
 
@@ -396,10 +398,10 @@ export function menuCheckedItemClass(variant: MenuVariant): string {
 
   return cn(
     'data-[state=checked]:rounded-corner-md!',
-    'data-[state=checked]:bg-tertiary-container data-[state=checked]:text-on-tertiary-container',
-    'data-[state=checked]:[&_svg]:text-on-tertiary-container',
-    'data-[state=checked]:hover:bg-[color-mix(in_oklab,var(--on-tertiary-container)_8%,var(--tertiary-container))]',
-    'data-[state=checked]:focus:not-hover:bg-[color-mix(in_oklab,var(--on-tertiary-container)_10%,var(--tertiary-container))]',
+    'data-[state=checked]:bg-surface-container-highest data-[state=checked]:text-on-surface',
+    'data-[state=checked]:[&_svg]:text-on-surface',
+    'data-[state=checked]:hover:bg-[color-mix(in_oklab,var(--on-surface)_8%,var(--surface-container-highest))]',
+    'data-[state=checked]:focus:not-hover:bg-[color-mix(in_oklab,var(--on-surface)_10%,var(--surface-container-highest))]',
   );
 }
 

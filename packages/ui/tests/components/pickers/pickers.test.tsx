@@ -354,10 +354,10 @@ describe('PickerList', () => {
   it('keeps a chosen single-select row neutral and marks it with the trailing check', () => {
     render(<PickerList options={PROJECTS} selected="p1" onSelect={vi.fn()} ariaLabel="Project" />);
     const chosen = within(screen.getByRole('option', { name: /Migration/ })).getByRole('button');
-    expect(chosen).not.toHaveClass('bg-tertiary-container', 'text-on-tertiary-container');
+    expect(chosen).not.toHaveClass('bg-surface-container-highest');
     expect(chosen.querySelector('svg')).toBeInTheDocument();
     const unchosen = within(screen.getByRole('option', { name: /Onboarding/ })).getByRole('button');
-    expect(unchosen).not.toHaveClass('bg-tertiary-container');
+    expect(unchosen).not.toHaveClass('bg-surface-container-highest');
   });
 
   it('keeps a clear selected treatment for multi-select rows', () => {
@@ -371,7 +371,7 @@ describe('PickerList', () => {
       />,
     );
     const chosen = within(screen.getByRole('option', { name: /Migration/ })).getByRole('button');
-    expect(chosen).toHaveClass('bg-tertiary-container', 'text-on-tertiary-container');
+    expect(chosen).toHaveClass('bg-surface-container-highest');
   });
 
   it('reserves the leading-icon column for every row once any option in the list has one', () => {
@@ -470,7 +470,7 @@ describe('PickerList', () => {
     const onboardingOption = screen.getByRole('option', { name: /Onboarding/ });
     expect(search).toHaveAttribute('aria-activedescendant', onboardingOption.id);
     expect(within(onboardingOption).getByRole('button')).toHaveClass('bg-on-surface/10');
-    expect(within(onboardingOption).getByRole('button')).not.toHaveClass('bg-tertiary-container');
+    expect(onboardingOption.querySelector('.bg-surface-container-highest')).toBeNull();
     expect(within(migrationOption).getByRole('button')).not.toHaveClass('bg-on-surface/10');
   });
 
@@ -618,7 +618,7 @@ describe('PickerList', () => {
     expect(document.activeElement).toBe(listbox);
     expect(listbox).toHaveAttribute('aria-activedescendant', chosenOption.id);
     expect(chosenOption).toHaveAttribute('data-active', 'true');
-    expect(chosenButton).toHaveClass('bg-tertiary-container');
+    expect(chosenButton).toHaveClass('bg-surface-container-highest');
   });
 
   it('leaves the focus indicator off until the keyboard moves the highlight', () => {

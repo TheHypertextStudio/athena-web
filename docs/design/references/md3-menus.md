@@ -190,6 +190,11 @@ Selected rows:
 | label / icons / supporting / trailing text | `on-tertiary-container` | `on-tertiary-container`        | `on-tertiary-container`        | `on-tertiary-container`        |
 | state layer                                | —                       | `on-tertiary-container` @ 0.08 | `on-tertiary-container` @ 0.10 | `on-tertiary-container` @ 0.10 |
 
+**Docket departs from this table.** Tertiary is pink in Docket's palette, and a pink row reads as an
+accent rather than as "this one is chosen". A selected standard row uses `surface-container-highest`
+with `on-surface` content and `on-surface` state layers, and a checkbox or radio row marks its choice
+with a check. The table above records what the spec says, so the difference stays visible.
+
 Active (the row whose submenu is open): state layer `on-surface` @ 0.08.
 
 Disabled: content keeps its enabled colour and drops to opacity 0.38. A disabled **selected**

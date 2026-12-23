@@ -595,12 +595,13 @@ describe('MD3 menu spec — standard colour mapping', () => {
     expect(menuItemClass('standard')).toContain('[&_svg]:text-on-surface-variant');
   });
 
-  it('selects into tertiary-container, which is the expressive role and not the baseline one', () => {
-    // menu-item.selected.container.color tertiary-container. The baseline menu says
-    // secondary-container; that is the legacy spec and is the value this drifted onto.
+  it('selects into a neutral surface step, not the spec’s tertiary-container', () => {
+    // A deliberate departure: tertiary is pink in Docket's palette, and selection is marked by a
+    // check. See "Selected rows" in docs/design/references/md3-menus.md.
     const selected = menuItemClass('standard', { selected: true });
-    expect(selected).toContain('bg-tertiary-container');
-    expect(selected).toContain('text-on-tertiary-container');
+    expect(selected).toContain('bg-surface-container-highest');
+    expect(selected).toContain('text-on-surface');
+    expect(selected).not.toContain('tertiary');
     expect(selected).not.toContain('bg-secondary-container');
   });
 
@@ -701,7 +702,7 @@ describe('MD3 menu spec — both mappings render from one source', () => {
     // A radio row cannot supply `selected` as a boolean — Radix publishes it only as an
     // attribute — so the two builders have to agree or checkbox and radio rows diverge.
     expect(menuCheckedItemClass('standard')).toContain(
-      'data-[state=checked]:bg-tertiary-container',
+      'data-[state=checked]:bg-surface-container-highest',
     );
     expect(menuCheckedItemClass('standard')).toContain('data-[state=checked]:rounded-corner-md!');
     expect(menuCheckedItemClass('vibrant')).toContain('data-[state=checked]:bg-tertiary');

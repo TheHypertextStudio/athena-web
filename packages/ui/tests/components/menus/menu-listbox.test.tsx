@@ -110,11 +110,11 @@ describe('MenuListbox', () => {
     // committed value takes the persistent selected container.
     const navigated = screen.getByRole('option', { name: 'Ada Lovelace' });
     expect(navigated).toHaveAttribute('aria-selected', 'false');
-    expect(navigated).not.toHaveClass('bg-tertiary-container');
+    expect(navigated).not.toHaveClass('bg-surface-container-highest');
 
     const chosen = screen.getByRole('option', { name: 'Grace Hopper' });
     expect(chosen).toHaveAttribute('aria-selected', 'true');
-    expect(chosen).toHaveClass('bg-tertiary-container');
+    expect(chosen).toHaveClass('bg-surface-container-highest');
   });
 
   it('draws the focus indicator only once the keyboard drives the highlight', () => {

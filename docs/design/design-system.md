@@ -659,9 +659,10 @@ or meta hint), plus `DropdownMenuShortcut`. `selected` renders the spec's select
 whose selection the menu does not own — the active workspace, the open tab. A call site that tints
 its own row instead is how a menu ends up with two selection colours.
 
-Selected rows use **`tertiary-container`**, which is the Expressive spec's selection role. The
-baseline menu says `secondary-container`; that is the legacy spec and is the value this drifted
-onto. Vibrant escalates selection to solid `tertiary`.
+Selected rows use **`surface-container-highest`**, a neutral step above the menu, and checkbox and
+radio rows both mark the choice with a check. The Expressive spec says `tertiary-container`, which is
+pink in Docket's palette, so this is a deliberate departure. Vibrant still escalates to solid
+`tertiary`.
 
 `PickerList` uses that persistent selected fill only for multi-select lists. A single-select picker
 keeps the menu surface neutral and identifies its chosen row with the trailing check. Its 10% active
@@ -757,7 +758,7 @@ so it keeps the ring.
 **Active is not selected.** Where the highlight is and what the value is are two facts, and a row
 that is merely arrowed past must not take the selected container — that tells the reader they have
 chosen something they are still looking at. `active` takes the 10% layer and, on the keyboard, the
-ring; `selected` takes `tertiary-container`. An autocomplete list has no selected row at all.
+ring; `selected` takes `surface-container-highest`. An autocomplete list has no selected row at all.
 
 A menu whose submenu is open morphs from `corner.large` to `corner.small`. That shape change is the
 spec's active state, and it is driven off the open `SubTrigger` Radix leaves inside the parent.

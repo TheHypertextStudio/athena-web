@@ -186,9 +186,7 @@ export function MenuActionRow({
               data-menu-action-layer=""
               className={cn(
                 'flex size-7 items-center justify-center rounded-full [&_svg]:size-4!',
-                selected
-                  ? 'group-hover/action:bg-on-tertiary-container/8 group-focus-visible/action:bg-on-tertiary-container/10 group-active/action:bg-on-tertiary-container/10'
-                  : 'group-hover/action:bg-on-surface/8 group-focus-visible/action:bg-on-surface/10 group-active/action:bg-on-surface/10',
+                'group-hover/action:bg-on-surface/8 group-focus-visible/action:bg-on-surface/10 group-active/action:bg-on-surface/10',
               )}
             >
               {actionIcon}

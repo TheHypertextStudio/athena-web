@@ -42,8 +42,8 @@ describe('MenuActionRow', () => {
     expect(row).toHaveAttribute('data-menu-action-row');
     expect(row).toHaveClass(
       'rounded-corner-md!',
-      'bg-tertiary-container',
-      'text-on-tertiary-container',
+      'bg-surface-container-highest',
+      'text-on-surface',
     );
     expect(screen.getByRole('button', { name: 'Quarterly planning notes' })).toBeInTheDocument();
     expect(
@@ -172,18 +172,13 @@ describe('MenuActionRow', () => {
     expect(layer?.className).not.toContain('surface-container-high');
   });
 
-  it('paints the selected nested action with on-tertiary-container state layers', () => {
+  it('paints the selected nested action with the same neutral state layers', () => {
     renderRow({ selected: true });
 
     const layer = screen
       .getByRole('button', { name: 'Close quarterly planning notes' })
       .querySelector('[data-menu-action-layer]');
     expect(layer).toHaveClass(
-      'group-hover/action:bg-on-tertiary-container/8',
-      'group-focus-visible/action:bg-on-tertiary-container/10',
-      'group-active/action:bg-on-tertiary-container/10',
-    );
-    expect(layer).not.toHaveClass(
       'group-hover/action:bg-on-surface/8',
       'group-focus-visible/action:bg-on-surface/10',
       'group-active/action:bg-on-surface/10',

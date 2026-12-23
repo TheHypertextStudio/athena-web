@@ -46,7 +46,7 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import * as React from 'react';
 
-import { Check, ChevronRight, Circle } from '../icons';
+import { Check, ChevronRight } from '../icons';
 
 import { cn } from '../lib/utils';
 import { OVERLAY_COLLISION_PADDING } from './overlay-inset';
@@ -335,7 +335,7 @@ export function DropdownMenuCheckboxItem({
   );
 }
 
-/** Menu item with a radio indicator; one per {@link DropdownMenuRadioGroup} is active. */
+/** Single-choice menu item, checked when chosen; one per {@link DropdownMenuRadioGroup} is active. */
 export function DropdownMenuRadioItem({
   className,
   children,
@@ -355,7 +355,7 @@ export function DropdownMenuRadioItem({
     >
       <span className="absolute left-4 flex size-5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <Circle className="size-2.5 fill-current" />
+          <Check className="size-5" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

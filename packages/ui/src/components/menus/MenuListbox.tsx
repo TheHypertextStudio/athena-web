@@ -36,7 +36,7 @@ export interface MenuOptionProps extends Omit<React.ComponentProps<'li'>, 'onSel
    * @remarks
    * Where the highlight is, not what the value is. It takes the 10% focus state layer and, when
    * the keyboard put it there, the focus ring — never the selected container. Conflating the two
-   * paints a merely navigated row in the full `tertiary-container` treatment, which tells the
+   * paints a merely navigated row in the full `surface-container-highest` treatment, which tells the
    * reader they have already chosen something they have only arrowed past.
    */
   readonly active?: boolean | undefined;
@@ -134,7 +134,7 @@ export function MenuOption({
       className={cn(
         menuItemClass('standard', { selected }),
         menuActiveDescendantRing,
-        // A selected row already mixes the layer into `tertiary-container` through
+        // A selected row already mixes the layer into `surface-container-highest` through
         // `menuItemClass`, so it only needs adding on an unselected one.
         { [menuActiveDescendantLayer]: active && !selected },
         'cursor-pointer',

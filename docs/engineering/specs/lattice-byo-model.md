@@ -148,10 +148,10 @@ Tests count Docket generation rows and remote submissions. Before each submissio
 owner's devices from the relay (`checkDevice` in `lattice-delegations/device.ts`). When the selected
 device is gone from the account or has no usable key, the delegation fails at once. When it is
 offline, the delegation stays `prepared` and is checked again on each scheduler pass for five
-minutes (`DEVICE_WAIT_MS`), then fails. The production scheduler runs every five minutes, so there
-the wait lasts between five and ten minutes, and a device that comes back is noticed on the next
-pass. None of these submit anything or produce Docket generation rows. The owner can choose where
-the work goes at any point; see **Held up by a device** in section 7.
+minutes (`DEVICE_WAIT_MS`), then fails. The production scheduler runs every minute, so a device that
+comes back is noticed within about a minute. None of these submit anything or produce Docket
+generation rows. The owner can choose where the work goes at any point; see **Held up by a device**
+in section 7.
 
 The sequence diagram separates the two execution paths and shows where Docket owns durable state:
 [`lattice-athena-round-trip.mmd`](./lattice-athena-round-trip.mmd).

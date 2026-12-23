@@ -126,6 +126,7 @@ Do not use:
 - Pulls that create merge commits
 
 This setup is automatic: `pnpm install` runs `scripts/install-git-guardrails.sh` via `prepare`.
+In GitHub Actions it skips the commit formatter, because those jobs never commit.
 
 The installer sets this repository-local Git config:
 

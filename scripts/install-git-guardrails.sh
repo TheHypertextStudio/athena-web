@@ -162,7 +162,8 @@ else
   echo "PASS native Git guardrails converged in $hooks_dir"
 fi
 
-# Install the index-safe formatter after native hooks so its chain preserves them.
-if [ -f "$repo_root/.hypertext/formatting/install.py" ]; then
+# Install the index-safe formatter after native hooks so its chain preserves them. A GitHub Actions
+# job never commits, so it skips the formatter's downloads: one refused download failed a whole run.
+if [ "${GITHUB_ACTIONS:-}" != true ] && [ -f "$repo_root/.hypertext/formatting/install.py" ]; then
   python3 "$repo_root/.hypertext/formatting/install.py"
 fi

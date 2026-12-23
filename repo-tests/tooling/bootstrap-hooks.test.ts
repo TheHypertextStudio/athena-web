@@ -1,4 +1,13 @@
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -101,5 +110,27 @@ describe('Docket bootstrap hooks', () => {
     expect(statSync(hook).mtimeMs).toBe(before.hookMtime);
     expect(readFileSync(config)).toEqual(before.configBytes);
     expect(statSync(config).mtimeMs).toBe(before.configMtime);
+  });
+
+  it.each([
+    { where: 'on a developer machine', actions: '', installed: true },
+    { where: 'in GitHub Actions, which never commits', actions: 'true', installed: false },
+  ])('installs the commit formatter only for commits: $where', ({ actions, installed }) => {
+    const root = mkdtempSync(resolve(tmpdir(), 'docket-bootstrap-formatter-'));
+    roots.push(root);
+    execFileSync('git', ['init', '--quiet', root]);
+    mkdirSync(resolve(root, '.hypertext/formatting'), { recursive: true });
+    writeFileSync(
+      resolve(root, '.hypertext/formatting/install.py'),
+      "open('formatter-installed', 'w').close()\n",
+    );
+
+    execFileSync(resolve(import.meta.dirname, '../../scripts/install-git-guardrails.sh'), {
+      cwd: root,
+      env: { ...process.env, GITHUB_ACTIONS: actions },
+    });
+
+    expect(existsSync(resolve(root, '.git/docket-hooks/commit-msg'))).toBe(true);
+    expect(existsSync(resolve(root, 'formatter-installed'))).toBe(installed);
   });
 });

@@ -161,6 +161,7 @@ function constrainedStringExample(schema: JsonObject, variant: number): string |
     '0'.repeat(64),
     '4waSgw==', // Canonical CRC32C of the standard 123456789 integrity fixture.
     'migration',
+    'home:tasks',
   ];
   const expression = new RegExp(pattern);
   const minimum = typeof schema['minLength'] === 'number' ? schema['minLength'] : 0;

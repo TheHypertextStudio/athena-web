@@ -371,12 +371,12 @@ resolves the user's current human Actor and normal resource permission.
 | `POST /connections/:id/authorize`                   | —                                                     | `{ authorizationUrl }`                                     | owner only                             |
 | `POST /connections/:id/reconnect`                   | —                                                     | `PersonalMcpConnectionOut` after live `tools/list`         | owner only                             |
 | `DELETE /connections/:id`                           | —                                                     | `{ ok:true }` and credential cascade                       | owner only                             |
-| `GET /assignments` / `GET /assignments/:id`         | —                                                     | `AthenaAssignmentOut[]` / `AthenaAssignmentOut`            | owner only                             |
+| `GET /assignments` / `GET /assignments/:id`         | `query: { repeating? }` on the list                   | `AthenaAssignmentOut[]` / `AthenaAssignmentOut`            | owner only                             |
 | `POST /assignments`                                 | `{ organizationId, entityType, entityId, objective }` | `AthenaAssignmentOut` plus personal notice and initial run | owner with current target `contribute` |
 | `PATCH /assignments/:id`                            | `{ status }`                                          | `AthenaAssignmentOut`                                      | owner only                             |
 | `DELETE /assignments/:id`                           | —                                                     | `{ ok:true }`                                              | owner only                             |
 | `GET/POST /assignments/:id/triggers`                | — / `AthenaTriggerCreate`                             | `AthenaTriggerOut[]` / `AthenaTriggerOut`                  | owner only                             |
-| `PATCH/DELETE /assignments/:id/triggers/:triggerId` | `{ enabled }` / —                                     | `AthenaTriggerOut` / `{ ok:true }`                         | owner only                             |
+| `PATCH/DELETE /assignments/:id/triggers/:triggerId` | `{ enabled?, scheduleMinutes? }` / —                  | `AthenaTriggerOut` / `{ ok:true }`                         | owner only                             |
 
 ### 3.11B `me/drafts` (saved composer drafts)
 

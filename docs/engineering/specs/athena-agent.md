@@ -327,6 +327,16 @@ permission loss pauses the assignment and disables all its triggers. The persona
 the `pause_athena_assignment_trigger` / `remove_athena_assignment_trigger` Docket tools match both
 assignment and trigger to the current user, so Athena can manage no other person's automation.
 
+Nothing writes `completed` when a run ends, so the API derives the status an owner sees: an `active`
+assignment reads as `completed` once its latest run has finished and no enabled trigger can start
+another. The stored row stays `active`, and code that reads the table directly still sees that.
+Adding or resuming a trigger returns a paused or completed assignment to `active`. A schedule that
+is resumed or given a new interval next runs one full interval from that moment.
+
+A run's focus is the work its assignment names. The personal projection fills `context` from the
+assignment, so each run appears on that task, project, or initiative, and it sets `assignmentId` on
+the latest run only. That id is what lets a client offer the assignment's triggers on the run.
+
 Subtree membership is only trigger routing, never authorization. Before an event trigger claims its
 cooldown or builds a prompt, it resolves the emitted subject by exact type, id, and organization and
 requires the restored owner's current Actor to hold both `view` and the action's `contribute`
@@ -365,7 +375,10 @@ focuses work but never changes ownership or authority.
 
 `/athena` is the canonical full surface. It renders the same personal conversation as the rail,
 beside a Work ledger (Running, Needs you, Done) that lists everything delegated and jumps each row
-to its entry in the thread. Tool activity is rendered as a structured
+to its entry in the thread. Under the ledger, Repeating lists every assignment that has a trigger, in
+any workspace, each linked to its work. Assignments have no page and no place in Settings: a run is an
+ordinary entry, and its menu sets how often the work repeats. Settings holds only preferences that
+apply to every run, such as the runtime and connections. Tool activity is rendered as a structured
 `Service · Action` row with an outcome. Provider/tool identifiers and payloads remain inside an
 explicit Technical details disclosure, and model reasoning is removed by the pure presentation
 adapter before React receives the work log. Empty queues can start work directly. Legacy workspace

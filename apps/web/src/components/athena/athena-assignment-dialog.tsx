@@ -1,6 +1,6 @@
 'use client';
 
-/** Ask Athena to work on a task while keeping its eventual change subject to review. */
+/** Ask Athena to work on existing work while keeping its eventual change subject to review. */
 import { notify } from '@docket/ui/components';
 import {
   Button,
@@ -20,26 +20,26 @@ import { type JSX, useRef, useState } from 'react';
 import { userErrorMessage } from '@/lib/problem';
 import DocketLink from '@/components/docket-link';
 
-import { useTaskAthenaAssignment } from './task-athena-assignment-mutations';
+import { type AthenaAssignmentTarget, useAthenaAssignment } from './athena-assignment-mutations';
 
-/** Props for the owner-authenticated task assignment prompt. */
-export interface TaskAthenaAssignmentDialogProps {
+/** Props for the owner-authenticated assignment prompt. */
+export interface AthenaAssignmentDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly organizationId: string;
-  readonly taskId: string;
-  readonly taskTitle: string;
+  readonly target: AthenaAssignmentTarget;
+  /** What the workspace calls this kind of work, in lower case. */
+  readonly noun: string;
 }
 
 /** Keep the assignment request and the objective inside this one prompt. */
 function useAssignmentPrompt({
-  organizationId,
-  taskId,
+  target,
+  noun,
   onOpenChange,
-}: Pick<TaskAthenaAssignmentDialogProps, 'organizationId' | 'taskId' | 'onOpenChange'>) {
+}: Pick<AthenaAssignmentDialogProps, 'target' | 'noun' | 'onOpenChange'>) {
   const [objective, setObjective] = useState('');
   const submitting = useRef(false);
-  const assignment = useTaskAthenaAssignment(organizationId, taskId);
+  const assignment = useAthenaAssignment(target);
 
   const changeOpen = (next: boolean): void => {
     if (assignment.isPending) return;
@@ -59,7 +59,7 @@ function useAssignmentPrompt({
         setObjective('');
         onOpenChange(false);
         notify({
-          title: 'Athena started work on this task',
+          title: `Athena started work on this ${noun}`,
           detail: 'You can review its proposal before anything changes.',
           tone: 'positive',
           action: { label: 'Open Athena', href: '/athena' },
@@ -72,7 +72,7 @@ function useAssignmentPrompt({
   };
 
   const error = assignment.error
-    ? userErrorMessage(assignment.error, 'Could not start Athena on this task. Try again.')
+    ? userErrorMessage(assignment.error, `Could not start Athena on this ${noun}. Try again.`)
     : null;
   return { objective, setObjective, pending: assignment.isPending, error, changeOpen, start };
 }
@@ -80,26 +80,24 @@ function useAssignmentPrompt({
 /**
  * Collect an objective and start one durable assignment on the selected Athena runtime.
  *
- * @param props - The task identity and controlled dialog state.
+ * @param props - The work's identity and controlled dialog state.
  * @returns A prompt that keeps the objective available when submission fails.
  */
-export function TaskAthenaAssignmentDialog({
+export function AthenaAssignmentDialog({
   open,
   onOpenChange,
-  organizationId,
-  taskId,
-  taskTitle,
-}: TaskAthenaAssignmentDialogProps): JSX.Element {
-  const prompt = useAssignmentPrompt({ organizationId, taskId, onOpenChange });
+  target,
+  noun,
+}: AthenaAssignmentDialogProps): JSX.Element {
+  const prompt = useAssignmentPrompt({ target, noun, onOpenChange });
 
   return (
     <Dialog open={open} onOpenChange={prompt.changeOpen}>
       <DialogContent presentation={{ kind: 'centered', size: 'standard', height: 'content' }}>
         <DialogHeader>
-          <DialogTitle>Ask Athena to work on this task</DialogTitle>
+          <DialogTitle>Ask Athena to work on this {noun}</DialogTitle>
           <DialogDescription>
-            Athena will work on “{taskTitle}” using the runtime selected in Settings. You will
-            review its proposal before Docket changes the task.
+            You will review its proposal before Docket changes anything.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">

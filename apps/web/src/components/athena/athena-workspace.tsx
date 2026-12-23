@@ -1,6 +1,7 @@
 'use client';
 
 /** One ongoing conversation with compact navigation to delegated work. */
+import type { AthenaAssignmentOut } from '@docket/athena/athena-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Button,
@@ -13,6 +14,7 @@ import {
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
 import AthenaConversation from '@/components/athena/athena-conversation';
+import { AthenaRepeatingWork } from '@/components/athena/athena-repeating-work';
 import { McpAppWidgetsPanel } from '@/components/athena/mcp-app-widgets-panel';
 import {
   AthenaWorkLedger,
@@ -33,7 +35,8 @@ import {
   personalAthenaTransport,
   type PersonalAthenaTransport,
 } from '@/lib/athena/query-defs';
-import { queryKeys, unwrap, useApiMutation, useLiveApiQuery } from '@/lib/query';
+import { athenaRepeatsDef } from '@/lib/athena/repeats';
+import { queryKeys, unwrap, useApiMutation, useApiQuery, useLiveApiQuery } from '@/lib/query';
 
 /** Props for {@link AthenaWorkspace}. */
 export interface AthenaWorkspaceProps {
@@ -57,6 +60,7 @@ export interface AthenaWorkspaceProps {
 const QUEUE_LIVE_INTERVAL_MS = 5_000;
 
 /** Stable empty job list before the queue loads. */
+const NO_REPEATS: readonly AthenaAssignmentOut[] = [];
 const NO_JOBS: readonly PersonalAthenaSessionSummary[] = [];
 
 /** Work navigation and the entry the conversation should reveal. */
@@ -121,12 +125,16 @@ interface WorkColumnProps {
   readonly queue: QueueReadState;
   readonly jobs: readonly PersonalAthenaSessionSummary[];
   readonly focus: LedgerFocus;
-  readonly transport: PersonalAthenaTransport;
+  readonly repeating: readonly AthenaAssignmentOut[];
 }
 
-/** A compact sidebar on desktop, and an expandable work picker on a phone. */
-function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Element {
+/**
+ * A compact sidebar on desktop, and an expandable work picker on a phone; nothing until there is
+ * work to show.
+ */
+function WorkColumn({ queue, jobs, focus, repeating }: WorkColumnProps): JSX.Element | null {
   const [open, setOpen] = useState(false);
+  if (jobs.length === 0 && repeating.length === 0) return null;
   return (
     <Surface
       as="nav"
@@ -146,7 +154,7 @@ function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Ele
         </CollapsibleTrigger>
         <CollapsibleContent
           forceMount
-          className="hidden max-h-72 overflow-y-auto p-4 data-[state=open]:block md:block md:max-h-none"
+          className="hidden max-h-72 flex-col gap-6 overflow-y-auto p-4 data-[state=open]:flex md:flex md:max-h-none"
         >
           <WorkLedgerRead
             queue={queue}
@@ -158,8 +166,8 @@ function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Ele
                 setOpen(false);
               },
             }}
-            transport={transport}
           />
+          <AthenaRepeatingWork assignments={repeating} />
         </CollapsibleContent>
       </Collapsible>
       <McpAppWidgetsPanel />
@@ -168,7 +176,11 @@ function WorkColumn({ queue, jobs, focus, transport }: WorkColumnProps): JSX.Ele
 }
 
 /** The ledger once the queue has loaded; a skeleton before, and one line if the read fails. */
-function WorkLedgerRead({ queue, jobs, focus }: WorkColumnProps): JSX.Element | null {
+function WorkLedgerRead({
+  queue,
+  jobs,
+  focus,
+}: Pick<WorkColumnProps, 'queue' | 'jobs' | 'focus'>): JSX.Element | null {
   if (queue.isPending) {
     // placeholder: the personal Athena work queue ledger items — unknown until the queue query resolves
     return (
@@ -319,6 +331,17 @@ function StartFreshThreadButton({
   );
 }
 
+/**
+ * All repeating work, empty until it loads.
+ *
+ * @remarks
+ * Not narrowed to the page's workspace, unlike the ledger: this is the one place that answers
+ * "what starts by itself?", and work repeating in another workspace is the kind a person forgets.
+ */
+function useRepeatingWork(): readonly AthenaAssignmentOut[] {
+  return useApiQuery(athenaRepeatsDef).data?.items ?? NO_REPEATS;
+}
+
 /** The wide Athena view keeps the conversation primary and shows delegated work when relevant. */
 export function AthenaWorkspace({
   initialSessionId = null,
@@ -338,7 +361,7 @@ export function AthenaWorkspace({
   );
   const jobs = useMemo(() => (queue.data ? jobsFromQueue(queue.data) : NO_JOBS), [queue.data]);
   const focus = useLedgerFocus(initialSessionId, jobs);
-  const hasWork = jobs.length > 0;
+  const repeating = useRepeatingWork();
 
   return (
     <Surface
@@ -348,9 +371,7 @@ export function AthenaWorkspace({
       className="flex h-full min-h-0 w-full flex-col"
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-        {hasWork ? (
-          <WorkColumn queue={queue} jobs={jobs} focus={focus} transport={transport} />
-        ) : null}
+        <WorkColumn queue={queue} jobs={jobs} focus={focus} repeating={repeating} />
         <ThreadColumn
           workspaceId={workspaceId}
           invocationContext={invocationContext ?? pageContext}

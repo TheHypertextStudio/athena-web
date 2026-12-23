@@ -16,6 +16,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   surfaceToneColor,
 } from '@docket/ui/primitives';
@@ -24,6 +25,8 @@ import { type JSX, type SyntheticEvent, useEffect, useMemo, useRef, useState } f
 
 import { CommentPreview } from './comment-preview';
 import { pendingCommentReview } from './pending-comment-review';
+import { RepeatMenuItems } from './repeat-menu';
+import type { AssignmentRepeat } from './use-assignment-repeat';
 import { JobSteps, newestChangeSetId, StepUndo } from '@/components/athena/job-card-steps';
 import { ProposalInputRows } from '@/components/athena/proposal-input-rows';
 import { taskIdsFromInput, useHighlightHandlers } from '@/components/athena/proposal-highlight';
@@ -65,6 +68,8 @@ export interface JobOverflowMenuProps {
   readonly canCancel: boolean;
   readonly canReply: boolean;
   readonly onAction: (action: JobMenuAction) => void;
+  /** How the work repeats, when it came from an assignment and this is its latest run. */
+  readonly repeat?: AssignmentRepeat | undefined;
 }
 
 /** The overflow menu's items, in the order they appear. */
@@ -76,7 +81,7 @@ const MENU_ITEMS: readonly { readonly action: JobMenuAction; readonly label: str
 ];
 
 /**
- * The title line's trailing "More" menu: Reply, Pause, Resume, and Cancel, whichever apply.
+ * The title line's trailing "More" menu: Reply, Pause, Resume, Cancel, and Repeat, whichever apply.
  *
  * @remarks
  * Always rendered, so its position never moves between states; disabled when a finished entry has
@@ -88,6 +93,7 @@ export function JobOverflowMenu({
   canCancel,
   canReply,
   onAction,
+  repeat,
 }: JobOverflowMenuProps): JSX.Element {
   const allowed: Readonly<Record<JobMenuAction, boolean>> = {
     reply: canReply,
@@ -98,7 +104,7 @@ export function JobOverflowMenu({
   const items = MENU_ITEMS.filter((item) => allowed[item.action]);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild disabled={items.length === 0}>
+      <DropdownMenuTrigger asChild disabled={items.length === 0 && !repeat}>
         <Button
           type="button"
           variant="ghost"
@@ -121,6 +127,8 @@ export function JobOverflowMenu({
             {item.label}
           </DropdownMenuItem>
         ))}
+        {repeat && items.length > 0 ? <DropdownMenuSeparator /> : null}
+        {repeat ? <RepeatMenuItems repeat={repeat} /> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

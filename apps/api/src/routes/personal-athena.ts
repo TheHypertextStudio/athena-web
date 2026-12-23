@@ -38,6 +38,8 @@ import {
   type AthenaAssignmentRow,
   type AthenaTriggerRow,
 } from '../agent/assignments';
+import { assignmentOut, assignmentsOut, toTriggerOut } from './personal-athena-assignment-view';
+import { reactivateAssignment, triggerPatch } from './personal-athena-trigger-update';
 import {
   listPersonalAthenaAssignments,
   listPersonalAthenaTriggers,
@@ -142,39 +144,11 @@ export async function verifyPersonalMcpConnection(
 const idParam = z.object({ id: z.string() });
 const previewInput = z.object({ url: z.url() });
 const authorizationOut = z.object({ authorizationUrl: z.url() });
+/** Assignment list query: a page, optionally narrowed to assignments something can start again. */
+const assignmentListQuery = CursorQuery.extend({
+  repeating: z.enum(['true']).optional().describe('Only assignments that have a trigger.'),
+});
 const assignmentStatusUpdate = z.object({ status: z.enum(['active', 'paused', 'completed']) });
-
-/** Serialize one user-owned assignment. */
-function toAssignmentOut(row: AthenaAssignmentRow): z.input<typeof AthenaAssignmentOut> {
-  return {
-    id: row.id,
-    organizationId: row.organizationId,
-    entityType: row.entityType,
-    entityId: row.entityId,
-    objective: row.objective,
-    status: row.status,
-    activeSessionId: row.activeSessionId,
-    pausedReason: row.pausedReason,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
-/** Serialize one assignment-scoped trigger. */
-function toTriggerOut(row: AthenaTriggerRow): z.input<typeof AthenaTriggerOut> {
-  return {
-    id: row.id,
-    assignmentId: row.assignmentId,
-    type: row.type,
-    eventKinds: AthenaTriggerOut.shape.eventKinds.parse(row.eventKinds),
-    scheduleMinutes: row.scheduleMinutes,
-    cooldownMinutes: row.cooldownMinutes,
-    enabled: row.enabled,
-    lastTriggeredAt: row.lastTriggeredAt?.toISOString() ?? null,
-    nextRunAt: row.nextRunAt?.toISOString() ?? null,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
 
 /** Load an assignment by both id and owner, hiding another user's row. */
 async function loadAssignment(ownerUserId: string, id: string): Promise<AthenaAssignmentRow> {
@@ -439,13 +413,14 @@ const personalAthena = new Hono<AppEnv>()
       summary: 'List personal Athena assignments',
       response: pageOf(AthenaAssignmentOut),
       description:
-        'List only the authenticated user’s Athena delegations in createdAt ASC, id ASC order. Pages default to 50 items, accept at most 100, and omit nextCursor at exhaustion.',
+        'List only the authenticated user’s Athena delegations in createdAt ASC, id ASC order. Pages default to 50 items, accept at most 100, and omit nextCursor at exhaustion. Pass `repeating=true` for only those with a trigger, paused or not.',
     }),
-    zQuery(CursorQuery),
+    zQuery(assignmentListQuery),
     async (c) => {
-      const { cursor, limit } = c.req.valid('query');
-      const rows = await listPersonalAthenaAssignments(requestOwner(c), { cursor, limit });
-      const page = personalAthenaPage(rows, limit, toAssignmentOut);
+      const ownerUserId = requestOwner(c);
+      const { cursor, limit, repeating } = c.req.valid('query');
+      const rows = await listPersonalAthenaAssignments(ownerUserId, { cursor, limit, repeating });
+      const page = personalAthenaPage(await assignmentsOut(ownerUserId, rows), limit, (row) => row);
       return ok(c, pageOf(AthenaAssignmentOut), page);
     },
   )
@@ -462,8 +437,9 @@ const personalAthena = new Hono<AppEnv>()
     zJson(AthenaAssignmentCreate),
     async (c) => {
       const body = c.req.valid('json');
-      const row = await createAthenaAssignment({ ownerUserId: requestOwner(c), ...body });
-      return created(c, AthenaAssignmentOut, toAssignmentOut(row));
+      const ownerUserId = requestOwner(c);
+      const row = await createAthenaAssignment({ ownerUserId, ...body });
+      return created(c, AthenaAssignmentOut, await assignmentOut(ownerUserId, row));
     },
   )
   .get(
@@ -477,8 +453,9 @@ const personalAthena = new Hono<AppEnv>()
     }),
     zParam(idParam),
     async (c) => {
-      const row = await loadAssignment(requestOwner(c), c.req.valid('param').id);
-      return ok(c, AthenaAssignmentOut, toAssignmentOut(row));
+      const ownerUserId = requestOwner(c);
+      const row = await loadAssignment(ownerUserId, c.req.valid('param').id);
+      return ok(c, AthenaAssignmentOut, await assignmentOut(ownerUserId, row));
     },
   )
   .patch(
@@ -510,7 +487,7 @@ const personalAthena = new Hono<AppEnv>()
             and(eq(athenaTrigger.assignmentId, row.id), eq(athenaTrigger.ownerUserId, ownerUserId)),
           );
       }
-      return ok(c, AthenaAssignmentOut, toAssignmentOut(updated));
+      return ok(c, AthenaAssignmentOut, await assignmentOut(ownerUserId, updated));
     },
   )
   .delete(
@@ -586,6 +563,7 @@ const personalAthena = new Hono<AppEnv>()
         .returning();
       /* v8 ignore next -- @preserve defensive: insert always returns a row */
       if (!triggerRow) throw new Error('trigger insert returned no row');
+      await reactivateAssignment(ownerUserId, assignment);
       return created(c, AthenaTriggerOut, toTriggerOut(triggerRow), null);
     },
   )
@@ -593,10 +571,10 @@ const personalAthena = new Hono<AppEnv>()
     '/assignments/:id/triggers/:triggerId',
     apiDoc({
       tag: 'Athena',
-      summary: 'Pause or resume an assignment trigger',
+      summary: 'Pause, resume, or reschedule an assignment trigger',
       response: AthenaTriggerOut,
       description:
-        'Pause or resume a trigger only through its authenticated owner and assignment. Resuming does not bypass the owner access check performed when the trigger fires.',
+        'Pause, resume, or change the interval of a trigger only through its authenticated owner and assignment. A schedule that resumes or changes next runs one full interval from now. Resuming does not bypass the owner access check performed when the trigger fires.',
     }),
     zParam(z.object({ id: z.string(), triggerId: z.string() })),
     zJson(AthenaTriggerUpdate),
@@ -606,10 +584,13 @@ const personalAthena = new Hono<AppEnv>()
       const row = await loadTrigger(ownerUserId, id, triggerId);
       const [updated] = await db
         .update(athenaTrigger)
-        .set({ enabled: c.req.valid('json').enabled })
+        .set(triggerPatch(row, c.req.valid('json'), new Date()))
         .where(and(eq(athenaTrigger.id, row.id), eq(athenaTrigger.ownerUserId, ownerUserId)))
         .returning();
       if (!updated) throw new NotFoundError('Trigger not found');
+      if (updated.enabled) {
+        await reactivateAssignment(ownerUserId, await loadAssignment(ownerUserId, id));
+      }
       return ok(c, AthenaTriggerOut, toTriggerOut(updated));
     },
   )

@@ -35,6 +35,12 @@ import type {
 import type { getContainer as GetContainer } from '../../src/container';
 import type { openToolbox as OpenToolbox } from '../../src/agent/toolbox';
 import { enqueueRunGeneration } from '../../src/agent/run-generation';
+import {
+  type AssignmentSeed,
+  createAssignment as createSeededAssignment,
+  type CreatedAssignment,
+  seedAssignmentWorkspace,
+} from '../support/athena-assignment-fixtures';
 import { appWithSession, fakeSession, getDb, one, seedStatuses } from '../support/routes-harness';
 import { assertDefined } from '@docket/test-utils';
 
@@ -79,131 +85,13 @@ beforeEach(() => {
   );
 });
 
-interface Seed {
-  readonly userId: string;
-  readonly otherUserId: string;
-  readonly orgId: string;
-  readonly actorId: string;
-  readonly otherActorId: string;
-  readonly roleId: string;
-  readonly teamId: string;
-  readonly projectId: string;
-  readonly taskId: string;
-}
-
-async function seed(): Promise<Seed> {
-  const suffix = Math.random().toString(36).slice(2, 10);
-  const org = one(
-    await db
-      .insert(schema.organization)
-      .values({
-        name: `Assignment ${suffix}`,
-        slug: `assignment-${suffix}`,
-        lifecycleState: 'active',
-      })
-      .returning({ id: schema.organization.id }),
-  );
-  const statusId = await seedStatuses(db, schema, org.id);
-  const [role] = await db
-    .insert(schema.role)
-    .values({
-      organizationId: org.id,
-      key: `member-${suffix}`,
-      name: 'Member',
-      capabilities: ['view', 'contribute'],
-    })
-    .returning({ id: schema.role.id });
-  const [owner, other] = await db
-    .insert(schema.user)
-    .values([
-      { name: 'Owner', email: `owner-${suffix}@example.com` },
-      { name: 'Other', email: `other-${suffix}@example.com` },
-    ])
-    .returning({ id: schema.user.id });
-  const [ownerActor, otherActor] = await db
-    .insert(schema.actor)
-    .values([
-      {
-        organizationId: org.id,
-        kind: 'human',
-        displayName: 'Owner',
-        userId: assertDefined(owner).id,
-        roleId: assertDefined(role).id,
-      },
-      {
-        organizationId: org.id,
-        kind: 'human',
-        displayName: 'Other',
-        userId: assertDefined(other).id,
-        roleId: assertDefined(role).id,
-      },
-    ])
-    .returning({ id: schema.actor.id });
-  await db.insert(schema.grant).values({
-    organizationId: org.id,
-    subjectKind: 'role',
-    subjectId: assertDefined(role).id,
-    resourceKind: 'organization',
-    resourceId: org.id,
-    capabilities: ['view', 'contribute'],
-  });
-  const [team] = await db
-    .insert(schema.team)
-    .values({ organizationId: org.id, name: 'Core', key: `A${suffix.slice(0, 4)}` })
-    .returning({ id: schema.team.id });
-  const [project] = await db
-    .insert(schema.project)
-    .values({
-      organizationId: org.id,
-      name: 'Launch',
-      status: 'active',
-      statusId: statusId('project', 'active'),
-      teamId: assertDefined(team).id,
-      leadId: assertDefined(ownerActor).id,
-      createdBy: assertDefined(ownerActor).id,
-    })
-    .returning({ id: schema.project.id });
-  const [task] = await db
-    .insert(schema.task)
-    .values({
-      organizationId: org.id,
-      teamId: assertDefined(team).id,
-      projectId: assertDefined(project).id,
-      title: 'Ship it',
-      state: 'todo',
-      statusId: statusId('task', 'todo'),
-      assigneeId: assertDefined(ownerActor).id,
-      createdBy: assertDefined(ownerActor).id,
-    })
-    .returning({ id: schema.task.id });
-  return {
-    userId: assertDefined(owner).id,
-    otherUserId: assertDefined(other).id,
-    orgId: org.id,
-    actorId: assertDefined(ownerActor).id,
-    otherActorId: assertDefined(otherActor).id,
-    roleId: assertDefined(role).id,
-    teamId: assertDefined(team).id,
-    projectId: assertDefined(project).id,
-    taskId: assertDefined(task).id,
-  };
-}
-
-async function createAssignment(seedData: Seed, entityType: 'project' | 'task' = 'task') {
-  const app = appWithSession(personalAthena, fakeSession(seedData.userId));
-  const response = await app.request('/assignments', {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    body: JSON.stringify({
-      organizationId: seedData.orgId,
-      entityType,
-      entityId: entityType === 'task' ? seedData.taskId : seedData.projectId,
-      objective: 'Keep this moving and report meaningful changes.',
-    }),
-  });
-  expect(response.status).toBe(201);
-  return (await response.json()) as { id: string; activeSessionId: string; status: string };
-}
+/** AssignmentSeed this file's workspace. */
+const seed = (): Promise<AssignmentSeed> => seedAssignmentWorkspace(schema);
+/** Create one assignment in it. */
+const createAssignment = (
+  seedData: AssignmentSeed,
+  entityType?: 'project' | 'task',
+): Promise<CreatedAssignment> => createSeededAssignment(personalAthena, seedData, entityType);
 
 describe('personal Athena assignments', () => {
   it('does not resolve an archived Project as an assignment target', async () => {
@@ -232,7 +120,7 @@ describe('personal Athena assignments', () => {
   it('keeps the human assignee and creates a personal notice plus durable owner run', async () => {
     const seedData = await seed();
     const assignment = await createAssignment(seedData);
-    expect(assignment.status).toBe('active');
+    expect(assignment.status).toBe('completed');
     const [task] = await db.select().from(schema.task).where(eq(schema.task.id, seedData.taskId));
     expect(task?.assigneeId).toBe(seedData.actorId);
     expect(task?.delegateId).toBeNull();

@@ -30,6 +30,13 @@ vi.mock('../../src/lib/api', () => ({
               }),
             },
           },
+          assignments: {
+            $get: vi.fn().mockResolvedValue({
+              ok: true,
+              status: 200,
+              json: async () => ({ items: [], nextCursor: null }),
+            }),
+          },
           'mcp-apps': { widgets: { $get: mcpWidgetsGet } },
         },
         elicitations: { $get: elicitationsGet, presence: { $post: presencePost } },

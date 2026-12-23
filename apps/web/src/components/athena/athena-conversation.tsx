@@ -36,8 +36,8 @@ import { AthenaContextChip } from '@/components/athena/athena-context-chip';
 import { Composer, ConnectDialog } from '@/components/athena/conversation-composer';
 import {
   assignmentTargetFromContext,
-  TaskAthenaAssignmentLauncher,
-} from '@/components/athena/task-athena-assignment-launcher';
+  AthenaAssignmentLauncher,
+} from '@/components/athena/athena-assignment-launcher';
 import { ConversationThread } from '@/components/athena/conversation-thread';
 import { type ThreadQuestions, useThreadQuestions } from '@/components/athena/elicitation-queue';
 import { presentFailure } from '@/components/feedback';
@@ -485,7 +485,7 @@ export default function AthenaConversation(props: AthenaConversationProps): JSX.
         chip={composerChipFor(props, settings)}
         talk={props.talk}
         taskAction={
-          assignmentTarget ? <TaskAthenaAssignmentLauncher {...assignmentTarget} /> : null
+          assignmentTarget ? <AthenaAssignmentLauncher target={assignmentTarget} /> : null
         }
         draft={composer.draft}
         setDraft={composer.setDraft}

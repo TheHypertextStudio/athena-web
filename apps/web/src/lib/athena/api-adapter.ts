@@ -83,6 +83,7 @@ export function adaptAthenaSummary(summary: AthenaApiSessionSummary): PersonalAt
           ...(validSource ? { source: validSource } : {}),
         }
       : null,
+    ...(summary.assignmentId ? { assignmentId: summary.assignmentId } : {}),
     createdAt: summary.createdAt,
     updatedAt: summary.endedAt ?? summary.startedAt ?? summary.createdAt,
   };

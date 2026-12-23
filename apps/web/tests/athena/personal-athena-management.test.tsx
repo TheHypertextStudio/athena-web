@@ -11,13 +11,6 @@ const mocks = vi.hoisted(() => ({
   connectionsReconnect: vi.fn(),
   connectionsDelete: vi.fn(),
   assignmentsGet: vi.fn(),
-  assignmentsPost: vi.fn(),
-  assignmentsPatch: vi.fn(),
-  assignmentsDelete: vi.fn(),
-  triggersGet: vi.fn(),
-  triggersPost: vi.fn(),
-  triggersPatch: vi.fn(),
-  triggersDelete: vi.fn(),
   orgsGet: vi.fn(),
   eventSourceUrls: [] as string[],
 }));
@@ -50,35 +43,13 @@ vi.mock('@/lib/api', () => ({
             },
             {},
           ),
-          assignments: Object.assign(
-            {
-              $get: mocks.assignmentsGet,
-              $post: mocks.assignmentsPost,
-              ':id': {
-                $patch: mocks.assignmentsPatch,
-                $delete: mocks.assignmentsDelete,
-                triggers: Object.assign(
-                  {
-                    $get: mocks.triggersGet,
-                    $post: mocks.triggersPost,
-                    ':triggerId': {
-                      $patch: mocks.triggersPatch,
-                      $delete: mocks.triggersDelete,
-                    },
-                  },
-                  {},
-                ),
-              },
-            },
-            {},
-          ),
+          assignments: { $get: mocks.assignmentsGet },
         },
       },
     },
   },
 }));
 
-import { PersonalAthenaAssignmentsSection } from '@/components/athena/personal-athena-assignments-section';
 import { PersonalMcpConnectionsSection } from '@/components/athena/personal-mcp-connections-section';
 import { AthenaJobCard } from '@/components/athena/athena-job-card';
 import type { PersonalAthenaTransport } from '@/lib/athena/query-defs';
@@ -147,70 +118,7 @@ beforeEach(() => {
       createdAt: '2026-11-25T10:00:00.000Z',
     }),
   );
-  mocks.assignmentsGet.mockResolvedValue(
-    okResponse({
-      items: [
-        {
-          id: 'assign_1',
-          organizationId: 'org_1',
-          entityType: 'task',
-          entityId: 'tsk_1',
-          objective: 'Watch blocker replies',
-          status: 'active',
-          activeSessionId: 'sess_1',
-          pausedReason: null,
-          createdAt: '2026-11-25T10:00:00.000Z',
-          updatedAt: '2026-11-25T10:00:00.000Z',
-        },
-      ],
-    }),
-  );
-  mocks.assignmentsPatch.mockResolvedValue(
-    okResponse({
-      id: 'assign_1',
-      organizationId: 'org_1',
-      entityType: 'task',
-      entityId: 'tsk_1',
-      objective: 'Watch blocker replies',
-      status: 'paused',
-      activeSessionId: 'sess_1',
-      pausedReason: 'owner_paused',
-      createdAt: '2026-11-25T10:00:00.000Z',
-      updatedAt: '2026-11-25T10:00:00.000Z',
-    }),
-  );
-  mocks.triggersGet.mockResolvedValue(
-    okResponse({
-      items: [
-        {
-          id: 'trig_1',
-          assignmentId: 'assign_1',
-          type: 'scheduled',
-          eventKinds: [],
-          scheduleMinutes: 60,
-          cooldownMinutes: 5,
-          enabled: true,
-          lastTriggeredAt: null,
-          nextRunAt: null,
-          createdAt: '2026-11-25T10:00:00.000Z',
-        },
-      ],
-    }),
-  );
-  mocks.triggersPost.mockResolvedValue(
-    okResponse({
-      id: 'trig_2',
-      assignmentId: 'assign_1',
-      type: 'scheduled',
-      eventKinds: [],
-      scheduleMinutes: 60,
-      cooldownMinutes: 5,
-      enabled: true,
-      lastTriggeredAt: null,
-      nextRunAt: null,
-      createdAt: '2026-11-25T10:00:00.000Z',
-    }),
-  );
+  mocks.assignmentsGet.mockResolvedValue(okResponse({ items: [], nextCursor: null }));
 });
 
 afterEach(() => {
@@ -226,26 +134,6 @@ describe('Personal Athena Management UI (Slice 4.2)', () => {
 
     await waitFor(() => {
       expect(mocks.connectionsReconnect).toHaveBeenCalledWith({ param: { id: 'pmcp_1' } });
-    });
-  });
-
-  it('lists personal assignments, pauses them, and creates triggers', async () => {
-    wrap(<PersonalAthenaAssignmentsSection />);
-
-    expect(await screen.findByText('Watch blocker replies')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-    await waitFor(() => {
-      expect(mocks.assignmentsPatch).toHaveBeenCalledWith({
-        param: { id: 'assign_1' },
-        json: { status: 'paused' },
-      });
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Triggers' }));
-    expect(await screen.findByText('Every 60 min')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add schedule trigger' }));
-    await waitFor(() => {
-      expect(mocks.triggersPost).toHaveBeenCalledTimes(1);
     });
   });
 

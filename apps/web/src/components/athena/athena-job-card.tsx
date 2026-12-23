@@ -15,6 +15,7 @@
  * down. Its ids are scoped per render with `useId`, so two hosts showing the same job never share
  * an id; a host that needs to find the entry reads `data-athena-job` inside its own container.
  */
+import type { AthenaAssignmentOut } from '@docket/athena/athena-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import { relativeTime } from '@docket/ui';
 import { RelativeTime } from '@docket/ui/components';
@@ -32,6 +33,7 @@ import {
   type PersonalAthenaStatus,
 } from '@/lib/athena/presentation';
 import { jobStatusLine, jobTone, type JobTone } from '@/lib/athena/job-presentation';
+import { repeatLabel, repeatPaused } from '@/lib/athena/repeats';
 import {
   personalAthenaDetailDef,
   personalAthenaProposalsDef,
@@ -42,6 +44,7 @@ import { queryKeys, useApiQuery } from '@/lib/query';
 
 import { JobCardBody, type JobMenuAction, JobOverflowMenu, JobReplyForm } from './job-card-parts';
 import { pendingCommentReview, ReviewRequest } from './pending-comment-review';
+import { type AssignmentRepeat, useAssignmentRepeat } from './use-assignment-repeat';
 import { useAthenaActions } from './use-athena-actions';
 
 /** Props for {@link AthenaJobCard}. */
@@ -105,6 +108,12 @@ function jobPermissions(
   };
 }
 
+/** How a repeating entry says so on its state line; nothing for work that runs once. */
+function repeatNote(assignment: AthenaAssignmentOut | undefined): readonly string[] {
+  if (!assignment) return [];
+  return [repeatPaused(assignment) ? 'Repeat paused' : repeatLabel(assignment)];
+}
+
 /** Props for {@link JobTitleLine}. */
 interface JobTitleLineProps {
   readonly titleId: string;
@@ -112,6 +121,7 @@ interface JobTitleLineProps {
   readonly createdAt: string;
   readonly permissions: JobPermissions;
   readonly onAction: (action: JobMenuAction) => void;
+  readonly repeat: AssignmentRepeat | undefined;
 }
 
 /** Line 1: the objective, when it started, and the overflow menu that never moves. */
@@ -121,6 +131,7 @@ function JobTitleLine({
   createdAt,
   permissions,
   onAction,
+  repeat,
 }: JobTitleLineProps): JSX.Element {
   return (
     <div className="flex min-h-8 items-center gap-2">
@@ -136,6 +147,7 @@ function JobTitleLine({
         canCancel={permissions.canCancel}
         canReply={!permissions.isFinished}
         onAction={onAction}
+        repeat={repeat}
       />
     </div>
   );
@@ -218,6 +230,8 @@ interface JobProposalGroupsProps {
   readonly transport: PersonalAthenaTransport;
   readonly enabled: boolean;
   readonly pending: boolean;
+  /** The proposal the entry already shows in full with its own Approve and Reject. */
+  readonly reviewedId: string | undefined;
   readonly onDecideGroup: (
     groupId: string,
     decision: 'approve' | 'reject',
@@ -243,12 +257,15 @@ function JobProposalGroups({
   transport,
   enabled,
   pending,
+  reviewedId,
   onDecideGroup,
   onEditProposal,
 }: JobProposalGroupsProps): JSX.Element | null {
   const baseDef = personalAthenaProposalsDef(sessionId, transport);
   const proposalsQ = useApiQuery({ ...baseDef, enabled });
-  const groups = proposalsQ.data ?? [];
+  const groups = (proposalsQ.data ?? []).filter(
+    (group) => !group.items.every((item) => item.activityId === reviewedId),
+  );
   if (groups.length === 0) return null;
   return (
     <div className="flex flex-col gap-3">
@@ -292,8 +309,13 @@ function JobCardSections({
       <JobProposalGroups
         sessionId={job.id}
         transport={transport}
-        enabled={tone === 'attention' && transport.decideProposalGroup !== undefined}
+        enabled={
+          detail !== undefined &&
+          tone === 'attention' &&
+          transport.decideProposalGroup !== undefined
+        }
         pending={actions.pending}
+        reviewedId={pendingCommentReview(detail)?.activityId}
         onDecideGroup={(groupId, decision, activityIds) => {
           actions.decideGroup({ groupId, decision, activityIds });
         }}
@@ -335,6 +357,7 @@ export function AthenaJobCard({
   const { detail, actions, tone, permissions } = useJobEntry(job, transport);
   const mentionOrgId = useMentionOrgId(job.workspace?.id);
   const [replyOpen, setReplyOpen] = useState(false);
+  const repeat = useAssignmentRepeat(job.assignmentId);
 
   const scope = useId();
   const articleId = id ?? `athena-job-${scope}`;
@@ -369,9 +392,10 @@ export function AthenaJobCard({
         createdAt={job.createdAt}
         permissions={permissions}
         onAction={handleAction}
+        repeat={job.assignmentId ? repeat : undefined}
       />
       <p data-slot="athena-job-state" className="text-on-surface-variant text-body-medium -mt-1">
-        {jobStatusLine(detail ?? null, job)}
+        {[jobStatusLine(detail ?? null, job), ...repeatNote(repeat.assignment)].join(' · ')}
       </p>
       <JobCardSections
         job={job}

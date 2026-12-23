@@ -1,7 +1,7 @@
 /**
  * Read queries and summary/detail projections for personal Athena sessions and activity.
  */
-import { agentSession, db, sessionActivity } from '@docket/db';
+import { agentSession, athenaAssignment, db, sessionActivity } from '@docket/db';
 import type {
   AthenaInvocationContext,
   AthenaOverviewOut,
@@ -72,9 +72,61 @@ export async function personalSummaryFromMetadata(
     objective: metadata.objective,
     context: display.context,
     workspace: display.workspace,
+    ...(metadata.assignmentId ? { assignmentId: metadata.assignmentId } : {}),
     startedAt: session.startedAt?.toISOString() ?? null,
     endedAt: session.endedAt?.toISOString() ?? null,
     createdAt: session.createdAt.toISOString(),
+  };
+}
+
+/** The work an assignment's runs are about, and which run is its latest. */
+type AssignmentTarget = Pick<
+  typeof athenaAssignment.$inferSelect,
+  'id' | 'organizationId' | 'entityType' | 'entityId' | 'activeSessionId'
+>;
+
+/** The assignment a session's brief says it is a run of. */
+function briefAssignmentId(body: (typeof sessionActivity.$inferSelect)['body']): string | null {
+  const id = body['assignmentId'];
+  return typeof id === 'string' ? id : null;
+}
+
+/** Load the assignments named by a set of session briefs. */
+async function assignmentTargets(
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, AssignmentTarget>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({
+      id: athenaAssignment.id,
+      organizationId: athenaAssignment.organizationId,
+      entityType: athenaAssignment.entityType,
+      entityId: athenaAssignment.entityId,
+      activeSessionId: athenaAssignment.activeSessionId,
+    })
+    .from(athenaAssignment)
+    .where(inArray(athenaAssignment.id, [...ids]));
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+/**
+ * An assignment run's focus is the work it was assigned to.
+ *
+ * @remarks
+ * A run's brief records its `assignmentId` and no `context`, so without this the run would appear
+ * nowhere on the task it is about.
+ */
+function assignmentMetadata(
+  sessionId: string,
+  assignment: AssignmentTarget | undefined,
+): Partial<ActivityMetadata> {
+  if (!assignment) return {};
+  return {
+    context: {
+      workspaceId: assignment.organizationId,
+      source: { type: assignment.entityType, id: assignment.entityId },
+    },
+    ...(assignment.activeSessionId === sessionId ? { assignmentId: assignment.id } : {}),
   };
 }
 
@@ -115,12 +167,16 @@ export async function metadataBySession(
         desc(sessionActivity.id),
       ),
   ]);
+  const assignments = await assignmentTargets([
+    ...new Set(briefs.flatMap(({ body }) => briefAssignmentId(body) ?? [])),
+  ]);
   const grouped = new Map<string, ActivityMetadata>();
   for (const row of briefs) {
     grouped.set(row.sessionId, {
       objective:
         typeof row.body.text === 'string' && row.body.text.length > 0 ? row.body.text : null,
       context: null,
+      ...assignmentMetadata(row.sessionId, assignments.get(briefAssignmentId(row.body) ?? '')),
     });
   }
   for (const row of contexts) {

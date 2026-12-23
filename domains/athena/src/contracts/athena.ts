@@ -108,24 +108,6 @@ export const AthenaAssignmentCreate = z
 /** Validated Athena assignment create body. */
 export type AthenaAssignmentCreate = z.infer<typeof AthenaAssignmentCreate>;
 
-/** User-owned Athena assignment returned to its owner. */
-export const AthenaAssignmentOut = z
-  .object({
-    id: AthenaAssignmentId,
-    organizationId: OrganizationId,
-    entityType: AthenaAssignmentEntityType,
-    entityId: WorkEntityId,
-    objective: z.string(),
-    status: AthenaAssignmentStatus,
-    activeSessionId: AgentSessionId.nullable(),
-    pausedReason: z.string().nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-  })
-  .meta({ id: 'AthenaAssignmentOut' });
-/** Athena assignment response. */
-export type AthenaAssignmentOut = z.infer<typeof AthenaAssignmentOut>;
-
 /** Trigger source for an assignment: a Docket event or recurring schedule. */
 export const AthenaTriggerType = z.enum(['event', 'scheduled']);
 /** Athena trigger source. */
@@ -149,9 +131,15 @@ export const AthenaTriggerCreate = z
 /** Validated Athena trigger create body. */
 export type AthenaTriggerCreate = z.infer<typeof AthenaTriggerCreate>;
 
-/** Body for pausing or resuming an assignment trigger. */
+/** Body for pausing, resuming, or rescheduling an assignment trigger. */
 export const AthenaTriggerUpdate = z
-  .object({ enabled: z.boolean() })
+  .object({
+    enabled: z.boolean().optional(),
+    scheduleMinutes: z.number().int().min(5).optional(),
+  })
+  .refine((value) => value.enabled !== undefined || value.scheduleMinutes !== undefined, {
+    message: 'Send `enabled`, `scheduleMinutes`, or both.',
+  })
   .meta({ id: 'AthenaTriggerUpdate' });
 /** Validated Athena trigger update body. */
 export type AthenaTriggerUpdate = z.infer<typeof AthenaTriggerUpdate>;
@@ -173,3 +161,27 @@ export const AthenaTriggerOut = z
   .meta({ id: 'AthenaTriggerOut' });
 /** Athena trigger response. */
 export type AthenaTriggerOut = z.infer<typeof AthenaTriggerOut>;
+
+/** User-owned Athena assignment returned to its owner. */
+export const AthenaAssignmentOut = z
+  .object({
+    id: AthenaAssignmentId,
+    organizationId: OrganizationId,
+    entityType: AthenaAssignmentEntityType,
+    entityId: WorkEntityId,
+    objective: z.string(),
+    status: AthenaAssignmentStatus.describe(
+      '`active` while its latest run is open or a trigger can start another; `completed` once neither is true.',
+    ),
+    entityTitle: z
+      .string()
+      .describe('The current name of the work, or its kind when the owner can no longer open it.'),
+    triggers: z.array(AthenaTriggerOut).describe('What starts further runs, oldest first.'),
+    activeSessionId: AgentSessionId.nullable(),
+    pausedReason: z.string().nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .meta({ id: 'AthenaAssignmentOut' });
+/** Athena assignment response. */
+export type AthenaAssignmentOut = z.infer<typeof AthenaAssignmentOut>;

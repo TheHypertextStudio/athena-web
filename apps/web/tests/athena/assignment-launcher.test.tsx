@@ -9,8 +9,8 @@ vi.mock('../../src/lib/api', () => ({
   api: { v1: { me: { athena: { assignments: { $post: assignmentPost } } } } },
 }));
 
-const { TaskAthenaAssignmentLauncher, assignmentTargetFromContext } =
-  await import('../../src/components/athena/task-athena-assignment-launcher');
+const { AthenaAssignmentLauncher, assignmentTargetFromContext } =
+  await import('../../src/components/athena/athena-assignment-launcher');
 
 afterEach(() => {
   cleanup();
@@ -23,10 +23,13 @@ function openAssignment(): HTMLElement {
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <TaskAthenaAssignmentLauncher
-        organizationId="01ARZ3NDEKTSV4RRFFQ69G5FAV"
-        taskId="01ARZ3NDEKTSV4RRFFQ69G5FAW"
-        taskTitle="Review launch plan"
+      <AthenaAssignmentLauncher
+        target={{
+          organizationId: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+          entityType: 'task',
+          entityId: '01ARZ3NDEKTSV4RRFFQ69G5FAW',
+          title: 'Review launch plan',
+        }}
       />
     </QueryClientProvider>,
   );
@@ -34,8 +37,8 @@ function openAssignment(): HTMLElement {
   return screen.getByRole('dialog', { name: 'Ask Athena to work on this task' });
 }
 
-describe('Athena task assignment launcher', () => {
-  it('offers durable work only for an attached task in the current workspace', () => {
+describe('Athena assignment launcher', () => {
+  it('offers durable work for an attached task, project or initiative in the current workspace', () => {
     const task = {
       workspaceId: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
       source: {
@@ -46,12 +49,16 @@ describe('Athena task assignment launcher', () => {
     };
     expect(assignmentTargetFromContext(task, true)).toEqual({
       organizationId: task.workspaceId,
-      taskId: task.source.id,
-      taskTitle: task.source.label,
+      entityType: 'task',
+      entityId: task.source.id,
+      title: task.source.label,
     });
     expect(assignmentTargetFromContext(task, false)).toBeNull();
     expect(
       assignmentTargetFromContext({ ...task, source: { type: 'project', id: 'project_1' } }, true),
+    ).toMatchObject({ entityType: 'project', entityId: 'project_1' });
+    expect(
+      assignmentTargetFromContext({ ...task, source: { type: 'program', id: 'program_1' } }, true),
     ).toBeNull();
   });
 

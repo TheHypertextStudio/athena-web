@@ -48,6 +48,8 @@ export interface PersonalAthenaSessionSummary {
   readonly queueState?: AthenaQueueState;
   readonly workspace?: { readonly id: string; readonly name: string } | null;
   readonly context?: PersonalAthenaContext | null;
+  /** The assignment this is the latest run of, which can be set to run again. */
+  readonly assignmentId?: string | undefined;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

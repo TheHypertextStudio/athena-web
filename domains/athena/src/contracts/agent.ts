@@ -14,7 +14,7 @@ import { z } from 'zod';
 export { TurnContentBlock, TurnMessage } from '../turn-protocol';
 
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
-import { AgentId, AgentSessionId, SessionActivityId } from '../ids';
+import { AgentId, AgentSessionId, AthenaAssignmentId, SessionActivityId } from '../ids';
 import { TaskId } from '@docket/work/ids';
 
 /** Per-agent approval policy: suggest only, act-with-approval, or fully autonomous. */
@@ -383,6 +383,9 @@ export const AthenaInvocationSource = z
 /** Athena invocation-source value. */
 export type AthenaInvocationSource = z.infer<typeof AthenaInvocationSource>;
 
+/** Shown when an invocation context names nothing. */
+const NEEDS_FOCUS = { message: 'Invocation context must name a workspace or source' };
+
 /** Optional workspace and source-object focus supplied when opening personal Athena work. */
 export const AthenaInvocationContext = z
   .object({
@@ -394,9 +397,7 @@ export const AthenaInvocationContext = z
     ),
   })
   .strict()
-  .refine((value) => value.workspaceId !== undefined || value.source !== undefined, {
-    message: 'Invocation context must name a workspace or source',
-  })
+  .refine((value) => value.workspaceId !== undefined || value.source !== undefined, NEEDS_FOCUS)
   .meta({
     id: 'AthenaInvocationContext',
     description: 'Validated invocation focus for caller-owned Athena work.',
@@ -425,9 +426,7 @@ export const AthenaInvocationContextOut = z
     ),
   })
   .strict()
-  .refine((value) => value.workspaceId !== undefined || value.source !== undefined, {
-    message: 'Invocation context must name a workspace or source',
-  })
+  .refine((value) => value.workspaceId !== undefined || value.source !== undefined, NEEDS_FOCUS)
   .meta({ id: 'AthenaInvocationContextOut', description: 'Display-safe Athena invocation focus.' });
 /** Display-safe Athena invocation-context value. */
 export type AthenaInvocationContextOut = z.infer<typeof AthenaInvocationContextOut>;
@@ -466,6 +465,9 @@ export const AthenaSessionSummaryOut = z
     ),
     workspace: AthenaWorkspaceOut.nullable().describe(
       'Canonical workspace metadata visible to the authenticated owner, or null when neutral or no longer accessible.',
+    ),
+    assignmentId: AthenaAssignmentId.optional().describe(
+      'The assignment this session is the latest run of, whose triggers can start it again. Absent for earlier runs and for work started any other way.',
     ),
     startedAt: z.string().nullable().describe('ISO-8601 start instant, or null before execution.'),
     endedAt: z.string().nullable().describe('ISO-8601 terminal instant, or null while active.'),

@@ -4,7 +4,6 @@ import type { AthenaApprovalMode, HubPreferences } from '@docket/planning/hub-pr
 import { Field, Select, Textarea } from '@docket/ui/primitives';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import { PersonalAthenaAssignmentsSection } from '@/components/athena/personal-athena-assignments-section';
 import { PersonalMcpConnectionsSection } from '@/components/athena/personal-mcp-connections-section';
 import { VoicePhoneNumbers } from '@/components/athena/voice-phone-numbers';
 import { QueryLoadFailure } from '@/components/feedback';
@@ -180,7 +179,6 @@ export default function GlobalAthenaSettingsPage(): JSX.Element {
       <VoicePhoneNumbers />
       <LatticeSection />
       <PersonalMcpConnectionsSection />
-      <PersonalAthenaAssignmentsSection />
       {orgId ? <McpConnectorsSection orgId={orgId} canManage={canManage} /> : null}
     </SettingsSectionPage>
   );

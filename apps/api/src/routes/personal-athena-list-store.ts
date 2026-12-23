@@ -1,6 +1,6 @@
 /** Cursor-backed reads for the three owner-only personal Athena collections. */
 import { athenaAssignment, athenaTrigger, db, personalMcpConnection } from '@docket/db';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, exists, sql } from 'drizzle-orm';
 
 import type { Page } from '../contracts/pagination';
 import { pageResult, seekAfter } from '../lib/list-cursor';
@@ -37,10 +37,15 @@ export async function listPersonalMcpConnections(
     .limit(page.limit + 1);
 }
 
+/** An assignment page, optionally narrowed to assignments that have a trigger. */
+interface AssignmentListPage extends ListPage {
+  readonly repeating?: 'true' | undefined;
+}
+
 /** Read one page of an owner's Athena assignments. */
 export async function listPersonalAthenaAssignments(
   ownerUserId: string,
-  page: ListPage,
+  page: AssignmentListPage,
 ): Promise<(typeof athenaAssignment.$inferSelect)[]> {
   return db
     .select()
@@ -48,6 +53,14 @@ export async function listPersonalAthenaAssignments(
     .where(
       and(
         eq(athenaAssignment.ownerUserId, ownerUserId),
+        page.repeating
+          ? exists(
+              db
+                .select({ one: sql`1` })
+                .from(athenaTrigger)
+                .where(eq(athenaTrigger.assignmentId, athenaAssignment.id)),
+            )
+          : undefined,
         seekAfter(athenaAssignment.createdAt, athenaAssignment.id, page.cursor, 'asc'),
       ),
     )

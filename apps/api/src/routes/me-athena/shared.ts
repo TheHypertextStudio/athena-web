@@ -115,6 +115,8 @@ export const DEFAULT_ACTIVITY_QUERY = activityHistoryQuery.parse({});
 export interface ActivityMetadata {
   readonly objective: string | null;
   readonly context: z.input<typeof AthenaInvocationContext> | null;
+  /** The assignment this session is the latest run of. */
+  readonly assignmentId?: string | undefined;
 }
 
 /** One keyset page of visible session activity rows plus optional continuation token. */

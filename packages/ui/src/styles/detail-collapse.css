@@ -42,8 +42,11 @@
   animation-name: detail-secondary-collapse;
 }
 
+/* The 2px margin and padding cancel out. They leave room for a focus ring at the clipped edge. */
 .detail-secondary > * {
   min-height: 0;
+  margin: -2px;
+  padding: 2px;
   overflow: hidden;
 }
 

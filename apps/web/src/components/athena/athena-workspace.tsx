@@ -3,11 +3,13 @@
 /** One ongoing conversation with compact navigation to delegated work. */
 import type { AthenaAssignmentOut } from '@docket/athena/athena-contract';
 import { useQueryClient } from '@tanstack/react-query';
+import { cn } from '@docket/ui/lib/utils';
 import {
   Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  focusRingInset,
   Skeleton,
   Surface,
 } from '@docket/ui/primitives';
@@ -158,7 +160,11 @@ function WorkColumn({ queue, jobs, focus, repeating }: WorkColumnProps): JSX.Ele
     >
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" className="min-h-10 w-full justify-between px-4 md:hidden">
+          <Button
+            variant="ghost"
+            // Spans the screen edge to edge, so its focus ring draws inside.
+            className={cn('min-h-10 w-full justify-between px-4 md:hidden', focusRingInset)}
+          >
             <span>Work</span>
             <span className="text-on-surface-variant text-label-medium">
               {open ? 'Hide' : 'Browse'}

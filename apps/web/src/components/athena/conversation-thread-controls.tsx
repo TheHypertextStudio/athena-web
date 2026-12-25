@@ -206,7 +206,9 @@ export function ConversationScrollArea({
     <div
       ref={scrollerRef}
       data-slot="athena-thread"
-      className="absolute inset-0 overflow-y-auto"
+      // Reaches 4px past the column on each side and pads it back, so a focus ring on a full-width
+      // entry has room to draw. Every host pads its conversation by more than that.
+      className="absolute -inset-x-1 inset-y-0 overflow-y-auto px-1"
       onWheel={(event) => {
         if (history.collapsed && event.deltaY < 0 && event.currentTarget.scrollTop <= 0) {
           history.reveal();

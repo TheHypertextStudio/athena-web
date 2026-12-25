@@ -1,6 +1,7 @@
 'use client';
 
 import { useMediaQuery } from '@docket/ui/hooks';
+import { focusRingInset } from '@docket/ui/primitives';
 import {
   type CSSProperties,
   type JSX,
@@ -324,7 +325,7 @@ export default function SchedulingCanvas(props: SchedulingCanvasProps): JSX.Elem
                   aria-label={`${lane.label} time grid`}
                   // A single hairline between lanes, and none after the last one — the separator
                   // exists to divide days, not to draw a box around the grid.
-                  className={`data-[today=true]:bg-primary-container/10 relative shrink-0 touch-none ${laneIndex === lanes.length - 1 ? '' : 'border-outline-variant/30 border-r'}`}
+                  className={`data-[today=true]:bg-primary-container/10 relative shrink-0 touch-none ${focusRingInset} ${laneIndex === lanes.length - 1 ? '' : 'border-outline-variant/30 border-r'}`}
                   data-today={String(todayDate === lane.date)}
                   disabled={calendarSlotTarget === undefined}
                   startMinutesAt={(clientY, bounds) =>

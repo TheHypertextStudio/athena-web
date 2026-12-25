@@ -1,6 +1,7 @@
 'use client';
 
 import { Ellipsis, Filter } from '@docket/ui/icons';
+import { cn } from '@docket/ui/lib/utils';
 import {
   Button,
   Chip,
@@ -10,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  focusRingRoom,
   Stack,
 } from '@docket/ui/primitives';
 import type { ViewTarget } from '@docket/work/view-contract';
@@ -171,7 +173,7 @@ export function WorkViewToolbar<TTarget extends ViewTarget>({
           controlSize="sm"
           role="toolbar"
           aria-label={`${targetLabel(target)} view controls`}
-          className="w-full flex-nowrap overflow-hidden"
+          className={cn('flex-nowrap overflow-hidden', focusRingRoom)}
         >
           {leading}
           <FilterBuilder

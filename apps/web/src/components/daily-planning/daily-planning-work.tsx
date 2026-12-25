@@ -300,6 +300,8 @@ function WorkRow({
     >
       <EntityListRow
         interactive={false}
+        // The title slot holds the row's controls, and the default setting clips to one line.
+        wrap="all"
         className="hover:bg-surface-container-high min-w-0 items-start gap-1 px-0 py-1"
         selected={drop.isOver}
         leading={

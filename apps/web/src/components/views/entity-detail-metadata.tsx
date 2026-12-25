@@ -1,6 +1,7 @@
 import {
   Button,
   ControlGroup,
+  focusRingRoom,
   Popover,
   PopoverBody,
   PopoverContent,
@@ -320,7 +321,10 @@ export function EntityMetadataRow({
     >
       <div
         ref={inlineRef}
-        className={cn('min-w-0', layout === 'wrap' ? 'contents' : 'flex-1 overflow-hidden')}
+        className={cn(
+          'min-w-0',
+          layout === 'wrap' ? 'contents' : cn('flex-1 overflow-hidden', focusRingRoom),
+        )}
       >
         <ControlGroup
           data-entity-metadata-inline=""

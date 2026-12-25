@@ -131,7 +131,7 @@ export {
   Textarea,
   type TextareaProps,
 } from './field';
-export { focusRing, focusRingInset } from './focus';
+export { focusRing, focusRingInset, focusRingRoom } from './focus';
 
 /*
  * The MD3 menu style source. Exported because "one menu" has to mean one across the product: the

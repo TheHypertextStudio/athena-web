@@ -4,7 +4,7 @@
  * @remarks
  * Tokens live in `./styles/globals.css`. This barrel re-exports the utility layer — the
  * `cn` class-merger, org-accent helpers, and the canonical keyboard-focus convention
- * (`focusRing` / `focusRingInset`) — so any consumer can `cn(..., focusRing)` without reaching
+ * (`focusRing` / `focusRingInset` / `focusRingRoom`) — so any consumer can `cn(..., focusRing)` without reaching
  * into a subpath. The shadcn primitives, app shell, and ListView family (authored across FND-P5)
  * are exposed via their own subpaths (`./primitives`, `./components`, `./hooks`).
  */
@@ -13,4 +13,4 @@ export { getOrgAccent, ORG_ACCENT_PALETTE } from './lib/org-accent';
 export { formatBytes } from './lib/format-bytes';
 export { relativeTime } from './lib/relative-time';
 export { withoutUndefinedValues } from './lib/without-undefined-values';
-export { focusRing, focusRingInset } from './primitives/focus';
+export { focusRing, focusRingInset, focusRingRoom } from './primitives/focus';

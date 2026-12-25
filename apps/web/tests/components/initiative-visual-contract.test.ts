@@ -182,7 +182,7 @@ describe('Initiative visual contract', () => {
     const toolbar = source(workViewToolbarPath);
 
     expect(workPage).not.toContain('overflow-x-auto');
-    expect(toolbar).toContain('w-full flex-nowrap overflow-hidden');
+    expect(toolbar).toContain('flex-nowrap overflow-hidden');
     expect(toolbar).toContain('aria-label="More view controls"');
     expect(workPage).toMatch(
       /const viewOverflowItems[\s\S]*?<WorkViewOverflowItems[\s\S]*?onToggleFavorite=\{controller\.toggleFavoriteView\}/,

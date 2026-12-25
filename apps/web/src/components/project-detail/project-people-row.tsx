@@ -14,6 +14,7 @@ import { WorkspaceActorPicker } from '@/components/people/workspace-actor-picker
  * while the accessible name preserves the full deduplicated roster.
  */
 import { ActorAvatar, type ActorKind, type PickerOption } from '@docket/ui/components';
+import { cn, focusRingRoom } from '@docket/ui';
 import type { JSX } from 'react';
 
 import { ENTITY_METADATA_CHIP_CLASS } from '@/components/views/entity-detail-layout';
@@ -80,7 +81,7 @@ export function ProjectPeopleRow({
   return (
     <div
       aria-label="Project ownership"
-      className="flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden"
+      className={cn('flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden', focusRingRoom)}
     >
       {!ownerId && orgId
         ? sourcePeople

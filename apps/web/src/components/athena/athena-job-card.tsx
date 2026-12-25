@@ -80,7 +80,7 @@ const DOT_CLASS_BY_TONE: Readonly<Record<JobTone, string>> = {
  * host's 32px gap is the whole space between two entries.
  */
 const ENTRY_CLASS = cn(
-  'relative flex w-full max-w-160 flex-col gap-2 pl-6 outline-none',
+  'relative flex w-full max-w-160 flex-col gap-2 rounded-lg pl-6 outline-none',
   focusRing,
 );
 

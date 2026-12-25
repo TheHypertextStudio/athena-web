@@ -10,7 +10,8 @@
  * tab of this row.
  */
 import { Heart } from '@docket/ui/icons';
-import { Button, DropdownMenuItem, DropdownMenuLabel } from '@docket/ui/primitives';
+import { cn } from '@docket/ui/lib/utils';
+import { Button, DropdownMenuItem, DropdownMenuLabel, focusRingRoom } from '@docket/ui/primitives';
 import { Fragment, type JSX } from 'react';
 
 import DocketLink from '@/components/docket-link';
@@ -109,7 +110,7 @@ export function WorkViewTabs({
       role="group"
       aria-label={`${title} views`}
       style={transitionNameStyle(transitionName)}
-      className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+      className={cn('flex min-w-0 flex-1 items-center gap-1 overflow-x-auto', focusRingRoom)}
     >
       <Button
         controlSize="sm"

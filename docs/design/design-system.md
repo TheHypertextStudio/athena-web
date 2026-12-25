@@ -956,6 +956,10 @@ geometry and change only colour.
 `focusRing` (2px, outside) is for free-standing controls; `focusRingInset` (1px, inside) is for
 dense rows where an outer ring would collide with the neighbour above.
 
+A container that clips or scrolls cuts off a `focusRing` drawn at its edge. Put `focusRingRoom` on the
+container to give the ring its 2px. If the control itself touches the screen edge, use
+`focusRingInset` on the control.
+
 ### Minimum insets
 
 Every control step pads at least 8px horizontally, so no control can render text or an icon flush

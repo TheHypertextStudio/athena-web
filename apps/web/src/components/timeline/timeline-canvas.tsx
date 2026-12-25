@@ -413,7 +413,9 @@ export default function TimelineCanvas<T>({
       <div
         ref={scrollRef}
         data-timeline-scroll=""
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        // 2px of room at the sides for a row's focus ring. None above, where rows would show
+        // through over the sticky axis.
+        className="-mx-0.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-0.5"
       >
         {/*
           ── Sticky axis header ──────────────────────────────────────────

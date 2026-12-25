@@ -235,7 +235,7 @@ describe('SuggestedTasks', () => {
     const clearText = screen.getByRole('region', { name: 'Suggested tasks' }).textContent;
     clear.unmount();
 
-    render(
+    const blocked = render(
       <SuggestedTasks
         suggestions={[]}
         orgName={() => 'Acme'}
@@ -245,7 +245,21 @@ describe('SuggestedTasks', () => {
       />,
     );
     const blockedText = screen.getByRole('region', { name: 'Suggested tasks' }).textContent;
+    blocked.unmount();
+
+    render(
+      <SuggestedTasks
+        suggestions={[]}
+        orgName={() => 'Acme'}
+        onAdd={vi.fn()}
+        onStart={vi.fn()}
+        unplanned
+      />,
+    );
+    const unplannedText = screen.getByRole('region', { name: 'Suggested tasks' }).textContent;
 
     expect(blockedText).not.toEqual(clearText);
+    expect(unplannedText).not.toEqual(clearText);
+    expect(unplannedText).not.toEqual(blockedText);
   });
 });

@@ -27,6 +27,7 @@ type TodayPayload = NonNullable<ReturnType<typeof useTodayData>['data']>;
 function showSuggestions(data: TodayPayload): boolean {
   return (
     data.planState === 'cleared' ||
+    (data.planState === 'unplanned' && data.suggestions.length > 0) ||
     (data.planState === 'active' && data.focus.now === null && data.focus.after === null)
   );
 }
@@ -239,6 +240,7 @@ export default function TodayPage(): JSX.Element {
           suggestions={data.suggestions}
           orgName={orgName}
           blockedPlan={data.planState === 'active'}
+          unplanned={data.planState === 'unplanned'}
           onAdd={actions.add}
           onStart={actions.start}
           busy={actions.suggestionBusy}

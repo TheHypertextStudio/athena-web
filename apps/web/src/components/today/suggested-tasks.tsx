@@ -36,6 +36,13 @@ export interface SuggestedTasksProps {
   readonly onStart: (suggestion: HubTodaySuggestion) => void;
   readonly busy?: boolean;
   readonly blockedPlan?: boolean;
+  readonly unplanned?: boolean;
+}
+
+function suggestionLead(blockedPlan: boolean, unplanned: boolean): string {
+  if (blockedPlan) return 'The rest of the plan is blocked. These tasks fit the time left.';
+  if (unplanned) return 'No plan yet. These tasks fit the time left.';
+  return 'The plan is complete. These tasks fit the time left.';
 }
 
 /** Tasks the server established can fit the time remaining today. */
@@ -46,6 +53,7 @@ export default function SuggestedTasks({
   onStart,
   busy = false,
   blockedPlan = false,
+  unplanned = false,
 }: SuggestedTasksProps): JSX.Element {
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const visible = useMemo(
@@ -61,9 +69,7 @@ export default function SuggestedTasks({
       {/* The one supporting line on this page. These rows are suggestions rather than commitments,
           and which of two situations produced them changes what they mean. */}
       <p className="text-on-surface-variant text-body-medium">
-        {blockedPlan
-          ? 'The rest of the plan is blocked. These tasks fit the time left.'
-          : 'The plan is complete. These tasks fit the time left.'}
+        {suggestionLead(blockedPlan, unplanned)}
       </p>
       {visible.length > 0 ? (
         <ul className="bg-surface-container-low mt-1 rounded-xl px-4">

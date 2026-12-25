@@ -55,7 +55,7 @@ describe('TodayEmptyState', () => {
 
     expect(screen.getByRole('link', { name: /Connect your calendar/i })).toHaveAttribute(
       'href',
-      '/orgs/org_1/settings/integrations',
+      '/orgs/org_1/settings/connections/google-calendar',
     );
     expect(screen.getByRole('link', { name: /Browse all tasks/i })).toHaveAttribute(
       'href',
@@ -82,5 +82,32 @@ describe('TodayEmptyState', () => {
       },
     });
     expect(onTaskAdded).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the local date instead of UTC when date is omitted', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Late evening in UTC-8: UTC has already rolled over to 2026-12-02.
+    vi.setSystemTime(new Date('2026-12-02T03:00:00.000Z'));
+    try {
+      const now = new Date();
+      const expectedLocal = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      render(<TodayEmptyState unplanned orgId="org_1" />);
+      fireEvent.change(screen.getByPlaceholderText('Add your first task for today…'), {
+        target: { value: 'Plan morning check' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+      await waitFor(() => {
+        expect(dailyPlanPost).toHaveBeenCalledWith({
+          json: {
+            refOrganizationId: 'org_1',
+            refTaskId: 'task_99',
+            date: expectedLocal,
+            sort: 0,
+          },
+        });
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

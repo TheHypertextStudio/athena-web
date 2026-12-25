@@ -29,6 +29,7 @@ import { loadSchedulingPreferences } from '../services/scheduling/repository';
 import {
   selectMomentum,
   selectStatusCards,
+  suggestionReason,
   type TodayPlanCandidate,
   type TodayStatusCandidate,
 } from '../services/hub/today-projection';
@@ -174,7 +175,12 @@ export async function buildHubTodayPayload(
                 gt(task.estimateMinutes, 0),
               ),
             )
-            .orderBy(desc(task.updatedAt))
+            // Rank urgency and deadlines before recency so stale work stays eligible.
+            .orderBy(
+              sql`case ${task.priority} when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 when 'low' then 3 else 4 end`,
+              sql`${task.dueDate} asc nulls last`,
+              desc(task.updatedAt),
+            )
             .limit(60)
         : Promise.resolve([]),
       db
@@ -556,34 +562,31 @@ async function loadDependencyFacts(
   ];
   const related = relatedIds.length
     ? await db
-        .select({ id: task.id, completedAt: task.completedAt })
+        .select({
+          id: task.id,
+          completedAt: task.completedAt,
+          canceledAt: task.canceledAt,
+          archivedAt: task.archivedAt,
+        })
         .from(task)
         .where(inArray(task.id, relatedIds))
     : [];
-  const completedById = new Map(related.map((row) => [row.id, row.completedAt !== null]));
+  // Match selectBlockedTasks: canceled or archived tasks neither block work nor inflate impact.
+  const closedById = new Map(
+    related.map((r) => [
+      r.id,
+      r.completedAt !== null || r.canceledAt !== null || r.archivedAt !== null,
+    ]),
+  );
   const blockedTaskIds = new Set<string>();
   const impactByTaskId = new Map<string, number>();
   for (const edge of edges) {
-    if (!completedById.get(edge.blockingTaskId)) blockedTaskIds.add(edge.blockedTaskId);
-    if (!completedById.get(edge.blockedTaskId)) {
+    if (!closedById.get(edge.blockingTaskId)) blockedTaskIds.add(edge.blockedTaskId);
+    if (!closedById.get(edge.blockedTaskId)) {
       impactByTaskId.set(edge.blockingTaskId, (impactByTaskId.get(edge.blockingTaskId) ?? 0) + 1);
     }
   }
   return { blockedTaskIds, impactByTaskId };
-}
-
-function suggestionReason(row: TaskRow, date: string, dependencyImpact: number): string {
-  if (dependencyImpact > 0) {
-    return `Unblocks ${String(dependencyImpact)} ${dependencyImpact === 1 ? 'task' : 'tasks'}`;
-  }
-  if (row.dueDate && row.dueDate.toISOString().slice(0, 10) <= date) return 'Due today';
-  if (row.priority === 'urgent' || row.priority === 'high')
-    return `${capitalize(row.priority)} priority`;
-  return 'Fits the time left today';
-}
-
-function capitalize(value: string): string {
-  return value.length === 0 ? value : `${value[0]?.toUpperCase() ?? ''}${value.slice(1)}`;
 }
 
 function availableCapacity(

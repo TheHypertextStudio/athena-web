@@ -10,6 +10,7 @@ import { type JSX, type SubmitEvent, useState } from 'react';
 
 import { presentFailure, presentRejectedResponse } from '@/components/feedback';
 import { api } from '@/lib/api';
+import { todayISODate } from '@/lib/today';
 
 /** Props for {@link TodayEmptyState}. */
 export interface TodayEmptyStateProps {
@@ -56,7 +57,7 @@ function EmptyStarterCards({ orgId, onPlan }: EmptyStarterCardsProps): JSX.Eleme
       {orgId ? (
         <Surface tone="page" shape="medium" pad="comfortable" className="flex flex-col gap-2">
           <Button asChild variant="ghost" controlSize="sm" className="justify-start gap-2">
-            <Link href={`/orgs/${orgId}/settings/integrations`}>
+            <Link href={`/orgs/${orgId}/settings/connections/google-calendar`}>
               <Calendar aria-hidden="true" />
               Connect your calendar
             </Link>
@@ -117,7 +118,7 @@ export function TodayEmptyState({
   const [draft, setDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const greeting = firstName ? `Your day is wide open, ${firstName}.` : 'Your day is wide open.';
-  const resolvedDate = date && date.length > 0 ? date : new Date().toISOString().slice(0, 10);
+  const resolvedDate = date && date.length > 0 ? date : todayISODate();
 
   async function handleQuickAdd(event: SubmitEvent): Promise<void> {
     event.preventDefault();

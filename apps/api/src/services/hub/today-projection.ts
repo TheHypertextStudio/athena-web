@@ -277,3 +277,29 @@ function compareTuple(left: readonly number[], right: readonly number[]): number
   }
   return 0;
 }
+
+/** Minimal task facts needed to label why a suggestion surfaced. */
+export interface SuggestionReasonInput {
+  readonly dueDate: Date | null;
+  readonly priority: Priority;
+}
+
+/** Human-readable reason explaining why a momentum suggestion surfaced for `date`. */
+export function suggestionReason(
+  input: SuggestionReasonInput,
+  date: string,
+  dependencyImpact: number,
+): string {
+  if (dependencyImpact > 0) {
+    return `Unblocks ${String(dependencyImpact)} ${dependencyImpact === 1 ? 'task' : 'tasks'}`;
+  }
+  if (input.dueDate) {
+    const dueDay = input.dueDate.toISOString().slice(0, 10);
+    if (dueDay < date) return 'Overdue';
+    if (dueDay === date) return 'Due today';
+  }
+  if (input.priority === 'urgent' || input.priority === 'high') {
+    return `${input.priority[0]?.toUpperCase() ?? ''}${input.priority.slice(1)} priority`;
+  }
+  return 'Fits the time left today';
+}

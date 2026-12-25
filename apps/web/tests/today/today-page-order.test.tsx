@@ -94,7 +94,10 @@ const current: HubTodayPlanItem = {
   dependencyImpact: 0,
   reason: 'Timer running',
 };
-function renderToday(planState: HubTodayOut['planState']): void {
+function renderToday(
+  planState: HubTodayOut['planState'],
+  suggestions: HubTodayOut['suggestions'] = [],
+): void {
   fixture.data = {
     date: '2026-10-07',
     planState,
@@ -102,7 +105,7 @@ function renderToday(planState: HubTodayOut['planState']): void {
     plan: planState === 'active' ? [current] : [],
     focus: { now: planState === 'active' ? current : null, after: null },
     statusCards: [],
-    suggestions: [],
+    suggestions,
     calendar: [],
     needsAttention: {
       approvals: [current],
@@ -155,5 +158,20 @@ describe('Today execution order', () => {
     const attention = screen.getByRole('region', { name: 'Needs attention' });
     expect(attention.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(screen.queryByRole('article', { name: /^Now:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Suggested tasks' })).not.toBeInTheDocument();
+  });
+
+  it('shows feasible suggestions on an unplanned day when any are available', () => {
+    renderToday('unplanned', [
+      {
+        ...task(99, 'Quick unblocking win'),
+        estimateMinutes: 20,
+        dependencyImpact: 1,
+        reason: 'Unblocks 1 task',
+      },
+    ]);
+    const suggested = screen.getByRole('region', { name: 'Suggested tasks' });
+    expect(within(suggested).getByText('Quick unblocking win')).toBeInTheDocument();
+    expect(within(suggested).getByText(/No plan yet/i)).toBeInTheDocument();
   });
 });

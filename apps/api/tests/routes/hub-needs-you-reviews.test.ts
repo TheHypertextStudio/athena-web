@@ -175,6 +175,7 @@ describe('GET /hub/needs-you reviews', () => {
         kind: 'review',
         context: null,
         contextUnavailable: false,
+        deferCount: 0,
         resources: [],
         claimId,
         organizationId: org.orgId,

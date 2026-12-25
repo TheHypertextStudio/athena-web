@@ -46,7 +46,7 @@ function registerNextWork(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Take the next task',
       description:
-        'Claim the next open task for this agent: delegated to you, labeled agent-ready, or unassigned where the workspace allows it; unblocked, unclaimed, ordered by priority then due date. Marks it started. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work and any answered blocker or requested changes. Finish with submit_work.',
+        'Claim the next open, unblocked, unclaimed task for this agent and mark it started.\n\nSelects work delegated to you, labeled agent-ready, or unassigned where the workspace allows it, ordered by priority then due date. Call again with the same session to keep the claim alive; it expires after 30 idle minutes. It returns any context added to the work and any answered blocker or requested changes. Finish with submit_work.',
       inputSchema: {
         orgId: orgIdParam,
         capabilities: z
@@ -92,7 +92,7 @@ function registerSubmitWork(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Submit claimed work',
       description:
-        'Close your claim on a task from next_work. done completes it; needs_review leaves it started for a person to accept or send back; blocked asks a person blockerReason, or waits for blockerTaskId, and then returns to the queue. The summary is posted as a task comment with any attachmentIds.',
+        'Close your claim on a task from next_work.\n\ndone completes it; needs_review leaves it started for a person to accept or send back; blocked asks a person blockerReason, or waits for blockerTaskId, and then returns to the queue. The summary is posted as a task comment with any attachmentIds.',
       inputSchema: {
         orgId: orgIdParam,
         taskId: TaskId.describe('The task you claimed with next_work.'),

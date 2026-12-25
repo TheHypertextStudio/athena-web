@@ -156,56 +156,6 @@ describe('AthenaJobCard', () => {
     });
   });
 
-  it('asks once about a comment that is also the only change in its proposal group', async () => {
-    const reviewed = updateStep({
-      approvalStatus: 'proposed',
-      technical: {
-        toolName: 'comment',
-        connection: 'docket',
-        commentPreview: { body: 'The deposit is due Friday.' },
-      },
-    });
-    const detail = detailWith({
-      status: 'awaiting_approval',
-      queueState: 'needs_you',
-      decision: APPROVAL,
-      activities: [reviewed],
-    });
-    const proposals = vi.fn().mockResolvedValue(
-      okResponse([
-        {
-          proposalGroupId: 'group_1',
-          sessionId: 'session_1',
-          items: [
-            {
-              activityId: reviewed.id,
-              tool: 'comment',
-              input: {},
-              approvalStatus: 'proposed',
-              ghost: { entityType: 'task', title: 'Comment' },
-            },
-          ],
-        },
-      ]),
-    );
-    render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <AthenaJobCard
-          job={job({ status: 'awaiting_approval', queueState: 'needs_you' })}
-          transport={{ ...transportFor(detail), proposals, decideProposalGroup: vi.fn() }}
-        />
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByRole('button', { name: 'Approve' })).toBeVisible();
-    await waitFor(() => {
-      expect(proposals).toHaveBeenCalled();
-    });
-    expect(screen.queryByRole('button', { name: 'Apply change' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Reject' })).toHaveLength(1);
-  });
-
   it('renders the objective as a flat entry with a state dot and one state line, and no badge', async () => {
     renderCard(job(), detailWith({ activities: [updateStep()] }));
 

@@ -15,6 +15,7 @@
  * down. Its ids are scoped per render with `useId`, so two hosts showing the same job never share
  * an id; a host that needs to find the entry reads `data-athena-job` inside its own container.
  */
+import type { ProposalGroupOut } from '@docket/athena/agent-contract';
 import type { AthenaAssignmentOut } from '@docket/athena/athena-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import { relativeTime } from '@docket/ui';
@@ -227,12 +228,8 @@ function useJobEntry(
 }
 
 interface JobProposalGroupsProps {
-  readonly sessionId: string;
-  readonly transport: PersonalAthenaTransport;
-  readonly enabled: boolean;
+  readonly groups: readonly ProposalGroupOut[];
   readonly pending: boolean;
-  /** The proposal the entry already shows in full with its own Approve and Reject. */
-  readonly reviewedId: string | undefined;
   readonly onDecideGroup: (
     groupId: string,
     decision: 'approve' | 'reject',
@@ -253,20 +250,45 @@ interface JobCardSectionsProps {
   readonly onCloseReply: () => void;
 }
 
+/** The proposed changes an entry reviews as groups. */
+interface JobProposals {
+  readonly groups: readonly ProposalGroupOut[];
+  /** The first read is still out, so whether a group will carry the decision is unknown. */
+  readonly loading: boolean;
+}
+
+/**
+ * Read a waiting entry's proposed changes, minus one the entry already shows in full with its own
+ * Approve and Reject.
+ */
+function useJobProposals(
+  sessionId: string,
+  transport: PersonalAthenaTransport,
+  detail: PersonalAthenaSessionDetail | undefined,
+  tone: JobTone,
+): JobProposals {
+  const enabled =
+    detail !== undefined && tone === 'attention' && transport.decideProposalGroup !== undefined;
+  const { data, isLoading } = useApiQuery({
+    ...personalAthenaProposalsDef(sessionId, transport),
+    enabled,
+  });
+  if (!enabled) return { groups: [], loading: false };
+  const reviewedId = pendingCommentReview(detail)?.activityId;
+  return {
+    groups: (data ?? []).filter(
+      (group) => !group.items.every((item) => item.activityId === reviewedId),
+    ),
+    loading: isLoading,
+  };
+}
+
 function JobProposalGroups({
-  sessionId,
-  transport,
-  enabled,
+  groups,
   pending,
-  reviewedId,
   onDecideGroup,
   onEditProposal,
 }: JobProposalGroupsProps): JSX.Element | null {
-  const baseDef = personalAthenaProposalsDef(sessionId, transport);
-  const proposalsQ = useApiQuery({ ...baseDef, enabled });
-  const groups = (proposalsQ.data ?? []).filter(
-    (group) => !group.items.every((item) => item.activityId === reviewedId),
-  );
   if (groups.length === 0) return null;
   return (
     <div className="flex flex-col gap-3">
@@ -295,6 +317,7 @@ function JobCardSections({
   transport,
   onCloseReply,
 }: JobCardSectionsProps): JSX.Element {
+  const proposals = useJobProposals(job.id, transport, detail, tone);
   return (
     <>
       {detail?.deviceFailure?.canResend ? (
@@ -311,15 +334,8 @@ function JobCardSections({
         />
       ) : null}
       <JobProposalGroups
-        sessionId={job.id}
-        transport={transport}
-        enabled={
-          detail !== undefined &&
-          tone === 'attention' &&
-          transport.decideProposalGroup !== undefined
-        }
+        groups={proposals.groups}
         pending={actions.pending}
-        reviewedId={pendingCommentReview(detail)?.activityId}
         onDecideGroup={(groupId, decision, activityIds) => {
           actions.decideGroup({ groupId, decision, activityIds });
         }}
@@ -329,6 +345,7 @@ function JobCardSections({
       />
       <JobCardBody
         detail={detail}
+        approvedInGroups={proposals.loading || proposals.groups.length > 0}
         isFinished={permissions.isFinished}
         showReceipt={tone === 'done'}
         mentionOrgId={mentionOrgId}

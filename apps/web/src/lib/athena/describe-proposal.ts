@@ -8,7 +8,8 @@
  * so nothing else in the review surface reaches for `item.tool` directly.
  */
 import type { ProposalItemOut } from '@docket/athena/agent-contract';
-import { DEFAULT_WORK_STATUSES } from '@docket/work/work-status-contract';
+
+import { describeUpdateCall, stateLabel } from './describe-update';
 
 /**
  * A tool name whose call leaves Docket — a message sent, an invitation issued, a charge run —
@@ -91,19 +92,6 @@ export function orderedInputRows(
   return rows;
 }
 
-/**
- * Default task-status labels, keyed by the seed status key an agent proposes into `state`.
- *
- * @remarks
- * A workspace can rename or replace its own status set, and this module has no access to that
- * registry — it only ever sees the raw proposed value. These are the seed keys every workspace
- * starts from ({@link DEFAULT_WORK_STATUSES}), read from there rather than duplicated, so a status
- * key this module hasn't seen still falls back to {@link humanizeKey} instead of a blank label.
- */
-const TASK_STATUS_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
-  DEFAULT_WORK_STATUSES.task.map((status) => [status.key, status.name] as const),
-);
-
 /** The `update_task` input fields this module can describe, in the order their sentences join. */
 const UPDATE_TASK_FIELD_ORDER = [
   'state',
@@ -127,22 +115,6 @@ const OWNER_FIELD_NOUN: Readonly<Record<'assigneeId' | 'teamId' | 'projectId', s
 /** Read a value as a non-empty string, or `undefined` when it isn't one. */
 function asString(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
-}
-
-/** Turn a `snake_case` key into `Title Case` words, for a status this module hasn't seen. */
-function humanizeKey(key: string): string {
-  return key
-    .split('_')
-    .filter((part) => part.length > 0)
-    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-    .join(' ');
-}
-
-/** The label for a proposed task state: its workspace-default name, or the raw key in words. */
-function stateLabel(value: unknown): string {
-  const raw = asString(value);
-  if (raw === undefined) return String(value);
-  return TASK_STATUS_LABELS[raw] ?? humanizeKey(raw);
 }
 
 /** One sentence fragment per `update_task` field, keyed by field name. */
@@ -191,6 +163,21 @@ export interface ToolActivityLike {
     | undefined;
 }
 
+/** Describe a Docket tool call from its raw input, or `null` when this module has no words for it. */
+function describeToolCall(
+  toolName: string,
+  input: Readonly<Record<string, unknown>>,
+): string | null {
+  if (toolName === 'update') return describeUpdateCall(input);
+  if (toolName === 'create_task') {
+    const title = asString(input['title']);
+    return title === undefined ? null : `Create "${title}"`;
+  }
+  if (toolName !== 'update_task') return null;
+  const changes = describeTaskFieldChanges(input);
+  return changes.length > 0 ? changes.join(' · ') : null;
+}
+
 /**
  * Describe one work-log tool activity in plain language, for the same row `describeProposal`
  * feeds the batch-review card.
@@ -210,18 +197,11 @@ export interface ToolActivityLike {
 export function describeToolActivity(activity: ToolActivityLike): string {
   const toolName = activity.technical?.toolName;
   const input = activity.technical?.input;
-  if (toolName !== undefined && typeof input === 'object' && input !== null) {
-    const record = input as Readonly<Record<string, unknown>>;
-    if (toolName === 'create_task') {
-      const title = asString(record['title']);
-      if (title !== undefined) return `Create "${title}"`;
-    }
-    if (toolName === 'update_task') {
-      const changes = describeTaskFieldChanges(record);
-      if (changes.length > 0) return changes.join(' · ');
-    }
-  }
-  return capitalizeFirst(activity.action);
+  const described =
+    toolName !== undefined && typeof input === 'object' && input !== null
+      ? describeToolCall(toolName, input as Readonly<Record<string, unknown>>)
+      : null;
+  return described ?? capitalizeFirst(activity.action);
 }
 
 /**
@@ -230,7 +210,8 @@ export function describeToolActivity(activity: ToolActivityLike): string {
  * @remarks
  * Never renders {@link ProposalItemOut.tool} — the raw tool identifier a reviewer should never
  * have to read. `create_task` names the task being created; `update_task` lists what changed, in
- * {@link UPDATE_TASK_FIELD_ORDER} order, joined with ` · `; every other tool, and an `update_task`
+ * {@link UPDATE_TASK_FIELD_ORDER} order, joined with ` · `; `update` reads through
+ * {@link describeUpdateCall}; every other tool, and an `update_task`
  * whose input carries none of the recognized fields, falls back to the proposal's own
  * {@link ProposalItemOut.summary}, capitalised.
  *
@@ -248,9 +229,5 @@ export function describeProposal(item: ProposalItemOut): string {
     const title = item.ghost?.title ?? asString(item.input['title']) ?? item.summary;
     return `Create "${title}"`;
   }
-  if (item.tool === 'update_task') {
-    const changes = describeTaskFieldChanges(item.input);
-    return changes.length > 0 ? changes.join(' · ') : capitalizeFirst(item.summary);
-  }
-  return capitalizeFirst(item.summary);
+  return describeToolCall(item.tool, item.input) ?? capitalizeFirst(item.summary);
 }

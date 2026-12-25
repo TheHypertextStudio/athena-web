@@ -458,6 +458,8 @@ export function JobReceipt({
 export interface JobCardBodyProps {
   /** The loaded detail, or `undefined` while the entry's own query is still resolving. */
   readonly detail: PersonalAthenaSessionDetail | undefined;
+  /** The proposed changes carry their own approve and reject, so an approval is not asked twice. */
+  readonly approvedInGroups: boolean;
   /** The job has left every lifecycle state: a step's recorded change may be undone. */
   readonly isFinished: boolean;
   /** The job completed: its receipt renders. A stopped job's state line already says the outcome. */
@@ -476,6 +478,7 @@ export interface JobCardBodyProps {
 interface JobCardOutcomeProps {
   readonly detail: PersonalAthenaSessionDetail;
   readonly activities: readonly AthenaActivityPresentation[];
+  readonly approvedInGroups: boolean;
   readonly showReceipt: boolean;
   readonly pending: boolean;
   readonly mentionOrgId: string | undefined;
@@ -490,6 +493,7 @@ interface JobCardOutcomeProps {
 function JobCardOutcome({
   detail,
   activities,
+  approvedInGroups,
   showReceipt,
   pending,
   mentionOrgId,
@@ -500,6 +504,7 @@ function JobCardOutcome({
   onUndo,
 }: JobCardOutcomeProps): JSX.Element | null {
   const decision = detail.decision ?? null;
+  if (decision?.kind === 'approval' && approvedInGroups) return null;
   if (decision) {
     return (
       <JobDecision
@@ -541,6 +546,7 @@ function JobCardOutcome({
  */
 export function JobCardBody({
   detail,
+  approvedInGroups,
   isFinished,
   showReceipt,
   mentionOrgId,
@@ -577,6 +583,7 @@ export function JobCardBody({
         <JobCardOutcome
           detail={detail}
           activities={activities}
+          approvedInGroups={approvedInGroups}
           showReceipt={showReceipt}
           pending={pending}
           mentionOrgId={mentionOrgId}

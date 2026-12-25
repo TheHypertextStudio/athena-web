@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
-import { parse as parseYaml } from 'yaml';
+
+import { parseYaml, REPO_ROOT } from '../../scripts/ci-gate-policy';
 
 interface ReleaseStep {
   readonly if?: string;
@@ -24,8 +25,9 @@ interface ReleaseWorkflow {
 }
 
 const WORKFLOW_PATH = '.github/workflows/deploy-cloudflare.yml';
-const REPO_ROOT = resolve(import.meta.dirname, '../..');
-const workflow = parseYaml(readFileSync(join(REPO_ROOT, WORKFLOW_PATH), 'utf8')) as ReleaseWorkflow;
+const workflow = parseYaml(
+  readFileSync(join(REPO_ROOT, WORKFLOW_PATH), 'utf8'),
+) as unknown as ReleaseWorkflow;
 
 function stepRunning(job: ReleaseJob, command: string): number {
   return job.steps.findIndex(({ run }) => run?.includes(command));

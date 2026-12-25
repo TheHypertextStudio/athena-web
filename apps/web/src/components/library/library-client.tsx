@@ -40,7 +40,8 @@ import {
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 import { buildLibrarySearchQuery, libraryQueryKeyPart, mergeLibraryPages } from './library-data';
-import { LibraryAside } from './library-aside';
+import { LibraryAside, libraryGridClass, libraryListClass } from './library-aside';
+import { useLibraryAside } from './use-library-aside';
 import { resourcePageHref } from './resource-ref';
 import { LibraryRowLink, refForRow } from './resource-row-link';
 import {
@@ -147,19 +148,15 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
     setSearchParam('q', query || null);
   }, [query, setSearchParam, urlQuery]);
 
-  const setOpened = useCallback(
-    (resourceId: string | null): void => {
-      if (resourceId === null) {
-        router.back();
-        requestAnimationFrame(() => {
-          gridRef.current?.querySelector<HTMLElement>('[role="grid"]')?.focus();
-        });
-        return;
-      }
-      pushSearchParams({ q: draft.trim() || null, resourceId });
-    },
-    [draft, pushSearchParams, router],
-  );
+  const getQuery = useCallback(() => draft, [draft]);
+  const aside = useLibraryAside({
+    openedId,
+    getQuery,
+    gridRef,
+    pushSearchParams,
+    setSearchParam,
+    router,
+  });
 
   const resourcesDef = useMemo(
     () =>
@@ -214,11 +211,15 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (!table) return;
+    if (aside.expanded) {
+      restoredMode.current = null;
+      return;
+    }
     const mode = displayedSearchActive ? 'search' : 'browse';
     if (restoredMode.current === mode) return;
     restoredMode.current = mode;
     table.scrollTop = scrollPositions.current[mode];
-  }, [applied.rows.length, displayedSearchActive, resourcesQ.isPending]);
+  }, [applied.rows.length, aside.expanded, displayedSearchActive, resourcesQ.isPending]);
 
   const columns: readonly Column<SearchResult>[] = useMemo(
     () => [
@@ -379,13 +380,8 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
         !filtered ? (
         <EmptyState icon={Library} title="Nothing referenced yet" />
       ) : (
-        <div
-          className={`grid min-h-0 min-w-0 flex-1 gap-6 ${openedId === null ? '' : '@4xl:grid-cols-[minmax(0,1fr)_24rem]'}`}
-        >
-          <div
-            ref={gridRef}
-            className={`${openedId === null ? '' : 'hidden @4xl:block'} relative min-h-0 min-w-0`}
-          >
+        <div className={libraryGridClass(openedId !== null, aside.expanded)}>
+          <div ref={gridRef} className={libraryListClass(openedId !== null, aside.expanded)}>
             <EntityTable
               columns={columns}
               {...(displayedSearchActive ? { rows: applied.rows } : { groups })}
@@ -395,7 +391,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
                 return ref ? resourcePageHref(ref) : undefined;
               }}
               rowLinkColumnKey="name"
-              renderRowLink={(linkProps) => <LibraryRowLink {...linkProps} onOpen={setOpened} />}
+              renderRowLink={(linkProps) => <LibraryRowLink {...linkProps} onOpen={aside.open} />}
               containerInteraction={{
                 ref: (element) => {
                   tableRef.current = element;
@@ -437,9 +433,9 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
               orgId={orgId}
               row={opened}
               pending={deepLinkQ.isPending}
-              onClose={() => {
-                setOpened(null);
-              }}
+              expanded={aside.expanded}
+              onToggleExpanded={aside.toggleExpanded}
+              onClose={aside.close}
             />
           )}
         </div>

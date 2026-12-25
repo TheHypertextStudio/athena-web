@@ -242,12 +242,26 @@ test('Library finds, groups, explains, and downloads a file at desktop and phone
   await details.getByRole('link', { name: 'Download' }).click();
   expect((await download).suggestedFilename()).toBe(FILE_NAME);
 
+  await details.getByRole('button', { name: 'Expand panel' }).click();
+  await expect(details.getByRole('button', { name: 'Collapse panel' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('grid', { name: 'Library search results' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(details.getByRole('button', { name: 'Expand panel' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.getByRole('grid', { name: 'Library search results' })).toBeVisible();
+
   await details.getByRole('link', { name: 'Open full page' }).click();
   await expect(page).toHaveURL(new RegExp(`/orgs/${orgId}/library/attachment/`));
   await expect(page.getByRole('heading', { name: FILE_NAME })).toBeVisible();
   await page.goBack();
   await expect(details).toBeVisible();
-  await details.getByRole('button', { name: 'Close' }).click();
+  await page.keyboard.press('Escape');
+  await expect(details).toHaveCount(0);
 
   await search.fill('');
   await expect(page.getByRole('grid', { name: 'Library resources' })).toBeVisible();

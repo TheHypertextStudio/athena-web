@@ -81,7 +81,29 @@ vi.mock('@/lib/query', () => ({
 }));
 vi.mock('@/lib/api', () => ({ api: { v1: { orgs: {} } } }));
 vi.mock('@/components/library/resource-panel', () => ({
-  ResourcePanel: ({ resource }: { resource: { id: string } }) => <p>Open item {resource.id}</p>,
+  ResourcePanel: ({
+    resource,
+    expanded = false,
+    onToggleExpanded,
+    onClose,
+  }: {
+    resource: { id: string };
+    expanded?: boolean;
+    onToggleExpanded?: () => void;
+    onClose: () => void;
+  }) => (
+    <div>
+      <p>Open item {resource.id}</p>
+      {onToggleExpanded ? (
+        <button type="button" aria-pressed={expanded} onClick={onToggleExpanded}>
+          {expanded ? 'Collapse panel' : 'Expand panel'}
+        </button>
+      ) : null}
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  ),
 }));
 vi.mock('@docket/ui/components', async (importOriginal) => {
   const actual = await importOriginal<typeof DocketComponents>();
@@ -280,6 +302,86 @@ describe('LibraryClient cursor and presentation behavior', () => {
     const details = screen.getByRole('complementary', { name: 'Details for one' });
     expect(within(details).getByText('Open item one')).toBeInTheDocument();
     expect(screen.getByRole('grid', { name: 'Library resources' })).toBeInTheDocument();
+  });
+
+  it('expands to full width while preserving the mounted list and scroll position', () => {
+    harness.search = 'resourceId=one';
+    harness.queryResult = queryResult([page([resource('one')])]);
+    render(<LibraryFixture />);
+
+    const grid = screen.getByRole('grid', { name: 'Library resources' });
+    grid.scrollTop = 420;
+    fireEvent.scroll(grid);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+
+    const collapse = screen.getByRole('button', { name: 'Collapse panel' });
+    expect(collapse).toHaveAttribute('aria-pressed', 'true');
+    expect(grid.parentElement).toHaveClass('hidden');
+    expect(grid.parentElement).not.toHaveClass('@4xl:block');
+
+    fireEvent.click(collapse);
+
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(grid.parentElement).toHaveClass('@4xl:block');
+    expect(grid.scrollTop).toBe(420);
+  });
+
+  it('collapses from expanded mode on Escape before closing the panel', () => {
+    harness.queryResult = queryResult([page([resource('one')])]);
+    const rendered = render(<LibraryFixture />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'one' }));
+    harness.search = 'resourceId=one';
+    rendered.rerender(<LibraryFixture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+    expect(screen.getByRole('button', { name: 'Collapse panel' })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toBeInTheDocument();
+    expect(harness.router.back).not.toHaveBeenCalled();
+    expect(harness.setSearchParam).not.toHaveBeenCalledWith('resourceId', null);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(harness.router.back).toHaveBeenCalledTimes(1);
+    expect(harness.setSearchParam).not.toHaveBeenCalledWith('resourceId', null);
+  });
+
+  it('clears a deep-linked item in place instead of navigating back out of Docket', () => {
+    harness.search = 'resourceId=one';
+    harness.queryResult = queryResult([page([resource('one')])]);
+    render(<LibraryFixture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(harness.router.back).not.toHaveBeenCalled();
+    expect(harness.setSearchParam).toHaveBeenCalledWith('resourceId', null);
+  });
+
+  it('ignores Escape when focus is in the search input or an overlay is open', () => {
+    harness.search = 'resourceId=one';
+    harness.queryResult = queryResult([page([resource('one')])]);
+    render(<LibraryFixture />);
+
+    const search = openLibrarySearch();
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(harness.setSearchParam).not.toHaveBeenCalledWith('resourceId', null);
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.append(dialog);
+    try {
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(harness.setSearchParam).not.toHaveBeenCalledWith('resourceId', null);
+    } finally {
+      dialog.remove();
+    }
   });
 
   it('deduplicates cursor pages, groups browse rows by Work context, and loads the next page', () => {

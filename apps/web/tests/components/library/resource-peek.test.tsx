@@ -180,6 +180,39 @@ describe('the Library side panel', () => {
     expect(link).toHaveAttribute('href', `/orgs/${ORG_ID}/library/attachment/${FILE_ID}`);
   });
 
+  it('expands to fullscreen, collapses on first Escape, and closes on second Escape', async () => {
+    render(<Page />);
+    fireEvent.click(screen.getByRole('link', { name: 'Venue contract link' }));
+
+    const panel = await screen.findByRole('dialog', { name: 'Venue contract' });
+    expect(panel.className).toContain('sm:w-[28rem]');
+
+    const expand = within(panel).getByRole('button', { name: 'Expand panel' });
+    expect(expand).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(expand);
+
+    const collapse = within(panel).getByRole('button', { name: 'Collapse panel' });
+    expect(collapse).toHaveAttribute('aria-pressed', 'true');
+    expect(panel.className).toContain('inset-0');
+    expect(panel.className).not.toContain('sm:w-[28rem]');
+
+    fireEvent.keyDown(panel, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(within(panel).getByRole('button', { name: 'Expand panel' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    });
+    expect(screen.getByRole('dialog', { name: 'Venue contract' })).toBeInTheDocument();
+
+    fireEvent.keyDown(panel, { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
   it('ignores an address that names no Library item', () => {
     window.history.replaceState(null, '', '/today?resource=nonsense');
     render(<Page />);

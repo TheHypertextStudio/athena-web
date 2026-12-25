@@ -18,16 +18,48 @@ export interface LibraryAsideProps {
   /** The open item's row, or null while it loads or when it cannot be found. */
   readonly row: SearchResult | null;
   readonly pending: boolean;
+  /** Whether the panel currently fills the Library content width. */
+  readonly expanded?: boolean | undefined;
+  /** Toggle between split sidebar mode and full-width mode. */
+  readonly onToggleExpanded?: (() => void) | undefined;
   readonly onClose: () => void;
 }
 
+/** Return the grid class for the Library list/panel split layout. */
+export function libraryGridClass(hasOpenItem: boolean, expanded: boolean): string {
+  if (!hasOpenItem || expanded) return 'grid min-h-0 min-w-0 flex-1 gap-6';
+  return 'grid min-h-0 min-w-0 flex-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_24rem] @6xl:grid-cols-[minmax(0,1fr)_28rem]';
+}
+
+/** Return the visibility class for the Library list wrapper while a panel is open. */
+export function libraryListClass(hasOpenItem: boolean, expanded: boolean): string {
+  if (!hasOpenItem) return 'relative min-h-0 min-w-0';
+  if (expanded) return 'hidden relative min-h-0 min-w-0';
+  return 'hidden @4xl:block relative min-h-0 min-w-0';
+}
+
 /** Show the open item, its loading state, or that it is gone. */
-export function LibraryAside({ orgId, row, pending, onClose }: LibraryAsideProps): JSX.Element {
+export function LibraryAside({
+  orgId,
+  row,
+  pending,
+  expanded = false,
+  onToggleExpanded,
+  onClose,
+}: LibraryAsideProps): JSX.Element {
   const ref = row ? refForRow(orgId, row) : null;
   if (row && ref)
     return (
       <aside aria-label={`Details for ${row.title}`} className={ASIDE_CLASS}>
-        <ResourcePanel key={ref.id} resource={ref} title={row.title} onClose={onClose} />
+        <ResourcePanel
+          key={ref.id}
+          resource={ref}
+          title={row.title}
+          expanded={expanded}
+          onToggleExpanded={onToggleExpanded}
+          expandClassName="hidden @4xl:inline-flex"
+          onClose={onClose}
+        />
       </aside>
     );
   // placeholder: the item named in the address, which is not on the loaded page.

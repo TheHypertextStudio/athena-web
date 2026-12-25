@@ -2,7 +2,7 @@
 
 /** The side panel every page shares for opening a Library item. */
 import { Sheet, SheetContent, SheetTitle } from '@docket/ui/primitives';
-import type { JSX } from 'react';
+import { type JSX, useCallback, useEffect, useState } from 'react';
 
 import { ResourcePanel } from './resource-panel';
 import { useResourcePeek } from './use-resource-peek';
@@ -16,6 +16,25 @@ function focusPanel(event: Event): void {
 /** Show the item named in the address, over whatever page is open. Fills a phone's screen. */
 export function ResourcePeek(): JSX.Element {
   const { item, close } = useResourcePeek();
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (item === null) setExpanded(false);
+  }, [item]);
+
+  const toggleExpanded = useCallback((): void => {
+    setExpanded((current) => !current);
+  }, []);
+
+  const handleEscapeKeyDown = useCallback(
+    (event: KeyboardEvent): void => {
+      if (!expanded) return;
+      event.preventDefault();
+      setExpanded(false);
+    },
+    [expanded],
+  );
+
   return (
     <Sheet
       open={item !== null}
@@ -27,11 +46,19 @@ export function ResourcePeek(): JSX.Element {
         <SheetContent
           side="right"
           size="wide"
-          presentation="responsive-fullscreen"
+          presentation={expanded ? 'fullscreen' : 'responsive-fullscreen'}
           aria-describedby={undefined}
           onOpenAutoFocus={focusPanel}
+          onEscapeKeyDown={handleEscapeKeyDown}
         >
-          <ResourcePanel resource={item} Heading={SheetTitle} onClose={close} />
+          <ResourcePanel
+            resource={item}
+            Heading={SheetTitle}
+            expanded={expanded}
+            onToggleExpanded={toggleExpanded}
+            expandClassName="hidden sm:inline-flex"
+            onClose={close}
+          />
         </SheetContent>
       ) : null}
     </Sheet>

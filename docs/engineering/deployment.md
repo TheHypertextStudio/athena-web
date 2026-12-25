@@ -592,8 +592,19 @@ difference fails. The same check runs in `deploy.yml` before the rollout.
 
 ### Releasing the live API and web app on Cloudflare
 
-`clearthedocket.com` and `api.clearthedocket.com` run on Cloudflare Workers, and no workflow deploys them. Apply
-the [migrations](#production-migrations) first, sign in with `pnpm exec cf auth login`, then build and deploy:
+`app.clearthedocket.com` and `api.clearthedocket.com` run on Cloudflare Workers. The manual workflow **Deploy
+Docket Cloudflare production** (`deploy-cloudflare.yml`) releases a commit from `main` whose CI passed. It applies the
+migrations, then releases the API, then the web app.
+
+Turn on `web_only` when a commit changes only the web app. The workflow then skips the migrations and the API, and it
+stops if the live API lacks code from that commit. To undo a web release, run it again with `web_only` and the
+previous commit.
+
+An API release needs `CLOUDFLARE_API_TOKEN` in the `production` environment to have the account permissions Workers
+Scripts Edit and Containers Edit. The workflow checks Containers before it changes anything.
+
+To release from a computer instead, apply the [migrations](#production-migrations), sign in with
+`pnpm exec cf auth login`, then build and deploy:
 
 ```bash
 DOCKET_BUILD_REVISION=$(git rev-parse HEAD) pnpm turbo run build --filter=@docket/api

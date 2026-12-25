@@ -133,6 +133,10 @@ jobs:
           DOCKET_BUILD_REVISION: ${{ inputs.release_sha }}
         run: pnpm --filter @docket/api... build
 
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: amd64
+
       - name: Deploy docket-api-production Worker and container
         working-directory: apps/api
         env:

@@ -314,10 +314,11 @@
 
 @media (max-width: 700px) {
   .closing.closing-athena {
-    min-block-size: 0;
+    min-block-size: max(100svh, 580px);
   }
   .closing-stage {
-    min-height: 0;
+    min-height: max(100svh, 580px);
+    grid-template-rows: minmax(min-content, 1fr) auto;
     gap: 28px;
   }
   .has-reveal .closing-reveal-surface {
@@ -331,7 +332,8 @@
   }
   .closing-invitation {
     width: 100%;
-    padding: 40px 20px 0;
+    align-self: center;
+    padding: 36px 20px 8px;
   }
   .closing-invitation :is(h2, p) {
     color: var(--athena-cream-ink);

@@ -1348,13 +1348,15 @@
     display: none;
   }
   .page-footer {
-    min-height: 0;
+    min-height: max(100svh, 520px);
     padding: clamp(16px, 4vw, 24px) clamp(12px, 3.5vw, 18px) clamp(20px, 5vw, 28px);
     background-color: var(--blue-band);
-    grid-template-rows: auto auto;
+    grid-template-rows: minmax(min-content, 1fr) auto;
     overflow: visible;
   }
   .layer-back {
+    display: grid;
+    align-content: center;
     margin: 0 clamp(10px, 3.5vw, 16px) 0 0;
     padding: clamp(22px, 5.5vw, 28px) clamp(18px, 4.5vw, 24px) clamp(36px, 8vw, 44px);
   }

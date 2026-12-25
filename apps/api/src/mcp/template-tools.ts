@@ -147,6 +147,7 @@ function assertSomethingToChange(input: DefineTemplateInput): void {
     input.defaultStatusKey,
     input.blueprint,
     input.defaultSchedules,
+    input.screen,
   ];
   if (fields.every((value) => value === undefined)) {
     invalid('template', 'Name at least one thing to change.');
@@ -174,7 +175,8 @@ async function writeTemplate(
     input.defaultStatusKey !== undefined ||
     input.expectedRevision !== undefined ||
     input.blueprint !== undefined ||
-    input.defaultSchedules !== undefined
+    input.defaultSchedules !== undefined ||
+    input.screen !== undefined
   )
     invalid('action', 'Choose draft for authoring changes or publish for a reviewed revision.');
   if (before) assertSomethingToChange(input);
@@ -209,6 +211,7 @@ function assertLifecycleInput(input: DefineTemplateInput): void {
     input.defaultStatusKey,
     input.blueprint,
     input.defaultSchedules,
+    input.screen,
   ];
   if (fields.some((field) => field !== undefined))
     invalid('action', 'Save draft changes before publishing or archiving.');
@@ -222,8 +225,10 @@ async function canonicalDefinition(
 ): Promise<WorkTemplateDefinition> {
   const payload = await payloadToWrite(input, before, teamId);
   const previous: Partial<WorkTemplateDefinition> = before ? draftOf(before) : {};
+  const { screen: previousScreen, ...restPrevious } = previous;
+  const screen = input.screen === undefined ? previousScreen : (input.screen ?? undefined);
   return parsed(WorkTemplateDefinition, {
-    ...previous,
+    ...restPrevious,
     name: input.name ?? previous.name,
     description: input.description ?? previous.description,
     payload: payload ?? previous.payload,
@@ -231,6 +236,7 @@ async function canonicalDefinition(
     defaultSchedules: input.defaultSchedules ?? previous.defaultSchedules,
     defaultStatusKey:
       input.defaultStatusKey === undefined ? previous.defaultStatusKey : input.defaultStatusKey,
+    ...(screen === undefined ? {} : { screen }),
   });
 }
 
@@ -396,6 +402,7 @@ function snapshot(
           version: row.latestPublishedVersionId,
           defaultStatusKey: draftOf(row).defaultStatusKey,
           defaultSchedules: draftOf(row).defaultSchedules,
+          screen: draftOf(row).screen ?? null,
         }
       : {}),
     scope: row.scope,

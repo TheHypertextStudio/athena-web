@@ -8,6 +8,7 @@ import { ViewScope } from '@docket/work/saved-view-contract';
 import { TemplateDraft } from '@docket/work/template-contract';
 import { Blueprint } from '@docket/work/work-template-blueprint';
 import { ProgramDefaultSchedules } from '@docket/work/work-schedule-defaults';
+import { WorkMeasureFormat } from '@docket/work/work-screen-contract';
 import { z } from 'zod';
 
 import { WIDGET, widgetMeta } from './apps';
@@ -40,6 +41,19 @@ export const defineTemplateDefinition = {
       .nullable()
       .optional()
       .describe('Canonical draft status default; null clears it.'),
+    // Keep the exposed schema compact for the toolbox prompt budget; canonicalDefinition enforces
+    // WorkScreen's strictObject rules on write.
+    screen: z
+      .object({
+        dateLabel: z.string().trim().min(1).max(24),
+        measure: z
+          .object({ label: z.string().trim().min(1).max(24), format: WorkMeasureFormat })
+          .nullable()
+          .optional(),
+      })
+      .nullable()
+      .optional()
+      .describe('Initiative screen; null clears.'),
     template: z
       .string()
       .optional()

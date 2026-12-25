@@ -1,0 +1,195 @@
+# Operator-only Cloudflare production publication for the API container (`docket-api-production`)
+# and web Worker (`docket-web-production`). Runs additive Drizzle migrations against Neon Postgres
+# using the `production` environment's `DATABASE_URL` before deploying, requiring no GCP billing.
+name: Deploy Docket Cloudflare production
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Exact main commit with successful CI to migrate and deploy.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency:
+  group: docket-cloudflare-production
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  verify:
+    name: Verify validated main commit
+    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 5
+    steps:
+      - name: Require matching main commit with green CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$latest" != "$RELEASE_SHA" ]]; then
+            echo '::error::Release SHA must be the current main commit.'
+            exit 1
+          fi
+          ci_sha="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --commit "$RELEASE_SHA" --event push --limit 1 \
+            --json status,conclusion,headSha \
+            --jq '.[0] | select(.status == "completed" and .conclusion == "success") | .headSha')"
+          if [[ "$ci_sha" != "$RELEASE_SHA" ]]; then
+            echo '::error::Ordinary main CI has not succeeded for this exact commit.'
+            exit 1
+          fi
+
+  migrate:
+    name: Apply production database migrations
+    needs: verify
+    if: ${{ needs.verify.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/db...'
+
+      - name: Run Drizzle migrations against production Postgres
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SKIP_ENV_VALIDATION: '1'
+        run: |
+          set -euo pipefail
+          : "${DATABASE_URL:?Configure production DATABASE_URL secret first.}"
+          pnpm --filter @docket/db db:migrate
+
+  deploy-api:
+    name: Deploy API container to Cloudflare
+    needs: migrate
+    if: ${{ needs.migrate.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build API runtime bundle
+        env:
+          NODE_ENV: production
+          DOCKET_BUILD_REVISION: ${{ inputs.release_sha }}
+        run: pnpm --filter @docket/api... build
+
+      - name: Deploy docket-api-production Worker and container
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN secret first.}"
+          pnpm exec cf deploy --provision=false --containers-rollout immediate
+
+      - name: Verify live production API health and revision
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            headers="$(curl --silent --show-error --dump-header - --output /tmp/api-health.json \
+              --max-time 20 'https://api.clearthedocket.com/v1/health' || true)"
+            status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
+            revision="$(printf '%s' "$headers" | awk -F': ' 'tolower($1)=="docket-revision" { gsub(/\r/,"",$2); print $2 }' | tail -n 1)"
+            echo "Attempt $attempt: HTTP $status docket-revision=$revision"
+            if [[ "$status" == "200" && "$revision" == "$RELEASE_SHA" ]]; then
+              cat /tmp/api-health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Production API did not converge to the dispatched commit revision.'
+          cat /tmp/api-health.json || true
+          exit 1
+
+  deploy-web:
+    name: Deploy web Worker to Cloudflare
+    needs: deploy-api
+    if: ${{ needs.deploy-api.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Read public production build inputs from the Worker configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { deployments } from './apps/web/hosting/deployments.ts';
+          const { vars } = deployments.production;
+          if (vars.STUDIO_DEPLOYMENT_ENV !== 'production') throw new Error('Expected production configuration');
+          const inputs = {
+            NEXT_PUBLIC_APP_URL: vars.WEB_URL,
+            NEXT_PUBLIC_API_URL: vars.API_URL,
+            NEXT_PUBLIC_BRIEF_HOST: vars.PUBLIC_BRIEF_HOST,
+            NEXT_PUBLIC_PASSKEY_RP_ID: vars.BETTER_AUTH_PASSKEY_RP_ID,
+            DOCS_MINTLIFY_ORIGIN: vars.DOCS_MINTLIFY_ORIGIN,
+            STUDIO_DEPLOYMENT_ENV: vars.STUDIO_DEPLOYMENT_ENV,
+          };
+          for (const [name, value] of Object.entries(inputs)) {
+            if (typeof value !== 'string' || !value || /[\r\n]/.test(value)) {
+              throw new Error(`Missing or invalid production input: ${name}`);
+            }
+            appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+          }
+          NODE
+
+      - name: Build native Workers application and prerequisites
+        env:
+          NODE_ENV: production
+          TURBO_CACHE: local:rw
+        run: pnpm exec turbo run build:worker --filter=@docket/web --concurrency=1
+
+      - name: Deploy native OpenNext production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: '2500680a3b2b0fe6a011c1c25fed5008'
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_S3_NO_CHECK_BUCKET: 'true'
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN secret first.}"
+          : "${R2_ACCESS_KEY_ID:?Configure production R2_ACCESS_KEY_ID secret first.}"
+          : "${R2_SECRET_ACCESS_KEY:?Configure production R2_SECRET_ACCESS_KEY secret first.}"
+          pnpm --dir apps/web deploy:worker production --rclone
+
+      - name: Verify live production web app
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --max-time 20 'https://clearthedocket.com')"
+          echo "https://clearthedocket.com -> HTTP $status"
+          test "$status" = "200"

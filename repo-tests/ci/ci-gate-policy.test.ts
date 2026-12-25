@@ -378,6 +378,7 @@ describe('the real workflows', () => {
       '.github/workflows/build-images.yml',
       // Ordinary CI and the backend release gate retain their existing ownership.
       '.github/workflows/ci.yml',
+      '.github/workflows/deploy-cloudflare.yml',
       '.github/workflows/deploy-main.yml',
       '.github/workflows/deploy-workers-staging.yml',
       '.github/workflows/deploy.yml',

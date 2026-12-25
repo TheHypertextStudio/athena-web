@@ -38,10 +38,10 @@ Web host can redirect because it is not the historical RP ID. Remove the legacy 
 entitlement only after the signed-device migration canary and migration window finish. The full
 security and removal contract lives in [Native credential integration](./specs/native-credentials.md).
 
-All services use `--max-instances=10` and `--memory=512Mi`. Services scale to zero by default.
-`docket-api` keeps one warm instance while `LINEAR_AGENT_ENABLED=true` so Linear's five-second
-[webhook acknowledgement and first-response deadlines](https://linear.app/developers/agent-interaction)
-do not depend on a cold start.
+All services use `--max-instances=10` and scale to zero by default. The API container uses
+`--memory=1Gi` and stays scaled to zero unless `API_WARM_INSTANCE=true` is set; Linear Agent
+sessions advance via the `docket-run-linear-agent-sessions` Cloud Scheduler sweep rather than
+requiring a permanent warm instance.
 
 ### Lattice staging boundary
 

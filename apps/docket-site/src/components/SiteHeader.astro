@@ -2,10 +2,10 @@
 import Icon from '@docket/marketing-sites/components/Icon.astro';
 import { siteEnv } from 'virtual:marketing-env';
 import {
+  buildMobileSecondaryNav,
   DESKTOP_NAV_PANELS,
   MAIN_NAV,
   MOBILE_PANEL_LABELS,
-  MOBILE_SECONDARY_NAV,
 } from '../data/navigation';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 
 const { currentPath } = Astro.props;
 const isHome = currentPath === '/';
+const mobileSecondaryNav = buildMobileSecondaryNav(siteEnv.docsUrl);
 ---
 
 <header class="page-header" data-site-header>
@@ -65,7 +66,7 @@ const isHome = currentPath === '/';
           })}
         </nav>
         <div class="mobile-nav-secondary" data-mobile-secondary>
-          {MOBILE_SECONDARY_NAV.map((item) => (
+          {mobileSecondaryNav.map((item) => (
             <a class="mobile-nav-secondary-link" href={item.href}>
               <Icon name={item.icon} class="mobile-nav-secondary-icon" />
               <span>{item.label}</span>

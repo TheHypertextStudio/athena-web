@@ -32,7 +32,7 @@ import DocketLayout from '../layouts/DocketLayout.astro';
           </p>
           <div class="actions">
             <a class="button" href={siteEnv.appUrl}>
-              Open Docket on Web
+              Open Docket
             </a>
           </div>
         </article>
@@ -44,20 +44,19 @@ import DocketLayout from '../layouts/DocketLayout.astro';
           <p>
             Plan your day from Today, browse and update tasks across your workspaces, capture new
             tasks quickly, and stay up to date on the go. Runs on Android 12 and newer for phones,
-            tablets, and foldables.
+            tablets, and foldables. Opting into the Google Play beta requires a Google account.
           </p>
           <div class="actions">
             {siteEnv.androidPlayStoreUrl && (
               <a class="button" href={siteEnv.androidPlayStoreUrl} rel="noopener noreferrer">
-                <Icon name="play-store" class="button-icon" />
-                <span>Join Android beta</span>
+                Join Android beta
               </a>
             )}
           </div>
         </article>
       </div>
       <p class="entry-expectation">
-        Looking to connect coding assistants or custom scripts?
+        Looking to connect coding assistants or custom scripts?{' '}
         <a href="/developers/">Go to Developers</a>.
       </p>
     </div>

@@ -343,6 +343,7 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--grid-3-col) var(--grid-3-col) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
   gap: 24px;
   align-items: stretch;
 }
@@ -350,8 +351,9 @@
 .surface-card {
   position: relative;
   display: grid;
+  grid-row: span 3;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: subgrid;
   gap: 24px;
   padding: 24px;
   min-width: 0;
@@ -487,8 +489,9 @@
   margin: 0 0 24px;
   color: var(--athena-muted);
   font:
-    400 14px/24px Draft,
-    monospace;
+    500 14px/24px Commissioner,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .athena-briefing-paper {
@@ -508,8 +511,9 @@
 
 .athena-briefing-meta {
   font:
-    400 14px/24px Draft,
-    monospace;
+    500 14px/24px Commissioner,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   color: var(--athena-muted);
 }
 
@@ -575,8 +579,9 @@
 
 .athena-follow-up span {
   font:
-    400 14px/24px Draft,
-    monospace;
+    500 14px/24px Commissioner,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   color: var(--athena-ink-strong);
   line-height: 24px;
 }
@@ -606,14 +611,21 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--grid-3-col) var(--grid-3-col) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
   gap: 24px;
   margin-top: 48px;
+}
+
+.pricing-options-full {
+  grid-template-rows: auto auto 1fr auto;
 }
 
 .pricing-option {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-row: span 3;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
   gap: 24px;
   padding: 24px;
   background: var(--sheet);
@@ -621,6 +633,12 @@
   transition:
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-spring);
+}
+
+.pricing-option-featured {
+  box-shadow:
+    inset 0 2px var(--accent),
+    var(--shadow-card-rest);
 }
 
 .pricing-option:hover,
@@ -631,13 +649,14 @@
     var(--shadow-card-hover);
 }
 
-.pricing-option:has(> .spec-list) {
-  grid-template-rows: auto auto 1fr auto;
+.pricing-options-full .pricing-option {
+  grid-row: span 4;
 }
 
 .offer-heading {
   display: grid;
   gap: 24px;
+  align-content: start;
 }
 
 .offer-heading-title {
@@ -652,6 +671,7 @@
   font-size: 45px;
   line-height: 48px;
   letter-spacing: -0.04em;
+  min-height: 72px;
 }
 
 .offer-price span {
@@ -664,6 +684,11 @@
 
 .pricing-option > p {
   color: var(--muted);
+}
+
+.offer-cta {
+  display: flex;
+  align-items: flex-end;
 }
 
 .pricing-option .button,
@@ -723,6 +748,13 @@
   color: var(--muted);
 }
 
+.entry-expectation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 8px;
+}
+
 @media (max-width: 1100px) {
   .outcome-hero > h1 {
     font-size: 44px;
@@ -741,12 +773,16 @@
     max-width: round(down, 56ch, 24px);
   }
   .surface-grid,
-  .pricing-options {
+  .pricing-options,
+  .pricing-options-full {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 24px;
   }
+  .surface-card,
   .pricing-option,
-  .pricing-option:has(> .spec-list) {
+  .pricing-options-full .pricing-option {
+    grid-row: auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
   }
@@ -769,6 +805,12 @@
   .pricing-contrast {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+  }
+  .studio-positioning {
+    margin-top: 0;
+    padding-left: 0;
+    padding-top: 24px;
+    box-shadow: inset 0 1px var(--edge);
   }
   .pricing-section .chapter-heading > p {
     max-width: round(down, 56ch, 24px);

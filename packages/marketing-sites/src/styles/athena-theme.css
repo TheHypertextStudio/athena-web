@@ -34,10 +34,15 @@
   --athena-pale-btn-border: #cad7bfd9;
   --athena-pale-btn-solid: #eff3e5;
   --athena-hero-copy-ink: #e7eddd;
-  --athena-header-scrolled: #f5f7efed;
+  --athena-header-scrolled: #f5f7eff2;
   --athena-header-scrolled-solid: #f5f7ef;
+  --athena-header-bar-border: #c9d7be;
   --athena-header-light-ink: #f5f7ef;
   --athena-header-hover: #79957d18;
+  --athena-input-bg: #f5f7ef;
+  --athena-input-ink: #193d30;
+  --athena-input-placeholder: #4f6957;
+  --athena-input-border: #c9d7be;
   --athena-footer-surface: #f7f7e9;
   --athena-footer-alt: #e8ebd6;
   --athena-footer-ink: #284533;
@@ -51,7 +56,6 @@
   --athena-revealed-muted: #fff1cc;
   --athena-covered-muted: #435e4b;
   --athena-placeholder: #4f6957;
-  --athena-input-border: #c9d7be;
   --athena-status-bg: #f5f7efeb;
   --athena-error-bg: #fcebe8;
   --athena-error-ink: #6b1d18;
@@ -80,8 +84,13 @@
   --athena-shadow-btn-hover: -3px 6px 12px #142d1b2e;
   --athena-shadow-btn-active: inset 0 1px 2px #233d2a1a, 0 1px 2px #233d2a14;
   --athena-shadow-closing: #092a2020;
-  --athena-hero-overlay: linear-gradient(90deg, #153c2c33, transparent 62%);
-  --athena-hero-overlay-mobile: linear-gradient(90deg, #153c2c66, #153c2c14);
+  --athena-hero-overlay: linear-gradient(90deg, #0d2b20b8 0%, #0d2b2078 42%, transparent 72%);
+  --athena-hero-overlay-mobile: linear-gradient(
+    180deg,
+    #0a221975 0%,
+    #0a2219a6 48%,
+    #0a2219d9 100%
+  );
   --athena-closing-overlay: linear-gradient(90deg, #092a20ad, #092a2040 46%, transparent 76%);
   --athena-closing-overlay-mobile: linear-gradient(
     180deg,
@@ -122,8 +131,14 @@
     --athena-button-hover: #f8f8ec;
     --athena-button-solid: #e7ecd7ed;
     --athena-button-solid-hover: #f5f7ef;
-    --athena-header-scrolled: #263e31ed;
+    --athena-header-scrolled: #1b3126f2;
+    --athena-header-scrolled-solid: #1b3126;
+    --athena-header-bar-border: #3d5546;
     --athena-header-hover: #9db89e24;
+    --athena-input-bg: #1c3529;
+    --athena-input-ink: #f0f2df;
+    --athena-input-placeholder: #b4c7af;
+    --athena-input-border: #5a7761;
     --athena-footer-surface: #2d4433;
     --athena-footer-alt: #253b2c;
     --athena-footer-ink: #f0f2df;
@@ -137,7 +152,12 @@
     --athena-raised: -3px 6px 18px #07120e66;
     --athena-shadow-art: 5px 6px 0 #07120e55, 0 18px 38px #07120e44;
     --athena-shadow-header: 0 6px 24px #07120e55;
-    --athena-hero-overlay: linear-gradient(90deg, #09251b66, #09251b22 72%);
-    --athena-hero-overlay-mobile: linear-gradient(90deg, #09251b66, #09251b22 72%);
+    --athena-hero-overlay: linear-gradient(90deg, #09251bb8 0%, #09251b70 48%, transparent 78%);
+    --athena-hero-overlay-mobile: linear-gradient(
+      180deg,
+      #09251b80 0%,
+      #09251bb3 48%,
+      #09251be0 100%
+    );
   }
 }

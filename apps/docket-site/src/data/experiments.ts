@@ -7,32 +7,22 @@ export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
   queryParam: 'utm_content',
   campaignParam: 'utm_campaign',
   targetId: 'hero-title',
-  defaultVariantId: 'every-kind',
+  defaultVariantId: 'daily-schedules',
   variants: [
     {
-      id: 'every-kind',
-      lines: ['One platform for', 'every kind of work.'],
-      title: 'Docket — One platform for every kind of work',
-    },
-    {
-      id: 'harness',
-      lines: ['A harness for', 'your entire company.'],
-      title: 'Docket — A harness for your entire company',
-    },
-    {
-      id: 'all-work',
-      lines: ['The platform for', 'all your work.'],
-      title: 'Docket — The platform for all your work',
-    },
-    {
-      id: 'operating-system',
-      lines: ['Your operating system', 'for ambitious work.'],
-      title: 'Docket — Your operating system for ambitious work',
+      id: 'daily-schedules',
+      lines: ['Plan projects and daily', 'schedules in one workspace.'],
+      title: 'Docket — Plan projects and daily schedules in one workspace',
     },
     {
       id: 'whole-company',
       lines: ['Plan your whole company,', 'down to the day.'],
       title: 'Docket — Plan your whole company, down to the day',
+    },
+    {
+      id: 'shared-execution',
+      lines: ['One workspace for plans,', 'calendars, and execution.'],
+      title: 'Docket — One workspace for plans, calendars, and execution',
     },
   ],
   campaigns: [
@@ -48,11 +38,11 @@ export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
     },
     {
       id: 'individuals',
-      lines: ['Your life operating', 'system, built in.'],
+      lines: ['Projects and daily', 'schedules, connected.'],
       lead: 'Replace brittle Notion templates and separate timers with daily schedules tied to your projects and calendar.',
       secondaryCtaLabel: 'Docket for individuals',
       secondaryCtaHref: '/for/individuals/',
-      title: 'Docket for Individuals — Your life operating system, built in',
+      title: 'Docket for Individuals — Projects and daily schedules, connected',
       description:
         'Replace brittle templates and separate timers with daily schedules tied to your projects and calendar.',
     },

@@ -42,16 +42,19 @@ export function webUrl(value: string): string {
   return url.href;
 }
 
-/** Refuse a public build containing private preview or loopback addresses. */
+/** Refuse a public build containing private preview, workers.dev, or loopback addresses. */
 export function assertPublicUrls(urls: readonly string[]): void {
   for (const value of urls) {
     const url = new URL(value);
     if (
       url.protocol !== 'https:' ||
       ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
-      url.hostname.endsWith('.localhost')
+      url.hostname.endsWith('.localhost') ||
+      url.hostname.endsWith('.workers.dev')
     ) {
-      throw new Error('Public site builds require HTTPS destinations without loopback hosts.');
+      throw new Error(
+        'Public site builds require production HTTPS destinations without loopback or workers.dev hosts.',
+      );
     }
   }
 }

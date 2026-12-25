@@ -8,6 +8,7 @@ declare module 'virtual:marketing-env' {
     readonly siblingUrl: string;
     readonly appUrl: string;
     readonly apiUrl: string;
+    readonly docsUrl: string;
     readonly androidPlayStoreUrl: string;
   }
   export const siteEnv: MarketingSiteEnv;

@@ -28,12 +28,28 @@ function artifactSize(directory: URL): number {
   }, 0);
 }
 
-await test('the independent artifact has resolved metadata, CSP-safe assets, and local links', () => {
+await test('the independent artifact has resolved metadata, OG tags, CSP-safe assets, and local links', () => {
   assert.match(html, /<link[^>]+rel="canonical"/);
+  assert.match(
+    html,
+    /<meta[^>]+property="og:image"[^>]+content="https?:\/\/[^"]+\/assets\/og-card\.jpg"/,
+  );
+  assert.match(html, /<meta[^>]+property="og:image:alt"[^>]+content="[^"]+"/);
+  assert.match(html, /<meta[^>]+name="twitter:card"[^>]+content="summary_large_image"/);
   assert.doesNotMatch(
     html,
     /__SITE_URL__|__SIBLING_URL__|__APP_URL__|__API_URL__|__ANDROID_PLAY_STORE_URL__/,
   );
+  assert.doesNotMatch(html, /\/open["'?]/, 'index.html must not link to legacy /open route');
+  assert.doesNotMatch(html, /docket-api\.hypertext\.studio/, 'index.html leaked legacy API host');
+  if (publicBuild) {
+    assert.doesNotMatch(
+      html,
+      /\.workers\.dev/i,
+      'index.html leaked workers.dev host in public build',
+    );
+    assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/);
+  }
   assert.doesNotMatch(html, /<style\b/i, 'index.html must not inline <style> tags under CSP');
   for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const attrs = script[1];
@@ -48,7 +64,31 @@ await test('the independent artifact has resolved metadata, CSP-safe assets, and
     assert.ok(existsSync(new URL(`.${href}`, output)), href);
   }
   assert.ok(existsSync(new URL('404.html', output)));
-  if (publicBuild) assert.ok(existsSync(new URL('sitemap-index.xml', output)));
+  if (publicBuild) {
+    assert.ok(existsSync(new URL('sitemap-index.xml', output)));
+    assert.ok(existsSync(new URL('sitemap.xml', output)));
+  }
+});
+
+await test('source files contain zero hardcoded internal URLs or workers.dev hosts', () => {
+  const srcRoot = new URL('../src/', import.meta.url);
+  const scan = (dir: URL): void => {
+    for (const entry of readdirSync(dir)) {
+      const child = new URL(entry, dir);
+      if (statSync(child).isDirectory()) {
+        scan(new URL(`${entry}/`, dir));
+        continue;
+      }
+      if (!/\.(?:astro|ts|js|md|css)$/.test(entry)) continue;
+      const content = readFileSync(child, 'utf8');
+      assert.doesNotMatch(
+        content,
+        /https?:\/\/(?:[a-z0-9-]+\.)*clearthedocket\.com|https?:\/\/[a-z0-9-]+\.workers\.dev|docket-api\.hypertext\.studio|\/open\b/i,
+        `hardcoded internal URL in ${child.pathname}`,
+      );
+    }
+  };
+  scan(srcRoot);
 });
 
 await test('a visitor can read the product and follow destinations without client rendering', () => {
@@ -82,7 +122,8 @@ await test('built CSS assets resolve and static page budgets hold', () => {
     0,
   );
   assert.ok(scriptBytes <= 8 * 1024, `Client JS (${scriptBytes} B) exceeds 8 KiB budget`);
-  assert.ok(artifactSize(output) <= 1024 * 1024, 'Athena artifact exceeds 1 MiB budget');
+  // Includes the 1200x630 Open Graph card (~116 KiB), which is fetched only by link unfurlers.
+  assert.ok(artifactSize(output) <= 1.15 * 1024 * 1024, 'Athena artifact exceeds 1.15 MiB budget');
 });
 
 await test('robots.txt blocks indexing outside public builds and headers allow waitlist API', () => {
@@ -97,8 +138,13 @@ await test('robots.txt blocks indexing outside public builds and headers allow w
     existsSync(new URL('_headers', output)) ? output : new URL('../public/', import.meta.url),
   );
   const headers = readFileSync(headersPath, 'utf8');
-  assert.match(headers, /connect-src[^;]*https:\/\/api\.clearthedocket\.com/);
-  assert.match(headers, /form-action[^;]*https:\/\/api\.clearthedocket\.com/);
+  assert.doesNotMatch(headers, /__API_URL__/);
+  assert.match(headers, /connect-src[^;]*https?:\/\/[^;\s]+/);
+  assert.match(headers, /form-action[^;]*https?:\/\/[^;\s]+/);
+  if (publicBuild) {
+    assert.match(headers, /connect-src[^;]*https:\/\/api\.clearthedocket\.com/);
+    assert.match(headers, /form-action[^;]*https:\/\/api\.clearthedocket\.com/);
+  }
 });
 
 if (preview) {
@@ -106,5 +152,9 @@ if (preview) {
     assert.match(html, /name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/);
     assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex,nofollow"/);
+    assert.match(
+      readFileSync(new URL('_headers', output), 'utf8'),
+      /X-Robots-Tag:\s*noindex,\s*nofollow/,
+    );
   });
 }

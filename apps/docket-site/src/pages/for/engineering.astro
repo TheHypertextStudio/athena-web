@@ -1,5 +1,8 @@
 ---
+import { siteEnv } from 'virtual:marketing-env';
 import DocketLayout from '../../layouts/DocketLayout.astro';
+
+const docsOverviewUrl = `${siteEnv.docsUrl}/developers/overview`;
 ---
 
 <DocketLayout
@@ -18,7 +21,7 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
         that design, marketing, and leadership already read.
       </p>
       <div class="actions">
-        <a class="button" href="/developers/">
+        <a class="button" href={docsOverviewUrl}>
           Open developer docs
         </a>
         <a class="text-link" href="/for/teams/">
@@ -37,6 +40,9 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
           lead on a few API primitives. Here is the honest tradeoff.
         </p>
       </div>
+      <p class="spec-table-cue" aria-hidden="true">
+        Swipe horizontally to compare
+      </p>
       <div
         class="spec-table-wrap"
         tabindex="0"
@@ -98,7 +104,7 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
           updates.
         </p>
         <div class="actions">
-          <a class="button" href="https://clearthedocket.com/docs/developers/overview">
+          <a class="button" href={docsOverviewUrl}>
             Read developer docs
           </a>
           <a class="text-link" href="/developers/">

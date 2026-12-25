@@ -565,7 +565,7 @@
 
 .footer-copy > p {
   margin: 0;
-  color: var(--muted);
+  color: var(--footer-muted);
   max-width: 34ch;
   line-height: 24px;
 }
@@ -588,11 +588,12 @@
 }
 
 .footer-directory h3 {
-  margin: 0;
+  margin: 0 0 12px;
   font:
-    500 16px/24px Draft,
-    monospace;
-  letter-spacing: 0;
+    600 15px/24px Onest,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .footer-directory a {
@@ -600,8 +601,8 @@
     400 16px/24px Onest,
     sans-serif;
   color: var(--muted);
-  min-height: 48px;
-  padding: 12px 0;
+  min-height: 44px;
+  padding: 10px 0;
   display: flex;
   align-items: center;
   text-decoration: none;
@@ -769,7 +770,7 @@
     --footer-logo-clearance: round(down, clamp(48px, 7svh, 96px), 24px);
     --footer-brand-gap: round(down, clamp(24px, 5svh, 48px), 24px);
     --footer-cta-clearance: calc(var(--footer-brand-gap) + 24px);
-    --footer-link-height: round(down, clamp(32px, calc(3svh + 4px), 40px), 4px);
+    --footer-link-height: 44px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(min-content, 1fr) auto minmax(0, var(--footer-viewport-remainder));
     gap: 0;
@@ -858,7 +859,7 @@
 @media (max-width: 740px) {
   .page-header,
   .header-inner {
-    height: 48px;
+    height: 56px;
   }
   .header-inner {
     position: relative;
@@ -885,19 +886,20 @@
     gap: 8px;
   }
   .header-actions .button-small {
-    min-height: 36px;
-    padding: 6px 12px;
-    font-size: 13px;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
     line-height: 24px;
   }
   .menu-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-    padding: 8px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
     background: transparent;
     border: 0;
     border-radius: var(--md-sys-shape-corner-small);
@@ -947,7 +949,7 @@
   .page-header.menu-open .nav-sheet {
     display: grid;
     position: fixed;
-    inset: 48px 0 0 0;
+    inset: 56px 0 0 0;
     margin: 0;
     padding: 0;
     gap: 0;

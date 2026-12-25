@@ -1,24 +1,26 @@
 ---
 import Icon from '@docket/marketing-sites/components/Icon.astro';
 import { siteEnv } from 'virtual:marketing-env';
-import { BILLING_URL, PLAN_TIERS, TEAMS_MAILTO } from '../data/plans';
+import { PLAN_TIERS, TEAMS_MAILTO } from '../data/plans';
 
 interface Props {
   variant?: 'home' | 'full';
 }
 
 const { variant = 'full' } = Astro.props;
-const resolveHref = (target: 'app' | 'billing' | 'pricing' | 'teams-mail') => {
+const billingUrl = `${siteEnv.appUrl}/billing`;
+const resolveHref = (target: 'app' | 'billing' | 'teams-mail') => {
   if (target === 'app') return siteEnv.appUrl;
-  if (target === 'billing') return BILLING_URL;
-  if (target === 'pricing') return '/pricing/';
+  if (target === 'billing') return billingUrl;
   return TEAMS_MAILTO;
 };
 ---
 
-<div class="pricing-options">
+<div class:list={['pricing-options', variant === 'full' && 'pricing-options-full']}>
   {PLAN_TIERS.map((tier) => (
-    <article class="pricing-option">
+    <article
+      class:list={['pricing-option', tier.ctaVariant === 'primary' && 'pricing-option-featured']}
+    >
       <div class="offer-heading">
         {variant === 'home' ? (
           <h3 class="offer-heading-title">
@@ -33,10 +35,10 @@ const resolveHref = (target: 'app' | 'billing' | 'pricing' | 'teams-mail') => {
         )}
         <p class="offer-price">
           {tier.price}
-          {tier.priceUnit && <span>{tier.priceUnit}</span>}
+          <span>{tier.priceUnit}</span>
         </p>
       </div>
-      <p>{variant === 'home' ? tier.homeSummary : tier.summary}</p>
+      <p class="offer-summary">{variant === 'home' ? tier.homeSummary : tier.summary}</p>
       {variant === 'full' && (
         <ul class="spec-list">
           {tier.features.map((feature) => (
@@ -47,13 +49,15 @@ const resolveHref = (target: 'app' | 'billing' | 'pricing' | 'teams-mail') => {
           ))}
         </ul>
       )}
-      <a
-        class={variant === 'home' ? tier.homeCtaStyle : 'button'}
-        href={resolveHref(variant === 'home' ? tier.homeCtaHref : tier.ctaHref)}
-        data-exp-cta={`pricing-${tier.id}`}
-      >
-        {variant === 'home' ? tier.homeCtaLabel : tier.ctaLabel}
-      </a>
+      <div class="offer-cta">
+        <a
+          class:list={['button', tier.ctaVariant === 'secondary' && 'button-secondary']}
+          href={resolveHref(variant === 'home' ? tier.homeCtaHref : tier.ctaHref)}
+          data-exp-cta={`pricing-${tier.id}`}
+        >
+          {variant === 'home' ? tier.homeCtaLabel : tier.ctaLabel}
+        </a>
+      </div>
     </article>
   ))}
 </div>

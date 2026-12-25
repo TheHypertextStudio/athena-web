@@ -159,15 +159,15 @@
   flex: 1 1 220px;
   min-height: 48px;
   padding: 12px 16px;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   border: 1px solid var(--athena-input-border);
-  background: var(--athena-header-scrolled-solid);
-  color: var(--athena-decision-bg);
+  background: var(--athena-input-bg);
+  color: var(--athena-input-ink);
   font: var(--md-sys-typescale-body-large);
 }
 
 .waitlist-input::placeholder {
-  color: var(--athena-placeholder);
+  color: var(--athena-input-placeholder);
 }
 
 .waitlist-input:focus-visible {
@@ -179,7 +179,7 @@
   margin-top: 0;
   flex: none;
   border: 0;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -238,21 +238,23 @@
 .closing-directory a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding-block: 6px;
+  min-height: 44px;
+  padding-block: 8px;
   font: var(--md-sys-typescale-body-large);
   overflow-wrap: anywhere;
 }
 
 .closing-signature {
   padding: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: end;
-  justify-content: space-between;
   gap: 24px;
 }
 
 .closing-wordmark {
+  grid-column: 1 / span 3;
+  justify-self: start;
   font-family: Commissioner, sans-serif;
   font-variation-settings:
     'FLAR' 50,
@@ -266,6 +268,8 @@
 }
 
 .closing-provenance {
+  grid-column: 4;
+  justify-self: start;
   display: grid;
   gap: 12px;
   justify-items: start;
@@ -330,18 +334,22 @@
     gap: 20px 24px;
   }
   .closing-directory a {
-    min-height: 32px;
-    padding-block: 4px;
+    min-height: 44px;
+    padding-block: 8px;
   }
   .closing-signature {
+    display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     align-items: end;
     gap: 16px;
   }
   .closing-wordmark {
+    grid-column: auto;
     font-size: clamp(64px, 17vw, 96px);
   }
   .closing-provenance {
+    grid-column: auto;
     gap: 8px;
   }
 }

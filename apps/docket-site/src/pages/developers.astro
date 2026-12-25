@@ -4,6 +4,8 @@ import { siteEnv } from 'virtual:marketing-env';
 import DocketLayout from '../layouts/DocketLayout.astro';
 
 const openApiUrl = `${siteEnv.apiUrl}/v1/docs`;
+const docsOverviewUrl = `${siteEnv.docsUrl}/developers/overview`;
+const docsMcpUrl = `${siteEnv.docsUrl}/developers/connect-an-agent-mcp`;
 ---
 
 <DocketLayout
@@ -19,7 +21,7 @@ const openApiUrl = `${siteEnv.apiUrl}/v1/docs`;
         without giving up permissions or review.
       </p>
       <div class="actions">
-        <a class="button" href="https://clearthedocket.com/docs/developers/overview">
+        <a class="button" href={docsOverviewUrl}>
           Read developer docs
         </a>
         <a class="text-link" href={openApiUrl} rel="noopener noreferrer">
@@ -117,13 +119,10 @@ const openApiUrl = `${siteEnv.apiUrl}/v1/docs`;
             site.
           </p>
           <div class="surface-actions">
-            <a class="text-link" href="https://clearthedocket.com/docs/developers/overview">
+            <a class="text-link" href={docsOverviewUrl}>
               Developer documentation
             </a>
-            <a
-              class="text-link"
-              href="https://clearthedocket.com/docs/developers/connect-an-agent-mcp"
-            >
+            <a class="text-link" href={docsMcpUrl}>
               Assistant setup guide
             </a>
             <a class="text-link" href={openApiUrl} rel="noopener noreferrer">

@@ -23,6 +23,9 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
         </nav>
       </div>
       <div class="header-actions">
+        <a class="button" href="#access">
+          Get Athena
+        </a>
         <button
           class="menu-button"
           data-menu-toggle
@@ -56,9 +59,6 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
             />
           </svg>
         </button>
-        <a class="button" href="#access">
-          Get Athena
-        </a>
       </div>
     </header>
 
@@ -367,9 +367,10 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
           <details>
             <summary>How are Athena and Docket related?</summary>
             <p>
-              Docket is a workspace for planning and executing work with people and agents. Athena
-              is a separate chief-of-staff product built on Docket, with connections to other tools
-              for briefings, decisions, and follow-up.
+              Docket is a workspace for planning and executing work with people and assistants.
+              Athena is a digital chief-of-staff experience built on Docket, with connections to
+              other tools for briefings, decisions, and follow-up. Athena is waitlist-gated today,
+              and included with Docket Pro and Docket for Teams once ready.
             </p>
           </details>
         </div>
@@ -399,6 +400,8 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
         </h2>
         <p>
           The decisions that need you, the commitments you’ve made, and the follow-up still due.
+          Athena is waitlist-gated today, and included with Docket Pro and Docket for Teams once
+          ready.
         </p>
         <form
           class="waitlist-form"
@@ -446,13 +449,11 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
           </div>
           <div>
             <h3>Resources</h3>
-            <a href="https://clearthedocket.com/docs/guides/athena/what-athena-is">
-              What Athena is
-            </a>
-            <a href="https://clearthedocket.com/docs/guides/athena/proposals-and-approvals">
+            <a href={`${siteEnv.docsUrl}/guides/athena/what-athena-is`}>What Athena is</a>
+            <a href={`${siteEnv.docsUrl}/guides/athena/proposals-and-approvals`}>
               Proposals &amp; approvals
             </a>
-            <a href="https://clearthedocket.com/docs/guides/athena/bring-your-own-model">
+            <a href={`${siteEnv.docsUrl}/guides/athena/bring-your-own-model`}>
               Bring your own model
             </a>
             <a href={`${siteEnv.siblingUrl}developers/`}>Developers</a>
@@ -468,10 +469,10 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
             <h3>Company</h3>
             <a href="https://hypertext.studio/">Hypertext Studio</a>
             <a href="mailto:support@clearthedocket.com">Contact</a>
-            <a class="closing-legal" href="https://clearthedocket.com/privacy">
+            <a class="closing-legal" href={`${siteEnv.appUrl}/privacy`}>
               Privacy
             </a>
-            <a class="closing-legal" href="https://clearthedocket.com/terms">
+            <a class="closing-legal" href={`${siteEnv.appUrl}/terms`}>
               Terms
             </a>
           </div>

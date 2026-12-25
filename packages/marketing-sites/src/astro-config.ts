@@ -22,6 +22,7 @@ export interface MarketingSiteEnv {
   siblingUrl: string;
   appUrl: string;
   apiUrl: string;
+  docsUrl: string;
   androidPlayStoreUrl: string;
 }
 
@@ -49,7 +50,7 @@ function parseEnvLine(line: string): readonly [key: string, value: string] | nul
   const eq = trimmed.indexOf('=');
   if (trimmed.startsWith('#') || eq === -1) return null;
   const key = trimmed.slice(0, eq).trim();
-  if (!key.startsWith('VITE_')) return null;
+  if (!key.startsWith('PUBLIC_') && !key.startsWith('VITE_')) return null;
   const value = trimmed
     .slice(eq + 1)
     .trim()
@@ -57,10 +58,14 @@ function parseEnvLine(line: string): readonly [key: string, value: string] | nul
   return [key, value];
 }
 
-/** Read `.env.<mode>` values prefixed with `VITE_` without adding a dotenv dependency. */
-function loadModeEnv(cwd: string, mode: string): Record<string, string> {
+/** Read `.env.<mode>` values prefixed with `PUBLIC_` or `VITE_` without adding a dotenv dependency. */
+function loadFileEnv(cwd: string, mode: string): Record<string, string> {
   const loaded: Record<string, string> = {};
-  for (const filename of ['.env', `.env.${mode}`, '.env.local', `.env.${mode}.local`]) {
+  const files = ['.env', `.env.${mode}`, '.env.local', `.env.${mode}.local`];
+  if (mode === 'production') {
+    files.splice(1, 0, '.env.public');
+  }
+  for (const filename of files) {
     const filePath = resolve(cwd, filename);
     if (!existsSync(filePath)) continue;
     for (const line of readFileSync(filePath, 'utf8').split(/\r?\n/)) {
@@ -68,10 +73,23 @@ function loadModeEnv(cwd: string, mode: string): Record<string, string> {
       if (entry) loaded[entry[0]] = entry[1];
     }
   }
-  for (const [key, val] of Object.entries(process.env)) {
-    if (key.startsWith('VITE_') && typeof val === 'string') loaded[key] = val;
-  }
   return loaded;
+}
+
+/** Return the first non-empty configured value, preferring runtime `process.env` over `.env` files. */
+function pickEnv(
+  fileEnv: Record<string, string | undefined>,
+  keys: readonly string[],
+): string | undefined {
+  for (const key of keys) {
+    const runtimeValue = process.env[key]?.trim();
+    if (runtimeValue) return runtimeValue;
+  }
+  for (const key of keys) {
+    const fileValue = fileEnv[key]?.trim();
+    if (fileValue) return fileValue;
+  }
+  return undefined;
 }
 
 /** Copy files from `sourceDir` into `targetDir` without overwriting product-specific overrides. */
@@ -153,6 +171,8 @@ async function emitCloudflareOutput(
 }
 
 const DEV_PORTS: Readonly<Record<MarketingProduct, number>> = { athena: 4173, docket: 4174 };
+const DEV_APP_ORIGIN = 'http://127.0.0.1:3000';
+const DEV_API_ORIGIN = 'http://127.0.0.1:4000';
 
 /** Validate a configured site address and end it with a slash. */
 function siteRoot(configured: string | undefined, fallbackPort: number): string {
@@ -160,32 +180,66 @@ function siteRoot(configured: string | undefined, fallbackPort: number): string 
   return url.endsWith('/') ? url : `${url}/`;
 }
 
+/** Validate a configured origin or base URL without a trailing slash. */
+function stripTrailingSlash(value: string): string {
+  return webUrl(value).replace(/\/+$/, '');
+}
+
 /** Resolve every address a site build needs, and refuse a public build with unsafe ones. */
 function resolveSiteEnv(product: MarketingProduct, cwd: string): MarketingSiteEnv {
   const mode = resolveSiteMode();
-  const env = loadModeEnv(cwd, mode);
+  const env = loadFileEnv(cwd, mode);
+  const siblingKeys =
+    product === 'docket'
+      ? ['PUBLIC_ATHENA_URL', 'PUBLIC_SIBLING_URL', 'VITE_SIBLING_URL']
+      : ['PUBLIC_DOCKET_URL', 'PUBLIC_SIBLING_URL', 'VITE_SIBLING_URL'];
+  const rawAppUrl = pickEnv(env, ['PUBLIC_APP_URL', 'VITE_APP_URL']);
+  const rawApiUrl = pickEnv(env, ['PUBLIC_API_URL', 'VITE_API_URL']);
+  const rawDocsUrl = pickEnv(env, ['PUBLIC_DOCS_URL', 'VITE_DOCS_URL']);
+  const appUrl = stripTrailingSlash(rawAppUrl ?? DEV_APP_ORIGIN);
+  const apiUrl = stripTrailingSlash(rawApiUrl ?? DEV_API_ORIGIN);
+  const docsUrl = stripTrailingSlash(rawDocsUrl ?? `${appUrl}/docs`);
   const siteEnv: MarketingSiteEnv = {
     product,
     mode,
     isPublic: mode === 'public' || mode === 'production',
     isPreview: mode === 'preview',
-    siteUrl: siteRoot(env['VITE_SITE_URL'], DEV_PORTS[product]),
+    siteUrl: siteRoot(pickEnv(env, ['PUBLIC_SITE_URL', 'VITE_SITE_URL']), DEV_PORTS[product]),
     siblingUrl: siteRoot(
-      env['VITE_SIBLING_URL'],
+      pickEnv(env, siblingKeys),
       DEV_PORTS[product === 'athena' ? 'docket' : 'athena'],
     ),
-    appUrl: webUrl(env['VITE_APP_URL'] ?? 'https://clearthedocket.com/open'),
-    apiUrl: webUrl(env['VITE_API_URL'] ?? 'https://api.clearthedocket.com').replace(/\/+$/, ''),
-    androidPlayStoreUrl: resolveAndroidPlayStoreUrl(env['VITE_ANDROID_PLAY_STORE_URL']),
+    appUrl,
+    apiUrl,
+    docsUrl,
+    androidPlayStoreUrl: resolveAndroidPlayStoreUrl(
+      pickEnv(env, ['PUBLIC_ANDROID_PLAY_STORE_URL', 'VITE_ANDROID_PLAY_STORE_URL']),
+    ),
   };
   if (siteEnv.isPublic) {
-    const { siteUrl, siblingUrl, appUrl, apiUrl } = siteEnv;
-    assertPublicUrls([siteUrl, siblingUrl, appUrl, apiUrl]);
+    const { siteUrl, siblingUrl } = siteEnv;
+    assertPublicUrls([siteUrl, siblingUrl, appUrl, apiUrl, docsUrl]);
     if (new URL(siteUrl).origin === new URL(appUrl).origin) {
       throw new Error('The marketing site must not send its primary action back to itself.');
     }
+    if (/\/open\/?$/i.test(new URL(appUrl).pathname)) {
+      throw new Error(
+        'PUBLIC_APP_URL must point to the app origin rather than a legacy /open hop.',
+      );
+    }
   }
   return siteEnv;
+}
+
+/** Render the static `_headers` policy with the configured API origin and preview noindex header. */
+function finalizeHeadersFile(distDir: string, siteEnv: MarketingSiteEnv): void {
+  const headersPath = resolve(distDir, '_headers');
+  if (!existsSync(headersPath)) return;
+  let headers = readFileSync(headersPath, 'utf8').replaceAll('__API_URL__', siteEnv.apiUrl);
+  if (!siteEnv.isPublic && !headers.includes('X-Robots-Tag:')) {
+    headers = headers.replace(/^\/\*\r?\n/m, '/*\n  X-Robots-Tag: noindex, nofollow\n');
+  }
+  writeFileSync(headersPath, headers);
 }
 
 /** Find a shared asset for a dev server request, unless the site has its own file at that path. */
@@ -216,9 +270,18 @@ function marketingOutput(cwd: string, siteEnv: MarketingSiteEnv): AstroIntegrati
       'astro:build:done': async ({ dir }) => {
         const distDir = fileURLToPath(dir);
         copySharedAssets(SHARED_ASSETS_DIR, distDir);
+        finalizeHeadersFile(distDir, siteEnv);
+        if (isPublic) {
+          const sitemapChunk = resolve(distDir, 'sitemap-0.xml');
+          if (existsSync(sitemapChunk)) {
+            cpSync(sitemapChunk, resolve(distDir, 'sitemap.xml'));
+          }
+        }
         writeFileSync(
           resolve(distDir, 'robots.txt'),
-          isPublic ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n',
+          isPublic
+            ? `User-agent: *\nAllow: /\nSitemap: ${siteEnv.siteUrl}sitemap.xml\n`
+            : 'User-agent: *\nDisallow: /\n',
         );
         if (isPreview || isPublic) {
           await emitCloudflareOutput(cwd, distDir, isPublic ? 'public' : 'preview');

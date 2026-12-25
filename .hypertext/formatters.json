@@ -10640,7 +10640,17 @@
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
     },
     {
+      "include": ["apps/athena-site/public/assets/og-card.jpg"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
       "include": ["apps/athena-site/.env.preview"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/athena-site/.env.public"],
       "kind": "non-formattable",
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
     },
@@ -10797,7 +10807,17 @@
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
     },
     {
+      "include": ["apps/docket-site/public/assets/og-card.png"],
+      "kind": "binary",
+      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
+    },
+    {
       "include": ["apps/docket-site/.env.preview"],
+      "kind": "non-formattable",
+      "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
+    },
+    {
+      "include": ["apps/docket-site/.env.public"],
       "kind": "non-formattable",
       "reason": "Tool-owned dependency lock, credential/value file, or exact line protocol; preserve its semantic bytes."
     },

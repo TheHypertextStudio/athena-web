@@ -7,7 +7,11 @@ import { resolveAndroidPlayStoreUrl } from '@docket/marketing-sites/config';
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
 const playBetaExpected =
-  resolveAndroidPlayStoreUrl(process.env['VITE_ANDROID_PLAY_STORE_URL']) !== '';
+  resolveAndroidPlayStoreUrl(
+    process.env['PUBLIC_ANDROID_PLAY_STORE_URL'] ?? process.env['VITE_ANDROID_PLAY_STORE_URL'],
+  ) !== '' ||
+  publicBuild ||
+  preview;
 const cloudflareAssets = new URL(
   '../.cloudflare/output/v1/workers/default/assets/',
   import.meta.url,
@@ -54,14 +58,31 @@ function artifactSize(directory: URL): number {
   }, 0);
 }
 
-await test('every Astro route has resolved metadata, CSP-safe assets, and local links', () => {
+await test('every Astro route has resolved metadata, OG tags, CSP-safe assets, and local links', () => {
   for (const { page, html } of documents) {
     assert.match(html, /<link[^>]+rel="canonical"/, page);
+    assert.match(
+      html,
+      /<meta[^>]+property="og:image"[^>]+content="https?:\/\/[^"]+\/assets\/og-card\.png"/,
+      page,
+    );
+    assert.match(html, /<meta[^>]+property="og:image:alt"[^>]+content="[^"]+"/, page);
+    assert.match(html, /<meta[^>]+name="twitter:card"[^>]+content="summary_large_image"/, page);
     assert.doesNotMatch(
       html,
       /__SITE_URL__|__SIBLING_URL__|__APP_URL__|__API_URL__|__ANDROID_PLAY_STORE_URL__/,
       page,
     );
+    assert.doesNotMatch(html, /\/open["'?]/, `${page} must not link to legacy /open route`);
+    assert.doesNotMatch(html, /docket-api\.hypertext\.studio/, `${page} leaked legacy API host`);
+    if (publicBuild) {
+      assert.doesNotMatch(
+        html,
+        /\.workers\.dev/i,
+        `${page} leaked workers.dev host in public build`,
+      );
+      assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/, page);
+    }
     assert.doesNotMatch(html, /<!-- PLAY_BETA_CTA_START -->|<!-- PLAY_BETA_CTA_END -->/, page);
     assert.doesNotMatch(html, /<style\b/i, `${page} must not inline <style> tags under CSP`);
     for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
@@ -86,7 +107,31 @@ await test('every Astro route has resolved metadata, CSP-safe assets, and local 
   const webAssetLinks = new URL('../../web/public/.well-known/assetlinks.json', import.meta.url);
   assert.ok(existsSync(builtAssetLinks), 'missing .well-known/assetlinks.json');
   assert.equal(readFileSync(builtAssetLinks, 'utf8'), readFileSync(webAssetLinks, 'utf8'));
-  if (publicBuild) assert.ok(existsSync(new URL('sitemap-index.xml', output)));
+  if (publicBuild) {
+    assert.ok(existsSync(new URL('sitemap-index.xml', output)));
+    assert.ok(existsSync(new URL('sitemap.xml', output)));
+  }
+});
+
+await test('source files contain zero hardcoded internal URLs or workers.dev hosts', () => {
+  const srcRoot = new URL('../src/', import.meta.url);
+  const scan = (dir: URL): void => {
+    for (const entry of readdirSync(dir)) {
+      const child = new URL(entry, dir);
+      if (statSync(child).isDirectory()) {
+        scan(new URL(`${entry}/`, dir));
+        continue;
+      }
+      if (!/\.(?:astro|ts|js|md|css)$/.test(entry)) continue;
+      const content = readFileSync(child, 'utf8');
+      assert.doesNotMatch(
+        content,
+        /https?:\/\/(?:[a-z0-9-]+\.)*clearthedocket\.com|https?:\/\/[a-z0-9-]+\.workers\.dev|docket-api\.hypertext\.studio|\/open\b/i,
+        `hardcoded internal URL in ${child.pathname}`,
+      );
+    }
+  };
+  scan(srcRoot);
 });
 
 await test('a visitor can read every page and follow destinations without client rendering', () => {
@@ -154,8 +199,8 @@ await test('built CSS assets resolve and static page budgets hold', () => {
     0,
   );
   assert.ok(scriptBytes <= 8 * 1024, `Client JS (${scriptBytes} B) exceeds 8 KiB budget`);
-  // Includes the 4 optimized Today workspace hero showcase WebP captures (~129 KiB total).
-  assert.ok(artifactSize(output) <= 1.4 * 1024 * 1024, '15-page artifact exceeds 1.4 MiB budget');
+  // Includes the 4 optimized Today workspace hero showcase WebP captures (~129 KiB) and 1200x630 Open Graph card (~51 KiB).
+  assert.ok(artifactSize(output) <= 1.5 * 1024 * 1024, '15-page artifact exceeds 1.5 MiB budget');
 });
 
 await test('Play store URL validator accepts only trusted Docket listings and tracks', () => {
@@ -193,5 +238,9 @@ if (preview) {
       assert.doesNotMatch(html, /https?:\/\/(?:localhost|127\.0\.0\.1)/, page);
     }
     assert.match(readFileSync(new URL('404.html', output), 'utf8'), /content="noindex,nofollow"/);
+    assert.match(
+      readFileSync(new URL('_headers', output), 'utf8'),
+      /X-Robots-Tag:\s*noindex,\s*nofollow/,
+    );
   });
 }

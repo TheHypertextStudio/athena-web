@@ -4,15 +4,15 @@ export interface PlanTier {
   name: string;
   icon: 'user' | 'layers' | 'users';
   price: string;
-  priceUnit?: string;
+  priceUnit: string;
   summary: string;
   homeSummary: string;
   features: readonly string[];
   ctaLabel: string;
   homeCtaLabel: string;
   ctaHref: 'app' | 'billing' | 'teams-mail';
-  homeCtaHref: 'app' | 'pricing' | 'teams-mail';
-  homeCtaStyle: 'button' | 'text-link';
+  homeCtaHref: 'app' | 'billing' | 'teams-mail';
+  ctaVariant: 'primary' | 'secondary';
 }
 
 /** One capability row comparing Free, Pro, and Teams plans. */
@@ -32,8 +32,6 @@ export interface FaqItem {
 
 /** Mailto link for Docket for Teams pricing inquiries. */
 export const TEAMS_MAILTO = 'mailto:support@clearthedocket.com?subject=Docket%20for%20Teams';
-/** Direct URL for managing Docket subscriptions and starting trials. */
-export const BILLING_URL = 'https://clearthedocket.com/billing';
 
 /** Published pricing tiers for Docket Free, Pro, and Teams. */
 export const PLAN_TIERS: readonly PlanTier[] = [
@@ -42,6 +40,7 @@ export const PLAN_TIERS: readonly PlanTier[] = [
     name: 'Docket',
     icon: 'user',
     price: 'Free',
+    priceUnit: 'forever, personal workspace',
     summary: 'One personal workspace for planning your day, projects, and time tracking.',
     homeSummary: 'One personal workspace for daily planning, layered calendars, and time tracking.',
     features: [
@@ -54,7 +53,7 @@ export const PLAN_TIERS: readonly PlanTier[] = [
     homeCtaLabel: 'Get started',
     ctaHref: 'app',
     homeCtaHref: 'app',
-    homeCtaStyle: 'button',
+    ctaVariant: 'secondary',
   },
   {
     id: 'pro',
@@ -63,20 +62,20 @@ export const PLAN_TIERS: readonly PlanTier[] = [
     price: '$8',
     priceUnit: 'per month',
     summary:
-      'For ambitious individuals replacing brittle templates with integrations, assistants, and Athena.',
+      'For individuals replacing brittle templates with integrations, connected assistants, and Athena once ready.',
     homeSummary:
-      'Personal integrations, connected coding assistants, and Athena, with a 14-day free trial.',
+      'Personal integrations, connected coding assistants, and Athena once ready, with a 14-day free trial.',
     features: [
       'Everything in Free for your personal workspace',
       'GitHub, Linear, and Notion personal integrations',
       'Connected coding and planning assistants with review and undo',
-      'Athena briefings, recommendations, and voice workflows',
+      'Athena early access (waitlist-gated today, included once ready)',
     ],
     ctaLabel: 'Start 14-day trial',
-    homeCtaLabel: 'Compare all features',
+    homeCtaLabel: 'Start 14-day trial',
     ctaHref: 'billing',
-    homeCtaHref: 'pricing',
-    homeCtaStyle: 'text-link',
+    homeCtaHref: 'billing',
+    ctaVariant: 'primary',
   },
   {
     id: 'teams',
@@ -92,13 +91,13 @@ export const PLAN_TIERS: readonly PlanTier[] = [
       'Shared organizations, teams, and role-based permissions',
       'Custom workflow terminology and team presets',
       'People schedule comparison across shared calendar layers',
-      'Organization-wide integrations and agent session controls',
+      'Organization-wide integrations and Athena once ready',
     ],
     ctaLabel: 'Contact us',
     homeCtaLabel: 'Contact us',
     ctaHref: 'teams-mail',
     homeCtaHref: 'teams-mail',
-    homeCtaStyle: 'button',
+    ctaVariant: 'secondary',
   },
 ];
 
@@ -153,24 +152,24 @@ export const FEATURE_COMPARISON: readonly ComparisonRow[] = [
     teams: 'Shared organizations',
   },
   {
-    capability: 'Athena and voice features',
+    capability: 'Athena chief of staff',
     detail:
-      'Morning briefings, priority calls, approval-gated follow-ups, and voice workflows grounded in your plan.',
+      'Morning briefings, priority calls, and approval-gated follow-ups. Waitlist-gated today and included with Pro and Teams once ready.',
     free: '—',
-    pro: 'Included',
-    teams: 'Included',
+    pro: 'Waitlist today; included once ready',
+    teams: 'Waitlist today; included once ready',
   },
   {
     capability: 'Workspaces, teams, and permissions',
     detail:
-      'Multiple shared workspaces, role-based access control, and review gates for collaborators and agents.',
+      'Multiple shared workspaces, role-based access control, and review gates for collaborators and assistants.',
     free: '1 personal workspace',
     pro: '1 personal workspace',
     teams: 'Unlimited shared workspaces',
   },
   {
     capability: 'Workspace data export',
-    detail: 'Export your full workspace records anytime.',
+    detail: 'Export all workspace records anytime.',
     free: 'Included',
     pro: 'Included',
     teams: 'Included',
@@ -185,14 +184,19 @@ export const BILLING_FAQ: readonly FaqItem[] = [
       'Docket for Teams starts at $29 a month for organizations up to 10 people and scales in flat organization-size bands as your team grows. Contact support@clearthedocket.com for larger teams.',
   },
   {
+    question: 'Is Athena available immediately on Docket Pro?',
+    answer:
+      'Athena is waitlist-gated today while we roll out invites. Once ready, Athena is included with Docket Pro and Docket for Teams at no extra subscription fee.',
+  },
+  {
     question: 'Can I try Docket Pro before paying?',
     answer:
-      'Yes. Docket Pro includes a 14-day free trial so you can evaluate integrations, connected assistants, and Athena on real work.',
+      'Yes. Docket Pro includes a 14-day free trial so you can evaluate integrations and connected assistants on real work.',
   },
   {
     question: 'Can I switch plans or export my data later?',
     answer:
-      'Yes. Upgrade, change plans, or export your workspace data anytime without losing your history.',
+      'Yes. Upgrade, change plans, or export all workspace records anytime without losing your history.',
   },
   {
     question: 'Do you offer student and nonprofit pricing?',

@@ -128,6 +128,7 @@ img[alt=''] {
 .brand {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   flex: none;
   color: var(--athena-header-light-ink);
   transition: transform var(--dur-base) var(--ease-spring);
@@ -212,7 +213,7 @@ img[alt=''] {
 }
 
 .site-body > main {
-  margin-top: -96px;
+  margin-top: -80px;
 }
 
 .site-header.shell {
@@ -220,42 +221,61 @@ img[alt=''] {
   --header-ink: var(--athena-pale-btn-ink);
   position: sticky;
   top: 0;
-  height: 96px;
+  height: 80px;
   margin-bottom: 0;
   width: 100%;
-  padding: 16px 24px;
+  padding: 12px max(24px, calc((100% - 1200px) / 2));
   display: flex;
   align-items: center;
   gap: 24px;
   background: transparent;
-  border: 0;
+  border-bottom: 1px solid transparent;
   color: var(--athena-pale-btn-solid);
-  pointer-events: none;
+  pointer-events: auto;
   z-index: var(--z-header);
+  transition:
+    background var(--dur-base) var(--ease-in-out),
+    border-color var(--dur-base) var(--ease-in-out),
+    box-shadow var(--dur-base) var(--ease-in-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.site-header.shell.is-scrolled,
+.site-header.shell.menu-open {
+  background: var(--header-surface);
+  border-bottom-color: var(--athena-header-bar-border);
+  color: var(--header-ink);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--athena-shadow-header);
+}
+
+.site-header.shell.at-footer {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.site-header.shell:focus-within {
+  transform: none;
+  pointer-events: auto;
 }
 
 .header-navigation {
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 12px 20px;
-  min-height: 64px;
-  border-radius: var(--radius-panel);
+  padding: 4px 0;
+  min-height: 48px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--athena-header-light-ink);
   pointer-events: auto;
-  transition:
-    background var(--dur-base) var(--ease-in-out),
-    color var(--dur-base) var(--ease-in-out),
-    box-shadow var(--dur-base) var(--ease-in-out);
+  transition: color var(--dur-base) var(--ease-in-out);
 }
 
-.is-scrolled .header-navigation {
-  background: var(--header-surface);
+.is-scrolled .header-navigation,
+.menu-open .header-navigation {
   color: var(--header-ink);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--athena-shadow-header);
 }
 
 .header-navigation .brand {
@@ -268,8 +288,8 @@ img[alt=''] {
 }
 
 .site-header nav a {
-  padding: 12px;
-  border-radius: var(--md-sys-shape-corner-medium);
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
   transition:
     background var(--dur-base) var(--ease-in-out),
     opacity var(--dur-base) var(--ease-in-out),
@@ -297,10 +317,10 @@ img[alt=''] {
 }
 
 .site-header.shell .header-actions > .button {
-  min-height: 56px;
-  padding: 16px 24px;
-  border: 0;
-  border-radius: var(--radius-panel);
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--athena-pale-btn-border);
+  border-radius: var(--radius-control);
   background: var(--athena-pale-btn-solid);
   color: var(--athena-pale-btn-ink);
   box-shadow: none;
@@ -319,10 +339,9 @@ img[alt=''] {
 
 .site-header.shell.is-scrolled .header-actions > .button {
   background: var(--athena-button-solid);
+  border-color: transparent;
   color: var(--athena-header-light-ink);
-  box-shadow: var(--athena-shadow-header);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  box-shadow: none;
 }
 
 .site-header.shell.is-scrolled .header-actions > .button:hover {
@@ -476,28 +495,36 @@ img[alt=''] {
   }
   .hero-actions .quiet-link {
     flex-basis: 100%;
-    min-height: 28px;
+    min-height: 44px;
+    text-shadow: var(--athena-hero-text-shadow-sm);
   }
 }
 
 @media (max-width: 640px) {
   .header-navigation {
     position: static;
-    padding: 8px 12px;
+    padding: 4px 0;
   }
   .menu-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
-    padding: 12px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
     color: var(--athena-header-light-ink);
     border: 0;
-    border-radius: var(--md-sys-shape-corner-large);
+    border-radius: var(--radius-control);
     background: var(--athena-forest);
     cursor: pointer;
     transition: background var(--dur-base) var(--ease-in-out);
+  }
+  .is-scrolled .menu-button,
+  .menu-open .menu-button {
+    background: var(--athena-button-solid);
+    color: var(--athena-button-ink);
   }
   .menu-button:hover {
     background: var(--athena-button-solid-hover);
@@ -519,8 +546,8 @@ img[alt=''] {
     padding: 12px;
     gap: 4px;
     background: var(--athena-header-scrolled-solid);
-    color: var(--athena-pale-btn-ink);
-    border-radius: var(--radius-panel);
+    color: var(--header-ink);
+    border-radius: var(--radius-control);
     box-shadow: var(--athena-shadow-menu);
   }
   .site-header nav a {
@@ -541,18 +568,18 @@ img[alt=''] {
 
 @media (max-width: 600px) {
   html {
-    scroll-padding-top: 100px;
+    scroll-padding-top: 84px;
   }
   .site-header.shell {
-    height: 88px;
-    padding: 16px;
+    height: 72px;
+    padding: 12px 20px;
     gap: 12px;
   }
   .site-header.shell .header-actions > .button {
-    padding-inline: 18px;
+    padding-inline: 16px;
   }
   .site-body > main {
-    margin-top: -88px;
+    margin-top: -72px;
   }
   main h1 {
     font: var(--md-sys-typescale-display-medium);
@@ -577,9 +604,9 @@ img[alt=''] {
     gap: 8px;
   }
   .site-header.shell .header-actions > .button {
-    min-height: 48px;
-    padding: 12px;
-    border-radius: var(--md-sys-shape-corner-large);
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: var(--radius-control);
   }
 }
 

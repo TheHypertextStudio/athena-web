@@ -25,25 +25,36 @@ export interface FooterColumn {
   links: readonly Pick<NavLink, 'label' | 'href'>[];
 }
 
+/** Destination roots used to build external links in the Docket navigation chrome. */
+export interface FooterDestinations {
+  athenaUrl: string;
+  appUrl: string;
+  docsUrl: string;
+}
+
 /** Display labels for navigation panel groups in the mobile menu. */
 export const MOBILE_PANEL_LABELS: Readonly<Record<NavPanelKey, string>> = {
   features: 'Features',
   solutions: 'Solutions',
 };
 
-/** Secondary links shown beneath the primary navigation groups on mobile. */
-export const MOBILE_SECONDARY_NAV: readonly Pick<NavLink, 'label' | 'href' | 'icon'>[] = [
-  { label: 'Individuals', href: '/for/individuals/', icon: 'user' },
-  { label: 'Small teams', href: '/for/teams/', icon: 'users' },
-  { label: 'Engineering', href: '/for/engineering/', icon: 'code' },
-  { label: 'Marketing', href: '/for/marketing/', icon: 'campaign' },
-  { label: 'Changelog', href: '/changelog/', icon: 'history' },
-  {
-    label: 'Documentation',
-    href: 'https://clearthedocket.com/docs/guides/what-docket-is',
-    icon: 'web',
-  },
-];
+/** Build secondary links shown beneath the primary navigation groups on mobile. */
+export function buildMobileSecondaryNav(
+  docsUrl: string,
+): readonly Pick<NavLink, 'label' | 'href' | 'icon'>[] {
+  return [
+    { label: 'Individuals', href: '/for/individuals/', icon: 'user' },
+    { label: 'Small teams', href: '/for/teams/', icon: 'users' },
+    { label: 'Engineering', href: '/for/engineering/', icon: 'code' },
+    { label: 'Marketing', href: '/for/marketing/', icon: 'campaign' },
+    { label: 'Changelog', href: '/changelog/', icon: 'history' },
+    {
+      label: 'Documentation',
+      href: `${docsUrl}/guides/what-docket-is`,
+      icon: 'web',
+    },
+  ];
+}
 
 /** Primary header navigation links for the Docket marketing site. */
 export const MAIN_NAV: readonly NavLink[] = [
@@ -129,7 +140,7 @@ export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelI
   solutions: [
     {
       label: 'Individuals',
-      description: 'Daily planning for ambitious solo work',
+      description: 'Projects, side builds, and daily schedules',
       href: '/for/individuals/',
       icon: 'user',
     },
@@ -178,8 +189,12 @@ export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelI
   ],
 };
 
-/** Build footer navigation columns using the configured Athena site URL. */
-export function buildFooterColumns(athenaUrl: string): readonly FooterColumn[] {
+/** Build footer navigation columns using the configured destination URLs. */
+export function buildFooterColumns({
+  athenaUrl,
+  appUrl,
+  docsUrl,
+}: FooterDestinations): readonly FooterColumn[] {
   return [
     {
       heading: 'Docket',
@@ -197,7 +212,7 @@ export function buildFooterColumns(athenaUrl: string): readonly FooterColumn[] {
         { label: 'Download', href: '/download/' },
         { label: 'Pricing', href: '/pricing/' },
         { label: 'Developers', href: '/developers/' },
-        { label: 'Documentation', href: 'https://clearthedocket.com/docs/guides/what-docket-is' },
+        { label: 'Documentation', href: `${docsUrl}/guides/what-docket-is` },
       ],
     },
     {
@@ -205,7 +220,7 @@ export function buildFooterColumns(athenaUrl: string): readonly FooterColumn[] {
       links: [
         { label: 'Meet Athena', href: '/#athena' },
         { label: 'How Athena works', href: `${athenaUrl}#how` },
-        { label: 'Request access', href: `${athenaUrl}#access` },
+        { label: 'Join waitlist', href: `${athenaUrl}#access` },
       ],
     },
     {
@@ -213,8 +228,8 @@ export function buildFooterColumns(athenaUrl: string): readonly FooterColumn[] {
       links: [
         { label: 'Hypertext Studio', href: 'https://hypertext.studio/' },
         { label: 'Contact', href: 'mailto:support@clearthedocket.com' },
-        { label: 'Privacy', href: 'https://clearthedocket.com/privacy' },
-        { label: 'Terms', href: 'https://clearthedocket.com/terms' },
+        { label: 'Privacy', href: `${appUrl}/privacy` },
+        { label: 'Terms', href: `${appUrl}/terms` },
       ],
     },
   ];

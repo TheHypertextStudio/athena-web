@@ -11,8 +11,9 @@ export default defineConfig(({ mode }) => {
     worker: {
       name: isPreview ? 'athena-site-preview' : 'athena-site',
       compatibilityDate: '2026-10-23',
-      workersDev: true,
+      workersDev: isPreview,
       previewUrls: false,
+      ...(isPreview ? {} : { domains: ['athena.clearthedocket.com'] }),
       assets: { notFoundHandling: '404-page' },
     },
   };

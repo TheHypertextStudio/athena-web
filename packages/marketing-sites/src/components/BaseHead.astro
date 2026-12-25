@@ -5,10 +5,13 @@ interface Props {
   title: string;
   description: string;
   themeColor: string;
+  themeColorDark?: string;
   siteName: string;
   path?: string;
   preloadFont: string;
   ogDescription?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
   noindex?: boolean;
 }
 
@@ -16,15 +19,21 @@ const {
   title,
   description,
   themeColor,
+  themeColorDark,
   siteName,
   path = '',
   preloadFont,
   ogDescription = description,
+  ogImage = '/assets/og-card.png',
+  ogImageAlt = `${siteName} — ${description}`,
   noindex = false,
 } = Astro.props;
 
 const canonicalPath = path.replace(/^\/+/, '');
 const canonicalUrl = `${siteEnv.siteUrl}${canonicalPath}`;
+const ogImageUrl = ogImage.startsWith('http')
+  ? ogImage
+  : `${siteEnv.siteUrl}${ogImage.replace(/^\/+/, '')}`;
 const robotsNoindex = !siteEnv.isPublic || noindex;
 ---
 
@@ -33,14 +42,30 @@ const robotsNoindex = !siteEnv.isPublic || noindex;
 {robotsNoindex && <meta name="robots" content="noindex,nofollow" />}
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta name="theme-color" content={themeColor} />
+{themeColorDark ? (
+  <>
+    <meta name="theme-color" content={themeColor} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={themeColorDark} media="(prefers-color-scheme: dark)" />
+  </>
+) : (
+  <meta name="theme-color" content={themeColor} />
+)}
 <link rel="canonical" href={canonicalUrl} />
+{siteEnv.isPublic && <link rel="sitemap" href="/sitemap.xml" />}
 <meta property="og:type" content="website" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={ogDescription} />
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:site_name" content={siteName} />
-<meta name="twitter:card" content="summary" />
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:image:alt" content={ogImageAlt} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={ogDescription} />
+<meta name="twitter:image" content={ogImageUrl} />
+<meta name="twitter:image:alt" content={ogImageAlt} />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preload" href={preloadFont} as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/studio-credit/studio-credit.css" />

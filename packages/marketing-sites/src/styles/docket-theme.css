@@ -8,6 +8,7 @@
   --ink-wash: #23485814;
   --ink-credit-hover: #2348581f;
   --muted: #466573;
+  --footer-muted: #2d4d5b;
   --sheet: #fbfcf8;
   --white: #ffffff;
   --blue: #d5e5eb;
@@ -62,6 +63,7 @@
     --ink-wash: #e3edf314;
     --ink-credit-hover: #e3edf31f;
     --muted: #b7cbd7;
+    --footer-muted: #d0e1eb;
     --sheet: #1c3b50;
     --blue: #335b72;
     --blue-field: #335b725c;

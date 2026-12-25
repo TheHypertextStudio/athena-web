@@ -603,6 +603,9 @@ previous commit.
 An API release needs `CLOUDFLARE_API_TOKEN` in the `production` environment to have the account permissions Workers
 Scripts Edit and Containers Edit. The workflow checks Containers before it changes anything.
 
+A web release fills the page cache first. `WEB_CACHE_R2_ACCESS_KEY_ID` and `WEB_CACHE_R2_SECRET_ACCESS_KEY`, in the same
+environment, hold an R2 key that can only read and write objects in `docket-web-production-cache`.
+
 To release from a computer instead, apply the [migrations](#production-migrations), sign in with
 `pnpm exec cf auth login`, then build and deploy:
 

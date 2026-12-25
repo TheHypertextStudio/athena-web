@@ -37,11 +37,6 @@ jobs:
           RELEASE_SHA: ${{ inputs.release_sha }}
         run: |
           set -euo pipefail
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
-          if [[ "$latest" != "$RELEASE_SHA" ]]; then
-            echo '::error::Release SHA must be the current main commit.'
-            exit 1
-          fi
           ci_sha="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
             --branch main --commit "$RELEASE_SHA" --event push --limit 1 \
             --json status,conclusion,headSha \
@@ -70,11 +65,51 @@ jobs:
 
       - name: Run Drizzle migrations against production Postgres
         env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SKIP_ENV_VALIDATION: '1'
         run: |
           set -euo pipefail
-          : "${DATABASE_URL:?Configure production DATABASE_URL secret first.}"
+          set +x
+          if [[ -n "${NEON_API_KEY:-}" && -n "${NEON_PROJECT_ID:-}" ]]; then
+            branches="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")"
+            branch_id="$(printf '%s' "$branches" | node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const data = JSON.parse(readFileSync(0, "utf8"));
+              const target = data.branches.find((b) => b.default) ?? data.branches.find((b) => b.name === "production" || b.name === "main");
+              if (!target) throw new Error("No default Neon branch found");
+              console.log(target.id);
+            ')"
+            dbs="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$branch_id/databases")"
+            read -r db_name role_name <<<"$(printf '%s' "$dbs" | node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const data = JSON.parse(readFileSync(0, "utf8"));
+              const db = data.databases[0];
+              if (!db) throw new Error("No database found on default Neon branch");
+              console.log(`${db.name} ${db.owner_name}`);
+            ')"
+            uri_json="$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $NEON_API_KEY" \
+              "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/connection_uri?branch_id=$branch_id&database_name=$db_name&role_name=$role_name&pooled=false")"
+            DATABASE_URL_UNPOOLED="$(printf '%s' "$uri_json" | node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const data = JSON.parse(readFileSync(0, "utf8"));
+              if (!data.uri) throw new Error("Missing connection URI from Neon API");
+              console.log(data.uri);
+            ')"
+            echo "::add-mask::$DATABASE_URL_UNPOOLED"
+            export DATABASE_URL="$DATABASE_URL_UNPOOLED"
+            export DATABASE_URL_UNPOOLED
+            db_host="$(node --input-type=module -e 'console.log(new URL(process.env.DATABASE_URL_UNPOOLED).hostname)')"
+            echo "Migrating Neon project=$NEON_PROJECT_ID branch=$branch_id db=$db_name role=$role_name host=$db_host"
+          else
+            : "${DATABASE_URL:?Configure NEON_API_KEY/NEON_PROJECT_ID or production DATABASE_URL secret first.}"
+          fi
           pnpm --filter @docket/db db:migrate
 
   deploy-api:

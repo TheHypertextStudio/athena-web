@@ -265,7 +265,7 @@ Durable authorization checks the stored account and runtime together before subm
 
 `GET|PATCH|DELETE /v1/me/athena/lattice`, `POST /v1/me/athena/lattice/authorize`,
 `POST /v1/me/athena/lattice/authorize/code`, `GET /v1/me/athena/lattice/devices`,
-`POST /v1/me/athena/lattice/device`, `POST /v1/me/athena/sessions/:id/resend`, and the browser
+`POST /v1/me/athena/lattice/device`, `POST /v1/me/athena/sessions/:id/resends`, and the browser
 callback at `/internal/integrations/lattice/callback`.
 
 Durable assignment jobs use the OAuth-protected gateway routes
@@ -307,7 +307,7 @@ up". It is on by default.
 **Held up by a device.** A session whose run is waiting for its device, or failed because of it,
 carries `deviceFailure` on its detail: a `reason` (`offline`, `missing`, `unavailable`, or
 `no_reply`), the device's name when the work was sent, `waiting`, and `canResend`. The work entry shows the reason and one button for each
-ready device. `POST /v1/me/athena/sessions/:id/resend` takes the chosen `deviceId`, saves it as the
+ready device. `POST /v1/me/athena/sessions/:id/resends` takes the chosen `deviceId`, saves it as the
 connection's device, turns the connection on if it was off, cancels the run if it was still waiting,
 and starts a new run of the same assignment. It answers `lattice_unavailable` when that device is not ready and `conflict` when the
 work was already sent again. A run that failed on the device for its own reasons

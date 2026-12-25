@@ -124,7 +124,7 @@ async function detailOf(fixture: LatticeFixture, sessionId: string) {
 }
 
 function resend(fixture: LatticeFixture, sessionId: string, deviceId: string) {
-  return appFor(fixture).request(`/sessions/${sessionId}/resend`, {
+  return appFor(fixture).request(`/sessions/${sessionId}/resends`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ deviceId }),
@@ -271,6 +271,9 @@ describe('sending stopped work to another device', () => {
 
     expect(response.status).toBe(201);
     const sent = (await response.json()) as AthenaSessionDetailOut;
+    expect(response.headers.get('location')?.endsWith(`/v1/me/athena/sessions/${sent.id}`)).toBe(
+      true,
+    );
     expect(sent.id).not.toBe(stopped);
     expect(sent.objective).toBe('Draft the release note.');
     expect(await delegationFor(sent.id)).toMatchObject({

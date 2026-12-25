@@ -7,6 +7,7 @@ import { created } from '../../lib/ok';
 import { apiDoc } from '../../lib/openapi-route';
 import { zJson, zParam } from '../../lib/validate';
 import { idParam } from '../agent-session-helpers';
+import { personalSessionMonitor } from '../session-monitor';
 
 import { resendOnDevice } from './device-recovery';
 import { personalDetail } from './queries';
@@ -14,7 +15,7 @@ import { requestOwner } from './shared';
 
 /** The one route behind the device picker on held-up work. */
 export const resendRoutes = new Hono<AppEnv>().post(
-  '/sessions/:id/resend',
+  '/sessions/:id/resends',
   apiDoc({
     status: 201,
     tag: 'Athena',
@@ -32,6 +33,11 @@ export const resendRoutes = new Hono<AppEnv>().post(
       sessionId: c.req.valid('param').id,
       deviceId: c.req.valid('json').deviceId,
     });
-    return created(c, AthenaSessionDetailOut, await personalDetail(ownerUserId, sessionId));
+    return created(
+      c,
+      AthenaSessionDetailOut,
+      await personalDetail(ownerUserId, sessionId),
+      personalSessionMonitor(sessionId),
+    );
   },
 );

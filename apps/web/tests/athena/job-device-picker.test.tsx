@@ -14,7 +14,7 @@ vi.mock('../../src/lib/api', () => ({
       me: {
         athena: {
           lattice: { devices: { $get: devicesGet } },
-          sessions: { ':id': { resend: { $post: resendPost } } },
+          sessions: { ':id': { resends: { $post: resendPost } } },
         },
       },
     },

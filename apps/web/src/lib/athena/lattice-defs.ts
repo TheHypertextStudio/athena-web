@@ -33,7 +33,7 @@ export async function sendStoppedWork(
 ): Promise<PersonalAthenaSessionDetail> {
   const detail = await unwrap(
     () =>
-      api.v1.me.athena.sessions[':id'].resend.$post({
+      api.v1.me.athena.sessions[':id'].resends.$post({
         param: { id: sessionId },
         json: { deviceId },
       }),

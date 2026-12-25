@@ -48,7 +48,7 @@ vi.mock('../../src/lib/api', () => ({
             }),
           },
           lattice: { devices: { $get: devicesGet } },
-          sessions: { ':id': { resend: { $post: resendPost } } },
+          sessions: { ':id': { resends: { $post: resendPost } } },
           'mcp-apps': { widgets: { $get: mcpWidgetsGet } },
         },
         elicitations: { $get: elicitationsGet, presence: { $post: presencePost } },

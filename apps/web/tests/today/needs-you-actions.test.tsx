@@ -164,10 +164,22 @@ async function choose(name: string): Promise<void> {
 
 const reviewRef = { kind: 'review', claimId: 'claim-1' };
 
+function deferredResponse(
+  level: 'none' | 'warn' | 'reason_required' = 'none',
+  itemDeferrals = 1,
+  recentDecisionDeferrals = 1,
+): Response {
+  return Response.json({
+    deferCount: itemDeferrals,
+    friction: { level, itemDeferrals, recentDecisionDeferrals },
+  });
+}
+
 beforeEach(() => {
   for (const call of Object.values(calls)) {
     call.mockReset().mockImplementation(() => new Response(null, { status: 204 }));
   }
+  calls.defer.mockImplementation(() => deferredResponse());
 });
 afterEach(() => {
   dismissAllNotices();
@@ -198,6 +210,58 @@ it('puts the row back when the defer fails', async () => {
 
   expect(await screen.findByText('Something went wrong on our side.')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Needs attention/ })).toBeInTheDocument();
+});
+
+it('warns in the notice when the person has deferred three or more items in 24 hours', async () => {
+  calls.defer.mockImplementation(() => deferredResponse('warn', 1, 3));
+  open([review], [task]);
+  await choose('In 1 hour');
+
+  expect(await screen.findByText("You've deferred 3 items in the last 24 hours.")).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
+});
+
+it('keeps the row and asks why on a third deferral, then sends the reason', async () => {
+  calls.defer
+    .mockImplementationOnce(
+      () =>
+        new Response(
+          JSON.stringify({
+            type: 'about:blank',
+            title: 'Give a reason to defer this task again.',
+            status: 409,
+            code: 'defer_reason_required',
+          }),
+          { status: 409, headers: { 'content-type': 'application/problem+json' } },
+        ),
+    )
+    .mockImplementationOnce(() => deferredResponse('reason_required', 3, 3));
+  open([{ ...review, deferCount: 2 }], [task]);
+
+  expect(screen.getByText('Deferred 2 times. Deferring again will ask why.')).toBeVisible();
+  await choose('In 1 hour');
+
+  const dialog = await screen.findByRole('dialog', { name: `Why defer “${task.title}” again?` });
+  expect(
+    screen.getByRole('heading', { name: /Needs attention/, hidden: true }),
+  ).toBeInTheDocument();
+  expect(within(dialog).getByLabelText('Private note')).toBeVisible();
+  fireEvent.click(within(dialog).getByRole('radio', { name: 'Needs more information' }));
+  fireEvent.change(within(dialog).getByLabelText('Private note'), {
+    target: { value: 'Waiting on finance.' },
+  });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Defer' }));
+
+  await waitFor(() => {
+    expect(calls.defer).toHaveBeenLastCalledWith({
+      item: reviewRef,
+      until: expect.stringMatching(/Z$/) as string,
+      reason: { kind: 'needs_info', note: 'Waiting on finance.' },
+    });
+  });
+  await waitFor(() => {
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
+  });
 });
 
 it('asks for a time later than now before deferring to a picked time', async () => {

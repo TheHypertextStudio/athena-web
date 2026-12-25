@@ -2,9 +2,10 @@
 import { dailyPlanDay, dailyPlanItem, db, planningEvent } from '@docket/db';
 import { AcceptedDailyPlan } from '@docket/planning/daily-plan-flow';
 import {
-  DEFERRAL_WINDOW_DAYS,
+  DEFAULT_DEFERRAL_THRESHOLDS,
   deferralFriction,
   type DeferralFriction,
+  type DeferralThresholds,
 } from '@docket/planning/deferral';
 import { addDays } from '@docket/planning/zoned-time';
 import { and, eq, gte, lte } from 'drizzle-orm';
@@ -24,8 +25,11 @@ interface DayTasks {
 }
 
 /** Read every task planned for or deferred from each day in the window. */
-async function loadWindow(input: DeferralInput): Promise<Map<string, DayTasks>> {
-  const from = addDays(input.date, 1 - DEFERRAL_WINDOW_DAYS);
+async function loadWindow(
+  input: DeferralInput,
+  windowDays: number,
+): Promise<Map<string, DayTasks>> {
+  const from = addDays(input.date, 1 - windowDays);
   const [plans, items, events] = await Promise.all([
     db
       .select({
@@ -107,15 +111,25 @@ async function countTaskDeferrals(input: DeferralInput): Promise<number> {
  * Decide what a deferral asks of the person, counting the deferral itself.
  *
  * @param input - The Hub, the day the work is deferred from, and the task.
- * @returns the friction level and how many recent days lost more than 30% of their work.
+ * @param thresholds - Optional threshold override; defaults to {@link DEFAULT_DEFERRAL_THRESHOLDS}.
+ * @returns the friction level and how many recent days lost more than the threshold share of their work.
  */
-export async function loadDeferralFriction(input: DeferralInput): Promise<DeferralFriction> {
-  const [window, taskDeferrals] = await Promise.all([loadWindow(input), countTaskDeferrals(input)]);
-  return deferralFriction({
-    days: [...window.values()].map((day) => ({
-      planned: day.planned.size,
-      deferred: day.deferred.size,
-    })),
-    taskDeferrals,
-  });
+export async function loadDeferralFriction(
+  input: DeferralInput,
+  thresholds: DeferralThresholds = DEFAULT_DEFERRAL_THRESHOLDS,
+): Promise<DeferralFriction> {
+  const [window, taskDeferrals] = await Promise.all([
+    loadWindow(input, thresholds.windowDays),
+    countTaskDeferrals(input),
+  ]);
+  return deferralFriction(
+    {
+      days: [...window.values()].map((day) => ({
+        planned: day.planned.size,
+        deferred: day.deferred.size,
+      })),
+      taskDeferrals,
+    },
+    thresholds,
+  );
 }

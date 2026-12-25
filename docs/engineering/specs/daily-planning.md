@@ -89,7 +89,7 @@ The response names the destination and a friction level, counted from the person
 - `warn`: more than 30% of the work was deferred on at least three of the last five days. The same notice adds that in one sentence.
 - `reason_required`: the task is being deferred from a third different day. Without a `reason` the request returns 409 (`defer_reason_required`) and moves nothing. Web asks for one of Blocked, Not important right now, Needs more information or Other, with a comment that Other requires. The reason is posted on the task as a comment, so this notice offers no Undo.
 
-A client that sends `targetDate` chooses the day itself. Its request always moves the task, leaves the original day alone, and returns the level without requiring a reason. The rules are in `domains/planning/src/deferral.ts`.
+A client that sends `targetDate` chooses the day itself. Its request always moves the task, leaves the original day alone, and returns the level without requiring a reason. The rules and configurable defaults live in `domains/planning/src/deferral.ts` (`DEFAULT_DEFERRAL_THRESHOLDS`: `windowDays: 5`, `heavyDayShare: 0.3`, `heavyDaysForWarning: 3`, `itemDeferralThreshold: 3`, `decisionDailyThreshold: 3`). Those defaults apply while product decision D6 remains open; callers may pass custom `DeferralThresholds` to `deferralFriction`, `decisionDeferralFriction`, and `loadDeferralFriction`.
 
 ## Release acceptance
 

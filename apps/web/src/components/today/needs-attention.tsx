@@ -42,6 +42,8 @@ import { EntityList } from '@docket/ui/components';
 import { Stack } from '@docket/ui/primitives';
 import { type JSX, type ReactNode, useMemo } from 'react';
 
+import { DeferReasonModal } from '@/components/daily-planning/defer-reason-dialog';
+
 import { DecisionDetail } from './decision-detail';
 import HubTaskRow from './hub-task-row';
 import {
@@ -212,6 +214,25 @@ export default function NeedsAttention({
           <TaskRows heading="Due today" tasks={dueToday} orgName={orgName} />
         </Group>
       </Stack>
+      {actions.reasonFor === null ? null : (
+        <DeferReasonModal
+          key={`${actions.reasonFor.target.taskId}:${actions.reasonFor.until}`}
+          heading={`Why defer “${actions.reasonFor.title}” again?`}
+          commentLabel="Private note"
+          submitting={actions.deferring}
+          onSubmit={(reason) => {
+            const pending = actions.reasonFor;
+            if (!pending) return;
+            actions.defer({
+              ...pending.target,
+              until: pending.until,
+              title: pending.title,
+              reason,
+            });
+          }}
+          onCancel={actions.cancelReason}
+        />
+      )}
     </TodaySection>
   );
 }

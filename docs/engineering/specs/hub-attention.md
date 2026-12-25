@@ -47,12 +47,25 @@ request for context, has none.
 Neither one decides anything. Both write a `needs_you_hold` row for one person and one item, and
 the queue leaves that item out until it is due.
 
-| Route                                | Effect                                                             |
-| ------------------------------------ | ------------------------------------------------------------------ |
-| `POST /v1/hub/needs-you/deferrals`   | Hides the item until `until`, which must be before a question ends |
-| `POST /v1/hub/needs-you/delegations` | Asks the caller's Athena or a workspace member for context         |
-| `POST /v1/hub/needs-you/returns`     | Brings the item back now                                           |
-| `POST /v1/hub/needs-you/context`     | Answers another person's request                                   |
+| Route                                | Effect                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `POST /v1/hub/needs-you/deferrals`   | Hides the item until `until`, which must be before a question ends, and returns `{ deferCount, friction }` |
+| `POST /v1/hub/needs-you/delegations` | Asks the caller's Athena or a workspace member for context                                                 |
+| `POST /v1/hub/needs-you/returns`     | Brings the item back now                                                                                   |
+| `POST /v1/hub/needs-you/context`     | Answers another person's request                                                                           |
+
+- **Repeated deferrals push back.** Each `needs_you_hold` row tracks `defer_count`,
+  `last_deferred_at`, and `last_defer_reason`. Returning an item keeps `defer_count`, so deferring
+  it again continues the count. Using `DEFAULT_DEFERRAL_THRESHOLDS` in
+  `domains/planning/src/deferral.ts` (configurable while product decision D6 remains open):
+  - `warn`: from the 3rd distinct item deferred within the last 24 hours (`decisionDailyThreshold:
+3`). The web notice mentions the 24-hour count.
+  - `reason_required`: from the 3rd deferral of the same item (`itemDeferralThreshold: 3`). Without
+    a `reason`, the route returns 409 (`defer_reason_required`) and leaves the item in the queue.
+    Web rolls back the optimistic removal and asks for a reason. The reason stays private to the
+    owner inside `needs_you_hold.last_defer_reason`.
+  - Needs you reads expose each item's own `deferCount` so the UI warns once an item is one deferral
+    away from the threshold. A `context_request` shows the recipient's own count, never the asker's.
 
 - **Athena** reads Docket in a session limited to Docket's own read tools. Her closing message
   becomes the item's `context`, read from the session, with the web links it cites as `sources`.

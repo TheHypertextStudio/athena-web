@@ -43,7 +43,7 @@ export function NeedsYouMenu({
   const before = earliestExpiry(target.items);
   const times = deferTimes({ now: new Date(), displayTimezone, before });
   const deferUntil = (until: string): void => {
-    actions.defer({ ...target, until });
+    actions.defer({ ...target, until, title });
   };
   const close = (): void => {
     setDialog(null);

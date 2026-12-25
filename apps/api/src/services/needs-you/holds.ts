@@ -161,9 +161,15 @@ export async function applyNeedsYouHolds(
         context: hold?.context ?? null,
         contextUnavailable: hold ? contextUnavailable(hold, now) : false,
         resources: [...(resources.get(needsYouTaskId(item) ?? '') ?? [])],
+        deferCount: hold?.row.deferCount ?? 0,
       };
     }),
-    ...requests.filter((request) => shown(`context:${request.requestId}`)),
+    ...requests
+      .filter((request) => shown(`context:${request.requestId}`))
+      .map((request) => ({
+        ...request,
+        deferCount: holds.get(`context:${request.requestId}`)?.row.deferCount ?? 0,
+      })),
   ];
 }
 

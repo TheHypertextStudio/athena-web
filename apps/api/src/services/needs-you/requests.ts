@@ -127,6 +127,7 @@ export async function contextRequestItemsFor(userId: string): Promise<ContextReq
         requestedAt: hold.updatedAt.toISOString(),
         ...describeNeedsYouItem(item),
         note: hold.note,
+        deferCount: 0,
       },
     ];
   });

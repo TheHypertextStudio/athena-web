@@ -1,6 +1,6 @@
 /** Needs you items a person set aside: deferred to a time, or waiting on someone for context. */
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 import { genId } from '../id';
 import { agentSession } from './agents';
@@ -34,6 +34,12 @@ export const needsYouHold = pgTable(
     itemKey: text('item_key').notNull(),
     /** The item stays out of the queue until this instant. */
     deferredUntil: timestamp('deferred_until', { withTimezone: true }),
+    /** How many times the owner has deferred this item; kept when it returns. */
+    deferCount: integer('defer_count').notNull().default(0),
+    /** When the owner last deferred this item, for rolling daily pushback counts. */
+    lastDeferredAt: timestamp('last_deferred_at', { withTimezone: true }),
+    /** The formatted reason from the most recent deferral that supplied one. */
+    lastDeferReason: text('last_defer_reason'),
     /** Who was asked for context, or null when nobody was. */
     contextTarget: text('context_target').$type<NeedsYouContextTarget>(),
     /** The Athena session gathering context, when Athena was asked. */
@@ -53,7 +59,9 @@ export const needsYouHold = pgTable(
   (t) => [
     uniqueIndex('needs_you_hold_owner_item_uq').on(t.ownerUserId, t.itemKey),
     index('needs_you_hold_asked_idx').on(t.askedActorId, t.answeredAt),
+    index('needs_you_hold_owner_deferred_idx').on(t.ownerUserId, t.lastDeferredAt),
     index('needs_you_hold_updated_idx').on(t.updatedAt),
+    check('needs_you_hold_defer_count_check', sql`${t.deferCount} >= 0`),
     check(
       'needs_you_hold_target_check',
       sql`(${t.contextTarget} IS NULL AND ${t.sessionId} IS NULL AND ${t.askedActorId} IS NULL)

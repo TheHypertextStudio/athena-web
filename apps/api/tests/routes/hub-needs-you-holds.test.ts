@@ -99,13 +99,16 @@ async function only<K extends Kind>(
 }
 
 /** Call one of the Needs you actions. */
-async function act(userId: string, action: string, body: unknown): Promise<number> {
-  const res = await appWithSession(hub, fakeSession(userId)).request(`/needs-you/${action}`, {
+async function actRaw(userId: string, action: string, body: unknown): Promise<Response> {
+  return appWithSession(hub, fakeSession(userId)).request(`/needs-you/${action}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  return res.status;
+}
+
+async function act(userId: string, action: string, body: unknown): Promise<number> {
+  return (await actRaw(userId, action, body)).status;
 }
 
 /** An Athena proposal waiting on the owner, about a Task; returns its reference. */
@@ -206,11 +209,16 @@ function closing(text: string): AgentRuntimeModule.ScriptedTurn {
 }
 
 describe('POST /hub/needs-you/deferrals', () => {
-  it('hides the item from its owner until the time, then returns it unchanged', async () => {
+  it('hides the item from its owner until the time, then returns it with its defer count', async () => {
     const s = await scene();
     const item = await decision(s);
 
-    expect(await act(s.owner, 'deferrals', { item, until: fromNow(HOUR) })).toBe(204);
+    const res = await actRaw(s.owner, 'deferrals', { item, until: fromNow(HOUR) });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      deferCount: 1,
+      friction: { level: 'none', itemDeferrals: 1, recentDecisionDeferrals: 1 },
+    });
     expect(await queue(s.owner)).toEqual([]);
 
     await elapse(s.owner, 'deferredUntil');
@@ -218,6 +226,69 @@ describe('POST /hub/needs-you/deferrals', () => {
       sessionId: item.sessionId,
       context: null,
       contextUnavailable: false,
+      deferCount: 1,
+    });
+  });
+
+  it('requires a reason from the third deferral of the same item and keeps it private', async () => {
+    const s = await scene();
+    const item = await decision(s);
+
+    expect(await act(s.owner, 'deferrals', { item, until: fromNow(HOUR) })).toBe(200);
+    expect(await act(s.owner, 'returns', { item })).toBe(204);
+    const second = await actRaw(s.owner, 'deferrals', { item, until: fromNow(HOUR) });
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({
+      deferCount: 2,
+      friction: { level: 'none', itemDeferrals: 2 },
+    });
+    expect(await act(s.owner, 'returns', { item })).toBe(204);
+    expect(await only(s.owner, 'decision')).toMatchObject({ deferCount: 2 });
+
+    const refused = await actRaw(s.owner, 'deferrals', { item, until: fromNow(HOUR) });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: 'defer_reason_required' });
+    expect(await only(s.owner, 'decision')).toMatchObject({ deferCount: 2 });
+
+    const accepted = await actRaw(s.owner, 'deferrals', {
+      item,
+      until: fromNow(HOUR),
+      reason: { kind: 'needs_info', note: 'Waiting on budget approval.' },
+    });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toMatchObject({
+      deferCount: 3,
+      friction: { level: 'reason_required', itemDeferrals: 3 },
+    });
+    expect(await queue(s.owner)).toEqual([]);
+    const hold = one(
+      await db
+        .select()
+        .from(schema.needsYouHold)
+        .where(eq(schema.needsYouHold.ownerUserId, s.owner)),
+    );
+    expect(hold.lastDeferReason).toBe('Needs more information. Waiting on budget approval.');
+  });
+
+  it('warns from the third distinct item deferred within 24 hours', async () => {
+    const s = await scene();
+    const first = await decision(s);
+    const second = await decision(s);
+    const third = await decision(s);
+
+    const r1 = await actRaw(s.owner, 'deferrals', { item: first, until: fromNow(HOUR) });
+    expect(await r1.json()).toMatchObject({
+      friction: { level: 'none', recentDecisionDeferrals: 1 },
+    });
+    const r2 = await actRaw(s.owner, 'deferrals', { item: second, until: fromNow(HOUR) });
+    expect(await r2.json()).toMatchObject({
+      friction: { level: 'none', recentDecisionDeferrals: 2 },
+    });
+    const r3 = await actRaw(s.owner, 'deferrals', { item: third, until: fromNow(HOUR) });
+    expect(r3.status).toBe(200);
+    expect(await r3.json()).toMatchObject({
+      deferCount: 1,
+      friction: { level: 'warn', itemDeferrals: 1, recentDecisionDeferrals: 3 },
     });
   });
 
@@ -228,7 +299,7 @@ describe('POST /hub/needs-you/deferrals', () => {
     expect(await act(s.owner, 'deferrals', { item, until: fromNow(-1000) })).toBe(422);
     expect(await act(s.owner, 'deferrals', { item, until: fromNow(3 * HOUR) })).toBe(422);
     await only(s.owner, 'question');
-    expect(await act(s.owner, 'deferrals', { item, until: fromNow(HOUR) })).toBe(204);
+    expect(await act(s.owner, 'deferrals', { item, until: fromNow(HOUR) })).toBe(200);
     expect(await queue(s.owner)).toEqual([]);
   });
 
@@ -399,16 +470,19 @@ describe('asking a person for context', () => {
     expect(await queue(s.colleague)).toEqual([]);
   });
 
-  it('lets the person asked defer the request', async () => {
+  it('lets the person asked defer the request without seeing the asker defer count', async () => {
     const s = await scene();
     const item = await decision(s);
+    await act(s.owner, 'deferrals', { item, until: fromNow(HOUR) });
+    await act(s.owner, 'returns', { item });
     await act(s.owner, 'delegations', { item, to: { kind: 'member', actorId: s.colleagueActor } });
-    const { requestId } = await only(s.colleague, 'context_request');
-    const ref = { kind: 'context_request', requestId };
-    expect(await act(s.colleague, 'deferrals', { item: ref, until: fromNow(HOUR) })).toBe(204);
+    const request = await only(s.colleague, 'context_request');
+    expect(request.deferCount).toBe(0);
+    const ref = { kind: 'context_request', requestId: request.requestId };
+    expect(await act(s.colleague, 'deferrals', { item: ref, until: fromNow(HOUR) })).toBe(200);
     expect(await queue(s.colleague)).toEqual([]);
     expect(await act(s.colleague, 'returns', { item: ref })).toBe(204);
-    await only(s.colleague, 'context_request');
+    expect((await only(s.colleague, 'context_request')).deferCount).toBe(1);
   });
 
   it('refuses the caller, an outsider, and someone who cannot see the task', async () => {

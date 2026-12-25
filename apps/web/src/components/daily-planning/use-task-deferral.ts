@@ -8,6 +8,7 @@
  * deferred twice before, the server asks for a reason instead of moving it: the task stays where
  * it is and {@link TaskDeferral.reasonFor} holds it until the person answers or cancels.
  */
+import { DEFAULT_DEFERRAL_THRESHOLDS } from '@docket/planning/deferral';
 import { notify } from '@docket/ui/components';
 import { addDays } from '@docket/planning/zoned-time';
 import { useState } from 'react';
@@ -129,11 +130,12 @@ export function useTaskDeferral(options: TaskDeferralOptions): TaskDeferral {
       });
       setReasonFor(null);
       options.onMoved(task);
+      const sharePercent = Math.round(DEFAULT_DEFERRAL_THRESHOLDS.heavyDayShare * 100);
       notify({
         title: `Moved to ${deferredDayName(targetDate, date)}`,
         detail:
           friction.level === 'warn'
-            ? `You've deferred more than 30% of your plan on ${String(friction.heavyDays)} of the last 5 days.`
+            ? `You've deferred more than ${String(sharePercent)}% of your plan on ${String(friction.heavyDays)} of the last ${String(DEFAULT_DEFERRAL_THRESHOLDS.windowDays)} days.`
             : undefined,
         // A reason is already posted on the task by now, so there is nothing clean to undo.
         action: reason

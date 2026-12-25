@@ -61,7 +61,7 @@ const dailyPlanDeferRouter = new Hono<AppEnv>()
       response: output,
       description: `Put a visible task on a later day and record that it was deferred from this one. Leave out \`targetDate\` to move it to the next workday with room for its planned minutes, which also takes it off this day unless the day's plan is accepted. With \`targetDate\` the day is unchanged and the client saves its draft without the task.
 
-\`friction\` says what the deferral asks of the person. \`warn\` means more than 30% of the work was deferred on at least three of the last five days. From a task's third deferral a request without \`targetDate\` needs a \`reason\`, and returns **409 (\`defer_reason_required\`)** without one. The reason is posted on the task as a comment when the caller can contribute to it. Deferrals feed the private planning stats at \`GET /v1/me/planning/stats\`.`,
+\`friction\` says what the deferral asks of the person using the configurable defaults in \`domains/planning/src/deferral.ts\` (pending decision D6). \`warn\` means more than 30% of the work was deferred on at least three of the last five days. From a task's third deferral a request without \`targetDate\` needs a \`reason\`, and returns **409 (\`defer_reason_required\`)** without one. The reason is posted on the task as a comment when the caller can contribute to it. Deferrals feed the private planning stats at \`GET /v1/me/planning/stats\`.`,
     }),
     zParam(param),
     zJson(input),

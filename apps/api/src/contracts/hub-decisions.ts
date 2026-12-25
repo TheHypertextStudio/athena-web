@@ -15,6 +15,7 @@ import { ProposalItemOut } from '@docket/athena/agent-contract';
 import { ElicitationOut } from '@docket/athena/elicitation-api';
 import { AgentSessionId } from '@docket/athena/ids';
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
+import { DeferralReason } from '@docket/planning/deferral';
 import { AttachmentKind } from '@docket/work/attachment-contract';
 import { AttachmentId, TaskId } from '@docket/work/ids';
 
@@ -139,6 +140,12 @@ const decidingMaterial = {
   contextUnavailable: z
     .boolean()
     .describe('True when the caller asked for context and it could not be gathered in time.'),
+  deferCount: z
+    .number()
+    .int()
+    .nonnegative()
+    .optional()
+    .describe('How many times the caller has deferred this item so far.'),
 };
 
 /** A proposal group waiting for Approve or Reject. */
@@ -221,6 +228,12 @@ export const HubNeedsYouContextRequest = z
     title: z.string().describe('What the decision is about.'),
     detail: z.string().describe('What is being decided, as Markdown.'),
     note: z.string().nullable().describe('What the person asked for in their own words, or null.'),
+    deferCount: z
+      .number()
+      .int()
+      .nonnegative()
+      .optional()
+      .describe('How many times the caller has deferred this request so far.'),
   })
   .meta({
     id: 'HubNeedsYouContextRequest',
@@ -298,8 +311,42 @@ export const HubNeedsYouDeferIn = z
     until: z.iso
       .datetime({ offset: true })
       .describe('When the item returns. In the future, and before a question expires.'),
+    reason: DeferralReason.optional().describe(
+      'Why the item is being deferred again; required from the third deferral of the same item.',
+    ),
   })
   .meta({ id: 'HubNeedsYouDeferIn', description: 'Set an item aside until a time.' });
+
+/** Outcome of deferring a Needs you item, including pushback friction level. */
+export const HubNeedsYouDeferOut = z
+  .object({
+    deferCount: z
+      .number()
+      .int()
+      .positive()
+      .describe('Total times the caller has deferred this item, including this deferral.'),
+    friction: z.object({
+      level: z.enum(['none', 'warn', 'reason_required']),
+      itemDeferrals: z
+        .number()
+        .int()
+        .positive()
+        .describe('Total deferrals for this item, including this deferral.'),
+      recentDecisionDeferrals: z
+        .number()
+        .int()
+        .positive()
+        .describe(
+          'Distinct Needs you items deferred in the last 24 hours, including this deferral.',
+        ),
+    }),
+  })
+  .meta({
+    id: 'HubNeedsYouDeferOut',
+    description: 'Deferral count and pushback friction level for a Needs you deferral.',
+  });
+/** Outcome of deferring a Needs you item. */
+export type HubNeedsYouDeferOut = z.infer<typeof HubNeedsYouDeferOut>;
 
 /** Body for asking someone to gather context first. */
 export const HubNeedsYouDelegateIn = z

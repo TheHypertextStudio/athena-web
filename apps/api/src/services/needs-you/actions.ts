@@ -14,12 +14,23 @@ import {
   notification,
   sessionActivity,
 } from '@docket/db';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import {
+  DEFAULT_DEFERRAL_THRESHOLDS,
+  decisionDeferralFriction,
+  formatDeferralReason,
+  type DeferralReason,
+  type DeferralThresholds,
+} from '@docket/planning/deferral';
+import { and, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 
 import { admitAthenaGeneration } from '../../agent/async-runner';
 import { CONTEXT_GATHERING_PREFIX } from '../../agent/context-gathering-policy';
 import { markProvenance } from '../../agent/provenance';
-import type { HubNeedsYouDelegateIn, HubNeedsYouRef } from '../../contracts/hub-decisions';
+import type {
+  HubNeedsYouDeferOut,
+  HubNeedsYouDelegateIn,
+  HubNeedsYouRef,
+} from '../../contracts/hub-decisions';
 import { ConflictError, NotFoundError, ValidationError } from '../../error';
 import { runSession } from '../../routes/agent-session-runner';
 import { loadVisibleTasks } from '../../routes/hub-decisions';
@@ -77,24 +88,88 @@ function requireReturnTime(until: Date, deadline: Date | null, now: Date): void 
   }
 }
 
-/** Set an item aside until a time. */
+/** Optional reason and threshold overrides when deferring a Needs you item. */
+export interface DeferNeedsYouOptions {
+  readonly reason?: DeferralReason | undefined;
+  readonly thresholds?: DeferralThresholds | undefined;
+}
+
+/** Set an item aside until a time, tracking deferrals and pushing back when repeated. */
 export async function deferNeedsYouItem(
   userId: string,
   ref: HubNeedsYouRef,
   until: Date,
-): Promise<void> {
+  options: DeferNeedsYouOptions = {},
+): Promise<HubNeedsYouDeferOut> {
   const now = new Date();
+  const thresholds = options.thresholds ?? DEFAULT_DEFERRAL_THRESHOLDS;
   const itemKey = needsYouRefKey(ref);
   if (ref.kind === 'context_request') await requireContextRequest(userId, ref.requestId);
   const item = ref.kind === 'context_request' ? null : await findItem(userId, itemKey);
   requireReturnTime(until, deadlineOf(item), now);
-  await db
-    .insert(needsYouHold)
-    .values({ ownerUserId: userId, itemKey, deferredUntil: until, updatedAt: now })
-    .onConflictDoUpdate({
-      target: [needsYouHold.ownerUserId, needsYouHold.itemKey],
-      set: { deferredUntil: until, updatedAt: now },
-    });
+  const since = new Date(now.getTime() - MEMBER_WAIT_MS);
+  const formattedReason = options.reason ? formatDeferralReason(options.reason) : null;
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({
+        deferCount: needsYouHold.deferCount,
+        lastDeferReason: needsYouHold.lastDeferReason,
+      })
+      .from(needsYouHold)
+      .where(and(eq(needsYouHold.ownerUserId, userId), eq(needsYouHold.itemKey, itemKey)))
+      .limit(1);
+    const [recent] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(needsYouHold)
+      .where(
+        and(
+          eq(needsYouHold.ownerUserId, userId),
+          ne(needsYouHold.itemKey, itemKey),
+          gte(needsYouHold.lastDeferredAt, since),
+        ),
+      );
+    const friction = decisionDeferralFriction(
+      {
+        itemDeferrals: (existing?.deferCount ?? 0) + 1,
+        recentDecisionDeferrals: (recent?.count ?? 0) + 1,
+      },
+      thresholds,
+    );
+    if (friction.level === 'reason_required' && !options.reason) {
+      throw new ConflictError('This deferral needs a reason', 'defer_reason_required');
+    }
+    const [saved] = await tx
+      .insert(needsYouHold)
+      .values({
+        ownerUserId: userId,
+        itemKey,
+        deferredUntil: until,
+        deferCount: 1,
+        lastDeferredAt: now,
+        lastDeferReason: formattedReason,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [needsYouHold.ownerUserId, needsYouHold.itemKey],
+        set: {
+          deferredUntil: until,
+          deferCount: sql`${needsYouHold.deferCount} + 1`,
+          lastDeferredAt: now,
+          lastDeferReason: formattedReason ?? existing?.lastDeferReason ?? null,
+          updatedAt: now,
+        },
+      })
+      .returning({ deferCount: needsYouHold.deferCount });
+    const deferCount = saved?.deferCount ?? friction.itemDeferrals;
+    return {
+      deferCount,
+      friction: {
+        level: friction.level,
+        itemDeferrals: deferCount,
+        recentDecisionDeferrals: friction.recentDecisionDeferrals,
+      },
+    };
+  });
 }
 
 /**

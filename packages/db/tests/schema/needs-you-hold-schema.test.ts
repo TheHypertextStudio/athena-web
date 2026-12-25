@@ -18,14 +18,19 @@ describe('Needs you hold storage', () => {
     ]);
   });
 
-  it('keeps one hold per person and item', () => {
+  it('keeps one hold per person and item, and indexes recent deferrals', () => {
     const unique = holds.indexes.find((i) => i.config.name === 'needs_you_hold_owner_item_uq');
     expect(unique?.config.unique).toBe(true);
+    const deferred = holds.indexes.find(
+      (i) => i.config.name === 'needs_you_hold_owner_deferred_idx',
+    );
+    expect(deferred).toBeDefined();
   });
 
-  it('ties a context request to exactly one target and an answer to its time', () => {
+  it('ties a context request to exactly one target, an answer to its time, and keeps defer counts nonnegative', () => {
     expect(holds.checks.map((check) => check.name).sort()).toEqual([
       'needs_you_hold_answer_check',
+      'needs_you_hold_defer_count_check',
       'needs_you_hold_target_check',
     ]);
   });

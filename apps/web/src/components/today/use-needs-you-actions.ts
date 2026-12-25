@@ -11,10 +11,14 @@
  * on the row covers all of them.
  */
 import type { HubTodayOut } from '../../lib/contracts/hub';
+import type { DeferralReason } from '@docket/planning/deferral';
 import { notify } from '@docket/ui/components';
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
+import { presentFailure } from '@/components/feedback/failure-toast';
 import { api } from '@/lib/api';
+import { UserFacingError } from '@/lib/problem';
 import { optimisticPatch, queryKeys, unwrap, useApiMutation } from '@/lib/query';
 
 import {
@@ -37,6 +41,17 @@ export interface NeedsYouTarget {
 export interface DeferInput extends NeedsYouTarget {
   /** ISO-8601 instant the row returns. */
   readonly until: string;
+  /** Human title for the pushback prompt when repeated deferrals require a reason. */
+  readonly title?: string;
+  /** Reason supplied when an item hits the repeat-deferral threshold. */
+  readonly reason?: DeferralReason;
+}
+
+/** A pending deferral waiting on the person's reason. */
+export interface PendingDeferReason {
+  readonly target: NeedsYouTarget;
+  readonly until: string;
+  readonly title: string;
 }
 
 /** The person or assistant asked for context. */
@@ -76,6 +91,10 @@ export interface NeedsYouActions {
   readonly answering: boolean;
   /** Whether finished work is being accepted or sent back. */
   readonly reviewing: boolean;
+  readonly deferring: boolean;
+  /** Deferral waiting for a reason after repeated deferrals. */
+  readonly reasonFor: PendingDeferReason | null;
+  readonly cancelReason: () => void;
 }
 
 /** What {@link useNeedsYouActions} needs to know about the page. */
@@ -117,8 +136,25 @@ function keysFor(date: string) {
   return [queryKeys.hubNeedsYou(), queryKeys.today(date)];
 }
 
+/** Return the most urgent warning detail from one or more deferral responses. */
+function warnDetail(
+  results: readonly (
+    { friction: { level: string; recentDecisionDeferrals: number } } | undefined
+  )[],
+): string | undefined {
+  let highest = 0;
+  for (const result of results) {
+    if (result?.friction.level === 'warn') {
+      highest = Math.max(highest, result.friction.recentDecisionDeferrals);
+    }
+  }
+  return highest > 0 ? `You've deferred ${String(highest)} items in the last 24 hours.` : undefined;
+}
+
 /** Offer Undo, which brings a deferred or asked-about row straight back. */
-function useUndoNotice(date: string): (title: string, target: NeedsYouTarget) => void {
+function useUndoNotice(
+  date: string,
+): (title: string, target: NeedsYouTarget, detail?: string) => void {
   const resume = useApiMutation({
     mutationFn: ({ items }: NeedsYouTarget) =>
       Promise.all(
@@ -132,9 +168,10 @@ function useUndoNotice(date: string): (title: string, target: NeedsYouTarget) =>
     invalidateKeys: keysFor(date),
     failureTitle: 'Could not bring that back.',
   });
-  return (title, target) => {
+  return (title, target, detail) => {
     notify({
       title,
+      ...(detail ? { detail } : {}),
       action: {
         label: 'Undo',
         onSelect: () => {
@@ -146,31 +183,51 @@ function useUndoNotice(date: string): (title: string, target: NeedsYouTarget) =>
   };
 }
 
-/** Set a row aside until a time. */
-function useDefer({ date, displayTimezone }: NeedsYouActionsOptions) {
+/** Set a row aside until a time, prompting for a reason when repeated deferrals hit the threshold. */
+function useDefer(
+  { date, displayTimezone }: NeedsYouActionsOptions,
+  onReasonRequired: (pending: PendingDeferReason) => void,
+  onSettled: () => void,
+) {
   const remove = useRemoveFromToday(date);
   const offerUndo = useUndoNotice(date);
   return useApiMutation({
-    mutationFn: ({ items, until }: DeferInput) =>
+    mutationFn: ({ items, until, reason }: DeferInput) =>
       Promise.all(
         items.map((item) =>
           unwrap(
             () =>
               api.v1.hub['needs-you'].deferrals.$post({
-                json: { item: decidableRef(item), until },
+                json: {
+                  item: decidableRef(item),
+                  until,
+                  ...(reason ? { reason } : {}),
+                },
               }),
             'Could not defer that.',
           ),
         ),
       ),
     onMutate: ({ items, taskId }) => remove(items, taskId),
-    onError: (_error, _input, context) => context?.rollback(),
-    onSuccess: (_data, input) => {
+    onError: (error, input, context) => {
+      context?.rollback();
+      if (error instanceof UserFacingError && error.code === 'defer_reason_required') {
+        onReasonRequired({
+          target: { taskId: input.taskId, items: input.items },
+          until: input.until,
+          title: input.title ?? 'this item',
+        });
+        return;
+      }
+      presentFailure(error, 'Could not defer that.');
+    },
+    onSuccess: (results, input) => {
+      onSettled();
       const time = formatDeferTime({ until: input.until, now: new Date(), displayTimezone });
-      offerUndo(`Deferred until ${time}`, input);
+      offerUndo(`Deferred until ${time}`, input, warnDetail(results));
     },
     invalidateKeys: keysFor(date),
-    failureTitle: 'Could not defer that.',
+    failure: 'silent',
   });
 }
 
@@ -274,7 +331,10 @@ function useSendBack(date: string) {
 
 /** Bind the Needs you writes to one day's Today page. */
 export function useNeedsYouActions(options: NeedsYouActionsOptions): NeedsYouActions {
-  const defer = useDefer(options);
+  const [reasonFor, setReasonFor] = useState<PendingDeferReason | null>(null);
+  const defer = useDefer(options, setReasonFor, () => {
+    setReasonFor(null);
+  });
   const ask = useAsk(options.date);
   const answer = useAnswer(options.date);
   const accept = useAccept(options.date);
@@ -290,5 +350,10 @@ export function useNeedsYouActions(options: NeedsYouActionsOptions): NeedsYouAct
     asking: ask.isPending,
     answering: answer.isPending,
     reviewing: accept.isPending || sendBack.isPending,
+    deferring: defer.isPending,
+    reasonFor,
+    cancelReason: () => {
+      setReasonFor(null);
+    },
   };
 }

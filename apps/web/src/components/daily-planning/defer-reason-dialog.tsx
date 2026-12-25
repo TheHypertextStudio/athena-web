@@ -15,7 +15,7 @@ import {
 import { cn } from '@docket/ui/lib/utils';
 import { type JSX, useState } from 'react';
 
-import type { DeferralReason, DeferrableTask, TaskDeferral } from './use-task-deferral';
+import type { DeferralReason, TaskDeferral } from './use-task-deferral';
 
 type ReasonKind = DeferralReason['kind'];
 
@@ -74,12 +74,23 @@ export interface DeferReasonDialogProps {
   readonly deferral: TaskDeferral;
 }
 
-interface ReasonFormProps extends DeferReasonDialogProps {
-  readonly task: DeferrableTask;
+/** Props for {@link DeferReasonModal}. */
+export interface DeferReasonModalProps {
+  readonly heading: string;
+  readonly commentLabel?: string;
+  readonly submitting: boolean;
+  readonly onSubmit: (reason: DeferralReason) => void;
+  readonly onCancel: () => void;
 }
 
-/** The open form, mounted per task so each starts empty. */
-function ReasonForm({ deferral, task }: ReasonFormProps): JSX.Element {
+/** The open form, mounted per deferral prompt so each starts empty. */
+function ReasonForm({
+  heading,
+  commentLabel = 'Comment on the task',
+  submitting,
+  onSubmit,
+  onCancel,
+}: DeferReasonModalProps): JSX.Element {
   const [kind, setKind] = useState<ReasonKind | null>(null);
   const [comment, setComment] = useState('');
   const reason = toReason(kind, comment);
@@ -88,11 +99,11 @@ function ReasonForm({ deferral, task }: ReasonFormProps): JSX.Element {
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => {
         event.preventDefault();
-        if (reason) void deferral.defer(task, reason);
+        if (reason) onSubmit(reason);
       }}
     >
       <DialogHeader>
-        <DialogTitle>Why defer “{task.title}” again?</DialogTitle>
+        <DialogTitle>{heading}</DialogTitle>
       </DialogHeader>
       <DialogBody className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-1">
@@ -106,7 +117,7 @@ function ReasonForm({ deferral, task }: ReasonFormProps): JSX.Element {
             />
           ))}
         </fieldset>
-        <Field label="Comment on the task">
+        <Field label={commentLabel}>
           <Textarea
             rows={2}
             value={comment}
@@ -119,14 +130,30 @@ function ReasonForm({ deferral, task }: ReasonFormProps): JSX.Element {
         </Field>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" variant="secondary" onClick={deferral.cancelReason}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!reason || deferral.deferring}>
+        <Button type="submit" disabled={!reason || submitting}>
           Defer
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** Reusable dialog asking why a task or decision is being deferred again. */
+export function DeferReasonModal(props: DeferReasonModalProps): JSX.Element {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) props.onCancel();
+      }}
+    >
+      <DialogContent aria-describedby={undefined}>
+        <ReasonForm {...props} />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -135,15 +162,15 @@ export function DeferReasonDialog({ deferral }: DeferReasonDialogProps): JSX.Ele
   const task = deferral.reasonFor;
   if (!task) return null;
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) deferral.cancelReason();
+    <DeferReasonModal
+      key={task.taskId}
+      heading={`Why defer “${task.title}” again?`}
+      commentLabel="Comment on the task"
+      submitting={deferral.deferring}
+      onSubmit={(reason) => {
+        void deferral.defer(task, reason);
       }}
-    >
-      <DialogContent aria-describedby={undefined}>
-        <ReasonForm key={task.taskId} deferral={deferral} task={task} />
-      </DialogContent>
-    </Dialog>
+      onCancel={deferral.cancelReason}
+    />
   );
 }

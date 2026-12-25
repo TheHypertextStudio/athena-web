@@ -6,6 +6,7 @@
  * A review row already shows the agent's whole summary, and a stopped agent's question is its
  * row's title, so only decisions and questions add their own words here.
  */
+import { DEFAULT_DEFERRAL_THRESHOLDS } from '@docket/planning/deferral';
 import { Stack } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -32,7 +33,8 @@ function hasDetail(item: DecidableItem): boolean {
     item.kind === 'question' ||
     item.context !== null ||
     item.contextUnavailable ||
-    item.resources.length > 0
+    item.resources.length > 0 ||
+    (item.deferCount ?? 0) >= DEFAULT_DEFERRAL_THRESHOLDS.itemDeferralThreshold - 1
   );
 }
 
@@ -97,12 +99,24 @@ function Resources({ items }: DecisionDetailProps): JSX.Element | null {
   );
 }
 
+/** Quiet notice once an item is one deferral away from (or past) the pushback threshold. */
+function RepeatDeferNotice({ items }: DecisionDetailProps): JSX.Element | null {
+  const highest = Math.max(0, ...items.map((item) => item.deferCount ?? 0));
+  if (highest < DEFAULT_DEFERRAL_THRESHOLDS.itemDeferralThreshold - 1) return null;
+  return (
+    <p className="text-on-surface-variant text-body-medium">
+      Deferred {highest} {highest === 1 ? 'time' : 'times'}. Deferring again will ask why.
+    </p>
+  );
+}
+
 /** Everything a person needs to decide the row, in full, or nothing when the row says it all. */
 export function DecisionDetail({ items }: DecisionDetailProps): JSX.Element | null {
   const shown = items.filter(hasDetail);
   if (shown.length === 0) return null;
   return (
     <Stack gap={2}>
+      <RepeatDeferNotice items={shown} />
       {shown.map((item) => (
         <Stack key={JSON.stringify(decidableRef(item))} gap={2}>
           <Ask item={item} />

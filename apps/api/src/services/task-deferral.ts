@@ -1,32 +1,17 @@
 /** Move planned work between days, record the deferral, and post the reason on the task. */
 import { canActor } from '@docket/authz';
 import { actor, comment, dailyPlanDay, dailyPlanItem, db, planningEvent } from '@docket/db';
+import { DeferralReason, formatDeferralReason } from '@docket/planning/deferral';
 import { and, desc, eq, isNull } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { NotFoundError } from '../error';
 import { authoredContent } from '../lib/provenance/authored-content';
 import { projectCommentWrite } from '../routes/comments';
 import { recordPlanningEvents } from './planning-events';
 
+export { DeferralReason };
+
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/** Why work is moving again. */
-export const DeferralReason = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.enum(['blocked', 'not_important', 'needs_info']),
-    note: z.string().trim().max(1000).optional(),
-  }),
-  z.object({ kind: z.literal('other'), note: z.string().trim().min(1).max(1000) }),
-]);
-/** Why work is moving again. */
-export type DeferralReason = z.infer<typeof DeferralReason>;
-
-const REASON_TEXT: Readonly<Record<Exclude<DeferralReason['kind'], 'other'>, string>> = {
-  blocked: 'Blocked',
-  not_important: 'Not important right now',
-  needs_info: 'Needs more information',
-};
 
 /** One task leaving one day of a person's plan. */
 export interface TaskDeferral {
@@ -131,9 +116,7 @@ function reasonBody(targetDate: string, reason: DeferralReason): string {
     day: 'numeric',
     timeZone: 'UTC',
   });
-  if (reason.kind === 'other') return `Deferred to ${day}. ${reason.note}`;
-  const text = `Deferred to ${day}. ${REASON_TEXT[reason.kind]}.`;
-  return reason.note ? `${text} ${reason.note}` : text;
+  return `Deferred to ${day}. ${formatDeferralReason(reason)}`;
 }
 
 /**

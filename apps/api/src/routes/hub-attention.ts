@@ -14,6 +14,7 @@ import {
   HubNeedsYouAnswerIn,
   HubNeedsYouContextIn,
   HubNeedsYouDeferIn,
+  HubNeedsYouDeferOut,
   HubNeedsYouDelegateIn,
   HubNeedsYouOut,
   HubNeedsYouResumeIn,
@@ -68,16 +69,18 @@ The queue applies the same rules as the action routes, so it never lists somethi
     apiDoc({
       tag: 'Hub',
       summary: 'Defer something that needs you',
-      status: 204,
-      description: `Set one item aside. It returns at \`until\`, which must be in the future and before a question's \`expiresAt\`. An item that is no longer waiting on the caller returns 404. This operation requires a Docket session.`,
+      response: HubNeedsYouDeferOut,
+      description: `Set one item aside. It returns at \`until\`, which must be in the future and before a question's \`expiresAt\`. An item that is no longer waiting on the caller returns 404.
+
+Docket counts how often each item is deferred and how many distinct items were deferred in the last 24 hours. With the default thresholds in \`domains/planning/src/deferral.ts\` (pending decision D6), \`friction.level\` is \`warn\` from the third distinct item deferred in 24 hours, and from an item's third deferral the request requires a \`reason\` and returns **409 (\`defer_reason_required\`)** without one. The reason stays private to the caller. This operation requires a Docket session.`,
     }),
     zJson(HubNeedsYouDeferIn),
     async (c) => {
       const session = c.get('session');
       if (!session?.user) throw new AuthError();
-      const { item, until } = c.req.valid('json');
-      await deferNeedsYouItem(session.user.id, item, new Date(until));
-      return c.body(null, 204);
+      const { item, until, reason } = c.req.valid('json');
+      const result = await deferNeedsYouItem(session.user.id, item, new Date(until), { reason });
+      return ok(c, HubNeedsYouDeferOut, result);
     },
   )
   .post(

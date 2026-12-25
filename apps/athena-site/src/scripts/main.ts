@@ -22,18 +22,20 @@ const footer = document.querySelector<HTMLElement>('.closing-athena');
 const stage = footer?.querySelector<HTMLElement>('.closing-stage');
 const directorySurface = footer?.querySelector<HTMLElement>('.closing-directory-surface');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const compactViewport = window.matchMedia('(max-width: 700px)');
 let scheduled = false;
 let visible = true;
 
 function paintReveal(): void {
   scheduled = false;
   if (!visible || !footer || !stage || !footer.classList.contains('has-reveal')) return;
+  const atPageBottom =
+    window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 8;
   const start = window.innerHeight * 0.55;
   const distance = Math.max(1, window.innerHeight * 0.5);
-  const progress = Math.max(
-    0,
-    Math.min(1, (start - footer.getBoundingClientRect().top) / distance),
-  );
+  const progress = atPageBottom
+    ? 1
+    : Math.max(0, Math.min(1, (start - footer.getBoundingClientRect().top) / distance));
   stage.style.setProperty('--reveal', String(progress * progress * (3 - 2 * progress)));
 }
 
@@ -45,9 +47,12 @@ function requestReveal(): void {
 
 function measureReveal(): void {
   if (!footer || !stage || !directorySurface) return;
-  const enabled = !reducedMotion.matches;
+  const enabled = !reducedMotion.matches && !compactViewport.matches;
   footer.classList.toggle('has-reveal', enabled);
-  if (!enabled) stage.style.setProperty('--reveal', '1');
+  if (!enabled) {
+    stage.style.setProperty('--reveal', '1');
+    return;
+  }
   const surface = stage.getBoundingClientRect();
   const target = directorySurface.getBoundingClientRect();
   stage
@@ -71,6 +76,7 @@ if (footer && stage && directorySurface) {
   window.visualViewport?.addEventListener('resize', measureReveal);
   window.addEventListener('pageshow', measureReveal);
   reducedMotion.addEventListener('change', measureReveal);
+  compactViewport.addEventListener('change', measureReveal);
   void document.fonts.ready.then(measureReveal);
   resizeObserver.observe(stage);
   if (invitation) resizeObserver.observe(invitation);

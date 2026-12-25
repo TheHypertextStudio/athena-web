@@ -300,8 +300,15 @@
 }
 
 @media (max-width: 700px) {
+  .closing.closing-athena {
+    min-block-size: 0;
+  }
   .closing-stage {
-    gap: 32px;
+    min-height: 0;
+    gap: 28px;
+  }
+  .has-reveal .closing-reveal-surface {
+    display: none;
   }
   .closing-window img {
     object-position: 70% center;
@@ -311,14 +318,21 @@
   }
   .closing-invitation {
     width: 100%;
-    padding-top: 32px;
+    padding: 40px 20px 0;
   }
-  .closing-athena h2 {
-    font: var(--md-sys-typescale-headline-large);
+  .closing-invitation :is(h2, p) {
+    color: var(--athena-cream-ink);
+    background-image: none;
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
   }
   .closing-invitation > p {
     font: var(--md-sys-typescale-body-large);
+    color: var(--athena-revealed-muted);
     margin-top: 16px;
+  }
+  .closing-athena h2 {
+    font: var(--md-sys-typescale-headline-large);
   }
   .closing-invitation .button {
     margin-top: 20px;
@@ -326,8 +340,10 @@
     padding: 12px 20px;
   }
   .closing-directory-surface {
-    padding: 28px var(--closing-gutter);
-    gap: 28px;
+    width: 100%;
+    border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+    padding: 28px 20px 36px;
+    gap: 24px;
   }
   .closing-directory {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -339,14 +355,13 @@
   }
   .closing-signature {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: end;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 16px;
   }
   .closing-wordmark {
     grid-column: auto;
-    font-size: clamp(64px, 17vw, 96px);
+    font-size: clamp(56px, 16vw, 84px);
   }
   .closing-provenance {
     grid-column: auto;

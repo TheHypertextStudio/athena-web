@@ -13,44 +13,58 @@ const MOVED_PATHS = [
   '/.well-known/lattice-client.json',
   '/privacy',
   '/terms',
-  '/docs',
   '/sign-in',
   '/sign-up',
-  '/billing',
 ] as const;
 
 /** Trees that moved to the app for good, each without the page at its own root. */
-const MOVED_TREES = ['/legal', '/docs', '/billing'] as const;
+const MOVED_SUBTREES = ['/legal'] as const;
 
 /**
- * App pages, each with everything below it. These are temporary redirects, so this site can use
- * one of the names later without a returning visitor's browser skipping it.
+ * Auth, MCP, invite, and workspace deep-link trees that moved permanently to the app (exact root
+ * and everything below it), excluding `/oauth/callback/native/android` which stays served locally.
+ */
+const MOVED_PAGE_TREES = [
+  '/accept-invite',
+  '/api/auth',
+  '/billing',
+  '/calendar',
+  '/docs',
+  '/inbox',
+  '/initiatives',
+  '/invite',
+  '/library',
+  '/oauth',
+  '/orgs',
+  '/programs',
+  '/projects',
+  '/settings',
+  '/tasks',
+  '/today',
+] as const;
+
+/**
+ * Additional app pages, each with everything below it. These are temporary redirects, so this site
+ * can use one of the names later without a returning visitor's browser skipping it.
  */
 const APP_PAGES = [
   '/about',
   '/athena',
   '/briefs',
-  '/calendar',
   '/drafts',
   '/exports',
   '/external-agent',
   '/focus',
-  '/inbox',
   '/invitations',
-  '/oauth/authorize',
   '/onboarding',
-  '/orgs',
   '/plan',
   '/portfolio',
   '/problems',
   '/recover',
   '/search',
-  '/settings',
   '/sign-in',
   '/stream',
-  '/tasks',
   '/time',
-  '/today',
   '/workspaces',
 ] as const;
 
@@ -67,8 +81,10 @@ function isBelow(pathname: string, root: string): boolean {
  */
 export function appRedirectStatus(pathname: string): 307 | 308 | null {
   const page = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (page === '/oauth/callback/native/android') return null;
   if (MOVED_PATHS.some((path) => path === page)) return 308;
-  if (MOVED_TREES.some((root) => isBelow(pathname, root))) return 308;
+  if (MOVED_SUBTREES.some((root) => isBelow(pathname, root))) return 308;
+  if (MOVED_PAGE_TREES.some((root) => page === root || isBelow(page, root))) return 308;
   if (APP_PAGES.some((root) => page === root || isBelow(page, root))) return 307;
   return null;
 }
@@ -77,7 +93,8 @@ export function appRedirectStatus(pathname: string): 307 | 308 | null {
 export const APP_REDIRECT_ROUTES: readonly string[] = [
   ...new Set([
     ...MOVED_PATHS,
-    ...MOVED_TREES.map((root) => `${root}/*`),
+    ...MOVED_SUBTREES.map((root) => `${root}/*`),
+    ...MOVED_PAGE_TREES.flatMap((root) => [root, `${root}/*`]),
     ...APP_PAGES.flatMap((root) => [root, `${root}/*`]),
   ]),
 ];

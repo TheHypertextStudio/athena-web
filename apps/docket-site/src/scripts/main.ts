@@ -174,31 +174,31 @@ if (header && panel && triggers?.length && groups?.length) {
 const footer = document.querySelector<HTMLElement>('.page-footer');
 const wordmark = footer?.querySelector('.constructed-word');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const compactViewport = window.matchMedia('(max-width: 740px)');
 
 if (footer && wordmark) {
   const observer = new IntersectionObserver(
     ([entry]) => {
-      if (reducedMotion.matches) return;
-      if (entry.intersectionRatio >= 0.65) {
+      if (reducedMotion.matches || compactViewport.matches) return;
+      if (entry.isIntersecting) {
         footer.classList.remove('motion-pending');
         footer.classList.add('is-drawing');
-      } else if (!entry.isIntersecting) {
-        footer.classList.remove('is-drawing');
-        footer.classList.add('motion-pending');
+        observer.disconnect();
       }
     },
-    { threshold: [0, 0.65] },
+    { threshold: 0.1 },
   );
 
   function applyMotion(): void {
     if (!footer || !wordmark) return;
     observer.disconnect();
     footer.classList.remove('motion-pending', 'is-drawing');
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches || compactViewport.matches) return;
     footer.classList.add('motion-pending');
     observer.observe(wordmark);
   }
 
   applyMotion();
   reducedMotion.addEventListener('change', applyMotion);
+  compactViewport.addEventListener('change', applyMotion);
 }

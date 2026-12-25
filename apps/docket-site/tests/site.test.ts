@@ -4,6 +4,7 @@ import process from 'node:process';
 import { test } from 'node:test';
 import { DISCOUNT_PROGRAMS, PLAN_CATALOG } from '@docket/billing/catalog';
 import { resolveAndroidPlayStoreUrl } from '@docket/marketing-sites/config';
+import worker from '../src/worker.ts';
 
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
@@ -241,6 +242,49 @@ await test('robots.txt blocks indexing outside public builds', () => {
     assert.match(robots, /Allow: \//);
   } else {
     assert.match(robots, /Disallow: \//);
+  }
+});
+
+await test('worker preserves legacy auth/app deep-links with 308 while keeping Android OAuth and marketing routes local', async () => {
+  const appOrigin = 'https://app.example';
+  const siteOrigin = 'https://site.example';
+  const workerEnv = {
+    APP_URL: appOrigin,
+    ASSETS: { fetch: () => Promise.resolve(new Response('marketing-page', { status: 200 })) },
+  };
+  const ctx = { waitUntil: () => undefined };
+  const requestPath = (path: string): Promise<Response> =>
+    worker.fetch(new Request(`${siteOrigin}${path}`), workerEnv, ctx);
+
+  for (const path of [
+    '/api/auth/oauth2/authorize?client_id=mcp&state=1',
+    '/today',
+    '/orgs/123',
+    '/inbox',
+    '/tasks/99',
+    '/projects/launch',
+    '/initiatives/h1',
+    '/programs/platform',
+    '/library/briefs',
+    '/calendar',
+    '/settings',
+    '/oauth/authorize',
+    '/invite/abc',
+    '/accept-invite/abc',
+  ]) {
+    const res = await requestPath(path);
+    assert.equal(res.status, 308, path);
+    assert.equal(res.headers.get('location'), `${appOrigin}${path}`, path);
+  }
+
+  const androidCallback = await requestPath('/oauth/callback/native/android');
+  assert.equal(androidCallback.status, 200);
+  assert.equal(androidCallback.headers.get('location'), null);
+
+  for (const marketingPath of ['/', '/pricing/', '/features/', '/download/', '/solutions/']) {
+    const res = await requestPath(marketingPath);
+    assert.equal(res.status, 200, marketingPath);
+    assert.equal(res.headers.get('location'), null, marketingPath);
   }
 });
 

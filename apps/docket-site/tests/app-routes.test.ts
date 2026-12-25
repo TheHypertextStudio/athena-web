@@ -64,11 +64,42 @@ await test('pages of this site and lookalike names stay here', async () => {
   const pages = readdirSync(new URL('../src/pages/', import.meta.url)).map(
     (name) => `/${name.replace(/\.astro$/, '')}/`,
   );
-  for (const path of [...pages, '/for/teams/', '/todays', '/planning', '/oauth/callback']) {
+  for (const path of [...pages, '/for/teams/', '/todays', '/planning']) {
     const response = await visit(path);
     assert.equal(response.headers.get('location'), null, path);
     assert.ok(!reachesWorker(path), path);
   }
+});
+
+await test('legacy auth, MCP, invite, and workspace deep-links return 308 while Android OAuth stays 200', async () => {
+  const permanentPaths = [
+    '/api/auth/oauth2/authorize?client_id=test',
+    '/api/auth',
+    '/today',
+    '/inbox',
+    '/orgs/123',
+    '/orgs',
+    '/tasks/42',
+    '/projects/alpha',
+    '/initiatives/q1',
+    '/programs/core',
+    '/library/doc-1',
+    '/calendar',
+    '/settings/billing',
+    '/oauth/authorize?response_type=code',
+    '/invite/tok_123',
+    '/accept-invite/tok_123',
+  ];
+  for (const path of permanentPaths) {
+    const response = await visit(path);
+    assert.equal(response.status, 308, path);
+    assert.equal(response.headers.get('location'), `${APP}${path}`, path);
+    assert.ok(reachesWorker(path.split('?')[0] ?? path), `${path} never reaches the Worker`);
+  }
+
+  const androidCallback = await visit('/oauth/callback/native/android?code=abc&state=xyz');
+  assert.equal(androidCallback.status, 200);
+  assert.equal(androidCallback.headers.get('location'), null);
 });
 
 await test('the trust files are served here and never redirected', async () => {

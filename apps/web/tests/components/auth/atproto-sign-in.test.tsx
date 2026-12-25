@@ -91,7 +91,7 @@ describe('AtprotoSignInStep', () => {
     expect(authFetch).toHaveBeenCalledWith(
       '/sign-in/atproto',
       expect.objectContaining({
-        body: expect.objectContaining({ handle: 'pds.example.com', callbackURL: '/open' }),
+        body: expect.objectContaining({ handle: 'pds.example.com', callbackURL: '/' }),
       }),
     );
   });

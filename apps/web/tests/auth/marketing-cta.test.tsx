@@ -55,13 +55,13 @@ afterEach(() => {
 describe('marketing entry controls', () => {
   for (const cluster of CLUSTERS) {
     for (const state of STATES) {
-      it(`${cluster.name} points its primary control at /open while ${state}`, () => {
+      it(`${cluster.name} points its primary control at / while ${state}`, () => {
         useMarketingAuthState.mockReturnValue(state);
 
         render(cluster.render());
 
         const entry = screen.getByTestId('open-app');
-        expect(entry.getAttribute('href')).toBe('/open');
+        expect(entry.getAttribute('href')).toBe('/');
       });
     }
   }

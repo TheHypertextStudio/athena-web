@@ -389,14 +389,15 @@ jobs:
 
       - name: Build and verify public marketing sites
         env:
-          VITE_API_URL: ${{ vars.API_URL }}
-          VITE_APP_URL: ${{ vars.WEB_URL }}/open
-          VITE_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+          PUBLIC_API_URL: ${{ vars.API_URL }}
+          PUBLIC_APP_URL: ${{ vars.WEB_URL }}
+          PUBLIC_DOCS_URL: ${{ vars.WEB_URL }}/docs
+          PUBLIC_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
         run: |
-          VITE_SITE_URL="${{ vars.DOCKET_SITE_URL }}" VITE_SIBLING_URL="${{ vars.ATHENA_SITE_URL }}" \
+          PUBLIC_SITE_URL="${{ vars.DOCKET_SITE_URL }}" PUBLIC_ATHENA_URL="${{ vars.ATHENA_SITE_URL }}" \
             pnpm --filter @docket/docket-site build:public
           pnpm --filter @docket/docket-site test:public
-          VITE_SITE_URL="${{ vars.ATHENA_SITE_URL }}" VITE_SIBLING_URL="${{ vars.DOCKET_SITE_URL }}" \
+          PUBLIC_SITE_URL="${{ vars.ATHENA_SITE_URL }}" PUBLIC_DOCKET_URL="${{ vars.DOCKET_SITE_URL }}" \
             pnpm --filter @docket/athena-site build:public
           pnpm --filter @docket/athena-site test:public
 

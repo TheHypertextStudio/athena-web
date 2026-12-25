@@ -23,20 +23,8 @@ export const signInUrl = '/sign-in';
  */
 export const appHomeUrl = '/today';
 
-/**
- * The one entry point every primary marketing CTA points at, in every auth state.
- *
- * @remarks
- * `apps/web/src/app/open/page.tsx` — a Server Component that reads the session and `redirect()`s a
- * signed-in person to {@link appHomeUrl} and everyone else to {@link signUpUrl}.
- *
- * It exists because a client-resolved destination is a race, and the race was losing. The CTA read
- * the session in the browser and rendered the visitor treatment until it settled — measured at
- * ~345ms — so anyone clicking at normal human speed was sent into the auth funnel and bounced back
- * out. A server-resolved hop is correct on the first paint, and keeps the marketing page itself
- * static because nothing on it has to touch `cookies()`.
- */
-export const openAppUrl = '/open';
+/** Application root that resolves signed-in visitors to `/today` and guests to `/sign-in`. */
+export const openAppUrl = '/';
 
 /** Authenticated organization chooser for the Docket Pro pricing action. */
 export const startDocketProUrl = '/billing/start';

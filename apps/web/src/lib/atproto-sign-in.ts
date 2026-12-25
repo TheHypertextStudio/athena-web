@@ -28,7 +28,7 @@ export type AtprotoStartResult = { readonly url: string } | { readonly error: st
 export const ATPROTO_SIGN_IN_PATH = '/sign-in/atproto';
 
 /** The help article about ATProto accounts (apps/docs/guides/manage/atproto-accounts.mdx). */
-export const ATPROTO_HELP_URL = 'https://clearthedocket.com/docs/guides/manage/atproto-accounts';
+export const ATPROTO_HELP_URL = '/docs/guides/manage/atproto-accounts';
 
 /** Copy when the value is neither a handle nor a reachable server. */
 const NOT_FOUND = 'We couldn’t find that handle or server. Check it and try again.';

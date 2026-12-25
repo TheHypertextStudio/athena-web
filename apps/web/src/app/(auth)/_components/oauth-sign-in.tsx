@@ -58,7 +58,7 @@ import { AuthError, Spinner } from './auth-feedback';
  * the destination is resolved with the session in hand instead of being guessed here. A returning
  * user who was bounced out of a protected route carries a `?callbackURL=`, and that wins.
  */
-const RETURN_DESTINATION = '/open';
+const RETURN_DESTINATION = '/';
 
 /** How each offerable provider presents itself. */
 interface ProviderPresentation {

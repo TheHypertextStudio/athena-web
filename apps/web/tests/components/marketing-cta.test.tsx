@@ -66,7 +66,7 @@ describe('marketing CTAs', () => {
     it('offers the header a way into the app instead of a sign-in', () => {
       render(<HeaderActions />);
 
-      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/open');
+      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/');
       expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull();
     });
@@ -74,7 +74,7 @@ describe('marketing CTAs', () => {
     it('replaces the hero conversion pair with the workspace', () => {
       render(<HeroActions />);
 
-      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/open');
+      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/');
       expect(screen.queryByRole('link', { name: /Get started/ })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
     });
@@ -82,7 +82,7 @@ describe('marketing CTAs', () => {
     it('stops the closing band asking for another sign-up', () => {
       render(<CtaBandActions />);
 
-      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/open');
+      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/');
       expect(screen.queryByRole('link', { name: /Get started/ })).toBeNull();
     });
 
@@ -90,7 +90,7 @@ describe('marketing CTAs', () => {
       // The last place on the page that still said "Get started" to a signed-in reader.
       render(<FooterEntryLink className="link" />);
 
-      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/open');
+      expect(screen.getByRole('link', { name: 'Open Docket' }).getAttribute('href')).toBe('/');
     });
   });
 
@@ -104,7 +104,7 @@ describe('marketing CTAs', () => {
 
       expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in');
       expect(screen.getByRole('link', { name: 'Create free account' }).getAttribute('href')).toBe(
-        '/open',
+        '/',
       );
       expect(screen.queryByRole('link', { name: 'Open Docket' })).toBeNull();
     });
@@ -113,7 +113,7 @@ describe('marketing CTAs', () => {
       render(<HeroActions />);
 
       expect(screen.getByRole('link', { name: 'Create free account' }).getAttribute('href')).toBe(
-        '/open',
+        '/',
       );
       expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in');
     });
@@ -122,7 +122,7 @@ describe('marketing CTAs', () => {
       render(<FooterEntryLink className="link" />);
 
       expect(screen.getByRole('link', { name: 'Create free account' }).getAttribute('href')).toBe(
-        '/open',
+        '/',
       );
     });
   });

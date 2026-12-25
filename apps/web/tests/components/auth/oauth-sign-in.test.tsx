@@ -157,7 +157,7 @@ describe('OAuthSignIn', () => {
         provider: 'google',
         // `/open` reads the session server-side and redirects, so the destination is decided with
         // the session in hand rather than guessed before the ceremony starts.
-        callbackURL: '/open',
+        callbackURL: '/',
         newUserCallbackURL: '/onboarding',
       });
     });
@@ -209,7 +209,7 @@ describe('OAuthSignIn', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }));
 
     await waitFor(() => {
-      expect(signInSocial).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: '/open' }));
+      expect(signInSocial).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: '/' }));
     });
   });
 

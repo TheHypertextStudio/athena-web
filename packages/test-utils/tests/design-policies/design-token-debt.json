@@ -17,9 +17,6 @@
   "apps/web/src/app/(auth)/oauth/authorize/page.tsx": {
     "ad-hoc-border": 6
   },
-  "apps/web/src/app/(marketing)/pricing/page.tsx": {
-    "ad-hoc-border": 2
-  },
   "apps/web/src/app/(marketing)/problems/[code]/page.tsx": {
     "ad-hoc-border": 2
   },

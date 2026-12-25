@@ -170,8 +170,9 @@ describe('Workers provider configuration', () => {
   it('declares a complete production runtime', () => {
     expect(deployments.production.vars).toEqual({
       STUDIO_DEPLOYMENT_ENV: 'production',
-      WEB_URL: 'https://clearthedocket.com',
+      WEB_URL: 'https://app.clearthedocket.com',
       API_URL: 'https://api.clearthedocket.com',
+      MARKETING_SITE_URL: 'https://clearthedocket.com',
       PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
       BETTER_AUTH_PASSKEY_RP_ID: 'clearthedocket.com',
       BETTER_AUTH_PASSKEY_LEGACY_RP_ID: 'hypertext.studio',
@@ -179,7 +180,7 @@ describe('Workers provider configuration', () => {
     });
     expect(readWorkerRuntimeConfig(deployments.production.vars)).toMatchObject({
       apiOrigin: 'https://api.clearthedocket.com',
-      appOrigin: 'https://clearthedocket.com',
+      appOrigin: 'https://app.clearthedocket.com',
       briefHostname: 'briefs.clearthedocket.com',
       legacyRpHostname: 'hypertext.studio',
       local: false,

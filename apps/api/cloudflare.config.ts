@@ -6,7 +6,7 @@ const name = 'docket-api-production';
 export const productionVars = {
   APP_MODE: 'production',
   API_URL: 'https://api.clearthedocket.com',
-  WEB_URL: 'https://clearthedocket.com',
+  WEB_URL: 'https://app.clearthedocket.com',
   MARKETING_URL: 'https://clearthedocket.com',
   ATHENA_SITE_URL: 'https://athena.clearthedocket.com',
   PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
@@ -39,7 +39,7 @@ export const productionVars = {
   ATHENA_INBOUND_MAIL_HOST: 'mail.clearthedocket.com',
   NOTIFICATION_TRIAGE_DISPATCH: 'enabled',
   PHONE_VERIFICATION_ENABLED: 'false',
-  LATTICE_CLIENT_ID: 'https://clearthedocket.com/.well-known/lattice-client.json',
+  LATTICE_CLIENT_ID: 'https://app.clearthedocket.com/.well-known/lattice-client.json',
   LATTICE_LEGACY_CLIENT_ID: 'docket-athena',
   LATTICE_ACCOUNTS_ISSUER: 'https://auth.uselovelace.com',
   LATTICE_GATEWAY_URL: 'https://lattice.uselovelace.com',

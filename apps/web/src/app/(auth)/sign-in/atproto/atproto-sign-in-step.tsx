@@ -20,7 +20,7 @@ import { safeSameOriginPath } from '@/lib/auth-navigation';
 import { AuthShell } from '../../_components/auth-shell';
 
 /** Where a successful sign-in lands when the visit names no return path. */
-const RETURN_DESTINATION = '/open';
+const RETURN_DESTINATION = '/';
 
 /** The return path and any error the URL carries, read once after hydration. */
 interface StepParams {

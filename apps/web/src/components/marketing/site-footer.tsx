@@ -78,8 +78,14 @@ export function SiteFooter(): JSX.Element {
         ))}
       </div>
       <div className="border-outline-variant border-t">
-        <div className="text-ink-muted text-body-medium mx-auto w-full max-w-6xl px-6 py-6 font-mono">
-          <p>© Docket. All rights reserved.</p>
+        <div className="text-ink-muted text-body-medium mx-auto w-full max-w-6xl px-6 py-6">
+          <p>
+            Made by{' '}
+            <a className="text-ink underline" href="https://hypertext.studio/">
+              Hypertext Studio
+            </a>
+            .
+          </p>
         </div>
       </div>
     </footer>

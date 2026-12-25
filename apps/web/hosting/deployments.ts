@@ -5,6 +5,7 @@ export type DeploymentVariables = Readonly<
       | 'STUDIO_DEPLOYMENT_ENV'
       | 'WEB_URL'
       | 'API_URL'
+      | 'MARKETING_SITE_URL'
       | 'PUBLIC_BRIEF_HOST'
       | 'BETTER_AUTH_PASSKEY_RP_ID'
       | 'BETTER_AUTH_PASSKEY_LEGACY_RP_ID'
@@ -21,6 +22,8 @@ export interface Deployment {
   readonly name: string;
   /** Holds the pages Next.js has already rendered. */
   readonly cacheBucket: string;
+  /** Custom domains bound to this Worker in Cloudflare. */
+  readonly domains?: readonly string[];
   readonly vars: DeploymentVariables;
 }
 
@@ -33,10 +36,12 @@ const candidate: Deployment = {
 const staging: Deployment = {
   name: 'docket-web-staging',
   cacheBucket: 'docket-web-staging-cache',
+  domains: ['docket-staging.hypertext.studio'],
   vars: {
     STUDIO_DEPLOYMENT_ENV: 'staging',
     WEB_URL: 'https://docket-staging.hypertext.studio',
     API_URL: 'https://docket-api-staging-770668668034.us-central1.run.app',
+    MARKETING_SITE_URL: 'https://docket-site-preview.hypertext-studio.workers.dev',
     BETTER_AUTH_PASSKEY_RP_ID: 'docket-staging.hypertext.studio',
     DOCS_MINTLIFY_ORIGIN: 'https://docket.mintlify.dev',
   },
@@ -45,10 +50,18 @@ const staging: Deployment = {
 const production: Deployment = {
   name: 'docket-web-production',
   cacheBucket: 'docket-web-production-cache',
+  domains: [
+    'app.clearthedocket.com',
+    'briefs.clearthedocket.com',
+    'docket.hypertext.studio',
+    'athena.hypertext.studio',
+    'docket-org.hypertext.studio',
+  ],
   vars: {
     STUDIO_DEPLOYMENT_ENV: 'production',
-    WEB_URL: 'https://clearthedocket.com',
+    WEB_URL: 'https://app.clearthedocket.com',
     API_URL: 'https://api.clearthedocket.com',
+    MARKETING_SITE_URL: 'https://clearthedocket.com',
     PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
     BETTER_AUTH_PASSKEY_RP_ID: 'clearthedocket.com',
     BETTER_AUTH_PASSKEY_LEGACY_RP_ID: 'hypertext.studio',

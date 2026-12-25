@@ -4,7 +4,7 @@ import { selectDeployment } from './deployments.ts';
 
 /** The web app's Worker: OpenNext's build of the Next.js app, wrapped by `worker.ts`. */
 export default defineConfig(({ mode }) => {
-  const { name, cacheBucket, vars } = selectDeployment(mode);
+  const { name, cacheBucket, domains, vars } = selectDeployment(mode);
   return {
     accountId: '2500680a3b2b0fe6a011c1c25fed5008',
     worker: {
@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => {
       ],
       workersDev: false,
       previewUrls: false,
+      ...(domains ? { domains: [...domains] } : {}),
       observability: { enabled: true, headSamplingRate: 1 },
       assets: { runWorkerFirst: true },
       env: {

@@ -75,8 +75,8 @@ import AppGroupLayout from '../../src/app/(app)/layout';
 import SignInPage from '../../src/app/(auth)/sign-in/page';
 import SignUpPage from '../../src/app/(auth)/sign-up/page';
 import FocusGroupLayout from '../../src/app/(focus)/layout';
+import HomePage from '../../src/app/(marketing)/page';
 import RootNotFound from '../../src/app/not-found';
-import OpenPage from '../../src/app/open/page';
 import { config, isProtectedPath, proxy } from '../../src/proxy';
 
 /** Every auth screen the gate guards, exercised identically. */
@@ -309,30 +309,30 @@ function shellProps(tree: unknown): { initialSession: unknown } {
   throw new Error('The layout rendered no element carrying initialSession.');
 }
 
-describe('/open entry gateway', () => {
-  /** Run the gateway and report where it redirected. It never returns markup. */
-  async function runOpen(): Promise<string> {
+describe('/ root entry gateway', () => {
+  /** Run the root gateway and report where it redirected. It never returns markup. */
+  async function runRoot(): Promise<string> {
     try {
-      await OpenPage();
+      await HomePage();
     } catch (caught) {
       if (caught instanceof RedirectSignal) return caught.destination;
       throw caught;
     }
-    throw new Error('/open rendered instead of redirecting');
+    throw new Error('/ rendered instead of redirecting');
   }
 
   it('sends a confirmed session straight into the app', async () => {
     readServerSessionMock.mockResolvedValue(AUTHENTICATED);
 
-    await expect(runOpen()).resolves.toBe('/today');
+    await expect(runRoot()).resolves.toBe('/today');
   });
 
   it.each<ServerSessionState>([{ state: 'signed-out' }, { state: 'unknown' }])(
-    'sends %o to sign-up, never to an auth screen the app would bounce them off',
+    'sends %o to sign-in when unauthenticated',
     async (state) => {
       readServerSessionMock.mockResolvedValue(state);
 
-      await expect(runOpen()).resolves.toBe('/sign-up');
+      await expect(runRoot()).resolves.toBe('/sign-in');
     },
   );
 });

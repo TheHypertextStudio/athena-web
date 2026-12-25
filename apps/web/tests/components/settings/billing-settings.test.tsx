@@ -331,16 +331,48 @@ describe('BillingSettings', () => {
 
   it('shows upgrade banner, focuses the action button, and strips ?upgrade=1', async () => {
     window.history.replaceState(null, '', '/orgs/org-1/settings/billing?upgrade=1');
-    billingGet.mockResolvedValue(okResponse(summary(undefined, { accessMode: 'writable' })));
+    billingGet.mockResolvedValue(
+      okResponse(
+        summary(undefined, {
+          accessMode: 'writable',
+          listPrice: { amount: 2900, currency: 'usd', interval: 'month' },
+        }),
+      ),
+    );
     routerReplace.mockClear();
 
     render(<BillingSettings orgId="org-1" isPersonal={false} />, { wrapper: wrapper() });
 
-    expect(await screen.findByText('Upgrade this workspace to Docket Pro')).toBeInTheDocument();
-    const actionBtn = screen.getByRole('button', { name: 'Start Docket Pro trial' });
+    expect(
+      await screen.findByText('Upgrade this workspace to Docket for Teams'),
+    ).toBeInTheDocument();
+    const actionBtn = screen.getByRole('button', { name: 'Start Docket for Teams trial' });
     await waitFor(() => {
       expect(actionBtn).toHaveFocus();
     });
     expect(routerReplace).toHaveBeenCalledWith('/orgs/org-1/settings/billing', { scroll: false });
+  });
+
+  it('shows Docket for Teams pricing and nonprofit discount wording on shared organizations', async () => {
+    billingGet.mockResolvedValue(
+      okResponse(
+        summary(
+          {
+            productKey: 'docket_teams',
+            name: 'Docket for Teams',
+            renewalDate: '2026-09-11T00:00:00.000Z',
+          },
+          { listPrice: { amount: 2900, currency: 'usd', interval: 'month' } },
+        ),
+      ),
+    );
+
+    render(<BillingSettings orgId="org-1" isPersonal={false} />, { wrapper: wrapper() });
+
+    expect(await screen.findByText('Docket for Teams')).toBeInTheDocument();
+    expect(
+      screen.getByText(/From \$29 USD per month for up to 10 people, plus tax/),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/50% off Docket for Teams/)).toBeInTheDocument();
   });
 });

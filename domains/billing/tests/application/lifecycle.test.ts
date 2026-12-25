@@ -240,4 +240,25 @@ describe('billing access lifecycle', () => {
     await expect(applyBillingEvent(db, checkout, NOW)).resolves.toBe('none');
     expect((await readState(organizationId)).product).toBeUndefined();
   });
+
+  it('persists Docket for Teams entitlements when carried in subscription metadata', async () => {
+    const organizationId = await seedOrg();
+    const teamsEvent: BillingEvent = {
+      ...event(organizationId, 'active'),
+      subscription: {
+        id: `sub_teams_${organizationId}`,
+        referenceId: organizationId,
+        productKey: 'docket_teams',
+        status: 'active',
+        currentPeriodEnd: '2026-09-25T00:00:00.000Z',
+      },
+    };
+
+    await expect(applyBillingEvent(db, teamsEvent, NOW)).resolves.toBe('active');
+    expect((await readState(organizationId)).product).toMatchObject({
+      productKey: 'docket_teams',
+      status: 'active',
+      source: 'stripe',
+    });
+  });
 });

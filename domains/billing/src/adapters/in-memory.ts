@@ -8,6 +8,12 @@
  * randomness: it anchors to an injectable `now` (defaulting to {@link FIXED_NOW}) and
  * derives all ids from inputs + a per-gateway counter, so tests are stable.
  */
+import {
+  BILLING_CURRENCY,
+  DEFAULT_TRIAL_DAYS,
+  DOCKET_PRO_MONTHLY_PRICE_CENTS,
+  getPaidPlan,
+} from '../catalog';
 import type {
   AppliedSubscriptionDiscount,
   BillingCustomer,
@@ -117,24 +123,28 @@ export class InMemoryBillingGateway implements BillingGateway {
     return 'US';
   }
 
+  private validateCheckoutCoupon(input: CheckoutSessionInput): void {
+    if (!input.couponId) return;
+    const coupon = this.coupons.get(input.couponId);
+    if (!coupon) throw new Error('InMemoryBillingGateway: unknown coupon.');
+    if (coupon.priceKey !== input.priceKey) {
+      throw new Error('InMemoryBillingGateway: coupon is scoped to another product.');
+    }
+  }
+
   /** {@inheritDoc BillingGateway.createCheckoutSession} */
   async createCheckoutSession(input: CheckoutSessionInput): Promise<CheckoutSessionResult> {
-    if (input.couponId) {
-      const coupon = this.coupons.get(input.couponId);
-      if (!coupon) throw new Error('InMemoryBillingGateway: unknown coupon.');
-      if (coupon.priceKey !== input.priceKey) {
-        throw new Error('InMemoryBillingGateway: coupon is scoped to another product.');
-      }
-    }
+    this.validateCheckoutCoupon(input);
     const sessionId = this.nextId('cs');
     // Simulate the customer completing checkout. A zero-day trial is an immediate paid start.
-    const trialDays = input.trialDays ?? 14;
+    const trialDays = input.trialDays ?? DEFAULT_TRIAL_DAYS;
     const hasTrial = trialDays > 0;
     const checkoutDiscountId = input.couponId ? this.nextId('di') : null;
     const sub: Subscription = {
       id: this.nextId('sub'),
       ...(input.customerId ? { customerId: input.customerId } : {}),
       referenceId: input.referenceId,
+      ...(input.productKey ? { productKey: input.productKey } : {}),
       status: hasTrial ? 'trialing' : 'active',
       currentPeriodEnd: addHours(this.now, (hasTrial ? trialDays : 30) * 24),
       ...(hasTrial ? { trialEnd: addHours(this.now, trialDays * 24) } : {}),
@@ -318,12 +328,15 @@ export class InMemoryBillingGateway implements BillingGateway {
     if (!subscription || subscription.status === 'trialing') return null;
     const periodEnd = new Date(subscription.currentPeriodEnd);
     const periodStart = new Date(periodEnd.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const recurringAmount = subscription.productKey
+      ? getPaidPlan(subscription.productKey).monthlyPriceCents
+      : DOCKET_PRO_MONTHLY_PRICE_CENTS;
     return {
       invoiceId: `in_${referenceId}`,
       lineId: `il_${referenceId}`,
       invoiceStatus: 'paid',
-      currency: 'usd',
-      recurringAmount: 800,
+      currency: BILLING_CURRENCY,
+      recurringAmount,
       periodStartsAt: periodStart.toISOString(),
       periodEndsAt: periodEnd.toISOString(),
     };

@@ -5,6 +5,7 @@
  * (mounted under `/orgs`). Imports only `schemas.ts` and `shared.ts` within this directory.
  */
 import { applyBillingEvent } from '@docket/billing/application/lifecycle';
+import { PRODUCT_KEYS } from '@docket/billing/contracts';
 import {
   billingCredit,
   billingDiscountApplication,
@@ -14,7 +15,7 @@ import {
   organizationBillingAccount,
   organizationProductEntitlement,
 } from '@docket/db';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 
 import { AdminOrgOut, ExtendTrialBody } from '../../admin-dto';
@@ -57,7 +58,7 @@ async function loadBillingStateRows(organizationId: string): Promise<BillingStat
         .where(
           and(
             eq(organizationProductEntitlement.organizationId, organizationId),
-            eq(organizationProductEntitlement.productKey, 'docket_pro'),
+            inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
           ),
         )
         .limit(1),

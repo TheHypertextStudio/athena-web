@@ -140,6 +140,25 @@ describe('Docket Pro capabilities', () => {
       kind: 'entitled',
     });
   });
+
+  it.each(PRODUCT_CAPABILITIES)(
+    'grants %s from an active Docket for Teams product record',
+    async (capability) => {
+      const orgId = await seedOrg();
+      await db.insert(schema.organizationProductEntitlement).values({
+        organizationId: orgId,
+        productKey: 'docket_teams',
+        status: 'active',
+        source: 'stripe',
+      });
+
+      await expect(resolveProductCapability(db, orgId, capability)).resolves.toEqual({
+        kind: 'entitled',
+        productKey: 'docket_teams',
+        source: 'stripe',
+      });
+    },
+  );
 });
 
 describe('complimentary Docket Pro', () => {

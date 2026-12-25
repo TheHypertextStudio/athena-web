@@ -1,3 +1,4 @@
+import { formatUsdCents, PLAN_CATALOG } from '@docket/billing/catalog';
 import type { OnboardingStep } from './types';
 
 /** Optional runtime context used to specialize step header copy. */
@@ -27,13 +28,12 @@ const STEP_COPY: Readonly<Record<OnboardingStep, StepCopy>> = {
   plan: {
     eyebrow: 'Personal workspace',
     title: 'Choose your plan',
-    subtitle: 'Start free forever, or try Docket Pro free for 14 days with no card required.',
+    subtitle: `Start free forever, or try ${PLAN_CATALOG.docket_pro.name} free for ${String(PLAN_CATALOG.docket_pro.trialDays)} days with no card required.`,
   },
   name: {
     eyebrow: 'Shared organization',
     title: 'Name your organization',
-    subtitle:
-      'Your team starts with a 14-day Docket Pro trial ($8/org/mo after, flat rate — never charged per member).',
+    subtitle: `Your team starts with a ${String(PLAN_CATALOG.docket_teams.trialDays)}-day ${PLAN_CATALOG.docket_teams.name} trial (from ${formatUsdCents(PLAN_CATALOG.docket_teams.monthlyPriceCents)}/mo for up to ${String(PLAN_CATALOG.docket_teams.includedMembers)} people after).`,
   },
   invite: {
     eyebrow: 'Your team',

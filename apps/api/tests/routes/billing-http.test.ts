@@ -68,17 +68,17 @@ beforeAll(async () => {
 async function makeOrg(
   state: 'active' | 'export_window' | 'pending_deletion',
   deleteAfterAt?: Date,
+  isPersonal = false,
 ): Promise<string> {
   const slug = `http-${Math.random().toString(36).slice(2, 10)}`;
-  const rows = await db
-    .insert(organization)
-    .values({
-      name: slug,
-      slug,
-      lifecycleState: state,
-      ...(deleteAfterAt ? { deleteAfterAt } : {}),
-    })
-    .returning({ id: organization.id });
+  const values = {
+    name: slug,
+    slug,
+    isPersonal,
+    lifecycleState: state,
+    ...(deleteAfterAt ? { deleteAfterAt } : {}),
+  };
+  const rows = await db.insert(organization).values(values).returning({ id: organization.id });
   const id = assertDefined(rows[0]).id;
   await clearDocketPro(db, await import('@docket/db'), id);
   return id;
@@ -433,7 +433,7 @@ describe('billing router (org-scoped, via the BillingGateway port)', () => {
     expect(await res.json()).toEqual({
       organizationId: orgId,
       checkoutEnabled: true,
-      listPrice: { amount: 800, currency: 'usd', interval: 'month' },
+      listPrice: { amount: 2900, currency: 'usd', interval: 'month' },
       accessMode: 'read_only',
       products: [],
       canManageBilling: false,
@@ -601,7 +601,7 @@ describe('billing router (org-scoped, via the BillingGateway port)', () => {
   });
 
   it('attaches the one approved scheduled discount to Checkout', async () => {
-    const orgId = await makeOrg('active');
+    const orgId = await makeOrg('active', undefined, true);
     const [award] = await db
       .insert(billingDiscountAward)
       .values({
@@ -668,7 +668,7 @@ describe('billing router (org-scoped, via the BillingGateway port)', () => {
     expect(await status.json()).toEqual({
       organizationId: orgId,
       checkoutEnabled: true,
-      listPrice: { amount: 800, currency: 'usd', interval: 'month' },
+      listPrice: { amount: 2900, currency: 'usd', interval: 'month' },
       accessMode: 'read_only',
       products: [],
       canManageBilling: true,

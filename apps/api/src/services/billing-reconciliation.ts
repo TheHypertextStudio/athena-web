@@ -1,5 +1,5 @@
 /** Scheduled Stripe mirror repair, award expiry, and private-evidence retention. */
-import type { BillingGateway, Subscription } from '@docket/billing/contracts';
+import { PRODUCT_KEYS, type BillingGateway, type Subscription } from '@docket/billing/contracts';
 import { applyBillingEvent } from '@docket/billing/application/lifecycle';
 import type { BlobStore } from '@docket/blob-store';
 import {
@@ -348,7 +348,7 @@ export async function reconcileBilling(
         .where(
           and(
             eq(organizationProductEntitlement.organizationId, account.organizationId),
-            eq(organizationProductEntitlement.productKey, 'docket_pro'),
+            inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
             eq(organizationProductEntitlement.source, 'stripe'),
           ),
         )
@@ -459,7 +459,7 @@ export async function reconcileBilling(
             .where(
               and(
                 eq(organizationProductEntitlement.organizationId, account.organizationId),
-                eq(organizationProductEntitlement.productKey, 'docket_pro'),
+                inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
               ),
             )
             .limit(1);

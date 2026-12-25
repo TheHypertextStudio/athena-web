@@ -6,6 +6,7 @@
   "license": "MIT",
   "description": "Server-side billing lifecycle and provider behavior.",
   "exports": {
+    "./catalog": "./src/catalog.ts",
     "./contracts": "./src/contracts.ts",
     "./adapters/in-memory": "./src/adapters/in-memory.ts",
     "./adapters/stripe": "./src/adapters/stripe.ts",

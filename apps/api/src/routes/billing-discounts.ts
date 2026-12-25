@@ -1,4 +1,5 @@
 /** Customer discount applications, evidence, awards, and credit history. */
+import { PRODUCT_KEYS } from '@docket/billing/contracts';
 import {
   BILLING_DISCOUNT_APPLICATION_STATUSES,
   BILLING_DISCOUNT_AWARD_STATUSES,
@@ -283,30 +284,29 @@ async function submitApplication(
   }
 }
 
-/** Return whether the workspace has Stripe-independent complimentary Pro. */
+/** Return whether the workspace has Stripe-independent complimentary paid access. */
 async function hasComplimentaryPro(organizationId: string): Promise<boolean> {
-  const rows = await db
+  const [row] = await db
     .select({ productKey: organizationProductEntitlement.productKey })
     .from(organizationProductEntitlement)
     .where(
       and(
         eq(organizationProductEntitlement.organizationId, organizationId),
-        eq(organizationProductEntitlement.productKey, 'docket_pro'),
+        inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
         eq(organizationProductEntitlement.status, 'active'),
         eq(organizationProductEntitlement.source, 'complimentary'),
       ),
     )
     .limit(1);
-  return rows.length === 1;
+  return row !== undefined;
 }
 
-/** Refuse revenue-assistance applications while the workspace already receives free Pro. */
+/** Refuse revenue-assistance applications while the workspace already receives free access. */
 async function assertDiscountApplicationAvailable(organizationId: string): Promise<void> {
-  if (await hasComplimentaryPro(organizationId)) {
+  if (await hasComplimentaryPro(organizationId))
     throw new SubscriptionExistsError(
       'Complimentary Docket Pro does not accept discount applications',
     );
-  }
 }
 
 /** Customer discount router, mounted at `/v1/orgs/:orgId/billing/discounts`. */

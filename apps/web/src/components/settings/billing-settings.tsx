@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  formatUsdCents,
+  getPaidPlan,
+  getPlanForWorkspace,
+  type PaidPlanKey,
+} from '@docket/billing/catalog';
 import { InlineBanner } from '@docket/ui/components';
 import { Button, Skeleton } from '@docket/ui/primitives';
 import { type JSX, type RefObject, useEffect, useRef, useState } from 'react';
@@ -17,8 +23,8 @@ import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from 
 
 /** One product record returned by the organization billing API. */
 interface BillingProduct {
-  readonly productKey: 'docket_pro';
-  readonly name: 'Docket Pro';
+  readonly productKey: PaidPlanKey;
+  readonly name: string;
   readonly status: 'trialing' | 'active' | 'past_due' | 'canceled';
   readonly source: 'stripe' | 'complimentary';
   readonly trialEndsAt: string | null;
@@ -34,7 +40,7 @@ interface BillingSummary {
   readonly organizationId: string;
   readonly checkoutEnabled: boolean;
   readonly listPrice: {
-    readonly amount: 800;
+    readonly amount: number;
     readonly currency: 'usd';
     readonly interval: 'month';
   };
@@ -68,6 +74,7 @@ interface BillingUpgradeBannerProps {
   readonly upgradePrompted: boolean;
   readonly canManageBilling: boolean;
   readonly complimentary: boolean;
+  readonly planName: string;
 }
 
 interface SubmittedTimeReportsCardProps {
@@ -77,6 +84,7 @@ interface SubmittedTimeReportsCardProps {
 
 interface BillingStatusDetailsProps {
   readonly product: BillingProduct | undefined;
+  readonly targetPlanName: string;
   readonly complimentary: boolean;
   readonly isPersonal: boolean;
   readonly effectiveDiscount: BillingSummary['effectiveDiscount'];
@@ -85,6 +93,7 @@ interface BillingStatusDetailsProps {
 interface BillingPlanActionProps {
   readonly summary: BillingSummary;
   readonly product: BillingProduct | undefined;
+  readonly targetPlanName: string;
   readonly complimentary: boolean;
   readonly canOpenPortal: boolean;
   readonly pending: boolean;
@@ -106,13 +115,27 @@ function formatDate(value: string | null): string | null {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
 }
 
-/** Format a currency-minor-unit price without exposing provider formatting. */
+/** Format a currency-minor-unit price from the canonical catalog helper. */
 function formatPrice(amount: number, currency: string): string {
+  if (currency.toLowerCase() === 'usd') return formatUsdCents(amount);
   return new Intl.NumberFormat(undefined, {
     style: 'currency',
     currency: currency.toUpperCase(),
     maximumFractionDigits: 0,
   }).format(amount / 100);
+}
+
+/** Format the active subscription's recurring price label using canonical plan metadata. */
+function formatPlanPriceLine(
+  productKey: PaidPlanKey,
+  listPrice: BillingSummary['listPrice'],
+): string {
+  const plan = getPaidPlan(productKey);
+  const price = formatPrice(listPrice.amount, listPrice.currency);
+  if (plan.listPrice.isStartingAt && plan.includedMembers !== null) {
+    return `From ${price} USD per month for up to ${String(plan.includedMembers)} people, plus tax where required`;
+  }
+  return `${price} USD per organization each month, plus tax where required`;
 }
 
 /** Preserve a product action across Billing and hosted Checkout without accepting another origin. */
@@ -200,34 +223,47 @@ function BillingUpgradeBanner({
   upgradePrompted,
   canManageBilling,
   complimentary,
+  planName,
 }: BillingUpgradeBannerProps): JSX.Element | null {
   if (!upgradePrompted || !canManageBilling || complimentary) return null;
   return (
-    <InlineBanner tone="info" title="Upgrade this workspace to Docket Pro">
+    <InlineBanner tone="info" title={`Upgrade this workspace to ${planName}`}>
       Review the plan details below and continue to checkout when you are ready.
     </InlineBanner>
   );
 }
 
+function billingStatusLead(
+  product: BillingProduct | undefined,
+  isPersonal: boolean,
+  targetPlanName: string,
+): string {
+  if (product) {
+    const activePlan = getPaidPlan(product.productKey);
+    return `${activePlan.name} includes shared work, integrations, MCP, and ${activePlan.athena.summary.toLowerCase()}`;
+  }
+  return isPersonal
+    ? 'Personal planning, scheduling, and time tracking remain writable on free Docket.'
+    : `Shared work is read-only until an administrator adds ${targetPlanName}.`;
+}
+
 function BillingStatusDetails({
   product,
+  targetPlanName,
   complimentary,
   isPersonal,
   effectiveDiscount,
 }: BillingStatusDetailsProps): JSX.Element {
+  const activePlanName = product ? getPaidPlan(product.productKey).name : targetPlanName;
   return (
     <>
       <p className="text-on-surface-variant text-body-medium">
-        {product
-          ? 'Docket Pro includes shared work, integrations, MCP, Athena, and voice.'
-          : isPersonal
-            ? 'Personal planning, scheduling, and time tracking remain writable on free Docket.'
-            : 'Shared work is read-only until an administrator adds Docket Pro.'}
+        {billingStatusLead(product, isPersonal, targetPlanName)}
       </p>
       {complimentary ? (
         <p className="text-on-surface-variant text-body-medium">
-          All current and future Docket Pro features are included. No payment method or renewal is
-          required.
+          All current and future {activePlanName} features are included. No payment method or
+          renewal is required.
         </p>
       ) : null}
       {product?.status === 'trialing' && product.trialEndsAt ? (
@@ -274,15 +310,19 @@ function BillingStatusDetails({
 
 function actionLabelForProduct(
   product: BillingProduct | undefined,
+  targetPlanName: string,
   canOpenPortal: boolean,
 ): string {
-  if (!canOpenPortal) return product ? 'Reactivate Docket Pro' : 'Start Docket Pro trial';
+  if (!canOpenPortal) {
+    return product ? `Reactivate ${product.name}` : `Start ${targetPlanName} trial`;
+  }
   return product?.status === 'past_due' ? 'Update payment method' : 'Manage billing';
 }
 
 function BillingPlanAction({
   summary,
   product,
+  targetPlanName,
   complimentary,
   canOpenPortal,
   pending,
@@ -300,15 +340,15 @@ function BillingPlanAction({
   if (!canOpenPortal && !summary.checkoutEnabled) {
     return (
       <p className="text-on-surface-variant text-body-medium">
-        Docket Pro checkout is not open yet. Existing subscriptions and billing management stay
-        available.
+        {targetPlanName} checkout is not open yet. Existing subscriptions and billing management
+        stay available.
       </p>
     );
   }
   return (
     <div className="flex flex-nowrap items-center gap-2 overflow-hidden">
       <Button ref={actionButtonRef} type="button" onClick={onTrigger} disabled={pending}>
-        {actionLabelForProduct(product, canOpenPortal)}
+        {actionLabelForProduct(product, targetPlanName, canOpenPortal)}
       </Button>
     </div>
   );
@@ -322,16 +362,18 @@ function BillingPlanCard({
   onTrigger,
 }: BillingPlanCardProps): JSX.Element {
   const [product] = summary.products;
+  const targetPlan = getPlanForWorkspace(isPersonal);
+  const activePlan = product ? getPaidPlan(product.productKey) : targetPlan;
   const complimentary = product?.source === 'complimentary' && product.status === 'active';
   const canOpenPortal = product?.source === 'stripe' && product.status !== 'canceled';
-  const displayedPrice = `${formatPrice(summary.listPrice.amount, summary.listPrice.currency)} USD per organization each month, plus tax where required`;
+  const displayedPrice = formatPlanPriceLine(activePlan.key, summary.listPrice);
 
   return (
     <section className="border-outline-variant flex max-w-2xl flex-col gap-5 rounded-lg border p-5">
       <div className="flex flex-nowrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-on-surface text-title-medium">
-            {complimentary ? 'Complimentary Docket Pro' : product ? 'Docket Pro' : 'Docket'}
+            {complimentary ? `Complimentary ${activePlan.name}` : product ? product.name : 'Docket'}
           </h3>
           {!complimentary ? (
             <p className="text-on-surface-variant text-body-medium mt-1">
@@ -346,6 +388,7 @@ function BillingPlanCard({
 
       <BillingStatusDetails
         product={product}
+        targetPlanName={targetPlan.name}
         complimentary={complimentary}
         isPersonal={isPersonal}
         effectiveDiscount={summary.effectiveDiscount}
@@ -354,6 +397,7 @@ function BillingPlanCard({
       <BillingPlanAction
         summary={summary}
         product={product}
+        targetPlanName={targetPlan.name}
         complimentary={complimentary}
         canOpenPortal={canOpenPortal}
         pending={pending}
@@ -402,6 +446,7 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
 
   const summary = billingQ.data;
   const [product] = summary.products;
+  const targetPlan = getPlanForWorkspace(isPersonal);
   const complimentary = product?.source === 'complimentary' && product.status === 'active';
   const canOpenPortal = product?.source === 'stripe' && product.status !== 'canceled';
   const mutation = canOpenPortal ? portal : checkout;
@@ -416,6 +461,7 @@ export function BillingSettings({ orgId, isPersonal }: BillingSettingsProps): JS
         upgradePrompted={upgradePrompted}
         canManageBilling={summary.canManageBilling}
         complimentary={complimentary}
+        planName={targetPlan.name}
       />
       <BillingPlanCard
         summary={summary}

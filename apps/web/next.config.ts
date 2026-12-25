@@ -185,7 +185,13 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   output: 'standalone',
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
-  transpilePackages: ['@docket/ui', 'domain packages', '@docket/env', '@docket/notifications'],
+  transpilePackages: [
+    '@docket/ui',
+    '@docket/billing',
+    'domain packages',
+    '@docket/env',
+    '@docket/notifications',
+  ],
   // Portless serves dev over https://web.docket.localhost; allow its HMR/devtools resources
   // so hot-reload works (Next 16 blocks cross-origin dev resources by default).
   allowedDevOrigins: ['web.docket.localhost', '*.docket.localhost', ...authAllowedDevOrigins()],

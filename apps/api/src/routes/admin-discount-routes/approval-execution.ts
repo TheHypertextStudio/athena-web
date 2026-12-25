@@ -4,6 +4,7 @@
  * Handles idempotent replay for already-approved applications, renewal approval against an active
  * award, and new-award creation with retryable Stripe coupon, subscription, and credit sync.
  */
+import { DISCOUNT_PROGRAMS } from '@docket/billing/catalog';
 import {
   billingCredit,
   billingDiscountApplication,
@@ -28,7 +29,7 @@ import {
   type DiscountAwardRow,
   type OrganizationRow,
   programDisplayName,
-  resolveProPriceKey,
+  resolvePlanPriceKey,
   scheduleEvidenceDeletion,
   sendDiscountBillingNotice,
 } from './shared';
@@ -297,11 +298,13 @@ async function applyDiscountWithProvider(
   percentOff: number,
 ): Promise<ProviderApplyResult> {
   const { gateway, application, awardId, preview, syncKey } = params;
+  const planKey =
+    preview.subscription?.productKey ?? DISCOUNT_PROGRAMS[application.programKey].applicablePlanKey;
   const coupon = await gateway.createDiscountCoupon({
     awardId,
     name: `${programDisplayName(application.programKey)} discount`,
     percentOff,
-    priceKey: resolveProPriceKey(),
+    priceKey: resolvePlanPriceKey(planKey),
     idempotencyKey: `${syncKey}:coupon`,
   });
   const applied = preview.subscription

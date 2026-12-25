@@ -1,5 +1,6 @@
 'use client';
 
+import { DISCOUNT_PROGRAMS, getPaidPlan } from '@docket/billing/catalog';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Field, Input, Select, Skeleton, Textarea } from '@docket/ui/primitives';
 import { useEffect, useState, type JSX, type SyntheticEvent } from 'react';
@@ -47,6 +48,22 @@ function formatCredit(amount: number, currency: string): string {
     style: 'currency',
     currency: currency.toUpperCase(),
   }).format(amount / 100);
+}
+
+interface DiscountProgramSummaryInput {
+  readonly name: string;
+  readonly percentOff: number;
+  readonly reviewMonths: number;
+}
+
+/** Summarize the public discount program for the workspace's target SKU. */
+function discountProgramSummaryText(
+  program: DiscountProgramSummaryInput | undefined,
+  programKey: ProgramKey,
+): string {
+  if (!program) return 'Docket reviews eligible customer discounts before applying them.';
+  const planName = getPaidPlan(DISCOUNT_PROGRAMS[programKey].applicablePlanKey).name;
+  return `${program.name} provides ${program.percentOff}% off ${planName} for ${program.reviewMonths} months after approval.`;
 }
 
 /** Render the public programs, application workflow, decision history, award, and credit. */
@@ -204,9 +221,7 @@ export function BillingDiscountsSection({
       <div>
         <h3 className="text-on-surface text-title-medium">Discounts</h3>
         <p className="text-on-surface-variant text-body-medium mt-1">
-          {program
-            ? `${program.name} provides ${program.percentOff}% off Docket Pro for ${program.reviewMonths} months after approval.`
-            : 'Docket reviews eligible customer discounts before applying them.'}
+          {discountProgramSummaryText(program, programKey)}
         </p>
         {program ? (
           <p className="text-on-surface-variant text-body-medium mt-2">{program.terms}</p>

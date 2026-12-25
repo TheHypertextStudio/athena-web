@@ -10,14 +10,16 @@
  * is swapped by the app container.
  */
 
+import { isPaidPlanKey, PAID_PLAN_KEYS, type PaidPlanKey } from './catalog';
+
 /** The lifecycle state of a billing subscription. */
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled';
 
 /** The paid products an organization can own. */
-export const PRODUCT_KEYS = ['docket_pro'] as const;
+export const PRODUCT_KEYS = PAID_PLAN_KEYS;
 
 /** A stable key for a paid organization product. */
-export type ProductKey = (typeof PRODUCT_KEYS)[number];
+export type ProductKey = PaidPlanKey;
 
 /** Capabilities supplied by paid products rather than baseline Docket. */
 export const PRODUCT_CAPABILITIES = [
@@ -47,11 +49,12 @@ export type ProductEntitlementSource = (typeof PRODUCT_ENTITLEMENT_SOURCES)[numb
 export const PRODUCT_CAPABILITY_GRANTS: Readonly<Record<ProductKey, readonly ProductCapability[]>> =
   {
     docket_pro: PRODUCT_CAPABILITIES,
+    docket_teams: PRODUCT_CAPABILITIES,
   };
 
 /** True when a string names a paid Docket product. */
 export function isProductKey(value: string): value is ProductKey {
-  return PRODUCT_KEYS.some((productKey) => productKey === value);
+  return isPaidPlanKey(value);
 }
 
 /** True when a product includes a capability. */
@@ -76,6 +79,8 @@ export interface Subscription {
   readonly customerId?: string;
   /** Docket scope this subscription belongs to (usually the organization id). */
   readonly referenceId: string;
+  /** Paid Docket product covered by this subscription, when carried in provider metadata. */
+  readonly productKey?: ProductKey;
   /** Current lifecycle state. */
   readonly status: SubscriptionStatus;
   /** ISO-8601 timestamp the current paid/trial period ends. */
@@ -96,6 +101,8 @@ export interface CheckoutSessionInput {
   readonly referenceId: string;
   /** Existing provider customer id owned by this Docket organization. */
   readonly customerId?: string;
+  /** Paid Docket product being purchased, propagated into provider metadata. */
+  readonly productKey?: ProductKey;
   /** Stripe price lookup key or price id to subscribe to. */
   readonly priceKey: string;
   /** URL the provider redirects to on success. */

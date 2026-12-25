@@ -7,13 +7,16 @@ export const productionVars = {
   APP_MODE: 'production',
   API_URL: 'https://api.clearthedocket.com',
   WEB_URL: 'https://clearthedocket.com',
+  MARKETING_URL: 'https://clearthedocket.com',
+  ATHENA_SITE_URL: 'https://athena.clearthedocket.com',
   PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
   SUPPORT_EMAIL: 'support@clearthedocket.com',
   CUSTOM_DOMAIN_CNAME_TARGET: 'briefs.clearthedocket.com',
   BETTER_AUTH_URL: 'https://api.clearthedocket.com',
-  BETTER_AUTH_TRUSTED_ORIGINS: 'https://clearthedocket.com,https://admin.clearthedocket.com',
+  BETTER_AUTH_TRUSTED_ORIGINS:
+    'https://app.clearthedocket.com,https://clearthedocket.com,https://athena.clearthedocket.com,https://admin.clearthedocket.com',
   BETTER_AUTH_ALLOWED_HOSTS:
-    'docket.hypertext.studio,docket-api.hypertext.studio,docket-admin.hypertext.studio,clearthedocket.com,api.clearthedocket.com,admin.clearthedocket.com',
+    'docket.hypertext.studio,docket-api.hypertext.studio,docket-admin.hypertext.studio,app.clearthedocket.com,clearthedocket.com,athena.clearthedocket.com,api.clearthedocket.com,admin.clearthedocket.com',
   BETTER_AUTH_PASSKEY_RP_ID: 'clearthedocket.com',
   BETTER_AUTH_PASSKEY_LEGACY_RP_ID: 'hypertext.studio',
   BETTER_AUTH_PASSKEY_RP_NAME: 'Docket',

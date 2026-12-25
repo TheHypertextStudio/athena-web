@@ -87,6 +87,8 @@ export interface AppRuntimeEnv {
   readonly STRIPE_WEBHOOK_SECRET?: string;
   readonly STRIPE_PRICE_DOCKET_PRO?: string;
   readonly DOCKET_PRICE_LOOKUP_DOCKET_PRO?: string;
+  readonly STRIPE_PRICE_DOCKET_TEAMS?: string;
+  readonly DOCKET_PRICE_LOOKUP_DOCKET_TEAMS?: string;
   /** @deprecated One-release compatibility alias for Docket Pro. */
   readonly STRIPE_PRICE_TEAM?: string;
   /** @deprecated One-release compatibility alias for Docket Pro. */

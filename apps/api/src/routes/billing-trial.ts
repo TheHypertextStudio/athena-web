@@ -1,6 +1,12 @@
 /**
- * `@docket/api` — self-serve 14-day Docket Pro trial activation and entitlement helpers.
+ * `@docket/api` — self-serve trial activation and paid-product entitlement helpers.
  */
+import {
+  DEFAULT_TRIAL_DAYS,
+  getPaidPlan,
+  getPlanForWorkspace,
+  PAID_PLAN_CATALOG,
+} from '@docket/billing/catalog';
 import {
   PRODUCT_ENTITLEMENT_SOURCES,
   PRODUCT_ENTITLEMENT_STATUSES,
@@ -12,7 +18,7 @@ import {
   organizationBillingAccount,
   organizationProductEntitlement,
 } from '@docket/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { NotFoundError, SubscriptionExistsError } from '../error';
@@ -20,7 +26,7 @@ import { NotFoundError, SubscriptionExistsError } from '../error';
 /** One paid product owned by an organization. */
 export const BillingProductOut = z.object({
   productKey: z.enum(PRODUCT_KEYS),
-  name: z.literal('Docket Pro'),
+  name: z.enum([PAID_PLAN_CATALOG.docket_pro.name, PAID_PLAN_CATALOG.docket_teams.name]),
   status: z.enum(PRODUCT_ENTITLEMENT_STATUSES),
   source: z.enum(PRODUCT_ENTITLEMENT_SOURCES),
   trialEndsAt: z.string().nullable(),
@@ -33,16 +39,16 @@ export const BillingProductOut = z.object({
 /** Organization product response value. */
 export type BillingProductOut = z.infer<typeof BillingProductOut>;
 
-const DOCKET_PRO_TRIAL_DAYS = 14;
-const DOCKET_PRO_TRIAL_MS = DOCKET_PRO_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+const TRIAL_MS = DEFAULT_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 
 /** Map an organization entitlement row to {@link BillingProductOut}. */
 export function toBillingProductOut(
   product: typeof organizationProductEntitlement.$inferSelect,
 ): z.input<typeof BillingProductOut> {
+  const productKey = BillingProductOut.shape.productKey.parse(product.productKey);
   return {
-    productKey: BillingProductOut.shape.productKey.parse(product.productKey),
-    name: 'Docket Pro' as const,
+    productKey,
+    name: getPaidPlan(productKey).name,
     status: product.status,
     source: product.source,
     trialEndsAt: product.trialEndsAt?.toISOString() ?? null,
@@ -85,49 +91,56 @@ export function blocksCheckoutStart(
 }
 
 /**
- * Activate a cardless 14-day Docket Pro trial for an eligible organization.
+ * Activate a cardless 14-day trial for an eligible organization using its workspace SKU
+ * (`docket_pro` for personal workspaces, `docket_teams` for shared organizations).
  *
  * @throws {NotFoundError} when the organization does not exist.
- * @throws {SubscriptionExistsError} when the organization has already used or started Docket Pro.
+ * @throws {SubscriptionExistsError} when the organization has already used or started a paid plan.
  */
 export async function startOrganizationTrial(
   orgId: string,
   now: Date = new Date(),
 ): Promise<z.input<typeof BillingProductOut>> {
-  const trialEndsAt = new Date(now.getTime() + DOCKET_PRO_TRIAL_MS);
+  const trialEndsAt = new Date(now.getTime() + TRIAL_MS);
   const inserted = await db.transaction(async (tx) => {
     const orgRows = await tx
-      .select({ id: organization.id })
+      .select({ id: organization.id, isPersonal: organization.isPersonal })
       .from(organization)
       .where(eq(organization.id, orgId))
       .limit(1);
-    if (!orgRows[0]) throw new NotFoundError('Organization not found');
+    const org = orgRows[0];
+    if (!org) throw new NotFoundError('Organization not found');
+    const targetPlan = getPlanForWorkspace(org.isPersonal);
 
-    const [existingEntitlement] = await tx
+    const existingEntitlements = await tx
       .select()
       .from(organizationProductEntitlement)
       .where(
         and(
           eq(organizationProductEntitlement.organizationId, orgId),
-          eq(organizationProductEntitlement.productKey, 'docket_pro'),
+          inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
         ),
-      )
-      .limit(1);
+      );
     const [billingAccount] = await tx
       .select({ trialConsumedAt: organizationBillingAccount.trialConsumedAt })
       .from(organizationBillingAccount)
       .where(eq(organizationBillingAccount.organizationId, orgId))
       .limit(1);
 
-    if (billingAccount?.trialConsumedAt || blocksTrialStart(existingEntitlement, now)) {
-      throw new SubscriptionExistsError('This organization has already used or started Docket Pro');
+    if (
+      billingAccount?.trialConsumedAt ||
+      existingEntitlements.some((entitlement) => blocksTrialStart(entitlement, now))
+    ) {
+      throw new SubscriptionExistsError(
+        `This organization has already used or started ${targetPlan.name}`,
+      );
     }
 
     const [row] = await tx
       .insert(organizationProductEntitlement)
       .values({
         organizationId: orgId,
-        productKey: 'docket_pro',
+        productKey: targetPlan.key,
         status: 'trialing',
         source: 'complimentary',
         trialEndsAt,
@@ -149,7 +162,7 @@ export async function startOrganizationTrial(
         },
       })
       .returning();
-    if (!row) throw new Error('docket_pro trial insert returned no row');
+    if (!row) throw new Error(`${targetPlan.key} trial insert returned no row`);
 
     await tx
       .insert(organizationBillingAccount)

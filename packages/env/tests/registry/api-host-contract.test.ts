@@ -131,16 +131,22 @@ describe('apiHosts', () => {
       WEB_URL: 'https://docket.example',
       API_URL: 'https://api.docket.example',
       ADMIN_URL: 'https://admin.docket.example',
+      MARKETING_URL: 'https://marketing.docket.example',
+      ATHENA_SITE_URL: 'https://athena.docket.example',
       PUBLIC_BRIEF_HOST: 'briefs.docket.example',
       ATHENA_INBOUND_MAIL_HOST: 'inbox.athena.example.test',
     });
-    const { apiHosts } = await import('../../src/api');
+    const { apiHosts, isOwnHost } = await import('../../src/api');
 
     expect(apiHosts.app).toBe('https://docket.example');
     expect(apiHosts.api).toBe('https://api.docket.example');
     expect(apiHosts.admin).toBe('https://admin.docket.example');
+    expect(apiHosts.marketing).toBe('https://marketing.docket.example');
+    expect(apiHosts.athenaSite).toBe('https://athena.docket.example');
     expect(apiHosts.brief).toBe('briefs.docket.example');
     expect(apiHosts.athenaMail).toBe('inbox.athena.example.test');
+    expect(isOwnHost('marketing.docket.example')).toBe(true);
+    expect(isOwnHost('athena.docket.example')).toBe(true);
   });
 
   it('leaves an unconfigured host undefined rather than inventing one', async () => {

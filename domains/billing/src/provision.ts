@@ -7,13 +7,19 @@
  */
 import Stripe from 'stripe';
 
+import {
+  DOCKET_PRO_MONTHLY_LOOKUP_KEY,
+  DOCKET_PRO_MONTHLY_PRICE_CENTS,
+  DOCKET_TEAMS_MONTHLY_LOOKUP_KEY,
+  PLAN_CATALOG,
+} from './catalog';
 import { STRIPE_API_VERSION } from './adapters/stripe';
 
-/** Stable product key used by Docket and Stripe metadata. */
+/** Stable product key used by Docket Pro and Stripe metadata. */
 export const DOCKET_PRO_PRODUCT_KEY = 'docket_pro';
-
-/** Stable Stripe lookup key resolved by checkout at runtime. */
-export const DOCKET_PRO_MONTHLY_LOOKUP_KEY = 'docket_pro_monthly';
+/** Stable product key used by Docket for Teams and Stripe metadata. */
+export const DOCKET_TEAMS_PRODUCT_KEY = 'docket_teams';
+export { DOCKET_PRO_MONTHLY_LOOKUP_KEY, DOCKET_TEAMS_MONTHLY_LOOKUP_KEY };
 
 /** Events consumed by Docket's normalized billing webhook handler. */
 export const DOCKET_STRIPE_WEBHOOK_EVENTS = [
@@ -183,9 +189,7 @@ function only<T>(values: readonly T[], label: string): T | undefined {
 function normalizedOrigin(raw: string, field: string): string {
   const url = new URL(raw);
   const local =
-    url.hostname === 'localhost' ||
-    url.hostname === '127.0.0.1' ||
-    url.hostname.endsWith('.localhost');
+    ['localhost', '127.0.0.1'].includes(url.hostname) || url.hostname.endsWith('.localhost');
   if (url.protocol !== 'https:' && !local)
     throw new Error(`${field} must use HTTPS outside localhost.`);
   return url.origin;
@@ -201,12 +205,28 @@ function stripeCliSigningSecret(input: ReconcileDocketStripeInput): string | und
 }
 
 function matchingPrice(price: StripePriceState, productId: string): boolean {
+  const { currency, interval } = PLAN_CATALOG.docket_pro.listPrice;
   return (
     price.productId === productId &&
-    price.currency === 'usd' &&
-    price.unitAmount === 800 &&
-    price.interval === 'month'
+    price.currency === currency &&
+    price.unitAmount === DOCKET_PRO_MONTHLY_PRICE_CENTS &&
+    price.interval === interval
   );
+}
+
+function runtimeValues(
+  priceId: string,
+  portalConfigId: string,
+  webhookSecret: string,
+): DocketStripeRuntimeValues {
+  return {
+    BILLING_ENABLED: 'false',
+    BILLING_RECONCILIATION_MODE: 'off',
+    DOCKET_PRICE_LOOKUP_DOCKET_PRO: DOCKET_PRO_MONTHLY_LOOKUP_KEY,
+    STRIPE_PRICE_DOCKET_PRO: priceId,
+    STRIPE_BILLING_PORTAL_CONFIG_ID: portalConfigId,
+    STRIPE_WEBHOOK_SECRET: webhookSecret,
+  };
 }
 
 /** Reconcile one Stripe account to Docket Pro's declared billing state. */
@@ -251,11 +271,11 @@ export async function reconcileDocketStripe(
 
   const priceInput: StripePriceInput = {
     productId: product.id,
-    currency: 'usd',
-    unitAmount: 800,
-    interval: 'month',
+    currency: PLAN_CATALOG.docket_pro.listPrice.currency,
+    unitAmount: DOCKET_PRO_MONTHLY_PRICE_CENTS,
+    interval: PLAN_CATALOG.docket_pro.listPrice.interval,
     lookupKey: DOCKET_PRO_MONTHLY_LOOKUP_KEY,
-    nickname: 'Docket Pro — monthly',
+    nickname: `${PLAN_CATALOG.docket_pro.name} — monthly`,
     metadata: managedMetadata('monthly_price'),
   };
   const existingPrice = only(
@@ -298,17 +318,7 @@ export async function reconcileDocketStripe(
 
   if (cliSigningSecret) {
     actions.push('configured Stripe CLI webhook forwarding');
-    return {
-      values: {
-        BILLING_ENABLED: 'false',
-        BILLING_RECONCILIATION_MODE: 'off',
-        DOCKET_PRICE_LOOKUP_DOCKET_PRO: DOCKET_PRO_MONTHLY_LOOKUP_KEY,
-        STRIPE_PRICE_DOCKET_PRO: price.id,
-        STRIPE_BILLING_PORTAL_CONFIG_ID: portal.id,
-        STRIPE_WEBHOOK_SECRET: cliSigningSecret,
-      },
-      actions,
-    };
+    return { values: runtimeValues(price.id, portal.id, cliSigningSecret), actions };
   }
 
   const webhookInput: StripeWebhookInput = {
@@ -348,17 +358,7 @@ export async function reconcileDocketStripe(
   if (!webhookSecret) {
     throw new Error('Stripe did not return the billing webhook signing secret at creation.');
   }
-  return {
-    values: {
-      BILLING_ENABLED: 'false',
-      BILLING_RECONCILIATION_MODE: 'off',
-      DOCKET_PRICE_LOOKUP_DOCKET_PRO: DOCKET_PRO_MONTHLY_LOOKUP_KEY,
-      STRIPE_PRICE_DOCKET_PRO: price.id,
-      STRIPE_BILLING_PORTAL_CONFIG_ID: portal.id,
-      STRIPE_WEBHOOK_SECRET: webhookSecret,
-    },
-    actions,
-  };
+  return { values: runtimeValues(price.id, portal.id, webhookSecret), actions };
 }
 
 function metadata(value: Stripe.Metadata | null): Record<string, string> {

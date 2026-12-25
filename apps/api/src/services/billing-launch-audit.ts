@@ -1,5 +1,6 @@
 /** Read-only launch audit for Docket's durable billing mirror and Stripe ownership. */
 import {
+  isProductKey,
   PRODUCT_CAPABILITY_GRANTS,
   type BillingGateway,
   type ProductCapability,
@@ -117,6 +118,53 @@ export interface BillingLaunchAuditAttestations {
 
 function sameInstant(providerValue: string, storedValue: Date | null): boolean {
   return storedValue !== null && new Date(providerValue).getTime() === storedValue.getTime();
+}
+
+function buildComplimentaryAuditRow(
+  organizationId: string,
+  organizationName: string,
+  entitlement: typeof organizationProductEntitlement.$inferSelect | undefined,
+  exemption: typeof billingExemption.$inferSelect | undefined,
+): BillingLaunchAuditComplimentaryOrganization {
+  const problems: BillingLaunchAuditProblem[] = [];
+  if (entitlement && !exemption) {
+    problems.push({
+      code: 'complimentary_exemption_missing',
+      message: 'A complimentary entitlement has no active audited exemption.',
+    });
+  }
+  if (exemption && !entitlement) {
+    problems.push({
+      code: 'complimentary_entitlement_missing',
+      message: 'An active billing exemption has no complimentary entitlement mirror.',
+    });
+  }
+  if (entitlement && entitlement.status !== 'active') {
+    problems.push({
+      code: 'complimentary_entitlement_inactive',
+      message: `The complimentary Docket Pro entitlement is ${entitlement.status}.`,
+    });
+  }
+  if (entitlement && !isProductKey(entitlement.productKey)) {
+    problems.push({
+      code: 'complimentary_product_invalid',
+      message: `The complimentary entitlement grants ${entitlement.productKey} instead of a recognized Docket product.`,
+    });
+  }
+  const grantsPaidProduct =
+    entitlement?.status === 'active' && isProductKey(entitlement.productKey);
+  return {
+    organizationId,
+    organizationName,
+    status: entitlement?.status ?? null,
+    reason: exemption?.reason ?? null,
+    sharedWorkWritable: grantsPaidProduct,
+    capabilities:
+      grantsPaidProduct && isProductKey(entitlement.productKey)
+        ? PRODUCT_CAPABILITY_GRANTS[entitlement.productKey]
+        : [],
+    problems,
+  };
 }
 
 /**
@@ -317,46 +365,14 @@ export async function auditBillingLaunch(
     ]),
   ].sort();
   const complimentaryRows: BillingLaunchAuditComplimentaryOrganization[] =
-    complimentaryOrganizationIds.map((organizationId) => {
-      const entitlement = complimentaryEntitlementByOrg.get(organizationId);
-      const exemption = activeExemptionByOrg.get(organizationId);
-      const problems: BillingLaunchAuditProblem[] = [];
-      if (entitlement && !exemption) {
-        problems.push({
-          code: 'complimentary_exemption_missing',
-          message: 'A complimentary entitlement has no active audited exemption.',
-        });
-      }
-      if (exemption && !entitlement) {
-        problems.push({
-          code: 'complimentary_entitlement_missing',
-          message: 'An active billing exemption has no complimentary entitlement mirror.',
-        });
-      }
-      if (entitlement && entitlement.status !== 'active') {
-        problems.push({
-          code: 'complimentary_entitlement_inactive',
-          message: `The complimentary Docket Pro entitlement is ${entitlement.status}.`,
-        });
-      }
-      if (entitlement && entitlement.productKey !== 'docket_pro') {
-        problems.push({
-          code: 'complimentary_product_invalid',
-          message: `The complimentary entitlement grants ${entitlement.productKey} instead of Docket Pro.`,
-        });
-      }
-      const grantsDocketPro =
-        entitlement?.status === 'active' && entitlement.productKey === 'docket_pro';
-      return {
+    complimentaryOrganizationIds.map((organizationId) =>
+      buildComplimentaryAuditRow(
         organizationId,
-        organizationName: organizationNameById.get(organizationId) ?? 'Unknown organization',
-        status: entitlement?.status ?? null,
-        reason: exemption?.reason ?? null,
-        sharedWorkWritable: grantsDocketPro,
-        capabilities: grantsDocketPro ? PRODUCT_CAPABILITY_GRANTS.docket_pro : [],
-        problems,
-      };
-    });
+        organizationNameById.get(organizationId) ?? 'Unknown organization',
+        complimentaryEntitlementByOrg.get(organizationId),
+        activeExemptionByOrg.get(organizationId),
+      ),
+    );
   const unresolvedCount =
     rows.reduce((count, row) => count + row.problems.length, 0) +
     complimentaryRows.reduce((count, row) => count + row.problems.length, 0) +

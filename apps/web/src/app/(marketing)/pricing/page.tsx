@@ -1,51 +1,20 @@
+import { buildBillingFaq } from '@docket/billing/catalog';
 import type { Metadata } from 'next';
 import type { JSX } from 'react';
 
 import { ClosingSection } from '@/components/marketing/closing-section';
 import { PricingProducts } from '@/components/marketing/pricing-products';
+import { SUPPORT_EMAIL } from '@/lib/support-contact';
 
 /** Pricing page metadata. */
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'What Docket and Docket Pro cost.',
+  description: 'What Docket, Docket Pro, and Docket for Teams cost.',
 };
 
-interface Faq {
-  question: string;
-  answer: string;
-}
+const FAQS = buildBillingFaq({ supportEmail: SUPPORT_EMAIL });
 
-/**
- * One framing of the price, everywhere: free for one workspace, paid beyond that.
- *
- * @remarks
- * These answers used to contradict the product cards. The cards said the $8 product unlocked multiple
- * workspaces; the FAQ said it triggered when you invited other people. Both cannot be true, and a
- * reader who notices stops believing the rest of the page.
- */
-const FAQS: readonly Faq[] = [
-  {
-    question: 'What does Docket Pro bill?',
-    answer:
-      'Docket Pro bills each organization separately at $8 a month. It does not charge by member.',
-  },
-  {
-    question: 'How does the trial work?',
-    answer:
-      'An organization can try Docket Pro for 14 days. Starting checkout again does not add another trial.',
-  },
-  {
-    question: 'When does Docket Pro renew?',
-    answer: 'Docket Pro renews monthly on the date shown in organization billing settings.',
-  },
-  {
-    question: 'What happens after cancellation?',
-    answer:
-      'A personal workspace returns to free Docket and keeps its data. Shared work becomes read-only after the paid period. You can export or reactivate at any time, and Docket does not delete workspace data when Pro ends.',
-  },
-];
-
-/** Pricing page — products plus a rule-separated FAQ in the editorial register. */
+/** Pricing page — canonical catalog plans plus a rule-separated FAQ in the editorial register. */
 export default function PricingPage(): JSX.Element {
   return (
     <>

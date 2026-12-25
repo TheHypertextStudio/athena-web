@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 
-import { buildCorsMiddleware } from '../../src/cors';
+import { buildCorsMiddleware, isTrustedOrigin, resolveTrustedOrigins } from '../../src/cors';
 
 /** Build a bare Hono app carrying only the CORS middleware under test, plus a stub route. */
 function appWith(trustedOrigins: readonly string[]): Hono {
@@ -276,5 +276,63 @@ describe('buildCorsMiddleware — REST bearer callers', () => {
 
     expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
     expect(res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+  });
+});
+
+describe('resolveTrustedOrigins and isTrustedOrigin', () => {
+  it('merges and normalizes app, marketing, Athena, and admin origins strictly from env', () => {
+    const origins = resolveTrustedOrigins({
+      BETTER_AUTH_TRUSTED_ORIGINS:
+        ' https://app.clearthedocket.com/ , https://clearthedocket.com, https://athena.clearthedocket.com/ ',
+      WEB_URL: 'https://app.clearthedocket.com',
+      MARKETING_URL: 'https://clearthedocket.com',
+      ATHENA_SITE_URL: 'https://athena.clearthedocket.com',
+      ADMIN_URL: 'https://admin.clearthedocket.com/',
+    });
+
+    expect(origins).toEqual([
+      'https://app.clearthedocket.com',
+      'https://clearthedocket.com',
+      'https://athena.clearthedocket.com',
+      'https://admin.clearthedocket.com',
+    ]);
+  });
+
+  it('allows credentialed CORS for configured app, marketing, and Athena origins', async () => {
+    const origins = resolveTrustedOrigins({
+      WEB_URL: 'https://app.clearthedocket.com',
+      MARKETING_URL: 'https://clearthedocket.com',
+      ATHENA_SITE_URL: 'https://athena.clearthedocket.com',
+    });
+    const app = appWith(origins);
+
+    for (const origin of [
+      'https://app.clearthedocket.com',
+      'https://clearthedocket.com',
+      'https://athena.clearthedocket.com',
+    ]) {
+      const res = await app.request('/api/auth/session', { headers: { origin } });
+      expect(res.headers.get('Access-Control-Allow-Origin')).toBe(origin);
+      expect(res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
+    }
+
+    const rejected = await app.request('/api/auth/session', {
+      headers: { origin: 'https://evil.clearthedocket.com.attacker.test' },
+    });
+    expect(rejected.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('validates redirect origins strictly against the configured allowlist', () => {
+    const origins = resolveTrustedOrigins({
+      BETTER_AUTH_TRUSTED_ORIGINS:
+        'https://app.clearthedocket.com,https://clearthedocket.com,https://athena.clearthedocket.com',
+    });
+
+    expect(isTrustedOrigin('https://app.clearthedocket.com/today', origins)).toBe(true);
+    expect(isTrustedOrigin('https://clearthedocket.com/pricing', origins)).toBe(true);
+    expect(isTrustedOrigin('https://athena.clearthedocket.com/', origins)).toBe(true);
+    expect(isTrustedOrigin('https://example.com/steal-session', origins)).toBe(false);
+    expect(isTrustedOrigin('javascript:alert(1)', origins)).toBe(false);
+    expect(isTrustedOrigin('//clearthedocket.com', origins)).toBe(false);
   });
 });

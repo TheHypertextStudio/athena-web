@@ -29,6 +29,7 @@ import {
   organization,
   organizationProductEntitlement,
 } from '@docket/db';
+import { PRODUCT_KEYS } from '@docket/billing/contracts';
 import { resolveProductCapabilitySnapshot } from '@docket/billing/application/entitlement';
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -58,6 +59,14 @@ import { zJson } from '../lib/validate';
 import { capabilityGuard } from '../permissions/capability-guard';
 import { customerBillingEnabled } from '../services/billing-rollout';
 import billingDiscounts from './billing-discounts';
+import {
+  appUrl,
+  BillingListPriceOut,
+  isAllowedReturnTo,
+  priceKeyForPlan,
+  resolveCheckoutPlan,
+  summaryListPrice,
+} from './billing-plan-policy';
 import {
   BillingProductOut,
   blocksCheckoutStart,
@@ -101,15 +110,11 @@ export type SubscriptionOut = z.infer<typeof SubscriptionOut>;
 export const BillingSummaryOut = z.object({
   organizationId: z.string(),
   checkoutEnabled: z.boolean(),
-  listPrice: z.object({
-    amount: z.literal(800),
-    currency: z.literal('usd'),
-    interval: z.literal('month'),
-  }),
+  listPrice: BillingListPriceOut,
   accessMode: z
     .enum(['writable', 'read_only'])
     .describe(
-      'Whether this workspace may change shared work. Personal baseline stays writable; a shared workspace requires active, trialing, grace-valid, or complimentary Docket Pro.',
+      'Whether this workspace may change shared work. Personal baseline stays writable; a shared workspace requires active, trialing, grace-valid, or complimentary paid access.',
     ),
   products: z.array(BillingProductOut),
   canManageBilling: z.boolean(),
@@ -134,15 +139,23 @@ export const BillingSummaryOut = z.object({
 /** Organization billing summary response value. */
 export type BillingSummaryOut = z.infer<typeof BillingSummaryOut>;
 
-/** Body for `POST /checkout`; product, price, redirects, and trial are server policy. */
+/** Body for `POST /checkout`; price, redirects, and trial length are server policy. */
 export const CheckoutBody = z
   .object({
+    planKey: z
+      .enum(PRODUCT_KEYS)
+      .optional()
+      .describe(
+        'Optional paid product key (`docket_pro` for personal workspaces, `docket_teams` for shared organizations). Defaults to the workspace plan.',
+      ),
     returnTo: z
       .string()
       .max(2_000)
-      .refine((value) => value.startsWith('/') && !value.startsWith('//'))
+      .refine(isAllowedReturnTo)
       .optional()
-      .describe('Same-origin product path to restore after Stripe confirms access.'),
+      .describe(
+        'Same-origin product path or configured trusted-origin URL to restore after Stripe confirms access.',
+      ),
   })
   .strict();
 /** Validated checkout-body value. */
@@ -225,24 +238,6 @@ const EXPORT_TTL_DAYS = 14;
 /** Milliseconds in {@link EXPORT_TTL_DAYS}. */
 const EXPORT_TTL_MS = EXPORT_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-/** Resolve the configured default price lookup key / price id for new subscriptions. */
-function defaultPriceKey(): string {
-  return (
-    env.STRIPE_PRICE_DOCKET_PRO ??
-    env.DOCKET_PRICE_LOOKUP_DOCKET_PRO ??
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
-    env.STRIPE_PRICE_TEAM ??
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
-    env.DOCKET_PRICE_LOOKUP_TEAM ??
-    'docket_pro_monthly'
-  );
-}
-
-/** Build an absolute app URL for the given path (checkout success/cancel defaults). */
-function appUrl(path: string): string {
-  return `${env.WEB_URL}${path}`;
-}
-
 /** Load the org row for the actor's org, or 404 if it is missing/already purged. */
 async function loadOrg(orgId: string): Promise<typeof organization.$inferSelect> {
   const rows = await db.select().from(organization).where(eq(organization.id, orgId)).limit(1);
@@ -315,7 +310,7 @@ const billing = new Hono<AppEnv>()
           env.BILLING_CANARY_EMAILS,
           c.get('session')?.user,
         ),
-        listPrice: { amount: 800, currency: 'usd', interval: 'month' },
+        listPrice: summaryListPrice(org.isPersonal, products),
         accessMode: sharedWorkAccess.kind === 'entitled' ? 'writable' : 'read_only',
         canManageBilling: actorCtx.capabilities.includes('manage'),
         effectiveDiscount:
@@ -383,7 +378,8 @@ Side effect: creates a checkout session. Docket Pro ownership changes only after
       }
       const { orgId } = c.get('actorCtx');
       const input = c.req.valid('json');
-      await loadOrg(orgId);
+      const org = await loadOrg(orgId);
+      const plan = resolveCheckoutPlan(org.isPersonal, input.planKey);
       const now = new Date();
       const existing = await db
         .select({
@@ -393,9 +389,8 @@ Side effect: creates a checkout session. Docket Pro ownership changes only after
           trialEndsAt: organizationProductEntitlement.trialEndsAt,
         })
         .from(organizationProductEntitlement)
-        .where(eq(organizationProductEntitlement.organizationId, orgId))
-        .limit(1);
-      if (blocksCheckoutStart(existing[0], now)) {
+        .where(eq(organizationProductEntitlement.organizationId, orgId));
+      if (existing.some((entitlement) => blocksCheckoutStart(entitlement, now))) {
         throw new SubscriptionExistsError();
       }
 
@@ -403,7 +398,7 @@ Side effect: creates a checkout session. Docket Pro ownership changes only after
       const lease = await acquireCheckoutAttempt(
         db,
         orgId,
-        'docket_pro',
+        plan.key,
         now,
         new Date(now.getTime() + 24 * 60 * 60 * 1000),
       );
@@ -443,10 +438,11 @@ Side effect: creates a checkout session. Docket Pro ownership changes only after
       const result = await gateway.createCheckoutSession({
         referenceId: orgId,
         customerId: account.stripeCustomerId,
-        priceKey: defaultPriceKey(),
+        productKey: plan.key,
+        priceKey: priceKeyForPlan(plan.key),
         successUrl: appUrl(`/billing/return?org=${orgId}&status=success&returnTo=${returnQuery}`),
         cancelUrl: appUrl(`/billing/return?org=${orgId}&status=cancel&returnTo=${returnQuery}`),
-        trialDays: existing.length === 0 && account.trialConsumedAt === null ? 14 : 0,
+        trialDays: existing.length === 0 && account.trialConsumedAt === null ? plan.trialDays : 0,
         ...(award?.providerCouponId ? { couponId: award.providerCouponId } : {}),
         idempotencyKey: `docket:checkout:${lease.id}`,
       });
@@ -472,7 +468,7 @@ Side effect: creates a checkout session. Docket Pro ownership changes only after
         .where(
           and(
             eq(organizationProductEntitlement.organizationId, orgId),
-            eq(organizationProductEntitlement.productKey, 'docket_pro'),
+            inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
             eq(organizationProductEntitlement.status, 'active'),
             eq(organizationProductEntitlement.source, 'complimentary'),
           ),

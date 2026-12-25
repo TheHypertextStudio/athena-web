@@ -33,6 +33,7 @@ import { restProtectedResourceMetadata } from './auth/rest-resource-metadata';
 import type { AppEnv } from './context';
 import { registerPublicApiBoundary } from './api-version-middleware';
 import { getContainer } from './container';
+import { resolveTrustedOrigins } from './cors';
 import { auditSealedCredentials } from './lib/credential-recovery';
 import { flushDeferredWork } from './lib/after-response';
 import { startDevScheduler } from './dev-scheduler';
@@ -74,10 +75,7 @@ import { MAX_REQUEST_BYTES, rejectOversizedBody } from './lib/http-limits';
 
 import { demoAdmissionMiddleware } from './lib/demo-admission';
 
-const trustedOrigins =
-  env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',')
-    .map((s) => s.trim())
-    .filter(Boolean) ?? [];
+const trustedOrigins = resolveTrustedOrigins(env);
 
 /** The root HTTP server: global middleware, the auth mount, the `/v1` app, and docs. */
 export const server = new Hono<AppEnv>();

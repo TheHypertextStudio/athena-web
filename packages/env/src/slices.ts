@@ -257,6 +257,10 @@ export const stripeServer = {
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   DOCKET_PRICE_LOOKUP_DOCKET_PRO: z.string().optional(),
   STRIPE_PRICE_DOCKET_PRO: z.string().optional(),
+  /** Stripe lookup key for Docket for Teams base monthly billing (`docket_teams_monthly`). */
+  DOCKET_PRICE_LOOKUP_DOCKET_TEAMS: z.string().optional(),
+  /** Stripe price id (`price_...`) for Docket for Teams base monthly billing. */
+  STRIPE_PRICE_DOCKET_TEAMS: z.string().optional(),
   /** @deprecated One-release compatibility for the former Docket Team product name. */
   DOCKET_PRICE_LOOKUP_TEAM: z.string().optional(),
   /** @deprecated The annual Team product is no longer sold. */
@@ -451,6 +455,10 @@ export const hostsServer = {
   PUBLIC_ROOT_DOMAIN: z.string().min(1).optional(),
   /** Operator back-office origin. Absent ⇒ `https://admin.<apex>`. */
   ADMIN_URL: z.string().min(1).optional(),
+  /** Public marketing site origin (e.g. `https://clearthedocket.com`). */
+  MARKETING_URL: z.string().min(1).optional(),
+  /** Public Athena product site origin (e.g. `https://athena.clearthedocket.com`). */
+  ATHENA_SITE_URL: z.string().min(1).optional(),
   /** Host serving slug-based published briefs. Absent ⇒ `briefs.<apex>`. */
   PUBLIC_BRIEF_HOST: z.string().min(1).optional(),
   /**

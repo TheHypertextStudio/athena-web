@@ -1,44 +1,24 @@
+import { buildTeamsMailto, PLAN_TIERS } from '@docket/billing/catalog';
 import { Check } from '@docket/ui/icons';
 import { Button, Text } from '@docket/ui/primitives';
 import Link from 'next/link';
 import type { JSX } from 'react';
 
 import { signUpUrl, startDocketProUrl } from '@/lib/marketing-links';
+import { SUPPORT_EMAIL } from '@/lib/support-contact';
 
-interface Product {
-  readonly name: string;
-  readonly price: string;
-  readonly cadence: string;
-  readonly description: string;
-  readonly features: readonly string[];
-  readonly cta: string;
-  readonly href: string;
-  readonly featured?: boolean;
+function resolveCtaHref(target: 'app' | 'billing' | 'teams-mail'): string {
+  switch (target) {
+    case 'app':
+      return signUpUrl;
+    case 'billing':
+      return startDocketProUrl;
+    case 'teams-mail':
+      return buildTeamsMailto(SUPPORT_EMAIL);
+  }
 }
 
-const PRODUCTS: readonly Product[] = [
-  {
-    name: 'Docket',
-    price: 'Free',
-    cadence: '',
-    description: 'One personal workspace with planning, scheduling, and time tracking.',
-    features: ['Planning', 'Scheduling', 'Time tracking'],
-    cta: 'Create free account',
-    href: signUpUrl,
-  },
-  {
-    name: 'Docket Pro',
-    price: '$8',
-    cadence: 'per organization each month',
-    description: 'Shared work, integrations, MCP, and current Athena functionality.',
-    features: ['Shared work', 'Integrations', 'MCP', 'Athena and voice'],
-    cta: 'Add Docket Pro',
-    href: startDocketProUrl,
-    featured: true,
-  },
-];
-
-/** Docket products and their current prices. */
+/** Docket products and their canonical prices from `@docket/billing/catalog`. */
 export function PricingProducts(): JSX.Element {
   return (
     <section id="pricing" className="mx-auto w-full max-w-6xl scroll-mt-20 px-6 py-20">
@@ -48,54 +28,65 @@ export function PricingProducts(): JSX.Element {
           Pricing
         </Text>
       </div>
-      <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:max-w-2xl">
-        {PRODUCTS.map((product) => (
-          <div
-            key={product.name}
-            className={`bg-paper flex flex-col gap-6 rounded-md border p-6 ${
-              product.featured ? 'border-ink' : 'border-outline-variant'
-            }`}
-          >
-            <div className="flex flex-col gap-2">
-              <Text as="h2" token="title-large">
-                {product.name}
-              </Text>
-              <div className="flex items-baseline gap-1.5">
-                <Text token="display-small" numeric>
-                  {product.price}
-                </Text>
-                {product.cadence ? (
-                  <Text token="label-medium" tone="muted">
-                    {product.cadence}
-                  </Text>
-                ) : null}
-              </div>
-              <Text as="p" token="body-medium" tone="muted">
-                {product.description}
-              </Text>
-            </div>
-            <ul className="border-outline-variant flex flex-col gap-2.5 border-t pt-5">
-              {product.features.map((feature) => (
-                <Text as="li" key={feature} token="body-medium" className="flex items-start gap-2">
-                  <Check className="text-sienna mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>{feature}</span>
-                </Text>
-              ))}
-            </ul>
-            <Button
-              asChild
-              variant={product.featured ? 'default' : 'secondary'}
-              className="mt-auto w-full"
+      <div className="mt-12 grid gap-6 md:grid-cols-3">
+        {PLAN_TIERS.map((plan) => {
+          const featured = plan.planKey === 'docket_pro';
+          const href = resolveCtaHref(plan.ctaHref);
+          const isExternal = href.startsWith('mailto:');
+          return (
+            <div
+              key={plan.planKey}
+              className={`bg-paper flex flex-col gap-6 rounded-md border p-6 ${
+                featured ? 'border-ink' : 'border-outline-variant'
+              }`}
             >
-              <Link
-                href={product.href}
-                {...(product.href === startDocketProUrl ? { prefetch: false } : {})}
+              <div className="flex flex-col gap-2">
+                <Text as="h2" token="title-large">
+                  {plan.name}
+                </Text>
+                <div className="flex items-baseline gap-1.5">
+                  <Text token="display-small" numeric>
+                    {plan.price}
+                  </Text>
+                  {plan.priceUnit ? (
+                    <Text token="label-medium" tone="muted">
+                      {plan.priceUnit}
+                    </Text>
+                  ) : null}
+                </div>
+                <Text as="p" token="body-medium" tone="muted">
+                  {plan.summary}
+                </Text>
+              </div>
+              <ul className="border-outline-variant flex flex-col gap-2.5 border-t pt-5">
+                {plan.features.map((feature) => (
+                  <Text
+                    as="li"
+                    key={feature}
+                    token="body-medium"
+                    className="flex items-start gap-2"
+                  >
+                    <Check className="text-sienna mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>{feature}</span>
+                  </Text>
+                ))}
+              </ul>
+              <Button
+                asChild
+                variant={featured ? 'default' : 'secondary'}
+                className="mt-auto w-full"
               >
-                {product.cta}
-              </Link>
-            </Button>
-          </div>
-        ))}
+                {isExternal ? (
+                  <a href={href}>{plan.ctaLabel}</a>
+                ) : (
+                  <Link href={href} {...(href === startDocketProUrl ? { prefetch: false } : {})}>
+                    {plan.ctaLabel}
+                  </Link>
+                )}
+              </Button>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

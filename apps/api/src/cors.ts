@@ -165,6 +165,75 @@ const EXPOSED_RESPONSE_HEADERS = [
   'Retry-After',
 ];
 
+/** Environment subset used to derive normalized trusted browser origins for CORS and redirects. */
+export interface TrustedOriginsEnv {
+  /** Comma-separated allowlist of trusted browser origins (`BETTER_AUTH_TRUSTED_ORIGINS`). */
+  readonly BETTER_AUTH_TRUSTED_ORIGINS?: string | undefined;
+  /** Product web application origin (`WEB_URL`). */
+  readonly WEB_URL?: string | undefined;
+  /** Operator console origin (`ADMIN_URL`). */
+  readonly ADMIN_URL?: string | undefined;
+  /** Public Docket marketing site origin (`MARKETING_URL`). */
+  readonly MARKETING_URL?: string | undefined;
+  /** Public Athena product site origin (`ATHENA_SITE_URL`). */
+  readonly ATHENA_SITE_URL?: string | undefined;
+}
+
+/** Normalize a raw URL or origin string to its canonical HTTP(S) `.origin`, or `null` if invalid. */
+function normalizeHttpOrigin(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Derive the deduplicated, normalized list of trusted browser origins from environment config.
+ *
+ * @remarks
+ * Combines `BETTER_AUTH_TRUSTED_ORIGINS` with any explicitly configured site origins
+ * (`WEB_URL`, `ADMIN_URL`, `MARKETING_URL`, `ATHENA_SITE_URL`) so deployments separating the
+ * product app, marketing site, and Athena site never duplicate or hardcode hostnames in code.
+ *
+ * @param source - Environment variables carrying origin URLs.
+ * @returns Deduplicated canonical HTTP(S) origins without trailing slashes.
+ */
+export function resolveTrustedOrigins(source: TrustedOriginsEnv): readonly string[] {
+  const fromCsv = source.BETTER_AUTH_TRUSTED_ORIGINS?.split(',') ?? [];
+  const rawCandidates = [
+    ...fromCsv,
+    source.WEB_URL,
+    source.ADMIN_URL,
+    source.MARKETING_URL,
+    source.ATHENA_SITE_URL,
+  ];
+  const seen = new Set<string>();
+  for (const candidate of rawCandidates) {
+    const origin = normalizeHttpOrigin(candidate);
+    if (origin) seen.add(origin);
+  }
+  return [...seen];
+}
+
+/**
+ * Check whether an absolute HTTP(S) URL belongs to one of the configured trusted origins.
+ *
+ * @param candidate - Absolute URL string to validate before redirecting or echoing back.
+ * @param trustedOrigins - Normalized trusted origins returned by {@link resolveTrustedOrigins}.
+ * @returns True only when `candidate` parses as an HTTP(S) URL whose `.origin` is allowlisted.
+ */
+export function isTrustedOrigin(candidate: string, trustedOrigins: readonly string[]): boolean {
+  const origin = normalizeHttpOrigin(candidate);
+  if (!origin) return false;
+  return trustedOrigins.includes(origin);
+}
+
 /**
  * Build the CORS middleware, which answers differently for credentialed and public routes.
  *

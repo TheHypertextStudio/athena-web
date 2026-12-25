@@ -3,6 +3,30 @@ import { env } from './env';
 
 import type { AppRuntimeEnv } from './container';
 
+function stripePriceRuntimeEnv(): Partial<AppRuntimeEnv> {
+  return {
+    ...(env.STRIPE_PRICE_DOCKET_PRO
+      ? { STRIPE_PRICE_DOCKET_PRO: env.STRIPE_PRICE_DOCKET_PRO }
+      : {}),
+    ...(env.DOCKET_PRICE_LOOKUP_DOCKET_PRO
+      ? { DOCKET_PRICE_LOOKUP_DOCKET_PRO: env.DOCKET_PRICE_LOOKUP_DOCKET_PRO }
+      : {}),
+    ...(env.STRIPE_PRICE_DOCKET_TEAMS
+      ? { STRIPE_PRICE_DOCKET_TEAMS: env.STRIPE_PRICE_DOCKET_TEAMS }
+      : {}),
+    ...(env.DOCKET_PRICE_LOOKUP_DOCKET_TEAMS
+      ? { DOCKET_PRICE_LOOKUP_DOCKET_TEAMS: env.DOCKET_PRICE_LOOKUP_DOCKET_TEAMS }
+      : {}),
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
+    ...(env.STRIPE_PRICE_TEAM ? { STRIPE_PRICE_TEAM: env.STRIPE_PRICE_TEAM } : {}),
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
+    ...(env.DOCKET_PRICE_LOOKUP_TEAM
+      ? // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
+        { DOCKET_PRICE_LOOKUP_TEAM: env.DOCKET_PRICE_LOOKUP_TEAM }
+      : {}),
+  };
+}
+
 function billingRuntimeEnv(): Partial<AppRuntimeEnv> {
   return {
     BILLING_ENABLED: env.BILLING_ENABLED,
@@ -12,19 +36,7 @@ function billingRuntimeEnv(): Partial<AppRuntimeEnv> {
       ? { STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID: env.STRIPE_HYPERTEXT_STUDIO_ACCOUNT_ID }
       : {}),
     ...(env.STRIPE_WEBHOOK_SECRET ? { STRIPE_WEBHOOK_SECRET: env.STRIPE_WEBHOOK_SECRET } : {}),
-    ...(env.STRIPE_PRICE_DOCKET_PRO
-      ? { STRIPE_PRICE_DOCKET_PRO: env.STRIPE_PRICE_DOCKET_PRO }
-      : {}),
-    ...(env.DOCKET_PRICE_LOOKUP_DOCKET_PRO
-      ? { DOCKET_PRICE_LOOKUP_DOCKET_PRO: env.DOCKET_PRICE_LOOKUP_DOCKET_PRO }
-      : {}),
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
-    ...(env.STRIPE_PRICE_TEAM ? { STRIPE_PRICE_TEAM: env.STRIPE_PRICE_TEAM } : {}),
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
-    ...(env.DOCKET_PRICE_LOOKUP_TEAM
-      ? // eslint-disable-next-line @typescript-eslint/no-deprecated -- One-release compatibility for the former Docket Team configuration.
-        { DOCKET_PRICE_LOOKUP_TEAM: env.DOCKET_PRICE_LOOKUP_TEAM }
-      : {}),
+    ...stripePriceRuntimeEnv(),
     ...(env.STRIPE_BILLING_PORTAL_CONFIG_ID
       ? { STRIPE_BILLING_PORTAL_CONFIG_ID: env.STRIPE_BILLING_PORTAL_CONFIG_ID }
       : {}),

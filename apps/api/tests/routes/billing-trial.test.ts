@@ -52,11 +52,11 @@ beforeAll(async () => {
   billing = (await import('../../src/routes/billing')).default;
 });
 
-async function makeBareOrg(): Promise<string> {
+async function makeBareOrg(isPersonal = false): Promise<string> {
   const slug = `trial-${Math.random().toString(36).slice(2, 10)}`;
   const rows = await db
     .insert(organization)
-    .values({ name: slug, slug, lifecycleState: 'active' })
+    .values({ name: slug, slug, isPersonal, lifecycleState: 'active' })
     .returning({ id: organization.id });
   const id = assertDefined(rows[0]).id;
   await clearDocketPro(db, await import('@docket/db'), id);
@@ -64,37 +64,55 @@ async function makeBareOrg(): Promise<string> {
 }
 
 describe('POST /billing/trial', () => {
-  it('starts a 14-day complimentary trial and unlocks Docket Pro capabilities immediately', async () => {
-    const orgId = await makeBareOrg();
-    const before = await resolveProductCapability(db, orgId, 'integrations');
+  it('starts a 14-day complimentary trial matching workspace SKU (Pro personal, Teams shared)', async () => {
+    const personalOrgId = await makeBareOrg(true);
+    const sharedOrgId = await makeBareOrg(false);
+    const before = await resolveProductCapability(db, personalOrgId, 'integrations');
     expect(before.kind).toBe('product-required');
 
-    const res = await billingApp(orgId).request('/trial', { method: 'POST' });
+    const res = await billingApp(personalOrgId).request('/trial', { method: 'POST' });
     expect(res.status).toBe(201);
     const body = (await res.json()) as {
       productKey: string;
+      name: string;
       status: string;
       source: string;
       trialEndsAt: string | null;
       cancelAtPeriodEnd: boolean;
     };
     expect(body.productKey).toBe('docket_pro');
+    expect(body.name).toBe('Docket Pro');
     expect(body.status).toBe('trialing');
     expect(body.source).toBe('complimentary');
     expect(body.cancelAtPeriodEnd).toBe(true);
     expect(body.trialEndsAt).toBeTypeOf('string');
 
-    const after = await resolveProductCapability(db, orgId, 'integrations');
+    const after = await resolveProductCapability(db, personalOrgId, 'integrations');
     expect(after).toEqual({
       kind: 'entitled',
       productKey: 'docket_pro',
       source: 'complimentary',
     });
 
+    const teamsRes = await billingApp(sharedOrgId).request('/trial', { method: 'POST' });
+    expect(teamsRes.status).toBe(201);
+    await expect(teamsRes.json()).resolves.toMatchObject({
+      productKey: 'docket_teams',
+      name: 'Docket for Teams',
+      status: 'trialing',
+      source: 'complimentary',
+      cancelAtPeriodEnd: true,
+    });
+    await expect(resolveProductCapability(db, sharedOrgId, 'shared_work')).resolves.toEqual({
+      kind: 'entitled',
+      productKey: 'docket_teams',
+      source: 'complimentary',
+    });
+
     const [acct] = await db
       .select({ trialConsumedAt: organizationBillingAccount.trialConsumedAt })
       .from(organizationBillingAccount)
-      .where(eq(organizationBillingAccount.organizationId, orgId));
+      .where(eq(organizationBillingAccount.organizationId, personalOrgId));
     expect(acct?.trialConsumedAt).toBeInstanceOf(Date);
   });
 

@@ -95,6 +95,10 @@ export const apiHosts = {
   api: env.API_URL,
   /** Origin the operator console answers on (`ADMIN_URL`). */
   admin: env.ADMIN_URL,
+  /** Origin the public Docket marketing site answers on (`MARKETING_URL`). */
+  marketing: env.MARKETING_URL,
+  /** Origin the public Athena site answers on (`ATHENA_SITE_URL`). */
+  athenaSite: env.ATHENA_SITE_URL,
   /** Bare host published briefs are served from (`PUBLIC_BRIEF_HOST`). */
   brief: env.PUBLIC_BRIEF_HOST,
   /** Bare host Athena receives mail on (`ATHENA_INBOUND_MAIL_HOST`). */
@@ -128,7 +132,13 @@ export function requireEnvOrigin(value: string | undefined, name: string): strin
  * is a routing question. `.hostname`, not `.host`: a request's `Host` header is compared without
  * a port, and `localhost:3000` would never match.
  */
-export const OWN_HOSTS: readonly string[] = [apiHosts.app, apiHosts.api, apiHosts.admin]
+export const OWN_HOSTS: readonly string[] = [
+  apiHosts.app,
+  apiHosts.api,
+  apiHosts.admin,
+  apiHosts.marketing,
+  apiHosts.athenaSite,
+]
   .filter((value): value is string => value !== undefined)
   .map((origin) => new URL(origin).hostname)
   .concat([apiHosts.brief, apiHosts.athenaMail].filter((v): v is string => v !== undefined));

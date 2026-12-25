@@ -1,5 +1,6 @@
 'use client';
 
+import { formatUsdCents, PLAN_CATALOG } from '@docket/billing/catalog';
 import { Button } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -11,14 +12,19 @@ import { LoadFailure } from '@/components/feedback';
 export default function StartBillingPage(): JSX.Element {
   const { orgs, orgsLoading, orgsError } = useActiveOrg();
 
+  const proPlan = PLAN_CATALOG.docket_pro;
+  const teamsPlan = PLAN_CATALOG.docket_teams;
+
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 py-12">
       <div className="flex flex-col gap-2">
         <h1 className="text-on-surface text-headline-small">Choose a workspace</h1>
         <p className="text-on-surface-variant text-body-large">
-          Docket Pro costs $8 USD per organization each month, plus tax where required. Each
-          eligible workspace can start one 14-day trial. Billing settings will identify the role
-          that can approve the purchase.
+          {proPlan.name} costs {formatUsdCents(proPlan.monthlyPriceCents)} USD per month for a
+          personal workspace with a {String(proPlan.trialDays)}-day free trial. {teamsPlan.name}{' '}
+          starts at {formatUsdCents(teamsPlan.monthlyPriceCents)} USD per month for up to{' '}
+          {String(teamsPlan.includedMembers)} people on a shared organization, plus tax where
+          required. Billing settings will identify the role that can approve the purchase.
         </p>
       </div>
 

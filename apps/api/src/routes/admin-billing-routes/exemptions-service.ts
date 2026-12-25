@@ -5,7 +5,7 @@
  * provider eligibility checks, runs the transactional entitlement grant/revocation, and
  * dispatches essential billing notices. Imports only `shared.ts` within this directory.
  */
-import type { Subscription } from '@docket/billing/contracts';
+import { PRODUCT_KEYS, type Subscription } from '@docket/billing/contracts';
 import {
   billingExemption,
   billingProviderSync,
@@ -13,7 +13,7 @@ import {
   organizationBillingAccount,
   organizationProductEntitlement,
 } from '@docket/db';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { getContainer } from '../../container';
 import { ConflictError, NotFoundError } from '../../error';
@@ -41,7 +41,7 @@ async function assertNoActiveStripeEntitlement(organizationId: string): Promise<
     .where(
       and(
         eq(organizationProductEntitlement.organizationId, organizationId),
-        eq(organizationProductEntitlement.productKey, 'docket_pro'),
+        inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
       ),
     )
     .limit(1);
@@ -253,7 +253,7 @@ export async function revokeBillingExemption(
       .where(
         and(
           eq(organizationProductEntitlement.organizationId, organizationId),
-          eq(organizationProductEntitlement.productKey, 'docket_pro'),
+          inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
           eq(organizationProductEntitlement.source, 'complimentary'),
         ),
       );

@@ -5,6 +5,7 @@
  * Consumed by `state-and-trial.ts`, `partner-awards-service.ts`, and `exemptions-service.ts`.
  * Imports only leaf `schemas.ts` within this directory.
  */
+import { DOCKET_PRO_MONTHLY_LOOKUP_KEY } from '@docket/billing/catalog';
 import type { Subscription } from '@docket/billing/contracts';
 import { billingDiscountAward, db } from '@docket/db';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -49,7 +50,7 @@ export function docketProPriceKey(): string {
     env.STRIPE_PRICE_TEAM ??
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- Compatibility for the former Docket Team configuration.
     env.DOCKET_PRICE_LOOKUP_TEAM ??
-    'docket_pro_monthly'
+    DOCKET_PRO_MONTHLY_LOOKUP_KEY
   );
 }
 

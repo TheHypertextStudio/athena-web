@@ -23,7 +23,7 @@ import {
   completeProviderEvent,
   getBillingCustomer,
 } from '@docket/billing/application/provider-state';
-import type { BillingEvent, BillingGateway } from '@docket/billing/contracts';
+import { PRODUCT_KEYS, type BillingEvent, type BillingGateway } from '@docket/billing/contracts';
 import {
   billingDiscountAward,
   billingDiscountProgram,
@@ -31,7 +31,7 @@ import {
   organizationBillingAccount,
   organizationProductEntitlement,
 } from '@docket/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 
 import { getContainer } from '../container';
@@ -128,7 +128,7 @@ const webhooks = new Hono().post('/webhook', async (c) => {
         .where(
           and(
             eq(organizationProductEntitlement.organizationId, event.referenceId),
-            eq(organizationProductEntitlement.productKey, 'docket_pro'),
+            inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
           ),
         )
         .limit(1)
@@ -273,7 +273,7 @@ const webhooks = new Hono().post('/webhook', async (c) => {
         .where(
           and(
             eq(organizationProductEntitlement.organizationId, event.referenceId),
-            eq(organizationProductEntitlement.productKey, 'docket_pro'),
+            inArray(organizationProductEntitlement.productKey, [...PRODUCT_KEYS]),
           ),
         )
         .limit(1);

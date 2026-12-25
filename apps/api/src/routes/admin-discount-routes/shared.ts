@@ -5,6 +5,11 @@
  * response mappers, price-key resolution, and evidence-deletion scheduling for sibling modules.
  */
 import {
+  DOCKET_PRO_MONTHLY_LOOKUP_KEY,
+  DOCKET_TEAMS_MONTHLY_LOOKUP_KEY,
+  type PaidPlanKey,
+} from '@docket/billing/catalog';
+import {
   billingDiscountApplication,
   type billingDiscountAward,
   billingDiscountEvidence,
@@ -125,8 +130,15 @@ export async function scheduleEvidenceDeletion(
     .where(eq(billingDiscountEvidence.applicationId, applicationId));
 }
 
-/** Resolve the Stripe price or lookup key used when creating a Docket Pro discount coupon. */
-export function resolveProPriceKey(): string {
+/** Resolve the Stripe price or lookup key for one paid Docket plan. */
+export function resolvePlanPriceKey(planKey: PaidPlanKey): string {
+  if (planKey === 'docket_teams') {
+    return (
+      env.STRIPE_PRICE_DOCKET_TEAMS ??
+      env.DOCKET_PRICE_LOOKUP_DOCKET_TEAMS ??
+      DOCKET_TEAMS_MONTHLY_LOOKUP_KEY
+    );
+  }
   return (
     env.STRIPE_PRICE_DOCKET_PRO ??
     env.DOCKET_PRICE_LOOKUP_DOCKET_PRO ??
@@ -134,8 +146,13 @@ export function resolveProPriceKey(): string {
     env.STRIPE_PRICE_TEAM ??
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- Compatibility for the former Docket Team configuration.
     env.DOCKET_PRICE_LOOKUP_TEAM ??
-    'docket_pro_monthly'
+    DOCKET_PRO_MONTHLY_LOOKUP_KEY
   );
+}
+
+/** Resolve the Stripe price or lookup key used when creating a Docket Pro discount coupon. */
+export function resolveProPriceKey(): string {
+  return resolvePlanPriceKey('docket_pro');
 }
 
 /** Human-readable label for the public discount program. */

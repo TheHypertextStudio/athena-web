@@ -1,11 +1,12 @@
 import type Stripe from 'stripe';
 
-import type {
-  BillingEvent,
-  BillingEventType,
-  CheckoutSessionInput,
-  Subscription,
-  SubscriptionStatus,
+import {
+  isProductKey,
+  type BillingEvent,
+  type BillingEventType,
+  type CheckoutSessionInput,
+  type Subscription,
+  type SubscriptionStatus,
 } from '../contracts';
 
 /** The Stripe subscription fields Docket reads while normalizing billing state. */
@@ -144,6 +145,29 @@ export function mapEventType(
   }
 }
 
+function extractProductKey(
+  metadata: Record<string, string> | null | undefined,
+): Subscription['productKey'] {
+  const raw = metadata?.['productKey'];
+  return raw && isProductKey(raw) ? raw : undefined;
+}
+
+function extractDiscounts(discounts: StripeSubscriptionView['discounts']): {
+  readonly discountIds: string[];
+  readonly couponIds: string[];
+} {
+  const discountIds = (discounts ?? []).flatMap((discount) =>
+    typeof discount === 'string' ? [discount] : discount.id ? [discount.id] : [],
+  );
+  const couponIds = (discounts ?? []).flatMap((discount) => {
+    if (typeof discount === 'string') return [];
+    const coupon = discount.source?.coupon;
+    if (typeof coupon === 'string') return [coupon];
+    return coupon?.id ? [coupon.id] : [];
+  });
+  return { discountIds, couponIds };
+}
+
 /**
  * Map a Stripe `Subscription` object onto the port's {@link Subscription}.
  *
@@ -159,24 +183,18 @@ export function toSubscription(
   fallbackReferenceId?: string,
 ): Subscription {
   const referenceId = sub.metadata?.['referenceId'] ?? fallbackReferenceId ?? '';
+  const productKey = extractProductKey(sub.metadata);
   const customerId =
     typeof sub.customer === 'string' ? sub.customer : (sub.customer?.id ?? undefined);
   const periodEndUnix = sub.items?.data?.[0]?.current_period_end ?? 0;
   const cancellationUnix = sub.cancel_at ?? null;
   const accessEndUnix = cancellationUnix ?? periodEndUnix;
-  const discountIds = (sub.discounts ?? []).flatMap((discount) =>
-    typeof discount === 'string' ? [discount] : discount.id ? [discount.id] : [],
-  );
-  const couponIds = (sub.discounts ?? []).flatMap((discount) => {
-    if (typeof discount === 'string') return [];
-    const coupon = discount.source?.coupon;
-    if (typeof coupon === 'string') return [coupon];
-    return coupon?.id ? [coupon.id] : [];
-  });
+  const { discountIds, couponIds } = extractDiscounts(sub.discounts);
   return {
     id: sub.id,
     ...(customerId ? { customerId } : {}),
     referenceId,
+    ...(productKey ? { productKey } : {}),
     status: toStatus(sub.status),
     currentPeriodEnd: new Date(accessEndUnix * 1000).toISOString(),
     cancelAtPeriodEnd: (sub.cancel_at_period_end ?? false) || cancellationUnix !== null,
@@ -249,9 +267,15 @@ export function buildBaseCheckoutParams(
       ...((input.trialDays ?? trialDays) > 0
         ? { trial_period_days: input.trialDays ?? trialDays }
         : {}),
-      metadata: { referenceId: input.referenceId },
+      metadata: {
+        referenceId: input.referenceId,
+        ...(input.productKey ? { productKey: input.productKey } : {}),
+      },
     },
-    metadata: { referenceId: input.referenceId },
+    metadata: {
+      referenceId: input.referenceId,
+      ...(input.productKey ? { productKey: input.productKey } : {}),
+    },
   };
 }
 

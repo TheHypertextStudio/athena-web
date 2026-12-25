@@ -35,6 +35,7 @@ import type {
   Subscription,
   SubscriptionDiscountInput,
 } from '../contracts';
+import { DEFAULT_TRIAL_DAYS } from '../catalog';
 import { defaultHttpClient, type HttpClient } from './http';
 import {
   buildBaseCheckoutParams,
@@ -52,14 +53,7 @@ export {
   toSubscription,
 } from './stripe-mappers';
 
-/**
- * The default free-trial length, in days.
- *
- * @remarks
- * Docket's policy trial (`plan.freeTrial.days: 14` in the engineering plan). Applied to
- * checkout via Stripe's supported `subscription_data.trial_period_days`.
- */
-export const DEFAULT_TRIAL_DAYS = 14;
+export { DEFAULT_TRIAL_DAYS };
 
 /**
  * The Stripe API version Docket pins.
@@ -245,10 +239,7 @@ export class RealStripeGateway implements BillingGateway {
     let customer: Stripe.Customer;
     try {
       customer = await this.stripe.customers.create(
-        {
-          ...(email ? { email } : {}),
-          metadata: { referenceId },
-        },
+        { ...(email ? { email } : {}), metadata: { referenceId } },
         { idempotencyKey: `docket:customer:${referenceId}` },
       );
     } catch (cause) {

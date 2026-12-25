@@ -170,7 +170,7 @@ describe('billing: GET /', () => {
     const res = await app.request('/', { method: 'GET' });
     expect(await json(res)).toEqual({
       organizationId: orgId,
-      listPrice: { amount: 800, currency: 'usd', interval: 'month' },
+      listPrice: { amount: 2900, currency: 'usd', interval: 'month' },
       accessMode: 'read_only',
       canManageBilling: true,
       checkoutEnabled: false,

@@ -3,6 +3,7 @@
 /**
  * `onboarding/step-plan` — choose Free personal Docket or a 14-day cardless Docket Pro trial.
  */
+import { formatUsdCents, PLAN_CATALOG } from '@docket/billing/catalog';
 import { Check } from '@docket/ui/icons/check';
 import { Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
@@ -18,11 +19,14 @@ interface PlanOption {
   readonly features: readonly string[];
 }
 
+const FREE_PLAN = PLAN_CATALOG.docket_free;
+const PRO_PLAN = PLAN_CATALOG.docket_pro;
+
 const PLAN_OPTIONS: readonly PlanOption[] = [
   {
     tier: 'free',
-    name: 'Docket',
-    headline: 'Free',
+    name: FREE_PLAN.name,
+    headline: FREE_PLAN.priceDisplay,
     sub: 'Free forever · upgrade anytime',
     features: [
       'Daily planning & Today focus view',
@@ -32,13 +36,13 @@ const PLAN_OPTIONS: readonly PlanOption[] = [
   },
   {
     tier: 'pro_trial',
-    name: 'Docket Pro',
-    headline: '14-day free trial',
-    sub: '$8/mo after · no card required',
+    name: PRO_PLAN.name,
+    headline: `${String(PRO_PLAN.trialDays)}-day free trial`,
+    sub: `${formatUsdCents(PRO_PLAN.monthlyPriceCents)}/mo after · no card required`,
     features: [
       'Everything in Free',
       'Live sync with Google Calendar, Tasks, Linear & Notion',
-      'Athena — your built-in AI planning assistant & voice',
+      'Athena — your built-in AI planning assistant & voice (waitlist-gated for early access)',
     ],
   },
 ];

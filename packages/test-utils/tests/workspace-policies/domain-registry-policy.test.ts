@@ -10,20 +10,16 @@ import {
   relativeToWorkspaceRoot,
   WORKSPACE_ROOT,
 } from '../workspace';
+import { deployableRuntimeViolations, type DomainRuntimeEntry } from './domain-export-runtimes';
 
 const DOMAIN_REGISTRY_PATH = resolve(WORKSPACE_ROOT, 'domains/registry.json');
 const DOMAIN_ROOT = resolve(WORKSPACE_ROOT, 'domains');
-const DEPLOYABLE_RUNTIMES = new Set(['admin', 'api', 'desktop', 'runner', 'web']);
 const SIMPLE_DOMAIN_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-interface DomainRegistration {
+interface DomainRegistration extends DomainRuntimeEntry {
   readonly allowedRuntimeDependencies: readonly string[];
   readonly description: string;
-  readonly id: string;
-  readonly packageName: string;
   readonly productOwner: string;
-  readonly publicExports: readonly string[];
-  readonly supportedDeployableRuntimes: readonly string[];
 }
 
 interface DomainRegistry {
@@ -189,14 +185,7 @@ function domainRegistryViolations(
         `domains/registry.json entry ${domain.id} duplicates runtime dependency ${duplicate}`,
       );
     }
-    for (const runtime of domain.supportedDeployableRuntimes) {
-      if (!DEPLOYABLE_RUNTIMES.has(runtime)) {
-        violations.push(`domains/registry.json entry ${domain.id} has unknown runtime ${runtime}`);
-      }
-    }
-    for (const duplicate of duplicateValues(domain.supportedDeployableRuntimes)) {
-      violations.push(`domains/registry.json entry ${domain.id} duplicates runtime ${duplicate}`);
-    }
+    violations.push(...deployableRuntimeViolations(domain));
   }
 
   const registrationsByPackage = new Map(
@@ -419,9 +408,10 @@ describe('domain registry policy', () => {
     expect(billing?.supportedDeployableRuntimes).toEqual(['api']);
   });
 
-  it("declares Billing's exact eight public entrypoints", () => {
+  it("declares Billing's exact nine public entrypoints", () => {
     const billing = readDomainRegistry().domains.find(({ id }) => id === 'billing');
     expect(billing?.publicExports).toEqual([
+      './catalog',
       './contracts',
       './adapters/in-memory',
       './adapters/stripe',

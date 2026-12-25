@@ -16,6 +16,7 @@ import {
   relativeToWorkspaceRoot,
   WORKSPACE_ROOT,
 } from '../workspace';
+import { type DomainRuntimes, supportsDeployableRuntime } from './domain-export-runtimes';
 
 type DomainImportRule =
   | 'app-delivery'
@@ -41,10 +42,8 @@ interface DomainImportViolation {
   readonly specifier: string;
 }
 
-interface DomainRegistration {
+interface DomainRegistration extends DomainRuntimes {
   readonly allowedRuntimeDependencies: readonly string[];
-  readonly packageName: string;
-  readonly supportedDeployableRuntimes: readonly string[];
 }
 
 interface DomainRegistry {
@@ -236,7 +235,7 @@ function hasUnsupportedDomainDeployableRuntime(filePath: string, specifier: stri
   return (
     runtime !== undefined &&
     registration !== undefined &&
-    !registration.supportedDeployableRuntimes.includes(runtime)
+    !supportsDeployableRuntime(registration, specifier, runtime)
   );
 }
 

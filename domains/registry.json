@@ -63,6 +63,7 @@
       "productOwner": "Billing",
       "description": "Server-side billing lifecycle and provider behavior.",
       "publicExports": [
+        "./catalog",
         "./contracts",
         "./adapters/in-memory",
         "./adapters/stripe",
@@ -73,7 +74,10 @@
         "./provision"
       ],
       "allowedRuntimeDependencies": ["@docket/db", "drizzle-orm", "stripe"],
-      "supportedDeployableRuntimes": ["api"]
+      "supportedDeployableRuntimes": ["api"],
+      "additionalExportRuntimes": {
+        "./catalog": ["web"]
+      }
     },
     {
       "id": "connections",

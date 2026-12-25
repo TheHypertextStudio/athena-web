@@ -8,11 +8,12 @@ import { workerHostRedirect } from '../../worker-gateway';
 import type { WorkerRuntimeConfig } from '../../worker-runtime-config';
 
 describe('Android Digital Asset Links', () => {
-  it('publishes both Docket Android package names as shared-credential targets', () => {
+  it('publishes Docket and Curfew Android package targets with scoped relations', () => {
     const path = resolve(process.cwd(), 'public/.well-known/assetlinks.json');
     const association = JSON.parse(readFileSync(path, 'utf8')) as unknown;
 
     // Older builds installed as studio.hypertext.docket; Play builds use studio.hypertext.apps.docket.
+    // Curfew only receives verified App Link OAuth callbacks, never shared login credentials.
     expect(association).toEqual([
       {
         relation: [
@@ -39,6 +40,16 @@ describe('Android Digital Asset Links', () => {
             '41:C9:99:79:4E:86:1D:CB:A6:9B:C6:22:7F:C8:C9:A3:88:E5:45:C2:2D:AF:3A:7B:70:4E:33:A0:A9:6C:55:42',
             '55:4F:17:32:0E:B8:53:29:B3:13:BC:F6:39:8C:EB:AF:C2:65:58:CD:8F:1F:3B:01:0A:46:45:D0:35:18:2D:B0',
             'DF:32:69:D4:DC:C9:C4:FE:72:FE:61:62:A0:F4:E9:EE:5F:04:14:47:DC:B3:8E:F6:A9:25:76:FC:38:90:DB:C7',
+          ],
+        },
+      },
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: 'studio.hypertext.curfew',
+          sha256_cert_fingerprints: [
+            '0C:6E:4B:00:DF:75:D9:95:4B:AF:76:DA:E6:E5:80:83:82:DA:D2:E6:57:F4:01:25:2C:90:5E:C7:52:52:E0:D3',
           ],
         },
       },

@@ -209,6 +209,16 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Content-Type', value: 'application/json' }],
       },
       {
+        // RFC 8252 native OAuth fallback: override global Referrer-Policy and prevent caching so
+        // authorization codes in the URL are never stored or sent onward. Framing CSP stays in
+        // the single NON_DOCS_ROUTES rule above.
+        source: '/oauth/callback/native/:platform',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+      {
         // The worker script itself must never be served stale, or a deployed update can sit
         // unnoticed behind a cached copy for as long as the browser's heuristic freshness lasts —
         // and the update prompt only fires when the browser actually re-fetches these bytes and

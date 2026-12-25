@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import process from 'node:process';
 import { test } from 'node:test';
+import { DISCOUNT_PROGRAMS, PLAN_CATALOG } from '@docket/billing/catalog';
 import { resolveAndroidPlayStoreUrl } from '@docket/marketing-sites/config';
 
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
@@ -45,6 +46,7 @@ const documents = pages.map((page) => ({
 }));
 const homeHtml = documents[0]?.html ?? '';
 const downloadHtml = documents.find((doc) => doc.page === 'download/index.html')?.html ?? '';
+const pricingHtml = documents.find((doc) => doc.page === 'pricing/index.html')?.html ?? '';
 
 function artifactSize(directory: URL): number {
   return readdirSync(directory).reduce((total, name) => {
@@ -220,6 +222,14 @@ await test('Play store URL validator accepts only trusted Docket listings and tr
     '',
   );
   assert.equal(resolveAndroidPlayStoreUrl(''), '');
+});
+
+await test('pricing page stays synchronized with @docket/billing/catalog', () => {
+  assert.ok(pricingHtml.includes(PLAN_CATALOG.docket_pro.priceDisplay));
+  assert.ok(pricingHtml.includes(PLAN_CATALOG.docket_teams.priceDisplay));
+  assert.ok(pricingHtml.includes(`${String(PLAN_CATALOG.docket_pro.trialDays)}-day`));
+  assert.ok(pricingHtml.includes(DISCOUNT_PROGRAMS.student.formattedDiscountedPrice));
+  assert.ok(pricingHtml.includes(PLAN_CATALOG.docket_pro.athena.matrixLabel));
 });
 
 await test('robots.txt blocks indexing outside public builds', () => {

@@ -22,6 +22,7 @@
     "exp:report": "node ../../packages/marketing-sites/scripts/experiment-report.ts"
   },
   "dependencies": {
+    "@docket/billing": "workspace:*",
     "@docket/marketing-sites": "workspace:*"
   },
   "devDependencies": {

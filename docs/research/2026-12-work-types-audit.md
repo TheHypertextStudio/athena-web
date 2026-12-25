@@ -59,9 +59,11 @@ per-template status set and no new relationship.
 1. **A screen per template.** Built. `WorkScreen` in `domains/work/src/contracts/work-screen.ts`
    names the date and an optional measured amount. The page reads it from the pinned template
    version. More kinds need only a new value in `domains/work/src/gallery/screens.ts`.
-2. **Choose the screen while editing a template.** Not built. Today a screen comes from Docket's own
-   templates and is kept through copying and editing. Files:
-   `apps/web/src/components/templates/work-template-fields.tsx`, `use-work-template-form.ts`.
+2. **Choose the screen while editing a template.** Built for the web template editor
+   (`apps/web/src/components/templates/work-template-screen-field.tsx`) and MCP `define_template`
+   (`apps/api/src/mcp/template-tools.ts`). Initiative templates can pick Standard overview, Product
+   launch, Fundraising campaign, or a custom date label and optional goal measure. Review views and
+   gallery outlines display the chosen screen.
 3. **Screens for Projects.** Not built. A hiring Project or a grant application would lead with its
    deadline and next Task. `WorkScreen` can be reused; the page is `project-detail-client.tsx`.
 4. **Typed fields on Tasks.** Not built and not recommended yet. It touches every list, filter,

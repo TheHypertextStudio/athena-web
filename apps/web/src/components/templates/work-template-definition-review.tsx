@@ -6,6 +6,7 @@ import { TemplateDisclosure } from './template-disclosure';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
 import { workTemplatesDef } from './work-template-queries';
 import { WorkTemplateReviewStartingValues } from './work-template-review-starting-values';
+import { describeWorkScreen } from './work-template-screen-field';
 import { WorkTemplateReviewChildren } from './work-template-review-children';
 import { WorkTemplateBlueprintSummary } from './work-template-blueprint-summary';
 import { ProgramDefaultScheduleReview } from './program-default-schedule-review';
@@ -88,6 +89,11 @@ function StartingWorkReview({
           heading={false}
           compactProperties
         >
+          {form.definition.screen ? (
+            <p className="text-body-medium text-on-surface-variant">
+              Overview screen: {describeWorkScreen(form.definition.screen)}.
+            </p>
+          ) : null}
           <StartingDocument
             description={form.definition.payload.description}
             compact={compactDocument}

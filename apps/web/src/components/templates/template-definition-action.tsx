@@ -22,7 +22,8 @@ export function templateSectionError(
         if (!section) return true;
         const field = item.path[0];
         if (section === 'purpose') return field === 'name';
-        if (section === 'work') return field === 'payload' || field === 'defaultStatusKey';
+        if (section === 'work')
+          return field === 'payload' || field === 'defaultStatusKey' || field === 'screen';
         return field === 'blueprint' || field === 'defaultSchedules';
       });
   if (issue) {

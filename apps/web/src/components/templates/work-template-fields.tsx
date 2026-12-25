@@ -16,6 +16,7 @@ import {
   WorkTemplateSampleProperties,
   WorkTemplateSampleSummary,
 } from './work-template-sample-fields';
+import { withTemplateScreen, WorkTemplateScreenField } from './work-template-screen-field';
 import type { useWorkTemplateForm } from './use-work-template-form';
 
 type Form = ReturnType<typeof useWorkTemplateForm>;
@@ -83,6 +84,7 @@ export function WorkTemplateFields({
             ))}
           </Select>
         </Field>
+        {form.kind === 'initiative' ? <WorkTemplateScreenField form={form} /> : null}
         {!isBase && (form.kind === 'project' || form.kind === 'task') ? (
           <TeamOfferingField
             orgId={orgId}
@@ -301,11 +303,16 @@ function TemplateKindField({ form, existing }: { form: Form; existing: boolean }
         onChange={(event) => {
           const kind = TemplateTargetType.parse(event.target.value);
           form.setKind(kind);
-          set((value) => ({
-            ...value,
-            defaultStatusKey: null,
-            payload: { targetType: kind, description: value.payload.description ?? '' },
-          }));
+          set((value) =>
+            withTemplateScreen(
+              {
+                ...value,
+                defaultStatusKey: null,
+                payload: { targetType: kind, description: value.payload.description ?? '' },
+              },
+              kind === 'initiative' ? value.screen : undefined,
+            ),
+          );
         }}
       >
         <KindOption kind="initiative" />

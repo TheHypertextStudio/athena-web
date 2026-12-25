@@ -13,6 +13,7 @@ import { useVocabulary } from '@docket/ui/hooks';
 import type { WorkTemplateDefinition } from '@docket/work/work-template-contract';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
 import { calendarRecurrenceSummary } from '@/components/recurrence/repeat-task-control';
+import { describeWorkScreen } from '../work-template-screen-field';
 import {
   galleryStructure,
   galleryReferenceSource,
@@ -197,6 +198,20 @@ export function GalleryWorkOutline({
   const nodes = galleryStructure(definition, sources, identity);
   return (
     <div className="flex min-w-0 flex-col gap-3 sm:gap-6">
+      {definition.screen ? (
+        <Surface
+          as="section"
+          shape="medium"
+          tone="well"
+          pad="comfortable"
+          aria-label="Overview screen"
+        >
+          <h2 className="text-title-medium">Overview screen</h2>
+          <p className="text-body-medium text-on-surface-variant">
+            {describeWorkScreen(definition.screen)}.
+          </p>
+        </Surface>
+      ) : null}
       {nodes.length ? (
         <Collapsible open={includedOpen} onOpenChange={setIncludedOpen}>
           <CollapsibleTrigger asChild>

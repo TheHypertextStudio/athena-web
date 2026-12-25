@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { APP_REDIRECT_ROUTES } from '../src/data/app-routes.ts';
 import worker from '../src/worker.ts';
@@ -108,4 +108,23 @@ await test('the trust files are served here and never redirected', async () => {
     assert.equal(response.status, 200);
     assert.ok(existsSync(new URL(`../public/.well-known/${name}`, import.meta.url)));
   }
+});
+
+await test('accounts linked to Lovelace before the move keep a client document at the old address', async () => {
+  const path = '/.well-known/lattice-client.json';
+  const response = await visit(path);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('location'), null);
+  assert.ok(!reachesWorker(path), 'Cloudflare must answer with the file itself');
+
+  const document = JSON.parse(
+    readFileSync(new URL(`../public${path}`, import.meta.url), 'utf8'),
+  ) as Record<string, unknown>;
+  const site = 'https://clearthedocket.com';
+  assert.equal(document['client_id'], `${site}${path}`);
+  assert.equal(document['client_uri'], site);
+  // Lovelace's approval covers exactly these three values. Changing one ends every older link.
+  assert.equal(document['policy_uri'], `${site}/privacy`);
+  assert.equal(document['tos_uri'], `${site}/terms`);
+  assert.deepEqual(document['contacts'], ['support@clearthedocket.com']);
 });

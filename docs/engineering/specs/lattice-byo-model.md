@@ -371,6 +371,14 @@ use the explicit legacy value. This prevents a deployment's CIMD migration from 
 previously authorized grants or the short-lived attempts already in flight. Keep the legacy value
 until old grants have been refreshed into the new record shape or replaced through reauthorization.
 
+A client ID that is a URL must keep answering at that URL. Lovelace fetches it again on renewal and
+refuses a redirect or a document that names another address. The web app moved from
+`clearthedocket.com` to `app.clearthedocket.com` in December 2026, so the marketing site serves
+`apps/docket-site/public/.well-known/lattice-client.json` for accounts linked before then. New links
+use the app's document. Keep the old file's privacy, terms and support values as they are, because
+Lovelace's approval covers those exact values and a renewal without approval ends the link. Remove the
+file only when no stored grant names the old address.
+
 `apps/web/e2e/lattice/verify-fedcm-live.ts` runs the real Chromium FedCM dialog through CDP in
 headless mode, including code exchange and Docket's authenticated Lattice device request. Supply
 `APP_URL` and, when needed, `LATTICE_BROWSER_STORAGE_STATE` from a normal authenticated test browser

@@ -1,0 +1,14 @@
+{
+  "client_id": "https://clearthedocket.com/.well-known/lattice-client.json",
+  "client_name": "Docket",
+  "client_uri": "https://clearthedocket.com",
+  "policy_uri": "https://clearthedocket.com/privacy",
+  "tos_uri": "https://clearthedocket.com/terms",
+  "contacts": ["support@clearthedocket.com"],
+  "redirect_uris": ["https://api.clearthedocket.com/internal/integrations/lattice/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "openid offline_access lattice:compute:inference lattice:compute:catalog:read",
+  "resource": ["https://lattice.uselovelace.com"]
+}

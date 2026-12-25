@@ -8,14 +8,15 @@
  * because a path missing from either one is answered with this site's 404 page.
  */
 
-/** Paths that moved to the app for good. Browsers remember this answer. */
-const MOVED_PATHS = [
-  '/.well-known/lattice-client.json',
-  '/privacy',
-  '/terms',
-  '/sign-in',
-  '/sign-up',
-] as const;
+/**
+ * Paths that moved to the app for good. Browsers remember this answer.
+ *
+ * @remarks
+ * `/.well-known/lattice-client.json` must stay out of every list here. Accounts linked to Lovelace
+ * before the move still renew with that file's address as their client ID, and Lovelace refuses a
+ * client ID that redirects. `public/.well-known/lattice-client.json` answers for them.
+ */
+const MOVED_PATHS = ['/privacy', '/terms', '/sign-in', '/sign-up'] as const;
 
 /** Trees that moved to the app for good, each without the page at its own root. */
 const MOVED_SUBTREES = ['/legal'] as const;

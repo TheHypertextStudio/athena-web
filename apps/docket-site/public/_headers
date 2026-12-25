@@ -7,3 +7,5 @@
   Cache-Control: public, max-age=3600
 /.well-known/apple-app-site-association
   Content-Type: application/json
+/.well-known/lattice-client.json
+  Cache-Control: public, max-age=300

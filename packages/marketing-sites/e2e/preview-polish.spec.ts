@@ -290,7 +290,7 @@ test('Docket keeps the desktop wordmark and invitation together', async ({ page 
   }
 });
 
-test('Docket gives smaller-phone links room without reducing their type', async ({ page }) => {
+test('Docket keeps smaller-phone footer links compact and readable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -298,8 +298,13 @@ test('Docket gives smaller-phone links room without reducing their type', async 
     await page.evaluate(() => document.fonts.ready);
     const links = page.locator('.footer-directory a');
     for (const link of await links.all()) {
-      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(32);
-      await expect(link).toHaveCSS('font-size', '16px');
+      const box = await link.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(28);
+      expect(box?.height).toBeLessThanOrEqual(36);
+      const fontSize = await link.evaluate((el) =>
+        Number.parseFloat(getComputedStyle(el).fontSize),
+      );
+      expect(fontSize).toBeGreaterThanOrEqual(14);
     }
   }
 });
@@ -332,18 +337,13 @@ test('Docket gives its footer panels responsive insets and keeps directory lists
         directoryWidth: directory.width,
         columns: getComputedStyle(element('.footer-directory')).gridTemplateColumns.split(' ')
           .length,
-        groupSpacing: groups.slice(0, 2).map((group, index) => {
+        groupSpacing: groups.map((group) => {
           const heading = group.querySelector('h3');
           const links = Array.from(group.querySelectorAll('a'));
-          const following = groups[index + 2]?.querySelector('h3');
-          if (!heading || !links.length || !following)
-            throw new Error('The directory groups are incomplete');
+          if (!heading || !links.length) throw new Error('The directory groups are incomplete');
           return {
             headingGap:
               links[0].getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
-            groupGap:
-              following.getBoundingClientRect().top -
-              links[links.length - 1].getBoundingClientRect().bottom,
           };
         }),
       };
@@ -353,7 +353,6 @@ test('Docket gives its footer panels responsive insets and keeps directory lists
     expect(geometry.directoryWidth).toBeLessThanOrEqual(768);
     for (const spacing of geometry.groupSpacing) {
       expect(spacing.headingGap).toBeLessThanOrEqual(16);
-      expect(spacing.groupGap).toBeGreaterThanOrEqual(spacing.headingGap + 24);
     }
     if (width >= 1440) {
       for (const inset of [

@@ -293,8 +293,8 @@ export function calculateDiscountedCents(basePriceCents: number, percentOff: num
 const ATHENA_INCLUDED_WAITLIST_GATED: PlanAthenaEntitlement = {
   included: true,
   status: 'included_waitlist_gated',
-  summary: 'Athena is included once ready (waitlist-gated for early access today).',
-  matrixLabel: 'Included once ready (early access waitlist)',
+  summary: 'Athena is included at launch (early access by invite).',
+  matrixLabel: 'Included at launch (invite-only early access)',
 };
 
 const ATHENA_NOT_INCLUDED: PlanAthenaEntitlement = {
@@ -370,13 +370,13 @@ const PRO_PLAN: PaidPlanDefinition<'docket_pro'> = {
   discountProgramKey: 'student',
   athena: ATHENA_INCLUDED_WAITLIST_GATED,
   summary:
-    'For individuals replacing brittle templates with personal integrations, connected assistants, and Athena once ready.',
-  homeSummary: `Personal integrations, connected coding assistants, and Athena once ready, with a ${String(DEFAULT_TRIAL_DAYS)}-day free trial.`,
+    'For individuals replacing brittle templates with personal integrations, connected assistants, and Athena at launch.',
+  homeSummary: `Personal integrations, connected coding assistants, and Athena at launch, with a ${String(DEFAULT_TRIAL_DAYS)}-day free trial.`,
   features: [
     'Everything in Free for your 1 personal workspace',
     'Personal GitHub, Linear, and Notion integrations',
     'Connected coding and planning assistants with review and undo',
-    'Athena included once ready (waitlist-gated for early access today)',
+    'Athena included at launch (early access by invite)',
   ],
   ctaLabel: `Start ${String(DEFAULT_TRIAL_DAYS)}-day trial`,
   homeCtaLabel: 'Compare all features',
@@ -418,7 +418,7 @@ const TEAMS_PLAN: PaidPlanDefinition<'docket_teams'> = {
     'Unlimited shared organizations, teams, and role-based permissions',
     'Custom workflow terminology and team presets',
     'Shared calendar comparison across team schedule lanes',
-    'Organization-wide integrations, agent controls, and Athena included once ready',
+    'Organization-wide integrations, agent controls, and Athena included at launch',
   ],
   ctaLabel: 'Contact us',
   homeCtaLabel: 'Contact us',
@@ -615,7 +615,7 @@ export function buildBillingFaq(options: BuildBillingFaqOptions = {}): readonly 
     },
     {
       question: `Can I try ${PRO_PLAN.name} before paying?`,
-      answer: `Yes. ${PRO_PLAN.name} (${proPrice} a month) includes a ${String(PRO_PLAN.trialDays)}-day free trial so you can evaluate personal integrations and connected assistants on real work. Athena is included once ready and is waitlist-gated for early access today.`,
+      answer: `Yes. ${PRO_PLAN.name} (${proPrice} a month) includes a ${String(PRO_PLAN.trialDays)}-day free trial so you can evaluate personal integrations and connected assistants on real work. Athena is open by invite during early access and will be included at launch.`,
     },
     {
       question: 'Can I switch plans or export my data later?',

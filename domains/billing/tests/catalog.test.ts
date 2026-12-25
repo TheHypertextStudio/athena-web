@@ -153,8 +153,8 @@ describe('canonical billing catalog', () => {
     const athenaRow = FEATURE_COMPARISON.find((row) => row.capability === 'Athena');
     expect(athenaRow).toMatchObject({
       free: '—',
-      pro: 'Included once ready (early access waitlist)',
-      teams: 'Included once ready (early access waitlist)',
+      pro: 'Included at launch (invite-only early access)',
+      teams: 'Included at launch (invite-only early access)',
     });
 
     expect(buildTeamsMailto('team@example.com')).toBe(
@@ -166,7 +166,7 @@ describe('canonical billing catalog', () => {
     expect(customFaq[0]?.answer).toContain('10 people');
     expect(customFaq[0]?.answer).toContain('help@example.test');
     expect(customFaq[1]?.answer).toContain('14-day');
-    expect(customFaq[1]?.answer).toContain('waitlist-gated');
+    expect(customFaq[1]?.answer).toContain('early access');
     expect(customFaq[3]?.answer).toContain('$4');
     expect(customFaq[3]?.answer).toContain('$14.50');
   });

@@ -53,14 +53,14 @@ const COLUMNS: readonly FooterColumn[] = [
 export function SiteFooter(): JSX.Element {
   return (
     <footer className="border-outline-variant bg-paper-deep border-t">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-3 lg:col-span-2">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-6 px-6 py-8 sm:gap-8 sm:py-10 lg:grid-cols-4 lg:gap-10 lg:py-14">
+        <div className="col-span-2 flex flex-col gap-3">
           <span className="font-display text-ink wonk text-headline-small-emphasized">Docket</span>
         </div>
         {COLUMNS.map((column) => (
-          <div key={column.title} className="flex flex-col gap-3">
+          <div key={column.title} className="flex flex-col gap-2">
             <p className="text-ink-muted text-body-medium-emphasized">{column.title}</p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-1 sm:gap-1.5">
               {column.links.map((link) => (
                 <li key={link.label}>
                   <Link href={link.href} className={LINK_CLASS}>
@@ -78,7 +78,7 @@ export function SiteFooter(): JSX.Element {
         ))}
       </div>
       <div className="border-outline-variant border-t">
-        <div className="text-ink-muted text-body-medium mx-auto w-full max-w-6xl px-6 py-6">
+        <div className="text-ink-muted text-body-medium mx-auto w-full max-w-6xl px-6 py-4 sm:py-5">
           <p>
             Made by{' '}
             <a className="text-ink underline" href="https://hypertext.studio/">

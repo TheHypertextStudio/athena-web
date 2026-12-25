@@ -44,23 +44,22 @@ async function footerFrames(footer: Locator) {
     subtitle: await box(footer, '.footer-invitation p'),
     action: await box(footer, '.footer-invitation .button'),
     firstGroup: await box(footer, '.footer-directory nav', 0),
-    nextGroup: await box(footer, '.footer-directory nav', 2),
+    secondGroup: await box(footer, '.footer-directory nav', 1),
   };
 }
 
 type Frames = Awaited<ReturnType<typeof footerFrames>>;
 
-/** Check the invitation's copy rhythm and the directory's grouping against the wordmark. */
+/** Check the invitation's copy rhythm and the directory's horizontal pairing against the wordmark. */
 function expectInvitationRhythm(frames: Frames) {
-  const { title, subtitle, action, word, invitation, firstGroup, nextGroup } = frames;
+  const { title, subtitle, action, word, invitation, firstGroup, secondGroup } = frames;
   const copyGap = subtitle.y - title.y - title.height;
   const actionGap = action.y - subtitle.y - subtitle.height;
   expect(copyGap).toBeGreaterThanOrEqual(0);
   expect(actionGap).toBeGreaterThan(copyGap);
   expect(word.x).toBeCloseTo(invitation.x, 1);
-  const groupGap = nextGroup.y - firstGroup.y - firstGroup.height;
-  expect(groupGap).toBeLessThanOrEqual(72);
-  expect(groupGap).toBeLessThanOrEqual(invitation.y - word.y - word.height);
+  expect(secondGroup.x).toBeGreaterThan(firstGroup.x + firstGroup.width);
+  expect(Math.abs(secondGroup.y - firstGroup.y)).toBeLessThanOrEqual(1);
 }
 
 /** Check the wordmark clearance and footer height for one viewport, returning the clearance. */
@@ -89,19 +88,22 @@ async function expectWideFooter(footer: Locator, frames: Frames) {
   expect(mainColumns).toBe(2);
 }
 
-/** Check the stacked phone and tablet footer, including tall-phone directory targets. */
-async function expectStackedFooter(footer: Locator, frames: Frames, width: number, height: number) {
-  const { rear, front, word, invitation, bounds, directory } = frames;
+/** Check the stacked phone and tablet footer, including staggered planes and compact phone targets. */
+async function expectStackedFooter(footer: Locator, frames: Frames, width: number) {
+  const { rear, front, word, invitation } = frames;
   const invitationGap = invitation.y - word.y - word.height;
-  expect(invitationGap).toBeGreaterThanOrEqual(24);
+  expect(invitationGap).toBeGreaterThanOrEqual(12);
+  expect(rear.y + rear.height).toBeGreaterThan(front.y);
+  if (width <= 740) {
+    expect(front.x).toBeGreaterThan(rear.x);
+    const link = footer.locator('.footer-directory a').first();
+    const linkBox = await link.boundingBox();
+    expect(linkBox?.height).toBeGreaterThanOrEqual(28);
+    expect(linkBox?.height).toBeLessThanOrEqual(36);
+    return;
+  }
   expect(rear.y + rear.height - front.y).toBeCloseTo(48, 1);
   expect(front.y - invitation.y - invitation.height).toBeGreaterThan(invitationGap);
-  if (height < 1100 || width > 700) return;
-  expect(front.y - bounds.y).toBeLessThanOrEqual(height * 0.56);
-  expect(directory.height).toBeGreaterThanOrEqual(height * 0.34);
-  const link = footer.locator('.footer-directory a').first();
-  expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(36);
-  await expect(link).toHaveCSS('font-size', '16px');
 }
 
 /** Check the footer's fixed content and its keyboard path to the Studio credit. */
@@ -110,13 +112,9 @@ async function expectFooterContent(page: Page, footer: Locator) {
     .locator('.footer-directory')
     .evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
   expect(columns).toBe(2);
-  await expect(footer.locator('.footer-directory nav')).toHaveCount(4);
-  await expect(footer.locator('.footer-directory h3')).toHaveText([
-    'Docket',
-    'Resources',
-    'Athena',
-    'Company',
-  ]);
+  await expect(footer.locator('.footer-directory nav')).toHaveCount(2);
+  await expect(footer.locator('.footer-directory h3')).toHaveText(['Docket', 'Resources']);
+  await expect(footer.locator('.footer-legal a')).toHaveText(['Contact', 'Privacy', 'Terms']);
   await expect(footer.locator('form, input, textarea, .agent-connection')).toHaveCount(0);
   await expect(footer.locator('.footer-invitation .button')).toHaveText('Get started');
   await expect(footer.getByRole('link', { name: 'Open Docket', exact: true })).toHaveCount(0);
@@ -141,14 +139,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expectInvitationRhythm(frames);
       clearances.set(`${width}x${height}`, expectViewportFit(frames, width, height));
       if (width > 1100) await expectWideFooter(footer, frames);
-      else await expectStackedFooter(footer, frames, width, height);
+      else await expectStackedFooter(footer, frames, width);
       await expectFooterContent(page, footer);
       await footer.screenshot({
         path: `../../.scratch/hosted-sites/docket-footer-${colorScheme}-${width}x${height}.png`,
       });
     }
-    expect(clearances.get('1440x720')).toBeLessThan(clearances.get('1440x900')!);
-    expect(clearances.get('1440x900')).toBeLessThan(clearances.get('1440x1200')!);
-    expect(clearances.get('820x900')).not.toEqual(clearances.get('1440x900'));
+    const c720 = clearances.get('1440x720');
+    const c900 = clearances.get('1440x900');
+    const c1200 = clearances.get('1440x1200');
+    expect(c720).toBeDefined();
+    expect(c900).toBeDefined();
+    expect(c1200).toBeDefined();
+    if (c720 !== undefined && c900 !== undefined && c1200 !== undefined) {
+      expect(c720).toBeLessThan(c900);
+      expect(c900).toBeLessThan(c1200);
+    }
+    expect(clearances.get('820x900')).not.toEqual(c900);
   });
 }

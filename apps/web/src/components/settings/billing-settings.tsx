@@ -240,7 +240,7 @@ function billingStatusLead(
 ): string {
   if (product) {
     const activePlan = getPaidPlan(product.productKey);
-    return `${activePlan.name} includes shared work, integrations, MCP, and ${activePlan.athena.summary.toLowerCase()}`;
+    return `${activePlan.name} includes shared work, integrations, and MCP. ${activePlan.athena.summary}`;
   }
   return isPersonal
     ? 'Personal planning, scheduling, and time tracking remain writable on free Docket.'

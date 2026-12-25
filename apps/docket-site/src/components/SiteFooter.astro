@@ -1,6 +1,6 @@
 ---
 import { siteEnv } from 'virtual:marketing-env';
-import { buildFooterColumns } from '../data/navigation';
+import { buildFooterColumns, buildFooterLegalLinks } from '../data/navigation';
 
 interface Props {
   isHome: boolean;
@@ -9,8 +9,10 @@ interface Props {
 const { isHome } = Astro.props;
 const columns = buildFooterColumns({
   athenaUrl: siteEnv.siblingUrl,
-  appUrl: siteEnv.appUrl,
   docsUrl: siteEnv.docsUrl,
+});
+const legalLinks = buildFooterLegalLinks({
+  appUrl: siteEnv.appUrl,
 });
 ---
 
@@ -223,8 +225,15 @@ const columns = buildFooterColumns({
         </nav>
       ))}
     </div>
-    <div class="footer-credit">
-      <hypertext-studio-credit></hypertext-studio-credit>
+    <div class="footer-colophon">
+      <nav class="footer-legal" aria-label="Legal and contact">
+        {legalLinks.map((link) => (
+          <a href={link.href}>{link.label}</a>
+        ))}
+      </nav>
+      <div class="footer-credit">
+        <hypertext-studio-credit></hypertext-studio-credit>
+      </div>
     </div>
   </div>
 </footer>

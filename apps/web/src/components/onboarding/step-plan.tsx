@@ -42,7 +42,7 @@ const PLAN_OPTIONS: readonly PlanOption[] = [
     features: [
       'Everything in Free',
       'Live sync with Google Calendar, Tasks, Linear & Notion',
-      'Athena — your built-in AI planning assistant & voice (waitlist-gated for early access)',
+      'Athena — planning assistant & voice (open by invite during early access)',
     ],
   },
 ];

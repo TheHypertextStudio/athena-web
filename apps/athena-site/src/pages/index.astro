@@ -369,8 +369,8 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
             <p>
               Docket is a workspace for planning and executing work with people and assistants.
               Athena is a digital chief-of-staff experience built on Docket, with connections to
-              other tools for briefings, decisions, and follow-up. Athena is waitlist-gated today,
-              and included with Docket Pro and Docket for Teams once ready.
+              other tools for briefings, decisions, and follow-up. Athena is open by invite during
+              early access and will be included with Docket Pro and Docket for Teams at launch.
             </p>
           </details>
         </div>
@@ -394,14 +394,13 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
       </div>
       <section class="closing-invitation" id="access" aria-labelledby="access-heading">
         <h2 id="access-heading">
-          Start with
+          Join the
           <br />
-          today’s briefing.
+          waitlist.
         </h2>
         <p>
-          The decisions that need you, the commitments you’ve made, and the follow-up still due.
-          Athena is waitlist-gated today, and included with Docket Pro and Docket for Teams once
-          ready.
+          Athena is in early access. Enter your work email, and we will send an invite when a spot
+          opens.
         </p>
         <form
           class="waitlist-form"
@@ -440,41 +439,19 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
       <div class="closing-directory-surface">
         <nav class="closing-directory" aria-label="Footer directory">
           <div>
-            <h3>Athena</h3>
-            <a href="#how">How Athena works</a>
-            <a href="#briefing">Briefings</a>
-            <a href="#judgment">Recommendations</a>
-            <a href="#follow-through">Follow-through</a>
-            <a href="#access">Request access</a>
+            <h3>Docket</h3>
+            <a href={siteEnv.siblingUrl}>Explore Docket</a>
+            <a href={`${siteEnv.siblingUrl}features/`}>Features</a>
+            <a href={`${siteEnv.siblingUrl}pricing/`}>Pricing</a>
+            <a href={`${siteEnv.siblingUrl}download/`}>Download</a>
           </div>
           <div>
             <h3>Resources</h3>
             <a href={`${siteEnv.docsUrl}/guides/athena/what-athena-is`}>What Athena is</a>
-            <a href={`${siteEnv.docsUrl}/guides/athena/proposals-and-approvals`}>
-              Proposals &amp; approvals
-            </a>
             <a href={`${siteEnv.docsUrl}/guides/athena/bring-your-own-model`}>
               Bring your own model
             </a>
             <a href={`${siteEnv.siblingUrl}developers/`}>Developers</a>
-          </div>
-          <div>
-            <h3>Docket</h3>
-            <a href={siteEnv.siblingUrl}>Explore Docket</a>
-            <a href={`${siteEnv.siblingUrl}download/`}>Download</a>
-            <a href={`${siteEnv.siblingUrl}pricing/`}>Pricing</a>
-            <a href={`${siteEnv.siblingUrl}features/`}>Features</a>
-          </div>
-          <div>
-            <h3>Company</h3>
-            <a href="https://hypertext.studio/">Hypertext Studio</a>
-            <a href="mailto:support@clearthedocket.com">Contact</a>
-            <a class="closing-legal" href={`${siteEnv.appUrl}/privacy`}>
-              Privacy
-            </a>
-            <a class="closing-legal" href={`${siteEnv.appUrl}/terms`}>
-              Terms
-            </a>
           </div>
         </nav>
         <div class="closing-signature">
@@ -483,6 +460,15 @@ import AthenaLayout from '../layouts/AthenaLayout.astro';
           </a>
           <div class="closing-provenance">
             <p>Your digital chief of staff.</p>
+            <nav class="closing-legal-links" aria-label="Legal and contact">
+              <a href="mailto:support@clearthedocket.com">Contact</a>
+              <a class="closing-legal" href={`${siteEnv.appUrl}/privacy`}>
+                Privacy
+              </a>
+              <a class="closing-legal" href={`${siteEnv.appUrl}/terms`}>
+                Terms
+              </a>
+            </nav>
             <hypertext-studio-credit></hypertext-studio-credit>
           </div>
         </div>

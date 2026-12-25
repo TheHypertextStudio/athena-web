@@ -20,7 +20,7 @@ describe('web pricing surfaces consume @docket/billing/catalog', () => {
       expect(screen.getByRole('heading', { name: tier.name })).toBeInTheDocument();
       expect(screen.getByText(tier.price)).toBeInTheDocument();
     }
-    expect(screen.getAllByText(/Athena included once ready/i)).toHaveLength(2);
+    expect(screen.getAllByText(/Athena included at launch/i)).toHaveLength(2);
   });
 
   it('sends /pricing to the marketing site, which owns the pricing page', () => {

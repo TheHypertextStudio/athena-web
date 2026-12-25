@@ -169,12 +169,14 @@ for (const [product, port] of [
         );
         destinations ??= current;
         expect(current).toEqual(destinations);
-        expect(await footer.locator(`${groups} h3`).allTextContents()).toEqual(
-          product === 'athena'
-            ? ['Athena', 'Resources', 'Docket', 'Company']
-            : ['Docket', 'Resources', 'Athena', 'Company'],
+        expect(await footer.locator(`${groups} h3`).allTextContents()).toEqual([
+          'Docket',
+          'Resources',
+        ]);
+        const utilityLinks = footer.locator(
+          product === 'athena' ? '.closing-legal-links a' : '.footer-legal a',
         );
-        for (const link of await links.all()) {
+        for (const link of [...(await links.all()), ...(await utilityLinks.all())]) {
           await link.focus();
           await expect(link).toBeInViewport();
         }

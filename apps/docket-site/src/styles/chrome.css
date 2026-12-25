@@ -589,6 +589,10 @@
   align-content: start;
 }
 
+.footer-directory nav {
+  min-height: 192px;
+}
+
 .footer-directory h3 {
   margin: 0 0 12px;
   font:
@@ -603,8 +607,8 @@
     400 16px/24px Onest,
     sans-serif;
   color: var(--muted);
-  min-height: 44px;
-  padding: 10px 0;
+  min-height: 36px;
+  padding: 6px 0;
   display: flex;
   align-items: center;
   text-decoration: none;
@@ -620,11 +624,46 @@
   transform: translateX(3px);
 }
 
+.footer-colophon {
+  border-top: 1px solid var(--edge);
+  padding-top: clamp(12px, 2vw, 16px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  align-self: end;
+}
+
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.footer-legal a {
+  font:
+    400 13px/20px Onest,
+    sans-serif;
+  color: var(--muted);
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  transition: color var(--motion-short) var(--ease-out);
+}
+
+.footer-legal a:hover,
+.footer-legal a:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .footer-credit {
   margin: 0;
   height: 24px;
   line-height: 24px;
-  align-self: end;
   --ht-credit-foreground: var(--ink);
   --ht-credit-muted: var(--ink);
   --ht-credit-background: var(--footer-front);
@@ -772,7 +811,7 @@
     --footer-logo-clearance: round(down, clamp(48px, 7svh, 96px), 24px);
     --footer-brand-gap: round(down, clamp(24px, 5svh, 48px), 24px);
     --footer-cta-clearance: calc(var(--footer-brand-gap) + 24px);
-    --footer-link-height: 44px;
+    --footer-link-height: 34px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(min-content, 1fr) auto minmax(0, var(--footer-viewport-remainder));
     gap: 0;
@@ -801,10 +840,7 @@
     line-height: 48px;
   }
   .footer-directory nav {
-    min-height: calc(6 * var(--footer-link-height));
-  }
-  .footer-directory nav:nth-child(n + 3) {
-    min-height: round(up, calc(5 * var(--footer-link-height)), 24px);
+    min-height: 0;
   }
   .footer-directory a {
     min-height: var(--footer-link-height);
@@ -1313,52 +1349,61 @@
   }
   .page-footer {
     min-height: 0;
-    padding: 0;
+    padding: clamp(16px, 4vw, 24px) clamp(12px, 3.5vw, 18px) clamp(20px, 5vw, 28px);
+    background-color: var(--blue-band);
     grid-template-rows: auto auto;
     overflow: visible;
   }
   .layer-back {
-    margin: 0;
-    padding: 28px 20px 44px;
+    margin: 0 clamp(10px, 3.5vw, 16px) 0 0;
+    padding: clamp(22px, 5.5vw, 28px) clamp(18px, 4.5vw, 24px) clamp(36px, 8vw, 44px);
   }
   .footer-identity {
-    gap: 16px;
+    gap: clamp(12px, 3.5vw, 18px);
   }
   .constructed-word {
-    width: min(100%, 220px);
+    width: min(76%, 224px);
     height: auto;
   }
   .footer-invitation {
-    gap: 16px;
+    gap: clamp(12px, 3vw, 16px);
   }
   .footer-invitation h2 {
-    font-size: clamp(28px, 8vw, 36px);
-    line-height: 1.15;
+    font-size: clamp(26px, 7.5vw, 34px);
+    line-height: 1.12;
   }
   .layer-front {
-    margin: -16px 0 0;
-    padding: 24px 20px 28px;
-    box-shadow: inset 0 1px var(--edge);
+    margin: -20px 0 0 clamp(10px, 3.5vw, 16px);
+    padding: clamp(18px, 4.5vw, 24px) clamp(16px, 4.5vw, 22px) clamp(16px, 4vw, 20px);
+    box-shadow: -6px 6px 0 var(--edge);
     grid-template-rows: auto auto;
-    gap: 20px;
+    gap: clamp(14px, 3.5vw, 20px);
   }
   .footer-directory {
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 20px;
-    row-gap: 20px;
+    column-gap: clamp(16px, 5vw, 24px);
+    row-gap: clamp(12px, 3vw, 18px);
   }
   .footer-directory h3 {
+    font-size: 14px;
+    line-height: 20px;
     margin: 0 0 4px;
   }
-  .footer-directory nav,
-  .footer-directory nav:nth-child(-n + 2),
-  .footer-directory nav:nth-child(n + 3) {
+  .footer-directory nav {
     min-height: 0;
   }
   .footer-directory a {
-    min-height: 44px;
-    padding-block: 10px;
+    font-size: clamp(14px, 3.8vw, 15px);
+    line-height: 20px;
+    min-height: 30px;
+    padding-block: 3px;
+  }
+  .footer-colophon {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 12px;
   }
   .footer-credit {
     height: auto;

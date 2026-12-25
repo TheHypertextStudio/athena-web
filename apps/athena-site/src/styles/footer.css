@@ -216,8 +216,8 @@
 
 .closing-directory {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  gap: clamp(20px, 3vw, 48px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -238,8 +238,8 @@
 .closing-directory a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding-block: 8px;
+  min-height: clamp(32px, 2.6vw, 38px);
+  padding-block: clamp(4px, 0.5vw, 6px);
   font: var(--md-sys-typescale-body-large);
   overflow-wrap: anywhere;
 }
@@ -271,12 +271,25 @@
   grid-column: 4;
   justify-self: start;
   display: grid;
-  gap: 12px;
+  gap: 8px;
   justify-items: start;
   --ht-credit-foreground: var(--athena-footer-ink);
   --ht-credit-muted: var(--athena-footer-ink);
   --ht-credit-background: var(--closing-surface);
   --ht-credit-hover: var(--athena-credit-hover);
+}
+
+.closing-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.closing-legal-links a {
+  font: var(--md-sys-typescale-body-medium);
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .closing-signature p {
@@ -311,7 +324,7 @@
     display: none;
   }
   .closing-window img {
-    object-position: 70% center;
+    object-position: 68% 32%;
   }
   .closing-window::after {
     background: var(--athena-closing-overlay-mobile);
@@ -340,32 +353,40 @@
     padding: 12px 20px;
   }
   .closing-directory-surface {
-    width: 100%;
-    border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
-    padding: 28px 20px 36px;
-    gap: 24px;
+    width: calc(100% - 14px);
+    border-radius: 0 clamp(36px, 11vw, 52px) 0 0;
+    box-shadow: 0 -8px 28px var(--athena-shadow-closing);
+    padding: clamp(20px, 5vw, 26px) var(--closing-gutter) clamp(22px, 5.5vw, 28px);
+    gap: clamp(16px, 4vw, 22px);
   }
   .closing-directory {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 24px;
+    gap: clamp(12px, 3vw, 18px) clamp(16px, 5vw, 24px);
+  }
+  .closing-directory h3 {
+    font-size: 14px;
+    line-height: 20px;
+    margin: 0 0 4px;
   }
   .closing-directory a {
-    min-height: 44px;
-    padding-block: 8px;
+    font-size: clamp(14px, 3.8vw, 15px);
+    line-height: 20px;
+    min-height: 30px;
+    padding-block: 3px;
   }
   .closing-signature {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 10px;
   }
   .closing-wordmark {
     grid-column: auto;
-    font-size: clamp(56px, 16vw, 84px);
+    font-size: clamp(48px, 14vw, 68px);
   }
   .closing-provenance {
     grid-column: auto;
-    gap: 8px;
+    gap: 6px;
   }
 }
 

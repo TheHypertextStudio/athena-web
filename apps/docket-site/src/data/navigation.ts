@@ -192,45 +192,37 @@ export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelI
 /** Build footer navigation columns using the configured destination URLs. */
 export function buildFooterColumns({
   athenaUrl,
-  appUrl,
   docsUrl,
-}: FooterDestinations): readonly FooterColumn[] {
+}: Pick<FooterDestinations, 'athenaUrl' | 'docsUrl'>): readonly FooterColumn[] {
   return [
     {
       heading: 'Docket',
       links: [
         { label: 'Features', href: '/features/' },
         { label: 'Solutions', href: '/solutions/' },
-        { label: 'Individuals', href: '/for/individuals/' },
-        { label: 'Teams', href: '/for/teams/' },
-        { label: 'Changelog', href: '/changelog/' },
+        { label: 'Pricing', href: '/pricing/' },
+        { label: 'Download', href: '/download/' },
       ],
     },
     {
       heading: 'Resources',
       links: [
-        { label: 'Download', href: '/download/' },
-        { label: 'Pricing', href: '/pricing/' },
-        { label: 'Developers', href: '/developers/' },
+        { label: 'Athena', href: athenaUrl },
         { label: 'Documentation', href: `${docsUrl}/guides/what-docket-is` },
+        { label: 'Developers', href: '/developers/' },
+        { label: 'Changelog', href: '/changelog/' },
       ],
     },
-    {
-      heading: 'Athena',
-      links: [
-        { label: 'Meet Athena', href: '/#athena' },
-        { label: 'How Athena works', href: `${athenaUrl}#how` },
-        { label: 'Join waitlist', href: `${athenaUrl}#access` },
-      ],
-    },
-    {
-      heading: 'Company',
-      links: [
-        { label: 'Hypertext Studio', href: 'https://hypertext.studio/' },
-        { label: 'Contact', href: 'mailto:support@clearthedocket.com' },
-        { label: 'Privacy', href: `${appUrl}/privacy` },
-        { label: 'Terms', href: `${appUrl}/terms` },
-      ],
-    },
+  ];
+}
+
+/** Build the compact inline contact and legal links in the footer colophon. */
+export function buildFooterLegalLinks({
+  appUrl,
+}: Pick<FooterDestinations, 'appUrl'>): readonly Pick<NavLink, 'label' | 'href'>[] {
+  return [
+    { label: 'Contact', href: 'mailto:support@clearthedocket.com' },
+    { label: 'Privacy', href: `${appUrl}/privacy` },
+    { label: 'Terms', href: `${appUrl}/terms` },
   ];
 }

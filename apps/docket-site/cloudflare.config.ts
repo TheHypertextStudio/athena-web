@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       ...(isPreview ? {} : { domains: ['clearthedocket.com', 'www.clearthedocket.com'] }),
       assets: {
         notFoundHandling: '404-page',
-        runWorkerFirst: ['/', '/api/exp', '/oauth/callback/native/android', ...APP_REDIRECT_ROUTES],
+        runWorkerFirst: ['/', '/api/exp', ...APP_REDIRECT_ROUTES],
       },
       env: {
         ASSETS: bindings.assets(),

@@ -163,12 +163,26 @@ export interface ToolActivityLike {
     | undefined;
 }
 
-/** Describe a Docket tool call from its raw input, or `null` when this module has no words for it. */
+/** Whether a call's own summary was written for it, rather than being just the tool's name. */
+function isWrittenSummary(toolName: string, summary: string): boolean {
+  return summary.trim().toLowerCase() !== toolName.replaceAll('_', ' ');
+}
+
+/**
+ * Describe a Docket tool call from its raw input, or `null` when its own summary should be used.
+ *
+ * @remarks
+ * Most `update` calls arrive summarized as only "update". One whose summary was written for it
+ * keeps that summary, because it says more than the names of the fields it sets.
+ */
 function describeToolCall(
   toolName: string,
   input: Readonly<Record<string, unknown>>,
+  summary: string,
 ): string | null {
-  if (toolName === 'update') return describeUpdateCall(input);
+  if (toolName === 'update') {
+    return isWrittenSummary(toolName, summary) ? null : describeUpdateCall(input);
+  }
   if (toolName === 'create_task') {
     const title = asString(input['title']);
     return title === undefined ? null : `Create "${title}"`;
@@ -199,7 +213,7 @@ export function describeToolActivity(activity: ToolActivityLike): string {
   const input = activity.technical?.input;
   const described =
     toolName !== undefined && typeof input === 'object' && input !== null
-      ? describeToolCall(toolName, input as Readonly<Record<string, unknown>>)
+      ? describeToolCall(toolName, input as Readonly<Record<string, unknown>>, activity.action)
       : null;
   return described ?? capitalizeFirst(activity.action);
 }
@@ -211,8 +225,8 @@ export function describeToolActivity(activity: ToolActivityLike): string {
  * Never renders {@link ProposalItemOut.tool} — the raw tool identifier a reviewer should never
  * have to read. `create_task` names the task being created; `update_task` lists what changed, in
  * {@link UPDATE_TASK_FIELD_ORDER} order, joined with ` · `; `update` reads through
- * {@link describeUpdateCall}; every other tool, and an `update_task`
- * whose input carries none of the recognized fields, falls back to the proposal's own
+ * {@link describeUpdateCall} unless it came with a written summary; every other tool, and an
+ * `update_task` whose input carries none of the recognized fields, falls back to the proposal's own
  * {@link ProposalItemOut.summary}, capitalised.
  *
  * @param item - The proposal to describe.
@@ -229,5 +243,5 @@ export function describeProposal(item: ProposalItemOut): string {
     const title = item.ghost?.title ?? asString(item.input['title']) ?? item.summary;
     return `Create "${title}"`;
   }
-  return describeToolCall(item.tool, item.input) ?? capitalizeFirst(item.summary);
+  return describeToolCall(item.tool, item.input, item.summary) ?? capitalizeFirst(item.summary);
 }

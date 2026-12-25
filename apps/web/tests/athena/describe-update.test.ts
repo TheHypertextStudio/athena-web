@@ -62,4 +62,22 @@ describe('describeUpdateCall', () => {
       }),
     ).toBe('Update');
   });
+
+  it('describes a call that is summarized as only the tool name', () => {
+    expect(
+      describeToolActivity({
+        action: 'update',
+        technical: { toolName: 'update', input: { ...ONE_TASK, set: { state: 'done' } } },
+      }),
+    ).toBe('Move to Done');
+  });
+
+  it('keeps a summary that was written for the call', () => {
+    expect(
+      describeToolActivity({
+        action: 'Start the release notes with CSV export',
+        technical: { toolName: 'update', input: { ...ONE_TASK, set: { description: 'Export' } } },
+      }),
+    ).toBe('Start the release notes with CSV export');
+  });
 });

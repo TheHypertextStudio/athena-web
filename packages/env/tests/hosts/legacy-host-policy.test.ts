@@ -144,8 +144,11 @@ const STUDIO_CACHE_REFERENCE = new RegExp(
   'gu',
 );
 
-/** Studio homepage link in the marketing footer is the parent studio site, not a product host. */
-const STUDIO_HOMEPAGE_PATH = 'apps/docket-site/src/data/navigation.ts';
+/** Each footer credits the parent studio by linking its homepage, which is not a product host. */
+const STUDIO_HOMEPAGE_PATHS: readonly string[] = [
+  'apps/docket-site/src/data/navigation.ts',
+  'apps/web/src/components/marketing/site-footer.tsx',
+];
 const STUDIO_HOMEPAGE_REFERENCE = new RegExp(
   `(['"\x60])https://${LEGACY_APEX.replaceAll('.', '\\.')}/\\1`,
   'gu',
@@ -160,7 +163,7 @@ function legacyReferenceLines(contents: string, path?: string): number[] {
         ? withoutOfficialMailbox.replaceAll(STUDIO_CACHE_REFERENCE, '')
         : withoutOfficialMailbox;
     const remaining =
-      path === STUDIO_HOMEPAGE_PATH
+      path !== undefined && STUDIO_HOMEPAGE_PATHS.includes(path)
         ? withoutCacheHost.replaceAll(STUDIO_HOMEPAGE_REFERENCE, '')
         : withoutCacheHost;
     return remaining.includes(LEGACY_APEX) ? [index + 1] : [];
@@ -238,16 +241,12 @@ describe('Studio cache infrastructure boundary', () => {
 });
 
 describe('Studio homepage link boundary', () => {
-  it('allows only the exact parent studio homepage link in marketing navigation', () => {
+  it.each(STUDIO_HOMEPAGE_PATHS)('allows only the exact studio homepage link in %s', (path) => {
     const source = `{ label: 'Hypertext Studio', href: 'https://${LEGACY_APEX}/' },`;
-    expect(legacyReferenceLines(source, STUDIO_HOMEPAGE_PATH)).toEqual([]);
+    expect(legacyReferenceLines(source, path)).toEqual([]);
     expect(legacyReferenceLines(source, 'apps/web/src/page.ts')).toEqual([1]);
-    expect(
-      legacyReferenceLines(`href: 'https://${LEGACY_APEX}/privacy'`, STUDIO_HOMEPAGE_PATH),
-    ).toEqual([1]);
-    expect(
-      legacyReferenceLines(`href: 'https://docket.${LEGACY_APEX}/'`, STUDIO_HOMEPAGE_PATH),
-    ).toEqual([1]);
+    expect(legacyReferenceLines(`href: 'https://${LEGACY_APEX}/privacy'`, path)).toEqual([1]);
+    expect(legacyReferenceLines(`href: 'https://docket.${LEGACY_APEX}/'`, path)).toEqual([1]);
   });
 });
 

@@ -1,22 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 
-import {
-  DISCOUNT_PROGRAMS,
-  formatUsdCents,
-  PLAN_CATALOG,
-  PLAN_TIERS,
-} from '@docket/billing/catalog';
+import { PLAN_TIERS } from '@docket/billing/catalog';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import PricingPage from '@/app/(marketing)/pricing/page';
 import { PricingProducts } from '@/components/marketing/pricing-products';
 
-afterEach(cleanup);
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe('web pricing surfaces consume @docket/billing/catalog', () => {
   it('renders Free, Docket Pro, and Docket for Teams cards directly from catalog', () => {
@@ -29,17 +23,13 @@ describe('web pricing surfaces consume @docket/billing/catalog', () => {
     expect(screen.getAllByText(/Athena included once ready/i)).toHaveLength(2);
   });
 
-  it('renders canonical pricing FAQ values without duplicated numbers', () => {
-    render(<PricingPage />);
+  it('sends /pricing to the marketing site, which owns the pricing page', () => {
+    vi.stubEnv('MARKETING_SITE_URL', 'https://marketing.example.com/');
 
-    const teamsPrice = escapeRegex(formatUsdCents(PLAN_CATALOG.docket_teams.monthlyPriceCents));
-    const studentPrice = escapeRegex(DISCOUNT_PROGRAMS.student.formattedDiscountedPrice);
-    const nonprofitPrice = escapeRegex(DISCOUNT_PROGRAMS.nonprofit.formattedDiscountedPrice);
-
-    expect(screen.getAllByText(new RegExp(teamsPrice)).length).toBeGreaterThanOrEqual(2);
-    expect(
-      screen.getByText(new RegExp(`${String(PLAN_CATALOG.docket_pro.trialDays)}-day free trial`)),
-    ).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`${studentPrice}.*${nonprofitPrice}`))).toBeInTheDocument();
+    expect(() => PricingPage()).toThrow(
+      expect.objectContaining({
+        digest: expect.stringContaining(';https://marketing.example.com/pricing/;') as string,
+      }),
+    );
   });
 });

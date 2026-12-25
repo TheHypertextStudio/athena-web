@@ -139,7 +139,7 @@ describe('ProfileUsername', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'About ATProto accounts' }));
     expect(await screen.findByRole('link', { name: 'Learn more' })).toHaveAttribute(
       'href',
-      'https://clearthedocket.com/docs/guides/manage/atproto-accounts',
+      '/docs/guides/manage/atproto-accounts',
     );
   });
 

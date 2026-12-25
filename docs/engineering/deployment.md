@@ -17,7 +17,8 @@ For a local build, provide `NODE_AUTH_TOKEN` from an existing GitHub login with 
 
 | Service        | Domain                     | Platform  | Notes                                                                           |
 | -------------- | -------------------------- | --------- | ------------------------------------------------------------------------------- |
-| `docket` web   | `clearthedocket.com`       | Workers   | Next.js product + marketing; same-origin API/auth proxy                         |
+| `docket` web   | `app.clearthedocket.com`   | Workers   | Next.js product; same-origin API/auth proxy                                     |
+| `docket-site`  | `clearthedocket.com`       | Workers   | Astro marketing site; redirects old app links and serves the passkey files      |
 | `docket-api`   | `api.clearthedocket.com`   | Cloud Run | Hono API, Better Auth, MCP, webhooks, cron endpoints                            |
 | `docket-admin` | `admin.clearthedocket.com` | Cloud Run | Next.js operator back office (`apps/admin/hosting` targets Workers for cutover) |
 

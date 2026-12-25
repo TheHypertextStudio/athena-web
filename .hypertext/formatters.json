@@ -27,6 +27,7 @@
     {
       "include": [
         ".prettierrc",
+        "apps/docket-site/public/.well-known/apple-app-site-association",
         "apps/web/public/.well-known/apple-app-site-association",
         "*.json"
       ],

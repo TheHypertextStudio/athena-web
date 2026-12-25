@@ -3,24 +3,13 @@ import {
   type WorkerEnv,
   type WorkerExecutionContext,
 } from '@docket/marketing-sites/experiments-worker';
+import { appRedirectStatus } from './data/app-routes.ts';
 import { HERO_TITLE_EXPERIMENT } from './data/experiments.ts';
 
 interface DocketWorkerEnv extends WorkerEnv {
   readonly APP_URL?: string;
   readonly CANONICAL_HOST?: string;
 }
-
-const APP_REDIRECT_PATHS = new Set([
-  '/.well-known/lattice-client.json',
-  '/privacy',
-  '/terms',
-  '/docs',
-  '/sign-in',
-  '/sign-up',
-  '/billing',
-]);
-
-const APP_REDIRECT_PREFIXES = ['/legal/', '/docs/', '/billing/'];
 
 const ANDROID_OAUTH_FALLBACK_HTML = `<!doctype html>
 <html lang="en">
@@ -46,14 +35,6 @@ const ANDROID_OAUTH_FALLBACK_HTML = `<!doctype html>
   </body>
 </html>
 `;
-
-function shouldRedirectToApp(pathname: string): boolean {
-  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return (
-    APP_REDIRECT_PATHS.has(normalized) ||
-    APP_REDIRECT_PREFIXES.some((prefix) => pathname.startsWith(prefix))
-  );
-}
 
 const experimentWorker = createMarketingExperimentWorker({
   experiments: [HERO_TITLE_EXPERIMENT],
@@ -91,10 +72,11 @@ export default {
       });
     }
 
-    if (env.APP_URL && shouldRedirectToApp(url.pathname)) {
+    const appStatus = appRedirectStatus(url.pathname);
+    if (env.APP_URL && appStatus !== null) {
       const appOrigin = env.APP_URL.replace(/\/+$/, '');
       return new Response(null, {
-        status: 308,
+        status: appStatus,
         headers: {
           Location: `${appOrigin}${url.pathname}${url.search}`,
         },

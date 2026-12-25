@@ -105,10 +105,13 @@ await test('every Astro route has resolved metadata, OG tags, CSP-safe assets, a
     }
   }
   assert.ok(existsSync(new URL('404.html', output)));
-  const builtAssetLinks = new URL('.well-known/assetlinks.json', output);
-  const webAssetLinks = new URL('../../web/public/.well-known/assetlinks.json', import.meta.url);
-  assert.ok(existsSync(builtAssetLinks), 'missing .well-known/assetlinks.json');
-  assert.equal(readFileSync(builtAssetLinks, 'utf8'), readFileSync(webAssetLinks, 'utf8'));
+  // Passkeys belong to this address, so Android and Apple both look here for the apps that may use them.
+  for (const name of ['assetlinks.json', 'apple-app-site-association']) {
+    const built = new URL(`.well-known/${name}`, output);
+    const web = new URL(`../../web/public/.well-known/${name}`, import.meta.url);
+    assert.ok(existsSync(built), `missing .well-known/${name}`);
+    assert.equal(readFileSync(built, 'utf8'), readFileSync(web, 'utf8'));
+  }
   if (publicBuild) {
     assert.ok(existsSync(new URL('sitemap-index.xml', output)));
     assert.ok(existsSync(new URL('sitemap.xml', output)));

@@ -1,5 +1,7 @@
 import { bindings, defineConfig } from 'cf/config';
 
+import { APP_REDIRECT_ROUTES } from './src/data/app-routes.ts';
+
 /** Worker + static site configuration for preview (`--mode preview`) and production (`--mode public` / `--mode production`). */
 export default defineConfig(({ mode }) => {
   if (mode !== 'preview' && mode !== 'public' && mode !== 'production') {
@@ -17,21 +19,7 @@ export default defineConfig(({ mode }) => {
       ...(isPreview ? {} : { domains: ['clearthedocket.com', 'www.clearthedocket.com'] }),
       assets: {
         notFoundHandling: '404-page',
-        runWorkerFirst: [
-          '/',
-          '/api/exp',
-          '/oauth/callback/native/android',
-          '/.well-known/lattice-client.json',
-          '/privacy',
-          '/terms',
-          '/legal/*',
-          '/docs',
-          '/docs/*',
-          '/sign-in',
-          '/sign-up',
-          '/billing',
-          '/billing/*',
-        ],
+        runWorkerFirst: ['/', '/api/exp', '/oauth/callback/native/android', ...APP_REDIRECT_ROUTES],
       },
       env: {
         ASSETS: bindings.assets(),

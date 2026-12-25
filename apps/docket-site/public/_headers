@@ -5,3 +5,5 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 /assets/*
   Cache-Control: public, max-age=3600
+/.well-known/apple-app-site-association
+  Content-Type: application/json

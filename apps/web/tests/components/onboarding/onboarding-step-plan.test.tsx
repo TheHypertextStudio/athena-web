@@ -14,7 +14,7 @@ describe('StepPlan', () => {
 
     expect(screen.getByText('Free')).toBeInTheDocument();
     expect(screen.getByText('14-day free trial')).toBeInTheDocument();
-    expect(screen.getByText(/Athena — your built-in AI planning assistant/)).toBeInTheDocument();
+    expect(screen.getByText(/Athena — planning assistant & voice/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Free'));
     expect(onChange).toHaveBeenCalledWith('free');

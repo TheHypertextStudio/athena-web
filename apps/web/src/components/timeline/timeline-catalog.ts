@@ -55,6 +55,16 @@ export interface TimelineEdges {
  */
 export type TimelineTint = 'positive' | 'caution' | 'critical' | 'neutral';
 
+/** A compact semantic badge rendered at the trailing edge of a timeline bar. */
+export interface TimelineBarBadge {
+  /** Stable badge id. */
+  readonly id: string;
+  /** Short badge label (for example `"2 agents"` or `"1 approval"`). */
+  readonly label: string;
+  /** Domain-free emphasis tone. */
+  readonly tone: 'active' | 'critical';
+}
+
 /** Object-level interactions exposed by one timeline label row. */
 export interface TimelineRowInteraction {
   /** Canonical object identity, or `null` when the row is context only. */
@@ -110,6 +120,12 @@ export interface TimelineCatalog<T> {
   tint: (row: T) => TimelineTint;
   /** Completion in the range 0–1, or `null` when the row has no measurable progress. */
   progress: (row: T) => number | null;
+  /** Optional compact status badges rendered on the trailing edge of the row's bar. */
+  badges?: ((row: T) => readonly TimelineBarBadge[]) | undefined;
+  /** Optional emphasis predicate; returning `true` dims the row without hiding it. */
+  dimmed?: ((row: T) => boolean) | undefined;
+  /** Optional label for an undated row's lane (defaults to `"Not scheduled"`). */
+  emptyLaneLabel?: ((row: T) => string | undefined) | undefined;
   /** The row's dependency relationships. */
   edges: (row: T) => TimelineEdges;
   /** A short status word for the row, used in accessible descriptions and tray chips. */

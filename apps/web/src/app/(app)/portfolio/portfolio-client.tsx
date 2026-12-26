@@ -16,8 +16,10 @@ import { useActiveOrg } from '@/components/active-org';
 import {
   buildHubTimelineCatalog,
   buildHubTimelineView,
+  hubTimelineRowHref,
 } from '@/components/portfolio/hub-timeline-catalog';
-import { OrgFilterChips } from '@/components/portfolio/org-filter-chips';
+import { InitiativeFilterChips } from '@/components/portfolio/initiative-filter-chips';
+import { OrgFilterChips, type OrgFilterOption } from '@/components/portfolio/org-filter-chips';
 import TimelineCanvas from '@/components/timeline/timeline-canvas';
 import {
   type TimelineViewport,
@@ -27,6 +29,7 @@ import TimelineDisplaySections from '@/components/timeline/timeline-display-sect
 import type { ViewDisplayState } from '@/components/views/field-catalog';
 import { useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
+import type { HubInitiativeSummary, HubPortfolioSwimlane } from '@/lib/contracts/hub';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { userErrorMessage } from '@/lib/problem';
 
@@ -60,6 +63,31 @@ function noop(): void {
   /* The portfolio never schedules; the owning org's Projects lens does. */
 }
 
+/** Derive org focus chip options for every swimlane carrying at least one visible row. */
+function computeOrgFilterOptions(
+  swimlanes: readonly HubPortfolioSwimlane[],
+  orgName: (orgId: string) => string,
+): OrgFilterOption[] {
+  return swimlanes
+    .map((swimlane) => ({
+      id: swimlane.organization.id,
+      name: swimlane.organization.name || orgName(swimlane.organization.id),
+      count:
+        swimlane.unassigned.length +
+        swimlane.programs.reduce(
+          (sum, lane) =>
+            sum +
+            (lane.projects.length > 0
+              ? lane.projects.length
+              : lane.program.status === 'active' && lane.activeTaskCount > 0
+                ? 1
+                : 0),
+          0,
+        ),
+    }))
+    .filter((option) => option.count > 0);
+}
+
 /**
  * The Portfolio surface: every org's projects on one cross-org roadmap.
  *
@@ -74,7 +102,6 @@ export default function PortfolioClient(): JSX.Element {
   const router = useRouter();
   const { orgName } = useActiveOrg();
   const { display, setDisplay } = useViewState();
-
   const portfolioQ = useApiQuery(
     apiQueryOptions(
       queryKeys.portfolio(),
@@ -82,17 +109,19 @@ export default function PortfolioClient(): JSX.Element {
       'Could not load your portfolio.',
     ),
   );
-  const data = portfolioQ.data ?? null;
-  const loading = portfolioQ.isPending;
-  const error = portfolioQ.isError
-    ? userErrorMessage(portfolioQ.error, 'Could not load the portfolio.')
-    : null;
-
-  /** The focused org id (the roadmap narrows to that band), or null for every org. */
   const [focusedOrgId, setFocusedOrgId] = useState<string | null>(null);
+  const [activeInitiativeId, setActiveInitiativeId] = useState<string | null>(null);
 
-  const swimlanes = useMemo(() => data?.swimlanes ?? [], [data]);
-  const catalog = useMemo(() => buildHubTimelineCatalog(), []);
+  const swimlanes = useMemo(() => portfolioQ.data?.swimlanes ?? [], [portfolioQ.data]);
+  const initiatives = useMemo(() => portfolioQ.data?.initiatives ?? [], [portfolioQ.data]);
+  const spotlightedInitiative = useMemo(
+    () => initiatives.find((item) => item.id === activeInitiativeId) ?? null,
+    [activeInitiativeId, initiatives],
+  );
+  const catalog = useMemo(
+    () => buildHubTimelineCatalog(spotlightedInitiative),
+    [spotlightedInitiative],
+  );
   const applied = useMemo(
     () => buildHubTimelineView(swimlanes, focusedOrgId),
     [focusedOrgId, swimlanes],
@@ -105,32 +134,23 @@ export default function PortfolioClient(): JSX.Element {
     [applied.rows, catalog],
   );
   const viewport = useTimelineViewport(spans, display.scale);
-
-  // The org focus chips: every org with at least one bar, in swimlane order, name-resolved.
   const orgFilterOptions = useMemo(
-    () =>
-      swimlanes
-        .map((swimlane) => ({
-          id: swimlane.organization.id,
-          name: swimlane.organization.name || orgName(swimlane.organization.id),
-          count:
-            swimlane.unassigned.length +
-            swimlane.programs.reduce((sum, lane) => sum + lane.projects.length, 0),
-        }))
-        .filter((option) => option.count > 0),
+    () => computeOrgFilterOptions(swimlanes, orgName),
     [orgName, swimlanes],
   );
 
-  const hasAnyBars = orgFilterOptions.length > 0;
-
-  // Clear a stale focus if the focused org no longer carries any work on a reload.
   useEffect(() => {
     if (focusedOrgId && !orgFilterOptions.some((option) => option.id === focusedOrgId)) {
       setFocusedOrgId(null);
     }
-  }, [focusedOrgId, orgFilterOptions]);
+    if (activeInitiativeId && !initiatives.some((item) => item.id === activeInitiativeId)) {
+      setActiveInitiativeId(null);
+    }
+  }, [activeInitiativeId, focusedOrgId, initiatives, orgFilterOptions]);
 
-  const hasSwimlanes = swimlanes.length > 0;
+  const error = portfolioQ.isError
+    ? userErrorMessage(portfolioQ.error, 'Could not load the portfolio.')
+    : null;
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full flex-col gap-4 px-3 py-4 @2xl:gap-5 @2xl:p-6 @4xl:p-8">
@@ -142,7 +162,6 @@ export default function PortfolioClient(): JSX.Element {
           </p>
         </div>
       </header>
-
       {error ? (
         <InlineBanner
           tone="critical"
@@ -157,60 +176,121 @@ export default function PortfolioClient(): JSX.Element {
           {error}
         </InlineBanner>
       ) : null}
+      <PortfolioContent
+        loading={portfolioQ.isPending}
+        hasSwimlanes={swimlanes.length > 0}
+        orgFilterOptions={orgFilterOptions}
+        focusedOrgId={focusedOrgId}
+        onFocusOrg={setFocusedOrgId}
+        initiatives={initiatives}
+        activeInitiativeId={activeInitiativeId}
+        onSelectInitiative={setActiveInitiativeId}
+        applied={applied}
+        catalog={catalog}
+        display={display}
+        onDisplayChange={setDisplay}
+        viewport={viewport}
+        onActivate={(rowId) => {
+          const row = applied.rows.find((entry) => catalog.id(entry) === rowId);
+          if (row) router.push(hubTimelineRowHref(row));
+        }}
+      />
+    </div>
+  );
+}
 
-      {loading ? (
-        <TimelineSkeleton />
-      ) : !hasSwimlanes ? (
-        <EmptyState
-          icon={LayoutGrid}
-          title="No roadmap yet"
-          body="Once you have projects in flight, they appear here on one shared timeline."
+/** Props for {@link PortfolioContent}. */
+interface PortfolioContentProps {
+  readonly loading: boolean;
+  readonly hasSwimlanes: boolean;
+  readonly orgFilterOptions: readonly OrgFilterOption[];
+  readonly focusedOrgId: string | null;
+  readonly onFocusOrg: (orgId: string | null) => void;
+  readonly initiatives: readonly HubInitiativeSummary[];
+  readonly activeInitiativeId: string | null;
+  readonly onSelectInitiative: (initiativeId: string | null) => void;
+  readonly applied: ReturnType<typeof buildHubTimelineView>;
+  readonly catalog: ReturnType<typeof buildHubTimelineCatalog>;
+  readonly display: ViewDisplayState;
+  readonly onDisplayChange: (display: ViewDisplayState) => void;
+  readonly viewport: TimelineViewport;
+  readonly onActivate: (rowId: string) => void;
+}
+
+/** Loading, empty, or rendered timeline state for the Portfolio screen. */
+function PortfolioContent({
+  loading,
+  hasSwimlanes,
+  orgFilterOptions,
+  focusedOrgId,
+  onFocusOrg,
+  initiatives,
+  activeInitiativeId,
+  onSelectInitiative,
+  applied,
+  catalog,
+  display,
+  onDisplayChange,
+  viewport,
+  onActivate,
+}: PortfolioContentProps): JSX.Element {
+  if (loading) return <TimelineSkeleton />;
+  if (!hasSwimlanes) {
+    return (
+      <EmptyState
+        icon={LayoutGrid}
+        title="No roadmap yet"
+        body="Once you have projects in flight, they appear here on one shared timeline."
+      />
+    );
+  }
+  if (orgFilterOptions.length === 0) {
+    return (
+      <EmptyState
+        icon={LayoutGrid}
+        title="Nothing in flight"
+        body="Once you have projects in flight, they appear here on one shared timeline."
+      />
+    );
+  }
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <PortfolioDisplayMenu
+        display={display}
+        onDisplayChange={onDisplayChange}
+        viewport={viewport}
+      />
+      {orgFilterOptions.length > 1 ? (
+        <OrgFilterChips
+          options={orgFilterOptions}
+          focusedOrgId={focusedOrgId}
+          onFocus={onFocusOrg}
         />
-      ) : !hasAnyBars ? (
-        <EmptyState
-          icon={LayoutGrid}
-          title="Nothing in flight"
-          body="Once you have projects in flight, they appear here on one shared timeline."
+      ) : null}
+      {initiatives.length > 0 ? (
+        <InitiativeFilterChips
+          initiatives={initiatives}
+          activeInitiativeId={activeInitiativeId}
+          onSelect={onSelectInitiative}
         />
-      ) : (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <PortfolioDisplayMenu
-            display={display}
-            onDisplayChange={setDisplay}
-            viewport={viewport}
-          />
-          {orgFilterOptions.length > 1 ? (
-            <OrgFilterChips
-              options={orgFilterOptions}
-              focusedOrgId={focusedOrgId}
-              onFocus={setFocusedOrgId}
-            />
-          ) : null}
-          {/* Release captures crop to the axis, row labels and bars, without the controls above. */}
-          <div
-            data-collateral-part="portfolio-bars"
-            className="flex min-h-0 min-w-0 flex-1 flex-col"
-          >
-            <TimelineCanvas
-              applied={applied}
-              catalog={catalog}
-              display={display}
-              viewport={viewport}
-              noun="Project"
-              pluralNoun="Projects"
-              canSchedule={false}
-              onReschedule={noop}
-              onApplyCascade={noop}
-              applyingCascade={false}
-              onActivate={(projectId) => {
-                const row = applied.rows.find((entry) => entry.bar.id === projectId);
-                if (row) router.push(`/orgs/${row.bar.organizationId}/projects/${row.bar.id}`);
-              }}
-              onPrefetch={noop}
-            />
-          </div>
-        </div>
-      )}
+      ) : null}
+      {/* Release captures crop to the axis, row labels and bars, without the controls above. */}
+      <div data-collateral-part="portfolio-bars" className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <TimelineCanvas
+          applied={applied}
+          catalog={catalog}
+          display={display}
+          viewport={viewport}
+          noun="Project"
+          pluralNoun="Projects"
+          canSchedule={false}
+          onReschedule={noop}
+          onApplyCascade={noop}
+          applyingCascade={false}
+          onActivate={onActivate}
+          onPrefetch={noop}
+        />
+      </div>
     </div>
   );
 }

@@ -382,7 +382,7 @@ export const HubMilestoneItem = z
 /** Hub milestone-item value. */
 export type HubMilestoneItem = z.infer<typeof HubMilestoneItem>;
 
-/** A Project "bar" in a portfolio swimlane: its dates, health, and milestone diamonds. */
+/** A Project "bar" in a portfolio swimlane: its dates, health, progress, agent state, and milestones. */
 export const HubProjectBar = z
   .object({
     id: ProjectId.describe('The Project id.'),
@@ -413,6 +413,32 @@ export const HubProjectBar = z
     milestones: z
       .array(HubMilestoneItem)
       .describe('The milestone diamonds plotted along this Project bar.'),
+    completedTaskCount: z
+      .number()
+      .int()
+      .min(0)
+      .default(0)
+      .describe('Number of completed unarchived tasks inside this Project.'),
+    totalTaskCount: z
+      .number()
+      .int()
+      .min(0)
+      .default(0)
+      .describe('Total number of unarchived tasks inside this Project.'),
+    activeAgentCount: z
+      .number()
+      .int()
+      .min(0)
+      .default(0)
+      .describe(
+        'Number of live agent sessions (`pending`, `running`, `awaiting_input`) bound to tasks in this Project.',
+      ),
+    pendingApprovalCount: z
+      .number()
+      .int()
+      .min(0)
+      .default(0)
+      .describe('Number of agent sessions awaiting approval on tasks in this Project.'),
   })
   .meta({ id: 'HubProjectBar', description: 'A project bar in a portfolio swimlane.' });
 /** Hub project-bar value. */
@@ -437,10 +463,34 @@ export const HubProgramLane = z
     projects: z
       .array(HubProjectBar)
       .describe('The Project bars belonging to this Program, in timeline order.'),
+    activeTaskCount: z
+      .number()
+      .int()
+      .min(0)
+      .default(0)
+      .describe(
+        'Number of incomplete unarchived tasks belonging to this Program directly or through its Projects.',
+      ),
   })
   .meta({ id: 'HubProgramLane', description: 'A program lane within an org swimlane.' });
 /** Hub program-lane value. */
 export type HubProgramLane = z.infer<typeof HubProgramLane>;
+
+/** An active Initiative summary used to spotlight linked portfolio rows. */
+export const HubInitiativeSummary = z
+  .object({
+    id: InitiativeId.describe('The Initiative id.'),
+    organizationId: OrganizationId.describe('The org the Initiative belongs to (org chip).'),
+    name: z.string().describe('The Initiative name shown on its filter chip.'),
+    projectIds: z.array(ProjectId).describe('Project ids directly linked to this Initiative.'),
+    programIds: z.array(ProgramId).describe('Program ids directly linked to this Initiative.'),
+  })
+  .meta({
+    id: 'HubInitiativeSummary',
+    description: 'An active Initiative summary used to spotlight linked portfolio rows.',
+  });
+/** Hub initiative-summary value. */
+export type HubInitiativeSummary = z.infer<typeof HubInitiativeSummary>;
 
 /** An org swimlane in the portfolio: its org chip → program lanes → project bars. */
 export const HubPortfolioSwimlane = z
@@ -470,6 +520,12 @@ export const HubPortfolioOut = z
       .array(HubPortfolioSwimlane)
       .describe(
         "One swimlane per org the caller belongs to (kept as separate tenant bands), each holding that org's program lanes and project bars.",
+      ),
+    initiatives: z
+      .array(HubInitiativeSummary)
+      .default([])
+      .describe(
+        'Active org Initiatives visible to the caller, carrying linked project and program ids for spotlight filtering.',
       ),
   })
   .meta({ id: 'HubPortfolioOut', description: "The caller's cross-org portfolio timeline." });

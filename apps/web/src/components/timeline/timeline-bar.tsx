@@ -24,7 +24,7 @@
  * carrying is the preview card, and two solid copies of one row read as two rows.
  */
 import { cn } from '@docket/ui';
-import { CRITICAL_PAINT } from '@docket/ui/primitives';
+import { Badge, CRITICAL_PAINT } from '@docket/ui/primitives';
 import type { CSSProperties, JSX, PointerEvent as ReactPointerEvent } from 'react';
 
 import { CURSOR_DRAGGABLE } from '@/lib/actions/cursor';
@@ -32,6 +32,7 @@ import type { ViewDisplayState } from '@/components/views/field-catalog';
 
 import type { DragMode } from './use-timeline-drag';
 import {
+  type TimelineBarBadge,
   type TimelineMarker,
   type TimelineSpan,
   type TimelineTint,
@@ -61,6 +62,8 @@ export interface TimelineBarProps {
   tint: TimelineTint;
   /** Completion in 0–1, or `null` when the row has no measurable progress. */
   progress: number | null;
+  /** Optional compact status badges drawn at the bar's trailing edge. */
+  badges?: readonly TimelineBarBadge[] | undefined;
   /** The row's dated checkpoints. */
   markers: readonly TimelineMarker[];
   /** The viewport the bar positions against. */
@@ -96,6 +99,7 @@ export default function TimelineBar({
   span,
   tint,
   progress,
+  badges = [],
   markers,
   window,
   display,
@@ -168,68 +172,126 @@ export default function TimelineBar({
           dragging && 'opacity-40',
         )}
       >
-        {display.progress && progress !== null ? (
-          <span
-            aria-hidden="true"
-            className={cn('absolute inset-y-0 left-0', PROGRESS_FILL_CLASS)}
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
-        ) : null}
+        <TimelineBarFill show={display.progress} progress={progress} />
         {/* The semantic accent: a narrow stripe at the leading edge rather than a coloured slab. */}
         <span
           aria-hidden="true"
           className={cn('absolute inset-y-0 left-0 w-1', TINT_ACCENT_CLASS[tint])}
         />
         <span className="relative hidden truncate @2xl:inline">{label}</span>
+        <TimelineBarBadges badges={badges} />
       </button>
 
-      {schedulable ? (
-        <>
-          {/* Invisible resize zones straddling each boundary — hit geometry, not visual geometry. */}
-          <span
-            role="presentation"
-            onPointerDown={(event) => {
-              onDragStart(event, 'resize-start');
-            }}
-            className="absolute inset-y-0 z-[2] cursor-ew-resize"
-            style={{ left: `${-EDGE_HANDLE_WIDTH / 2}px`, width: `${EDGE_HANDLE_WIDTH}px` }}
-          />
-          <span
-            role="presentation"
-            onPointerDown={(event) => {
-              onDragStart(event, 'resize-end');
-            }}
-            className="absolute inset-y-0 z-[2] cursor-ew-resize"
-            style={{ right: `${-EDGE_HANDLE_WIDTH / 2}px`, width: `${EDGE_HANDLE_WIDTH}px` }}
-          />
-        </>
-      ) : null}
+      {schedulable ? <TimelineResizeHandles onDragStart={onDragStart} /> : null}
 
-      {/*
-        Checkpoint markers straddle the bar's *baseline* rather than its centre. Centred diamonds
-        sit exactly on the label's x-height and shred it — "Transit Data Dashboa◇d" — whereas the
-        baseline is empty, so both the date marker and the name stay legible.
-      */}
-      {display.markers
-        ? markers.map((marker) => {
-            const at = pct(marker.at, window);
-            if (at < left || at > right) return null;
-            const within = right > left ? ((at - left) / (right - left)) * 100 : 0;
-            return (
-              <span
-                key={marker.id}
-                aria-hidden="true"
-                title={marker.name}
-                className="ring-on-surface/30 bg-surface pointer-events-none absolute top-full z-[3] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] ring-1"
-                style={{
-                  left: `${within}%`,
-                  width: `${MARKER_SIZE}px`,
-                  height: `${MARKER_SIZE}px`,
-                }}
-              />
-            );
-          })
-        : null}
+      {display.markers ? (
+        <TimelineBarMarkers markers={markers} left={left} right={right} window={window} />
+      ) : null}
     </div>
+  );
+}
+
+interface TimelineBarFillProps {
+  readonly show: boolean;
+  readonly progress: number | null;
+}
+
+/** Completion fill rendered behind a bar's label. */
+function TimelineBarFill({ show, progress }: TimelineBarFillProps): JSX.Element | null {
+  if (!show || progress === null) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('absolute inset-y-0 left-0', PROGRESS_FILL_CLASS)}
+      style={{ width: `${Math.round(progress * 100)}%` }}
+    />
+  );
+}
+
+interface TimelineBarBadgesProps {
+  readonly badges: readonly TimelineBarBadge[];
+}
+
+/** Trailing compact status badges shown inside wide timeline bars. */
+function TimelineBarBadges({ badges }: TimelineBarBadgesProps): JSX.Element | null {
+  if (badges.length === 0) return null;
+  return (
+    <span className="relative ml-auto hidden shrink-0 items-center gap-1 pl-2 @2xl:inline-flex">
+      {badges.map((badge) => (
+        <Badge
+          key={badge.id}
+          variant={badge.tone === 'critical' ? 'destructive' : 'secondary'}
+          className="px-1.5 py-0"
+        >
+          {badge.label}
+        </Badge>
+      ))}
+    </span>
+  );
+}
+
+interface TimelineResizeHandlesProps {
+  readonly onDragStart: (event: ReactPointerEvent<HTMLElement>, mode: DragMode) => void;
+}
+
+/** Invisible resize handles straddling each boundary of a schedulable bar. */
+function TimelineResizeHandles({ onDragStart }: TimelineResizeHandlesProps): JSX.Element {
+  return (
+    <>
+      <span
+        role="presentation"
+        onPointerDown={(event) => {
+          onDragStart(event, 'resize-start');
+        }}
+        className="absolute inset-y-0 z-[2] cursor-ew-resize"
+        style={{ left: `${-EDGE_HANDLE_WIDTH / 2}px`, width: `${EDGE_HANDLE_WIDTH}px` }}
+      />
+      <span
+        role="presentation"
+        onPointerDown={(event) => {
+          onDragStart(event, 'resize-end');
+        }}
+        className="absolute inset-y-0 z-[2] cursor-ew-resize"
+        style={{ right: `${-EDGE_HANDLE_WIDTH / 2}px`, width: `${EDGE_HANDLE_WIDTH}px` }}
+      />
+    </>
+  );
+}
+
+interface TimelineBarMarkersProps {
+  readonly markers: readonly TimelineMarker[];
+  readonly left: number;
+  readonly right: number;
+  readonly window: TimeWindow;
+}
+
+/** Checkpoint diamonds straddling a bar's baseline so the bar label stays legible. */
+function TimelineBarMarkers({
+  markers,
+  left,
+  right,
+  window,
+}: TimelineBarMarkersProps): JSX.Element {
+  return (
+    <>
+      {markers.map((marker) => {
+        const at = pct(marker.at, window);
+        if (at < left || at > right) return null;
+        const within = right > left ? ((at - left) / (right - left)) * 100 : 0;
+        return (
+          <span
+            key={marker.id}
+            aria-hidden="true"
+            title={marker.name}
+            className="ring-on-surface/30 bg-surface pointer-events-none absolute top-full z-[3] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] ring-1"
+            style={{
+              left: `${within}%`,
+              width: `${MARKER_SIZE}px`,
+              height: `${MARKER_SIZE}px`,
+            }}
+          />
+        );
+      })}
+    </>
   );
 }

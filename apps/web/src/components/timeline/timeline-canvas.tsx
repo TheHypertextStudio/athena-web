@@ -55,8 +55,8 @@ import type { ViewDisplayState } from '@/components/views/field-catalog';
 
 import CascadeProposal from './cascade-proposal';
 import TimelineAxis from './timeline-axis';
-import TimelineBar from './timeline-bar';
 import { TimelineDragPreview, TimelineDropIndicator } from './timeline-drag-layer';
+import { renderPlotTrack } from './timeline-plot-track';
 import TimelineEdges, { type EdgeAnchor, edgeKey } from './timeline-edges';
 import {
   type CascadeGraph,
@@ -480,6 +480,7 @@ export default function TimelineCanvas<T>({
                   top={track.top}
                   height={track.height}
                   hovered={hoveredId === track.id}
+                  dimmed={catalog.dimmed?.(track.row) ?? false}
                   interaction={catalog.interaction(track.row)}
                   href={catalog.href(track.row)}
                   onEnter={() => {
@@ -553,73 +554,28 @@ export default function TimelineCanvas<T>({
               trackRef={trackRef}
             />
 
-            {layout.tracks.map((track) => {
-              if (track.kind !== 'row') return null;
-              // Only the *blocked* row is marked. Ringing both endpoints paints two bars red for
-              // one problem and, along a chain, turns the whole canvas red — while the row that
-              // actually cannot start on time is the blocked one. The red edge already names the
-              // blocker.
-              const violated = allEdges.some(
-                (edge) =>
-                  edge.blockedId === track.id &&
-                  violationKeys.has(edgeKey(edge.blockerId, edge.blockedId)),
-              );
-              const live = drag?.id === track.id ? drag.span : track.span;
-              const schedulable = canSchedule && (catalog.schedulable?.(track.row) ?? true);
-              return (
-                <div
-                  key={`row-${track.id}`}
-                  data-timeline-track="row"
-                  className={cn(
-                    'absolute inset-x-0',
-                    hoveredId === track.id && 'bg-surface-container/40',
-                  )}
-                  style={{ top: track.top, height: track.height }}
-                  onMouseEnter={() => {
-                    setHoveredId(track.id);
-                  }}
-                  onMouseLeave={() => {
-                    setHoveredId(null);
-                  }}
-                >
-                  {live === null ? (
-                    <UnscheduledLane
-                      display={display}
-                      schedulable={schedulable}
-                      noun={noun}
-                      onPointerDown={(event) => {
-                        handleLanePointerDown(event, track.id, schedulable);
-                      }}
-                      onActivate={() => {
-                        activate(track.id);
-                      }}
-                      label={catalog.label(track.row)}
-                    />
-                  ) : (
-                    <TimelineBar
-                      id={track.id}
-                      label={catalog.label(track.row)}
-                      span={live}
-                      tint={catalog.tint(track.row)}
-                      progress={catalog.progress(track.row)}
-                      markers={catalog.markers(track.row)}
-                      window={window}
-                      display={display}
-                      description={describe(catalog, track.row, live)}
-                      violated={violated}
-                      dragging={drag?.id === track.id && drag.moved}
-                      schedulable={schedulable}
-                      onDragStart={(event, mode) => {
-                        if (schedulable && track.span) startDrag(event, track.id, mode, track.span);
-                      }}
-                      onActivate={() => {
-                        activate(track.id);
-                      }}
-                    />
-                  )}
-                </div>
-              );
-            })}
+            {layout.tracks.map((track) =>
+              track.kind === 'row'
+                ? renderPlotTrack({
+                    track,
+                    catalog,
+                    display,
+                    window,
+                    noun,
+                    canSchedule,
+                    allEdges,
+                    violationKeys,
+                    drag,
+                    hoveredId,
+                    onHover: setHoveredId,
+                    onLanePointerDown: handleLanePointerDown,
+                    onStartDrag: startDrag,
+                    onActivate: activate,
+                    describe,
+                    renderUnscheduled: (props) => <UnscheduledLane {...props} />,
+                  })
+                : null,
+            )}
 
             {/* Where the object will land — drawn from the same snapped span the drop commits. */}
             {drag?.moved && dragTrack ? (
@@ -692,6 +648,8 @@ interface UnscheduledLaneProps {
   noun: string;
   /** The row's name, for the accessible label. */
   label: string;
+  /** Optional replacement text for the lane (defaults to `"Not scheduled"`). */
+  emptyLabel?: string | undefined;
   /** Begin a create-drag at the pressed date. */
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   /** Open the row's detail on a click that was not a drag. */
@@ -717,17 +675,19 @@ function UnscheduledLane({
   schedulable,
   noun,
   label,
+  emptyLabel,
   onPointerDown,
   onActivate,
 }: UnscheduledLaneProps): JSX.Element {
   const inset = barInsetFor(display);
+  const resolvedLabel = emptyLabel ?? 'Not scheduled';
   return (
     <button
       type="button"
       aria-label={
         schedulable
-          ? `${label} — not scheduled. Drag across this row to schedule it.`
-          : `${label} — not scheduled.`
+          ? `${label} — ${resolvedLabel}. Drag across this row to schedule it.`
+          : `${label} — ${resolvedLabel}.`
       }
       onPointerDown={schedulable ? onPointerDown : undefined}
       onClick={onActivate}
@@ -739,7 +699,7 @@ function UnscheduledLane({
       style={{ top: `${inset}px`, height: `${BAR_HEIGHT}px` }}
     >
       <span className="text-on-surface-variant text-label-large truncate">
-        Not scheduled
+        {resolvedLabel}
         {/*
           The instruction is dropped on a narrow container rather than truncated: at 390px the
           label column already takes a third of the width, and "…drag to place this proj…" teaches
@@ -761,6 +721,8 @@ interface LabelRowProps {
   height: number;
   /** Whether this row is the hovered one (the plot half highlights in step). */
   hovered: boolean;
+  /** Whether this row is visually dimmed without being hidden. */
+  dimmed?: boolean;
   /** Object identity and route-specific interaction limits for this label row. */
   interaction: TimelineRowInteraction;
   /** Detail route opened from any non-control part of the label row. */
@@ -789,6 +751,7 @@ function LabelRow({
   top,
   height,
   hovered,
+  dimmed = false,
   interaction,
   href,
   onEnter,
@@ -800,10 +763,12 @@ function LabelRow({
       role="row"
       tabIndex={-1}
       data-timeline-track="row"
+      data-dimmed={dimmed ? 'true' : undefined}
       className={cn(
-        'absolute inset-x-0 flex items-center gap-2 transition-colors',
+        'absolute inset-x-0 flex items-center gap-2 transition-[colors,opacity]',
         LABEL_PAD_CLASS,
         hovered && 'bg-surface-container/40',
+        dimmed && 'opacity-35',
       )}
       style={{ top, height }}
       onMouseEnter={onEnter}

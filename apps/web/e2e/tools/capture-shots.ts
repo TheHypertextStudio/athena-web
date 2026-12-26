@@ -147,7 +147,7 @@ async function waitForSettledPage(page: Page, allowLoading = false): Promise<voi
             (element) => element.getClientRects().length === 0,
           ) &&
           document.querySelector('[data-calendar-page] h1[aria-label="Calendar"]') === null &&
-          document.querySelector('.animate-pulse') === null &&
+          document.querySelector('.animate-pulse:not([data-live-indicator])') === null &&
           document.querySelector('[data-slot="skeleton"]') === null
         );
       },

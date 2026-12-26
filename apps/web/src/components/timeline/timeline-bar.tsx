@@ -178,8 +178,7 @@ export default function TimelineBar({
           aria-hidden="true"
           className={cn('absolute inset-y-0 left-0 w-1', TINT_ACCENT_CLASS[tint])}
         />
-        <span className="relative hidden truncate @2xl:inline">{label}</span>
-        <TimelineBarBadges badges={badges} />
+        <TimelineBarContents label={label} badges={badges} />
       </button>
 
       {schedulable ? <TimelineResizeHandles onDragStart={onDragStart} /> : null}
@@ -208,24 +207,38 @@ function TimelineBarFill({ show, progress }: TimelineBarFillProps): JSX.Element 
   );
 }
 
-interface TimelineBarBadgesProps {
+interface TimelineBarContentsProps {
+  readonly label: string;
   readonly badges: readonly TimelineBarBadge[];
 }
 
-/** Trailing compact status badges shown inside wide timeline bars. */
-function TimelineBarBadges({ badges }: TimelineBarBadgesProps): JSX.Element | null {
-  if (badges.length === 0) return null;
+/**
+ * The name and badges inside a bar on a wide timeline.
+ *
+ * Badges come first on a short bar, because the label column already names the row. The name joins
+ * them once there is room for both. A badge that doesn't fit wraps onto a second line, which the
+ * fixed height hides, so a badge is shown whole or not at all.
+ */
+function TimelineBarContents({ label, badges }: TimelineBarContentsProps): JSX.Element {
+  if (badges.length === 0) {
+    return <span className="relative hidden truncate @2xl:inline">{label}</span>;
+  }
   return (
-    <span className="relative ml-auto hidden shrink-0 items-center gap-1 pl-2 @2xl:inline-flex">
-      {badges.map((badge) => (
-        <Badge
-          key={badge.id}
-          variant={badge.tone === 'critical' ? 'destructive' : 'secondary'}
-          className="px-1.5 py-0"
-        >
-          {badge.label}
-        </Badge>
-      ))}
+    <span className="relative hidden min-w-0 flex-1 @2xl:block">
+      <span className="@container/bar flex items-center gap-2">
+        <span className="hidden min-w-0 flex-1 truncate @3xs/bar:inline">{label}</span>
+        <span className="ml-auto hidden h-5 flex-wrap justify-end gap-1 overflow-hidden @[5.5rem]/bar:flex">
+          {badges.map((badge) => (
+            <Badge
+              key={badge.id}
+              variant={badge.tone === 'critical' ? 'destructive' : 'secondary'}
+              className="h-5 px-1.5 py-0"
+            >
+              {badge.label}
+            </Badge>
+          ))}
+        </span>
+      </span>
     </span>
   );
 }

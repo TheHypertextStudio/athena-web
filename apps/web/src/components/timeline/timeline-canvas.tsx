@@ -808,13 +808,14 @@ const SPAN_FORMAT = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
 });
 
-/** Build the accessible description for a bar: name, status, and span. */
+/** Build the accessible description for a bar: name, status, span, and badges. */
 function describe<T>(catalog: TimelineCatalog<T>, row: T, span: TimelineSpan): string {
-  const semanticRange = catalog.spanLabel?.(row) ?? null;
   const range =
-    semanticRange ??
+    catalog.spanLabel?.(row) ??
     (span.start === span.end
       ? SPAN_FORMAT.format(new Date(span.start))
       : `${SPAN_FORMAT.format(new Date(span.start))} to ${SPAN_FORMAT.format(new Date(span.end))}`);
-  return `${catalog.label(row)} — ${catalog.statusLabel(row)}, ${range}`;
+  // A short bar has no room for every badge, so the description always carries them.
+  const badges = (catalog.badges?.(row) ?? []).map((badge) => `, ${badge.label}`).join('');
+  return `${catalog.label(row)} — ${catalog.statusLabel(row)}, ${range}${badges}`;
 }

@@ -19,7 +19,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { DEFAULT_WINDOW, Fixture, fixedViewport, row, type Row } from './harness';
+import { catalog, DEFAULT_WINDOW, Fixture, fixedViewport, row, type Row } from './harness';
 import { DEFAULT_VIEW_DISPLAY, type ViewScale } from '@/components/views/field-catalog';
 
 afterEach(cleanup);
@@ -194,5 +194,24 @@ describe('a narrow timeline names each row once', () => {
       expect(label.className).toContain('hidden');
       expect(label.className).toContain('@2xl:inline');
     }
+  });
+});
+
+describe('a bar with badges', () => {
+  it('names every badge in its description and gives badges the room before the name', () => {
+    const badges = [
+      { id: 'approvals', label: '1 approval', tone: 'critical' as const },
+      { id: 'agents', label: '2 agents', tone: 'active' as const },
+    ];
+    render(
+      <Fixture rows={[row('a', 0, 10)]} catalogOverride={{ ...catalog, badges: () => badges }} />,
+    );
+
+    const bar = screen.getByRole('button', { name: /^Project a — .*, 1 approval, 2 agents$/ });
+    const name = [...bar.querySelectorAll('span')].find((span) => span.textContent === 'Project a');
+    expect(name?.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(name?.className).toContain('/bar:inline');
+    expect(bar.textContent).toContain('1 approval');
+    expect(bar.textContent).toContain('2 agents');
   });
 });

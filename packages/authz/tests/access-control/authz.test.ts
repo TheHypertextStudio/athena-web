@@ -327,7 +327,6 @@ beforeAll(async () => {
           state: 'todo',
           statusId: statusId('task', 'todo'),
           projectId,
-          programId,
         })
         .returning()
     )[0],

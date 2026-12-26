@@ -1,6 +1,7 @@
 import type { ViewTarget } from '@docket/work/view-contract';
 import { sql, type SQL } from 'drizzle-orm';
 
+import { taskIsBlockedSql, taskIsBlockingSql } from '../task-blocked';
 import { compileAuthorizationSql } from './authorization-sql';
 import { WORK_VIEW_SQL_CONTRACTS } from './contracts';
 import { compileProjectHasTeamSql } from './project-team-sql';
@@ -159,12 +160,8 @@ function enrichmentSql(target: ViewTarget): SQL {
   switch (target) {
     case 'task':
       return sql`${status},
-        exists(select 1 from task_dependency d
-          join task related on related.id=d.blocking_task_id and related.organization_id=e.organization_id
-          where d.blocked_task_id=e.id and d.organization_id=e.organization_id) as _blocked,
-        exists(select 1 from task_dependency d
-          join task related on related.id=d.blocked_task_id and related.organization_id=e.organization_id
-          where d.blocking_task_id=e.id and d.organization_id=e.organization_id) as _blocking,
+        ${taskIsBlockedSql(sql`e.id`)} as _blocked,
+        ${taskIsBlockingSql(sql`e.id`)} as _blocking,
         (not ${compileTenantScalarRelationExistsSql(
           WORK_VIEW_SCALAR_RELATIONS.project,
           sql`e.project_id`,

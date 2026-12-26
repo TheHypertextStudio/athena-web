@@ -5,16 +5,7 @@
  * `next_work` and Lattice routing both choose work with these conditions, so a task one of them
  * would refuse is never started by the other.
  */
-import {
-  agentSession,
-  athenaAssignment,
-  db,
-  label,
-  task,
-  taskDependency,
-  taskLabel,
-  workClaim,
-} from '@docket/db';
+import { agentSession, athenaAssignment, db, label, task, taskLabel, workClaim } from '@docket/db';
 import {
   and,
   asc,
@@ -29,8 +20,8 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 
+import { taskIsBlockedSql } from '../lib/task-blocked';
 import { isHandedBack } from './work-queue-handback';
 
 /**
@@ -80,25 +71,6 @@ function heldByAthena(): SQL {
   );
 }
 
-/** Another task that has to close first is still open. */
-function hasOpenBlocker(): SQL {
-  const blocker = alias(task, 'blocker');
-  return exists(
-    db
-      .select({ one: sql`1` })
-      .from(taskDependency)
-      .innerJoin(blocker, eq(blocker.id, taskDependency.blockingTaskId))
-      .where(
-        and(
-          eq(taskDependency.blockedTaskId, task.id),
-          isNull(blocker.completedAt),
-          isNull(blocker.canceledAt),
-          isNull(blocker.archivedAt),
-        ),
-      ),
-  );
-}
-
 /** Open, held by nobody, waiting for nothing. */
 export function isFree(): SQL | undefined {
   return and(
@@ -112,7 +84,7 @@ export function isFree(): SQL | undefined {
         .where(and(eq(workClaim.taskId, task.id), isNull(workClaim.releasedAt))),
     ),
     not(heldByAthena()),
-    not(hasOpenBlocker()),
+    not(taskIsBlockedSql(sql`${task.id}`)),
     not(isHandedBack()),
   );
 }

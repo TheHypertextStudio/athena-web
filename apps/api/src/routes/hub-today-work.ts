@@ -9,9 +9,9 @@ import {
   taskDependency,
   update as statusUpdate,
 } from '@docket/db';
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { and, asc, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 
+import { loadBlockedTaskIds, taskIsBlockedSql } from '../lib/task-blocked';
 import { acceptedTodayRows, loadAcceptedToday, type AcceptedToday } from './hub-today-accepted';
 import type { TaskRow } from './hub-helpers';
 
@@ -62,14 +62,9 @@ export async function loadPlannedWork(
 }
 
 /**
- * Select the caller's live tasks blocked by at least one blocker that is still open.
+ * Select the caller's open tasks that are blocked, by the rule every surface shares.
  *
  * @remarks
- * Both sides are filtered to live work, which the surrounding queries have always done and this one
- * did not. Without it an archived, completed, or canceled task stayed in "Blocked" forever, and a
- * blocker that was itself canceled or archived went on blocking something it could no longer
- * affect. Neither was visible while Today rendered this list as a number.
- *
  * The database picks the blocked Tasks. Reading every open Task the caller holds, descriptions
  * included, to find the few that are blocked was most of the data Today asked for.
  */
@@ -77,7 +72,6 @@ export async function selectBlockedTasks(
   orgIds: readonly string[],
   actorIds: readonly string[],
 ): Promise<TaskRow[]> {
-  const blocking = alias(task, 'blocking');
   return db
     .select()
     .from(task)
@@ -85,23 +79,7 @@ export async function selectBlockedTasks(
       and(
         inArray(task.organizationId, orgIds),
         inArray(task.assigneeId, actorIds),
-        isNull(task.archivedAt),
-        isNull(task.completedAt),
-        isNull(task.canceledAt),
-        exists(
-          db
-            .select({ one: sql`1` })
-            .from(taskDependency)
-            .innerJoin(blocking, eq(blocking.id, taskDependency.blockingTaskId))
-            .where(
-              and(
-                eq(taskDependency.blockedTaskId, task.id),
-                isNull(blocking.completedAt),
-                isNull(blocking.canceledAt),
-                isNull(blocking.archivedAt),
-              ),
-            ),
-        ),
+        taskIsBlockedSql(sql`${task.id}`),
       ),
     );
 }
@@ -113,44 +91,25 @@ export async function loadDependencyFacts(
 ): Promise<{ blockedTaskIds: Set<string>; impactByTaskId: Map<string, number> }> {
   if (candidates.length === 0) return { blockedTaskIds: new Set(), impactByTaskId: new Map() };
   const ids = candidates.map((row) => row.id);
-  const edges = await db
-    .select()
-    .from(taskDependency)
-    .where(
-      and(
-        inArray(taskDependency.organizationId, orgIds),
-        or(inArray(taskDependency.blockingTaskId, ids), inArray(taskDependency.blockedTaskId, ids)),
-      ),
-    );
-  const relatedIds = [
-    ...new Set(edges.flatMap((edge) => [edge.blockingTaskId, edge.blockedTaskId])),
-  ];
-  const related = relatedIds.length
-    ? await db
-        .select({
-          id: task.id,
-          completedAt: task.completedAt,
-          canceledAt: task.canceledAt,
-          archivedAt: task.archivedAt,
-        })
-        .from(task)
-        .where(inArray(task.id, relatedIds))
-    : [];
-  // Match selectBlockedTasks: canceled or archived tasks neither block work nor inflate impact.
-  const closedById = new Map(
-    related.map((r) => [
-      r.id,
-      r.completedAt !== null || r.canceledAt !== null || r.archivedAt !== null,
-    ]),
-  );
-  const blockedTaskIds = new Set<string>();
-  const impactByTaskId = new Map<string, number>();
-  for (const edge of edges) {
-    if (!closedById.get(edge.blockingTaskId)) blockedTaskIds.add(edge.blockedTaskId);
-    if (!closedById.get(edge.blockedTaskId)) {
-      impactByTaskId.set(edge.blockingTaskId, (impactByTaskId.get(edge.blockingTaskId) ?? 0) + 1);
-    }
-  }
+  // A canceled, completed or archived task waits for nothing, so it does not count toward impact.
+  const [blockedTaskIds, waiting] = await Promise.all([
+    loadBlockedTaskIds(db, ids),
+    db
+      .select({ blockingTaskId: taskDependency.blockingTaskId, waiting: count() })
+      .from(taskDependency)
+      .innerJoin(task, eq(task.id, taskDependency.blockedTaskId))
+      .where(
+        and(
+          inArray(taskDependency.organizationId, orgIds),
+          inArray(taskDependency.blockingTaskId, ids),
+          isNull(task.completedAt),
+          isNull(task.canceledAt),
+          isNull(task.archivedAt),
+        ),
+      )
+      .groupBy(taskDependency.blockingTaskId),
+  ]);
+  const impactByTaskId = new Map(waiting.map((row) => [row.blockingTaskId, row.waiting]));
   return { blockedTaskIds, impactByTaskId };
 }
 

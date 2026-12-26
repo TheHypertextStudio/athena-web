@@ -26,13 +26,12 @@ import {
   project,
   projectLabel,
   task,
-  taskDependency,
   team,
 } from '@docket/db';
 import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { taskLabelCondition, taskProgramCondition } from './list-work-task-filters';
 import type { SQL } from 'drizzle-orm';
-import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
 import { WorkflowStateType } from '../contracts/team';
@@ -41,6 +40,7 @@ import { Priority } from '@docket/work/task-contract';
 import { DateResolution } from '@docket/work/planning-timeframe';
 
 import { ValidationError } from '../error';
+import { taskIsBlockedSql, taskIsBlockingSql } from '../lib/task-blocked';
 import { buildTaskViewFilter, type ViewableTaskParts } from '../routes/task-helpers';
 import { DESCRIPTOR_HINT, resolveDescriptor, resolveOptional } from './descriptors';
 import { entityHref } from './entity-href';
@@ -140,8 +140,11 @@ export const listWorkFilters = {
   blocked: z
     .boolean()
     .optional()
-    .describe('Only tasks with at least one dependency that has not finished.'),
-  blocking: z.boolean().optional().describe('Only tasks that something else is waiting on.'),
+    .describe('Only open tasks that wait on another open task, directly or through a parent task.'),
+  blocking: z
+    .boolean()
+    .optional()
+    .describe('Only open tasks that another open task is waiting on.'),
   dueBefore: z.iso.date().optional().describe('Only tasks due on or before this `YYYY-MM-DD`.'),
   dueAfter: z.iso.date().optional().describe('Only tasks due on or after this `YYYY-MM-DD`.'),
   updatedAfter: z.iso.datetime().optional().describe('Only work changed at or after this instant.'),
@@ -299,25 +302,6 @@ async function resolveStateKeys(
     );
     return match?.key ?? value;
   });
-}
-
-/**
- * A task is blocked when something that is not yet finished blocks it.
- *
- * @remarks
- * The blocking task is aliased because the subquery and the outer query both read `task`; without
- * it the correlation on `blocked_task_id` would bind to the wrong side and every task would look
- * blocked by itself.
- */
-function blockedPredicate(): SQL {
-  const blocker = alias(task, 'blocker');
-  return exists(
-    db
-      .select({ one: sql`1` })
-      .from(taskDependency)
-      .innerJoin(blocker, eq(taskDependency.blockingTaskId, blocker.id))
-      .where(and(eq(taskDependency.blockedTaskId, task.id), isNull(blocker.completedAt))),
-  );
 }
 
 /**
@@ -507,17 +491,8 @@ async function listTasks(
   if (input.unfiled === true) {
     where.push(and(isNull(task.projectId), isNull(task.programId)));
   }
-  if (input.blocked === true) where.push(blockedPredicate());
-  if (input.blocking === true) {
-    where.push(
-      exists(
-        db
-          .select({ one: sql`1` })
-          .from(taskDependency)
-          .where(eq(taskDependency.blockingTaskId, task.id)),
-      ),
-    );
-  }
+  if (input.blocked === true) where.push(taskIsBlockedSql(sql`${task.id}`));
+  if (input.blocking === true) where.push(taskIsBlockingSql(sql`${task.id}`));
   if (input.dueBefore !== undefined) where.push(lte(task.dueDate, new Date(input.dueBefore)));
   if (input.dueAfter !== undefined) where.push(gte(task.dueDate, new Date(input.dueAfter)));
   if (input.updatedAfter !== undefined) {

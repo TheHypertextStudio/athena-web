@@ -1,5 +1,5 @@
 import { HydrationBoundary } from '@tanstack/react-query';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { type JSX, type ReactNode } from 'react';
 
@@ -12,6 +12,7 @@ import { unwrap } from '@/lib/query-core';
 import { fetchAllOrganizations } from '@/lib/org-collection-pages';
 import { queryKeys } from '@/lib/query-keys';
 import { dehydrate, getServerApi, getServerQueryClient } from '@/lib/query-server';
+import { LAST_ORG_COOKIE_NAME } from '@/lib/resolve-landing-path';
 import { readServerSession } from '@/lib/server-session';
 
 /** Where a signed-out request is returned to when the middleware could not supply its path. */
@@ -80,6 +81,8 @@ export default async function AppGroupLayout({
   }
 
   await workspacesPrefetched;
+  // Lets the server name the workspace this browser last used, as its first render will.
+  const lastOrgId = (await cookies()).get(LAST_ORG_COOKIE_NAME)?.value ?? null;
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
@@ -90,7 +93,10 @@ export default async function AppGroupLayout({
       <AppLocationProvider serverPath={serverPath}>
         <AppProviders>
           <AutomaticLocationProvider>
-            <AppShellFrame initialSession={session.state === 'authenticated' ? session.user : null}>
+            <AppShellFrame
+              initialSession={session.state === 'authenticated' ? session.user : null}
+              initialLastOrgId={lastOrgId}
+            >
               {/* Renders `children` untouched whenever this document is being used for its own route,
                   which is every online load. It only diverges when the worker replayed it elsewhere. */}
               <RouteSlot serverPath={serverPath}>{children}</RouteSlot>

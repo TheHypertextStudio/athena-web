@@ -72,6 +72,7 @@ import type { resolveSessionStatus } from '@/lib/session-status';
 import { CREATE_WORKSPACE_PATH } from '@/lib/workspace-creation';
 import { athenaHref } from '@/lib/athena/query-defs';
 import type { PersonalAthenaContext } from '@/lib/athena/presentation';
+import { useLastOrg } from '@/hooks/use-last-org';
 import { usePersistedDensity } from '@/hooks/use-persisted-density';
 import { AutomaticDailyPlanning } from '@/components/daily-planning/automatic-daily-planning';
 import { useShellWorkspaces } from '@/components/use-workspace-attention-counts';
@@ -80,7 +81,6 @@ import {
   homeKeyFromPath,
   orgIdFromPath,
   readDensity,
-  readLastOrg,
   renderLink,
   resolveActiveOrg,
   workspaceKeyFromPath,
@@ -107,6 +107,8 @@ export interface AppShellFrameProps {
    * only that opens the interlock.
    */
   readonly initialSession: ServerSessionUser | null;
+  /** The last-used workspace from the request's cookie, so the server can name the right one. */
+  readonly initialLastOrgId?: string | null;
 }
 
 /**
@@ -140,7 +142,11 @@ export interface AppShellFrameProps {
  * words "Initiatives / Programs / Projects / Cycles" already belonged. Each page owns an in-region
  * loading treatment for its own data; the shell adds nothing by blocking on top of it.
  */
-export function AppShellFrame({ children, initialSession }: AppShellFrameProps): JSX.Element {
+export function AppShellFrame({
+  children,
+  initialSession,
+  initialLastOrgId = null,
+}: AppShellFrameProps): JSX.Element {
   const {
     pathname,
     session,
@@ -237,11 +243,9 @@ export function AppShellFrame({ children, initialSession }: AppShellFrameProps):
   // real links on the very first paint; when this was effect-only the rows spent ~350ms rendered
   // inert and visibly dimmed while an effect caught up with data that was already in hand.
   //
-  // `readLastOrg` is deliberately NOT consulted here. It reads `localStorage`, which the server
-  // render cannot see, so seeding from it would make the server and the first client render
-  // disagree about every Workspace href — a hydration mismatch. The persisted preference is a
-  // refinement, and `AppShellInner`'s effect applies it.
-  const initialOrgId = routeOrgId ?? resolveActiveOrg(null, orgs, null);
+  // Only the cookie's last-used workspace is consulted here. `localStorage` is invisible to the
+  // server render, so seeding from it would make the server and the first client render disagree.
+  const initialOrgId = routeOrgId ?? resolveActiveOrg(null, orgs, initialLastOrgId);
   const renderedAccountIdentity = identitySwitching ? null : accountIdentity;
   const renderedStorageUserId = identitySwitching ? null : userId;
 
@@ -279,6 +283,7 @@ export function AppShellFrame({ children, initialSession }: AppShellFrameProps):
                       calendarSurface={calendarSurface}
                       routeOrgId={routeOrgId}
                       userId={renderedStorageUserId}
+                      initialLastOrgId={initialLastOrgId}
                       offline={
                         status === 'unreachable'
                           ? {
@@ -406,6 +411,8 @@ function SidebarFooter({
 }
 
 interface AppShellInnerProps {
+  /** The last-used workspace the server read from the request's cookie. */
+  initialLastOrgId: string | null;
   /** Display identity resolved by the outer session boundary, or `null` while genuinely unknown. */
   accountIdentity: AccountMenuIdentity | null;
   /**
@@ -535,6 +542,7 @@ function mobileBrandLabel(
  * mirrored into the shell context (driving the org accent + the Workspace section's hrefs).
  */
 function AppShellInner({
+  initialLastOrgId,
   accountIdentity,
   identityUnknown,
   workspacesUnknown,
@@ -601,10 +609,7 @@ function AppShellInner({
     if (userId) writeDensity(userId, density);
   }, [density, persistedDensity, setDensity, userId]);
 
-  const [lastOrgId, setLastOrgId] = useState<string | null>(() => readLastOrg(userId));
-  useEffect(() => {
-    setLastOrgId(readLastOrg(userId));
-  }, [userId]);
+  const { lastOrgId, restored: lastOrgRestored } = useLastOrg(userId, initialLastOrgId);
 
   const resolvedOrgId = useMemo(
     () => resolveActiveOrg(routeOrgId, orgs, lastOrgId),
@@ -630,8 +635,9 @@ function AppShellInner({
   }, [resolvedOrgId, setContext]);
 
   useEffect(() => {
-    if (resolvedOrgId) writeLastOrg(userId, resolvedOrgId);
-  }, [resolvedOrgId, userId]);
+    // Before the saved choice is read, this could be the personal fallback overwriting it.
+    if (resolvedOrgId && (routeOrgId || lastOrgRestored)) writeLastOrg(userId, resolvedOrgId);
+  }, [lastOrgRestored, resolvedOrgId, routeOrgId, userId]);
 
   const onSelectWorkspace = useCallback(
     (orgId: string): void => {

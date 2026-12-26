@@ -68,7 +68,7 @@ const FALLBACKS = {
     version: 2,
     target: 'task',
     filter: null,
-    arrangement: { groupBy: null, subGroupBy: null, orderBy: [] },
+    arrangement: { groupBy: 'project', subGroupBy: 'status', orderBy: [] },
     presentation: {
       layout: 'list',
       properties: ['status', 'priority', 'assignee', 'dueDate'],

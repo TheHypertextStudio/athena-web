@@ -36,7 +36,7 @@ const { readServerSessionMock, redirectMock, headersMock, prefetchQuery, orgsGet
 );
 
 vi.mock('next/navigation', () => ({ redirect: redirectMock }));
-vi.mock('next/headers', () => ({ headers: headersMock, cookies: vi.fn() }));
+vi.mock('next/headers', () => ({ headers: headersMock, cookies: () => new Map() }));
 
 vi.mock('../../src/lib/server-session', async () => {
   // `safeServerReturnPath` stays real: the open-redirect guard is the thing under test here, not a

@@ -112,8 +112,13 @@ async function expectFooterContent(page: Page, footer: Locator) {
     .locator('.footer-directory')
     .evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
   expect(columns).toBe(2);
-  await expect(footer.locator('.footer-directory nav')).toHaveCount(2);
-  await expect(footer.locator('.footer-directory h3')).toHaveText(['Docket', 'Resources']);
+  await expect(footer.locator('.footer-directory nav')).toHaveCount(4);
+  await expect(footer.locator('.footer-directory h3')).toHaveText([
+    'Docket',
+    'Solutions',
+    'Disciplines',
+    'Resources',
+  ]);
   await expect(footer.locator('.footer-legal a')).toHaveText(['Contact', 'Privacy', 'Terms']);
   await expect(footer.locator('form, input, textarea, .agent-connection')).toHaveCount(0);
   await expect(footer.locator('.footer-invitation .button')).toHaveText('Get started');

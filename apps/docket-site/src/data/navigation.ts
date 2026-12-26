@@ -199,9 +199,27 @@ export function buildFooterColumns({
       heading: 'Docket',
       links: [
         { label: 'Features', href: '/features/' },
-        { label: 'Solutions', href: '/solutions/' },
         { label: 'Pricing', href: '/pricing/' },
         { label: 'Download', href: '/download/' },
+        { label: 'Changelog', href: '/changelog/' },
+      ],
+    },
+    {
+      heading: 'Solutions',
+      links: [
+        { label: 'Individuals', href: '/for/individuals/' },
+        { label: 'Small teams', href: '/for/teams/' },
+        { label: 'Students', href: '/for/students/' },
+        { label: 'Nonprofits', href: '/for/nonprofits/' },
+      ],
+    },
+    {
+      heading: 'Disciplines',
+      links: [
+        { label: 'Engineering', href: '/for/engineering/' },
+        { label: 'Marketing', href: '/for/marketing/' },
+        { label: 'Operations', href: '/for/operations/' },
+        { label: 'All solutions', href: '/solutions/' },
       ],
     },
     {
@@ -210,7 +228,7 @@ export function buildFooterColumns({
         { label: 'Athena', href: athenaUrl },
         { label: 'Documentation', href: `${docsUrl}/guides/what-docket-is` },
         { label: 'Developers', href: '/developers/' },
-        { label: 'Changelog', href: '/changelog/' },
+        { label: 'Developer docs', href: `${docsUrl}/developers/overview` },
       ],
     },
   ];

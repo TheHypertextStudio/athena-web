@@ -169,10 +169,11 @@ for (const [product, port] of [
         );
         destinations ??= current;
         expect(current).toEqual(destinations);
-        expect(await footer.locator(`${groups} h3`).allTextContents()).toEqual([
-          'Docket',
-          'Resources',
-        ]);
+        expect(await footer.locator(`${groups} h3`).allTextContents()).toEqual(
+          product === 'athena'
+            ? ['Docket', 'Resources']
+            : ['Docket', 'Solutions', 'Disciplines', 'Resources'],
+        );
         const utilityLinks = footer.locator(
           product === 'athena' ? '.closing-legal-links a' : '.footer-legal a',
         );

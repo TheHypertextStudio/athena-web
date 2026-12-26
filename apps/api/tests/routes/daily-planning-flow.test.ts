@@ -12,6 +12,7 @@ import {
   seedStatuses,
   seedUserWithHub,
 } from '../support/routes-harness';
+import { assignedWork } from './daily-plan-proposal.fixtures';
 
 let schema: typeof DbModule;
 let dailyPlan: typeof dailyPlanRouter;
@@ -227,6 +228,45 @@ describe('daily planning draft and accepted history', () => {
     });
     expect(response.status).toBe(404);
     expect((await app.request(`/day/${date}`)).status).toBe(200);
+  });
+
+  it('checks every task in a plan that spans workspaces', async () => {
+    const userId = await seedUserWithHub(schema.db, schema, 'DailyPlanningSpansWorkspaces');
+    const app = appWithSession(dailyPlan, fakeSession(userId));
+    const first = await assignedWork(schema, userId, 'First workspace', 30);
+    const second = await assignedWork(schema, userId, 'Second workspace', 30);
+    const save = async (
+      refs: readonly { taskId: string; organizationId: string }[],
+    ): Promise<number> => {
+      const tasks = refs.map((ref, sort) => ({ ...ref, plannedMinutes: 30, sort }));
+      const response = await app.request(`/day/${date}/draft`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          draft: { ...draft, mainTaskId: null, tasks },
+          resumeStep: 'plan_today',
+        }),
+      });
+      return response.status;
+    };
+    const one = { taskId: first.task.id, organizationId: first.orgId };
+    const two = { taskId: second.task.id, organizationId: second.orgId };
+
+    expect(await save([one, two])).toBe(200);
+    expect(await save([one, { ...two, organizationId: first.orgId }])).toBe(404);
+
+    await schema.db
+      .update(schema.task)
+      .set({ visibility: 'private' })
+      .where(eq(schema.task.id, two.taskId));
+    expect(await save([one, two])).toBe(404);
+
+    await schema.db
+      .update(schema.task)
+      .set({ visibility: 'public', archivedAt: new Date() })
+      .where(eq(schema.task.id, two.taskId));
+    expect(await save([one, two])).toBe(404);
+    expect(await save([one])).toBe(200);
   });
 
   it('requires a saved draft before confirmation', async () => {

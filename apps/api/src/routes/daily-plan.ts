@@ -21,7 +21,7 @@ import {
   DailyPlanItemUpdate,
 } from '@docket/planning/daily-plan-contract';
 import { CursorQuery, pageOf } from '../contracts/pagination';
-import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -108,51 +108,75 @@ async function resolveHubId(userId: string): Promise<string> {
   return row.id;
 }
 
+/** A task named by a draft or plan item, in the organization the caller says owns it. */
+interface PlannedTaskRef {
+  readonly organizationId: string;
+  readonly taskId: string;
+}
+
 /**
- * Assert that the session user is an active human viewer of this current, in-org Task.
+ * Assert that the session user is an active human viewer of every one of these current, in-org Tasks.
  *
  * A daily-plan row is only a personal pointer, so creating one cannot grant access to the
  * referenced work. Reuse the task visibility resolver rather than reproducing grant semantics.
+ * The tasks are read together, so a long plan costs the same number of round trips as a short one.
+ *
+ * @throws NotFoundError when any task is missing, archived, or not visible to the caller.
  */
-async function requireViewableTask(
+async function requireViewableTasks(
   userId: string,
-  organizationId: string,
-  taskId: string,
+  refs: readonly PlannedTaskRef[],
 ): Promise<void> {
-  const callerRows = await db
-    .select({ id: actor.id })
-    .from(actor)
-    .where(
-      and(
-        eq(actor.userId, userId),
-        eq(actor.organizationId, organizationId),
-        eq(actor.kind, 'human'),
-        eq(actor.status, 'active'),
-        isNull(actor.archivedAt),
+  if (refs.length === 0) return;
+  const organizationIds = [...new Set(refs.map((ref) => ref.organizationId))];
+  const [callers, tasks] = await Promise.all([
+    db
+      .select({ id: actor.id, organizationId: actor.organizationId })
+      .from(actor)
+      .where(
+        and(
+          eq(actor.userId, userId),
+          inArray(actor.organizationId, organizationIds),
+          eq(actor.kind, 'human'),
+          eq(actor.status, 'active'),
+          isNull(actor.archivedAt),
+        ),
       ),
-    )
-    .limit(1);
-  const caller = callerRows[0];
-  if (!caller) throw new NotFoundError('Task not found');
-
-  const taskRows = await db
-    .select({
-      id: task.id,
-      teamId: task.teamId,
-      projectId: task.projectId,
-      programId: task.programId,
-      visibility: task.visibility,
-    })
-    .from(task)
-    .where(
-      and(eq(task.id, taskId), eq(task.organizationId, organizationId), isNull(task.archivedAt)),
-    )
-    .limit(1);
-  const taskRow = taskRows[0];
-  if (!taskRow) throw new NotFoundError('Task not found');
-
-  const canView = await buildTaskViewFilter(organizationId, caller.id);
-  if (!canView(taskRow)) throw new NotFoundError('Task not found');
+    db
+      .select({
+        id: task.id,
+        organizationId: task.organizationId,
+        teamId: task.teamId,
+        projectId: task.projectId,
+        programId: task.programId,
+        visibility: task.visibility,
+      })
+      .from(task)
+      .where(
+        and(
+          inArray(task.id, [...new Set(refs.map((ref) => ref.taskId))]),
+          inArray(task.organizationId, organizationIds),
+          isNull(task.archivedAt),
+        ),
+      ),
+  ]);
+  const canView = new Map(
+    await Promise.all(
+      callers.map(
+        async (caller) =>
+          [
+            caller.organizationId,
+            await buildTaskViewFilter(caller.organizationId, caller.id),
+          ] as const,
+      ),
+    ),
+  );
+  const found = new Map(tasks.map((row) => [row.id, row]));
+  for (const ref of refs) {
+    const row = found.get(ref.taskId);
+    if (row?.organizationId !== ref.organizationId || !canView.get(ref.organizationId)?.(row))
+      throw new NotFoundError('Task not found');
+  }
 }
 
 const listQuery = CursorQuery.extend({ date: z.iso.date() });
@@ -203,8 +227,7 @@ const dailyPlan = new Hono<AppEnv>()
         throw new ValidationError([
           { path: ['draft', 'date'], message: 'Draft date must match the requested day' },
         ]);
-      for (const entry of body.draft?.tasks ?? [])
-        await requireViewableTask(session.user.id, entry.organizationId, entry.taskId);
+      await requireViewableTasks(session.user.id, body.draft?.tasks ?? []);
       const hubId = await resolveHubId(session.user.id);
       const [row] = await db
         .select()
@@ -239,9 +262,7 @@ const dailyPlan = new Hono<AppEnv>()
           { path: ['draft', 'date'], message: 'Draft date must match the requested day' },
         ]);
       }
-      for (const entry of draft.tasks) {
-        await requireViewableTask(session.user.id, entry.organizationId, entry.taskId);
-      }
+      await requireViewableTasks(session.user.id, draft.tasks);
       const hubId = await resolveHubId(session.user.id);
       const [before] = await db
         .select()
@@ -294,9 +315,7 @@ const dailyPlan = new Hono<AppEnv>()
       if (expectedRevision !== undefined && expectedRevision !== existing.revision)
         throw new ConflictError('The planning draft changed before confirmation');
       const confirmedDraft = existing.draft;
-      for (const entry of confirmedDraft.tasks) {
-        await requireViewableTask(session.user.id, entry.organizationId, entry.taskId);
-      }
+      await requireViewableTasks(session.user.id, confirmedDraft.tasks);
       const acceptedAt = new Date().toISOString();
       const preferences = await loadSchedulingPreferences(db, hubId);
       const accepted = existing.accepted
@@ -405,7 +424,9 @@ The new item starts with status \`planned\` and appears in \`GET /daily-plan\` a
       const body = c.req.valid('json');
       const hubId = await resolveHubId(session.user.id);
 
-      await requireViewableTask(session.user.id, body.refOrganizationId, body.refTaskId);
+      await requireViewableTasks(session.user.id, [
+        { organizationId: body.refOrganizationId, taskId: body.refTaskId },
+      ]);
 
       const inserted = await db
         .insert(dailyPlanItem)

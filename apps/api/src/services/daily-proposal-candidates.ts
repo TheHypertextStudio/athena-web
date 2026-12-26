@@ -63,7 +63,10 @@ async function selectedAndMine(
     .from(task)
     .where(
       and(
+        // Finished work is never proposed, so its rows and access checks are not worth loading.
         isNull(task.archivedAt),
+        isNull(task.completedAt),
+        isNull(task.canceledAt),
         or(
           actorIds.length > 0 ? inArray(task.assigneeId, actorIds) : undefined,
           actorIds.length > 0 ? inArray(task.createdBy, actorIds) : undefined,

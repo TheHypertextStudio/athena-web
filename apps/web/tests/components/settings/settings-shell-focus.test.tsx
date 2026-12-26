@@ -16,6 +16,10 @@ vi.mock('@/components/active-org', () => ({
 }));
 
 const location = vi.hoisted(() => ({ pathname: '/settings/security' }));
+vi.mock('@/components/use-workspace-attention-counts', () => ({
+  useShellWorkspaces: () => [{ id: 'personal', name: 'Personal', avatar: null }],
+}));
+
 vi.mock('@/lib/app-location', () => ({
   useAppPathname: () => location.pathname,
 }));

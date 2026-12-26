@@ -30,7 +30,7 @@ describe('strategic-work metadata priority', () => {
 
   it('declares Program and Cycle properties in their progressive inline order', () => {
     expect(priorities('apps/web/src/components/programs/properties-panel.tsx')).toEqual([
-      0, 1, 2, 3,
+      0, 1, 2, 3, 4, 5,
     ]);
     expect(priorities('apps/web/src/components/cycle-detail/cycle-metadata-row.tsx')).toEqual([
       0, 1,

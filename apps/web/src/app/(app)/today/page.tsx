@@ -209,6 +209,7 @@ function RestingTodayActions({
   );
 }
 
+/** The Today page: what needs attention, the day's plan, and a place to add to it. */
 export default function TodayPage(): JSX.Element {
   const { data, loading, error, refetch, orgName, heading, activeOrgId, date, displayTimezone } =
     useTodayData();

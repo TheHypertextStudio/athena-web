@@ -93,86 +93,6 @@ export interface ProgramPropertiesPanelProps {
 /** Shared chip trigger wiring so every property in the metadata row reads as the same pill. */
 const CHIP = { triggerVariant: 'ghost', triggerClassName: ENTITY_METADATA_CHIP_CLASS } as const;
 
-interface ProgramStewardChipsProps extends Omit<
-  ProgramPropertiesPanelProps,
-  | 'status'
-  | 'health'
-  | 'visibility'
-  | 'canEdit'
-  | 'onStatusChange'
-  | 'onHealthChange'
-  | 'onVisibilityChange'
-> {
-  readonly readOnly: boolean;
-}
-
-function ProgramStewardChips({
-  ownerId,
-  memberOptions,
-  ownerLoading,
-  onOwnerPickerOpenChange,
-  teamId = null,
-  teamOptions = [],
-  teamLoading,
-  onTeamPickerOpenChange,
-  updateCadence = 'monthly',
-  readOnly,
-  onOwnerChange,
-  onTeamChange,
-  onCadenceChange,
-}: ProgramStewardChipsProps): JSX.Element {
-  return (
-    <>
-      <EntityMetadataItem priority={2}>
-        <WorkspaceActorPicker
-          options={memberOptions}
-          value={ownerId}
-          onChange={onOwnerChange}
-          placeholder="Set owner"
-          clearLabel="No owner"
-          ariaLabel="Owner"
-          loading={ownerLoading ?? false}
-          {...(onOwnerPickerOpenChange ? { onOpenChange: onOwnerPickerOpenChange } : {})}
-          readOnly={readOnly}
-          {...CHIP}
-        />
-      </EntityMetadataItem>
-      <EntityMetadataItem priority={3}>
-        <EntityPicker
-          options={teamOptions}
-          value={teamId}
-          onChange={(next) => {
-            onTeamChange?.(next);
-          }}
-          placeholder="Set team"
-          searchPlaceholder="Search teams…"
-          emptyText="No teams"
-          triggerIcon={<Users className="text-on-surface-variant size-4" />}
-          clearLabel="No team"
-          ariaLabel="Team"
-          loading={teamLoading ?? false}
-          {...(onTeamPickerOpenChange ? { onOpenChange: onTeamPickerOpenChange } : {})}
-          readOnly={readOnly || !onTeamChange}
-          {...CHIP}
-        />
-      </EntityMetadataItem>
-      <EntityMetadataItem priority={4}>
-        <EnumPicker<InitiativeUpdateCadence>
-          options={enumOptions(CADENCE_ORDER, INITIATIVE_CADENCE_LABEL)}
-          value={updateCadence}
-          onChange={(next) => {
-            if (next) onCadenceChange?.(next);
-          }}
-          placeholder="Choose cadence"
-          ariaLabel="Update cadence"
-          readOnly={readOnly || !onCadenceChange}
-          {...CHIP}
-        />
-      </EntityMetadataItem>
-    </>
-  );
-}
-
 /**
  * The interactive program properties chips.
  *
@@ -182,12 +102,10 @@ function ProgramStewardChips({
 export function ProgramPropertiesPanel({
   status,
   health,
-  visibility,
   canEdit,
   onStatusChange,
   onHealthChange,
-  onVisibilityChange,
-  ...stewardProps
+  ...otherProps
 }: ProgramPropertiesPanelProps): JSX.Element {
   const readOnly = !canEdit;
   const statuses = useStatusRegistry();
@@ -224,7 +142,111 @@ export function ProgramPropertiesPanel({
           {...CHIP}
         />
       </EntityMetadataItem>
-      <ProgramStewardChips {...stewardProps} readOnly={readOnly} />
+      <ProgramStewardChips {...otherProps} readOnly={readOnly} />
+      <ProgramReportingChips {...otherProps} readOnly={readOnly} />
+    </>
+  );
+}
+
+/** The panel props a chip group reads, plus whether its chips may change anything. */
+type ChipGroupProps<K extends keyof ProgramPropertiesPanelProps> = Pick<
+  ProgramPropertiesPanelProps,
+  K
+> & { readonly readOnly: boolean };
+
+type ProgramStewardChipsProps = ChipGroupProps<
+  | 'ownerId'
+  | 'memberOptions'
+  | 'ownerLoading'
+  | 'onOwnerPickerOpenChange'
+  | 'teamId'
+  | 'teamOptions'
+  | 'teamLoading'
+  | 'onTeamPickerOpenChange'
+  | 'onOwnerChange'
+  | 'onTeamChange'
+>;
+
+/** Who tends the Program: its owner and its steward team. */
+function ProgramStewardChips({
+  ownerId,
+  memberOptions,
+  ownerLoading,
+  onOwnerPickerOpenChange,
+  teamId = null,
+  teamOptions = [],
+  teamLoading,
+  onTeamPickerOpenChange,
+  readOnly,
+  onOwnerChange,
+  onTeamChange,
+}: ProgramStewardChipsProps): JSX.Element {
+  return (
+    <>
+      <EntityMetadataItem priority={2}>
+        <WorkspaceActorPicker
+          options={memberOptions}
+          value={ownerId}
+          onChange={onOwnerChange}
+          placeholder="Set owner"
+          clearLabel="No owner"
+          ariaLabel="Owner"
+          loading={ownerLoading ?? false}
+          {...(onOwnerPickerOpenChange ? { onOpenChange: onOwnerPickerOpenChange } : {})}
+          readOnly={readOnly}
+          {...CHIP}
+        />
+      </EntityMetadataItem>
+      <EntityMetadataItem priority={3}>
+        <EntityPicker
+          options={teamOptions}
+          value={teamId}
+          onChange={(next) => {
+            onTeamChange?.(next);
+          }}
+          placeholder="Set team"
+          searchPlaceholder="Search teams…"
+          emptyText="No teams"
+          triggerIcon={<Users className="text-on-surface-variant size-4" />}
+          clearLabel="No team"
+          ariaLabel="Team"
+          loading={teamLoading ?? false}
+          {...(onTeamPickerOpenChange ? { onOpenChange: onTeamPickerOpenChange } : {})}
+          readOnly={readOnly || !onTeamChange}
+          {...CHIP}
+        />
+      </EntityMetadataItem>
+    </>
+  );
+}
+
+type ProgramReportingChipsProps = ChipGroupProps<
+  'updateCadence' | 'visibility' | 'onCadenceChange' | 'onVisibilityChange'
+>;
+
+/** How often the Program reports, and who can see it. */
+function ProgramReportingChips({
+  updateCadence = 'monthly',
+  visibility,
+  readOnly,
+  onCadenceChange,
+  onVisibilityChange,
+}: ProgramReportingChipsProps): JSX.Element {
+  return (
+    <>
+      <EntityMetadataItem priority={4}>
+        <EnumPicker<InitiativeUpdateCadence>
+          options={enumOptions(CADENCE_ORDER, INITIATIVE_CADENCE_LABEL)}
+          value={updateCadence}
+          onChange={(next) => {
+            if (next) onCadenceChange?.(next);
+          }}
+          placeholder="Choose cadence"
+          ariaLabel="Update cadence"
+          readOnly={readOnly || !onCadenceChange}
+          {...CHIP}
+        />
+      </EntityMetadataItem>
       <EntityMetadataItem priority={5}>
         <EnumPicker<Visibility>
           options={VISIBILITY_OPTIONS}

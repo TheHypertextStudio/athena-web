@@ -680,14 +680,16 @@ function UnscheduledLane({
   onActivate,
 }: UnscheduledLaneProps): JSX.Element {
   const inset = barInsetFor(display);
-  const resolvedLabel = emptyLabel ?? 'Not scheduled';
+  const visibleLabel = emptyLabel ?? 'Not scheduled';
+  // The accessible name is one sentence, so the default reads in lower case after the row's name.
+  const spokenLabel = emptyLabel ?? 'not scheduled';
   return (
     <button
       type="button"
       aria-label={
         schedulable
-          ? `${label} — ${resolvedLabel}. Drag across this row to schedule it.`
-          : `${label} — ${resolvedLabel}.`
+          ? `${label} — ${spokenLabel}. Drag across this row to schedule it.`
+          : `${label} — ${spokenLabel}.`
       }
       onPointerDown={schedulable ? onPointerDown : undefined}
       onClick={onActivate}
@@ -699,7 +701,7 @@ function UnscheduledLane({
       style={{ top: `${inset}px`, height: `${BAR_HEIGHT}px` }}
     >
       <span className="text-on-surface-variant text-label-large truncate">
-        {resolvedLabel}
+        {visibleLabel}
         {/*
           The instruction is dropped on a narrow container rather than truncated: at 390px the
           label column already takes a third of the width, and "…drag to place this proj…" teaches

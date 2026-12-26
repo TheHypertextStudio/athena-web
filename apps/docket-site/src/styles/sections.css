@@ -264,7 +264,7 @@
   --main-width: round(down, min(840px, calc(var(--scene-width) - 96px)), 24px);
   --main-ratio: calc(384 / 760);
   --detail-left: calc(var(--scene-width) - 48px - var(--detail-width));
-  --detail-ratio: calc(140 / 400);
+  --detail-ratio: calc(254 / 600);
   --detail-overlap: round(
     down,
     clamp(24px, calc((var(--scene-width) - 1008px) * 0.875), 192px),

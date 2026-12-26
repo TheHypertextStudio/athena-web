@@ -10,7 +10,7 @@ const SUBPAGES = [
   },
   {
     path: '/for/individuals/',
-    heading: 'Run ambitious plans without maintaining a DIY database.',
+    heading: 'Run multi-project plans without maintaining a DIY database.',
   },
   {
     path: '/for/teams/',

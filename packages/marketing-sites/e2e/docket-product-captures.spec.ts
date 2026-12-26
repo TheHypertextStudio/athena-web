@@ -44,7 +44,7 @@ test('Docket uses square drafting cells and clear registered reading planes', as
 async function expectOffer(page: Page) {
   const hero = page.locator('.outcome-hero');
   await expect(hero.getByRole('heading', { level: 1 })).toContainText(
-    'One platform for every kind of work.',
+    'Plan projects and daily schedules in one workspace.',
   );
   const offer = page.locator('#pricing');
   await offer.scrollIntoViewIfNeeded();
@@ -55,7 +55,7 @@ async function expectOffer(page: Page) {
   await expect(offer).toContainText('From $29');
   await expect(offer.getByRole('link', { name: 'Get started', exact: true })).toHaveAttribute(
     'href',
-    /^https:\/\/clearthedocket\.com\/(?:open|sign-up)$/,
+    /^https:\/\/app\.clearthedocket\.com$/,
   );
   await expect(offer.getByRole('link', { name: 'Contact us', exact: true })).toHaveAttribute(
     'href',

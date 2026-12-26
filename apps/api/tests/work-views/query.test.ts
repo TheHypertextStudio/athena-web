@@ -183,7 +183,7 @@ describe('queryWorkView', () => {
       ])
       .returning({ id: schema.project.id, name: schema.project.name });
     if (!visibleProject || !privateProject) throw new Error('activity projects were not seeded');
-    const [visibleTask, duplicatePathTask, privateTask] = await schema.db
+    const [visibleTask, directTask, privateTask] = await schema.db
       .insert(schema.task)
       .values([
         {
@@ -199,8 +199,7 @@ describe('queryWorkView', () => {
           organizationId: orgId,
           teamId,
           programId: program.id,
-          projectId: visibleProject.id,
-          title: 'Task linked through both paths',
+          title: 'Task filed directly in the Program',
           state: 'todo',
           statusId: statusId('task', 'todo'),
           visibility: 'public',
@@ -216,7 +215,7 @@ describe('queryWorkView', () => {
         },
       ])
       .returning({ id: schema.task.id, title: schema.task.title });
-    if (!visibleTask || !duplicatePathTask || !privateTask) {
+    if (!visibleTask || !directTask || !privateTask) {
       throw new Error('activity tasks were not seeded');
     }
     const event = (docketEntityId: string, occurredAt: string, suffix: string) => ({
@@ -237,7 +236,7 @@ describe('queryWorkView', () => {
         event(program.id, '2026-07-06T08:00:00.000Z', 'program'),
         event(visibleProject.id, '2026-07-20T08:00:00.000Z', 'project'),
         event(visibleTask.id, '2026-08-03T08:00:00.000Z', 'task'),
-        event(duplicatePathTask.id, '2026-08-17T08:00:00.000Z', 'duplicate-path'),
+        event(directTask.id, '2026-08-17T08:00:00.000Z', 'direct-task'),
         event(privateProject.id, '2026-08-24T08:00:00.000Z', 'private-project'),
         event(privateTask.id, '2026-08-24T09:00:00.000Z', 'private-task'),
         event(program.id, '2026-07-05T08:00:00.000Z', 'before-window'),

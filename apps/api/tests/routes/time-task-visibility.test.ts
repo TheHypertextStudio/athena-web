@@ -103,7 +103,6 @@ describe('Time Ledger task visibility', () => {
           organizationId: orgId,
           teamId,
           projectId: trackedProject.id,
-          programId: program.id,
           title: taskTitle,
           state: 'backlog',
           statusId: await statusId(orgId, 'task', 'backlog'),

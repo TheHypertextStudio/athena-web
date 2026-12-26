@@ -160,7 +160,6 @@ async function seed(): Promise<Fixture> {
         statusId: statusId('task', 'todo'),
         createdBy: actor.id,
         projectId: project.id,
-        programId: program.id,
       })
       .returning({ id: schema.task.id }),
   );

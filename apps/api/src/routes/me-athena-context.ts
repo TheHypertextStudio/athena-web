@@ -24,6 +24,7 @@ import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { ConflictError, NotFoundError } from '../error';
+import { loadTaskSourceRows } from './me-athena-task-sources';
 
 /** A normalized invocation plus the caller's current Actor in its workspace. */
 export interface ResolvedAthenaInvocation {
@@ -107,19 +108,7 @@ async function batchedWorkSources(
   const initiativeIds = idsFor('initiative');
   const programIds = idsFor('program');
   const [tasks, projects, initiatives, programs] = await Promise.all([
-    taskIds.length > 0
-      ? db
-          .select({
-            id: task.id,
-            workspaceId: task.organizationId,
-            label: task.title,
-            teamId: task.teamId,
-            projectId: task.projectId,
-            programId: task.programId,
-          })
-          .from(task)
-          .where(and(inArray(task.id, taskIds), isNull(task.archivedAt)))
-      : [],
+    loadTaskSourceRows(taskIds),
     projectIds.length > 0
       ? db
           .select({

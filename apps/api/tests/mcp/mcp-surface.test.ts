@@ -1602,7 +1602,7 @@ describe('hub resources', () => {
       .where(eq(schema.project.id, s.projectId));
     await db
       .update(schema.task)
-      .set({ projectId: s.projectId, programId: s.programId })
+      .set({ projectId: s.projectId, programId: null })
       .where(eq(schema.task.id, s.taskId));
     const client = await connect(s.ctx);
 

@@ -449,7 +449,7 @@ export const initiative = pgTable(
 );
 ```
 
-### 4.2 `program` (ongoing ops; NO completed status)
+### 4.2 `program` (ongoing commitment; steward team & update cadence)
 
 ```ts
 export const program = pgTable(
@@ -458,24 +458,26 @@ export const program = pgTable(
     ...auditColumns(),
     name: text("name").notNull(),
     description: text("description"),
+    summary: text("summary"),
     ownerId: text("owner_id").references(() => actor.id, { onDelete: "set null" }),
+    teamId: text("team_id").references(() => team.id, { onDelete: "set null" }), // optional steward team
     status: text("status").notNull().default("active"), // key into work_status
     statusId: text("status_id").notNull(), // authority; same composite FK shape as §4.5
+    updateCadence: initiativeUpdateCadence("update_cadence").notNull().default("monthly"),
     health: health("health"),
   },
-  (t) => [index("program_org_idx").on(t.organizationId)],
+  (t) => [index("program_org_idx").on(t.organizationId), index("program_team_idx").on(t.teamId)],
 );
 ```
 
-**Superseded (the heading's "NO completed status").** `program_status` was an enum of
-`active | paused | archived` chosen so that a Program could never be marked done. A Program can now
-complete. Its seeded set is `Proposed · Active · Paused · Completed · Archived`, where `Completed`
-means it reached its end and `Archived` (category `canceled`) means it was retired and kept for
-history. The Program-versus-Project distinction the old enum was defending is a product statement
-and it still holds — a Project is scoped to one outcome, a Program to an ongoing responsibility —
-and it is now expressed in what the two containers mean and how each is read rather than in a value
-withheld from every workspace. A workspace that wants Programs which only ever end by being
-archived deletes `Completed` from its Program set.
+A Program represents an ongoing **commitment** (not a department folder or a schedule wrapper) with
+an accountable owner (`human`, `agent`, or `team` shadow actor), an optional steward `teamId` that
+defaults the owning Team on new work without locking the Program to that Team, shared Resources,
+live `health`, and `updateCadence`. Its seeded status set is
+`Proposed · Active · Paused · Completed · Archived` via workspace-defined `work_status`, where
+`Completed` means the commitment concluded and `Archived` (category `canceled`) means retired for
+history. Its flow metrics stay bounded to rolling 28-day completions and open Tasks in any Team's
+current Cycle.
 
 ### 4.3 `project` (bounded; under org or under a program)
 
@@ -594,8 +596,9 @@ export const task = pgTable(
 );
 ```
 
+- **Single-Program lineage:** `check("task_single_program_source", sql\`${t.projectId} is null or ${t.programId} is null\`)`. When `projectId`is set, the Task's Program always resolves through`project.programId` so a Task can never contradict its Project's Program.
 - "Triage" = a Task with `project_id IS NULL AND program_id IS NULL` on a team with `triage_enabled` (derived, not a column).
-- `assignee` and `delegate` MUST point at actors with `kind ∈ {human, agent}` / `kind = agent` respectively — enforced in the app layer.
+- `assignee` may point at `human`, `agent`, or 1:1 `team` shadow actors (`actor.kind = 'team'`). `delegate` points at `agent` actors — enforced in the app layer.
 
 **Superseded (`task.state`).** `state` was "a key into `team.workflow_states`, per-team, with no
 global FK", and this spec carried a standing note that the foreign key which would have been right
@@ -856,6 +859,12 @@ export const notification = pgTable(
 ```
 
 ### 6.5 `integration` (org-scoped)
+
+In `domains/connections/src/contracts/provider-catalog.ts`, each `ProviderCatalogEntry` carries
+`pattern` (`connector` for live sync, plus `agent` for Linear Agent) **and** a separate
+`migratable: boolean` flag (`true` on `linear` and `gtasks`). That lets `Settings -> Import`
+surface one-time takeover migrations (`pattern: 'migration'`, `syncMode: 'import'`,
+`writeBack: false`) without removing those providers from `Settings -> Connections`.
 
 ```ts
 export const integration = pgTable(

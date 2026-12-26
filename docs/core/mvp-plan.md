@@ -39,9 +39,9 @@ That's Docket: **separation where it protects you, unification where it empowers
 
 Most planning tools make you cram every kind of work into one shape — usually a flat list of tasks, or a single rigid outline you're forced to bend your real life around. Docket starts from a different observation: the work you do has two completely different questions hiding inside it. The first is _what kind of effort is this?_ — is it a one-time push toward a finish line, like a product launch or a fundraising gala? Or is it ongoing work that never really ends, like donor relations or keeping the books current? The second question is entirely separate: _when does it happen, and who's on the hook?_ Docket keeps these two questions apart on purpose, because tangling them is exactly what makes other tools feel cramped — a deadline gets bolted onto something that should never finish, or recurring work gets dressed up as a project that's perpetually "90% done."
 
-That first question — what kind of work — is answered by a small, deliberate vocabulary. A **Task** is the atomic unit: the single thing someone (or some agent) actually does, like "draft the grant report" or "call the caterer." A **Project** is a bounded effort with an outcome and, often, a deadline — "Spring Gala" or "Launch the new pricing page" — something you finish and close. A **Program** is the opposite shape: an ongoing area of operations that never finishes, like a nonprofit's after-school program or a startup's customer support. (This is the piece other tools quietly lack — they give you projects that end and themes with no real work inside, leaving all your continuous, day-after-day work with no honest home.) And an **Initiative** sits above all of it as a pure _theme_ — a strategic banner like "Grow revenue" or "Expand to a second city" — that gathers related programs and projects together without containing any work of its own.
+That first question — what kind of work — is answered by the **purpose / delivery axis**. A **Task** is the atomic **action**: the single thing one worker (human or agent) completes, like "draft the grant report" or "call the caterer." A **Project** is a bounded **deliverable** with an outcome and, often, a deadline — "Spring Gala" or "Launch the new pricing page" — gated by **Milestones** and closed when it ships. A **Program** is an ongoing **commitment** that stewards work over time with an accountable owner, optional steward Team, shared Resources, live health, and an update cadence — like "Weekly Arts District Cleanup," "SOC 2 Compliance," or the "787 Dreamliner" line. An **Initiative** sits above both as a strategic **outcome** — like "Grow revenue" or "Expand to a second city" — that aligns related Programs and Projects without containing any Tasks of its own.
 
-The second question — the _when_ and _who_ — rides on top of this structure rather than being baked into it. The same task can be pulled into a two-week stretch of focused work, handed to a teammate or an agent, or flagged as waiting on something else, all without changing what kind of work it fundamentally is. That clean split is what lets Docket stay graceful whether you're running a tidy, well-planned project or wrangling the messy, ad-hoc reality of running an organization. The rest of this section walks through these concepts and the few rules that hold them together — first the personal command center that spans all your ventures, then the work hierarchy inside any one of them.
+The second question — who executes work and when — is answered by the **execution / governance axis**. An **Organization** is the tenant and context boundary. A **Team** is the capability, workflow, triage, and approval-routing group that executes work (and owns optional **Cycles**). A **Cycle** is a Team-scoped planning and review window — never owned by a Program. **Work Templates** and **Repeat / Recurrence** rules are creation mechanics attached to Projects and Tasks rather than top-level work primitives. The same Task can be pulled into a Team's Cycle, assigned or delegated to an Actor, or marked blocked without changing what kind of commitment it serves.
 
 Docket is built from a small set of concepts. The whole game is keeping two kinds of relationship straight:
 
@@ -96,21 +96,23 @@ The Hub **gathers** the organizations you're a member of — it does **not** pri
    Task        ┄blocked by┄►  Task               (org-wide, cross-project, acyclic)
 ```
 
-| Concept        | What it is                                                                                                                                                                                | Has an end?       | Headline signal                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------ |
-| **Initiative** | A strategic **theme** that groups efforts ("Grow revenue"). Contains no work itself; Programs/Projects _associate_ with it.                                                               | No                | Rolled‑up health + child mix   |
-| **Program**    | An **ongoing area of operations** ("Customer Support"; a nonprofit's "After‑School Program"). Usually runs on, and can reach an end.                                                      | Usually not       | Health + flow (not a % bar)    |
-| **Project**    | A **bounded effort** ("Launch v2"; "Spring Gala"). Tracked to completion; may carry a deadline.                                                                                           | Yes               | Weighted‑progress bar + health |
-| **Cycle**      | A **recurring stretch of time** — say two weeks — that a team commits a batch of work to, then reviews (a marketing team's two‑week content push; a monthly giving cycle; _sprint‑like_). | Yes (fixed)       | Committed work + capacity      |
-| **Task**       | The **atomic unit of work**.                                                                                                                                                              | Optional due date | Status + assignee              |
+| Concept        | Axis                 | What it is                                                                                                                                                                                            | Has an end? | Headline signal                                 |
+| -------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------- |
+| **Initiative** | Purpose / delivery   | A strategic **outcome** that aligns efforts ("Grow revenue"). Contains no Tasks itself; Programs and Projects _associate_ with it.                                                                    | Optional    | Own health + connected-work rollup              |
+| **Program**    | Purpose / delivery   | An ongoing **commitment** ("Weekly Arts District Cleanup", "SOC 2 Compliance", "787 Dreamliner", "Valley Health Clinic Rollout"). Has an owner, optional steward Team, shared Resources, and cadence. | Usually not | Health + 28-day flow + current-Cycle commitment |
+| **Project**    | Purpose / delivery   | A bounded **deliverable** ("Launch v2", "Spring Gala") gated by Milestones and closed when it ships.                                                                                                  | Yes         | Weighted progress bar + health                  |
+| **Task**       | Purpose / delivery   | A single **action** completed by one human or agent Actor. Derives its Program from `project.programId` whenever `projectId` is set.                                                                  | Optional    | Status + assignee                               |
+| **Team**       | Execution/governance | A capability, workflow, triage, and approval-routing group inside an Organization. Stewards Programs, leads Projects, and owns Cycles.                                                                | No          | Active workload + throughput                    |
+| **Cycle**      | Execution/governance | An optional Team-scoped **window** (1–365 days) for committing and reviewing a batch of Tasks. Never owned by a Program.                                                                              | Yes (fixed) | Committed work + capacity + burn-up             |
 
-**Why "Program" is its own concept (not just a renamed Initiative).** Real organizations — especially nonprofits and operations teams — run continuous work that keeps going after each deliverable inside it lands. Project (bounded) and Initiative (a theme with no work inside) leave that homeless. Program fills it: an ongoing container of work, the continuous counterpart to the bounded Project.
+**Why "Program" is its own concept (not a Team, not a schedule, not an Initiative).** A Team defines _who_ executes work and runs Cycles; a Program defines _what_ ongoing commitment the organization upholds over time. One small Team can steward four Programs, and several Teams can execute work inside one Program. Recurrence is a repeat rule on Projects and Tasks rather than a top-level work noun: a Program earns its place whenever stewards track shared Resources, ongoing health, update cadence, and Initiative alignment — whether it holds bounded Projects, repeating Tasks, or both.
 
-> **Superseded:** the table row above previously read "Never finishes.", and this paragraph described Program as work that never "completes." A Program can now be completed. Most of them do run on indefinitely, which is why they are read through health and flow rather than a progress bar, and why the seeded Program statuses put `Active` at the centre — but a real after-school program can be wound down at the end of its last term, and an operations function can be retired. The seeded set is `Proposed · Active · Paused · Completed · Archived`, where `Archived` means retired and kept for history. Statuses are workspace-defined (`docs/engineering/specs/statuses.md`), so a workspace that wants Programs which only ever end by being archived deletes `Completed` from its Program set.
+> **Updated (2026-12-25):** Programs can be `Completed` or `Archived`, carry an optional steward `teamId` and `updateCadence`, and are read through health, rolling 28-day completions, and open tasks in any Team's current Cycle rather than all-time counters or a completion percentage bar. Statuses are workspace-defined (`docs/engineering/specs/statuses.md`).
 
 ### 3.3 Key model rules
 
-- **Project is optional on a Task.** A Task always belongs to an Organization (and a Team); it can live in a Project, directly in a Program (ongoing work), or unsorted in **Triage**. This keeps "for Everything" honest — it has to hold messy ad‑hoc work, not just neat plans.
+- **Project is optional on a Task, and Program lineage is single-source.** A Task always belongs to an Organization (and a Team); it can live in a Project (`projectId` set, `programId` null — its Program resolves through `project.programId`), directly in a Program (`programId` set, `projectId` null), or unsorted in **Triage** (both null). This keeps "for Everything" honest without allowing contradictory dual-Program rows.
+- **Work Templates and Repeat rules are creation mechanics, not core nouns.** Operators stamp out structured work with Work Templates and automate repeating Projects or Tasks with Repeat rules attached directly to the work.
 - **Milestones are an attribute of a Project** — dated checkpoints that group some of the Project's Tasks toward a deliverable. Not a top‑level thing.
 - **Initiatives are many‑to‑many** with Programs and Projects (themes cut across). Workspaces may
   also arrange Initiatives into a shallow hierarchy whose maximum depth defaults to two total
@@ -138,9 +140,9 @@ Docket is AI‑native: people and agents are both first‑class. Everywhere the 
 
 - **Human** — a person. Backed by a global account that persists no matter which organizations they belong to.
 - **Agent** — an AI worker (Athena, or a connected provider like Claude or Codex).
-- **Team** — a named group of people. A grouping for organizing and permissions — **not** something you assign work to.
+- **Team** — a named group of people represented in the Actor table by a 1:1 shadow Actor (`actor.kind = 'team'`).
 
-**You can assign work to a Human or an Agent** (they're interchangeable in the assignee field). You **cannot** assign work to a Team. There's also an optional **delegate**: you can stay the owner of a task and hand the _doing_ of it to an agent ("you own it, the agent does it").
+**You can assign work to a Human, an Agent, or a Team** (a 1:1 Team shadow Actor makes `task.assigneeId`, `project.leadId`, `initiative.ownerId`, and `program.ownerId` uniformly target Teams without extra FK columns). There's also an optional **delegate**: you can stay the owner of a task and hand the _doing_ of it to an agent ("you own it, the agent does it").
 
 ### 4.1 Agents are execution muscle; sessions are the point
 
@@ -195,11 +197,11 @@ Each organization connects **its own** toolstack (a startup's GitHub + Linear + 
 - **The end game: Docket becomes the source of truth — for the _work_ layer.** Like Linear, Docket aims to be where your planning and tasks truly live. Code stays in GitHub, while Gmail and Google Calendar remain authoritative — Docket _links_ to them.
 - **Federation is the on‑ramp.** You start by importing/mirroring from the tools a team already uses, so Docket is useful on day one; over time it becomes the home.
 - **Two ways to connect a tool:**
-  - **Migration** (Linear): Docket _takes over_ — it imports the work in and becomes the source of truth.
-  - **Connector** (GitHub, Gmail, Google Calendar, Google Tasks): Docket _complements_ — it links code, signal, time, and work while the external tool stays authoritative.
+  - **Migration (`Settings -> Import`)** (`linear`, `gtasks`): Docket _takes over_ — a one-time import pulls work in with `writeBack: false` so Docket becomes the source of truth (warning first if a live connector already exists for the same account).
+  - **Connector (`Settings -> Connections`)** (`github`, `linear`, `gmail`, `calendar`, `drive`, `gtasks`, `notion`): Docket _complements_ — live sync where external tools contribute `work`, `context` (Drive, Notion), `signal` (Gmail), `time` (Calendar), `code` (GitHub), or `agent` entry points (Linear Agent).
 - **What integrations contribute:** **Work** → tasks; **Context** → linked docs; **Signal** (email/chat) → things that can become tasks/updates; **Time** (calendar) → deadlines; **Code** (pull requests/commits — the one explicitly software‑specific role) → links on a task.
 - **Signal, concretely:** connect Gmail with one consent, and relevant messages land in your personal Stream next to everything else, each linking back to the thread.
-- **MVP depth:** one‑time/transitional **import** for migration tools; **read‑only mirror** for connectors. Two‑way sync is a deliberate later step.
+- **Shipped sync depth:** one-time takeover import for `migratable` providers (`linear`, `gtasks`) plus ongoing two-way sync where supported (Google Tasks `writeBack`, Notion two-way mirror, Google Calendar outbox write-back, Gmail/Microsoft mail actions, and opt-in Linear write-back).
 
 Linked work carries its **provenance** (where it came from, with a live link), so the unified views always show one clean picture, labeled by source.
 
@@ -209,14 +211,13 @@ Linked work carries its **provenance** (where it came from, with a live link), s
 
 Docket only ever shows you one of two altitudes at a time, and a thin strip down the left edge of the screen is how you move between them. At the top sits your Hub — the bird's-eye view that gathers every venture you run into one place. Below it is a row of small avatars, one for each organization you belong to: a startup, a nonprofit, your own personal space. Tap the Hub and the whole app speaks in the language of "all your worlds at once" — your day laid out across ventures, everything waiting on you, the full roadmap of every campaign and project on a single timeline. Tap an organization's avatar and the entire app quietly re-aims at that one venture: the menu, the lists, the people, the connected tools all swap to belong to it and it alone. There is no half-in, half-out state and no risk of mixing a donor's name into a product launch — at any moment you are unambiguously either above everything or fully inside one thing.
 
-**Two altitudes, one rail.** A persistent thin **global rail** on the left holds: Hub (Today) · Inbox · Search · one avatar per Organization · Personal space · "add org." Selecting the Hub or an Org **rebinds** the sidebar and main content — you're always unambiguously in one context.
+**Two altitudes, one rail.** A Material 3 `NavigationRail` / `ExpandedSidebar` pairs global Hub navigation (`Today`, `Tasks`, `Calendar`, `Inbox`, `Stream`, `Portfolio`, `Time`, `Plan`, `Drafts`, `Athena`, `Search`) with a `WorkspaceSwitcher` dropdown carrying per-organization attention counts (unread + pending approvals). Selecting the Hub or an Organization **rebinds** the sidebar and main content — you're always unambiguously in one context.
 
 - The **Hub is the unified layer** — its surfaces aggregate across orgs (not a merged tree).
 - **Fluid drill‑down:** click a cross‑org item in the Hub and it rebinds you into that org's context, right at the item.
-- **Org rail behavior:** each org avatar shows attention badges (unread + pending approvals) and can be reordered/pinned.
-- **Landing is configurable** (Hub Today / a specific org / last‑used).
+- **Landing is configurable** (`HubPreferences.landing`: Hub Today, a specific org, or last-used).
 
-**Inside an Organization**, the sidebar reads: My Work · Triage · Initiatives · Programs · Projects · Cycles · Teams · Views · Agents · Settings. Sidebar labels honor the org's **vocabulary skin** (a nonprofit's may read "Campaigns / Grants / Events").
+**Inside an Organization**, the sidebar includes: `My Work`, `Triage`, `Initiatives`, `Programs`, `Projects`, `Cycles`, `Teams`, `Views`, `Work templates`, `Library`, `People`, `Graph`, and `Settings`. Sidebar labels honor the org's **vocabulary skin** (a nonprofit's may read "Campaigns / Programs / Seasons / Chapters").
 
 **View types** reused throughout: **List** with Linear‑style grouping/sub‑grouping (lists are the default; **kanban** — drag‑cards‑between‑columns boards — is de‑emphasized), **Timeline/Roadmap**, **Detail** pages, the **Session** view, and the **Daily Plan**.
 
@@ -261,12 +262,13 @@ If you run more than one venture you know the failure mode: a startup tab, a non
 
 - **There is no Calendar pane.** The shell's agenda rail renders the day on _every_ route, so a calendar column here would be the same grid twice on one screen. Today shows the day's _work_; the rail shows its _shape_.
 - **The prompt names its destination.** Capture and Athena are not a preference between two flavours of the same thing: capture is a deterministic insert (first line becomes the title, the rest becomes the description — no parsing), while Athena spawns a task, an agent, and an approval loop. The control says which one it will do; it never infers.
-- **Starting with Athena expands in place.** The prompt grows into the conversation and the resting content steps out of the way — no navigation, no panel sliding over what you were reading. It is the _same_ single conversation the ⌘J dock and `/athena` open; Today is one more door onto it. Voice is a mode of that conversation, so `Talk` sits in its header here exactly as it does on the Athena surface.
+- **Starting with Athena opens the companion rail.** Submitting an Athena prompt from Today opens the single shared Athena conversation in the companion rail (also reachable via `⌘J` and `/athena`). Voice is a mode of that conversation, so `Talk` sits in its header.
 - **Approvals lead.** They come first under the prompt because an agent is holding for a human — nothing else on the page is waiting on you in that sense. The full diff or question is still handled in the Inbox.
+- **Cross-org pull:** resting Today includes a quick pull control alongside `/plan/day` for adding Tasks from any accessible organization.
 - **Inbox is split** from a passive **Activity feed** (action vs. awareness).
-- **Org rail:** badged + reorderable. **Search:** one `Cmd+K` unified command palette (entities + navigation + actions + org‑switch; Hub‑global vs. org‑local toggle).
+- **Search:** one `Cmd+K` unified command palette (entities + navigation + actions + org‑switch; Hub‑global vs. org‑local toggle).
 
-> **Superseded:** this section previously specified a three-pane cockpit — Plan · Calendar · Needs-Attention side by side, with a `[ Plan day ▸ ]` header action. The calendar pane went when the agenda rail became global; the `Plan day` button was replaced by focus-refetch (`docs/engineering/specs/data-layer.md`); and the remaining two panes read better stacked in one column than split into thirds. The Plan column's "+ pull from any org…" affordance is still unbuilt.
+> **Updated (2026-12-25):** Today uses one stacked column beside the global agenda rail, opens Athena in the companion rail (leaving Today visible behind it), and integrates with `/plan/day` and resting cross-org task pulling.
 
 ### 8.2 Portfolio — cross‑org roadmap
 
@@ -327,7 +329,7 @@ This is the page you open when you want to understand one effort deeply, and Doc
 - **Projects overview:** one filter/group/sort model drives dense List, Task graph, and
   timeline lenses. Medium widths retain the complete roster in a local horizontal scroller rather
   than collapsing columns into ambiguous inline metadata.
-- **Program** (ongoing, no % bar): headline is a **health + flow snapshot**; its work list is **grouped by Cycle, segmented by Project** so it stays usable as it accumulates for years.
+- **Program** (ongoing commitment, no % bar): five tabs (`Overview`, `Projects`, `Work`, `Updates`, `Resources`). Its headline is a **health + flow snapshot** reporting rolling 28-day completions and open Tasks in any Team's current Cycle (never all-time historical counters). Its `Projects` and `Work` tabs surface repeating Projects and repeating Tasks inline with their cadence and pause/history controls rather than hiding them in a separate `Schedules` tab, and `Work` supports grouping by `Project` or `Cycle`.
 - **Initiative:** a **document-first strategic brief** with a manual lifecycle, independently
   writable health, latest narrative update, generated document contents, sub-Initiatives, and
   deduplicated connected Programs/Projects. Connected-work health is a supporting rollup rather
@@ -358,11 +360,7 @@ These two detail screens sit at the most granular level, where planning meets th
   same assignment picker. It prepares the next calendar quarter when opened and can generate the
   cycle containing any later date through **Go to date…**, so the product imposes no planning
   horizon.
-- **Task:** the agent **session streams inline in the comment+activity feed**; **subtasks are an
-  inline hierarchy** under the description and can be created from existing work through the
-  shared parent picker or task-on-task drag; the **Task graph** keeps this hierarchy visible while
-  a dedicated dependency section names the other task's project; external links appear as **rows
-  in the properties panel**.
+- **Task:** delegated agent work renders above the paginated oldest-first comment+activity feed (`TaskDelegatedWork`, collapsing to a jump link when the companion rail is open); **subtasks are an inline hierarchy** under the description and can be created from existing work through the shared parent picker or task-on-task drag; the **Task graph** keeps this hierarchy visible while a dedicated dependency section names the other task's project; provenance link appears in properties while arbitrary external links live in the **Resources** tab.
 
 ### 8.6 Agents — sessions‑first
 
@@ -396,7 +394,7 @@ Opening Athena full (`/athena`) keeps the same conversation and adds a **Work le
 
 ### 8.7 Settings (user-owned, with workspace administration)
 
-Settings belongs to the user because Athena is the user's digital chief of staff and Docket is a centralized place to view data from many streams. It opens as a large modal over the app — a "Preferences" panel in the Notion/Claude Desktop sense, not a page you navigate to — since that maps onto the native desktop convention (open it, make a change, close it, land back exactly where you were) better than a full-page navigation would. The Personal group is ordered around the user's relationship with Athena: Profile, Athena, Connections, Connected accounts, Connected apps, Notifications, Calendar, Security, and Data & privacy. Connections are outbound: they are the apps Athena uses as data sources. Connected accounts are the external identities (e.g. a linked Google account) tied to the user's own Docket identity. Connected apps are inbound: external clients the user has authorized to access Docket. Workspace administration is reached from a workspace-switcher chip inside the same modal, not a separate "Workspaces" destination — switching workspaces there is a real navigation to that workspace's settings (General, Members & Access, work configuration, and, for a manager, Publishing), so it never leaves the Personal group behind.
+Settings belongs to the user because Athena is the user's digital chief of staff and Docket is a centralized place to view data from many streams. It opens as a large modal over the app — a "Preferences" panel in the Notion/Claude Desktop sense, not a page you navigate to — since that maps onto the native desktop convention (open it, make a change, close it, land back exactly where you were) better than a full-page navigation would. The Personal group covers Profile, Athena, Connections, Connected accounts, Connected apps, Notifications, Calendar, Work schedule, Places, Security, and Data & privacy. Connections are outbound (apps Docket and Athena read/sync with); Connected accounts are linked external identities; Connected apps are inbound OAuth clients authorized to access Docket. Workspace administration is reached from the workspace-switcher chip inside the same modal (`General`, `Members & Access`, `Billing`, `Statuses`, `Work structure`, `Labels`, `Template permissions`, `Import`, `Automations`, `Connections`, and `Publishing`).
 
 - **One "Members & Access" area** — people are primary; access is editable per‑person and from each resource. Granular permissions are shown as **plain‑language roles** (Owner/Admin/Member/Guest), with the detailed capability grid behind an "advanced" option for custom roles. **Guests** sit in the same list with a "Guest" badge and see nothing until granted.
 - **Connections** — a **categorized directory** of the external services Athena can use; connecting a tool is a **wizard that picks Migration vs. Connector up front**, consequences spelled out.
@@ -408,9 +406,9 @@ This is the most important moment in the entire product, because it's where a cu
 
 A Linear‑grade marketing landing flows into:
 
-- **Passkey‑first sign‑up** (passkey = sign in with your device's face/fingerprint, no password), with Google / Linear / GitHub as secondary options that double as data‑source links.
-- One **14-day, card-required Docket Pro trial** per eligible organization. Personal baseline features remain writable when Pro ends. Shared work becomes read-only after the paid period or the seven-day payment-recovery deadline. Administrators can export or reactivate at any time, and ending Pro never schedules data deletion.
-- **First screen after sign‑in: an intent fork** — "a startup / a nonprofit / just me" — that branches the defaults and starter structure.
+- **Verified-email-first sign-up** with a 6-digit verification code and passkey enrollment at the end of onboarding, plus Google, Linear, GitHub, and ATProto OAuth options.
+- One **14-day Docket Pro trial** per eligible organization (cardless `POST /trial` or Stripe Checkout trial). Personal baseline features remain writable when Pro ends. Shared work becomes read-only after the paid period or the seven-day payment-recovery deadline. Administrators can export or reactivate at any time, and ending Pro never schedules data deletion.
+- **First screen after sign‑in: a three-way intent fork** — `Just me`, `Startup or business`, or `Nonprofit or community` — that branches defaults and vocabulary (`presetStartup` / `presetNonprofit`).
 - A focused workspace-name step that uses Docket's standard product terminology.
 - **First work = connect a tool and import real work**, so the first screen shows _your_ actual work — the strongest "this is useful" moment.
 - An **optional, skippable "Meet Athena" step.**
@@ -427,16 +425,17 @@ For _our_ team running the hosted business (not a customer surface) — "Stripe'
 - A **billing-access view** for trial, active, grace, cancellation, read-only, discount, and complimentary states. Account deletion remains a separate confirmed Danger Zone flow.
 - Staff roles: **Support / Finance / Superadmin**; support **"View as"** is banner‑wrapped, time‑boxed, reason‑logged, audited.
 - Agent oversight: **health signals only** (aggregate volume, errors, stuck approvals).
+- Additional shipped operator surfaces: **Costs**, **Service status**, **Announcements**, **Approvals**, **Retention markers / Lifecycle**, and **Service controls**.
 
 ---
 
 ## 9. Out of Scope (for the MVP, or deliberately not owned)
 
-- **Two‑way integration sync** — MVP is import + read‑only mirror; bidirectional is a fast‑follow.
 - **Native documents** — document storage is outside the current provider allowlist and is not a Docket integration surface.
-- **An agent marketplace / agent "skills"** — agents are execution muscle; keep the provider set small (Athena, Claude, maybe Codex). Skills, if ever, are an Athena concern, not a Docket product feature.
-- **Owning code, files, calendar, or email** — these stay in their authoritative tools; Docket links.
-- **Capacity/load planning that mixes agent cost with human hours** — out for MVP.
+- **An agent marketplace** — agents are execution muscle; keep the built-in experience centered on Athena plus connected MCP/Lattice runtimes.
+- **Owning code, files, calendar, or email** — these stay in their authoritative tools; Docket links or syncs through explicit connector policies.
+- **Capacity/load planning that mixes agent cost with human hours** — post-MVP.
+- **Post-launch org-scale extensions** — nested Teams, `parentOrganizationId`, multi-org consolidated Stripe billing, and multi-agent swarm budget caps are deliberately deferred until after paid MVP launch.
 
 ---
 

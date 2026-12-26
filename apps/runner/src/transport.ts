@@ -11,5 +11,4 @@
  * @param init - Request options, passed on unchanged.
  * @returns the response from the global `fetch`.
  */
-export const workerFetch: typeof fetch = (input: RequestInfo | URL, init?: RequestInit) =>
-  fetch(input, init);
+export const workerFetch: typeof fetch = (...args: Parameters<typeof fetch>) => fetch(...args);

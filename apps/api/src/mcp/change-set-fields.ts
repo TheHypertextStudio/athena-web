@@ -77,6 +77,8 @@ export const TRACKED: Record<RecordableKind, readonly string[]> = {
     'health',
     'visibility',
     'ownerId',
+    'teamId',
+    'updateCadence',
     'archivedAt',
     'blueprintDateBindings',
     'workTypeId',

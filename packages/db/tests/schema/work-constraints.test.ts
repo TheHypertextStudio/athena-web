@@ -21,7 +21,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { fullSchema, type Database } from '../../src/client';
-import { cycle, milestone, organization, project, task, team } from '../../src/schema';
+import { cycle, milestone, organization, program, project, task, team } from '../../src/schema';
 import { assertDefined } from '@docket/test-utils';
 
 import {
@@ -35,6 +35,7 @@ let db!: Database;
 let orgId!: string;
 let teamId!: string;
 let projectId!: string;
+let programId!: string;
 let statuses!: SeededStatuses;
 
 /** The id of a seeded status, or a failure naming the one that was missing. */
@@ -102,6 +103,19 @@ describe('work island constraints', () => {
     ).id;
     // A workspace's statuses exist before any of its work does — every kind of work points at one.
     statuses = await seedWorkspaceStatuses(db, orgId);
+    programId = assertDefined(
+      (
+        await db
+          .insert(program)
+          .values({
+            organizationId: orgId,
+            name: 'Operations',
+            teamId,
+            statusId: statusId('program', 'active'),
+          })
+          .returning()
+      )[0],
+    ).id;
     projectId = assertDefined(
       (
         await db
@@ -253,6 +267,13 @@ describe('work island constraints', () => {
   });
 
   describe('relationships stay well-formed', () => {
+    it('refuses a task that belongs to both a project and a program directly', async () => {
+      await expectRefusedBy(
+        db.insert(task).values({ ...baseTask(), projectId, programId }),
+        'task_single_program_source',
+      );
+    });
+
     it('refuses a task that is its own parent', async () => {
       const rows = await db.insert(task).values(baseTask()).returning();
       const id = assertDefined(rows[0]).id;

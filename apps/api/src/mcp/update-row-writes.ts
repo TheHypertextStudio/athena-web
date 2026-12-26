@@ -24,16 +24,27 @@ export interface UpdatedColumns {
   readonly cascades: readonly RecordedChange[];
   readonly finish?: () => Promise<void>;
 }
+function normalizeTaskPatch(
+  row: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  if (patch['projectId'] != null) return { ...patch, programId: null };
+  if (patch['programId'] != null && patch['projectId'] === undefined && row['projectId'] != null) {
+    return { ...patch, projectId: null, milestoneId: null };
+  }
+  return patch;
+}
 async function writeTaskState(
   tx: Tx,
   rc: RowContext,
   id: string,
   patch: Record<string, unknown>,
 ): Promise<UpdatedColumns | null> {
-  const { statusId, state, completedAt, canceledAt, ...remainingPatch } = patch;
+  const { statusId, state, completedAt, canceledAt, ...rawRemainingPatch } = patch;
   const where = and(eq(task.id, id), eq(task.organizationId, rc.orgId));
   const [current] = await tx.select().from(task).where(where).for('update').limit(1);
   if (!current) return null;
+  const remainingPatch = normalizeTaskPatch(current, rawRemainingPatch);
   const mutation = await writeTaskStateTransition(tx, {
     before: current,
     statusId: String(statusId),
@@ -76,9 +87,10 @@ async function writeColumns(
     id: typeof task.id;
     organizationId: typeof task.organizationId;
   };
+  const normalizedPatch = rc.entity === 'task' ? normalizeTaskPatch(row, patch) : patch;
   const [after] = await tx
     .update(table)
-    .set(patch)
+    .set(normalizedPatch)
     .where(and(eq(table.id, id), eq(table.organizationId, rc.orgId)))
     .returning();
   return after ? { after, cascades: [] } : null;

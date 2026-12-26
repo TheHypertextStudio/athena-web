@@ -96,7 +96,7 @@ export function commandForBlueprintNode(
     ...sourceInvocation,
     prospectiveWorkId: id,
     placement: {
-      programId: placement.programId ?? null,
+      programId: node.kind === 'task' && placement.projectId ? null : (placement.programId ?? null),
       initiativeId: placement.initiativeId ?? null,
       visibility: effectiveVisibility,
     },

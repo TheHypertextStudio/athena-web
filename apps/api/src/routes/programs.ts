@@ -4,12 +4,11 @@ import { createWork } from '../lib/work-creation/service';
 import { deleteProgramPreservingScheduleHistory } from '../lib/program-removal';
 import { workTemplateAssignmentRoutes } from './work-template-assignment';
 import { workTemplateCaptureRoutes } from './work-template-capture';
-import { programOut as toOut } from './program-output';
+import { formatProgramWork, programOut as toOut } from './program-output';
 
 /** Program routes mounted under an organization. */
-import { actor, cycle, db, program, project, task, update } from '@docket/db';
+import { actor, cycle, db, program, project, task, team, update } from '@docket/db';
 import { CursorQuery, pageOf } from '../contracts/pagination';
-import { defaultCycleName } from '@docket/work/cycle-contract';
 import {
   ProgramCreate,
   ProgramDetail,
@@ -50,10 +49,9 @@ import { enqueueSearchDelete, enqueueSearchUpsert } from '../search/write-throug
 
 import * as changeSets from './container-change-sets';
 import { emitEvent } from './event-emit';
-import { buildTaskViewCondition, buildTaskViewFilter, toOut as taskToOut } from './task-helpers';
+import { assertRefInOrg, buildTaskViewCondition, buildTaskViewFilter } from './task-helpers';
 
 type ProgramRow = typeof program.$inferSelect;
-type TaskRow = typeof task.$inferSelect;
 
 /** Project one named actor without fetching the organization member roster. */
 function actorReference(row: typeof actor.$inferSelect) {
@@ -85,7 +83,7 @@ const programs = new Hono<AppEnv>()
       tag: 'Programs',
       summary: 'List programs',
       response: pageOf(ProgramOut),
-      description: `List the organization's programs — ongoing areas of operation that have NO terminal state (a program is \`active\`, \`paused\`, or \`archived\`; intentionally never \`completed\`, because operational work never "finishes"). Unlike bounded Projects, Programs persist; they own Projects and host directly-attached Tasks. Results use a stable keyset order of \`createdAt DESC, id DESC\`. \`limit\` defaults to 50 and accepts at most 100. Copy \`nextCursor\` unchanged into \`cursor\`; it is absent when the result set is exhausted. Each item is the flat {@link ProgramOut} — fetch \`GET /:id\` for the child-work roll-up. Read-only; org membership suffices. Strictly org-scoped.`,
+      description: `List the organization's programs — ongoing areas of operation that can also reach \`completed\` or \`archived\` status. Unlike bounded Projects, Programs persist as operational containers; they own Projects and host directly-attached Tasks. Results use a stable keyset order of \`createdAt DESC, id DESC\`. \`limit\` defaults to 50 and accepts at most 100. Copy \`nextCursor\` unchanged into \`cursor\`; it is absent when the result set is exhausted. Each item is the flat {@link ProgramOut} — fetch \`GET /:id\` for the child-work roll-up. Read-only; org membership suffices. Strictly org-scoped.`,
     }),
     zQuery(CursorQuery),
     async (c) => {
@@ -112,7 +110,7 @@ const programs = new Hono<AppEnv>()
       summary: 'Create a program',
       capability: 'manage',
       response: ProgramOut,
-      description: `Create a new program in the organization. The \`organizationId\` comes from the path, never the body. \`status\` defaults to \`active\` and \`visibility\` defaults to \`public\` when omitted; \`description\`, \`ownerId\`, and \`health\` are optional. Requires \`manage\` — the highest capability — NOT \`contribute\`: a program is a top-level structural container in the org's operating model (Projects and Tasks hang off it and cascade-down containment means its grants propagate to that child work), so standing up or tearing down a program is an administrative act reserved for org managers. Returns the created {@link ProgramOut}. No observation is emitted on program create. (Note: \`private\` programs are visible only to actors with an explicit grant; \`public\` programs are visible to all org members.)`,
+      description: `Create a new program in the organization. The \`organizationId\` comes from the path, never the body. \`status\` defaults to \`active\`, \`updateCadence\` defaults to \`monthly\`, and \`visibility\` defaults to \`public\` when omitted; \`description\`, \`ownerId\`, \`teamId\`, and \`health\` are optional. Requires \`manage\` — the highest capability — NOT \`contribute\`: a program is a top-level structural container in the org's operating model (Projects and Tasks hang off it and cascade-down containment means its grants propagate to that child work), so standing up or tearing down a program is an administrative act reserved for org managers. Returns the created {@link ProgramOut}. No observation is emitted on program create. (Note: \`private\` programs are visible only to actors with an explicit grant; \`public\` programs are visible to all org members.)`,
     }),
     zJson(ProgramCreate),
     async (c) => {
@@ -270,7 +268,7 @@ const programs = new Hono<AppEnv>()
       summary: 'Update a program',
       capability: 'manage',
       response: ProgramOut,
-      description: `Update the supplied program fields and return the current {@link ProgramOut}. Omitted fields remain unchanged. Set \`description\`, \`ownerId\`, or \`health\` to null to clear it. \`status\` accepts \`active\`, \`paused\`, or \`archived\`; programs do not have a \`completed\` status. Changing \`visibility\` switches between organization-wide visibility and grant-only access. Because program grants extend to child projects and tasks, this operation requires \`manage\`. It does not add a status event to organization activity. An unavailable program returns 404.`,
+      description: `Update the supplied program fields and return the current {@link ProgramOut}. Omitted fields remain unchanged. Set \`description\`, \`ownerId\`, \`teamId\`, or \`health\` to null to clear it. \`status\` accepts any key in this workspace's Program status set (e.g. \`proposed\`, \`active\`, \`paused\`, \`completed\`, or \`archived\`). Changing \`visibility\` switches between organization-wide visibility and grant-only access. Because program grants extend to child projects and tasks, this operation requires \`manage\`. It does not add a status event to organization activity. An unavailable program returns 404.`,
     }),
     zParam(idParam),
     zJson(ProgramUpdate),
@@ -278,6 +276,7 @@ const programs = new Hono<AppEnv>()
       const { orgId, actorId } = c.get('actorCtx');
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
+      await assertRefInOrg(team, orgId, body.teamId, 'Team not found');
       const nextStatus =
         body.status === undefined
           ? undefined
@@ -287,6 +286,8 @@ const programs = new Hono<AppEnv>()
         ...clearableTextPatch('summary', body.summary),
         ...(body.description !== undefined ? { description: body.description } : {}),
         ...(body.ownerId !== undefined ? { ownerId: body.ownerId } : {}),
+        ...(body.teamId !== undefined ? { teamId: body.teamId } : {}),
+        ...(body.updateCadence !== undefined ? { updateCadence: body.updateCadence } : {}),
         ...(nextStatus === undefined
           ? {}
           : { status: nextStatus.status, statusId: nextStatus.statusId }),
@@ -440,59 +441,16 @@ const programs = new Hono<AppEnv>()
           : [];
       const cycleById = new Map(cycleRows.map((cy) => [cy.id, cy]));
 
-      // Group by cycle (null = "no cycle"), then segment by project (null = "no project").
-      // A Map<cycleKey, Map<projectKey, tasks[]>> preserves first-seen ordering, which the
-      // `desc(createdAt)` query fixes deterministically.
-      // `'\0'` stands in for a null id because no ULID can contain it, so the sentinel cannot
-      // collide with a real key. Written as an escape rather than a literal NUL byte: the raw
-      // character made this file test as binary, so grep and every other text tool silently
-      // skipped it — which is how a wrong claim about this file's search hooks got made.
-      const groups = new Map<string, Map<string, TaskRow[]>>();
-      for (const t of visibleTaskRows) {
-        const cycleKey = t.cycleId ?? '\0';
-        const projectKey = t.projectId ?? '\0';
-        const byProject = groups.get(cycleKey) ?? new Map<string, TaskRow[]>();
-        if (!groups.has(cycleKey)) groups.set(cycleKey, byProject);
-        const bucket = byProject.get(projectKey) ?? [];
-        if (!byProject.has(projectKey)) byProject.set(projectKey, bucket);
-        bucket.push(t);
-      }
-
-      // One batched read for the whole work view; the grouping below just looks labels up.
       const labelsByTask = await labelsForSubjects(
         'task',
         orgId,
         visibleTaskRows.map((t) => t.id),
       );
-
-      const payload: z.input<typeof ProgramWorkOut> = {
-        groups: [...groups.entries()].map(([cycleKey, byProject]) => {
-          const cy = cycleKey === '\0' ? null : cycleById.get(cycleKey);
-          return {
-            cycle:
-              cy == null
-                ? { id: null }
-                : {
-                    id: cy.id,
-                    name: cy.name ?? null,
-                    displayName: cy.name ?? defaultCycleName(cy.startsAt, cy.endsAt),
-                    number: cy.number,
-                  },
-            segments: [...byProject.entries()].map(([projectKey, tasks]) => ({
-              project:
-                projectKey === '\0'
-                  ? { id: null }
-                  : {
-                      id: projectKey,
-                      /* v8 ignore next -- @preserve defensive: projectKey came from a project row, so its name is always in the map */
-                      name: projectNameById.get(projectKey) ?? null,
-                    },
-              tasks: tasks.map((t) => taskToOut(t, labelsByTask.get(t.id) ?? [])),
-            })),
-          };
-        }),
-      };
-      return ok(c, ProgramWorkOut, payload);
+      return ok(
+        c,
+        ProgramWorkOut,
+        formatProgramWork(visibleTaskRows, cycleById, projectNameById, labelsByTask),
+      );
     },
   )
   .get(

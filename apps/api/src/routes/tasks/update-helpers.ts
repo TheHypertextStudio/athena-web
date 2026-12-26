@@ -179,6 +179,19 @@ function copyDefinedDirectFields(target: TaskInsertPatch, source: TaskUpdateInpu
   Object.assign(target, Object.fromEntries(entries));
 }
 
+function normalizeTaskProgramSource(
+  patch: TaskInsertPatch,
+  current: Pick<TaskRow, 'projectId'>,
+): TaskInsertPatch {
+  if (patch.projectId != null) {
+    return { ...patch, programId: null };
+  }
+  if (patch.programId != null && patch.projectId === undefined && current.projectId !== null) {
+    return { ...patch, projectId: null, milestoneId: null };
+  }
+  return patch;
+}
+
 /**
  * Construct the sparse column patch for a task update, including released milestones and dates.
  *
@@ -211,7 +224,7 @@ export async function buildTaskRowPatch(
   if (body.dueDate !== undefined) {
     patch.dueDate = body.dueDate ? new Date(body.dueDate) : null;
   }
-  return patch;
+  return normalizeTaskProgramSource(patch, before);
 }
 
 async function lockAndAuthorizePatchTarget(
@@ -273,7 +286,10 @@ export async function applyTaskPatchInTx(input: ApplyTaskPatchInput): Promise<Ap
     await assertTeamCycle(tx, orgId, body.cycleId, before.teamId, body.cycleCadenceRevision);
     const current = await lockAndAuthorizePatchTarget(tx, input);
 
-    const ownedPatch = { ...patch, ...explicitBlueprintDatePatch(current, body) };
+    const ownedPatch = normalizeTaskProgramSource(
+      { ...patch, ...explicitBlueprintDatePatch(current, body) },
+      current,
+    );
     const updated =
       Object.keys(ownedPatch).length === 0
         ? current

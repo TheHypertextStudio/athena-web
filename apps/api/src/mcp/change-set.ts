@@ -404,7 +404,7 @@ function taskPatchFromSnapshot(
     assigneeId: snapshot['assigneeId'],
     delegateId: snapshot['delegateId'],
     projectId: snapshot['projectId'],
-    programId: snapshot['programId'],
+    programId: snapshot['projectId'] != null ? null : snapshot['programId'],
     milestoneId: snapshot['milestoneId'],
     cycleId: snapshot['cycleId'],
     parentTaskId: snapshot['parentTaskId'],

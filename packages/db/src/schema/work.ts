@@ -2,7 +2,7 @@
  * `@docket/db` — work-hierarchy schema island (data-model §4).
  *
  * @remarks
- * Initiative (theme) → Program (ongoing ops, no `completed`) → Project (bounded) →
+ * Initiative (theme) → Program (ongoing ops; may complete or archive) → Project (bounded) →
  * Task, plus team-scoped Cycle and project-scoped Milestone. Containment nodes
  * (program/project/task) carry `visibility` + `ancestor_path` (GIN-indexed) for the
  * permission cascade. Task dependencies are cross-project and live in `./joins`.
@@ -208,7 +208,7 @@ export const initiative = pgTable(
   ],
 );
 
-/** An ongoing area of operations; contains Projects + recurring Tasks. No end state. */
+/** An ongoing area of operations; contains Projects + recurring Tasks. May also complete or archive. */
 export const program = pgTable(
   'program',
   {
@@ -219,8 +219,10 @@ export const program = pgTable(
     description: text('description'),
     summary: text('summary'),
     ownerId: text('owner_id').references(() => actor.id, { onDelete: 'set null' }),
+    teamId: text('team_id').references(() => team.id, { onDelete: 'set null' }),
     status: text('status').notNull().default('active'),
     statusId: text('status_id').notNull(),
+    updateCadence: initiativeUpdateCadence('update_cadence').notNull().default('monthly'),
     health: health('health'),
     visibility: visibility('visibility').notNull().default('public'),
     ancestorPath: text('ancestor_path')
@@ -233,6 +235,7 @@ export const program = pgTable(
     ...workTemplateConstraints(t, 'program'),
     ...workBlueprintConstraints(t, 'program'),
     index('program_org_idx').on(t.organizationId),
+    index('program_team_idx').on(t.teamId),
     index('program_status_idx').on(t.statusId),
     index('program_ancestor_path_gin').using('gin', t.ancestorPath),
     foreignKey({
@@ -541,6 +544,8 @@ export const task = pgTable(
     // cannot disagree, so a reader that has only ever known `state` keeps working while
     // `status_id` carries the authority. The blank check predates that FK and stays as the floor.
     notBlank('task_state_not_blank', t.state),
+    // A task belongs to a Program directly or inherits one through its Project, never both.
+    check('task_single_program_source', sql`${t.projectId} is null or ${t.programId} is null`),
     // A task is not its own subtask. The deeper acyclicity invariant is enforced in the write
     // transaction (`wouldCreateSubtaskCycle`); this is the one case a constraint can see.
     check('task_not_own_parent', sql`${t.parentTaskId} is null or ${t.parentTaskId} <> ${t.id}`),

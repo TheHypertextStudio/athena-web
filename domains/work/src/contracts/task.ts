@@ -367,6 +367,9 @@ export const TaskOut = z
     programId: ProgramId.nullable()
       .optional()
       .describe('Program this task is associated with; null when none.'),
+    cycleId: CycleId.nullable()
+      .optional()
+      .describe('Cycle this task is committed to; null when none.'),
     parentTaskId: TaskId.nullable()
       .optional()
       .describe('Parent task when this is a subtask; null when it is top-level.'),
@@ -394,6 +397,13 @@ export const TaskOut = z
       .nullable()
       .optional()
       .describe('Target due date (ISO date string); null when unset.'),
+    completedAt: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        'When the task entered a completed state (ISO 8601, server-derived); null unless completed.',
+      ),
     provenance: TaskProvenance.describe(
       'Machine-readable origin metadata for the sync engine — NOT a task property to render. See {@link TaskProvenance} and {@link taskOriginLabel}.',
     ),
@@ -653,9 +663,6 @@ export const TaskDetail = TaskOut.extend({
   milestoneId: MilestoneId.nullable()
     .optional()
     .describe('Milestone this task targets; null when none.'),
-  cycleId: CycleId.nullable()
-    .optional()
-    .describe('Cycle this task is committed to; null when none.'),
   parentTaskId: TaskId.nullable()
     .optional()
     .describe('Parent task id when this is a subtask; null for a top-level task.'),
@@ -671,13 +678,6 @@ export const TaskDetail = TaskOut.extend({
     .nullable()
     .optional()
     .describe('Time estimate in minutes; null when unestimated.'),
-  completedAt: z
-    .string()
-    .nullable()
-    .optional()
-    .describe(
-      'When the task entered a completed state (ISO 8601, server-derived); null unless completed.',
-    ),
   canceledAt: z
     .string()
     .nullable()

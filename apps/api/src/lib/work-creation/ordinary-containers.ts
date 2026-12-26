@@ -141,7 +141,10 @@ export async function prepareOrdinaryProgram(
 ): Promise<PreparedOrdinaryWork> {
   const { orgId, actorId } = command.caller;
   const body = ProgramCreate.parse(await ordinaryCreationDefaults(tx, command, context));
-  await assertRefInOrg(actor, orgId, body.ownerId, 'Owner not found', tx);
+  await guardsInOrder([
+    assertRefInOrg(actor, orgId, body.ownerId, 'Owner not found', tx),
+    assertRefInOrg(team, orgId, body.teamId, 'Team not found', tx),
+  ]);
   const status = await resolveContainerStatus(
     orgId,
     'program',
@@ -172,6 +175,8 @@ export async function prepareOrdinaryProgram(
         summary: body.summary,
         description: body.description,
         ownerId: body.ownerId,
+        teamId: body.teamId,
+        updateCadence: body.updateCadence ?? 'monthly',
         status: status.status,
         statusId: status.statusId,
         health: body.health,

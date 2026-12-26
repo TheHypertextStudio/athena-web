@@ -9,8 +9,9 @@ import {
 import { z } from 'zod';
 
 import { Health, Visibility } from './capability';
-import { ActorId, OrganizationId } from '@docket/identity-access/ids';
+import { ActorId, OrganizationId, TeamId } from '@docket/identity-access/ids';
 import { CycleId, LabelId, ProgramId, ProjectId } from '../ids';
+import { InitiativeUpdateCadence } from './initiative';
 import { TaskOut } from './task';
 
 /**
@@ -62,6 +63,12 @@ export const ProgramCreate = z
     ownerId: ActorId.optional().describe(
       'Optional owning Actor (the accountable person). Must reference an Actor in the caller’s org.',
     ),
+    teamId: TeamId.optional().describe(
+      'Optional steward Team. Must reference a Team in the caller’s org.',
+    ),
+    updateCadence: InitiativeUpdateCadence.optional().describe(
+      'Expected interval between status updates. Defaults to `monthly` when omitted.',
+    ),
     status: ProgramStatus.optional().describe('Initial status. Defaults to `active` when omitted.'),
     health: Health.nullable()
       .optional()
@@ -100,8 +107,16 @@ export const ProgramUpdate = z
       .describe(
         'Re-point the owning Actor (must be in the caller’s org). Omit to leave unchanged; pass `null` to clear the owner.',
       ),
+    teamId: TeamId.nullable()
+      .optional()
+      .describe(
+        'Re-point the steward Team (must be in the caller’s org). Omit to leave unchanged; pass `null` to clear it.',
+      ),
+    updateCadence: InitiativeUpdateCadence.optional().describe(
+      'New expected interval between status updates. Omit to leave unchanged.',
+    ),
     status: ProgramStatus.optional().describe(
-      'New status (`active`/`paused`/`archived` only — never `completed`). Omit to leave unchanged.',
+      'New status key in this workspace’s Program status set (e.g. `proposed`/`active`/`paused`/`completed`/`archived`). Omit to leave unchanged.',
     ),
     health: Health.nullable()
       .optional()
@@ -144,7 +159,13 @@ export const ProgramOut = z
     ownerId: ActorId.nullable()
       .optional()
       .describe('The owning Actor (accountable person), or `null` when unowned.'),
-    status: ProgramStatus.describe('Current lifecycle status (`active`/`paused`/`archived`).'),
+    teamId: TeamId.nullable().optional().describe('The steward Team, or `null` when unset.'),
+    updateCadence: InitiativeUpdateCadence.optional().describe(
+      'Expected interval between status updates.',
+    ),
+    status: ProgramStatus.describe(
+      'Current lifecycle status key (e.g. `proposed`/`active`/`paused`/`completed`/`archived`).',
+    ),
     health: Health.nullable()
       .optional()
       .describe('Current health verdict (`on_track`/`at_risk`/`off_track`), or `null` when unset.'),
@@ -237,6 +258,12 @@ export const ProgramCycleRef = z
       .optional()
       .describe(
         'The cycle’s auto-roll sequence key, present only when grouped under a real cycle. Internal ordering key — never render it.',
+      ),
+    isCurrent: z
+      .boolean()
+      .optional()
+      .describe(
+        'Whether the cycle window contains the current instant. Present only when grouped under a real cycle.',
       ),
   })
   .meta({ id: 'ProgramCycleRef', description: 'A cycle reference within a program work view.' });

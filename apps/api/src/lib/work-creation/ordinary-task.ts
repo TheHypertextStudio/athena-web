@@ -67,7 +67,7 @@ export async function prepareOrdinaryTask(
         estimateMinutes: body.estimateMinutes,
         startDate: body.startDate ? new Date(body.startDate) : undefined,
         dueDate: body.dueDate ? new Date(body.dueDate) : undefined,
-        programId: command.invocation.placement?.programId,
+        programId: body.projectId ? null : command.invocation.placement?.programId,
         visibility:
           context?.rootVisibility === 'private'
             ? 'private'

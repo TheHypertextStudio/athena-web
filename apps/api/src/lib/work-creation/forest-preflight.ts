@@ -42,7 +42,9 @@ function rootReference(command: OrdinaryWorkCommand, id: string): ProspectiveWor
         kind: 'task',
         visibility,
         projectId: command.body.projectId ?? null,
-        programId: command.invocation.placement?.programId ?? null,
+        programId: command.body.projectId
+          ? null
+          : (command.invocation.placement?.programId ?? null),
         parentTaskId: command.body.parentTaskId ?? null,
       };
   }

@@ -41,7 +41,7 @@ function prospective(
         kind: 'task',
         visibility,
         projectId: row.placement.projectId ?? null,
-        programId: row.placement.programId ?? null,
+        programId: row.placement.projectId ? null : (row.placement.programId ?? null),
         parentTaskId: row.placement.parentTaskId ?? null,
       };
     case 'milestone': {

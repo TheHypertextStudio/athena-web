@@ -1,7 +1,8 @@
 import { postUpdateRequest } from './update-post';
 import type { UpdatePostInput } from '@docket/work/update-contract';
-import { ActorId } from '@docket/identity-access/ids';
+import { ActorId, TeamId } from '@docket/identity-access/ids';
 import { type Health, type Visibility } from '@docket/work/capability-contract';
+import { type InitiativeUpdateCadence } from '@docket/work/initiative-contract';
 import { type ProgramDetailAggregate } from './contracts/detail-aggregate';
 import {
   type ProgramDetail,
@@ -24,6 +25,8 @@ export interface ProgramPatch {
   /** New name. Non-empty; the name cannot be cleared. */
   name?: string | undefined;
   ownerId?: string | null | undefined;
+  teamId?: string | null | undefined;
+  updateCadence?: InitiativeUpdateCadence | undefined;
   status?: ProgramStatus | undefined;
   health?: Health | null | undefined;
   visibility?: Visibility | undefined;
@@ -43,6 +46,10 @@ function toProgramPatchBody(patch: ProgramPatch): ProgramUpdate {
     ...(patch.ownerId !== undefined
       ? { ownerId: patch.ownerId === null ? null : ActorId.parse(patch.ownerId) }
       : {}),
+    ...(patch.teamId !== undefined
+      ? { teamId: patch.teamId === null ? null : TeamId.parse(patch.teamId) }
+      : {}),
+    ...(patch.updateCadence !== undefined ? { updateCadence: patch.updateCadence } : {}),
     ...(patch.status !== undefined ? { status: patch.status } : {}),
     ...(patch.health !== undefined ? { health: patch.health } : {}),
     ...(patch.visibility !== undefined ? { visibility: patch.visibility } : {}),

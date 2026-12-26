@@ -36,12 +36,14 @@ import { useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
 import {
   fetchAllAgents,
+  fetchAllCycles,
   fetchAllMembers,
   fetchAllPrograms,
   fetchAllProjects,
   fetchAllRoles,
   fetchAllTasks,
 } from '@/lib/org-collection-pages';
+import { ProgramInlineRepeats } from './program-inline-repeats';
 import { apiQueryOptions, queryKeys, STALE, useApiListQuery } from '@/lib/query';
 import { useOrgCapability } from '@/lib/use-org-capability';
 import { useRenameTask } from '@/lib/use-rename-task';
@@ -51,14 +53,13 @@ import { openTaskRecord } from '@/lib/local-first-navigation';
 export interface ProgramWorkViewProps {
   orgId: string;
   programId: string;
+  /** Display name of the owning Program (used by the inline repeat editor). */
+  programName?: string;
+  /** Whether the viewer holds `manage` on this Program (enables adding/editing repeats). */
+  canManage?: boolean;
 }
 
-/** This Program's task roster, filterable and groupable like every other list in the app. */
-export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX.Element {
-  const projectNoun = useVocabulary('project');
-  const programNoun = useVocabulary('program');
-  const { state, setFilters, setGroupBy, setSort } = useViewState();
-
+function useProgramWorkRosters(orgId: string, programId: string) {
   const taskKey = useMemo(
     () => [...queryKeys.program(orgId, programId), 'tasks'] as const,
     [orgId, programId],
@@ -102,8 +103,6 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
       { staleTime: STALE.static },
     ),
   );
-  // A task's assignee can be an agent, not only a human member — fetched so the assignee resolver
-  // below can recognize one instead of falling through to the raw actor id.
   const agentsQ = useApiListQuery(
     apiQueryOptions(
       queryKeys.agents(orgId),
@@ -112,6 +111,31 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
       { staleTime: STALE.static },
     ),
   );
+  const cyclesQ = useApiListQuery(
+    apiQueryOptions(
+      queryKeys.cycles(orgId),
+      () => fetchAllCycles(api, orgId),
+      'Could not load cycles.',
+      { staleTime: STALE.static },
+    ),
+  );
+  return { taskKey, tasksQ, membersQ, projectsQ, programsQ, rolesQ, agentsQ, cyclesQ };
+}
+
+/** This Program's task roster, filterable and groupable like every other list in the app. */
+export function ProgramWorkView({
+  orgId,
+  programId,
+  programName = '',
+  canManage = false,
+}: ProgramWorkViewProps): JSX.Element {
+  const projectNoun = useVocabulary('project');
+  const programNoun = useVocabulary('program');
+  const cycleNoun = useVocabulary('cycle');
+  const taskPluralNoun = useVocabulary('task', { plural: true });
+  const { state, setFilters, setGroupBy, setSort } = useViewState();
+  const { taskKey, tasksQ, membersQ, projectsQ, programsQ, rolesQ, agentsQ, cyclesQ } =
+    useProgramWorkRosters(orgId, programId);
 
   const tasks = useMemo(() => tasksQ.data?.items ?? [], [tasksQ.data]);
   const members = useMemo(() => membersQ.data?.items ?? [], [membersQ.data]);
@@ -122,6 +146,7 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
   const programs = useMemo(() => programsQ.data?.items ?? [], [programsQ.data]);
   const roles = useMemo(() => rolesQ.data?.items ?? [], [rolesQ.data]);
   const agents = useMemo(() => agentsQ.data?.items ?? [], [agentsQ.data]);
+  const cycles = useMemo(() => cyclesQ.data?.items ?? [], [cyclesQ.data]);
 
   const canEdit = useOrgCapability(members, roles, 'contribute');
   const renameTask = useRenameTask(orgId, [taskKey]);
@@ -141,6 +166,10 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
   const agentActorIds = useMemo(
     () => new Set<string>(agents.map((agent) => agent.actorId)),
     [agents],
+  );
+  const cycleNameById = useMemo(
+    () => new Map<string, string>(cycles.map((cycle) => [cycle.id, cycle.displayName])),
+    [cycles],
   );
 
   const statuses = useStatusRegistry().statusesFor('task');
@@ -167,6 +196,11 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
           projects.map((project) => ({ value: project.id, label: project.name })),
         programOptions: (): readonly FieldOption[] =>
           programs.map((program) => ({ value: program.id, label: program.name })),
+        cycleLabel: cycleNoun,
+        resolveCycle: (id) =>
+          resolveRelationLabel(id, cyclesQ.isPending, (i) => cycleNameById.get(i)),
+        cycleOptions: (): readonly FieldOption[] =>
+          cycles.map((cycle) => ({ value: cycle.id, label: cycle.displayName })),
         tasks,
       }),
     [
@@ -174,6 +208,10 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
       tasks,
       agentActorIds,
       agentsQ.isPending,
+      cycleNameById,
+      cycleNoun,
+      cycles,
+      cyclesQ.isPending,
       memberById,
       members,
       membersQ.isPending,
@@ -267,6 +305,17 @@ export function ProgramWorkView({ orgId, programId }: ProgramWorkViewProps): JSX
           bleed
         />
       )}
+
+      {programName ? (
+        <ProgramInlineRepeats
+          orgId={orgId}
+          programId={programId}
+          programName={programName}
+          kind="task"
+          pluralNoun={taskPluralNoun.toLowerCase()}
+          canEdit={canManage}
+        />
+      ) : null}
     </div>
   );
 }

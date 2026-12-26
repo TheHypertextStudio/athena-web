@@ -29,10 +29,10 @@ export interface FlowMetrics {
   inFlight: number;
   /** Tasks not yet started (backlog + todo). */
   queued: number;
-  /** Tasks completed. */
-  done: number;
-  /** Distinct cycles the program's work currently spans. */
-  activeCycles: number;
+  /** Tasks completed inside the trailing 28 days. */
+  doneLast28Days: number;
+  /** Open (non-terminal) tasks committed to a cycle whose window includes now. */
+  inCurrentCycle: number;
   /** Projects under the program. */
   projects: number;
 }
@@ -47,8 +47,6 @@ export interface FlowSnapshotProps {
   metrics: FlowMetrics;
   /** Plural noun for a project (vocabulary-skinned), capitalized for a tile label. */
   projectsLabel: string;
-  /** Plural noun for a cycle (vocabulary-skinned), capitalized for a tile label. */
-  cyclesLabel: string;
 }
 
 /**
@@ -62,7 +60,6 @@ export function FlowSnapshot({
   healthAsOf,
   metrics,
   projectsLabel,
-  cyclesLabel,
 }: FlowSnapshotProps): JSX.Element {
   return (
     <section
@@ -107,14 +104,14 @@ export function FlowSnapshot({
         />
         <Metric
           icon={<CheckCircle2 className="size-4" />}
-          label="Done"
-          value={metrics.done}
+          label="Done (28d)"
+          value={metrics.doneLast28Days}
           tone="completed"
         />
         <Metric
           icon={<RefreshCw className="size-4" />}
-          label={cyclesLabel}
-          value={metrics.activeCycles}
+          label="In current cycle"
+          value={metrics.inCurrentCycle}
           tone="muted"
         />
         <Metric

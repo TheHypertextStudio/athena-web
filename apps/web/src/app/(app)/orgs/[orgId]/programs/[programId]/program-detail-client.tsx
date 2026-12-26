@@ -2,7 +2,6 @@
 
 import { TabPanel, Tabs, type TabsItem } from '@docket/ui/primitives';
 import type { UpdateOut } from '@docket/work/update-contract';
-import { ActorAvatar, type PickerOption } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -29,6 +28,11 @@ import { ProgramProjectsPanel } from '@/components/programs/program-projects-pan
 import { FlowSnapshot } from '@/components/programs/flow-snapshot';
 import { programFlowMetrics } from '@/components/programs/flow-metrics';
 import { ProgramPropertiesPanel } from '@/components/programs/properties-panel';
+import {
+  useProgramActorResolver,
+  useProgramMemberOptions,
+  useProgramTeamOptions,
+} from '@/components/programs/use-program-team-options';
 import { ProgramWorkView } from '@/components/programs/program-work-view';
 import { ProgramHeaderActions } from '@/components/programs/program-detail-header-actions';
 import {
@@ -36,8 +40,7 @@ import {
   ProgramScheduleContext,
 } from '@/components/work-schedules/program-schedules';
 import { DetailUnavailable } from '@/components/entity-detail/detail-unavailable';
-import { type ResolveActor, UpdatesPanel } from '@/components/entity-detail/updates-panel';
-import { memberActorOptions } from '@/components/pickers/options';
+import { UpdatesPanel } from '@/components/entity-detail/updates-panel';
 import { useDocumentTitle } from '@/components/tabs/use-document-title';
 import { useRegisterTabTitle } from '@/components/tabs/use-register-tab-title';
 import { api } from '@/lib/api';
@@ -92,7 +95,6 @@ export default function ProgramDetailPage(): JSX.Element {
   const programLabel = useVocabulary('program');
   const programPlural = useVocabulary('program', { plural: true });
   const refreshTitle = `Could not refresh this ${programLabel.toLowerCase()}`;
-  const cyclesLabel = useVocabulary('cycle', { plural: true });
   const projectNounCased = useVocabulary('project');
 
   const aggregateDef = programDetailAggregateDef(orgId, programId);
@@ -145,6 +147,7 @@ export default function ProgramDetailPage(): JSX.Element {
     ...orgMembersDef(orgId),
     enabled: ownerPickerOpen,
   });
+  const teams = useProgramTeamOptions(orgId);
   const members = membersQ.data?.items ?? [];
   const currentActorId = aggregate?.viewer.actorId;
 
@@ -200,21 +203,7 @@ export default function ProgramDetailPage(): JSX.Element {
     router.push(`/orgs/${orgId}/programs`);
   });
 
-  const memberOptions = useMemo<readonly PickerOption[]>(() => {
-    const options = memberActorOptions(members);
-    const owner = aggregate?.references.owner;
-    if (!owner || options.some((option) => option.value === owner.actorId)) return options;
-    return [
-      {
-        value: owner.actorId,
-        label: owner.displayName,
-        icon: (
-          <ActorAvatar kind="human" name={owner.displayName} avatarUrl={owner.avatar} size={20} />
-        ),
-      },
-      ...options,
-    ];
-  }, [aggregate?.references.owner, members]);
+  const memberOptions = useProgramMemberOptions(members, aggregate?.references.owner);
 
   if (terminalState !== null) {
     return (
@@ -344,12 +333,22 @@ export default function ProgramDetailPage(): JSX.Element {
                 memberOptions={memberOptions}
                 ownerLoading={membersQ.isPending}
                 onOwnerPickerOpenChange={setOwnerPickerOpen}
+                teamId={program.teamId ?? null}
+                teamOptions={teams.options}
+                teamLoading={teams.loading}
+                updateCadence={program.updateCadence ?? 'monthly'}
                 status={program.status}
                 health={health}
                 visibility={program.visibility}
                 canEdit={canEdit}
                 onOwnerChange={(ownerId) => {
                   patchProgram({ ownerId });
+                }}
+                onTeamChange={(teamId) => {
+                  patchProgram({ teamId });
+                }}
+                onCadenceChange={(updateCadence) => {
+                  patchProgram({ updateCadence });
                 }}
                 onStatusChange={(status) => {
                   patchProgram({ status });
@@ -411,7 +410,6 @@ export default function ProgramDetailPage(): JSX.Element {
               healthAsOf={healthAsOf}
               metrics={{ ...flowMetrics, projects: program.rollup.projects }}
               projectsLabel={projectNounCased}
-              cyclesLabel={cyclesLabel}
             />
             <LatestUpdateSummary
               updates={updates}
@@ -440,6 +438,7 @@ export default function ProgramDetailPage(): JSX.Element {
           <ProgramProjectsPanel
             orgId={orgId}
             programId={programId}
+            programName={program.name}
             projectNoun={projectNounCased}
             canEdit={canEdit}
             onOpenProject={(project) => {
@@ -452,7 +451,14 @@ export default function ProgramDetailPage(): JSX.Element {
       <TabPanel
         hidden={!(tab === 'work')}
         value="work"
-        render={() => <ProgramWorkView orgId={orgId} programId={programId} />}
+        render={() => (
+          <ProgramWorkView
+            orgId={orgId}
+            programId={programId}
+            programName={program.name}
+            canManage={canEdit}
+          />
+        )}
       />
 
       <TabPanel
@@ -509,34 +515,4 @@ export default function ProgramDetailPage(): JSX.Element {
       />
     </EntityDetailLayout>
   );
-}
-
-interface NamedActor {
-  readonly actorId: string;
-  readonly displayName: string;
-}
-
-interface UpdateAuthor extends NamedActor {
-  readonly kind: 'human' | 'agent' | 'team';
-}
-
-/** Name the actors behind updates, preferring update authors, then the owner, then members. */
-function useProgramActorResolver(
-  authors: readonly UpdateAuthor[] | undefined,
-  owner: NamedActor | null | undefined,
-  members: readonly NamedActor[],
-): ResolveActor {
-  return useMemo<ResolveActor>(() => {
-    const byId = new Map<string, { name: string; kind: 'human' | 'agent' | 'team' }>();
-    for (const author of authors ?? []) {
-      byId.set(author.actorId, { name: author.displayName, kind: author.kind });
-    }
-    if (owner) byId.set(owner.actorId, { name: owner.displayName, kind: 'human' });
-    for (const member of members)
-      byId.set(member.actorId, { name: member.displayName, kind: 'human' });
-    return (actorId) =>
-      actorId
-        ? (byId.get(actorId) ?? { name: 'System', kind: 'human' })
-        : { name: 'System', kind: 'human' };
-  }, [authors, owner, members]);
 }

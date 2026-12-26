@@ -18,6 +18,7 @@ import { Button, Skeleton } from '@docket/ui/primitives';
 import Link from '@/components/docket-link';
 import { type JSX, useMemo } from 'react';
 
+import { ProgramInlineRepeats } from './program-inline-repeats';
 import { ProgramTemplateCreate } from './program-template-create';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { useWorkStatusResolver } from '@/components/entity-display/use-work-status';
@@ -29,6 +30,8 @@ import { useProgramProjects } from '@/lib/use-program-projects';
 export interface ProgramProjectsPanelProps {
   orgId: string;
   programId: string;
+  /** Display name of the owning Program (used by the inline repeat editor). */
+  programName?: string;
   /** Vocabulary-skinned singular project noun (e.g. "Project", "Workstream"). */
   projectNoun: string;
   canEdit: boolean;
@@ -36,10 +39,70 @@ export interface ProgramProjectsPanelProps {
   onOpenProject: (project: ProjectOut) => void;
 }
 
+interface ProgramProjectRowProps {
+  readonly project: ProjectOut;
+  readonly statusName: string;
+  readonly statusCategory: ReturnType<ReturnType<typeof useWorkStatusResolver>>['category'];
+  readonly canEdit: boolean;
+  readonly pending: boolean;
+  readonly onOpenProject: (project: ProjectOut) => void;
+  readonly onDetach: (projectId: string) => void;
+}
+
+function ProgramProjectRow({
+  project,
+  statusName,
+  statusCategory,
+  canEdit,
+  pending,
+  onOpenProject,
+  onDetach,
+}: ProgramProjectRowProps): JSX.Element {
+  return (
+    <li className="hover:bg-surface-container-high flex items-center gap-3 px-3 py-2.5">
+      <Link
+        href={`/orgs/${project.organizationId}/projects/${project.id}`}
+        className="text-on-surface text-body-medium min-w-0 flex-1 truncate"
+        onClick={(event) => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.currentTarget.target === '_blank'
+          )
+            return;
+          event.preventDefault();
+          onOpenProject(project);
+        }}
+      >
+        {project.name}
+      </Link>
+      <WorkStatusBadge name={statusName} category={statusCategory} />
+      {canEdit ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Remove ${project.name} from this program`}
+          disabled={pending}
+          onClick={() => {
+            onDetach(project.id);
+          }}
+        >
+          <X className="size-4" />
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
 /** The Program's own Projects tab: list, file-existing, and create-into-this-program. */
 export function ProgramProjectsPanel({
   orgId,
   programId,
+  programName = '',
   projectNoun,
   canEdit,
   onOpenProject,
@@ -118,49 +181,31 @@ export function ProgramProjectsPanel({
           {filed.map((project) => {
             const status = statusOf(project.status);
             return (
-              <li
+              <ProgramProjectRow
                 key={project.id}
-                className="hover:bg-surface-container-high flex items-center gap-3 px-3 py-2.5"
-              >
-                <Link
-                  href={`/orgs/${project.organizationId}/projects/${project.id}`}
-                  className="text-on-surface text-body-medium min-w-0 flex-1 truncate"
-                  onClick={(event) => {
-                    if (
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey ||
-                      event.currentTarget.target === '_blank'
-                    )
-                      return;
-                    event.preventDefault();
-                    onOpenProject(project);
-                  }}
-                >
-                  {project.name}
-                </Link>
-                <WorkStatusBadge name={status.name} category={status.category} />
-                {canEdit ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${project.name} from this program`}
-                    disabled={pending}
-                    onClick={() => {
-                      detach(project.id);
-                    }}
-                  >
-                    <X className="size-4" />
-                  </Button>
-                ) : null}
-              </li>
+                project={project}
+                statusName={status.name}
+                statusCategory={status.category}
+                canEdit={canEdit}
+                pending={pending}
+                onOpenProject={onOpenProject}
+                onDetach={detach}
+              />
             );
           })}
         </ul>
       )}
+
+      {programName ? (
+        <ProgramInlineRepeats
+          orgId={orgId}
+          programId={programId}
+          programName={programName}
+          kind="project"
+          pluralNoun={`${projectNounLower}s`}
+          canEdit={canEdit}
+        />
+      ) : null}
     </div>
   );
 }

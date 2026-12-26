@@ -26,15 +26,24 @@ const MEMBER_OPTIONS: readonly PickerOption[] = [
   { value: 'actor_grace', label: 'Grace Hopper' },
 ];
 
+const TEAM_OPTIONS: readonly PickerOption[] = [
+  { value: 'team_core', label: 'Core Ops' },
+  { value: 'team_growth', label: 'Growth' },
+];
+
 function renderPanel(
   overrides: Partial<React.ComponentProps<typeof ProgramPropertiesPanel>> = {},
 ): {
   onOwnerChange: ReturnType<typeof vi.fn>;
+  onTeamChange: ReturnType<typeof vi.fn>;
+  onCadenceChange: ReturnType<typeof vi.fn>;
   onStatusChange: ReturnType<typeof vi.fn>;
   onHealthChange: ReturnType<typeof vi.fn>;
   onVisibilityChange: ReturnType<typeof vi.fn>;
 } {
   const onOwnerChange = vi.fn();
+  const onTeamChange = vi.fn();
+  const onCadenceChange = vi.fn();
   const onStatusChange = vi.fn();
   const onHealthChange = vi.fn();
   const onVisibilityChange = vi.fn();
@@ -42,18 +51,30 @@ function renderPanel(
     <ProgramPropertiesPanel
       ownerId={null}
       memberOptions={MEMBER_OPTIONS}
+      teamId={null}
+      teamOptions={TEAM_OPTIONS}
+      updateCadence="monthly"
       status="active"
       health={null}
       visibility="public"
       canEdit
       onOwnerChange={onOwnerChange}
+      onTeamChange={onTeamChange}
+      onCadenceChange={onCadenceChange}
       onStatusChange={onStatusChange}
       onHealthChange={onHealthChange}
       onVisibilityChange={onVisibilityChange}
       {...overrides}
     />,
   );
-  return { onOwnerChange, onStatusChange, onHealthChange, onVisibilityChange };
+  return {
+    onOwnerChange,
+    onTeamChange,
+    onCadenceChange,
+    onStatusChange,
+    onHealthChange,
+    onVisibilityChange,
+  };
 }
 
 describe('program ProgramPropertiesPanel — interactive rows (directive A)', () => {
@@ -61,9 +82,21 @@ describe('program ProgramPropertiesPanel — interactive rows (directive A)', ()
     renderPanel();
     expect(screen.queryByText('Not set')).toBeNull();
     expect(screen.getByText('Set owner')).toBeTruthy();
+    expect(screen.getByText('Set team')).toBeTruthy();
     expect(screen.getByText('Set health')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Status — Active' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Update cadence — Monthly' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Visibility — Public' })).toBeTruthy();
+  });
+
+  it('assigns the steward team and update cadence through pickers', () => {
+    const { onTeamChange, onCadenceChange } = renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Team — not set' }));
+    choosePickerOption(/Core Ops/);
+    expect(onTeamChange).toHaveBeenCalledWith('team_core');
+    fireEvent.click(screen.getByRole('button', { name: 'Update cadence — Monthly' }));
+    choosePickerOption(/Weekly/);
+    expect(onCadenceChange).toHaveBeenCalledWith('weekly');
   });
 
   it('assigns the owner through the picker', () => {

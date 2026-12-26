@@ -82,6 +82,12 @@ export interface TaskCatalogDeps {
   projectOptions: () => readonly FieldOption[];
   /** The program relation options. */
   programOptions: () => readonly FieldOption[];
+  /** Optional vocabulary label for the "Cycle" field. */
+  cycleLabel?: string;
+  /** Optional resolver turning a cycle id into its display name. */
+  resolveCycle?: (id: string) => string;
+  /** Optional cycle relation options. */
+  cycleOptions?: () => readonly FieldOption[];
   /**
    * The tasks this list will show, which is where the Label field gets its options.
    *
@@ -108,6 +114,41 @@ function labelOptionsOf(tasks: readonly TaskOut[]): readonly FieldOption[] {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** Optional cycle descriptor, included when the caller supplies cycle metadata. */
+function cycleFieldDescriptor(deps: TaskCatalogDeps): FieldCatalog<TaskOut> {
+  if (!deps.cycleLabel || !deps.resolveCycle || !deps.cycleOptions) return [];
+  return [
+    {
+      key: 'cycleId',
+      label: deps.cycleLabel,
+      emptyGroupLabel: `No ${deps.cycleLabel.toLowerCase()}`,
+      type: 'relation',
+      accessor: (task) => task.cycleId ?? null,
+      resolveOptions: deps.cycleOptions,
+      resolveLabel: deps.resolveCycle,
+      groupable: true,
+    },
+  ];
+}
+
+/** Optional label descriptor derived directly from the rows this list renders. */
+function labelFieldDescriptor(rows: readonly TaskOut[] | undefined): FieldCatalog<TaskOut> {
+  if (!rows) return [];
+  const labelNames = new Map(labelOptionsOf(rows).map((o) => [o.value, o.label]));
+  return [
+    {
+      key: 'labels',
+      label: 'Label',
+      type: 'relation',
+      accessor: (task) => task.labels[0]?.id ?? null,
+      values: (task) => task.labels.map((l) => l.id),
+      resolveOptions: () => labelOptionsOf(rows),
+      resolveLabel: (id) => labelNames.get(id) ?? id,
+      groupable: true,
+    },
+  ];
+}
+
 /**
  * Build the task {@link FieldCatalog} the Saved Views toolbar drives.
  *
@@ -115,8 +156,6 @@ function labelOptionsOf(tasks: readonly TaskOut[]): readonly FieldOption[] {
  * @returns the catalog over {@link TaskOut}.
  */
 export function buildTaskCatalog(deps: TaskCatalogDeps): FieldCatalog<TaskOut> {
-  const rows = deps.tasks;
-  const labelNames = rows ? new Map(labelOptionsOf(rows).map((o) => [o.value, o.label])) : null;
   return [
     {
       key: 'state',
@@ -165,25 +204,8 @@ export function buildTaskCatalog(deps: TaskCatalogDeps): FieldCatalog<TaskOut> {
       resolveLabel: deps.resolveProgram,
       groupable: true,
     },
-    ...(rows
-      ? ([
-          {
-            key: 'labels',
-            label: 'Label',
-            type: 'relation',
-            // Sorting reads `accessor`, and ordering a row by a *set* has no single honest
-            // answer, so this reports the first label and the field is not sortable.
-            accessor: (task) => task.labels[0]?.id ?? null,
-            // The multi-value slot the engine already had: filtering matches if *any* label
-            // matches, and grouping fans a task into one bucket per label — so a task with two
-            // labels appears under both, and group counts can exceed the row count.
-            values: (task) => task.labels.map((l) => l.id),
-            resolveOptions: () => labelOptionsOf(rows),
-            resolveLabel: (id) => labelNames?.get(id) ?? id,
-            groupable: true,
-          },
-        ] satisfies FieldCatalog<TaskOut>)
-      : []),
+    ...cycleFieldDescriptor(deps),
+    ...labelFieldDescriptor(deps.tasks),
     {
       key: 'dueDate',
       label: 'Due date',

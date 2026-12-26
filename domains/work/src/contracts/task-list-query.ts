@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import { CursorQuery } from '../cursor-query';
 import { LabelId, MilestoneId, ProgramId } from '../ids';
 
@@ -13,6 +13,12 @@ export const TaskListQuery = CursorQuery.extend({
   milestoneId: MilestoneId.optional().describe(
     'Restrict the list to tasks on this milestone. Combines with the other filters as an AND. Omit for no milestone filter.',
   ),
+  omit: z
+    .enum(['description'])
+    .optional()
+    .describe(
+      'Leave a long field out of every task. `description` returns each `description` as null, for a list that does not show it. Omit for complete tasks.',
+    ),
 }).meta({ id: 'TaskListQuery', description: 'Query filters for listing tasks.' });
 /** Validated task-list query value. */
 export type TaskListQuery = z.infer<typeof TaskListQuery>;

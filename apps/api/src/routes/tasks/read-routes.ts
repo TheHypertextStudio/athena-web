@@ -6,7 +6,18 @@
  */
 import { db, project, task, taskLabel } from '@docket/db';
 import { TaskDetail, TaskListQuery, TaskOut } from '@docket/work/task-model';
-import { and, desc, eq, exists, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { Hono } from 'hono';
 
 import type { AppEnv } from '../../context';
@@ -31,6 +42,8 @@ interface ScanVisibleTasksInput {
   readonly programFilter: SQL | undefined;
   readonly labelFilter: SQL | undefined;
   readonly milestoneId: string | undefined;
+  /** Leaves each description in the database, for a list that will not show it. */
+  readonly omitDescription: boolean;
   readonly canView: Awaited<ReturnType<typeof buildTaskViewFilter>>;
 }
 
@@ -70,10 +83,14 @@ async function buildTaskProgramFilter(
 }
 
 async function scanVisibleTasks(input: ScanVisibleTasksInput): Promise<TaskRow[]> {
-  const { orgId, limit, programFilter, labelFilter, milestoneId, canView } = input;
+  const { orgId, limit, programFilter, labelFilter, milestoneId, omitDescription, canView } = input;
+  const columns = getTableColumns(task);
+  const selection = omitDescription
+    ? { ...columns, description: sql<string | null>`null` }
+    : columns;
   const queryAfter = (after: string | undefined) =>
     db
-      .select()
+      .select(selection)
       .from(task)
       .where(
         and(
@@ -118,12 +135,12 @@ export const taskReadRoutes = new Hono<AppEnv>()
       response: pageOf(TaskOut),
       description: `List active tasks in the organization, newest first. Tasks use \`createdAt\` and then \`id\` for stable ordering. Archived tasks are excluded.
 
-\`limit\` defaults to 50 and accepts at most 100. Reuse a cursor only with the same \`programId\`, \`labelId\`, and \`milestoneId\` filters. \`labelId\` selects tasks with that label. \`milestoneId\` selects tasks on that milestone. \`programId\` selects tasks attached directly to the program or to one of its projects. Docket applies task visibility before filling the page. Organization membership is required. Each item is a {@link TaskOut}; use \`GET /:id\` for dependencies and subtasks.`,
+\`limit\` defaults to 50 and accepts at most 100. Reuse a cursor only with the same \`programId\`, \`labelId\`, and \`milestoneId\` filters. \`labelId\` selects tasks with that label. \`milestoneId\` selects tasks on that milestone. \`programId\` selects tasks attached directly to the program or to one of its projects. \`omit=description\` returns every description as null, which makes a long list much smaller. Docket applies task visibility before filling the page. Organization membership is required. Each item is a {@link TaskOut}; use \`GET /:id\` for dependencies and subtasks.`,
     }),
     zQuery(TaskListQuery),
     async (c) => {
       const { orgId, actorId } = c.get('actorCtx');
-      const { cursor, limit, programId, labelId, milestoneId } = c.req.valid('query');
+      const { cursor, limit, programId, labelId, milestoneId, omit } = c.req.valid('query');
 
       const [programFilter, canView] = await Promise.all([
         buildTaskProgramFilter(orgId, programId),
@@ -136,6 +153,7 @@ export const taskReadRoutes = new Hono<AppEnv>()
         programFilter,
         labelFilter: buildTaskLabelFilter(orgId, labelId),
         milestoneId,
+        omitDescription: omit === 'description',
         canView,
       });
       const { items, nextCursor } = pageResult(visible, limit, (r) => r.createdAt);

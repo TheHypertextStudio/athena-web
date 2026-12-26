@@ -301,6 +301,10 @@ Mounted `/orgs/:orgId/tasks`. Tasks are the atomic unit; Project optional; org-w
 | `DELETE /:taskId/links/:linkId` | `param` | `{ removed: true }` | org | `org:contribute` |
 | `GET /triage` | `query: ListQuery & { teamId? }` | `Page<TaskOut>` (newest-first, source-tagged; org aggregate drilling into per-Team queues per §8.3) | org | `org:view` |
 
+`GET /` also takes `omit=description`. It returns every `description` as null and never reads the text from the
+database, for a list that shows titles and properties only. Android uses it for every saved task list. Omit the
+parameter for complete tasks; no other value is accepted.
+
 ### 3.8 `comments`
 
 Mounted `/orgs/:orgId/comments`. Polymorphic `subject` (task/project/program/initiative). Agents post **as their Actor** (this is how a Session's `response`/`elicitation` reaches the comment stream).

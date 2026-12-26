@@ -888,17 +888,21 @@ export const integration = pgTable(
 
 ### 6.6 `label` + `label_group` (org-scoped, optional team scope; m2m with five entities)
 
-Labels are Docket's one deliberate escape hatch. The product ships no custom fields — priority and
-health are the app's own opinions, and a workspace's statuses are configurable inside a fixed
-five-category taxonomy (`work_status`; see `statuses.md`) — so labels carry every dimension an org needs that
-Docket does not model. Statuses moving to workspace control narrows that gap by one axis and leaves
-the rest of it exactly where it was: a status still answers "how far along is this", so an org that
-wants to record a second dimension — a funding source, a channel, a request type — reaches for a
-label. That is also why labels get exactly one structural idea, the group, and no more.
+Labels are how a workspace records a dimension Docket does not model **today**, such as a funding
+source, a channel or a request type. Priority and health are the app's own opinions, and a workspace
+configures its statuses inside a fixed five-category taxonomy (`work_status`; see `statuses.md`).
+Labels get exactly one structural idea, the group, and no more.
+
+Labels are not the long-term home for typed data. Work templates are the approved way for a workspace
+to define its own kinds of Task, Project, Program and Initiative, and typed properties and a status
+set per template are planned on top of them. Neither is built yet. See D5 and section 8 of the
+[work templates overview](../../superpowers/specs/2026-09-14-work-templates-overview-design.md) and
+[work template identity](work-template-identity.md). Code that filters, groups or draws work should
+read the item's `workTypeId` and take new properties as data, so that adding them needs no redesign.
 
 A **group** is a named set of labels and the only place _exclusivity_ can be recorded: with
 `exclusive` true (the default), applying one member releases every other member, which is how an
-org expresses a single-select dimension (`Type: Bug | Feature`) without a custom-field engine.
+org expresses a single-select dimension (`Type: Bug | Feature`) without defining a property.
 A non-exclusive group is purely visual clustering. Exclusivity is enforced in the shared write
 path (`apps/api/src/lib/labels.ts`), never in the picker alone — a label attached by an automation
 rule, an MCP tool, or the Linear reconciler obeys the same rule a person does.

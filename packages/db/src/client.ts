@@ -25,6 +25,7 @@ import postgres from 'postgres';
 
 import * as relations from './relations';
 import * as schema from './schema';
+import { withSingleTripQueries } from './single-trip-queries';
 
 /** The combined drizzle schema namespace (tables + relations). */
 export const fullSchema = { ...schema, ...relations };
@@ -158,7 +159,7 @@ function createDb(): Database {
      mock-wiring test), so it is verified by really connecting in dev/prod. */
   const pgUrl = url.startsWith('neon:') ? url.replace(/^neon:/, 'postgres:') : url;
   // `prepare:false` keeps the client compatible with Neon's pooled (pgbouncer) endpoint.
-  const client = postgres(pgUrl, { prepare: false });
+  const client = withSingleTripQueries(postgres(pgUrl, { prepare: false }));
   closeCached = () => client.end();
   listenerCached = async (channel, handler) => {
     // postgres-js dedicates a connection to LISTEN and reconnects on its own; the returned

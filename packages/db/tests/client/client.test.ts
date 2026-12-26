@@ -71,7 +71,7 @@ function resetDriverMocks(): void {
   clientMocks.drizzlePglite.mockImplementation(() => makeDrizzleDouble());
   clientMocks.drizzlePostgres.mockImplementation(() => makeDrizzleDouble());
   clientMocks.postgres.mockImplementation(() => {
-    const client = { end: vi.fn(async () => undefined) };
+    const client = { unsafe: vi.fn(), begin: vi.fn(), end: vi.fn(async () => undefined) };
     clientMocks.postgresClients.push(client);
     return client;
   });

@@ -9,6 +9,7 @@ import type { z } from 'zod';
 
 import type { ActorCtx } from '../../context';
 import { NotFoundError, ValidationError } from '../../error';
+import { deferAfterResponse } from '../../lib/after-response';
 import type { ResolvedLabel } from '../../lib/labels';
 import { recordTaskPatch, replaceTaskLabelSet } from '../../lib/provenance/task-change-sets';
 import { serializableTx } from '../../lib/serializable-tx';
@@ -342,58 +343,72 @@ export async function publishTaskPatchEffects(input: PublishTaskPatchEffectsInpu
 
   // Stream: a state transition (completed when it landed terminal) and/or a reassignment.
   const subject = { type: 'task', id: row.id, title: row.title };
+  // Stamped now and written after the response: the caller reads neither event back.
+  const occurredAt = new Date();
   if (!sameTaskTerminalState(before, row)) {
-    await emitEvent({
-      organizationId: orgId,
-      kind: row.completedAt ? 'completed' : 'status_change',
-      actorId,
-      title: row.title,
-      subject,
-      detail: { schema: 'docket.state_change', fromState: before.state, toState: row.state },
-    });
+    deferAfterResponse('task-state-event', () =>
+      emitEvent({
+        organizationId: orgId,
+        kind: row.completedAt ? 'completed' : 'status_change',
+        actorId,
+        occurredAt,
+        title: row.title,
+        subject,
+        detail: { schema: 'docket.state_change', fromState: before.state, toState: row.state },
+      }),
+    );
   }
   if (body.assigneeId) {
-    await emitEvent({
-      organizationId: orgId,
-      kind: 'assignment',
-      actorId,
-      title: row.title,
-      subject,
-    });
+    deferAfterResponse('task-assignment-event', () =>
+      emitEvent({
+        organizationId: orgId,
+        kind: 'assignment',
+        actorId,
+        occurredAt,
+        title: row.title,
+        subject,
+      }),
+    );
   }
 
   // Ledger: one entry per field that actually moved. The diff is computed from the pre-image
   // read above, so a field re-sent at its current value records nothing.
-  await recordTaskChanges({
-    organizationId: orgId,
-    taskId: row.id,
-    title: row.title,
-    actorId,
-    changes: [
-      ...(await resolveTaskChangeLabels(orgId, diffTaskFields(before, row))),
-      ...relatedActivity.map((relatedTask) => ({
-        field: 'relatedTask',
-        label: 'Related task',
-        from: relatedTask.linked ? null : relatedTask.title,
-        to: relatedTask.linked ? relatedTask.title : null,
-      })),
-    ],
-  });
-  for (const relatedTask of relatedActivity) {
-    await recordTaskChanges({
+  await recordTaskChanges(
+    {
       organizationId: orgId,
-      taskId: relatedTask.taskId,
-      title: relatedTask.title,
+      taskId: row.id,
+      title: row.title,
       actorId,
       changes: [
-        {
+        ...(await resolveTaskChangeLabels(orgId, diffTaskFields(before, row))),
+        ...relatedActivity.map((relatedTask) => ({
           field: 'relatedTask',
           label: 'Related task',
-          from: relatedTask.linked ? null : row.title,
-          to: relatedTask.linked ? row.title : null,
-        },
+          from: relatedTask.linked ? null : relatedTask.title,
+          to: relatedTask.linked ? relatedTask.title : null,
+        })),
       ],
-    });
+    },
+    { announceAfterResponse: true },
+  );
+  for (const relatedTask of relatedActivity) {
+    await recordTaskChanges(
+      {
+        organizationId: orgId,
+        taskId: relatedTask.taskId,
+        title: relatedTask.title,
+        actorId,
+        changes: [
+          {
+            field: 'relatedTask',
+            label: 'Related task',
+            from: relatedTask.linked ? null : row.title,
+            to: relatedTask.linked ? row.title : null,
+          },
+        ],
+      },
+      { announceAfterResponse: true },
+    );
   }
 
   await finishTaskPatch({
@@ -403,5 +418,6 @@ export async function publishTaskPatchEffects(input: PublishTaskPatchEffectsInpu
     completedAt: statePatch?.completedAt,
     timerStops,
     cascades,
+    proseChanged: before.description !== row.description,
   });
 }

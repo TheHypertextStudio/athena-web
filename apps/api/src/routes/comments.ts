@@ -50,6 +50,7 @@ import { pageResult, seekAfter } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
 import { zJson, zParam, zQuery } from '../lib/validate';
 import { assertSharedWorkWritable } from '../product-capability';
+import { deferAfterResponse } from '../lib/after-response';
 import { enqueueSearchDelete, enqueueSearchUpsert } from '../search/write-through';
 import { emitEvent } from './event-emit';
 import { assertTaskCapability, buildTaskViewFilter, loadTask } from './task-helpers';
@@ -103,17 +104,21 @@ export async function projectCommentWrite(
   attachmentIds: readonly string[] = [],
 ): Promise<void> {
   await indexDeliverables(orgId, attachmentIds);
-  await emitEvent({
-    organizationId: orgId,
-    kind: 'comment',
-    occurredAt: row.createdAt,
-    dedupeToken: row.id,
-    actorId: row.authorId,
-    actorRef: contentEventActor(row.origin),
-    title: row.body,
-    summary: row.body,
-    subject: { type: row.subjectType, id: row.subjectId },
-  });
+  // Provenance is resolved before the response goes out; only the fan-out waits.
+  const actorRef = contentEventActor(row.origin);
+  deferAfterResponse('comment-event', () =>
+    emitEvent({
+      organizationId: orgId,
+      kind: 'comment',
+      occurredAt: row.createdAt,
+      dedupeToken: row.id,
+      actorId: row.authorId,
+      actorRef,
+      title: row.body,
+      summary: row.body,
+      subject: { type: row.subjectType, id: row.subjectId },
+    }),
+  );
   await enqueueSearchUpsert(orgId, 'comment', row.id);
 }
 

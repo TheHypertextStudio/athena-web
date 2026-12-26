@@ -27,6 +27,7 @@ import {
   resolveTaskChangeLabels,
   subtaskCompletionChange,
 } from './task-audit';
+import { deferAfterResponse } from './after-response';
 import { advanceCompletedProcessTask } from './recurrence/advance';
 import { loadStatusSets } from './work-status';
 import type { BlueprintSnapshotAuthority } from './work-template-blueprints/snapshot-types';
@@ -487,24 +488,32 @@ export async function finishTaskStateConsequences(
     readonly occurredAt?: Date;
     readonly dedupeToken?: string;
     readonly strict?: boolean;
+    /** Answer the request first, then announce and index. Ignored by strict durable delivery. */
+    readonly afterResponse?: boolean;
   },
   mutation: TaskStateMutation,
 ): Promise<void> {
   const { before, after } = mutation;
   if (sameTaskTerminalState(before, after)) return;
-  await (input.strict ? emitEventStrict : emitEvent)({
-    organizationId: after.organizationId,
-    kind: after.completedAt ? 'completed' : 'status_change',
-    actorId: input.actorId,
-    ...(input.occurredAt && { occurredAt: input.occurredAt }),
-    title: after.title,
-    subject: { type: 'task', id: after.id, title: after.title },
-    detail: { schema: 'docket.state_change', fromState: before.state, toState: after.state },
-    ...(input.dedupeToken && { dedupeToken: input.dedupeToken }),
-  });
-  if (input.enqueueSearch !== false) {
-    await enqueueSearchUpsert(after.organizationId, 'task', after.id);
-  }
+  // Stamped now, so deferring the write never moves when the change is said to have happened.
+  const occurredAt = input.occurredAt ?? new Date();
+  const announce = async (): Promise<void> => {
+    await (input.strict ? emitEventStrict : emitEvent)({
+      organizationId: after.organizationId,
+      kind: after.completedAt ? 'completed' : 'status_change',
+      actorId: input.actorId,
+      occurredAt,
+      title: after.title,
+      subject: { type: 'task', id: after.id, title: after.title },
+      detail: { schema: 'docket.state_change', fromState: before.state, toState: after.state },
+      ...(input.dedupeToken && { dedupeToken: input.dedupeToken }),
+    });
+    if (input.enqueueSearch !== false) {
+      await enqueueSearchUpsert(after.organizationId, 'task', after.id);
+    }
+  };
+  if (input.afterResponse && !input.strict) deferAfterResponse('task-state-event', announce);
+  else await announce();
   if (after.completedAt) {
     await advanceCompletedProcessTask(db, {
       organizationId: after.organizationId,
@@ -517,7 +526,12 @@ export async function finishTaskStateConsequences(
 
 /** Publish durable history and every post-commit consequence for a state transition. */
 export async function finishTaskStateTransition(
-  input: { readonly actorId: string | null; readonly enqueueSearch?: boolean },
+  input: {
+    readonly actorId: string | null;
+    readonly enqueueSearch?: boolean;
+    /** See {@link finishTaskStateConsequences}. */
+    readonly afterResponse?: boolean;
+  },
   mutation: TaskStateMutation,
 ): Promise<void> {
   const { before, after } = mutation;
@@ -528,13 +542,16 @@ export async function finishTaskStateTransition(
   if (after.autoCompletedBySubtasks && before.completedAt === null && after.completedAt !== null) {
     changes.push(subtaskCompletionChange());
   }
-  await recordTaskChanges({
-    organizationId: after.organizationId,
-    taskId: after.id,
-    title: after.title,
-    actorId: input.actorId,
-    changes,
-  });
+  await recordTaskChanges(
+    {
+      organizationId: after.organizationId,
+      taskId: after.id,
+      title: after.title,
+      actorId: input.actorId,
+      changes,
+    },
+    { announceAfterResponse: input.afterResponse === true },
+  );
   await finishTaskStateConsequences(input, mutation);
 }
 

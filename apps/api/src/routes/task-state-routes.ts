@@ -91,10 +91,10 @@ async function setTaskStateRecorded(input: RecordedStateChangeInput): Promise<Ta
   /* v8 ignore next -- @preserve defensive: the caller just loaded the task as active */
   if (!result) return null;
   await finishBlueprintReflow(orgId, result.blueprintResult);
-  await finishTaskStateTransition({ actorId }, result.mutation);
+  await finishTaskStateTransition({ actorId, afterResponse: true }, result.mutation);
   await emitCompletedTaskTimerStops(result.timerStops);
   for (const cascade of result.cascades) {
-    await finishTaskStateTransition({ actorId: null }, cascade);
+    await finishTaskStateTransition({ actorId: null, afterResponse: true }, cascade);
   }
   return result.mutation.after;
 }

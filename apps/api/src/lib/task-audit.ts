@@ -43,6 +43,7 @@ import {
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { emitFieldChange } from '../routes/event-emit';
+import { deferAfterResponse } from './after-response';
 import { auditOrigin } from './provenance/context';
 import type { TaskRow } from '../routes/task-helpers';
 
@@ -504,6 +505,12 @@ export async function writeTaskChangeGroups(
   await database.insert(auditEvent).values(rows);
 }
 
+/** Options for {@link recordTaskChanges}. */
+export interface RecordTaskChangesOptions {
+  /** Answer the request first, then announce the edit on the stream. */
+  readonly announceAfterResponse?: boolean;
+}
+
 /** Options that keep a retried field-change consequence stable. */
 export interface FinishTaskChangesOptions {
   /** The command time persisted with the outbox job. */
@@ -583,8 +590,13 @@ export function subtaskCompletionChange(): TaskActivityChange {
  * durable trace would produce a feed line no one can click through to.
  *
  * @param input - The org-scoped task, its title, the acting actor, and the resolved changes.
+ * @param options - Whether the stream announcement may run after the response. The ledger rows are
+ *   always written before this resolves, because the task's Activity reads them straight away.
  */
-export async function recordTaskChanges(input: RecordTaskChangesInput): Promise<void> {
+export async function recordTaskChanges(
+  input: RecordTaskChangesInput,
+  options: RecordTaskChangesOptions = {},
+): Promise<void> {
   if (input.changes.length === 0) return;
   try {
     await writeTaskChanges(db, input);
@@ -595,5 +607,10 @@ export async function recordTaskChanges(input: RecordTaskChangesInput): Promise<
 
   // One event for the whole mutation, carrying only the fields that do not already announce
   // themselves. A status-only or assignment-only edit therefore emits nothing extra here.
+  if (options.announceAfterResponse) {
+    const occurredAt = new Date();
+    deferAfterResponse('task-field-change-event', () => finishTaskChanges(input, { occurredAt }));
+    return;
+  }
   await finishTaskChanges(input);
 }

@@ -446,21 +446,8 @@ function groupByRecord<T extends { timeRecordId: string }>(rows: readonly T[]): 
 export async function getActiveTime(userId: string) {
   const hubId = await resolveTimeHubId(userId);
   const now = new Date();
-  const active = await db
-    .select()
-    .from(timeRecord)
-    .where(and(eq(timeRecord.hubId, hubId), inArray(timeRecord.status, ['open', 'paused'])))
-    .orderBy(
-      sql`case when ${timeRecord.status} = 'open' then 0 else 1 end`,
-      desc(timeRecord.updatedAt),
-    )
-    .limit(1);
-  const [record] = await hydrateTimeRecords(active, userId, now);
-  // Only worth resolving when there is nothing anchored to show. A running, named session already
-  // answers "what am I on", and the shell polls this read continuously — spending four queries per
-  // poll to suggest work the caller is demonstrably already doing is pure waste.
-  const suggestion = record?.taskId ? null : await resolveAnchorSuggestion(userId, hubId, now);
-  const activeAgentExecutions = await db
+  // Agent runs are the caller's own and depend on nothing else here, so they start alongside.
+  const agentExecutions = db
     .select({
       id: agentExecution.id,
       sessionId: agentExecution.sessionId,
@@ -476,6 +463,21 @@ export async function getActiveTime(userId: string) {
       ),
     )
     .orderBy(asc(agentExecution.queuedAt));
+  const activeRecord = db
+    .select()
+    .from(timeRecord)
+    .where(and(eq(timeRecord.hubId, hubId), inArray(timeRecord.status, ['open', 'paused'])))
+    .orderBy(
+      sql`case when ${timeRecord.status} = 'open' then 0 else 1 end`,
+      desc(timeRecord.updatedAt),
+    )
+    .limit(1);
+  const [activeAgentExecutions, active] = await Promise.all([agentExecutions, activeRecord]);
+  const [record] = await hydrateTimeRecords(active, userId, now);
+  // Only worth resolving when there is nothing anchored to show. A running, named session already
+  // answers "what am I on", and the shell polls this read continuously — spending four queries per
+  // poll to suggest work the caller is demonstrably already doing is pure waste.
+  const suggestion = record?.taskId ? null : await resolveAnchorSuggestion(userId, hubId, now);
   return {
     record: record ?? null,
     suggestion,

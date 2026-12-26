@@ -104,8 +104,10 @@ export const taskActivityRoutes = new Hono<AppEnv>().get(
     const { id } = c.req.valid('param');
     const query = c.req.valid('query');
     const sourceLimit = query.limit + 1;
-    const taskRow = await loadTask(orgId, id);
-    const canView = await buildTaskViewFilter(orgId, actorId);
+    const [taskRow, canView] = await Promise.all([
+      loadTask(orgId, id),
+      buildTaskViewFilter(orgId, actorId),
+    ]);
     if (!canView(taskRow)) throw new NotFoundError('Task not found');
     const readVisibleSource = async <T extends { readonly id: string; readonly createdAt: Date }>(
       entryPrefix: string,
@@ -130,226 +132,237 @@ export const taskActivityRoutes = new Hono<AppEnv>().get(
       return visible.slice(0, sourceLimit);
     };
 
-    const creatorRows = taskRow.createdBy
-      ? await db
-          .select({ name: actor.displayName })
-          .from(actor)
-          .where(and(eq(actor.id, taskRow.createdBy), eq(actor.organizationId, orgId)))
-          .limit(1)
-      : [];
-    const directLedger = await db
-      .select({
-        id: auditEvent.id,
-        actorId: auditEvent.actorId,
-        actorName: actor.displayName,
-        metadata: auditEvent.metadata,
-        origin: auditEvent.origin,
-        createdAt: auditEvent.createdAt,
-      })
-      .from(auditEvent)
-      .leftJoin(actor, eq(auditEvent.actorId, actor.id))
-      .where(
-        and(
-          eq(auditEvent.organizationId, orgId),
-          eq(auditEvent.subjectType, 'task'),
-          eq(auditEvent.subjectId, id),
-          eq(auditEvent.type, 'updated'),
-          sourceAfter(auditEvent.createdAt, auditEvent.id, 'audit:', query.cursor),
-        ),
-      )
-      .orderBy(asc(auditEvent.createdAt), asc(auditEvent.id))
-      .limit(sourceLimit);
+    // The task is authorized above, so every source below is an independent read of its history.
     const editor = alias(actor, 'comment_editor');
-    const comments = await db
-      .select({
-        id: comment.id,
-        authorId: comment.authorId,
-        createdBy: comment.createdBy,
-        origin: comment.origin,
-        actorName: actor.displayName,
-        editedAt: comment.editedAt,
-        editedById: comment.editedById,
-        editedOrigin: comment.editedOrigin,
-        editorName: editor.displayName,
-        body: comment.body,
-        createdAt: comment.createdAt,
-      })
-      .from(comment)
-      .leftJoin(actor, eq(comment.authorId, actor.id))
-      .leftJoin(editor, eq(comment.editedById, editor.id))
-      .where(
-        and(
-          eq(comment.organizationId, orgId),
-          eq(comment.subjectType, 'task'),
-          eq(comment.subjectId, id),
-          sourceAfter(comment.createdAt, comment.id, 'comment:', query.cursor),
-        ),
-      )
-      .orderBy(asc(comment.createdAt), asc(comment.id))
-      .limit(sourceLimit);
-    const timerEvents = await db
-      .select({
-        id: event.id,
-        actor: event.actor,
-        title: event.title,
-        occurredAt: event.occurredAt,
-      })
-      .from(event)
-      .where(
-        and(
-          eq(event.organizationId, orgId),
-          eq(event.docketEntityId, id),
-          inArray(event.kind, [
-            'timer_started',
-            'timer_paused',
-            'timer_resumed',
-            'timer_switched',
-            'timer_stopped',
-          ]),
-          sourceAfter(event.occurredAt, event.id, 'event:', query.cursor),
-        ),
-      )
-      .orderBy(asc(event.occurredAt), asc(event.id))
-      .limit(sourceLimit);
-    const taskSessions = await readTaskSessionActivity(
-      id,
-      orgId,
-      sourceAfter(sessionActivity.createdAt, sessionActivity.id, 'session:', query.cursor),
-      sourceLimit,
-    );
-
-    const childCreations = await readVisibleSource(
-      'child-created:',
-      (cursor) =>
-        db
-          .select({
-            id: task.id,
-            title: task.title,
-            createdBy: task.createdBy,
-            createdAt: task.createdAt,
-            teamId: task.teamId,
-            projectId: task.projectId,
-            programId: task.programId,
-            visibility: task.visibility,
-            actorName: actor.displayName,
-          })
-          .from(task)
-          .leftJoin(actor, eq(task.createdBy, actor.id))
-          .where(
-            and(
-              eq(task.organizationId, orgId),
-              eq(task.parentTaskId, id),
-              isNull(task.archivedAt),
-              sourceAfter(task.createdAt, task.id, 'child-created:', cursor),
-            ),
-          )
-          .orderBy(asc(task.createdAt), asc(task.id))
-          .limit(sourceLimit),
-      (row) => row,
-    );
-    const childLedger = await readVisibleSource(
-      'child:',
-      (cursor) =>
-        db
-          .select({
-            id: auditEvent.id,
-            actorId: auditEvent.actorId,
-            actorName: actor.displayName,
-            taskId: task.id,
-            taskTitle: task.title,
-            teamId: task.teamId,
-            projectId: task.projectId,
-            programId: task.programId,
-            visibility: task.visibility,
-            metadata: auditEvent.metadata,
-            origin: auditEvent.origin,
-            createdAt: auditEvent.createdAt,
-          })
-          .from(auditEvent)
-          .innerJoin(
-            task,
-            and(
-              eq(auditEvent.subjectId, task.id),
-              eq(task.organizationId, orgId),
-              eq(task.parentTaskId, id),
-              isNull(task.archivedAt),
-            ),
-          )
-          .leftJoin(actor, eq(auditEvent.actorId, actor.id))
-          .where(
-            and(
-              eq(auditEvent.organizationId, orgId),
-              eq(auditEvent.subjectType, 'task'),
-              eq(auditEvent.type, 'updated'),
-              sourceAfter(auditEvent.createdAt, auditEvent.id, 'child:', cursor),
-            ),
-          )
-          .orderBy(asc(auditEvent.createdAt), asc(auditEvent.id))
-          .limit(sourceLimit),
-      (row) => ({
-        id: row.taskId,
-        teamId: row.teamId,
-        projectId: row.projectId,
-        programId: row.programId,
-        visibility: row.visibility,
-      }),
-    );
-    const blockerLedger = await readVisibleSource(
-      'dependency:',
-      (cursor) =>
-        db
-          .select({
-            id: auditEvent.id,
-            actorId: auditEvent.actorId,
-            actorName: actor.displayName,
-            taskId: task.id,
-            taskTitle: task.title,
-            teamId: task.teamId,
-            projectId: task.projectId,
-            programId: task.programId,
-            visibility: task.visibility,
-            metadata: auditEvent.metadata,
-            origin: auditEvent.origin,
-            createdAt: auditEvent.createdAt,
-          })
-          .from(auditEvent)
-          .innerJoin(
-            taskDependency,
-            and(
-              eq(auditEvent.subjectId, taskDependency.blockingTaskId),
-              eq(taskDependency.organizationId, orgId),
-              eq(taskDependency.blockedTaskId, id),
-            ),
-          )
-          .innerJoin(
-            task,
-            and(
-              eq(auditEvent.subjectId, task.id),
-              eq(task.organizationId, orgId),
-              isNull(task.archivedAt),
-            ),
-          )
-          .leftJoin(actor, eq(auditEvent.actorId, actor.id))
-          .where(
-            and(
-              eq(auditEvent.organizationId, orgId),
-              eq(auditEvent.subjectType, 'task'),
-              eq(auditEvent.type, 'updated'),
-              sourceAfter(auditEvent.createdAt, auditEvent.id, 'dependency:', cursor),
-            ),
-          )
-          .orderBy(asc(auditEvent.createdAt), asc(auditEvent.id))
-          .limit(sourceLimit),
-      (row) => ({
-        id: row.taskId,
-        teamId: row.teamId,
-        projectId: row.projectId,
-        programId: row.programId,
-        visibility: row.visibility,
-      }),
-    );
-
-    const created = await originOf('task', taskRow.id);
+    const [
+      creatorRows,
+      directLedger,
+      comments,
+      timerEvents,
+      taskSessions,
+      childCreations,
+      childLedger,
+      blockerLedger,
+      created,
+    ] = await Promise.all([
+      taskRow.createdBy
+        ? db
+            .select({ name: actor.displayName })
+            .from(actor)
+            .where(and(eq(actor.id, taskRow.createdBy), eq(actor.organizationId, orgId)))
+            .limit(1)
+        : Promise.resolve([]),
+      db
+        .select({
+          id: auditEvent.id,
+          actorId: auditEvent.actorId,
+          actorName: actor.displayName,
+          metadata: auditEvent.metadata,
+          origin: auditEvent.origin,
+          createdAt: auditEvent.createdAt,
+        })
+        .from(auditEvent)
+        .leftJoin(actor, eq(auditEvent.actorId, actor.id))
+        .where(
+          and(
+            eq(auditEvent.organizationId, orgId),
+            eq(auditEvent.subjectType, 'task'),
+            eq(auditEvent.subjectId, id),
+            eq(auditEvent.type, 'updated'),
+            sourceAfter(auditEvent.createdAt, auditEvent.id, 'audit:', query.cursor),
+          ),
+        )
+        .orderBy(asc(auditEvent.createdAt), asc(auditEvent.id))
+        .limit(sourceLimit),
+      db
+        .select({
+          id: comment.id,
+          authorId: comment.authorId,
+          createdBy: comment.createdBy,
+          origin: comment.origin,
+          actorName: actor.displayName,
+          editedAt: comment.editedAt,
+          editedById: comment.editedById,
+          editedOrigin: comment.editedOrigin,
+          editorName: editor.displayName,
+          body: comment.body,
+          createdAt: comment.createdAt,
+        })
+        .from(comment)
+        .leftJoin(actor, eq(comment.authorId, actor.id))
+        .leftJoin(editor, eq(comment.editedById, editor.id))
+        .where(
+          and(
+            eq(comment.organizationId, orgId),
+            eq(comment.subjectType, 'task'),
+            eq(comment.subjectId, id),
+            sourceAfter(comment.createdAt, comment.id, 'comment:', query.cursor),
+          ),
+        )
+        .orderBy(asc(comment.createdAt), asc(comment.id))
+        .limit(sourceLimit),
+      db
+        .select({
+          id: event.id,
+          actor: event.actor,
+          title: event.title,
+          occurredAt: event.occurredAt,
+        })
+        .from(event)
+        .where(
+          and(
+            eq(event.organizationId, orgId),
+            eq(event.docketEntityId, id),
+            inArray(event.kind, [
+              'timer_started',
+              'timer_paused',
+              'timer_resumed',
+              'timer_switched',
+              'timer_stopped',
+            ]),
+            sourceAfter(event.occurredAt, event.id, 'event:', query.cursor),
+          ),
+        )
+        .orderBy(asc(event.occurredAt), asc(event.id))
+        .limit(sourceLimit),
+      readTaskSessionActivity(
+        id,
+        orgId,
+        sourceAfter(sessionActivity.createdAt, sessionActivity.id, 'session:', query.cursor),
+        sourceLimit,
+      ),
+      readVisibleSource(
+        'child-created:',
+        (cursor) =>
+          db
+            .select({
+              id: task.id,
+              title: task.title,
+              createdBy: task.createdBy,
+              createdAt: task.createdAt,
+              teamId: task.teamId,
+              projectId: task.projectId,
+              programId: task.programId,
+              visibility: task.visibility,
+              actorName: actor.displayName,
+            })
+            .from(task)
+            .leftJoin(actor, eq(task.createdBy, actor.id))
+            .where(
+              and(
+                eq(task.organizationId, orgId),
+                eq(task.parentTaskId, id),
+                isNull(task.archivedAt),
+                sourceAfter(task.createdAt, task.id, 'child-created:', cursor),
+              ),
+            )
+            .orderBy(asc(task.createdAt), asc(task.id))
+            .limit(sourceLimit),
+        (row) => row,
+      ),
+      readVisibleSource(
+        'child:',
+        (cursor) =>
+          db
+            .select({
+              id: auditEvent.id,
+              actorId: auditEvent.actorId,
+              actorName: actor.displayName,
+              taskId: task.id,
+              taskTitle: task.title,
+              teamId: task.teamId,
+              projectId: task.projectId,
+              programId: task.programId,
+              visibility: task.visibility,
+              metadata: auditEvent.metadata,
+              origin: auditEvent.origin,
+              createdAt: auditEvent.createdAt,
+            })
+            .from(auditEvent)
+            .innerJoin(
+              task,
+              and(
+                eq(auditEvent.subjectId, task.id),
+                eq(task.organizationId, orgId),
+                eq(task.parentTaskId, id),
+                isNull(task.archivedAt),
+              ),
+            )
+            .leftJoin(actor, eq(auditEvent.actorId, actor.id))
+            .where(
+              and(
+                eq(auditEvent.organizationId, orgId),
+                eq(auditEvent.subjectType, 'task'),
+                eq(auditEvent.type, 'updated'),
+                sourceAfter(auditEvent.createdAt, auditEvent.id, 'child:', cursor),
+              ),
+            )
+            .orderBy(asc(auditEvent.createdAt), asc(auditEvent.id))
+            .limit(sourceLimit),
+        (row) => ({
+          id: row.taskId,
+          teamId: row.teamId,
+          projectId: row.projectId,
+          programId: row.programId,
+          visibility: row.visibility,
+        }),
+      ),
+      readVisibleSource(
+        'dependency:',
+        (cursor) =>
+          db
+            .select({
+              id: auditEvent.id,
+              actorId: auditEvent.actorId,
+              actorName: actor.displayName,
+              taskId: task.id,
+              taskTitle: task.title,
+              teamId: task.teamId,
+              projectId: task.projectId,
+              programId: task.programId,
+              visibility: task.visibility,
+              metadata: auditEvent.metadata,
+              origin: auditEvent.origin,
+              createdAt: auditEvent.createdAt,
+            })
+            .from(auditEvent)
+            .innerJoin(
+              taskDependency,
+              and(
+                eq(auditEvent.subjectId, taskDependency.blockingTaskId),
+                eq(taskDependency.organizationId, orgId),
+                eq(taskDependency.blockedTaskId, id),
+              ),
+            )
+            .innerJoin(
+              task,
+              and(
+                eq(auditEvent.subjectId, task.id),
+                eq(task.organizationId, orgId),
+                isNull(task.archivedAt),
+              ),
+            )
+            .leftJoin(actor, eq(auditEvent.actorId, actor.id))
+            .where(
+              and(
+                eq(auditEvent.organizationId, orgId),
+                eq(auditEvent.subjectType, 'task'),
+                eq(auditEvent.type, 'updated'),
+                sourceAfter(auditEvent.createdAt, auditEvent.id, 'dependency:', cursor),
+              ),
+            )
+            .orderBy(asc(auditEvent.createdAt), asc(auditEvent.id))
+            .limit(sourceLimit),
+        (row) => ({
+          id: row.taskId,
+          teamId: row.teamId,
+          projectId: row.projectId,
+          programId: row.programId,
+          visibility: row.visibility,
+        }),
+      ),
+      originOf('task', taskRow.id),
+    ]);
     const sources = {
       childCreations,
       directLedger,

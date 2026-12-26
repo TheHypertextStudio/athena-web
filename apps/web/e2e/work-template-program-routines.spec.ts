@@ -228,7 +228,7 @@ async function verifyIndependentCopies(
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await selectTab(page, 'Schedules');
+  await selectTab(page, 'Projects');
   await page
     .getByRole('button', { name: 'Edit future runs for Monthly community dinner', exact: true })
     .click();

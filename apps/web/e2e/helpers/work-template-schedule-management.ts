@@ -53,7 +53,7 @@ export async function verifyCanonicalProgramSchedule(page: Page): Promise<void> 
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await selectTab(page, 'Schedules');
+  await selectTab(page, 'Projects');
   const card = page.getByRole('article', { name: schedule.name, exact: true });
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Pause', exact: true }).click();

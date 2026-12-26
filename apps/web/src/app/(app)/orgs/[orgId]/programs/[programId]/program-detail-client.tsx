@@ -5,7 +5,7 @@ import type { UpdateOut } from '@docket/work/update-contract';
 import { useVocabulary } from '@docket/ui/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useTypedRoute } from '@/lib/app-location';
+import { useAppSearchParams, useTypedRoute } from '@/lib/app-location';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
 import { ConfirmDestructiveDialog } from '@docket/ui/components';
@@ -35,10 +35,6 @@ import {
 } from '@/components/programs/use-program-team-options';
 import { ProgramWorkView } from '@/components/programs/program-work-view';
 import { ProgramHeaderActions } from '@/components/programs/program-detail-header-actions';
-import {
-  ProgramSchedulePanel,
-  ProgramScheduleContext,
-} from '@/components/work-schedules/program-schedules';
 import { DetailUnavailable } from '@/components/entity-detail/detail-unavailable';
 import { UpdatesPanel } from '@/components/entity-detail/updates-panel';
 import { useDocumentTitle } from '@/components/tabs/use-document-title';
@@ -60,30 +56,16 @@ import {
 import { useAppRouter } from '@/lib/interactions/navigation';
 import { openProjectRecord } from '@/lib/local-first-navigation';
 
-type TabId = 'overview' | 'projects' | 'work' | 'schedules' | 'updates' | 'resources';
-const PROGRAM_TABS = ['overview', 'projects', 'work', 'schedules', 'updates', 'resources'] as const;
+type TabId = 'overview' | 'projects' | 'work' | 'updates' | 'resources';
+const PROGRAM_TABS = ['overview', 'projects', 'work', 'updates', 'resources'] as const;
 
 const PROGRAM_TAB_ITEMS: readonly TabsItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'projects', label: 'Projects' },
   { value: 'work', label: 'Work' },
-  { value: 'schedules', label: 'Schedules' },
   { value: 'updates', label: 'Updates' },
   { value: 'resources', label: 'Resources' },
 ];
-
-const PROGRAM_HEADER_DENSITY = {
-  overview: 'full',
-  projects: 'full',
-  work: 'full',
-  schedules: 'compact',
-  updates: 'full',
-  resources: 'full',
-} as const;
-const PROGRAM_HEADER_PRESENTATION = {
-  full: { iconSize: 48, titleClass: 'text-headline-medium text-on-surface' },
-  compact: { iconSize: 32, titleClass: 'text-title-large text-on-surface' },
-} as const;
 /** ProgramDetailPage renders the authenticated program page. */
 export default function ProgramDetailPage(): JSX.Element {
   const router = useAppRouter();
@@ -101,9 +83,13 @@ export default function ProgramDetailPage(): JSX.Element {
   const detailKey = aggregateDef.queryKey;
   const updatesKey = useMemo(() => [...detailKey, 'updates'] as const, [detailKey]);
 
-  const { tab, setTab } = useDetailTab<TabId>(PROGRAM_TABS);
-  const headerDensity = PROGRAM_HEADER_DENSITY[tab];
-  const headerPresentation = PROGRAM_HEADER_PRESENTATION[headerDensity];
+  const searchParams = useAppSearchParams();
+  const legacySchedulesTab = searchParams.get('tab') === 'schedules';
+  const { tab: selectedTab, setTab } = useDetailTab<TabId>(PROGRAM_TABS);
+  const tab: TabId = legacySchedulesTab ? 'projects' : selectedTab;
+  useEffect(() => {
+    if (legacySchedulesTab) setTab('projects');
+  }, [legacySchedulesTab, setTab]);
   const [ownerPickerOpen, setOwnerPickerOpen] = useState(false);
 
   const [aggregateEnabled, setAggregateEnabled] = useState(true);
@@ -262,7 +248,7 @@ export default function ProgramDetailPage(): JSX.Element {
 
   return (
     <EntityDetailLayout
-      headerDensity={headerDensity}
+      headerDensity="full"
       object={{
         kind: 'program',
         id: programId,
@@ -284,7 +270,7 @@ export default function ProgramDetailPage(): JSX.Element {
           editable={canCustomizeIdentity}
           pending={entityDisplay.mutation.isPending}
           loading={entityDisplay.loading}
-          size={headerPresentation.iconSize}
+          size={48}
           onChange={(glyph, colorKey, customColor) => {
             entityDisplay.mutation.mutate({ glyph, colorKey, customColor });
           }}
@@ -298,71 +284,60 @@ export default function ProgramDetailPage(): JSX.Element {
           }}
           canEdit={canEdit}
           ariaLabel={`${programLabel} name`}
-          className={headerPresentation.titleClass}
+          className="text-headline-medium text-on-surface"
         />
       }
       subtitle={
-        tab === 'schedules' ? undefined : (
-          <EditableSubtitle
-            value={program.summary}
-            placeholder="Add a concise summary…"
-            canEdit={canEdit}
-            ariaLabel={`${programLabel} summary`}
-            onSave={(summary) => {
-              // Optional-not-nullable on the wire: an empty draft clears by sending '' (never null).
-              patchProgram({ summary: summary ?? '' });
-            }}
-            className="text-on-surface-variant text-body-large"
-          />
-        )
+        <EditableSubtitle
+          value={program.summary}
+          placeholder="Add a concise summary…"
+          canEdit={canEdit}
+          ariaLabel={`${programLabel} summary`}
+          onSave={(summary) => {
+            // Optional-not-nullable on the wire: an empty draft clears by sending '' (never null).
+            patchProgram({ summary: summary ?? '' });
+          }}
+          className="text-on-surface-variant text-body-large"
+        />
       }
       metadata={
-        tab === 'schedules' ? (
-          <ProgramScheduleContext
-            label={programLabel}
-            onDetails={() => {
-              setTab('overview');
-            }}
-          />
-        ) : (
-          <div className="flex flex-col gap-2">
-            <WorkTemplateHeader orgId={orgId} kind="program" work={program} canEdit={canEdit} />
-            <EntityMetadataRow ariaLabel={`${programLabel} properties`}>
-              <ProgramPropertiesPanel
-                ownerId={program.ownerId ?? null}
-                memberOptions={memberOptions}
-                ownerLoading={membersQ.isPending}
-                onOwnerPickerOpenChange={setOwnerPickerOpen}
-                teamId={program.teamId ?? null}
-                teamOptions={teams.options}
-                teamLoading={teams.loading}
-                updateCadence={program.updateCadence ?? 'monthly'}
-                status={program.status}
-                health={health}
-                visibility={program.visibility}
-                canEdit={canEdit}
-                onOwnerChange={(ownerId) => {
-                  patchProgram({ ownerId });
-                }}
-                onTeamChange={(teamId) => {
-                  patchProgram({ teamId });
-                }}
-                onCadenceChange={(updateCadence) => {
-                  patchProgram({ updateCadence });
-                }}
-                onStatusChange={(status) => {
-                  patchProgram({ status });
-                }}
-                onHealthChange={(next) => {
-                  patchProgram({ health: next });
-                }}
-                onVisibilityChange={(visibility) => {
-                  patchProgram({ visibility });
-                }}
-              />
-            </EntityMetadataRow>
-          </div>
-        )
+        <div className="flex flex-col gap-2">
+          <WorkTemplateHeader orgId={orgId} kind="program" work={program} canEdit={canEdit} />
+          <EntityMetadataRow ariaLabel={`${programLabel} properties`}>
+            <ProgramPropertiesPanel
+              ownerId={program.ownerId ?? null}
+              memberOptions={memberOptions}
+              ownerLoading={membersQ.isPending}
+              onOwnerPickerOpenChange={setOwnerPickerOpen}
+              teamId={program.teamId ?? null}
+              teamOptions={teams.options}
+              teamLoading={teams.loading}
+              updateCadence={program.updateCadence ?? 'monthly'}
+              status={program.status}
+              health={health}
+              visibility={program.visibility}
+              canEdit={canEdit}
+              onOwnerChange={(ownerId) => {
+                patchProgram({ ownerId });
+              }}
+              onTeamChange={(teamId) => {
+                patchProgram({ teamId });
+              }}
+              onCadenceChange={(updateCadence) => {
+                patchProgram({ updateCadence });
+              }}
+              onStatusChange={(status) => {
+                patchProgram({ status });
+              }}
+              onHealthChange={(next) => {
+                patchProgram({ health: next });
+              }}
+              onVisibilityChange={(visibility) => {
+                patchProgram({ visibility });
+              }}
+            />
+          </EntityMetadataRow>
+        </div>
       }
       actions={
         <ProgramHeaderActions
@@ -371,7 +346,7 @@ export default function ProgramDetailPage(): JSX.Element {
           programName={program.name}
           programLabel={programLabel}
           canEdit={canEdit}
-          compact={tab === 'schedules'}
+          compact={false}
           onDelete={() => {
             setConfirmDeleteOpen(true);
           }}
@@ -490,14 +465,6 @@ export default function ProgramDetailPage(): JSX.Element {
             description={program.description}
           />
         )}
-      />
-
-      <ProgramSchedulePanel
-        orgId={orgId}
-        programId={programId}
-        programName={program.name}
-        canEdit={canEdit}
-        active={tab === 'schedules'}
       />
 
       <ConfirmDestructiveDialog

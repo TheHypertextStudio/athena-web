@@ -209,7 +209,14 @@ export interface McpRegistrar {
   ): RegisteredPrompt;
 }
 
-/** Catalog wrapper for an SDK MCP server. */
+/**
+ * Catalog wrapper for an SDK MCP server.
+ *
+ * @remarks
+ * Every request builds a catalog and few list it. Tool and prompt entries therefore convert their
+ * schemas only when a list reads them, because converting every tool's schema costs far more than
+ * the rest of the build.
+ */
 export class McpCatalog implements McpRegistrar {
   readonly tasksEnabled: boolean;
   private readonly pageSize: number;
@@ -233,7 +240,12 @@ export class McpCatalog implements McpRegistrar {
     config: ToolConfig<InputArgs, OutputArgs>,
     cb: ToolCallback<InputArgs>,
   ): RegisteredTool {
-    this.tools.push({ key: name, value: toolListValue(name, config) });
+    this.tools.push({
+      key: name,
+      get value() {
+        return toolListValue(name, config);
+      },
+    });
     return this.mcp.registerTool(name, config, uiToolCallback(config, cb));
   }
 
@@ -251,11 +263,21 @@ export class McpCatalog implements McpRegistrar {
         ...config,
         execution: { taskSupport: 'forbidden' },
       };
-      this.tools.push({ key: name, value: toolListValue(name, syncConfig) });
+      this.tools.push({
+        key: name,
+        get value() {
+          return toolListValue(name, syncConfig);
+        },
+      });
       return this.mcp.registerTool(name, syncConfig, uiToolCallback(syncConfig, fallback));
     }
 
-    this.tools.push({ key: name, value: toolListValue(name, config) });
+    this.tools.push({
+      key: name,
+      get value() {
+        return toolListValue(name, config);
+      },
+    });
     return this.mcp.experimental.tasks.registerToolTask(
       name,
       config as Parameters<typeof this.mcp.experimental.tasks.registerToolTask>[1],
@@ -295,7 +317,12 @@ export class McpCatalog implements McpRegistrar {
     config: PromptConfig<Args>,
     cb: PromptCallback<Args>,
   ): RegisteredPrompt {
-    this.prompts.push({ key: name, value: promptListValue(name, config) });
+    this.prompts.push({
+      key: name,
+      get value() {
+        return promptListValue(name, config);
+      },
+    });
     return this.mcp.registerPrompt(name, config, cb);
   }
 

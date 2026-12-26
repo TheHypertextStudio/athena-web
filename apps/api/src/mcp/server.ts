@@ -42,6 +42,7 @@ import { registerPrompts } from './prompts';
 import { SKILL_INSTRUCTIONS, registerSkills } from './skills';
 import { withRequestScope } from './request-context';
 import { registerResources } from './resources';
+import { isNotificationOnly, type JsonRpcMessageBody, rpcMessages } from './rpc-messages';
 import { SERVED_ICONS } from '../routes/brand-icons';
 import { challenge401, challenge403, CONNECT_SCOPES, hasScope, TOOL_SCOPE } from './scope';
 import { installTaskProtocolHandlers } from './task-protocol';
@@ -435,14 +436,6 @@ interface ToolsCallBody {
 /** JSON-RPC request IDs are strings or integer numbers. */
 type JsonRpcRequestId = string | number;
 
-/** A minimal JSON-RPC message shape for transport-level request lifecycle checks. */
-interface JsonRpcMessageBody {
-  readonly jsonrpc?: unknown;
-  readonly id?: unknown;
-  readonly method?: unknown;
-  readonly params?: unknown;
-}
-
 interface ActiveMcpRequest {
   cancel(reason?: string): void;
 }
@@ -472,14 +465,6 @@ function requestKey(id: JsonRpcRequestId): string {
 /** Whether `value` is a JSON-RPC request ID. */
 function isRequestId(value: unknown): value is JsonRpcRequestId {
   return typeof value === 'string' || (typeof value === 'number' && Number.isInteger(value));
-}
-
-/** Return a normalized array of JSON-RPC messages from a parsed body. */
-function rpcMessages(body: unknown): readonly JsonRpcMessageBody[] {
-  const messages = Array.isArray(body) ? body : [body];
-  return messages.filter(
-    (message): message is JsonRpcMessageBody => typeof message === 'object' && message !== null,
-  );
 }
 
 /** Whether a request is task-augmented and must be cancelled via `tasks/cancel`. */
@@ -523,6 +508,22 @@ function cancellationNotifications(body: unknown): readonly CancellationNotifica
       return { requestId: params.requestId };
     })
     .filter((message): message is CancellationNotification => Boolean(message));
+}
+
+/**
+ * Handle a body that needs no MCP server: cancellations, or nothing but notifications.
+ *
+ * @param body - The parsed request body: one message or a batch.
+ * @returns True when the body is dealt with and the caller only has to accept it.
+ */
+function acceptNotifications(body: unknown): boolean {
+  const cancellations = cancellationNotifications(body);
+  for (const cancellation of cancellations) {
+    activeMcpRequests.get(requestKey(cancellation.requestId))?.cancel(cancellation.reason);
+  }
+  // Clients send bursts of `roots/list_changed`. Building a server registers every tool, which is
+  // most of what a request costs, and nothing here would read the message.
+  return cancellations.length > 0 || isNotificationOnly(body);
 }
 
 /**
@@ -679,13 +680,7 @@ export async function mcpHandler(c: Context): Promise<Response> {
     const text = await raw.clone().text();
     body = safeJson(text);
 
-    const cancellations = cancellationNotifications(body);
-    if (cancellations.length > 0) {
-      for (const cancellation of cancellations) {
-        activeMcpRequests.get(requestKey(cancellation.requestId))?.cancel(cancellation.reason);
-      }
-      return new Response(null, { status: 202 });
-    }
+    if (acceptNotifications(body)) return new Response(null, { status: 202 });
 
     const stepUp = scopeStepUp(c, ctx, body);
     if (stepUp) {

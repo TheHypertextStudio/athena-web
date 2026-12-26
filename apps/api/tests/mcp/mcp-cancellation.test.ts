@@ -74,6 +74,7 @@ vi.mock('../../src/mcp/resources', () => ({ registerResources: vi.fn() }));
 vi.mock('../../src/mcp/prompts', () => ({ registerPrompts: vi.fn() }));
 
 import type { mcpHandler as McpHandler } from '../../src/mcp/server';
+import { registerTools } from '../../src/mcp/tools';
 
 let mcpHandler!: typeof McpHandler;
 
@@ -133,5 +134,38 @@ describe('/mcp cancellation notifications', () => {
     expect(cancellation.status).toBe(202);
     expect(activeSignal?.aborted).toBe(true);
     await expect(Promise.race([original.text(), timeout(250, '__timeout__')])).resolves.toBe('');
+  });
+});
+
+describe('/mcp notifications that need no answer', () => {
+  const post = (body: unknown): Promise<Response> =>
+    Promise.resolve(
+      mcpApp().request('/mcp', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(body),
+      }),
+    );
+  const rootsChanged = { jsonrpc: '2.0', method: 'notifications/roots/list_changed' };
+
+  it.each([
+    ['one notification', rootsChanged],
+    ['a batch of them', [rootsChanged, { jsonrpc: '2.0', method: 'notifications/initialized' }]],
+  ])('accepts %s without registering any tools', async (_name, body) => {
+    vi.mocked(registerTools).mockClear();
+    const response = await post(body);
+
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe('');
+    expect(registerTools).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a request', { jsonrpc: '2.0', id: 1, method: 'tools/list' }],
+    ['a batch that holds a request', [rootsChanged, { jsonrpc: '2.0', id: 2, method: 'ping' }]],
+  ])('still answers %s', async (_name, body) => {
+    vi.mocked(registerTools).mockClear();
+    expect(await (await post(body)).text()).toContain('"id":');
+    expect(registerTools).toHaveBeenCalledOnce();
   });
 });

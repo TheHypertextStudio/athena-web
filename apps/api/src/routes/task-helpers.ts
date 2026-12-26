@@ -186,6 +186,26 @@ function seesOnlyGrantedTasks(caller: TaskViewCaller): boolean {
   );
 }
 
+async function expandProgramProjectGrants(
+  orgId: string,
+  database: Database,
+  cascadingGrants: Readonly<Record<GrantResourceKind, Set<string>>>,
+): Promise<void> {
+  if (cascadingGrants.program.size === 0 || cascadingGrants.organization.has(orgId)) return;
+  const programProjects = await database
+    .select({ id: project.id })
+    .from(project)
+    .where(
+      and(
+        eq(project.organizationId, orgId),
+        inArray(project.programId, [...cascadingGrants.program]),
+      ),
+    );
+  for (const row of programProjects) {
+    cascadingGrants.project.add(row.id);
+  }
+}
+
 /** Load the one grant scope consumed by both in-memory and SQL task visibility predicates. */
 async function loadTaskViewScope(
   orgId: string,
@@ -267,10 +287,10 @@ async function loadTaskViewScope(
       cascadingGrants[g.grantResourceKind].add(g.grantResourceId);
     }
   }
-  const orgRootView = cascadingGrants.organization.has(orgId);
+  await expandProgramProjectGrants(orgId, database, cascadingGrants);
   return {
     isGuest: seesOnlyGrantedTasks(caller),
-    orgRootView,
+    orgRootView: cascadingGrants.organization.has(orgId),
     exactTaskGrants,
     cascadingGrants,
   };

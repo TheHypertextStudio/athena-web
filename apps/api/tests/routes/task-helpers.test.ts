@@ -66,7 +66,6 @@ async function seedPrivateTask(): Promise<PrivateTaskFixture> {
         organizationId: base.orgId,
         teamId: base.teamId,
         projectId,
-        programId,
         title: 'Private task',
         state: 'todo',
         statusId: base.statusId('task', 'todo'),

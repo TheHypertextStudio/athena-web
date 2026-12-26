@@ -4,6 +4,13 @@ const CONTAINER_PORT = 8080;
 const STARTUP_ATTEMPTS = 25;
 const STARTUP_DELAY_MS = 400;
 
+/**
+ * How long the container outlives its last request. Without a timeout Cloudflare stops it as soon as the Durable
+ * Object goes idle, and the next request waits for the API to boot again. The scheduler calls the API every minute, so
+ * ten minutes keeps one warm process serving.
+ */
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+
 function collectContainerEnv(env) {
   const out = {
     NODE_ENV: 'production',
@@ -33,6 +40,21 @@ async function waitForContainerPort(port) {
 export class DocketApiContainer extends DurableObject {
   readyPromise = undefined;
 
+  constructor(ctx, env) {
+    super(ctx, env);
+    // A restarted Durable Object attaches to its running container with no timeout set.
+    if (ctx.container?.running) void ctx.blockConcurrencyWhile(() => this.keepWarm());
+  }
+
+  /** Ask Cloudflare to keep the container between requests. Serving matters more, so a refusal is only logged. */
+  async keepWarm() {
+    try {
+      await this.ctx.container.setInactivityTimeout(IDLE_TIMEOUT_MS);
+    } catch (error) {
+      console.error('Could not set the API container idle timeout', error);
+    }
+  }
+
   async ensureRunning() {
     const container = this.ctx.container;
     if (!container) {
@@ -45,6 +67,7 @@ export class DocketApiContainer extends DurableObject {
           enableInternet: true,
           env: collectContainerEnv(this.env),
         });
+        await this.keepWarm();
         await waitForContainerPort(port);
       })();
     }

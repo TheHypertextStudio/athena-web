@@ -2,19 +2,18 @@ import {
   dailyPlanItem,
   db,
   hub,
-  initiative,
-  initiativeProject,
-  milestone,
+  type initiative,
+  type initiativeProject,
+  type milestone,
   notification,
-  project,
+  type project,
   task,
-  taskDependency,
   timeInterval,
-  update as statusUpdate,
+  type update as statusUpdate,
 } from '@docket/db';
 import type { AvailabilityWindow } from '@docket/planning/scheduling-contract';
 import type { HubTodayOut, HubTodayStatusCard, HubTodaySuggestion } from '../contracts/hub';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import {
@@ -44,65 +43,18 @@ import {
 import type { WorkStatusCategory } from '@docket/work/work-status-contract';
 import { needsYouTaskIds } from './hub-needs-you';
 import {
-  loadAcceptedToday,
-  acceptedTodayRows,
   acceptedTodayCandidates,
   acceptedTodayCalendar,
   acceptedTodayState,
   acceptedTodayFocus,
 } from './hub-today-accepted';
-
-/**
- * Select the caller's live tasks blocked by at least one blocker that is still open.
- *
- * @remarks
- * Both sides are filtered to live work, which the surrounding queries have always done and this one
- * did not. Without it an archived, completed, or canceled task stayed in "Blocked" forever, and a
- * blocker that was itself canceled or archived went on blocking something it could no longer
- * affect. Neither was visible while Today rendered this list as a number.
- */
-async function selectBlockedTasks(orgIds: string[], actorIds: string[]): Promise<TaskRow[]> {
-  const mine = await db
-    .select()
-    .from(task)
-    .where(
-      and(
-        inArray(task.organizationId, orgIds),
-        inArray(task.assigneeId, actorIds),
-        isNull(task.archivedAt),
-        isNull(task.completedAt),
-        isNull(task.canceledAt),
-      ),
-    );
-  if (mine.length === 0) return [];
-
-  const edges = await db
-    .select({
-      blockedTaskId: taskDependency.blockedTaskId,
-      blockingCompletedAt: task.completedAt,
-      blockingCanceledAt: task.canceledAt,
-      blockingArchivedAt: task.archivedAt,
-    })
-    .from(taskDependency)
-    .innerJoin(task, eq(task.id, taskDependency.blockingTaskId))
-    .where(
-      inArray(
-        taskDependency.blockedTaskId,
-        mine.map((row) => row.id),
-      ),
-    );
-  const blockedIds = new Set(
-    edges
-      .filter(
-        (edge) =>
-          edge.blockingCompletedAt === null &&
-          edge.blockingCanceledAt === null &&
-          edge.blockingArchivedAt === null,
-      )
-      .map((edge) => edge.blockedTaskId),
-  );
-  return mine.filter((row) => blockedIds.has(row.id));
-}
+import {
+  loadDependencyFacts,
+  loadPlannedWork,
+  loadStatusWork,
+  selectBlockedTasks,
+  selectTasks,
+} from './hub-today-work';
 
 /** Build the Hub Today payload without its HTTP envelope. */
 export async function buildHubTodayPayload(
@@ -117,8 +69,7 @@ export async function buildHubTodayPayload(
   const hubId = hubRows[0]?.id;
   if (orgIds.length === 0 || !hubId) return emptyToday(date);
 
-  const [context, preferences, planRows, activeIntervals] = await Promise.all([
-    loadDayContext(db, { hubId, userId, date }),
+  const [preferences, planRows, activeIntervals] = await Promise.all([
     loadSchedulingPreferences(db, hubId),
     db
       .select()
@@ -137,11 +88,8 @@ export async function buildHubTodayPayload(
       )
       .limit(1),
   ]);
-  const dayStart = instantAt(date, 0, context.timezone);
-  const dayEnd = instantAt(addDays(date, 1), 0, context.timezone);
-  const accepted = await loadAcceptedToday({ hubId, userId, date, dayStart, dayEnd });
-  const scopedPlanRows = acceptedTodayRows(planRows, orgIds, accepted);
-  const plannedTaskIds = [...new Set(scopedPlanRows.map((row) => row.refTaskId))];
+  const dayStart = instantAt(date, 0, preferences.timezone);
+  const dayEnd = instantAt(addDays(date, 1), 0, preferences.timezone);
   const duePredicate = and(
     inArray(task.organizationId, orgIds),
     isNull(task.archivedAt),
@@ -150,16 +98,12 @@ export async function buildHubTodayPayload(
     gte(task.dueDate, dayStart),
     lt(task.dueDate, dayEnd),
   );
-  const [plannedRows, dueRows, approvalTaskIds, blockedRows, momentumRows, inboxRows] =
+  const [context, planned, dueRows, approvalRows, blockedRows, momentumRows, inboxRows] =
     await Promise.all([
-      plannedTaskIds.length > 0
-        ? db
-            .select()
-            .from(task)
-            .where(and(inArray(task.organizationId, orgIds), inArray(task.id, plannedTaskIds)))
-        : Promise.resolve([]),
+      loadDayContext(db, { hubId, userId, date, preferences }),
+      loadPlannedWork(orgIds, planRows, { hubId, userId, date, dayStart, dayEnd }),
       db.select().from(task).where(duePredicate).limit(60),
-      needsYouTaskIds(userId),
+      needsYouTaskIds(userId).then((ids) => selectTasks(orgIds, ids)),
       actorIds.length > 0 ? selectBlockedTasks(orgIds, actorIds) : Promise.resolve([]),
       actorIds.length > 0
         ? db
@@ -189,14 +133,7 @@ export async function buildHubTodayPayload(
         .where(and(eq(notification.userId, userId), isNull(notification.readAt))),
     ]);
 
-  const approvalRows =
-    approvalTaskIds.length > 0
-      ? await db
-          .select()
-          .from(task)
-          .where(and(inArray(task.organizationId, orgIds), inArray(task.id, approvalTaskIds)))
-      : [];
-
+  const { accepted, scopedPlanRows, plannedRows } = planned;
   const candidateTasks = uniqueTasks([
     ...plannedRows,
     ...dueRows,
@@ -204,179 +141,11 @@ export async function buildHubTodayPayload(
     ...blockedRows,
     ...momentumRows,
   ]);
-  const dependencyFacts = await loadDependencyFacts(orgIds, candidateTasks);
-  const candidateProjectIds = [
-    ...new Set(
-      candidateTasks.map((row) => row.projectId).filter((id): id is string => id !== null),
-    ),
-  ].slice(0, 40);
-  const [candidateProjectRows, recentProjectRows] = await Promise.all([
-    candidateProjectIds.length > 0
-      ? db
-          .select()
-          .from(project)
-          .where(
-            and(
-              inArray(project.organizationId, orgIds),
-              inArray(project.id, candidateProjectIds),
-              isNull(project.archivedAt),
-            ),
-          )
-      : Promise.resolve([]),
-    db
-      .select()
-      .from(project)
-      .where(
-        and(
-          inArray(project.organizationId, orgIds),
-          inArray(project.status, ['planned', 'active']),
-          isNull(project.archivedAt),
-        ),
-      )
-      .orderBy(desc(project.updatedAt), project.id)
-      .limit(40),
+  const [dependencyFacts, statusWork] = await Promise.all([
+    loadDependencyFacts(orgIds, candidateTasks),
+    loadStatusWork(orgIds, candidateTasks, dayStart),
   ]);
-  const projectRows = [
-    ...new Map(
-      [...candidateProjectRows, ...recentProjectRows].map((row) => [row.id, row]),
-    ).values(),
-  ].slice(0, 40);
-  const projectIds = projectRows.map((row) => row.id);
-  const [
-    projectProgressRows,
-    projectUpdates,
-    milestones,
-    projectInitiativeLinks,
-    recentInitiatives,
-  ] = await Promise.all([
-    projectIds.length > 0
-      ? db
-          .select({
-            projectId: task.projectId,
-            total: count(task.id),
-            completed: count(task.completedAt),
-          })
-          .from(task)
-          .where(and(inArray(task.projectId, projectIds), isNull(task.archivedAt)))
-          .groupBy(task.projectId)
-      : Promise.resolve([]),
-    projectIds.length > 0
-      ? db
-          .selectDistinctOn([statusUpdate.subjectId])
-          .from(statusUpdate)
-          .where(
-            and(
-              inArray(statusUpdate.organizationId, orgIds),
-              eq(statusUpdate.subjectType, 'project'),
-              inArray(statusUpdate.subjectId, projectIds),
-            ),
-          )
-          .orderBy(statusUpdate.subjectId, desc(statusUpdate.createdAt), desc(statusUpdate.id))
-      : Promise.resolve([]),
-    projectIds.length > 0
-      ? db
-          .selectDistinctOn([milestone.projectId])
-          .from(milestone)
-          .where(
-            and(
-              inArray(milestone.projectId, projectIds),
-              gte(milestone.targetDate, dayStart),
-              isNull(milestone.archivedAt),
-            ),
-          )
-          .orderBy(milestone.projectId, asc(milestone.targetDate), milestone.id)
-      : Promise.resolve([]),
-    projectIds.length > 0
-      ? db
-          .select()
-          .from(initiativeProject)
-          .where(inArray(initiativeProject.projectId, projectIds))
-          .limit(200)
-      : Promise.resolve([]),
-    db
-      .select()
-      .from(initiative)
-      .where(
-        and(
-          inArray(initiative.organizationId, orgIds),
-          inArray(initiative.status, ['proposed', 'active']),
-          isNull(initiative.archivedAt),
-        ),
-      )
-      .orderBy(desc(initiative.updatedAt), initiative.id)
-      .limit(20),
-  ]);
-  const linkedInitiativeIds = [...new Set(projectInitiativeLinks.map((link) => link.initiativeId))];
-  const linkedInitiatives =
-    linkedInitiativeIds.length > 0
-      ? await db
-          .select()
-          .from(initiative)
-          .where(
-            and(
-              inArray(initiative.organizationId, orgIds),
-              inArray(initiative.id, linkedInitiativeIds),
-              isNull(initiative.archivedAt),
-            ),
-          )
-      : [];
-  const initiativeRows = [
-    ...new Map([...linkedInitiatives, ...recentInitiatives].map((row) => [row.id, row])).values(),
-  ].slice(0, 20);
-  const initiativeIds = initiativeRows.map((row) => row.id);
-  const [directInitiativeLinks, initiativeUpdates, initiativeProgressRows] = await Promise.all([
-    initiativeIds.length > 0
-      ? db
-          .select()
-          .from(initiativeProject)
-          .where(inArray(initiativeProject.initiativeId, initiativeIds))
-          .limit(200)
-      : Promise.resolve([]),
-    initiativeIds.length > 0
-      ? db
-          .selectDistinctOn([statusUpdate.subjectId])
-          .from(statusUpdate)
-          .where(
-            and(
-              inArray(statusUpdate.organizationId, orgIds),
-              eq(statusUpdate.subjectType, 'initiative'),
-              inArray(statusUpdate.subjectId, initiativeIds),
-            ),
-          )
-          .orderBy(statusUpdate.subjectId, desc(statusUpdate.createdAt), desc(statusUpdate.id))
-      : Promise.resolve([]),
-    initiativeIds.length > 0
-      ? db
-          .select({
-            initiativeId: initiativeProject.initiativeId,
-            total: count(project.id),
-            onTrack: sql<number>`count(*) filter (where ${project.health} = 'on_track')`.mapWith(
-              Number,
-            ),
-            atRisk: sql<number>`count(*) filter (where ${project.health} = 'at_risk')`.mapWith(
-              Number,
-            ),
-            offTrack: sql<number>`count(*) filter (where ${project.health} = 'off_track')`.mapWith(
-              Number,
-            ),
-          })
-          .from(initiativeProject)
-          .innerJoin(project, eq(project.id, initiativeProject.projectId))
-          .where(
-            and(inArray(initiativeProject.initiativeId, initiativeIds), isNull(project.archivedAt)),
-          )
-          .groupBy(initiativeProject.initiativeId)
-      : Promise.resolve([]),
-  ]);
-  const initiativeLinks = [
-    ...new Map(
-      [...projectInitiativeLinks, ...directInitiativeLinks].map((row) => [
-        `${row.initiativeId}:${row.projectId}`,
-        row,
-      ]),
-    ).values(),
-  ];
-
+  const { projectRows, initiativeRows, initiativeLinks, milestones } = statusWork;
   const refs: ResourceAccessRef[] = [
     ...candidateTasks.map((row) => resourceRef(row, 'task')),
     ...projectRows.map((row) => resourceRef(row, 'project')),
@@ -389,13 +158,13 @@ export async function buildHubTodayPayload(
   const visiblePlanned = plannedRows.filter(visibleTask);
   const activeTaskId = activeIntervals[0]?.taskId ?? null;
   const now = new Date();
-  const planCategories = await taskCategoriesFor(visiblePlanned);
-  const planCategoryOf = (row: TaskRow): WorkStatusCategory =>
-    planCategories.get(row.id) ?? 'backlog';
+  // One read covers the plan, the suggestions and everything that needs attention.
+  const categories = await taskCategoriesFor(candidateTasks.filter(visibleTask));
+  const categoryOf = (row: TaskRow): WorkStatusCategory => categories.get(row.id) ?? 'backlog';
   const planCandidates = acceptedTodayCandidates({
     rows: scopedPlanRows,
     visibleTasks: visiblePlanned,
-    categoryOf: planCategoryOf,
+    categoryOf,
     accepted,
     activeTaskId,
     now,
@@ -412,29 +181,13 @@ export async function buildHubTodayPayload(
   const visibleInitiatives = initiativeRows.filter((row) =>
     canView(resourceRef(row, 'initiative')),
   );
-  const latestUpdate = latestUpdates([...projectUpdates, ...initiativeUpdates]);
+  const latestUpdate = latestUpdates(statusWork.updates);
   const statusCards = buildStatusCards({
     projects: visibleProjects,
     initiatives: visibleInitiatives,
     links: initiativeLinks,
-    projectProgress: new Map(
-      projectProgressRows.flatMap((row) =>
-        row.projectId === null
-          ? []
-          : [[row.projectId, { completed: row.completed, total: row.total }] as const],
-      ),
-    ),
-    initiativeProgress: new Map(
-      initiativeProgressRows.map((row) => [
-        row.initiativeId,
-        {
-          onTrack: row.onTrack,
-          atRisk: row.atRisk,
-          offTrack: row.offTrack,
-          total: row.total,
-        },
-      ]),
-    ),
+    projectProgress: statusWork.projectProgress,
+    initiativeProgress: statusWork.initiativeProgress,
     updates: latestUpdate,
     milestones,
     focus,
@@ -463,14 +216,6 @@ export async function buildHubTodayPayload(
     remainingMinutes: capacity.totalMinutes,
     largestSpanMinutes: capacity.largestSpanMinutes,
   });
-  const categories = await taskCategoriesFor([
-    ...visiblePlanned,
-    ...visibleMomentum,
-    ...dueRows.filter(visibleTask),
-    ...approvalRows.filter(visibleTask),
-    ...blockedRows.filter(visibleTask),
-  ]);
-  const categoryOf = (row: TaskRow): WorkStatusCategory => categories.get(row.id) ?? 'backlog';
   const momentumById = new Map(visibleMomentum.map((row) => [row.id, row]));
   const suggestions: z.input<typeof HubTodaySuggestion>[] = selectedMomentum.flatMap(
     (candidate) => {
@@ -540,53 +285,6 @@ function resourceRef(
 
 function uniqueTasks(rows: readonly TaskRow[]): TaskRow[] {
   return [...new Map(rows.map((row) => [row.id, row])).values()];
-}
-
-async function loadDependencyFacts(
-  orgIds: readonly string[],
-  candidates: readonly TaskRow[],
-): Promise<{ blockedTaskIds: Set<string>; impactByTaskId: Map<string, number> }> {
-  if (candidates.length === 0) return { blockedTaskIds: new Set(), impactByTaskId: new Map() };
-  const ids = candidates.map((row) => row.id);
-  const edges = await db
-    .select()
-    .from(taskDependency)
-    .where(
-      and(
-        inArray(taskDependency.organizationId, orgIds),
-        or(inArray(taskDependency.blockingTaskId, ids), inArray(taskDependency.blockedTaskId, ids)),
-      ),
-    );
-  const relatedIds = [
-    ...new Set(edges.flatMap((edge) => [edge.blockingTaskId, edge.blockedTaskId])),
-  ];
-  const related = relatedIds.length
-    ? await db
-        .select({
-          id: task.id,
-          completedAt: task.completedAt,
-          canceledAt: task.canceledAt,
-          archivedAt: task.archivedAt,
-        })
-        .from(task)
-        .where(inArray(task.id, relatedIds))
-    : [];
-  // Match selectBlockedTasks: canceled or archived tasks neither block work nor inflate impact.
-  const closedById = new Map(
-    related.map((r) => [
-      r.id,
-      r.completedAt !== null || r.canceledAt !== null || r.archivedAt !== null,
-    ]),
-  );
-  const blockedTaskIds = new Set<string>();
-  const impactByTaskId = new Map<string, number>();
-  for (const edge of edges) {
-    if (!closedById.get(edge.blockingTaskId)) blockedTaskIds.add(edge.blockedTaskId);
-    if (!closedById.get(edge.blockedTaskId)) {
-      impactByTaskId.set(edge.blockingTaskId, (impactByTaskId.get(edge.blockingTaskId) ?? 0) + 1);
-    }
-  }
-  return { blockedTaskIds, impactByTaskId };
 }
 
 function availableCapacity(

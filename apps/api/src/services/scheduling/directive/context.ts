@@ -9,7 +9,11 @@ import type { DirectiveAgendaReadiness } from '@docket/planning/scheduling-direc
 
 import { dailyDirectiveReadiness } from '../daily-plan-compatibility';
 import type { DayBlock } from '../day-loop';
-import { loadDayBlocks, loadSchedulingPreferences } from '../repository';
+import {
+  loadDayBlocks,
+  loadSchedulingPreferences,
+  type ResolvedSchedulingPreferences,
+} from '../repository';
 
 /** Everything the loop needs about one Hub-day, read once. */
 export interface DayContext {
@@ -33,6 +37,8 @@ export interface LoadDayContextInput {
   readonly hubId: string;
   readonly userId: string;
   readonly date: string;
+  /** The Hub's preferences, when the caller has already read them. */
+  readonly preferences?: ResolvedSchedulingPreferences;
 }
 
 /**
@@ -46,7 +52,7 @@ export async function loadDayContext(
   db: Database,
   input: LoadDayContextInput,
 ): Promise<DayContext> {
-  const preferences = await loadSchedulingPreferences(db, input.hubId);
+  const preferences = input.preferences ?? (await loadSchedulingPreferences(db, input.hubId));
   const rows = await loadDayBlocks(db, input.userId, input.date, preferences.timezone);
   const blocks: DayBlock[] = rows.map((r) => ({
     calendarItemId: r.calendarItemId,

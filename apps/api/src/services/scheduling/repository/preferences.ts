@@ -269,12 +269,10 @@ export async function loadSchedulingPreferences(
   db: Database,
   hubId: string,
 ): Promise<ResolvedSchedulingPreferences> {
-  const [row] = await db
-    .select()
-    .from(schedulingPreference)
-    .where(eq(schedulingPreference.hubId, hubId))
-    .limit(1);
-  const hubTimezone = await readHubTimezone(db, hubId);
+  const [[row], hubTimezone] = await Promise.all([
+    db.select().from(schedulingPreference).where(eq(schedulingPreference.hubId, hubId)).limit(1),
+    readHubTimezone(db, hubId),
+  ]);
 
   if (row === undefined) {
     return buildDefaultPreferences(hubId, hubTimezone);

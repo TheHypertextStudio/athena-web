@@ -80,6 +80,16 @@ export const LATTICE_SCOPE_PARAM = LATTICE_SCOPES.join(' ');
 /** How close to expiry a token may get before Docket refreshes it ahead of a turn. */
 const REFRESH_SKEW_MS = 60_000;
 
+/** The wait after a second failed renewal in a row; each further failure doubles it. */
+const RENEWAL_WAIT_BASE_MS = 2 * 60_000;
+
+/**
+ * The longest wait between failed renewals.
+ *
+ * It also bounds how long a connection stays unusable after the issuer starts accepting it again.
+ */
+const RENEWAL_WAIT_MAX_MS = 15 * 60_000;
+
 /** Where a flow talks to, and as whom. */
 export interface LatticeOAuthClientConfig {
   /** The explicitly configured accounts issuer origin. */
@@ -124,6 +134,16 @@ export interface LatticeCredentialRecord {
   readonly scope: string | null;
   /** When Docket received this token (ISO-8601), the basis for refresh timing. */
   readonly obtainedAt: string;
+  /** Renewals that failed in a row since this token was issued; absent once one succeeds. */
+  readonly failedRenewals?: FailedLatticeRenewals;
+}
+
+/** How often renewing a grant has failed in a row, and when Docket may ask again. */
+export interface FailedLatticeRenewals {
+  /** Failures since the last token was issued. */
+  readonly count: number;
+  /** The earliest time to ask the issuer again (ISO-8601). */
+  readonly retryAt: string;
 }
 
 /** Either persisted shape, for a decoder that must not trust arbitrary JSON. */
@@ -387,6 +407,45 @@ export function latticeCredentialNeedsRefresh(
   const obtainedAt = Date.parse(credential.obtainedAt);
   if (!Number.isFinite(obtainedAt)) return true;
   return obtainedAt + credential.expiresInSeconds * 1_000 - REFRESH_SKEW_MS <= nowMs;
+}
+
+/**
+ * Note one more failed renewal on a stored grant, and when the next attempt may happen.
+ *
+ * @remarks
+ * Scheduled work asks for a token every minute, so without a wait one refused connection sends the
+ * issuer a request every minute until somebody notices. The first failure adds no wait, because a
+ * brief outage is usually over by the next request.
+ *
+ * @param credential - The stored credential that could not be renewed.
+ * @param nowMs - Current time, injected for tests.
+ * @returns The same credential with its failure count and next attempt time updated.
+ */
+export function withFailedLatticeRenewal(
+  credential: LatticeCredentialRecord,
+  nowMs: number = Date.now(),
+): LatticeCredentialRecord {
+  const count = (credential.failedRenewals?.count ?? 0) + 1;
+  const waitMs =
+    count === 1 ? 0 : Math.min(RENEWAL_WAIT_BASE_MS * 2 ** (count - 2), RENEWAL_WAIT_MAX_MS);
+  return {
+    ...credential,
+    failedRenewals: { count, retryAt: new Date(nowMs + waitMs).toISOString() },
+  };
+}
+
+/**
+ * Whether earlier failures mean Docket should not ask the issuer to renew this grant yet.
+ *
+ * @param credential - The stored credential.
+ * @param nowMs - Current time, injected for tests.
+ * @returns True while the wait after the last failure is still running.
+ */
+export function latticeRenewalMustWait(
+  credential: LatticeCredentialRecord,
+  nowMs: number = Date.now(),
+): boolean {
+  return credential.failedRenewals ? nowMs < Date.parse(credential.failedRenewals.retryAt) : false;
 }
 
 /**

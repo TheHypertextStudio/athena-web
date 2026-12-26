@@ -371,6 +371,13 @@ use the explicit legacy value. This prevents a deployment's CIMD migration from 
 previously authorized grants or the short-lived attempts already in flight. Keep the legacy value
 until old grants have been refreshed into the new record shape or replaced through reauthorization.
 
+When a renewal fails for any reason other than `invalid_grant`, the grant stays connected and the
+failure count and next attempt time are saved in the same encrypted payload. The second attempt may
+happen at once. After that the wait is 2, 4, 8 and then 15 minutes, and calls made meanwhile fail
+with `gateway_error` without contacting Lovelace. A successful renewal or a new connection clears
+the count. Without this wait, the scheduler asked again every minute for as long as work was
+unfinished.
+
 A client ID that is a URL must keep answering at that URL. Lovelace fetches it again on renewal and
 refuses a redirect or a document that names another address. The web app moved from
 `clearthedocket.com` to `app.clearthedocket.com` in December 2026, so the marketing site serves

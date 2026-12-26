@@ -31,6 +31,7 @@ let issuerOrigin!: string;
 let acceptedRefreshToken = 'rt_1';
 let refreshCount = 0;
 let failNextRefresh = false;
+let refuseClient = false;
 
 async function requestForm(req: IncomingMessage): Promise<URLSearchParams> {
   const chunks: Buffer[] = [];
@@ -51,6 +52,11 @@ beforeAll(async () => {
         failNextRefresh = false;
         res.writeHead(503);
         res.end(JSON.stringify({ error: 'temporarily_unavailable' }));
+        return;
+      }
+      if (refuseClient) {
+        res.writeHead(401);
+        res.end(JSON.stringify({ error: 'invalid_client', error_description: 'Client not found' }));
         return;
       }
       if (form.get('refresh_token') !== acceptedRefreshToken) {
@@ -86,6 +92,7 @@ beforeEach(() => {
   acceptedRefreshToken = 'rt_1';
   refreshCount = 0;
   failNextRefresh = false;
+  refuseClient = false;
   mutableEnv.LATTICE_CLIENT_ID = 'client_docket_test';
   mutableEnv.LATTICE_CLIENT_SECRET = undefined;
   mutableEnv.LATTICE_ACCOUNTS_ISSUER = issuerOrigin;
@@ -93,6 +100,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   mutableEnv.LATTICE_CLIENT_ID = undefined;
   mutableEnv.LATTICE_CLIENT_SECRET = undefined;
   mutableEnv.LATTICE_ACCOUNTS_ISSUER = undefined;
@@ -167,6 +175,37 @@ it('preserves the grant and allows retry after a temporary issuer failure', asyn
   expect(recovered.accessToken).toBe('at_refreshed');
   expect(refreshCount).toBe(2);
   expect(recovered.refreshToken).toBe('rt_2');
+});
+
+it('waits longer after each refused renewal, then recovers without a new sign-in', async () => {
+  const connection = await expiringConnection();
+  refuseClient = true;
+  const start = Date.now();
+  vi.useFakeTimers({ toFake: ['Date'], now: start });
+
+  // Scheduled work asks once a minute for an hour.
+  const askedAt: number[] = [];
+  for (let minute = 0; minute < 60; minute += 1) {
+    vi.setSystemTime(start + minute * 60_000);
+    const before = refreshCount;
+    await expect(connectionModule.loadUsableLatticeCredential(connection)).rejects.toMatchObject({
+      reason: 'gateway_error',
+    });
+    if (refreshCount > before) askedAt.push(minute);
+  }
+  expect(askedAt).toEqual([0, 1, 3, 7, 15, 30, 45]);
+
+  const [stillConnected] = await schema.db
+    .select({ status: schema.latticeConnection.status })
+    .from(schema.latticeConnection)
+    .where(eq(schema.latticeConnection.id, connection.id));
+  expect(stillConnected?.status).toBe('connected');
+
+  refuseClient = false;
+  vi.setSystemTime(start + 60 * 60_000);
+  const recovered = await connectionModule.loadUsableLatticeCredential(connection);
+  expect(recovered.refreshToken).toBe('rt_2');
+  expect(recovered.failedRenewals).toBeUndefined();
 });
 
 it('asks the owner to sign in again when the grant was sealed under a retired key', async () => {

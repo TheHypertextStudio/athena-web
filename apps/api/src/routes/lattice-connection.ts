@@ -20,9 +20,11 @@ import {
   LatticeOAuthError,
   deviceUnavailableReason,
   latticeCredentialNeedsRefresh,
+  latticeRenewalMustWait,
   listLatticeDevices,
   parseLatticeCredential,
   refreshLatticeCredential,
+  withFailedLatticeRenewal,
   type LatticeCredentialRecord,
   type LatticeGatewayContext,
   type LatticeOAuthClientConfig,
@@ -215,6 +217,71 @@ export async function loadStoredLatticeCredential(
   return row?.ciphertext ? parseLatticeCredential(unsealCredential(row.ciphertext)) : null;
 }
 
+/** What came of renewing a stored grant: a usable credential, or the failure to report. */
+type RenewalOutcome =
+  | { readonly renewed: true; readonly credential: LatticeCredentialRecord }
+  | { readonly renewed: false; readonly failure: Error };
+
+/** Whether the issuer ended the grant, so only the person's consent can bring it back. */
+function grantHasEnded(cause: unknown): boolean {
+  return cause instanceof LatticeOAuthError && cause.code === 'invalid_grant';
+}
+
+/**
+ * Renew the stored grant while holding its row, or say why it was not renewed.
+ *
+ * A failure is returned rather than thrown so the wait it adds is committed with the transaction.
+ */
+async function renewStoredGrant(connection: LatticeConnectionRow): Promise<RenewalOutcome> {
+  return await db.transaction(async (tx) => {
+    // Refresh tokens rotate. Lock and re-read the stored grant so concurrent requests, including
+    // requests handled by another API instance, cannot both redeem the same token.
+    const [row] = await tx
+      .select({ id: latticeCredential.id, ciphertext: latticeCredential.ciphertext })
+      .from(latticeCredential)
+      .where(
+        and(
+          eq(latticeCredential.connectionId, connection.id),
+          eq(latticeCredential.ownerUserId, connection.ownerUserId),
+        ),
+      )
+      .for('update')
+      .limit(1);
+    const current = row?.ciphertext
+      ? parseLatticeCredential(unsealCredential(row.ciphertext))
+      : null;
+    if (!row || current?.kind !== 'lattice_oauth') {
+      throw new LatticeUnavailableError('not_connected', 'no approved Lattice grant is stored');
+    }
+    if (!latticeCredentialNeedsRefresh(current)) return { renewed: true, credential: current };
+    if (latticeRenewalMustWait(current)) {
+      return {
+        renewed: false,
+        failure: new LatticeUnavailableError(
+          'gateway_error',
+          'waiting to renew the Lattice grant after repeated failures',
+        ),
+      };
+    }
+
+    const store = async (credential: LatticeCredentialRecord): Promise<void> => {
+      await tx
+        .update(latticeCredential)
+        .set({ ciphertext: sealCredential(JSON.stringify(credential)) })
+        .where(eq(latticeCredential.id, row.id));
+    };
+    try {
+      const refreshed = await refreshLatticeCredential(latticeOAuthConfig(), current);
+      await store(refreshed);
+      return { renewed: true, credential: refreshed };
+    } catch (cause) {
+      if (!(cause instanceof LatticeOAuthError) || grantHasEnded(cause)) throw cause;
+      await store(withFailedLatticeRenewal(current));
+      return { renewed: false, failure: cause };
+    }
+  });
+}
+
 /**
  * Load the person's approved credential, refreshing it first when it is near expiry.
  *
@@ -222,6 +289,10 @@ export async function loadStoredLatticeCredential(
  * The refreshed credential is written back before it is returned. Skipping that write is the
  * classic version of this bug: every turn would refresh, the issuer would rotate the refresh token
  * each time, and the stored one would go stale within a request or two.
+ *
+ * When renewals keep failing, each failure makes the next attempt wait longer, up to 15 minutes.
+ * Calls made during that wait fail with `gateway_error` without contacting the issuer. A new
+ * connection or a successful renewal clears the wait.
  *
  * @param connection - The owner-matched connection row.
  * @returns The usable credential.
@@ -240,44 +311,16 @@ export async function loadUsableLatticeCredential(
     }
     if (!latticeCredentialNeedsRefresh(parsed)) return parsed;
 
-    return await db.transaction(async (tx) => {
-      // Refresh tokens rotate. Lock and re-read the stored grant so concurrent requests, including
-      // requests handled by another API instance, cannot both redeem the same token.
-      const [row] = await tx
-        .select({ id: latticeCredential.id, ciphertext: latticeCredential.ciphertext })
-        .from(latticeCredential)
-        .where(
-          and(
-            eq(latticeCredential.connectionId, connection.id),
-            eq(latticeCredential.ownerUserId, connection.ownerUserId),
-          ),
-        )
-        .for('update')
-        .limit(1);
-      const current = row?.ciphertext
-        ? parseLatticeCredential(unsealCredential(row.ciphertext))
-        : null;
-      if (!row || current?.kind !== 'lattice_oauth') {
-        throw new LatticeUnavailableError('not_connected', 'no approved Lattice grant is stored');
-      }
-      if (!latticeCredentialNeedsRefresh(current)) return current;
-
-      const refreshed = await refreshLatticeCredential(latticeOAuthConfig(), current);
-      await tx
-        .update(latticeCredential)
-        .set({ ciphertext: sealCredential(JSON.stringify(refreshed)) })
-        .where(eq(latticeCredential.id, row.id));
-      return refreshed;
-    });
+    const outcome = await renewStoredGrant(connection);
+    if (!outcome.renewed) throw outcome.failure;
+    return outcome.credential;
   } catch (cause) {
     // A deployment with no sealing key is a setup fault that signing in again cannot fix.
     if (cause instanceof LatticeUnavailableError || cause instanceof ConflictError) throw cause;
     // A revoked refresh token, or a grant sealed under a key this deployment no longer has, requires
     // consent again. Transport, provider, and database errors can recover, so leave the approved
     // grant in place and report a retryable gateway failure.
-    const needsConsent =
-      cause instanceof CredentialReauthRequiredError ||
-      (cause instanceof LatticeOAuthError && cause.code === 'invalid_grant');
+    const needsConsent = cause instanceof CredentialReauthRequiredError || grantHasEnded(cause);
     const reason = needsConsent ? 'authorization_expired' : 'gateway_error';
     // Scheduled work has no person watching it, so the connection itself has to say what is wrong.
     if (needsConsent) await recordLatticeFailure(connection.ownerUserId, reason);

@@ -16,9 +16,11 @@ import {
   codeChallengeFor,
   completeLatticeAuthorization,
   latticeCredentialNeedsRefresh,
+  latticeRenewalMustWait,
   missingLatticeScopes,
   parseLatticeCredential,
   refreshLatticeCredential,
+  withFailedLatticeRenewal,
   type LatticeCredentialRecord,
   type LatticeOAuthClientConfig,
 } from '@docket/integrations';
@@ -415,6 +417,39 @@ describe('refreshLatticeCredential', () => {
     await expect(
       refreshLatticeCredential(config({ fetch }), { ...stored, refreshToken: null }),
     ).rejects.toMatchObject({ code: 'invalid_grant' });
+  });
+});
+
+describe('waiting after failed renewals', () => {
+  const grant: LatticeCredentialRecord = {
+    kind: 'lattice_oauth',
+    accessToken: 'at',
+    refreshToken: 'rt',
+    expiresInSeconds: 3600,
+    scope: null,
+    obtainedAt: '2026-08-02T00:00:00.000Z',
+  };
+  const now = Date.parse('2026-08-02T02:00:00.000Z');
+
+  it('never waits on a grant without failures', () => {
+    expect(latticeRenewalMustWait(grant, now)).toBe(false);
+  });
+
+  it('allows a second attempt at once, then doubles the wait up to 15 minutes', () => {
+    const waits: number[] = [];
+    let failing = grant;
+    for (let failure = 0; failure < 7; failure += 1) {
+      failing = withFailedLatticeRenewal(failing, now);
+      waits.push((Date.parse(failing.failedRenewals?.retryAt ?? '') - now) / 60_000);
+    }
+    expect(waits).toEqual([0, 2, 4, 8, 15, 15, 15]);
+  });
+
+  it('waits until the next attempt time and keeps the grant as it was', () => {
+    const failing = withFailedLatticeRenewal(withFailedLatticeRenewal(grant, now), now);
+    expect(latticeRenewalMustWait(failing, now + 119_999)).toBe(true);
+    expect(latticeRenewalMustWait(failing, now + 120_000)).toBe(false);
+    expect(failing).toMatchObject(grant);
   });
 });
 

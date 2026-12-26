@@ -2,36 +2,21 @@
 
 import type { JSX } from 'react';
 
-import { resolveTaskGraphScope } from '@/components/canvas/scope';
-import { useAppSearchParams, useTypedRoute } from '@/lib/app-location';
-
-import GraphCanvas from './graph-canvas';
+import WorkGraphPage from '@/components/work-graph/work-graph-page';
+import { useTypedRoute } from '@/lib/app-location';
 
 /**
- * The dependency-graph route's entry point.
+ * The work graph route's entry point.
  *
  * @remarks
- * Exists so the route has a component that can be mounted with no props. The scope the canvas needs
- * comes entirely from the URL — the workspace from the path, the narrowing from the query string —
- * so the server was resolving it only because it happened to be the one rendering. Offline there is
- * no server render at all and the route table mounts this directly, so resolving it here is both
- * necessary and the more honest place: the scope is a property of the URL, not of who rendered it.
+ * It takes no props, because offline the route table mounts it with no server render. Everything it
+ * shows comes from the link: the workspace from the path, and the view from the query string.
  *
- * The server page keeps its own prefetch and warms the same key, because
- * {@link resolveTaskGraphScope} is shared.
- *
- * @returns The focused graph canvas for the current URL.
+ * @returns the work graph for the current link.
  */
 export default function GraphClient(): JSX.Element {
   const {
     params: { orgId },
   } = useTypedRoute('/orgs/[orgId]/graph');
-  const searchParams = useAppSearchParams();
-  const scope = resolveTaskGraphScope(orgId, {
-    projectId: searchParams.get('projectId') ?? undefined,
-    rootTaskId: searchParams.get('rootTaskId') ?? undefined,
-    depth: searchParams.get('depth') ?? undefined,
-  });
-
-  return <GraphCanvas scope={scope} />;
+  return <WorkGraphPage key={orgId} orgId={orgId} />;
 }

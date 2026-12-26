@@ -1,0 +1,60 @@
+/** Decide how much text fits in a box, so that a line is shown whole or not at all. */
+
+const TITLE_FONT = '500 14px "IBM Plex Sans", sans-serif';
+
+/** Line heights of the text styles used on the graph, in pixels. */
+export const LINE = { body: 20, heading: 24 } as const;
+
+const widths = new Map<string, number>();
+let measurer: CanvasRenderingContext2D | null | undefined;
+
+/** How wide a title is at the graph's title size. Estimated where there is no canvas, as in tests. */
+export function titleWidth(title: string): number {
+  const known = widths.get(title);
+  if (known !== undefined) return known;
+  measurer ??= document.createElement('canvas').getContext('2d');
+  let width = title.length * 7.2;
+  if (measurer) {
+    measurer.font = TITLE_FONT;
+    ({ width } = measurer.measureText(title));
+  }
+  widths.set(title, width);
+  return width;
+}
+
+/** The width a title may use and the height of its card, in pixels. */
+export interface TextBox {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** How many lines a title gets, and how many lines are left under it. */
+export interface TextFit {
+  readonly titleLines: number;
+  readonly spareLines: number;
+}
+
+/** The least space above and below the text. */
+const EDGE = 4;
+
+/** The space above the text once it has as much as it can use. */
+const ROOMY_EDGE = 8;
+
+/** The space above `lines` of text, which shrinks before a line is given up. */
+export function topPadding(height: number, lines: number): number {
+  return Math.max(0, Math.min(ROOMY_EDGE, (height - lines * LINE.body) / 2));
+}
+
+/**
+ * Fit a title and count the whole lines left for details.
+ *
+ * @param title - The title.
+ * @param box - The width for text, and the whole height of the card.
+ */
+export function fitTitle(title: string, box: TextBox): TextFit {
+  const rows = Math.max(1, Math.floor((box.height - EDGE * 2 + 1) / LINE.body));
+  // Words do not fill a line exactly, so allow a little for the ragged edge.
+  const needed = Math.ceil(titleWidth(title) / Math.max(1, box.width) + 0.08);
+  const titleLines = Math.max(1, Math.min(needed, rows, 3));
+  return { titleLines, spareLines: rows - titleLines };
+}

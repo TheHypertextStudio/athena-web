@@ -219,6 +219,8 @@
         "./ids",
         "./graph-layout",
         "./work-graph",
+        "./work-graph-map",
+        "./work-graph-arrange",
         "./work-graph-contract",
         "./task-contract",
         "./task-drafting",

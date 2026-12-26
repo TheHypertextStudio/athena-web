@@ -2,7 +2,7 @@
 
 ## Quickstart
 
-Installing dependencies needs read access to the Studio's private `@thehypertextstudio` packages (`web-config`, `format-config` and `web-docs`, which supply the shared lint, format and TypeScript settings and the docs generator). Maintainers have it; without it, `pnpm install` stops with an authorization error. An outside contributor can still propose a change: open a pull request, and its checks install, test and build it.
+Installing dependencies needs read access to the Studio's private `@thehypertextstudio` packages (`web-config`, `format-config` and `web-docs`, which supply the shared lint, format and TypeScript settings and the docs generator). Maintainers have it; without it, `pnpm install` stops with an authorization error. This repository doesn't accept pull requests, so without access the way to help is to [open an issue](https://github.com/TheHypertextStudio/athena-web/issues).
 
 The toolchain is Node.js 24 (`.nvmrc`; `engines` accepts 24.15 up to 26) and pnpm 11.9.0 (`packageManager` in `package.json`, activated by Corepack). The default database is embedded PGlite, so no database server is needed.
 

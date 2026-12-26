@@ -21,8 +21,8 @@ import CanvasOverlayPanel from '@/components/canvas/canvas-overlay-panel';
 
 import Canvas from '@/components/canvas/canvas';
 import type { CanvasOverlayInsets } from '@/components/canvas/canvas-viewport-insets';
-import DependencyEdge from '@/components/canvas/dependency-edge';
 
+import PlanDependencyEdge from './plan-dependency-edge';
 import PlanInitiativeNode from './plan-initiative-node';
 import { PLAN_MAX_PER_COLUMN } from './plan-layout';
 import PlanLinkEdge from './plan-link-edge';
@@ -40,9 +40,9 @@ const NODE_TYPES = {
   [PLAN_NODE_TYPE.task]: PlanTaskNode,
 };
 
-/** The registered edge renderers: the shared dependency edge and the quiet membership link. */
+/** The registered edge renderers: the dependency edge and the quiet membership link. */
 const EDGE_TYPES = {
-  [PLAN_EDGE_TYPE.dependency]: DependencyEdge,
+  [PLAN_EDGE_TYPE.dependency]: PlanDependencyEdge,
   [PLAN_EDGE_TYPE.link]: PlanLinkEdge,
 };
 

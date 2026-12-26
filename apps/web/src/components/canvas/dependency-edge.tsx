@@ -57,20 +57,36 @@ function edgeDataKind(data: unknown): string | undefined {
   return (data as { kind?: string | undefined } | undefined)?.kind;
 }
 
+/** Where an edge is drawn, for a canvas that routes its own edges. */
+export interface DependencyRoute {
+  readonly path: string;
+  /** Where the remove control sits. */
+  readonly labelX: number;
+  readonly labelY: number;
+}
+
+/** Props for {@link DependencyEdge}. */
+export interface DependencyEdgeProps extends EdgeProps {
+  /** Replaces the curve between the two handles. */
+  readonly route?: DependencyRoute | undefined;
+}
+
+/** The curve between an edge's two handles. */
+function handleCurve(ends: Parameters<typeof getBezierPath>[0]): DependencyRoute {
+  const [path, labelX, labelY] = getBezierPath(ends);
+  return { path, labelX, labelY };
+}
+
 /** A dependency (or subtask) edge with a hover/selected remove affordance. */
 function DependencyEdgeComponent({
   id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  sourcePosition,
-  targetPosition,
   markerEnd,
   style,
   selected,
   data,
-}: EdgeProps): React.JSX.Element {
+  route,
+  ...ends
+}: DependencyEdgeProps): React.JSX.Element {
   const [hovered, setHovered] = useState(false);
   const actions = useCanvasActions();
   const { getEdge } = useReactFlow();
@@ -79,14 +95,7 @@ function DependencyEdgeComponent({
   const zoom = useStore((s) => s.transform[2]);
   const counterScale = Math.min(MAX_COUNTER_SCALE, zoom > 0 ? Math.max(1, 1 / zoom) : 1);
 
-  const [path, labelX, labelY] = getBezierPath({
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-  });
+  const { path, labelX, labelY } = route ?? handleCurve(ends);
 
   const isSubtask = edgeDataKind(data) === 'subtask';
   // Only a dependency is removable, and only when the viewer may edit. A subtask link is changed

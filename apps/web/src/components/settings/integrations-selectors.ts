@@ -14,24 +14,12 @@ import type {
   IntegrationPattern,
 } from '@docket/connections/integration-contract';
 
-/**
- * Group the directory's providers of one connect pattern by category, in first-seen order,
- * keeping only those a feature should show (`isVisible`).
- *
- * @remarks
- * The shared grouping both Connections (`connector`) and Import (`migration`) run before each
- * assembles its own rows — the only difference between them is the pattern they pass.
- */
-export function groupDirectoryByCategory(
-  directory: readonly IntegrationDirectoryProvider[],
-  pattern: IntegrationPattern,
-  isVisible: (provider: string) => boolean,
+function groupProvidersByCategory(
+  providers: readonly IntegrationDirectoryProvider[],
 ): readonly { category: string; providers: readonly IntegrationDirectoryProvider[] }[] {
   const order: string[] = [];
   const map = new Map<string, IntegrationDirectoryProvider[]>();
-  for (const provider of directory) {
-    if (provider.pattern !== pattern) continue;
-    if (!isVisible(provider.provider)) continue;
+  for (const provider of providers) {
     const list = map.get(provider.category);
     if (list) list.push(provider);
     else {
@@ -40,6 +28,57 @@ export function groupDirectoryByCategory(
     }
   }
   return order.map((category) => ({ category, providers: map.get(category) ?? [] }));
+}
+
+/**
+ * Group the directory's providers of one connect pattern by category, in first-seen order,
+ * keeping only those a feature should show (`isVisible`).
+ */
+export function groupDirectoryByCategory(
+  directory: readonly IntegrationDirectoryProvider[],
+  pattern: IntegrationPattern,
+  isVisible: (provider: string) => boolean,
+): readonly { category: string; providers: readonly IntegrationDirectoryProvider[] }[] {
+  return groupProvidersByCategory(
+    directory.filter((provider) => provider.pattern === pattern && isVisible(provider.provider)),
+  );
+}
+
+/**
+ * Group providers eligible for one-time import (`migratable === true`) by category, in first-seen
+ * order, keeping only those the workspace can see (`isVisible`).
+ */
+export function groupMigratableDirectoryByCategory(
+  directory: readonly IntegrationDirectoryProvider[],
+  isVisible: (provider: string) => boolean,
+): readonly { category: string; providers: readonly IntegrationDirectoryProvider[] }[] {
+  return groupProvidersByCategory(
+    directory.filter((provider) => provider.migratable && isVisible(provider.provider)),
+  );
+}
+
+/** Existing integration rows split between one-time migrations and ongoing connectors. */
+export interface PartitionedConnections {
+  readonly migrations: readonly IntegrationOut[];
+  readonly connectors: readonly IntegrationOut[];
+}
+
+/** Partition a provider's existing integration rows into `migration` and `connector` groups. */
+export function partitionConnectionsByPattern(
+  connections: readonly IntegrationOut[],
+): PartitionedConnections {
+  const migrations: IntegrationOut[] = [];
+  const connectors: IntegrationOut[] = [];
+  for (const connection of connections) {
+    if (connection.pattern === 'migration') migrations.push(connection);
+    else if (connection.pattern === 'connector') connectors.push(connection);
+  }
+  return { migrations, connectors };
+}
+
+/** Whether an existing integration is actively configured for live mirror sync. */
+export function isLiveSyncConnector(existing: IntegrationOut | undefined): boolean {
+  return existing?.pattern === 'connector' && existing.syncMode === 'mirror';
 }
 
 /**

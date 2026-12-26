@@ -17,6 +17,16 @@ export interface LinearAddModel {
   addAccountsHref: string;
   /** Existing Linear connections, used to distinguish the first account from another one. */
   connectedCount: number;
+  /** Optional heading override (used by Import). */
+  title?: string;
+  /** Optional descriptor override (used by Import). */
+  description?: string;
+  /** Optional button label override (used by Import). */
+  actionLabel?: string;
+  /** Optional busy button label override (used by Import). */
+  busyLabel?: string;
+  /** Optional link label override when no linked Linear identities are available. */
+  linkLabel?: string;
 }
 
 /** Props for {@link LinearAddAccountRow}. */
@@ -35,8 +45,17 @@ export interface LinearAddAccountRowProps {
  * only when the viewer can manage connections).
  */
 export function LinearAddAccountRow({ model }: LinearAddAccountRowProps): JSX.Element {
-  const title = model.connectedCount === 0 ? 'Connect Linear' : 'Connect another Linear account';
-  const description = connectionCardCopy('linear').effect;
+  const title =
+    model.title ??
+    (model.connectedCount === 0 ? 'Connect Linear' : 'Connect another Linear account');
+  const description = model.description ?? connectionCardCopy('linear').effect;
+  const actionLabel = model.actionLabel ?? 'Connect';
+  const busyLabel = model.busyLabel ?? 'Connecting…';
+  const linkLabel =
+    model.linkLabel ??
+    (model.connectedCount === 0
+      ? 'Link a Linear account first'
+      : 'Link another Linear account first');
   return (
     <li className="bg-surface-container-low grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl p-4">
       <DecorativeIcon icon={Layers} className="bg-surface-container shrink-0" />
@@ -70,7 +89,7 @@ export function LinearAddAccountRow({ model }: LinearAddAccountRowProps): JSX.El
             disabled={model.selectedId.length === 0 || model.busy}
             onClick={model.connect}
           >
-            {model.busy ? 'Connecting…' : 'Connect'}
+            {model.busy ? busyLabel : actionLabel}
           </Button>
         </div>
       ) : (
@@ -78,9 +97,7 @@ export function LinearAddAccountRow({ model }: LinearAddAccountRowProps): JSX.El
           href={model.addAccountsHref}
           className="text-primary text-body-medium col-start-2 hover:underline"
         >
-          {model.connectedCount === 0
-            ? 'Link a Linear account first'
-            : 'Link another Linear account first'}
+          {linkLabel}
         </NextLink>
       )}
     </li>

@@ -86,6 +86,8 @@ export interface ProviderCatalogEntry {
   readonly activity: boolean;
   /** Whether this provider is shown in the Connections directory. */
   readonly directory: boolean;
+  /** Whether this provider is offered for one-time import in Settings -> Import. */
+  readonly migratable: boolean;
   /** The connect-directory relationship pattern. */
   readonly pattern: IntegrationPattern;
   /** Roles the provider contributes when connected. */
@@ -109,6 +111,7 @@ export const PROVIDER_CATALOG = {
     webhook: true,
     activity: true,
     directory: true,
+    migratable: false,
     pattern: 'connector',
     roles: ['code', 'work'],
     category: 'engineering',
@@ -123,6 +126,7 @@ export const PROVIDER_CATALOG = {
     webhook: true,
     activity: false,
     directory: true,
+    migratable: true,
     pattern: 'connector',
     roles: ['work'],
     category: 'project-management',
@@ -137,6 +141,7 @@ export const PROVIDER_CATALOG = {
     webhook: false,
     activity: true,
     directory: true,
+    migratable: false,
     pattern: 'connector',
     roles: ['signal'],
     category: 'communication',
@@ -151,6 +156,7 @@ export const PROVIDER_CATALOG = {
     webhook: false,
     activity: false,
     directory: true,
+    migratable: false,
     pattern: 'connector',
     roles: ['time'],
     category: 'communication',
@@ -165,6 +171,7 @@ export const PROVIDER_CATALOG = {
     webhook: false,
     activity: false,
     directory: true,
+    migratable: false,
     pattern: 'connector',
     // `context`, not `work`: Drive contributes documents to reference, never work items to sync,
     // so it must not be scheduled for a task-mirror pass.
@@ -181,6 +188,7 @@ export const PROVIDER_CATALOG = {
     webhook: false,
     activity: false,
     directory: true,
+    migratable: true,
     pattern: 'connector',
     roles: ['work'],
     category: 'project-management',
@@ -195,6 +203,7 @@ export const PROVIDER_CATALOG = {
     webhook: true,
     activity: false,
     directory: true,
+    migratable: false,
     // `connector`, not `migration`: the sync is ONGOING and two-way, so it needs the
     // `syncMode`/`writeBack` semantics only the connector pattern carries. That Docket holds the
     // source of truth on conflict is a property of the conflict policy (`writeBack` + the

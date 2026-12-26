@@ -37,7 +37,6 @@ import {
   DIRECTORY_PROVIDERS,
   LINEAR_WRITE_SCOPE_MESSAGE,
   PROVIDER_DIRECTORY,
-  WRITE_BACK_PROVIDERS,
   asConnectorProvider,
   connectorFor,
   hasLinearWriteScope,
@@ -45,6 +44,7 @@ import {
   resolveConnectorToken,
   resolveActorConnectorIdentity,
   resolveIdentityLabel,
+  resolveIntegrationCreateFields,
   socialProviderId,
   toOut,
 } from './integration-provider';
@@ -286,17 +286,7 @@ The integration starts with status \`pending\` and any previous error is cleared
       // Health is NEVER taken from the body: a new or reconnected integration starts `pending`
       // and clears any prior error, and is only promoted to `connected` once `POST /:id/verify`
       // (or a successful sync) actually validates the credential.
-      // Default two-way write-back only for providers in WRITE_BACK_PROVIDERS unless the caller
-      // says otherwise. Linear stays opt-in even though new grants request `write`, because native
-      // issue publication requires an explicit team mapping and `pushNativeTasks` choice.
-      const writeBack = body.writeBack ?? WRITE_BACK_PROVIDERS.has(body.provider);
-      const fields = {
-        ...(body.roles !== undefined ? { roles: body.roles } : {}),
-        ...(body.config !== undefined ? { config: body.config } : {}),
-        ...(body.syncMode !== undefined ? { syncMode: body.syncMode } : {}),
-        ...(externalAccountId !== undefined ? { externalAccountId } : {}),
-        writeBack,
-      };
+      const fields = resolveIntegrationCreateFields(body, externalAccountId);
 
       // Reconnect is idempotent per (org, provider, account): with an `externalAccountId` an org can
       // link several accounts of the same provider (one integration each); without one we preserve

@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest';
 import {
   availableLinearAccounts,
   groupDirectoryByCategory,
+  groupMigratableDirectoryByCategory,
+  isLiveSyncConnector,
+  partitionConnectionsByPattern,
   visibleProviderConnections,
 } from '../../../src/components/settings/integrations-selectors';
 
@@ -31,8 +34,9 @@ function directoryProvider(
   provider: string,
   pattern: IntegrationDirectoryProvider['pattern'],
   category: string,
+  migratable = false,
 ): IntegrationDirectoryProvider {
-  return { provider, pattern, category } as IntegrationDirectoryProvider;
+  return { provider, pattern, category, migratable } as IntegrationDirectoryProvider;
 }
 
 describe('multi-account integration settings selectors', () => {
@@ -117,5 +121,49 @@ describe('groupDirectoryByCategory', () => {
 
     // 'engineering' held only the hidden provider, so it never becomes a group.
     expect(result.map((g) => g.category)).toEqual(['communication', 'project-management']);
+  });
+});
+
+describe('migratable import selectors', () => {
+  it('groups only migratable directory providers regardless of default pattern', () => {
+    const directory = [
+      directoryProvider('gmail', 'connector', 'communication', false),
+      directoryProvider('linear', 'connector', 'project-management', true),
+      directoryProvider('gtasks', 'connector', 'project-management', true),
+      directoryProvider('notion', 'connector', 'project-management', false),
+    ];
+
+    const result = groupMigratableDirectoryByCategory(directory, () => true);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.category).toBe('project-management');
+    expect(result[0]?.providers.map((p) => p.provider)).toEqual(['linear', 'gtasks']);
+  });
+
+  it('partitions existing rows by pattern and detects live-sync mirror collisions', () => {
+    const migration = {
+      ...connection('int-mig', 'linear', 'lin-1'),
+      pattern: 'migration',
+      syncMode: 'import',
+    } as IntegrationOut;
+    const mirror = {
+      ...connection('int-conn', 'linear', 'lin-2'),
+      pattern: 'connector',
+      syncMode: 'mirror',
+    } as IntegrationOut;
+    const importConnector = {
+      ...connection('int-imp-conn', 'gtasks', 'gt-1'),
+      pattern: 'connector',
+      syncMode: 'import',
+    } as IntegrationOut;
+
+    expect(partitionConnectionsByPattern([mirror, migration, importConnector])).toEqual({
+      migrations: [migration],
+      connectors: [mirror, importConnector],
+    });
+    expect(isLiveSyncConnector(mirror)).toBe(true);
+    expect(isLiveSyncConnector(migration)).toBe(false);
+    expect(isLiveSyncConnector(importConnector)).toBe(false);
+    expect(isLiveSyncConnector(undefined)).toBe(false);
   });
 });

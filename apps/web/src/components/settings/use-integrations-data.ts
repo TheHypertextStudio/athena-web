@@ -51,6 +51,7 @@ import { REDIRECT_CONNECT_PROVIDERS, socialProviderForConnector } from './integr
 export interface ConnectPattern {
   pattern: IntegrationPattern;
   syncMode: SyncMode;
+  writeBack?: boolean;
 }
 
 /** Transient, per-row interaction state — all server- or user-driven, none derived by the view. */
@@ -104,16 +105,32 @@ export interface IntegrationsData {
     existing: IntegrationOut | undefined,
     connect: ConnectPattern,
   ) => ProviderRowActions;
-  /** Connect a specific linked account to a provider (Linear multi-account), then validate. */
+  /** Connect a specific linked account (or re-pattern an existing row), then validate. */
   connectAccount: (
     provider: ConnectorProviderId,
     roles: readonly IntegrationRole[],
-    externalAccountId: string,
+    externalAccountId: string | undefined,
     connect: ConnectPattern,
   ) => Promise<void>;
   /** Whether a connect ceremony is in flight for the given provider (drives the add-row button). */
   isBusy: (provider: string) => boolean;
   confirm: ConfirmDisconnectModel;
+}
+
+function buildCreateIntegrationBody(
+  provider: ConnectorProviderId,
+  roles: readonly IntegrationRole[],
+  connect: ConnectPattern,
+  externalAccountId?: string,
+) {
+  return {
+    provider,
+    pattern: connect.pattern,
+    ...(roles.length > 0 ? { roles: [...roles] } : {}),
+    syncMode: connect.syncMode,
+    ...(connect.writeBack !== undefined ? { writeBack: connect.writeBack } : {}),
+    ...(externalAccountId ? { externalAccountId } : {}),
+  };
 }
 
 /** The shared Connections/Import data layer: reads, writes, and per-row interaction state. */
@@ -241,7 +258,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
       setActionError(provider, null);
       try {
         const legacyLinear =
-          provider === 'linear' && externalAccountId
+          provider === 'linear' && externalAccountId && connect.pattern !== 'migration'
             ? integrations.find(
                 (candidate) =>
                   candidate.provider === 'linear' && candidate.externalAccountId === null,
@@ -267,13 +284,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
             () =>
               api.v1.orgs[':orgId'].integrations.$post({
                 param: { orgId },
-                json: {
-                  provider,
-                  pattern: connect.pattern,
-                  ...(roles.length > 0 ? { roles: [...roles] } : {}),
-                  syncMode: connect.syncMode,
-                  ...(externalAccountId ? { externalAccountId } : {}),
-                },
+                json: buildCreateIntegrationBody(provider, roles, connect, externalAccountId),
               }),
             'Could not connect this integration.',
           ),
@@ -471,7 +482,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
     (
       provider: ConnectorProviderId,
       roles: readonly IntegrationRole[],
-      externalAccountId: string,
+      externalAccountId: string | undefined,
       connect: ConnectPattern,
     ) => runConnect(provider, roles, connect, externalAccountId),
     [runConnect],

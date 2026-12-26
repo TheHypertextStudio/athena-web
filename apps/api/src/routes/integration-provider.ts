@@ -2,7 +2,7 @@ import { account, actor, db, integration } from '@docket/db';
 import type { task } from '@docket/db';
 import { getLinkedAccountAccessToken } from '@docket/auth';
 import type { IdentityOut, IdentityProvider } from '@docket/identity-access/identity-contract';
-import type { IntegrationOut } from '@docket/connections/integration-contract';
+import type { IntegrationCreate, IntegrationOut } from '@docket/connections/integration-contract';
 import type { TaskOut } from '@docket/work/task-model';
 import {
   CONNECTOR_PROVIDER_IDS,
@@ -73,10 +73,35 @@ export const PROVIDER_DIRECTORY: Readonly<
         pattern: entry.pattern,
         roles: [...entry.roles],
         category: entry.category,
+        migratable: entry.migratable,
       },
     ];
   }),
 ) as Record<ConnectorProvider, Omit<IntegrationDirectoryProvider, 'provider' | 'syncable'>>;
+
+/**
+ * Resolve normalized write fields for `POST /` on the integrations router.
+ *
+ * @remarks
+ * One-time migrations default to `syncMode: 'import'` and `writeBack: false` even for providers
+ * in {@link WRITE_BACK_PROVIDERS} (such as Google Tasks).
+ */
+export function resolveIntegrationCreateFields(
+  body: IntegrationCreate,
+  externalAccountId: string | undefined,
+): Partial<typeof integration.$inferInsert> {
+  const isMigration = body.pattern === 'migration';
+  const writeBack =
+    body.writeBack ?? (isMigration ? false : WRITE_BACK_PROVIDERS.has(body.provider));
+  const syncMode = body.syncMode ?? (isMigration ? 'import' : undefined);
+  return {
+    ...(body.roles !== undefined ? { roles: body.roles } : {}),
+    ...(body.config !== undefined ? { config: body.config } : {}),
+    ...(syncMode !== undefined ? { syncMode } : {}),
+    ...(externalAccountId !== undefined ? { externalAccountId } : {}),
+    writeBack,
+  };
+}
 
 /** Narrow a stored integration `provider` string to a {@link ConnectorProvider}. */
 export function asConnectorProvider(provider: string): ConnectorProvider | null {

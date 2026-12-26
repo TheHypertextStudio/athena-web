@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   CONNECTOR_PROVIDER_IDS,
   DIRECTORY_PROVIDER_IDS,
+  PROVIDER_CATALOG,
   WEBHOOK_PROVIDER_IDS,
   connectorIdentityProvider,
   importsChangedRowsOnly,
@@ -56,6 +57,11 @@ describe('provider catalog', () => {
     expect(sourceIdentityProvider('linear')).toBe('linear');
     expect(sourceIdentityProvider('gmail')).toBe('google');
     expect(sourceIdentityProvider('google_calendar')).toBe('google');
+  });
+
+  test('marks only linear and gtasks as migratable for one-time import', () => {
+    const migratable = DIRECTORY_PROVIDER_IDS.filter((id) => PROVIDER_CATALOG[id].migratable);
+    expect(migratable.sort()).toEqual(['gtasks', 'linear']);
   });
 
   test('has no linked identity provider for a source system no directory provider emits', () => {

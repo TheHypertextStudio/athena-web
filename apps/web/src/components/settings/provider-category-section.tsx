@@ -3,7 +3,7 @@ import type {
   IntegrationOut,
 } from '@docket/connections/integration-contract';
 import type { TeamOut } from '../../lib/contracts/team';
-import type { JSX } from 'react';
+import { Fragment, type JSX } from 'react';
 
 import { IntegrationConfigPanel } from './integration-config-panel';
 import { IntegrationProviderCard } from './integration-provider-card';
@@ -27,6 +27,8 @@ export interface ProviderRowModel {
   configurable: boolean;
   state: ProviderRowState;
   actions: ProviderRowActions;
+  /** Optional custom row element overriding the default provider card. */
+  customContent?: JSX.Element;
 }
 
 /** Props for {@link ProviderCategorySection}. */
@@ -106,9 +108,19 @@ export function ProviderCategorySection({
   return (
     <SettingsSubsection title={label} discoverable={false}>
       <ul className="flex flex-col gap-2">
-        {rows.map((row) => (
-          <ProviderRow key={row.key} row={row} orgId={orgId} teams={teams} canManage={canManage} />
-        ))}
+        {rows.map((row) =>
+          row.customContent ? (
+            <Fragment key={row.key}>{row.customContent}</Fragment>
+          ) : (
+            <ProviderRow
+              key={row.key}
+              row={row}
+              orgId={orgId}
+              teams={teams}
+              canManage={canManage}
+            />
+          ),
+        )}
         {linearAdd ? <LinearAddAccountRow model={linearAdd} /> : null}
       </ul>
     </SettingsSubsection>

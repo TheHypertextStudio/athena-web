@@ -1,5 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 
+import { MAIL_HOST } from './mail.mjs';
+
+export { DocketMail } from './mail.mjs';
+
 const CONTAINER_PORT = 8080;
 const STARTUP_ATTEMPTS = 25;
 const STARTUP_DELAY_MS = 400;
@@ -42,8 +46,22 @@ export class DocketApiContainer extends DurableObject {
 
   constructor(ctx, env) {
     super(ctx, env);
-    // A restarted Durable Object attaches to its running container with no timeout set.
-    if (ctx.container?.running) void ctx.blockConcurrencyWhile(() => this.keepWarm());
+    // A restarted Durable Object attaches to its running container with no mail route or timeout set.
+    if (ctx.container?.running) {
+      void ctx.blockConcurrencyWhile(async () => {
+        await this.routeMail();
+        await this.keepWarm();
+      });
+    }
+  }
+
+  /** Hand the container's mail requests to DocketMail. The API can serve without mail, so a refusal is only logged. */
+  async routeMail() {
+    try {
+      await this.ctx.container.interceptOutboundHttp(MAIL_HOST, this.ctx.exports.DocketMail);
+    } catch (error) {
+      console.error('Could not route mail from the API container', error);
+    }
   }
 
   /** Ask Cloudflare to keep the container between requests. Serving matters more, so a refusal is only logged. */
@@ -63,6 +81,7 @@ export class DocketApiContainer extends DurableObject {
     const port = container.getTcpPort(CONTAINER_PORT);
     if (!container.running) {
       this.readyPromise = (async () => {
+        await this.routeMail();
         await container.start({
           enableInternet: true,
           env: collectContainerEnv(this.env),

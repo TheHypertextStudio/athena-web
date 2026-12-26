@@ -2,6 +2,9 @@ import { bindings, defineConfig, defineContainer, exports } from 'cf/config';
 
 const name = 'docket-api-production';
 
+/** The address account mail comes from. Its domain must be onboarded to Cloudflare Email Service. */
+const mailSender = 'no-reply@clearthedocket.com';
+
 /** Public production settings, passed on to the container. Secrets live in Cloudflare and never here. */
 export const productionVars = {
   APP_MODE: 'production',
@@ -11,6 +14,7 @@ export const productionVars = {
   ATHENA_SITE_URL: 'https://athena.clearthedocket.com',
   PUBLIC_BRIEF_HOST: 'briefs.clearthedocket.com',
   SUPPORT_EMAIL: 'support@clearthedocket.com',
+  MAIL_FROM: `Docket <${mailSender}>`,
   CUSTOM_DOMAIN_CNAME_TARGET: 'briefs.clearthedocket.com',
   BETTER_AUTH_URL: 'https://api.clearthedocket.com',
   BETTER_AUTH_TRUSTED_ORIGINS:
@@ -82,6 +86,7 @@ export default defineConfig({
       ...Object.fromEntries(
         Object.entries(productionVars).map(([key, value]) => [key, bindings.text(value)]),
       ),
+      DOCKET_EMAIL: bindings.sendEmail({ allowedSenderAddresses: [mailSender] }),
       DOCKET_API_CONTAINER: bindings.durableObject({
         worker: name,
         exportName: 'DocketApiContainer',

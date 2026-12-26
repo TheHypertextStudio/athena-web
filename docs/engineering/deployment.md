@@ -445,17 +445,23 @@ non-secret product values to the production targets; there is no manual Vercel c
 
 ### Transactional email and notification delivery providers
 
-Passwordless account creation requires transactional email in production. Docket uses Resend's
-native HTTPS API on the existing verified `service.hypertext.studio` sending domain so root-domain
-Google Workspace mail routing remains unchanged:
+Passwordless account creation requires transactional email in production. Docket sends it through
+Cloudflare Email Service, which needs no key:
 
-| Env var          | Production value/source                                           |
-| ---------------- | ----------------------------------------------------------------- |
-| `RESEND_API_KEY` | `docket-resend-api-key` → domain-restricted Resend sending key    |
-| `MAIL_FROM`      | `docket-mail-from` → `Docket <no-reply@service.hypertext.studio>` |
+1. `CloudflareMailer` in the API container posts each message to `http://mail.docket.internal/send`.
+   That name exists only inside the container.
+2. The API's Worker (`apps/api/cloudflare/worker.mjs`) hands those requests to its `DocketMail`
+   entrypoint, which has no public route.
+3. `DocketMail` sends the message with the `DOCKET_EMAIL` binding. The binding accepts only the
+   address in `MAIL_FROM`.
 
-Both are Secret Manager values mounted by the API deployment. Missing mail configuration is a
-startup error in production; the service must never claim to send verification codes through an
+`MAIL_FROM` is set in `apps/api/cloudflare.config.ts`. Its domain must be onboarded to Cloudflare
+Email Service before a release that uses it, or every send is refused. Onboarding adds the
+domain's bounce, DKIM and DMARC records. The DMARC record makes receivers reject mail from
+`clearthedocket.com` that another service sends without its own DKIM or SPF records.
+
+Setting `RESEND_API_KEY` sends mail through Resend instead. Production without `MAIL_FROM` cannot
+send, and asking for a verification code fails; the service must never claim to send one through an
 in-memory capture adapter.
 
 The notification service always writes durable intents, recipient snapshots, delivery rows, web
@@ -463,11 +469,11 @@ inbox rows, preferences, contact points, and inbound-event rows. External delive
 up only when their provider env is real-shaped; blank, `mock`, `placeholder`, or `changeme` values
 select capture adapters.
 
-| Channel | Env vars                                                                | Runtime behavior                                                                         |
-| ------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Email   | Production: `RESEND_API_KEY`, `MAIL_FROM`; local: `SMTP_*`, `MAIL_FROM` | Production requires Resend HTTPS; local uses Mailpit when configured, otherwise capture. |
-| SMS     | `SMS_ENDPOINT`, `SMS_API_KEY`, `SMS_FROM`                               | All three select the HTTP SMS adapter; otherwise `CaptureSmsSender` is used.             |
-| Push    | `PUSH_ENDPOINT`, `PUSH_API_KEY`, `PUSH_APP_ID`                          | All three select the HTTP push adapter; otherwise `CapturePushSender` is used.           |
+| Channel | Env vars                                                                         | Runtime behavior                                                                                                       |
+| ------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Email   | Production: `MAIL_FROM`, optional `RESEND_API_KEY`; local: `SMTP_*`, `MAIL_FROM` | Production uses Resend when it has a key, otherwise Cloudflare; local uses Mailpit when configured, otherwise capture. |
+| SMS     | `SMS_ENDPOINT`, `SMS_API_KEY`, `SMS_FROM`                                        | All three select the HTTP SMS adapter; otherwise `CaptureSmsSender` is used.                                           |
+| Push    | `PUSH_ENDPOINT`, `PUSH_API_KEY`, `PUSH_APP_ID`                                   | All three select the HTTP push adapter; otherwise `CapturePushSender` is used.                                         |
 
 The generated `API_SECRET_BINDINGS` manifest injects email values collected by the integration
 wizard into Cloud Run. SMS and push are not wizard providers yet; configure their complete variable

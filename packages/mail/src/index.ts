@@ -62,6 +62,7 @@ export interface Mailer {
 }
 
 export { CaptureMailer, ConsoleMailer } from './capture';
+export { CLOUDFLARE_MAIL_ENDPOINT, CloudflareMailer } from './cloudflare';
 export type { CaptureMailerOptions } from './capture';
 export {
   RealMailer,

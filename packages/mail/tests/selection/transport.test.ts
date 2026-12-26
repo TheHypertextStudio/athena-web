@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CaptureMailer } from '../../src/capture';
+import { CloudflareMailer } from '../../src/cloudflare';
 import { RealMailer, SmtpMailer } from '../../src/smtp';
 import { buildMailerFromEnv } from '../../src/transport';
 
@@ -37,14 +38,19 @@ describe('buildMailerFromEnv', () => {
     ).toBeInstanceOf(RealMailer);
   });
 
-  it('does not fall back to SMTP in production', () => {
+  it('uses Cloudflare in production when there is no Resend key', () => {
+    expect(
+      buildMailerFromEnv({ APP_MODE: 'production', MAIL_FROM: 'Docket <no-reply@example.com>' }),
+    ).toBeInstanceOf(CloudflareMailer);
+  });
+
+  it('needs a sender in production and does not fall back to SMTP', () => {
     expect(() =>
       buildMailerFromEnv({
         APP_MODE: 'production',
         SMTP_HOST: 'smtp.example.com',
         SMTP_PASS: 'secret',
-        MAIL_FROM: 'Docket <no-reply@example.com>',
       }),
-    ).toThrow(/RESEND_API_KEY and MAIL_FROM/);
+    ).toThrow(/MAIL_FROM/);
   });
 });

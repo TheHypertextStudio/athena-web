@@ -116,9 +116,9 @@ export {
  * @remarks
  * `@docket/auth` sends from inside the Better Auth instance and has no access to the API's
  * boundary container, so it builds its own mailer from the shared env-driven selector
- * (Resend API in production, optional Mailpit locally, capture mock under test).
+ * (Resend or Cloudflare in production, optional Mailpit locally, capture mock under test).
  */
-// Defer mailer construction in production when Resend credentials are absent so a deploy
+// Defer mailer construction in production when there is no sender address so a deploy
 // can boot and serve passkey/session traffic before transactional email is configured.
 const mailerEnv = {
   APP_MODE: env.APP_MODE,
@@ -131,7 +131,7 @@ const mailerEnv = {
   ...(env.MAIL_FROM ? { MAIL_FROM: env.MAIL_FROM } : {}),
 };
 let resolvedMailer: Mailer | undefined =
-  env.APP_MODE !== 'production' || Boolean(env.RESEND_API_KEY && env.MAIL_FROM)
+  env.APP_MODE !== 'production' || Boolean(env.MAIL_FROM)
     ? buildMailerFromEnv(mailerEnv)
     : undefined;
 const mailer: Mailer = {

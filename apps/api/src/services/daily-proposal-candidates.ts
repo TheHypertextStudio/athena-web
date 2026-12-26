@@ -9,7 +9,7 @@ import { resolveResourceAccess, resourceAccessKey } from '../permissions/resourc
 import { visibleProjectNames } from '../routes/daily-plan-day-read';
 import { topologicalOrder, type DependencyEdge } from './scheduling/day-planner';
 import { loadActuals } from './scheduling/repository';
-import { medianMinutes } from './scheduling/duration-model';
+import { type DurationSamples, medianMinutes } from './scheduling/duration-model';
 
 /** Candidate display facts alongside the pure scheduler input. */
 export interface VisibleProposalCandidate extends ProposalCandidate {
@@ -35,7 +35,7 @@ export interface ProposalWork {
   readonly selectedIds: ReadonlySet<string>;
   readonly edges: readonly DependencyEdge[];
   readonly projectNames: ReadonlyMap<string, string>;
-  readonly history: ReadonlyMap<string, { minutes: number[] }>;
+  readonly history: ReadonlyMap<string, DurationSamples>;
 }
 
 /** The day's draft and ledger facts that rank and describe the work. */

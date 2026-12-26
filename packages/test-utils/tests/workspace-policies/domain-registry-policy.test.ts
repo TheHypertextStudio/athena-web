@@ -383,6 +383,7 @@ describe('domain registry policy', () => {
       './event-tasks',
       './daily-plan-flow',
       './daily-proposal',
+      './dependency-order',
       './daily-plan-execution',
       './work-location-resolution',
       './hub-preferences-contract',

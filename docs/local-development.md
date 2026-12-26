@@ -66,6 +66,23 @@ The environment defaults are checked against the typed registry by
 browser, Better Auth, WebAuthn relying-party, cookie-domain, MCP, and OIDC values describe one
 consistent origin set.
 
+## Private Studio packages
+
+Run `./bootstrap packages setup` once per computer, after signing in to the GitHub CLI with an
+account that can read the Studio's packages. It checks your access and installs a credential helper
+for your user account without saving a token. New worktrees use the same helper, and running setup
+again changes nothing that is already correct.
+
+To check that pnpm can read them, run
+`./bootstrap packages check @thehypertextstudio/web-config`.
+
+## Linked worktrees
+
+Run `./bootstrap worktree prepare` in a new worktree. It reuses the shared dependency caches, keeps
+installed dependencies and build outputs inside that worktree, and checks your access to every
+private package in the lockfile first. `./bootstrap worktree check` and `./bootstrap worktree plan`
+show the state of a worktree without changing it.
+
 ## Version-control guardrails
 
 Bootstrap installs checkout-local hooks after the pinned repository dependencies are available.

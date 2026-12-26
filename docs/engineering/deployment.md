@@ -521,6 +521,23 @@ production domains. Migrations must be additive and must first pass against a fr
 plus a disposable Neon branch. Never roll production schema backward during an application
 rollback; route traffic to the prior compatible revision instead.
 
+### Try a release's migrations on a copy first
+
+Run **Rehearse production migrations** before a release that has pending migrations:
+
+```bash
+gh workflow run rehearse-migrations.yml --ref main -f release_sha=<commit>
+```
+
+It makes a temporary Neon branch from production, runs the pending migrations there, and lists what
+they did to the data that was already there: rows removed, values cleared, columns dropped. The log
+holds counts only. Production is not changed, and the copy is deleted at the end of the run. If
+the run is stopped early, Neon deletes the copy after a day.
+
+A migration that clears or removes data can bring its own question. Add a `select` that returns one
+row of counts as `packages/db/migration-checks/<migration tag>.sql`, and the rehearsal runs it before
+that migration.
+
 Before migration, inspect for duplicate `(user_id, provider_id, account_id)` account rows. Migration
 `0029` intentionally stops on duplicates rather than deleting credentials ambiguously.
 

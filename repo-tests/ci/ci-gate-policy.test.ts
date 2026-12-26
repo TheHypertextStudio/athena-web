@@ -391,6 +391,9 @@ describe('the real workflows', () => {
       '.github/workflows/lattice-acceptance-audit.yml',
       '.github/workflows/lattice-staging-hygiene.yml',
       '.github/workflows/neon-branch.yml',
+      // Runs on operator dispatch only. It tries a release's migrations on a temporary copy of the
+      // production database and never gates a push.
+      '.github/workflows/rehearse-migrations.yml',
       // Post-deployment/scheduled live documentation verification is separate from release gates.
       // It carries no gating command token, so the ungated-check-job rule does not see it as
       // a check job that skipped `release-ready.needs`.

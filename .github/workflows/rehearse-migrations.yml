@@ -1,0 +1,74 @@
+# Tries a release's pending migrations on a temporary copy of the production database and reports
+# what they do to the data that is already there. Production itself is never changed.
+#
+# Operator dispatch only, so it adds nothing to a push. One run takes about three minutes on one
+# runner. The copy is a Neon branch: it shares storage with production and is deleted at the end.
+name: Rehearse production migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Exact main commit whose migrations to try.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: rehearse-migrations
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  rehearse:
+    name: Migrate a copy of production
+    if: ${{ github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a commit that is on main
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/db...'
+      - name: Set when Neon deletes the copy if this run cannot
+        run: echo "EXPIRES_AT=$(date -u --date '+1 day' +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_ENV"
+      - name: Copy the production database
+        id: copy
+        uses: neondatabase/create-branch-action@v6.4.0
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: rehearsal/${{ github.run_id }}-${{ github.run_attempt }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          expires_at: ${{ env.EXPIRES_AT }}
+      - name: Run the pending migrations on the copy
+        env:
+          DATABASE_URL: ${{ steps.copy.outputs.db_url }}
+          DATABASE_URL_UNPOOLED: ${{ steps.copy.outputs.db_url }}
+          MIGRATION_REHEARSAL: copy
+          SKIP_ENV_VALIDATION: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter @docket/db exec tsx scripts/rehearse-migrations.ts | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Delete the copy
+        if: ${{ always() && steps.copy.outputs.branch_id != '' }}
+        uses: neondatabase/delete-branch-action@v3.2.1
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: ${{ steps.copy.outputs.branch_id }}
+          api_key: ${{ secrets.NEON_API_KEY }}

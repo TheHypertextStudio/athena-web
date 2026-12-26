@@ -77,7 +77,9 @@
     "./schedule-import-receipt": "./src/schedule-import-receipt.ts",
     "./work-schedule-forest-v2": "./src/contracts/work-schedule-forest-v2.ts",
     "./work-private-definition": "./src/contracts/work-private-definition.ts",
-    "./graph-layout": "./src/graph-layout.ts"
+    "./graph-layout": "./src/graph-layout.ts",
+    "./work-graph": "./src/work-graph.ts",
+    "./work-graph-contract": "./src/contracts/work-graph.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

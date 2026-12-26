@@ -1,126 +1,83 @@
-/** Load one workspace's visible graph with batched canonical authorization. */
-import {
-  db,
-  initiative,
-  initiativeHierarchyLink,
-  initiativeProgram,
-  initiativeProject,
-  program,
-  project,
-  projectDependency,
-  task,
-  taskDependency,
-  workStatus,
-} from '@docket/db';
-import { and, eq, isNull } from 'drizzle-orm';
-import { graphViewableKeys } from './access';
-import { buildTaskViewFilter } from '../routes/task-helpers';
+/** The workspace graph in the keyed shape the assistant view projects from. */
+import type { WorkGraphOut } from '@docket/work/work-graph-contract';
+import type { z } from 'zod';
+
 import { entityHref } from '../mcp/entity-href';
 import type { GraphData, GraphRelation, GraphWork } from './contract';
+import { readWorkspaceGraph, type WorkGraphRows } from './workspace';
 
-async function readRows(orgId: string) {
-  const active = (table: typeof task | typeof project | typeof program | typeof initiative) =>
-    and(eq(table.organizationId, orgId), isNull(table.archivedAt));
-  const [tasks, projects, programs, initiatives, statuses] = await Promise.all([
-    db.select().from(task).where(active(task)),
-    db.select().from(project).where(active(project)),
-    db.select().from(program).where(active(program)),
-    db.select().from(initiative).where(active(initiative)),
-    db.select().from(workStatus).where(eq(workStatus.organizationId, orgId)),
-  ]);
-  return { tasks, projects, programs, initiatives, statuses };
-}
+type Row<Key extends keyof z.input<typeof WorkGraphOut>> = WorkGraphRows[Key][number];
 
-async function readRelations(orgId: string): Promise<GraphRelation[]> {
-  const [tasks, projects, hierarchy, programs, initiatives] = await Promise.all([
-    db.select().from(taskDependency).where(eq(taskDependency.organizationId, orgId)),
-    db.select().from(projectDependency).where(eq(projectDependency.organizationId, orgId)),
-    db
-      .select()
-      .from(initiativeHierarchyLink)
-      .where(eq(initiativeHierarchyLink.contextOrganizationId, orgId)),
-    db.select().from(initiativeProgram).where(eq(initiativeProgram.organizationId, orgId)),
-    db.select().from(initiativeProject).where(eq(initiativeProject.organizationId, orgId)),
-  ]);
-  return [
-    ...tasks.map((r) => ({
-      source: `task:${r.blockingTaskId}`,
-      target: `task:${r.blockedTaskId}`,
-      kind: 'task_dependency' as const,
-    })),
-    ...projects.map((r) => ({
-      source: `project:${r.blockingProjectId}`,
-      target: `project:${r.blockedProjectId}`,
-      kind: 'project_dependency' as const,
-    })),
-    ...hierarchy.map((r) => ({
-      source: `initiative:${r.parentInitiativeId}`,
-      target: `initiative:${r.childInitiativeId}`,
-      kind: 'contains' as const,
-    })),
-    ...programs.map((r) => ({
-      source: `initiative:${r.initiativeId}`,
-      target: `program:${r.programId}`,
-      kind: 'contributes' as const,
-    })),
-    ...initiatives.map((r) => ({
-      source: `initiative:${r.initiativeId}`,
-      target: `project:${r.projectId}`,
-      kind: 'contributes' as const,
-    })),
-  ];
-}
-
-function placementRelations(rows: Awaited<ReturnType<typeof readRows>>): GraphRelation[] {
-  const edges: GraphRelation[] = [];
-  const add = (source: string, target: string) => edges.push({ source, target, kind: 'contains' });
-  for (const t of rows.tasks) {
-    if (t.projectId) add(`project:${t.projectId}`, `task:${t.id}`);
-    else if (t.programId) add(`program:${t.programId}`, `task:${t.id}`);
-    if (t.parentTaskId) add(`task:${t.parentTaskId}`, `task:${t.id}`);
+/** Where each item sits: subtasks in Tasks, Tasks in Projects or Programs, Projects in Programs. */
+function placements(graph: WorkGraphRows): GraphRelation[] {
+  const relations: GraphRelation[] = [];
+  const contains = (source: string, target: string) =>
+    relations.push({ source, target, kind: 'contains' });
+  for (const task of graph.tasks) {
+    if (task.projectId !== null) contains(`project:${task.projectId}`, `task:${task.id}`);
+    else if (task.programId !== null) contains(`program:${task.programId}`, `task:${task.id}`);
+    if (task.parentTaskId !== null) contains(`task:${task.parentTaskId}`, `task:${task.id}`);
   }
-  for (const p of rows.projects) if (p.programId) add(`program:${p.programId}`, `project:${p.id}`);
-  return edges;
+  for (const project of graph.projects) {
+    if (project.programId !== null) {
+      contains(`program:${project.programId}`, `project:${project.id}`);
+    }
+  }
+  for (const initiative of graph.initiatives) {
+    if (initiative.parentId !== null) {
+      contains(`initiative:${initiative.parentId}`, `initiative:${initiative.id}`);
+    }
+  }
+  return relations;
+}
+
+/** Which Initiatives a Program or Project contributes to. */
+function contributions(
+  kind: 'program' | 'project',
+  rows: readonly (Row<'programs'> | Row<'projects'>)[],
+): GraphRelation[] {
+  return rows.flatMap((row) =>
+    row.initiativeIds.map((id) => ({
+      source: `initiative:${id}`,
+      target: `${kind}:${row.id}`,
+      kind: 'contributes' as const,
+    })),
+  );
 }
 
 /** Read live authorized nodes and relationships; denied objects never reach projection or counts. */
 export async function readGraphData(orgId: string, actorId: string): Promise<GraphData> {
-  const [rows, relations, canViewTask] = await Promise.all([
-    readRows(orgId),
-    readRelations(orgId),
-    buildTaskViewFilter(orgId, actorId),
-  ]);
-  const statuses = new Map(rows.statuses.map((s) => [s.id, s]));
-  const nodes: GraphWork[] = [];
-  const add = (
+  const graph = await readWorkspaceGraph({ orgId, actorId, closed: true });
+  const node = (
     kind: GraphWork['kind'],
-    row: { id: string; statusId: string; priority?: string | null },
+    row: Pick<Row<'tasks'>, 'id' | 'category' | 'statusName'> & { priority?: string },
     title: string,
-  ) => {
-    const status = statuses.get(row.statusId);
-    if (status)
-      nodes.push({
-        key: `${kind}:${row.id}`,
-        id: row.id,
-        kind,
-        title,
-        status: status.name,
-        category: status.category,
-        priority: row.priority ?? 'none',
-        href: entityHref(orgId, kind, row.id),
-      });
-  };
-  for (const t of rows.tasks.filter(canViewTask)) add('task', t, t.title);
-  for (const p of rows.projects) add('project', p, p.name);
-  for (const p of rows.programs) add('program', p, p.name);
-  for (const i of rows.initiatives) add('initiative', i, i.name);
-  const keys = await graphViewableKeys({ orgId, actorId }, nodes);
-  const visible = nodes.filter((n) => n.kind === 'task' || keys.has(n.key));
-  const allowed = new Set(visible.map((n) => n.key));
+  ): GraphWork => ({
+    key: `${kind}:${row.id}`,
+    id: row.id,
+    kind,
+    title,
+    status: row.statusName,
+    category: row.category,
+    priority: row.priority ?? 'none',
+    href: entityHref(orgId, kind, row.id),
+  });
   return {
-    nodes: visible,
-    relations: [...relations, ...placementRelations(rows)].filter(
-      (r) => allowed.has(r.source) && allowed.has(r.target),
-    ),
+    nodes: [
+      ...graph.tasks.map((row) => node('task', row, row.title)),
+      ...graph.projects.map((row) => node('project', row, row.name)),
+      ...graph.programs.map((row) => node('program', row, row.name)),
+      ...graph.initiatives.map((row) => node('initiative', row, row.name)),
+    ],
+    relations: [
+      ...graph.dependencies.map((edge) => ({
+        source: `${edge.kind}:${edge.blockingId}`,
+        target: `${edge.kind}:${edge.blockedId}`,
+        kind: edge.kind === 'task' ? ('task_dependency' as const) : ('project_dependency' as const),
+      })),
+      ...contributions('program', graph.programs),
+      ...contributions('project', graph.projects),
+      ...placements(graph),
+    ],
   };
 }

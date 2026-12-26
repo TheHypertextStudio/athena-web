@@ -1,0 +1,116 @@
+/** The shape of one dependency line, in screen pixels. Pure, so every surface can share it. */
+import type { GraphPoint } from '@docket/work/work-graph-arrange';
+import type { MapLevel } from '@docket/work/work-graph-map';
+
+/** A rectangle on screen. */
+export interface ScreenRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A curve with two control points. The arrowhead points from `bendEnd` to `end`. */
+export interface LineCurve {
+  readonly start: GraphPoint;
+  readonly bendStart: GraphPoint;
+  readonly bendEnd: GraphPoint;
+  readonly end: GraphPoint;
+}
+
+/** What a line joins and how closely it is being looked at. */
+export interface LineInput {
+  readonly from: ScreenRect;
+  readonly to: ScreenRect;
+  readonly level: MapLevel;
+  readonly zoom: number;
+  /** Sideways shift, used when another line runs the opposite way between the same two boxes. */
+  readonly offset: number;
+}
+
+/** Boxes in one column that are further apart than this have something between them. */
+const NEAR: Readonly<Record<MapLevel, number>> = { task: 40, container: 130, group: 280 };
+
+const right = (rect: ScreenRect) => rect.x + rect.width;
+const bottom = (rect: ScreenRect) => rect.y + rect.height;
+const down = (rect: ScreenRect, share: number) => rect.y + rect.height * share;
+
+/** Go around the right side of whatever sits between two boxes in one column. */
+function aroundRight({ from, to, level, zoom }: LineInput, gap: number): LineCurve {
+  const task = level === 'task';
+  const room = Math.min(task ? 34 : 60, Math.max(task ? 18 : 26, gap * 0.1));
+  const x = Math.max(right(from), right(to)) + room * Math.min(1, Math.max(zoom, 0.4)) * 1.3;
+  const start = { x: right(from), y: down(from, 0.7) };
+  const end = { x: right(to), y: down(to, 0.28) };
+  return { start, bendStart: { x, y: start.y }, bendEnd: { x, y: end.y }, end };
+}
+
+function upOrDown({ from, to, level, offset }: LineInput, below: boolean): LineCurve {
+  const left = Math.max(from.x, to.x);
+  const shared = Math.min(right(from), right(to)) - left;
+  const middle = shared > 40 && level !== 'task' ? left + shared / 2 + offset : null;
+  const start = {
+    x: middle ?? from.x + from.width / 2,
+    y: below ? bottom(from) : from.y,
+  };
+  const end = { x: middle ?? to.x + to.width / 2, y: below ? to.y : bottom(to) };
+  const pull = Math.min(Math.abs(end.y - start.y) * 0.5, 90) * (below ? 1 : -1);
+  return {
+    start,
+    bendStart: { x: start.x, y: start.y + pull },
+    bendEnd: { x: end.x, y: end.y - pull },
+    end,
+  };
+}
+
+function sideways({ from, to }: LineInput): LineCurve {
+  const back = right(to) < from.x;
+  const start = back ? { x: from.x, y: down(from, 0.7) } : { x: right(from), y: down(from, 0.5) };
+  const end = back ? { x: right(to), y: down(to, 0.7) } : { x: to.x, y: down(to, 0.5) };
+  const pull = Math.max(back ? 20 : 24, Math.abs(end.x - start.x) * 0.45) * (back ? -1 : 1);
+  return {
+    start,
+    bendStart: { x: start.x + pull, y: start.y },
+    bendEnd: { x: end.x - pull, y: end.y },
+    end,
+  };
+}
+
+/** Draw a direct line between two boxes, leaving and arriving on the sides that face each other. */
+export function lineCurve(input: LineInput): LineCurve {
+  const { from, to, level, zoom } = input;
+  const shared = to.x < right(from) && from.x < right(to);
+  const below = shared && to.y > bottom(from);
+  const above = shared && from.y > bottom(to);
+  if (!below && !above) return sideways(input);
+  const gap = (below ? to.y - bottom(from) : from.y - bottom(to)) / zoom;
+  const sameColumn = Math.abs(from.x - to.x) < from.width * 0.35;
+  return gap >= NEAR[level] && sameColumn ? aroundRight(input, gap) : upOrDown(input, below);
+}
+
+/** Pin a routed line's two ends to its boxes, which keep their exact sides at any zoom. */
+export function routedLine(
+  route: readonly GraphPoint[],
+  from: ScreenRect,
+  to: ScreenRect,
+): readonly GraphPoint[] {
+  return [
+    { x: right(from), y: down(from, 0.5) },
+    ...route.slice(1, -1),
+    { x: to.x, y: down(to, 0.5) },
+  ];
+}
+
+/** Whether any part of a rectangle, or the space between two, can be seen. */
+export function onScreen(
+  rects: readonly ScreenRect[],
+  size: Pick<ScreenRect, 'width' | 'height'>,
+): boolean {
+  const margin = 40;
+  return (
+    Math.min(...rects.map((rect) => rect.x)) < size.width + margin &&
+    Math.min(...rects.map((rect) => rect.y)) < size.height + margin &&
+    Math.max(...rects.map(right)) > -margin &&
+    Math.max(...rects.map(bottom)) > -margin
+  );
+}

@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  cameraBetween,
+  cameraForLevel,
+  cameraInto,
+  cameraShowing,
+  detailAt,
+  homeCamera,
+  itemAt,
+  levelAt,
+  levelsOf,
+  zoomAt,
+} from '@/components/work-graph/work-graph-camera';
+import { lineCurve, onScreen, routedLine } from '@/components/work-graph/work-graph-lines';
+import { fitTitle, topPadding } from '@/components/work-graph/work-graph-text';
+
+import { largeMap, mapOf, modelOf, VIEW } from './fixture';
+
+const first = <T>(items: Iterable<T>, matches: (item: T) => boolean): T => {
+  for (const item of items) if (matches(item)) return item;
+  throw new Error('Nothing matched');
+};
+
+describe('where the graph opens', () => {
+  it('shows all of a small graph with its Tasks readable', () => {
+    const map = mapOf(modelOf());
+    const home = homeCamera(map, VIEW);
+
+    expect(home.x).toBeGreaterThanOrEqual(VIEW.insets.left - 1);
+    expect(map.height * home.zoom).toBeLessThanOrEqual(700 - 160 + 1);
+    expect(levelsOf(map, VIEW)).toEqual(['tasks', 'details']);
+  });
+
+  it('starts a graph too large to fit at the top, with names wide enough to read', () => {
+    const map = largeMap(300);
+    const home = homeCamera(map, VIEW);
+    const group = first(map.items.values(), (item) => item.level === 'group');
+
+    expect(home.y).toBe(VIEW.insets.top);
+    expect(group.width * home.zoom).toBeGreaterThan(120);
+    // It scrolls down and not sideways.
+    expect(map.width * home.zoom).toBeLessThanOrEqual(VIEW.width);
+  });
+});
+
+describe('zoom levels', () => {
+  const map = largeMap(6);
+
+  it('goes from groups to Projects to Tasks to details', () => {
+    expect(levelsOf(map, VIEW)).toEqual(['groups', 'containers', 'tasks', 'details']);
+    expect([0.15, 0.34, 0.85, 1.6].map((zoom) => levelAt(map, zoom))).toEqual([
+      'groups',
+      'containers',
+      'tasks',
+      'details',
+    ]);
+  });
+
+  it('draws Task blocks only once a Project has room for its name above them', () => {
+    expect(detailAt(map, 0.2)).toMatchObject({ containers: 1, blocks: 0 });
+    expect(detailAt(map, 0.34)).toMatchObject({ blocks: 1, tasks: 0 });
+    expect(detailAt(map, 0.05)).toMatchObject({ containers: 0, containerLinks: 0 });
+  });
+
+  it('goes to the level a person picks', () => {
+    const camera = homeCamera(map, VIEW);
+    const request = { map, camera, view: VIEW, selectedId: null };
+
+    expect(cameraForLevel({ ...request, level: 'groups' })).toEqual(camera);
+    expect(levelAt(map, cameraForLevel({ ...request, level: 'containers' }).zoom)).toBe(
+      'containers',
+    );
+    expect(
+      levelAt(map, cameraForLevel({ ...request, level: 'tasks', selectedId: 't3' }).zoom),
+    ).toBe('tasks');
+  });
+});
+
+describe('moving the view', () => {
+  const map = largeMap(6);
+  const task = first(map.items.values(), (item) => item.level === 'task');
+
+  it('keeps the point under the pointer still while zooming', () => {
+    const before = { x: 10, y: 20, zoom: 0.5 };
+    const after = zoomAt(before, { x: 300, y: 200 }, 1.5);
+
+    expect((300 - after.x) / after.zoom).toBeCloseTo((300 - before.x) / before.zoom);
+    expect((200 - after.y) / after.zoom).toBeCloseTo((200 - before.y) / before.zoom);
+  });
+
+  it('finds the Task under a point, and the Project behind it when Tasks cannot be read', () => {
+    const near = cameraInto(task, VIEW);
+    const at = {
+      x: (task.x + task.width / 2) * near.zoom + near.x,
+      y: (task.y + task.height / 2) * near.zoom + near.y,
+    };
+    expect(itemAt(map, near, at)?.id).toBe(task.id);
+
+    const far = { x: 0, y: 0, zoom: 0.3 };
+    const point = { x: (task.x + 5) * 0.3, y: (task.y + 5) * 0.3 };
+    expect(itemAt(map, far, point)?.id).toBe(task.containerId);
+    expect(itemAt(map, far, { x: -500, y: -500 })).toBeNull();
+  });
+
+  it('moves no further than it must to show an item', () => {
+    const inside = cameraInto(task, VIEW);
+    expect(cameraShowing(task, inside, VIEW)).toEqual(inside);
+
+    const moved = cameraShowing(task, { ...inside, x: inside.x + 2000 }, VIEW);
+    expect(task.x * moved.zoom + moved.x + task.width * moved.zoom).toBeCloseTo(1000 - 24);
+  });
+
+  it('ends exactly where it was going', () => {
+    const from = { x: 0, y: 0, zoom: 0.2 };
+    const to = { x: -300, y: -100, zoom: 1 };
+
+    expect(cameraBetween(from, to, 1, VIEW)).toEqual(to);
+    expect(cameraBetween(from, to, 0, VIEW).x).toBeCloseTo(0);
+    const half = cameraBetween(from, to, 0.5, VIEW).zoom;
+    expect(half).toBeGreaterThan(0.2);
+    expect(half).toBeLessThan(1);
+  });
+});
+
+describe('dependency lines', () => {
+  const box = (x: number, y: number) => ({ x, y, width: 100, height: 40 });
+  const line = (from: ReturnType<typeof box>, to: ReturnType<typeof box>) =>
+    lineCurve({ from, to, level: 'task', zoom: 1, offset: 0 });
+
+  it('leaves and arrives on the sides that face each other', () => {
+    expect(line(box(0, 0), box(200, 0))).toMatchObject({ start: { x: 100 }, end: { x: 200 } });
+    expect(line(box(200, 0), box(0, 0))).toMatchObject({ start: { x: 200 }, end: { x: 100 } });
+    expect(line(box(0, 0), box(0, 60))).toMatchObject({ start: { y: 40 }, end: { y: 60 } });
+    expect(line(box(0, 60), box(0, 0))).toMatchObject({ start: { y: 60 }, end: { y: 40 } });
+  });
+
+  it('goes around whatever sits between two boxes in one column', () => {
+    const { start, bendStart, end } = line(box(0, 0), box(0, 300));
+
+    expect(start.x).toBe(100);
+    expect(end.x).toBe(100);
+    expect(bendStart.x).toBeGreaterThan(100);
+  });
+
+  it('pins a routed line to its boxes', () => {
+    const middle = { x: 150, y: 90 };
+    const route = [{ x: 1, y: 1 }, middle, { x: 2, y: 2 }];
+
+    expect(routedLine(route, box(0, 0), box(200, 0))).toEqual([
+      { x: 100, y: 20 },
+      middle,
+      { x: 200, y: 20 },
+    ]);
+  });
+
+  it('is skipped when nothing of it can be seen', () => {
+    expect(onScreen([box(-500, 0)], VIEW)).toBe(false);
+    // A line between two boxes off opposite edges still crosses the screen.
+    expect(onScreen([box(-500, 0), box(2000, 0)], VIEW)).toBe(true);
+  });
+});
+
+describe('fitting text', () => {
+  it('gives a long title more lines, but never more than the card holds', () => {
+    const long = 'Prepare the distribution licensing and purchase support for launch';
+
+    expect(fitTitle('Short', { width: 200, height: 68 })).toEqual({ titleLines: 1, spareLines: 2 });
+    expect(fitTitle(long, { width: 150, height: 48 }).titleLines).toBe(2);
+    expect(fitTitle(long, { width: 150, height: 20 })).toEqual({ titleLines: 1, spareLines: 0 });
+    expect(topPadding(48, 2)).toBe(4);
+    expect(topPadding(10, 2)).toBe(0);
+  });
+});

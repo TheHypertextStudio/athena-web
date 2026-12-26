@@ -28,8 +28,10 @@ import { type JSX, type ReactNode, useCallback, useEffect, useState } from 'reac
 
 /** Props for {@link CanvasInspector}. */
 export interface CanvasInspectorProps {
-  /** The subject's name. Truncates rather than wrapping — the column is narrow by design. */
+  /** The subject's name. Truncates unless `wrapTitle` is set, because the column is narrow. */
   readonly title: string;
+  /** Show the whole name on as many lines as it takes. */
+  readonly wrapTitle?: boolean;
   /** An optional glyph before the title (a status icon, a health dot). */
   readonly leading?: ReactNode;
   /** The close action's accessible name — it must say *what* closes, not just "Close". */
@@ -93,6 +95,7 @@ function edgeClasses(underneath: boolean): string {
 /** The graph inspector frame: a header with a way out, a scrolling body, and an optional footer. */
 export function CanvasInspector({
   title,
+  wrapTitle = false,
   leading,
   closeLabel,
   onClose,
@@ -111,7 +114,13 @@ export function CanvasInspector({
         )}
       >
         {leading}
-        <span className="text-on-surface text-title-small min-w-0 flex-1 truncate" title={title}>
+        <span
+          className={cn(
+            'text-on-surface text-title-small min-w-0 flex-1',
+            wrapTitle ? 'text-pretty break-words' : 'truncate',
+          )}
+          title={wrapTitle ? undefined : title}
+        >
           {title}
         </span>
         {actions}

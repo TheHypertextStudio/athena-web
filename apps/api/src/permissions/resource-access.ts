@@ -198,6 +198,55 @@ async function loadCallerOrgAccess(
   }));
 }
 
+async function loadTaskResourceFacts(
+  schema: typeof DbModule,
+  queryDatabase: ResourceAccessDatabase,
+  taskRefs: readonly ResourceAccessRef[],
+  facts: Map<string, ResourceFacts>,
+): Promise<void> {
+  if (taskRefs.length === 0) return;
+  const rows = await queryDatabase
+    .select({
+      id: schema.task.id,
+      organizationId: schema.task.organizationId,
+      visibility: schema.task.visibility,
+      teamId: schema.task.teamId,
+      projectId: schema.task.projectId,
+      programId: schema.task.programId,
+      projectProgramId: schema.project.programId,
+    })
+    .from(schema.task)
+    .leftJoin(
+      schema.project,
+      and(
+        eq(schema.project.id, schema.task.projectId),
+        eq(schema.project.organizationId, schema.task.organizationId),
+      ),
+    )
+    .where(
+      inArray(
+        schema.task.id,
+        taskRefs.map((ref) => ref.id),
+      ),
+    );
+  for (const row of rows) {
+    const ref = matchingRef(taskRefs, row.id, row.organizationId);
+    if (!ref) continue;
+    const effectiveProgramId = row.programId ?? row.projectProgramId;
+    facts.set(resourceAccessKey(ref), {
+      organizationId: row.organizationId,
+      visibility: row.visibility,
+      chain: [
+        { kind: 'task', id: row.id },
+        { kind: 'team', id: row.teamId },
+        ...(row.projectId ? [{ kind: 'project' as const, id: row.projectId }] : []),
+        ...(effectiveProgramId ? [{ kind: 'program' as const, id: effectiveProgramId }] : []),
+        { kind: 'organization', id: row.organizationId },
+      ],
+    });
+  }
+}
+
 async function loadResourceFacts(
   refs: readonly ResourceAccessRef[],
   database?: ResourceAccessDatabase,
@@ -212,40 +261,7 @@ async function loadResourceFacts(
     refsByKind.set(ref.kind, bucket);
   }
 
-  const taskRefs = refsByKind.get('task') ?? [];
-  if (taskRefs.length > 0) {
-    const rows = await queryDatabase
-      .select({
-        id: schema.task.id,
-        organizationId: schema.task.organizationId,
-        visibility: schema.task.visibility,
-        teamId: schema.task.teamId,
-        projectId: schema.task.projectId,
-        programId: schema.task.programId,
-      })
-      .from(schema.task)
-      .where(
-        inArray(
-          schema.task.id,
-          taskRefs.map((ref) => ref.id),
-        ),
-      );
-    for (const row of rows) {
-      const ref = matchingRef(taskRefs, row.id, row.organizationId);
-      if (!ref) continue;
-      facts.set(resourceAccessKey(ref), {
-        organizationId: row.organizationId,
-        visibility: row.visibility,
-        chain: [
-          { kind: 'task', id: row.id },
-          { kind: 'team', id: row.teamId },
-          ...(row.projectId ? [{ kind: 'project' as const, id: row.projectId }] : []),
-          ...(row.programId ? [{ kind: 'program' as const, id: row.programId }] : []),
-          { kind: 'organization', id: row.organizationId },
-        ],
-      });
-    }
-  }
+  await loadTaskResourceFacts(schema, queryDatabase, refsByKind.get('task') ?? [], facts);
 
   const projectRefs = refsByKind.get('project') ?? [];
   if (projectRefs.length > 0) {

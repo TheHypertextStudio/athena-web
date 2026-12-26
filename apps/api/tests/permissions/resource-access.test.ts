@@ -158,7 +158,6 @@ describe('resource access permission service', () => {
       organizationId,
       teamId,
       projectId,
-      programId,
       visibility: 'public',
     });
     const refs: ResourceAccessRef[] = [

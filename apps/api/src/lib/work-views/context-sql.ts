@@ -19,6 +19,40 @@ export interface WorkViewSqlContext extends Record<string, unknown> {
   readonly kind: string;
 }
 
+function compileInitiativeTaskContextSql(initiativeId: string): SQL {
+  return sql`(${compileTenantRelationHasValueSql(
+    WORK_VIEW_RELATIONS.projectInitiatives,
+    compileTenantScalarRelationIdSql(
+      WORK_VIEW_SCALAR_RELATIONS.project,
+      sql`e.project_id`,
+      sql`e.organization_id`,
+    ),
+    sql`e.organization_id`,
+    initiativeId,
+  )} or ${compileTenantRelationHasValueSql(
+    WORK_VIEW_RELATIONS.programInitiatives,
+    compileTenantScalarRelationIdSql(
+      WORK_VIEW_SCALAR_RELATIONS.program,
+      sql`e.program_id`,
+      sql`e.organization_id`,
+    ),
+    sql`e.organization_id`,
+    initiativeId,
+  )} or exists (
+    select 1 from project p
+    where p.id=e.project_id and p.organization_id=e.organization_id
+      and ${compileTenantRelationHasValueSql(
+        WORK_VIEW_RELATIONS.programInitiatives,
+        compileTenantScalarRelationIdSql(
+          WORK_VIEW_SCALAR_RELATIONS.program,
+          sql`p.program_id`,
+          sql`p.organization_id`,
+        ),
+        sql`p.organization_id`,
+        initiativeId,
+      )}))`;
+}
+
 /**
  * Compile the target membership predicate for a work-view context.
  *
@@ -88,25 +122,7 @@ export function compileContextSql(
     case 'initiative': {
       const initiativeId = String(context['initiativeId']);
       if (target === 'task') {
-        return sql`(${compileTenantRelationHasValueSql(
-          WORK_VIEW_RELATIONS.projectInitiatives,
-          compileTenantScalarRelationIdSql(
-            WORK_VIEW_SCALAR_RELATIONS.project,
-            sql`e.project_id`,
-            sql`e.organization_id`,
-          ),
-          sql`e.organization_id`,
-          initiativeId,
-        )} or ${compileTenantRelationHasValueSql(
-          WORK_VIEW_RELATIONS.programInitiatives,
-          compileTenantScalarRelationIdSql(
-            WORK_VIEW_SCALAR_RELATIONS.program,
-            sql`e.program_id`,
-            sql`e.organization_id`,
-          ),
-          sql`e.organization_id`,
-          initiativeId,
-        )})`;
+        return compileInitiativeTaskContextSql(initiativeId);
       }
       if (target === 'project')
         return compileTenantRelationHasValueSql(

@@ -305,6 +305,36 @@ export async function createAthenaAssignment(
   return { ...created, activeSessionId: sessionId };
 }
 
+async function taskBelongsToInitiative(
+  assignment: Pick<AthenaAssignmentRow, 'entityId' | 'organizationId'>,
+  taskId: string,
+): Promise<boolean> {
+  const [child] = await db
+    .select({ id: task.id })
+    .from(task)
+    .leftJoin(
+      project,
+      and(eq(project.id, task.projectId), eq(project.organizationId, task.organizationId)),
+    )
+    .leftJoin(initiativeProject, eq(initiativeProject.projectId, task.projectId))
+    .leftJoin(
+      initiativeProgram,
+      eq(initiativeProgram.programId, sql`coalesce(${task.programId}, ${project.programId})`),
+    )
+    .where(
+      and(
+        eq(task.id, taskId),
+        eq(task.organizationId, assignment.organizationId),
+        or(
+          eq(initiativeProject.initiativeId, assignment.entityId),
+          eq(initiativeProgram.initiativeId, assignment.entityId),
+        ),
+      ),
+    )
+    .limit(1);
+  return Boolean(child);
+}
+
 /** Whether an emitted Docket subject is inside an assignment's current entity subtree. */
 export async function eventIsInAssignmentScope(
   assignment: AthenaAssignmentRow,
@@ -370,23 +400,7 @@ export async function eventIsInAssignmentScope(
     return Boolean(linked);
   }
   if (subject.type !== 'task') return false;
-  const [child] = await db
-    .select({ id: task.id })
-    .from(task)
-    .leftJoin(initiativeProject, eq(initiativeProject.projectId, task.projectId))
-    .leftJoin(initiativeProgram, eq(initiativeProgram.programId, task.programId))
-    .where(
-      and(
-        eq(task.id, subject.id),
-        eq(task.organizationId, assignment.organizationId),
-        or(
-          eq(initiativeProject.initiativeId, assignment.entityId),
-          eq(initiativeProgram.initiativeId, assignment.entityId),
-        ),
-      ),
-    )
-    .limit(1);
-  return Boolean(child);
+  return taskBelongsToInitiative(assignment, subject.id);
 }
 
 /** Outcome counts for a scheduled trigger sweep. */

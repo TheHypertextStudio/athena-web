@@ -26,12 +26,21 @@ function grantResourceSql(target: ViewTarget, entityAlias: string): SQL {
           entityColumn(entityAlias, 'organization_id'),
           sql`g.resource_id`,
         )})
-        or (g.resource_kind='program' and ${compileTenantScalarRelationHasValueSql(
+        or (g.resource_kind='program' and (${compileTenantScalarRelationHasValueSql(
           WORK_VIEW_SCALAR_RELATIONS.program,
           entityColumn(entityAlias, 'program_id'),
           entityColumn(entityAlias, 'organization_id'),
           sql`g.resource_id`,
-        )}))))`;
+        )} or exists (
+          select 1 from project p
+          where p.id=${entityColumn(entityAlias, 'project_id')}
+            and p.organization_id=${entityColumn(entityAlias, 'organization_id')}
+            and ${compileTenantScalarRelationHasValueSql(
+              WORK_VIEW_SCALAR_RELATIONS.program,
+              sql`p.program_id`,
+              sql`p.organization_id`,
+              sql`g.resource_id`,
+            )}))))))`;
     case 'project':
       return sql`(${direct} or (g.cascades and (${organization}
         or (g.resource_kind='team' and ${compileProjectHasTeamSql(

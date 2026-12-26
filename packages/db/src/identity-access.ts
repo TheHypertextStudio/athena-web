@@ -92,15 +92,29 @@ export async function ancestorChain(target: ResourceRef, db: Database): Promise<
   const chain: ResourceRef[] = [target];
 
   if (target.kind === 'task') {
-    const rows = await db.select().from(task).where(eq(task.id, target.id)).limit(1);
+    const rows = await db
+      .select({
+        teamId: task.teamId,
+        projectId: task.projectId,
+        programId: task.programId,
+        projectProgramId: project.programId,
+      })
+      .from(task)
+      .leftJoin(
+        project,
+        and(eq(project.id, task.projectId), eq(project.organizationId, task.organizationId)),
+      )
+      .where(eq(task.id, target.id))
+      .limit(1);
     const taskRow = rows[0];
     if (taskRow) {
       chain.push({ kind: 'team', id: taskRow.teamId, orgId: target.orgId });
       if (taskRow.projectId) {
         chain.push({ kind: 'project', id: taskRow.projectId, orgId: target.orgId });
       }
-      if (taskRow.programId) {
-        chain.push({ kind: 'program', id: taskRow.programId, orgId: target.orgId });
+      const effectiveProgramId = taskRow.programId ?? taskRow.projectProgramId;
+      if (effectiveProgramId) {
+        chain.push({ kind: 'program', id: effectiveProgramId, orgId: target.orgId });
       }
     }
   } else if (target.kind === 'project') {
@@ -183,6 +197,24 @@ export async function loadExplicitAuthorizationFacts(
   return { kind: 'ready', facts };
 }
 
+function loadTaskAuthRows(db: Database, taskIds: readonly string[]) {
+  if (taskIds.length === 0) return Promise.resolve([]);
+  return db
+    .select({
+      id: task.id,
+      teamId: task.teamId,
+      projectId: task.projectId,
+      programId: task.programId,
+      projectProgramId: project.programId,
+    })
+    .from(task)
+    .leftJoin(
+      project,
+      and(eq(project.id, task.projectId), eq(project.organizationId, task.organizationId)),
+    )
+    .where(inArray(task.id, [...taskIds]));
+}
+
 /**
  * Load explicit authorization facts for many targets with one principal and grant hydration.
  *
@@ -219,18 +251,7 @@ export async function loadExplicitAuthorizationFactsBatch(
   const projectIds = localTargets
     .filter((target) => target.kind === 'project')
     .map((target) => target.id);
-  const taskRows =
-    taskIds.length === 0
-      ? []
-      : await db
-          .select({
-            id: task.id,
-            teamId: task.teamId,
-            projectId: task.projectId,
-            programId: task.programId,
-          })
-          .from(task)
-          .where(inArray(task.id, taskIds));
+  const taskRows = await loadTaskAuthRows(db, taskIds);
   const projectRows =
     projectIds.length === 0
       ? []
@@ -249,7 +270,10 @@ export async function loadExplicitAuthorizationFactsBatch(
       if (row) {
         chain.push({ kind: 'team', id: row.teamId, orgId: target.orgId });
         if (row.projectId) chain.push({ kind: 'project', id: row.projectId, orgId: target.orgId });
-        if (row.programId) chain.push({ kind: 'program', id: row.programId, orgId: target.orgId });
+        const effectiveProgramId = row.programId ?? row.projectProgramId;
+        if (effectiveProgramId) {
+          chain.push({ kind: 'program', id: effectiveProgramId, orgId: target.orgId });
+        }
       }
     } else if (target.kind === 'project') {
       const row = projectsById.get(target.id);

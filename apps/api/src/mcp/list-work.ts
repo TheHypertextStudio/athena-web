@@ -27,10 +27,10 @@ import {
   projectLabel,
   task,
   taskDependency,
-  taskLabel,
   team,
 } from '@docket/db';
 import { and, desc, eq, exists, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { taskLabelCondition, taskProgramCondition } from './list-work-task-filters';
 import type { SQL } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -454,21 +454,6 @@ async function taskRowNames(orgId: string, rows: readonly TaskRowRefs[]): Promis
   return { actors, projects, parents, cycles };
 }
 
-/** The task predicate for a `label` filter, or nothing when none was given. */
-async function taskLabelCondition(
-  orgId: string,
-  label: string | undefined,
-): Promise<SQL | undefined> {
-  if (label === undefined) return undefined;
-  const labelId = await resolveDescriptor(orgId, 'label', label, 'label');
-  return exists(
-    db
-      .select({ one: sql`1` })
-      .from(taskLabel)
-      .where(and(eq(taskLabel.taskId, task.id), eq(taskLabel.labelId, labelId))),
-  );
-}
-
 /**
  * Build and run the task query.
  *
@@ -501,7 +486,7 @@ async function listTasks(
   ]);
   if (teamId !== undefined) where.push(eq(task.teamId, teamId));
   if (projectId !== undefined) where.push(eq(task.projectId, projectId));
-  if (programId !== undefined) where.push(eq(task.programId, programId));
+  if (programId !== undefined) where.push(taskProgramCondition(programId));
   if (assigneeId !== undefined) where.push(eq(task.assigneeId, assigneeId));
   if (delegateId !== undefined) where.push(eq(task.delegateId, delegateId));
   if (cycleId !== undefined) where.push(eq(task.cycleId, cycleId));

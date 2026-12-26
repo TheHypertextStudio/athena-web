@@ -174,7 +174,6 @@ beforeAll(async () => {
         title: 'Adapter task',
         teamId,
         projectId,
-        programId,
         state: 'todo',
         statusId: statusId('task', 'todo'),
       })

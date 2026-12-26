@@ -53,7 +53,13 @@ export {
   type AnyWorkViewFilter,
 } from './work-view/definitions';
 
-export { InitiativeViewRow, ProgramViewRow, ProjectViewRow, TaskViewRow } from './work-view/rows';
+export {
+  InitiativeViewRow,
+  ProgramViewRow,
+  ProjectViewRow,
+  TaskViewRow,
+  WorkViewLiveSession,
+} from './work-view/rows';
 
 export {
   InitiativeWorkViewQueryRequest,

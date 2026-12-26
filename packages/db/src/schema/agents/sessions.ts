@@ -178,6 +178,11 @@ export const agentSession = pgTable(
     index('agent_session_owner_idx').on(t.ownerUserId, t.createdAt),
     index('agent_session_context_org_idx').on(t.contextOrganizationId, t.createdAt),
     index('agent_session_agent_idx').on(t.agentId),
+    index('agent_session_live_task_idx')
+      .on(t.taskId, t.createdAt)
+      .where(
+        sql`${t.taskId} IS NOT NULL AND ${t.status} IN ('pending', 'running', 'awaiting_input', 'awaiting_approval', 'failed')`,
+      ),
     uniqueIndex('agent_session_id_owner_uq').on(t.id, t.ownerUserId),
     uniqueIndex('agent_session_id_org_uq').on(t.id, t.organizationId),
     unique('agent_session_id_owner_context_org_uq').on(

@@ -47,6 +47,16 @@ const baseRow = {
   isContext: z.boolean().default(false),
 };
 
+/** Live or errored agent session pill metadata projected onto a task work-view row. */
+export const WorkViewLiveSession = z
+  .object({
+    id: z.string().min(1),
+    status: z.enum(['pending', 'running', 'awaiting_input', 'awaiting_approval', 'failed']),
+  })
+  .strict();
+/** A validated task work-view live session pill projection. */
+export type WorkViewLiveSession = z.infer<typeof WorkViewLiveSession>;
+
 /** Task projection returned by the work-view query operation. */
 export const TaskViewRow = z
   .object({
@@ -80,6 +90,7 @@ export const TaskViewRow = z
     blocking: z.boolean(),
     unfiled: z.boolean(),
     archived: z.boolean(),
+    liveSession: WorkViewLiveSession.nullable().default(null),
   })
   .strict();
 /** A validated Task work-view row. */

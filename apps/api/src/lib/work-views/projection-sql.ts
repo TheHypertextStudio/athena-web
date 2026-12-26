@@ -98,7 +98,10 @@ function entityDisplay(): SQL {
 }
 
 const projections = {
-  task: (): SQL => sql`${base()}, ${workTemplateProjectionSql('task')},
+  task: (
+    _context: WorkViewSqlContext,
+    execution: WorkViewSqlExecution,
+  ): SQL => sql`${base()}, ${workTemplateProjectionSql('task')},
     e.id, e.title, e.description, e.state as status, e.priority,
     ${entityDisplay()} as display,
     ${scalarRelation(WORK_VIEW_SCALAR_RELATIONS.actor, 'assignee_id')} as assignee,
@@ -118,7 +121,23 @@ const projections = {
     )} as labels, ${scalarRelation(WORK_VIEW_SCALAR_RELATIONS.actor, 'created_by')} as creator,
     e.start_date, e.due_date, e.created_at, e.updated_at, e.estimate, e.estimate_minutes,
     e._blocked as blocked, e._blocking as blocking, e._unfiled as unfiled,
-    e._archived as archived`,
+    e._archived as archived,
+    (select json_build_object('id', s.id, 'status', s.status)
+      from agent_session s
+      where s.task_id = e.id
+        and s.status in ('pending', 'running', 'awaiting_input', 'awaiting_approval', 'failed')
+        and (
+          (s.executor_kind = 'registered_agent' and s.organization_id = e.organization_id)
+          or (${execution.userId}::text is not null and s.executor_kind = 'athena' and s.owner_user_id = ${execution.userId})
+        )
+      order by case s.status
+        when 'awaiting_approval' then 0
+        when 'running' then 1
+        when 'awaiting_input' then 2
+        when 'pending' then 3
+        else 4
+      end, s.created_at desc
+      limit 1) as live_session`,
   project: (): SQL => sql`${base()}, ${workTemplateProjectionSql('project')},
     e.id, e.name, e.summary, e.status, e.priority, e.health,
     ${scalarRelation(WORK_VIEW_SCALAR_RELATIONS.actor, 'lead_id')} as lead,

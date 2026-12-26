@@ -80,6 +80,13 @@ export const SETTINGS_NODES = {
     'Choose which destinations your sidebar shows and their order, on web and mobile.',
     ['navigation', 'customize sidebar', 'hide', 'reorder', 'menu'],
   ),
+  profileLanding: personalNode(
+    'profile-landing',
+    'profile',
+    'Start page',
+    'Choose where Docket opens when you sign in or visit the root URL.',
+    ['landing', 'home', 'startup', 'default workspace'],
+  ),
   athenaWorkingPreferences: personalNode(
     'athena-working-preferences',
     'athena',

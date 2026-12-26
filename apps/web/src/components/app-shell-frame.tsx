@@ -11,7 +11,6 @@ import {
   TabBar,
   useContextState,
   useShellSidebar,
-  type Workspace,
   type WorkspaceNavKey,
 } from '@docket/ui/components';
 import {
@@ -75,6 +74,7 @@ import { athenaHref } from '@/lib/athena/query-defs';
 import type { PersonalAthenaContext } from '@/lib/athena/presentation';
 import { usePersistedDensity } from '@/hooks/use-persisted-density';
 import { AutomaticDailyPlanning } from '@/components/daily-planning/automatic-daily-planning';
+import { useShellWorkspaces } from '@/components/use-workspace-attention-counts';
 
 import {
   homeKeyFromPath,
@@ -588,6 +588,7 @@ function AppShellInner({
   );
   const unreadCount = unreadCountQ.data?.unread ?? 0;
   const sidebarPersonalization = useSidebarPersonalization(!identityUnknown);
+  const workspaces = useShellWorkspaces(orgs, !identityUnknown);
 
   useEffect(() => {
     // The first client pass must restore before it writes. Writing the default value here used to
@@ -599,16 +600,6 @@ function AppShellInner({
     }
     if (userId) writeDensity(userId, density);
   }, [density, persistedDensity, setDensity, userId]);
-
-  const workspaces = useMemo<readonly Workspace[]>(
-    () =>
-      orgs.map((o) => ({
-        id: o.id,
-        name: o.name,
-        avatar: o.avatar,
-      })),
-    [orgs],
-  );
 
   const [lastOrgId, setLastOrgId] = useState<string | null>(() => readLastOrg(userId));
   useEffect(() => {

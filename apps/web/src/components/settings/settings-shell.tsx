@@ -27,11 +27,12 @@ import {
   DialogTitle,
   Surface,
 } from '@docket/ui/primitives';
-import { type Workspace, WorkspaceSwitcher } from '@docket/ui/components';
+import { WorkspaceSwitcher } from '@docket/ui/components';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { type JSX, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useActiveOrg } from '@/components/active-org';
+import { useShellWorkspaces } from '@/components/use-workspace-attention-counts';
 import { useAppPathname } from '@/lib/app-location';
 import { CREATE_WORKSPACE_PATH } from '@/lib/workspace-creation';
 import {
@@ -147,10 +148,7 @@ export function SettingsShell({ active, children }: SettingsShellProps): JSX.Ele
     };
   }, [router]);
 
-  const workspaces = useMemo<readonly Workspace[]>(
-    () => orgs.map((org) => ({ id: org.id, name: org.name, avatar: org.avatar })),
-    [orgs],
-  );
+  const workspaces = useShellWorkspaces(orgs, active);
 
   // Legacy template links immediately replace themselves with a dedicated workspace route.
   if (!active || /\/settings\/templates(?:\/|$)/.test(pathname)) return <>{children}</>;

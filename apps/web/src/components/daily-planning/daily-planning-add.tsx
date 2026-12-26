@@ -24,15 +24,18 @@ import { EntityList, EntityListRow, EntitySelect, InlineBanner } from '@docket/u
 import { useId, useRef, useState, type JSX } from 'react';
 import Link from '@/components/docket-link';
 import type { ReadyPlanningController } from './daily-planning-controller';
+import type { DailyWorkBrowserController } from './daily-work-browser-controller';
 import type { DailyWorkScope } from './daily-planning-queries';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { formatDuration } from '@/components/time-tracking/format-duration';
 
+export type { DailyWorkBrowserController };
+
 type WorkItem = NonNullable<
-  ReadyPlanningController['searchQ']['data']
+  DailyWorkBrowserController['searchQ']['data']
 >['pages'][number]['items'][number];
 
-function clearTaskFilters(plan: ReadyPlanningController): void {
+function clearTaskFilters(plan: DailyWorkBrowserController): void {
   plan.setWorkOrganization('');
   plan.setDueOnly(false);
   plan.setWorkScope('mine');
@@ -41,7 +44,7 @@ function clearTaskFilters(plan: ReadyPlanningController): void {
 function ActiveWorkFilters({
   plan,
 }: {
-  readonly plan: ReadyPlanningController;
+  readonly plan: DailyWorkBrowserController;
 }): JSX.Element | null {
   const scope = {
     mine: '',
@@ -81,7 +84,7 @@ function taskSelection(item: WorkItem) {
   };
 }
 
-function WorkFilters({ plan }: { readonly plan: ReadyPlanningController }): JSX.Element {
+function WorkFilters({ plan }: { readonly plan: DailyWorkBrowserController }): JSX.Element {
   const workspaces = plan.searchQ.data?.pages[0]?.workspaces ?? [];
   const dueOnlyId = useId();
   const count =
@@ -155,7 +158,7 @@ function BrowserToolbar({
   plan,
   onSelect,
 }: {
-  readonly plan: ReadyPlanningController;
+  readonly plan: DailyWorkBrowserController;
   readonly onSelect: () => void;
 }): JSX.Element {
   const { openCreate } = useCreateObject();
@@ -241,7 +244,7 @@ function WorkRow({
   selected,
   onSelect,
 }: {
-  readonly plan: ReadyPlanningController;
+  readonly plan: DailyWorkBrowserController;
   readonly item: WorkItem;
   readonly bulk: boolean;
   readonly selected: boolean;
@@ -305,7 +308,7 @@ function BrowserStatus({
   count,
   allInPlan,
 }: {
-  readonly plan: ReadyPlanningController;
+  readonly plan: DailyWorkBrowserController;
   readonly count: number;
   readonly allInPlan: boolean;
 }): JSX.Element | null {
@@ -362,7 +365,7 @@ function BrowserStatus({
   );
 }
 
-function useWorkSelection(plan: ReadyPlanningController) {
+function useWorkSelection(plan: DailyWorkBrowserController) {
   const [bulk, setBulk] = useState(false);
   const [selected, setSelected] = useState(new Map<string, WorkItem>());
   const loaded = [
@@ -435,7 +438,7 @@ function BulkActions({
 export function ExistingWorkBrowser({
   plan,
 }: {
-  readonly plan: ReadyPlanningController;
+  readonly plan: DailyWorkBrowserController;
 }): JSX.Element {
   const selection = useWorkSelection(plan);
   return (

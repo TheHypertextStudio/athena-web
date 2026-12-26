@@ -13,6 +13,7 @@ import {
 } from '@docket/ui/lib/browser-storage';
 
 import DocketLink from '@/components/docket-link';
+import { LAST_ORG_COOKIE_NAME } from '@/lib/resolve-landing-path';
 import type { ReactNode } from 'react';
 
 /** homeKeyFromPath derives a stable app shell storage or navigation key. */
@@ -97,10 +98,13 @@ export function readLastOrg(userId: string | null): string | null {
   return readStoredString(lastOrgStorageKey(userId));
 }
 
-/** writeLastOrg writes persisted app shell preferences to browser storage. */
+/** writeLastOrg writes persisted app shell preferences to browser storage and a server-readable cookie. */
 export function writeLastOrg(userId: string | null, orgId: string): void {
   if (!userId) return;
   writeStoredValue(lastOrgStorageKey(userId), orgId);
+  if (typeof document !== 'undefined') {
+    document.cookie = `${LAST_ORG_COOKIE_NAME}=${encodeURIComponent(orgId)}; Path=/; SameSite=Lax; Max-Age=31536000`;
+  }
 }
 
 /** densityStorageKey derives a stable app shell storage or navigation key. */

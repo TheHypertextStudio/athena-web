@@ -11,6 +11,7 @@ import SuggestedTasks from '@/components/today/suggested-tasks';
 import { withoutReviews, useNeedsYouItems } from '@/components/today/agent-reviews';
 import NeedsAttention from '@/components/today/needs-attention';
 import { MorningReview } from '@/components/today/morning-review';
+import { PullFromOrgAction } from '@/components/today/pull-from-org-dialog';
 import { TodayPrompt } from '@/components/today/today-prompt';
 import DayPlan from '@/components/today/day-plan';
 import { WorkingNow } from '@/components/today/working-now';
@@ -170,6 +171,44 @@ function useViewerFirstName(): string | undefined {
  * the same day on every route, and the remaining two read better stacked in one column than split
  * into panes that each get a third of the width.
  */
+function RestingTodayActions({
+  data,
+  activeOrgId,
+  orgName,
+  date,
+  displayTimezone,
+  railVisible,
+  onRefetch,
+}: {
+  readonly data: TodayPayload | null;
+  readonly activeOrgId: string | null;
+  readonly orgName: (orgId: string) => string;
+  readonly date: string;
+  readonly displayTimezone: string;
+  readonly railVisible: boolean;
+  readonly onRefetch: () => void;
+}): JSX.Element | null {
+  if (data?.planState === 'active') return null;
+  const plan = data?.plan ?? [];
+  return (
+    <div className="flex flex-col gap-3">
+      <TodayPrompt
+        orgId={activeOrgId}
+        orgLabel={activeOrgId ? orgName(activeOrgId) : 'your workspace'}
+        onCaptured={onRefetch}
+        captureOnly={railVisible}
+      />
+      <PullFromOrgAction
+        date={date}
+        displayTimezone={displayTimezone}
+        plannedTaskIds={plan.map((item) => item.id)}
+        nextSort={Math.max(-1, ...plan.map((item) => item.sort)) + 1}
+        onAdded={onRefetch}
+      />
+    </div>
+  );
+}
+
 export default function TodayPage(): JSX.Element {
   const { data, loading, error, refetch, orgName, heading, activeOrgId, date, displayTimezone } =
     useTodayData();
@@ -180,9 +219,6 @@ export default function TodayPage(): JSX.Element {
 
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col gap-10 px-5 pt-10 pb-20 @2xl:px-8 @2xl:pt-14">
-      {/* The date used to sit inline at the title's own size, differing only in weight — thirty
-          characters of 22px text reading as one run-on rather than as a title with a date under it.
-          Two lines, two sizes: the title carries the page, the date supports it. */}
       <Stack gap={1} className="shrink-0">
         <h1 aria-label="Today" className="text-on-surface text-title-large">
           Today
@@ -192,14 +228,15 @@ export default function TodayPage(): JSX.Element {
 
       <DailyPlanningEntry date={date} />
 
-      {data?.planState !== 'active' ? (
-        <TodayPrompt
-          orgId={activeOrgId}
-          orgLabel={activeOrgId ? orgName(activeOrgId) : 'your workspace'}
-          onCaptured={refetch}
-          captureOnly={railVisible}
-        />
-      ) : null}
+      <RestingTodayActions
+        data={data}
+        activeOrgId={activeOrgId}
+        orgName={orgName}
+        date={date}
+        displayTimezone={displayTimezone}
+        railVisible={railVisible}
+        onRefetch={refetch}
+      />
 
       <MorningReview onChanged={refetch} />
 

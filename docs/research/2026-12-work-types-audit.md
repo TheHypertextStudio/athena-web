@@ -7,8 +7,8 @@ app (product launch, fundraising campaign). The job pipeline was read from sourc
 
 A work template could already set how work **starts**. Until this change it could not set how work
 **looks** once it existed: every Initiative showed the same Overview whatever it was for. The
-smallest fix is one optional `screen` on the template definition. It needs no new kind of work, no
-per-template status set and no new relationship.
+smallest fix is one optional `screen` on the template definition. That fix alone needs no new kind of
+work, no per-template status set and no new relationship.
 
 ## What a template can change
 
@@ -19,7 +19,7 @@ per-template status set and no new relationship.
 | Starting status                  | Yes                   | `defaultStatusKey`                                                                   |
 | Child work, dates, dependencies  | Yes                   | `blueprint`, `docs/engineering/specs/work-template-blueprints.md`                    |
 | Repeating work                   | Programs only         | `defaultSchedules`                                                                   |
-| The set of statuses              | No, by design         | Statuses belong to the workspace or a team (`packages/db/src/schema/work-status.ts`) |
+| The set of statuses              | Not yet (planned, D5) | Statuses belong to the workspace or a team (`packages/db/src/schema/work-status.ts`) |
 | Fields                           | Initiatives, one goal | `screen.measure` and `initiative.goal`, added with this audit                        |
 | What the page leads with         | Initiatives only      | `screen`, added with this audit                                                      |
 | Default list view                | No                    | Saved views are separate (`domains/work/src/contracts/saved-view.ts`)                |
@@ -66,12 +66,18 @@ per-template status set and no new relationship.
    gallery outlines display the chosen screen.
 3. **Screens for Projects.** Not built. A hiring Project or a grant application would lead with its
    deadline and next Task. `WorkScreen` can be reused; the page is `project-detail-client.tsx`.
-4. **Typed fields on Tasks.** Not built and not recommended yet. It touches every list, filter,
-   import and the MCP tool budget. Build it when a kind of work that belongs in Docket needs it.
+4. **Typed fields on every kind of work.** Planned, not built. The approved
+   [work templates overview](../superpowers/specs/2026-09-14-work-templates-overview-design.md)
+   (D5 and section 8) lets a template define its own properties. It touches every list, filter,
+   import and the MCP tool budget, so it needs its own design before code.
+5. **A status set per template.** Planned, not built (D5). Every status still maps to one of the
+   five categories, so boards and filters that mix templates can group by category.
+
+An earlier version of this audit advised against items 4 and 5. The overview is the decision, and
+this audit now follows it.
 
 ## What was not chosen
 
-- **Per-template statuses.** They would split every board and filter that groups by status.
 - **A separate Campaign or Launch object.** Each would need its own permissions, search and links.
 
 ## Limits

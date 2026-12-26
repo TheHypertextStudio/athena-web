@@ -9,9 +9,15 @@ Plan projects and your day in one workspace.
 
 Docket keeps a team's projects and each person's daily schedule together. You break a project into tasks, then put those tasks on your calendar.
 
-## Use it
+## Status
 
-[Sign up at clearthedocket.com](https://clearthedocket.com). A personal workspace is free. [The guide](https://app.clearthedocket.com/docs/guides/what-docket-is) explains how tasks, projects, programs and initiatives fit together.
+Docket is in active development, and you can use it today at [clearthedocket.com](https://clearthedocket.com). A personal workspace is free. Athena, its built-in assistant, is invite-only for now.
+
+Docket runs as a hosted service. There is no supported way to host it yourself yet.
+
+## Install
+
+There is nothing to install. [Sign up](https://clearthedocket.com), then read [the guide](https://app.clearthedocket.com/docs/guides/what-docket-is), which explains how tasks, projects, programs and initiatives fit together.
 
 Docket also has an MCP server, so AI assistants can read and update your work. To add it to Claude Code:
 
@@ -19,13 +25,13 @@ Docket also has an MCP server, so AI assistants can read and update your work. T
 claude mcp add --transport http docket https://api.clearthedocket.com/mcp
 ```
 
-## Status
+## Build
 
-Docket is in active development. Athena, its built-in assistant, is invite-only for now.
+Installing Docket's dependencies needs access to private Hypertext Studio packages, so only Studio members can build it today. [Development](docs/DEVELOPMENT.md) has the steps.
 
-Docket runs as a hosted service. There is no supported way to host it yourself yet.
+## Code
 
-## The code
+Docket is written in TypeScript. The folders and this repository still use Athena, an earlier name, in places.
 
 | Folder     | Contents                                                   |
 | ---------- | ---------------------------------------------------------- |
@@ -34,9 +40,10 @@ Docket runs as a hosted service. There is no supported way to host it yourself y
 | `domains`  | Business rules shared by the apps                          |
 | `packages` | Shared libraries, including the database and design system |
 
-## Run it locally
+## Documentation
 
-Installing Docket's dependencies needs access to private Hypertext Studio packages, so only Studio members can build it today. [Development](docs/DEVELOPMENT.md) has the steps.
+- [User guide](https://app.clearthedocket.com/docs/guides/what-docket-is)
+- [Development](docs/DEVELOPMENT.md)
 
 ## Contributing
 

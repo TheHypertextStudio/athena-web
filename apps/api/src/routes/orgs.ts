@@ -63,6 +63,7 @@ import { deliverableRoutes } from './deliverables';
 import emailSuggestions from './email-suggestions';
 import entityDisplay from './entity-display';
 import dependencyGraph from './dependency-graph';
+import workGraph from './work-graph';
 import grants from './grants';
 import initiatives from './initiatives';
 import integrations from './integrations';
@@ -431,6 +432,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/work-resources', workResources)
   .route('/:orgId/tasks', tasks)
   .route('/:orgId/graph', dependencyGraph)
+  .route('/:orgId/work-graph', workGraph)
   .route('/:orgId/initiatives', initiatives)
   .route('/:orgId/programs', programs)
   .route('/:orgId/cycles', cycles)

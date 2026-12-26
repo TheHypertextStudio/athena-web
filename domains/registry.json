@@ -218,6 +218,8 @@
       "publicExports": [
         "./ids",
         "./graph-layout",
+        "./work-graph",
+        "./work-graph-contract",
         "./task-contract",
         "./task-drafting",
         "./task-titles",

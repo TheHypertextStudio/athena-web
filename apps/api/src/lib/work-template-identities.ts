@@ -98,6 +98,33 @@ export async function getWorkTemplateDisplay(
   return displayOf(row);
 }
 
+/**
+ * Read how each of the given templates is shown today, at its latest published version.
+ *
+ * @remarks
+ * For surfaces that draw many items at once and need one name and icon per template, not the pinned
+ * version of every item. Templates that are not published to the workspace are left out.
+ *
+ * @param orgId - Workspace that owns the templates.
+ * @param ids - Template ids to look up. Repeats are fine.
+ */
+export async function loadWorkTemplateDisplays(
+  orgId: string,
+  ids: readonly string[],
+): Promise<WorkTemplateDisplay[]> {
+  if (ids.length === 0) return [];
+  const rows = await publishedDisplayQuery().where(
+    and(
+      eq(template.organizationId, orgId),
+      inArray(template.id, [...new Set(ids)]),
+      eq(template.scope, 'organization'),
+      inArray(template.publicationState, ['published', 'archived']),
+      eq(workTypeVersion.id, latest.id),
+    ),
+  );
+  return rows.map(displayOf);
+}
+
 /** Discover bounded published choices offered for the destination team, without draft/body data. */
 export async function listWorkTemplateChoices(
   orgId: string,

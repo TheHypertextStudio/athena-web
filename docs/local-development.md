@@ -276,7 +276,7 @@ Apple Developer console the Services ID's return URL must be `https://<host>/api
 ### Webhooks
 
 - **GitHub firehose** — handled by the **shared dev GitHub App** → the shared anchor's
-  `/v1/ingest/github`; real events are exercised on the shared instance. (For an isolated personal
+  `/internal/ingest/github`; real events are exercised on the shared instance. (For an isolated personal
   firehose, the same `pnpm bootstrap:project` tunnel step exposes your own stack—point a personal GitHub
   App's webhook at it.)
 - **Stripe** — no tunnel; use the Stripe CLI (`stripe listen`), and locally the billing gateway is

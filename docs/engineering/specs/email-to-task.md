@@ -367,7 +367,7 @@ Each phase is independently shippable and testable; ordering puts the riskiest e
 
 ## 13. Out of scope for v1 (documented future)
 
-- Real-time push via Gmail Pub/Sub `watch` + a `RealGmailObserver` + `/v1/ingest/gmail`. The
+- Real-time push via Gmail Pub/Sub `watch` + a `RealGmailObserver` + `/internal/ingest/gmail`. The
   pipeline is designed so push swaps in for the pull sweep without re-architecting.
 - Additional attachment kinds: `file` (via the existing `BlobStore` port), `drive`.
 - Replying to email from within Docket.

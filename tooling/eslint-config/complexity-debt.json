@@ -6475,12 +6475,8 @@
   },
   "scripts/integration-providers.ts": {
     "max-lines": {
-      "max": 764,
-      "excess": 264
-    },
-    "max-lines-per-function": {
-      "max": 84,
-      "excess": 4
+      "max": 570,
+      "excess": 70
     }
   },
   "scripts/launch-scorecard.ts": {

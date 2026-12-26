@@ -699,30 +699,46 @@ gcloud run services update docket-api --region=<REGION> --project=<PROJECT_ID>
 
 ### OAuth connector providers (GitHub / Linear / Google)
 
-Connectors (and social sign-in) only work when the provider's OAuth client id **and** secret are
-present and real — `buildAuthOptions` mounts each provider only when `isRealValue()` is true, so a
-missing/`placeholder` value leaves the provider cleanly **un**mounted (no fake "connected"). The
-six vars (`{GOOGLE,GITHUB,LINEAR}_CLIENT_{ID,SECRET}`, all optional, API-only) are already wired:
-their Secret Manager secrets exist (seeded with `placeholder`) and the `deploy-api` `secrets:`
-block injects them as `:latest`. So the deploy is green today with connectors honestly dormant.
+Connectors and social sign-in work only when the provider's keys are present and real.
+`buildAuthOptions` mounts a provider only when `isRealValue()` accepts its values, so a missing key
+leaves that provider off instead of half working. Production keeps these keys as secrets on the API
+Worker, `docket-api-production`, which passes them to the container when the container starts.
 
-**To activate a provider**, register an OAuth app, then replace its placeholder secret value(s)
-and redeploy. Browser linking uses the product origin so Better Auth's session cookie remains
-first-party through the frontend's same-origin gateway:
-
-| Provider | Register at                                                  | Callback URL                                                   | Secrets to set                                                                                                                               |
-| -------- | ------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub   | GitHub → Settings → Developer settings → GitHub Apps         | `https://docket.hypertext.studio/api/auth/callback/github`     | `docket-github-app-client-id`, `docket-github-app-client-secret`; connector additionally needs App ID, slug, private key, and webhook secret |
-| Linear   | Linear → Settings → API → OAuth applications                 | `https://docket-api.hypertext.studio/api/auth/callback/linear` | `docket-linear-client-id`, `docket-linear-client-secret`, `docket-linear-webhook-secret`                                                     |
-| Google   | Google Cloud Console → APIs & Services → Credentials → OAuth | `https://docket.hypertext.studio/api/auth/callback/google`     | `docket-google-client-id`, `docket-google-client-secret`                                                                                     |
+`pnpm provider:keys` stores them straight from the files the providers hand out. Nobody copies a
+secret by hand, and it prints names and addresses only.
 
 ```bash
-# Prefer the reviewed, environment-aware writer so values are classified and bound correctly:
-pnpm integrations -- --env production --provider github
+# Check first. Nothing changes without --apply.
+pnpm provider:keys --google ~/Downloads/client_secret.json
+pnpm provider:keys --github-key ~/Downloads/docket.private-key.pem --github-app-id <APP_ID>
 
-# Pick up the new :latest values (either re-run the deploy workflow, or update in place):
-gcloud run services update docket-api --region=us-central1 --project=athena-services
+# Then store the keys.
+pnpm provider:keys --google ~/Downloads/client_secret.json --apply
 ```
+
+**Google.** Create a Web client in Google Cloud Console → APIs & Services → Credentials, then
+download its JSON file. Browser linking uses the product origin so the session cookie stays
+first-party. The command stops if the file lacks a redirect address that production needs, such as
+`https://app.clearthedocket.com/api/auth/callback/google`.
+
+**GitHub.** Open the GitHub App's settings and generate a private key. The key is enough for the
+command to read the App's slug and client id, list any missing permission or event, and set the
+webhook address and a new signing secret. The App needs read access to Issues, Pull requests and
+Contents, and these events: Issues, Issue comment, Pull request, Pull request review comment, Push.
+Signing in to Docket with GitHub also needs `GITHUB_APP_CLIENT_SECRET`, which the command can't read.
+
+GitHub sends updates to `https://api.clearthedocket.com/internal/ingest/github`. Every address under
+`/v1` needs a signed-in person, so an App pointed at `/v1/ingest/github` gets a 401 for each update.
+The command stores the signing secret before it changes the address, because the API can't check an
+update without it.
+
+**Linear.** Register an OAuth application in Linear → Settings → API with the callback
+`https://app.clearthedocket.com/api/auth/callback/linear`, then store `LINEAR_CLIENT_ID`,
+`LINEAR_CLIENT_SECRET` and `LINEAR_WEBHOOK_SECRET` on the same Worker.
+
+Release the API after storing keys. A running container keeps the values it started with. Each
+workspace then connects the provider in Docket's settings, which is what matches incoming updates to
+that workspace.
 
 Google sign-in requests only `openid email profile`. Connector actions add scopes incrementally:
 
@@ -740,11 +756,8 @@ in Google Cloud. Existing plaintext Google bearer tokens are invalidated by migr
 surface as needs-reauth; the next consent stores encrypted tokens.
 
 Linear's OAuth application webhook is separate from its OAuth credential. Configure it to send at
-least Issue events to `https://docket-api.hypertext.studio/internal/ingest/linear`, then store the
-signing secret shown on the webhook detail page as `docket-linear-webhook-secret`. Mount it on the
-API as `LINEAR_WEBHOOK_SECRET=docket-linear-webhook-secret:latest`. `pnpm integrations` collects and
-writes this value for local, staging, or production without placing it in the repository. Create the
-Secret Manager entry before adding the Cloud Run mount: referencing a missing secret fails deploy.
+least Issue events to `https://api.clearthedocket.com/internal/ingest/linear`, then store the signing
+secret from the webhook's detail page as `LINEAR_WEBHOOK_SECRET`.
 
 ### Operator SSO — Google Workspace groups gate the admin console
 

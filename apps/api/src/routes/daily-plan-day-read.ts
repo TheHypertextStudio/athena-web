@@ -222,12 +222,10 @@ export async function buildDayRead(
   date: string,
   row: typeof dailyPlanDay.$inferSelect | undefined,
 ): Promise<z.input<typeof dayReadOut>> {
-  const preferences = await loadSchedulingPreferences(db, hubId);
-  const [hubRow] = await db
-    .select({ preferences: hub.preferences })
-    .from(hub)
-    .where(eq(hub.id, hubId))
-    .limit(1);
+  const [preferences, [hubRow]] = await Promise.all([
+    loadSchedulingPreferences(db, hubId),
+    db.select({ preferences: hub.preferences }).from(hub).where(eq(hub.id, hubId)).limit(1),
+  ]);
   const timezone = hubRow?.preferences.timezone ?? preferences.timezone;
   const dayStart = instantAt(date, 0, timezone);
   const dayEnd = instantAt(addDays(date, 1), 0, timezone);

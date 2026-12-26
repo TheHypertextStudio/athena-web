@@ -172,12 +172,6 @@ export async function readCalendarItemsInRange(
   if (input.layerIds !== undefined && input.layerIds.length > 0) {
     layerFilters.push(inArray(calendarLayer.id, [...input.layerIds]));
   }
-  const layerRows = await db
-    .select()
-    .from(calendarLayer)
-    .where(and(...layerFilters))
-    .orderBy(asc(calendarLayer.title));
-
   const itemFilters = [
     eq(calendarItem.userId, input.userId),
     eq(calendarLayer.selected, true),
@@ -193,12 +187,20 @@ export async function readCalendarItemsInRange(
 
   const rangeCondition = calendarItemOverlapCondition(input.start, input.end);
 
-  const itemRows = await db
-    .select({ item: calendarItem, layer: calendarLayer, connection: calendarConnection })
-    .from(calendarItem)
-    .innerJoin(calendarLayer, eq(calendarLayer.id, calendarItem.layerId))
-    .leftJoin(calendarConnection, eq(calendarConnection.id, calendarItem.connectionId))
-    .where(and(...itemFilters, rangeCondition));
+  const [layerRows, itemRows, storedPreferences] = await Promise.all([
+    db
+      .select()
+      .from(calendarLayer)
+      .where(and(...layerFilters))
+      .orderBy(asc(calendarLayer.title)),
+    db
+      .select({ item: calendarItem, layer: calendarLayer, connection: calendarConnection })
+      .from(calendarItem)
+      .innerJoin(calendarLayer, eq(calendarLayer.id, calendarItem.layerId))
+      .leftJoin(calendarConnection, eq(calendarConnection.id, calendarItem.connectionId))
+      .where(and(...itemFilters, rangeCondition)),
+    readPreferredCalendarLayerMap(db, input.userId),
+  ]);
 
   const linkedTasksByItem = await hydrateLinkedTasks(
     db,
@@ -218,7 +220,6 @@ export async function readCalendarItemsInRange(
       eventIdentity: item.eventIdentity ?? null,
       occurrenceIdentity: item.occurrenceIdentity ?? null,
     }));
-  const storedPreferences = await readPreferredCalendarLayerMap(db, input.userId);
   const canonicalLayers = canonicalizeCalendarLayers(layers, {
     preferredLayerIdByLayerId: storedPreferences,
   });

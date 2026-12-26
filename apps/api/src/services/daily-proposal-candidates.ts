@@ -3,7 +3,7 @@ import { actor, dailyPlanItem, db, task, taskDependency } from '@docket/db';
 import type { DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
 import type { ProposalCandidate } from '@docket/planning/daily-proposal';
 import type { Interval } from '@docket/planning/intervals';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, isNull, or } from 'drizzle-orm';
 import { resolveResourceAccess, resourceAccessKey } from '../permissions/resource-access';
 import { visibleProjectNames } from '../routes/daily-plan-day-read';
 import { topologicalOrder, type DependencyEdge } from './scheduling/day-planner';
@@ -30,7 +30,10 @@ export interface ProposalCandidatesInput {
   readonly now: Date;
 }
 
-type TaskRow = typeof task.$inferSelect;
+// A description can run to pages and a proposal never reads it, so it stays in the database.
+const { description: _description, ...candidateColumns } = getTableColumns(task);
+
+type TaskRow = Omit<typeof task.$inferSelect, 'description'>;
 
 async function selectedAndMine(
   input: ProposalCandidatesInput,
@@ -59,7 +62,7 @@ async function selectedAndMine(
   const actorIds = memberships.map((membership) => membership.id);
   if (actorIds.length === 0 && selectedIds.size === 0) return { rows: [], selectedIds };
   const rows = await db
-    .select()
+    .select(candidateColumns)
     .from(task)
     .where(
       and(

@@ -138,6 +138,36 @@ export async function readCalendarSettings(
   };
 }
 
+interface AgendaCalendarFilter {
+  readonly date: string;
+  readonly connectionIds?: readonly string[] | undefined;
+  readonly calendarIds?: readonly string[] | undefined;
+}
+
+/**
+ * Read the day's calendar events, or none when they can't be read.
+ *
+ * Provider enrichment is additive. A stale/malformed synced row must never suppress the user's
+ * Docket timeboxes or turn the shell's always-present agenda into a 500 response.
+ */
+async function loadCalendarEntriesOrNone(
+  userId: string,
+  start: Date,
+  end: Date,
+  options: AgendaCalendarFilter,
+): Promise<z.input<typeof AgendaOut>['entries']> {
+  try {
+    return await buildGoogleCalendarAgendaEntries(userId, start, end, options);
+  } catch (error) {
+    console.warn('[agenda] calendar enrichment failed; returning Docket timeboxes', {
+      userId,
+      date: options.date,
+      error,
+    });
+    return [];
+  }
+}
+
 /** Build a combined day agenda for one user. */
 export async function buildAgendaPayload(
   userId: string,
@@ -150,25 +180,15 @@ export async function buildAgendaPayload(
     calendarIds?: readonly string[] | undefined;
   },
 ): Promise<z.input<typeof AgendaOut>> {
-  const taskEntries = await loadPlannedAgendaEntries(userId, options.date);
-
   const start = options.dayStart ?? new Date(`${options.date}T00:00:00.000Z`);
   const end = options.dayEnd ?? new Date(start.getTime() + 24 * 60 * 60_000);
 
-  let eventEntries: z.input<typeof AgendaOut>['entries'] = [];
-  if (options.includeGoogleCalendar !== false) {
-    try {
-      eventEntries = await buildGoogleCalendarAgendaEntries(userId, start, end, options);
-    } catch (error) {
-      // Provider enrichment is additive. A stale/malformed synced row must never suppress the
-      // user's Docket timeboxes or turn the shell's always-present agenda into a 500 response.
-      console.warn('[agenda] calendar enrichment failed; returning Docket timeboxes', {
-        userId,
-        date: options.date,
-        error,
-      });
-    }
-  }
+  const [taskEntries, eventEntries] = await Promise.all([
+    loadPlannedAgendaEntries(userId, options.date),
+    options.includeGoogleCalendar === false
+      ? []
+      : loadCalendarEntriesOrNone(userId, start, end, options),
+  ]);
 
   const entries = [...taskEntries, ...eventEntries].sort((a, b) => {
     const aStart = a.kind === 'task_timebox' ? a.startsAt : (a.event.startsAt ?? '');

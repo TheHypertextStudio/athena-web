@@ -46,7 +46,8 @@ export type ScheduledBillingReconciliationResult =
  * Run the scheduled billing pass without letting deployment state imply mutation permission.
  *
  * @param database - Docket billing mirror.
- * @param gateway - Stripe provider boundary.
+ * @param gateway - Opens the Stripe provider boundary. Called only when the mode reads from Stripe,
+ *   because opening it fails on a deployment that has no Stripe key.
  * @param blob - Private evidence storage used only in active mode.
  * @param now - Stable timestamp for the pass.
  * @param options - Explicit rollout mode and optional Dashboard attestation.
@@ -54,14 +55,14 @@ export type ScheduledBillingReconciliationResult =
  */
 export async function runScheduledBillingReconciliation(
   database: Database,
-  gateway: BillingGateway,
+  gateway: () => BillingGateway,
   blob: BlobStore,
   now: Date,
   options: ScheduledBillingReconciliationOptions,
 ): Promise<ScheduledBillingReconciliationResult> {
   if (options.mode === 'off') return { mode: 'off', swept: false };
   if (options.mode === 'shadow') {
-    const audit = await auditBillingLaunch(database, gateway, now, {
+    const audit = await auditBillingLaunch(database, gateway(), now, {
       ...(options.singleSubscriptionRedirectVerifiedAt
         ? {
             singleSubscriptionRedirectVerifiedAt: options.singleSubscriptionRedirectVerifiedAt,
@@ -70,6 +71,6 @@ export async function runScheduledBillingReconciliation(
     });
     return { mode: 'shadow', swept: false, audit };
   }
-  const result = await reconcileBilling(database, gateway, blob, now);
+  const result = await reconcileBilling(database, gateway(), blob, now);
   return { mode: 'active', swept: true, ...result };
 }

@@ -91,7 +91,7 @@ const cron = new Hono()
     if (!authorized(c)) return c.json({ error: 'unauthorized' }, 401);
     const result = await runScheduledBillingReconciliation(
       db,
-      getContainer().billing,
+      () => getContainer().billing,
       getContainer().blob,
       new Date(),
       {

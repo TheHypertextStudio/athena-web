@@ -52,6 +52,20 @@ async function billingFixture(): Promise<{
 }
 
 describe('runScheduledBillingReconciliation', () => {
+  it('succeeds while off on a deployment that has no Stripe key', async () => {
+    const result = await runScheduledBillingReconciliation(
+      db,
+      () => {
+        throw new Error('no Stripe key');
+      },
+      blobDouble(),
+      new Date('2026-08-25T01:00:00.000Z'),
+      { mode: 'off' },
+    );
+
+    expect(result).toEqual({ mode: 'off', swept: false });
+  });
+
   it('makes no provider call while reconciliation is off', async () => {
     const gateway = new InMemoryBillingGateway();
     const listCustomers = vi.spyOn(gateway, 'listCustomers');
@@ -59,7 +73,7 @@ describe('runScheduledBillingReconciliation', () => {
 
     const result = await runScheduledBillingReconciliation(
       db,
-      gateway,
+      () => gateway,
       blobDouble(),
       new Date('2026-08-25T01:00:00.000Z'),
       { mode: 'off' },
@@ -75,7 +89,7 @@ describe('runScheduledBillingReconciliation', () => {
 
     const result = await runScheduledBillingReconciliation(
       db,
-      gateway,
+      () => gateway,
       blobDouble(),
       new Date('2026-08-25T01:00:00.000Z'),
       {
@@ -103,7 +117,7 @@ describe('runScheduledBillingReconciliation', () => {
 
     const result = await runScheduledBillingReconciliation(
       db,
-      gateway,
+      () => gateway,
       blobDouble(),
       new Date('2026-08-25T01:00:00.000Z'),
       { mode: 'active' },

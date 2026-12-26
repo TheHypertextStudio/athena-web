@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  COMPOSER_DRAFT_TTL_DAYS,
   ComposerDraftCreate,
   ComposerDraftListQuery,
   ComposerDraftPatch,
@@ -199,11 +198,5 @@ describe('composerDraftTitle', () => {
     expect(composerDraftTitle({ kind: 'task' })).toBeNull();
     expect(composerDraftTitle({ kind: 'task', title: '   ' })).toBeNull();
     expect(composerDraftTitle({ kind: 'team', name: '' })).toBeNull();
-  });
-});
-
-describe('COMPOSER_DRAFT_TTL_DAYS', () => {
-  it('is half a year', () => {
-    expect(COMPOSER_DRAFT_TTL_DAYS).toBe(183);
   });
 });

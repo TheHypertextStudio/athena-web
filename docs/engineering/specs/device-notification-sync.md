@@ -24,7 +24,7 @@ It is context for Athena, not a notification history product.
 | Expiry                            | `apps/api/src/services/device-notifications/expiry.ts`                                   |
 | Routes                            | `apps/api/src/routes/me-device-notifications.ts`                                         |
 | Body limit                        | `apps/api/src/app.ts`, `MAX_DEVICE_NOTIFICATION_BATCH_BYTES` in `lib/http-limits.ts`     |
-| Daily expiry sweep                | `POST /cron/expired-drafts-sweep` in `apps/api/src/routes/cron.ts`                       |
+| Daily expiry sweep                | `POST /cron/expired-device-notifications-sweep` in `apps/api/src/routes/cron.ts`         |
 | Account export                    | `apps/api/src/account/export-device-notifications.ts` → `personal.deviceNotifications`   |
 
 ## Data
@@ -120,9 +120,9 @@ Deletion rows are one per scope per person. A later delete keeps the greater of 
 new time, so a late-arriving delete with an earlier `before` never moves a scope's time backwards.
 The rows are never pruned.
 
-Expired rows are left out of every read at once and deleted two ways, neither a new worker: each
-upload first deletes the uploader's own expired rows, and the existing daily
-`expired-drafts-sweep` cron tick deletes everyone's, so a person who stops syncing still loses their
+Expired rows are left out of every read at once and deleted two ways: each
+upload first deletes the uploader's own expired rows, and the daily
+`expired-device-notifications-sweep` cron job deletes everyone's, so a person who stops syncing still loses their
 rows on schedule. The local dev scheduler runs the same sweep.
 
 ## Decisions

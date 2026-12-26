@@ -176,11 +176,11 @@ export const JOBS: readonly CronJob[] = [
       'Docket: usage ledger rollup (recomputes recent AI token days and snapshots Postgres and object storage per owner).',
   },
   {
-    name: 'docket-expired-drafts-sweep',
-    path: '/internal/cron/expired-drafts-sweep',
+    name: 'docket-expired-device-notifications-sweep',
+    path: '/internal/cron/expired-device-notifications-sweep',
     schedule: '30 3 * * *',
     description:
-      'Docket: expired composer-draft sweep (deletes saved composer drafts past their expiresAt; reads already leave them out).',
+      'Docket: expired phone notification sweep (deletes synced notifications past their device’s retention; reads already leave them out).',
   },
   // User schedules still have a five-minute floor (AthenaTriggerCreate.scheduleMinutes min 5).
   // A one-minute sweep collects completed Lattice work promptly and recovers missed immediate

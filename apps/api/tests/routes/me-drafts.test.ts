@@ -17,7 +17,6 @@ import {
   seedUserWithHub,
 } from '../support/routes-harness';
 import type meDraftsRouter from '../../src/routes/me-drafts';
-import { sweepExpiredComposerDrafts } from '../../src/routes/composer-draft-sweep';
 
 let schema!: typeof DbModule;
 let db!: typeof DbModule.db;
@@ -84,13 +83,6 @@ async function listIds(app: App, query = ''): Promise<string[]> {
   return (await body<ComposerDraftListOut>(res)).items.map((item) => item.id);
 }
 
-/** Move a draft's expiry directly, since the API never lets a caller set it. */
-async function setExpiry(id: string, expiresAt: Date): Promise<void> {
-  await db.update(schema.composerDraft).set({ expiresAt }).where(eq(schema.composerDraft.id, id));
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
  * Let the clock advance past one millisecond. The database stamps `updatedAt` from a
  * millisecond-resolution clock under test, so two saves in one instant would tie on the sort key.
@@ -110,7 +102,6 @@ describe('/v1/me/drafts', () => {
       title: 'Segment donors',
       payload: { kind: 'task', title: '  Segment donors ' },
     });
-    expect(Date.parse(draft.expiresAt)).toBeGreaterThan(Date.now() + 180 * DAY_MS);
     expect(await listIds(app)).toEqual([draft.id]);
 
     const saved = await patch(app, draft.id, 0, { kind: 'task', title: 'Segment lapsed donors' });
@@ -218,40 +209,16 @@ describe('/v1/me/drafts', () => {
     expect(await listIds(app)).toEqual([first.id, second.id]);
   });
 
-  it('renews the expiry on every save', async () => {
+  it('keeps a draft saved while drafts still expired', async () => {
     const { app, orgId } = await seedOwner();
-    const draft = await saveDraft(app, orgId, { kind: 'initiative', name: 'Spring' });
-    const soon = new Date(Date.now() + DAY_MS);
-    await setExpiry(draft.id, soon);
-    const saved = await body<ComposerDraftOut>(
-      await patch(app, draft.id, 0, { kind: 'initiative', name: 'Spring giving' }),
-    );
-    expect(Date.parse(saved.expiresAt)).toBeGreaterThan(soon.getTime() + 180 * DAY_MS);
-  });
-
-  it('leaves an expired draft out of the list and every member route', async () => {
-    const { app, orgId } = await seedOwner();
-    const live = await saveDraft(app, orgId, { kind: 'task', title: 'Live' });
-    const expired = await saveDraft(app, orgId, { kind: 'task', title: 'Expired' });
-    await setExpiry(expired.id, new Date(Date.now() - DAY_MS));
-    expect(await listIds(app)).toEqual([live.id]);
-    expect((await app.request(`/${expired.id}`)).status).toBe(404);
-    expect((await patch(app, expired.id, 0, { kind: 'task', title: 'Back' })).status).toBe(404);
-    expect((await app.request(`/${expired.id}`, { method: 'DELETE' })).status).toBe(404);
-  });
-
-  it('sweeps only the drafts whose expiry has passed', async () => {
-    const { app, orgId } = await seedOwner();
-    const live = await saveDraft(app, orgId, { kind: 'task', title: 'Live' });
-    const expired = await saveDraft(app, orgId, { kind: 'task', title: 'Expired' });
-    const now = new Date();
-    await setExpiry(expired.id, new Date(now.getTime() - 1));
-    const result = await sweepExpiredComposerDrafts(now);
-    expect(result.deleted).toBeGreaterThanOrEqual(1);
-    const remaining = await db
-      .select({ id: schema.composerDraft.id })
-      .from(schema.composerDraft)
-      .where(eq(schema.composerDraft.organizationId, orgId));
-    expect(remaining.map((row) => row.id)).toEqual([live.id]);
+    const old = await saveDraft(app, orgId, { kind: 'task', title: 'From last year' });
+    await db
+      .update(schema.composerDraft)
+      .set({ expiresAt: new Date('2020-01-01T00:00:00Z') })
+      .where(eq(schema.composerDraft.id, old.id));
+    expect(await listIds(app)).toEqual([old.id]);
+    expect((await app.request(`/${old.id}`)).status).toBe(200);
+    expect((await patch(app, old.id, 0, { kind: 'task', title: 'Edited' })).status).toBe(200);
+    expect((await app.request(`/${old.id}`, { method: 'DELETE' })).status).toBe(204);
   });
 });

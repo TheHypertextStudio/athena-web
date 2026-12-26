@@ -129,8 +129,8 @@ export const RUNNER_CRON_JOBS: readonly RunnerCronJob[] = [
   },
   { name: 'docket-usage-rollup', path: '/internal/cron/usage-rollup', schedule: '0 4 * * *' },
   {
-    name: 'docket-expired-drafts-sweep',
-    path: '/internal/cron/expired-drafts-sweep',
+    name: 'docket-expired-device-notifications-sweep',
+    path: '/internal/cron/expired-device-notifications-sweep',
     schedule: '30 3 * * *',
   },
   { name: 'docket-athena-triggers', path: ATHENA_TRIGGERS_PATH, schedule: '* * * * *' },

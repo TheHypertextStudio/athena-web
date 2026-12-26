@@ -10,8 +10,8 @@
 A composer draft is the unsent state of one of the five global create composers: task, project,
 initiative, program, and team. It is kept on the server so a person can close the composer, reload,
 or change device and pick the draft back up. The behaviour follows Linear's: closing a composer with
-typed text asks whether to save the draft, saved drafts are listed on a Drafts page reachable from the
-sidebar, and a draft expires six months after its last edit.
+typed text asks whether to save the draft, and saved drafts are listed on a Drafts page reachable from
+the sidebar. A draft is kept until the person sends or deletes it.
 
 ## Ownership
 
@@ -21,7 +21,6 @@ sidebar, and a draft expires six months after its last edit.
 | Table                                     | `packages/db/src/schema/composer-draft.ts` (`composer_draft`, migration 0134)                  |
 | Store: load, list, create, patch, delete  | `apps/api/src/lib/composer-draft/store.ts`                                                     |
 | Personal routes                           | `apps/api/src/routes/me-drafts.ts` → `/v1/me/drafts`                                           |
-| Expiry sweep                              | `apps/api/src/routes/composer-draft-sweep.ts`, `POST /cron/expired-drafts-sweep`, daily        |
 | Resume preference                         | `domains/planning/src/contracts/hub-preferences.ts` (`composer.resumeDrafts`), `routes/hub.ts` |
 | Web reads, writes, and cache              | `apps/web/src/lib/drafts/defs.ts`                                                              |
 | Autosave and the row's life               | `apps/web/src/components/composer/use-composer-draft-persistence.ts`                           |
@@ -45,8 +44,10 @@ when it is stale. The composer holds the whole draft, so its rebase is a replay 
 over whatever the server has now: last writer wins, which is the right answer for one person's own
 draft open in two tabs. A draft of one kind cannot be rewritten as another (`422`).
 
-`expires_at` is 183 days after the last edit and every write renews it. The sweep deletes expired
-rows once a day; reads never return one, so a race with the sweep is invisible.
+Drafts do not expire. The Android app keeps shared text and unsent notes as drafts too, and deleting
+those on a timer would lose something the person never sent. The `expires_at` column is left over from
+when drafts lasted 183 days. It defaults to a date that never comes, and only the database's
+template-copy checks read it, to tell whether a draft still uses a template.
 
 ## Lifecycle
 
@@ -54,8 +55,7 @@ rows once a day; reads never return one, so a race with the sweep is invisible.
 pristine ──typed text──▶ dirty ──600 ms quiet──▶ saved ──┬── Create ──────▶ committed (row deleted)
                                                         ├── Save draft ──▶ kept (row stays)
                                                         ├── Discard ─────▶ discarded (row deleted)
-                                                        ├── navigate ────▶ kept, pointer written
-                                                        └── 183 days ────▶ expired (swept)
+                                                        └── navigate ────▶ kept, pointer written
 ```
 
 - **Pristine → dirty.** The shell's rule: typed text in the title, summary, or body. Property picks
@@ -116,7 +116,7 @@ on hydrate.
 ## Testing
 
 Contract round-trips in `domains/work/tests/composer-draft-contract.test.ts`; the API's create, list,
-patch, 412, delete, filters, and sweep in `apps/api/tests/routes/me-drafts.test.ts`; the hook's debounce,
+patch, 412, delete, and filters in `apps/api/tests/routes/me-drafts.test.ts`; the hook's debounce,
 queue, rebase, answers, and resume in `apps/web/tests/composers/use-composer-draft-persistence.test.tsx`;
 the chip and prompt in `composer-drafts-shell.test.tsx`; the page in `apps/web/tests/drafts/`; the
 sidebar rule in `packages/ui/tests/components/shell/sidebar-drafts-destination.test.tsx`.

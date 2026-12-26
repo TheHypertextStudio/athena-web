@@ -49,7 +49,6 @@ function draft(id: string, kind: ComposerDraftOut['kind'], organizationId = ORG_
     title: null,
     createdAt: now,
     updatedAt: now,
-    expiresAt: now,
   } as ComposerDraftOut;
 }
 

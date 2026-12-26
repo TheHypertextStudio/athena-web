@@ -128,7 +128,6 @@ function row(overrides: Partial<ComposerDraftOut> = {}): ComposerDraftOut {
     title: null,
     createdAt: now,
     updatedAt: now,
-    expiresAt: now,
     ...overrides,
   } as ComposerDraftOut;
 }

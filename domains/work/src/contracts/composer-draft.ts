@@ -9,8 +9,7 @@ import { WorkTypeId, WorkTypeVersionId } from '../ids';
  * later, on any device. Each payload mirrors that composer's own draft value field for field, with
  * every field optional, so a partially filled form round-trips without the server knowing which
  * fields the form requires. The server validates the shape and derives a title for lists; it
- * never interprets the fields. A draft expires {@link COMPOSER_DRAFT_TTL_DAYS} days after its last
- * edit.
+ * never interprets the fields. A draft is kept until its owner sends or deletes it.
  *
  * Ids are the branded ids the pickers hold; a status is the workspace's own status key, exactly as
  * the create bodies carry it.
@@ -24,9 +23,6 @@ import { Priority } from '../task-contract';
 import { Health, Visibility } from './capability';
 import { InitiativePriority, InitiativeStatus, InitiativeUpdateCadence } from './initiative';
 import { ProgramStatus } from './program';
-
-/** How long a draft stays reachable after its last edit. */
-export const COMPOSER_DRAFT_TTL_DAYS = 183;
 
 /** The composers whose unsent state is saved. */
 export const ComposerDraftKind = z
@@ -276,7 +272,6 @@ export const ComposerDraftOut = z
       .describe('The drafted title or name, trimmed, or null when nothing has been typed yet.'),
     createdAt: z.string().describe('When the draft was first saved, ISO 8601.'),
     updatedAt: z.string().describe('When the draft was last saved, ISO 8601.'),
-    expiresAt: z.string().describe('When the draft is removed unless edited again, ISO 8601.'),
   })
   .meta({ id: 'ComposerDraftOut', description: 'A saved composer draft.' });
 /** Composer draft value. */

@@ -61,7 +61,6 @@ import { runServiceProbes } from '../services/service-probes';
 import { sweepElicitations } from '../services/elicitation-service';
 import { sweepSessionContext } from '../services/session-context/cleanup';
 import { sweepExpiredSessions } from './session-sweep';
-import { sweepExpiredComposerDrafts } from './composer-draft-sweep';
 import { sweepExpiredDeviceNotifications } from '../services/device-notifications/expiry';
 import { sweepRecurrenceMaterialization } from '../lib/recurrence/sweep';
 import { createGoogleWorkLocationTransport } from '../services/work-location/google-transport';
@@ -385,16 +384,11 @@ const cron = new Hono()
     const mcpSessions = await reapIdleSessions(now);
     return c.json({ swept: true, ...result, mcpSessions });
   })
-  // Expired-draft sweep: deletes every saved composer draft past its `expiresAt`. Reads already
-  // leave expired rows out, so this only reclaims storage. Plain stateless delete, safe to retry.
-  // Synced phone notifications past their device's retention go on the same daily tick, so a
-  // person who stops syncing still loses them on schedule without a scheduler job of their own.
-  .post('/expired-drafts-sweep', async (c) => {
+  // Deletes synced phone notifications past their device's retention, so a person who stops syncing
+  // still loses them on schedule. Reads already leave expired rows out, and a retry is safe.
+  .post('/expired-device-notifications-sweep', async (c) => {
     if (!authorized(c)) return c.json({ error: 'unauthorized' }, 401);
-    const now = new Date();
-    const result = await sweepExpiredComposerDrafts(now);
-    const deviceNotifications = await sweepExpiredDeviceNotifications(now);
-    return c.json({ swept: true, ...result, deviceNotifications });
+    return c.json({ swept: true, ...(await sweepExpiredDeviceNotifications(new Date())) });
   })
   // Fills the usage ledger: trailing AI token days plus today's storage snapshots. Each meter is
   // independent and replaces its own rows, so a retry or an overlapping tick is harmless.

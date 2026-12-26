@@ -4,7 +4,7 @@
  * @remarks
  * Each row carries the `expires_at` its device's retention gave it when it was stored. Two paths
  * delete expired rows, and neither is a new worker: every upload first deletes the uploader's own
- * expired rows ({@link purgeExpiredForHub}), and the existing daily expired-drafts cron tick sweeps
+ * expired rows ({@link purgeExpiredForHub}), and the daily cron sweep deletes
  * everyone's ({@link sweepExpiredDeviceNotifications}), so a person who stops syncing still loses
  * their rows on schedule. Messages and removals go with their notification through the cascade.
  * Reads already leave expired rows out, so both paths only reclaim storage.

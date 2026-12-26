@@ -384,8 +384,7 @@ Mounted `/me/drafts`. Every row is scoped to the authenticated Better Auth user,
 A draft is the unsent state of one of the five global create composers (`task`, `project`,
 `initiative`, `program`, `team`); `organizationId` names the workspace the composer would create
 into and is checked for membership at creation only. Saves are optimistic (`revision`), and a
-draft expires 183 days after its last save (`expiresAt`, renewed on every save; the
-`expired-drafts-sweep` cron deletes past rows). Contract: `@docket/work/composer-draft-contract`.
+draft is kept until its owner sends or deletes it. Contract: `@docket/work/composer-draft-contract`.
 
 | Method + Path | Input                                                                                                        | Output                                                                         | Auth                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------- |

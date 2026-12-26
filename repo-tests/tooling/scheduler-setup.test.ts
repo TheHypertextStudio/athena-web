@@ -43,7 +43,7 @@ const EXPECTED_PATHS = [
   '/internal/cron/document-image-cleanup',
   '/internal/cron/elicitation-deadlines',
   '/internal/cron/email-suggestions',
-  '/internal/cron/expired-drafts-sweep',
+  '/internal/cron/expired-device-notifications-sweep',
   '/internal/cron/expired-sessions-sweep',
   '/internal/cron/legacy-mentions',
   '/internal/cron/lifecycle-sweep',

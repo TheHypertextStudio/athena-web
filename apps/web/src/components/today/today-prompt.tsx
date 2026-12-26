@@ -104,7 +104,7 @@ type CaptureMode = 'task' | 'athena';
 
 /** The composer's placeholder for the armed destination. */
 function composerPlaceholder(mode: CaptureMode): string {
-  return mode === 'athena' ? 'Ask Athena about today…' : 'What task needs capturing?';
+  return mode === 'athena' ? 'Ask Athena about today…' : 'Add a task';
 }
 
 /** The task a capture created: enough to name it and link to it. */
@@ -119,7 +119,7 @@ interface CapturedTask {
  * @returns the created task, or `null` after reporting the failure as a notice.
  */
 async function captureTask(orgId: string, text: string): Promise<CapturedTask | null> {
-  const fallback = 'Could not capture that.';
+  const fallback = 'Could not add that task.';
   try {
     const res = await api.v1.orgs[':orgId'].capture.$post({ param: { orgId }, json: { text } });
     if (!res.ok) {

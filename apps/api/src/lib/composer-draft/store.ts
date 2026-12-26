@@ -4,23 +4,22 @@ import { templateReferenceWriteError } from '../templates/copy-reference-errors'
  *
  * @remarks
  * Every draft read or write from the `/v1/me/drafts` router goes through here. A draft belongs
- * to one user; nothing in this module ever returns another user's row, and a missing, foreign, or
- * expired id is a `NotFoundError` either way.
+ * to one user; nothing in this module ever returns another user's row, and a missing or foreign id
+ * is a `NotFoundError` either way. A draft stays until its owner sends or deletes it.
  *
  * Saves are optimistic: a save names the revision it was written against and is refused with
  * `412 precondition_failed` when the row has moved on, which is what lets two open tabs autosave
- * the same draft without one silently overwriting the other. Every save renews the expiry.
+ * the same draft without one silently overwriting the other.
  */
 import { composerDraft, db } from '@docket/db';
 import {
-  COMPOSER_DRAFT_TTL_DAYS,
   composerDraftTitle,
   type ComposerDraftCreate,
   type ComposerDraftListQuery,
   type ComposerDraftOut,
   type ComposerDraftPatch,
 } from '@docket/work/composer-draft-contract';
-import { and, desc, eq, gt, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 
 import { NotFoundError, PreconditionFailedError, ValidationError } from '../../error';
 import { ownerActorInOrg } from '../plan-draft/store';
@@ -28,36 +27,24 @@ import { ownerActorInOrg } from '../plan-draft/store';
 /** A stored composer draft. */
 export type ComposerDraftRow = typeof composerDraft.$inferSelect;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The expiry a save made at `now` sets. */
-export function composerDraftExpiry(now: Date): Date {
-  return new Date(now.getTime() + COMPOSER_DRAFT_TTL_DAYS * DAY_MS);
-}
-
-/** The conditions for rows the caller may still see: theirs, and not yet expired. */
-function ownedLiveFilters(ownerUserId: string, now: Date): SQL[] {
-  return [eq(composerDraft.ownerUserId, ownerUserId), gt(composerDraft.expiresAt, now)];
-}
-
-/** Load a draft the caller owns that has not expired, or 404. */
+/** Load a draft the caller owns, or 404. */
 export async function loadOwnedDraft(ownerUserId: string, id: string): Promise<ComposerDraftRow> {
   const rows = await db
     .select()
     .from(composerDraft)
-    .where(and(eq(composerDraft.id, id), ...ownedLiveFilters(ownerUserId, new Date())))
+    .where(and(eq(composerDraft.id, id), eq(composerDraft.ownerUserId, ownerUserId)))
     .limit(1);
   const row = rows[0];
   if (!row) throw new NotFoundError('Draft not found');
   return row;
 }
 
-/** The caller's unexpired drafts, most recently saved first, narrowed by the query. */
+/** The caller's drafts, most recently saved first, narrowed by the query. */
 export async function listOwnedDrafts(
   ownerUserId: string,
   query: ComposerDraftListQuery,
 ): Promise<ComposerDraftRow[]> {
-  const filters = ownedLiveFilters(ownerUserId, new Date());
+  const filters: SQL[] = [eq(composerDraft.ownerUserId, ownerUserId)];
   if (query.kind !== undefined) filters.push(eq(composerDraft.kind, query.kind));
   if (query.organizationId !== undefined) {
     filters.push(eq(composerDraft.organizationId, query.organizationId));
@@ -87,7 +74,6 @@ export async function createDraft(
       organizationId: body.organizationId,
       kind: body.kind,
       payload: body.payload,
-      expiresAt: composerDraftExpiry(new Date()),
     })
     .returning()
     .catch(templateReferenceWriteError);
@@ -98,11 +84,11 @@ export async function createDraft(
 }
 
 /**
- * Replace a draft's payload against the revision it was read at, and renew its expiry.
+ * Replace a draft's payload against the revision it was read at.
  *
  * @throws {PreconditionFailedError} When the draft's revision has moved on.
  * @throws {ValidationError} When the payload describes a different composer than the draft.
- * @throws {NotFoundError} When the draft is missing, expired, or not the caller's.
+ * @throws {NotFoundError} When the draft is missing or not the caller's.
  */
 export async function patchDraft(
   ownerUserId: string,
@@ -139,7 +125,6 @@ export async function patchDraft(
         payload: patch.payload,
         revision: row.revision + 1,
         updatedAt: sql`now()`,
-        expiresAt: composerDraftExpiry(new Date()),
       })
       .where(eq(composerDraft.id, id))
       .returning()
@@ -154,7 +139,7 @@ export async function patchDraft(
 /**
  * Remove a draft the caller owns.
  *
- * @throws {NotFoundError} When the draft is missing, expired, or not the caller's.
+ * @throws {NotFoundError} When the draft is missing or not the caller's.
  */
 export async function deleteDraft(ownerUserId: string, id: string): Promise<void> {
   const row = await loadOwnedDraft(ownerUserId, id);
@@ -172,6 +157,5 @@ export function presentDraft(row: ComposerDraftRow): ComposerDraftOut {
     title: composerDraftTitle(row.payload),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    expiresAt: row.expiresAt.toISOString(),
   } as ComposerDraftOut;
 }

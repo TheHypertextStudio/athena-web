@@ -25,7 +25,6 @@ import { sweepExpiredUploads } from './content/upload-cleanup';
 import { sweepAbandonedResourceWrites } from './content/resource-write-receipt';
 import { processAttachmentBlobCleanup } from './content/deliverable-blob-cleanup';
 import { sweepCalendarSync } from './routes/calendar-sync-sweep';
-import { sweepExpiredComposerDrafts } from './routes/composer-draft-sweep';
 import { sweepExpiredDeviceNotifications } from './services/device-notifications/expiry';
 import { sweepActivitySources } from './lib/activity/sweep';
 import { sweepConnectorSync } from './routes/integration-sync';
@@ -69,7 +68,6 @@ export function startDevScheduler(): void {
       await sweepExpiredUploads(now);
       await processAttachmentBlobCleanup(50);
       await sweepLegacyMentions();
-      await sweepExpiredComposerDrafts(now);
       await sweepExpiredDeviceNotifications(now);
     } catch (err) {
       console.error('[dev-cron] sweep failed:', err);

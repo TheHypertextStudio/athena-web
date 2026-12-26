@@ -56,7 +56,6 @@ function row(overrides: Partial<ComposerDraftOut> = {}): ComposerDraftOut {
     title: 'Grant report',
     createdAt: now,
     updatedAt: now,
-    expiresAt: now,
     ...overrides,
   } as ComposerDraftOut;
 }

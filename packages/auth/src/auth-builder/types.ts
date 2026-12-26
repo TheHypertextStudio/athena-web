@@ -62,6 +62,7 @@ export interface AuthEnv {
   readonly GOOGLE_WORKSPACE_DOMAIN?: string | undefined;
   readonly ADMIN_URL?: string | undefined;
   readonly GOOGLE_OAUTH_TEST_EMAILS?: string | undefined;
+  readonly CONNECTORS_WITHHELD?: string | undefined;
   readonly GITHUB_APP_CLIENT_ID?: string | undefined;
   readonly GITHUB_APP_CLIENT_SECRET?: string | undefined;
   readonly LINEAR_CLIENT_ID?: string | undefined;

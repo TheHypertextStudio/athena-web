@@ -27,6 +27,44 @@ export function parseOAuthScopes(raw: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Split the `CONNECTORS_WITHHELD` setting into connector ids.
+ *
+ * @param raw - The comma-separated setting, or undefined when unset.
+ * @returns the trimmed ids without repeats, or an empty list when nothing is withheld.
+ */
+export function parseWithheldConnectors(raw: string | null | undefined): string[] {
+  const ids = (raw ?? '').split(',').map((id) => id.trim());
+  return [...new Set(ids.filter(Boolean))];
+}
+
+/**
+ * Find the withheld connectors that a Google consent request would unlock.
+ *
+ * @remarks
+ * A scope that an offered connector also needs does not count, because refusing it would break
+ * that connector.
+ *
+ * @param requested - The scopes the request asks for.
+ * @param withheld - The connector ids this deployment does not offer.
+ * @returns the withheld connector ids whose own scopes were requested.
+ */
+export function withheldConnectorsRequested(
+  requested: readonly string[],
+  withheld: readonly string[],
+): string[] {
+  const offered = new Set<string>(
+    Object.entries(GOOGLE_CONNECTOR_SCOPES)
+      .filter(([connector]) => !withheld.includes(connector))
+      .flatMap(([, scopes]) => scopes),
+  );
+  return withheld.filter((connector) =>
+    googleScopesForConnector(connector).some(
+      (scope) => requested.includes(scope) && !offered.has(scope),
+    ),
+  );
+}
+
 /** Return incremental Google scopes for one connector, or none for non-Google connectors. */
 export function googleScopesForConnector(provider: string): readonly string[] {
   if (!(provider in GOOGLE_CONNECTOR_SCOPES)) return [];

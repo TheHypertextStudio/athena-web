@@ -30,6 +30,7 @@ import type { AppEnv } from '../context';
 import { env } from '../env';
 import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
+import { withheldConnectors } from '../lib/withheld-connectors';
 
 /**
  * The connector keys each configured social provider unlocks.
@@ -101,7 +102,7 @@ const config = new Hono<AppEnv>().get(
         'Return the non-secret deployment settings a client needs before it asks a person to sign in.',
       behavior: [
         'The response lists a social provider only when the server has the credentials required to use it.',
-        'Connector availability comes from the same configured provider grants used by the runtime. One Google grant can expose Gmail, Calendar, and Google Tasks.',
+        'Connector availability comes from the same configured provider grants used by the runtime. One Google grant can expose several Google connectors. A connector this deployment withholds is left out, although connections that already exist keep working.',
         'The response reports the deployment mode, passkey relying-party identifiers, and the configured MCP URL. A nullable value means the client must not assume that capability is configured.',
       ],
       constraints: [
@@ -129,7 +130,10 @@ const config = new Hono<AppEnv>().get(
     const oauthProviders: SignInProvider[] = atprotoSignInConfigured(env)
       ? [...socialProviders, 'atproto']
       : socialProviders;
-    const connectors = socialProviders.flatMap((p) => CONNECTORS_BY_PROVIDER[p] ?? []);
+    const withheld: readonly string[] = withheldConnectors();
+    const connectors = socialProviders
+      .flatMap((p) => CONNECTORS_BY_PROVIDER[p] ?? [])
+      .filter((connector) => !withheld.includes(connector));
     return ok(c, PublicConfigOut, {
       appMode: env.APP_MODE,
       oauthProviders,

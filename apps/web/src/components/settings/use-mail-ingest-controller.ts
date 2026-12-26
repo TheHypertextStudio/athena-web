@@ -16,6 +16,7 @@ import { useState } from 'react';
 
 import { api } from '@/lib/api';
 import { fetchAllIntegrations } from '@/lib/org-collection-pages';
+import { connectorAvailable, usePublicConfig } from '@/lib/public-config';
 import { apiQueryOptions, queryKeys, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
 
 /**
@@ -34,6 +35,8 @@ export const THRESHOLD_CHOICES: readonly { label: string; value: number }[] = [
 /** The mail-ingest list view model: which mail connections exist, and where to connect one. */
 export interface MailIngestListModel {
   loading: boolean;
+  /** Whether there is nothing to show: Docket does not offer Gmail and no inbox is connected. */
+  hidden: boolean;
   /** Connected (or errored) mail-capable integrations — the rows the workflow can act on. */
   connected: readonly IntegrationOut[];
   /** Route to Connections, where a mail inbox is linked. */
@@ -49,12 +52,19 @@ export function useMailIngestList(orgId: string): MailIngestListModel {
       'Could not load integrations.',
     ),
   );
+  const configQ = usePublicConfig();
   const integrations: readonly IntegrationOut[] = integrationsQ.data?.items ?? [];
   const connected = integrations.filter(
     (i) => i.provider === 'gmail' && (i.status === 'connected' || i.status === 'error'),
   );
   return {
-    loading: integrationsQ.isPending,
+    loading: integrationsQ.isPending || configQ.isPending,
+    // Decided as soon as the configuration arrives, so a deployment without Gmail never shows a
+    // placeholder that then disappears. A failed configuration request keeps the section.
+    hidden:
+      configQ.data !== undefined &&
+      !connectorAvailable(configQ.data, 'gmail') &&
+      connected.length === 0,
     connected,
     connectionsHref: `/orgs/${orgId}/settings/connections`,
   };

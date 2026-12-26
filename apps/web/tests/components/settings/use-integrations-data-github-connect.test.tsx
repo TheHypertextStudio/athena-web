@@ -160,7 +160,13 @@ beforeEach(() => {
   integrationsGet.mockResolvedValue(okJson({ items: [] }));
   teamsGet.mockResolvedValue(okJson({ items: [] }));
   identitiesGet.mockResolvedValue(okJson({ items: [] }));
-  configGet.mockResolvedValue(okJson({ appMode: 'production', oauthProviders: ['google'] }));
+  configGet.mockResolvedValue(
+    okJson({
+      appMode: 'production',
+      oauthProviders: ['google'],
+      connectors: ['gtasks', 'calendar'],
+    }),
+  );
   integrationsPost.mockResolvedValue(okJson({ id: 'intg_new', provider: 'github' }));
   verifyPost.mockResolvedValue(okJson({ id: 'intg_new', status: 'connected' }));
   connectUrlGet.mockResolvedValue(
@@ -251,7 +257,11 @@ describe('useIntegrationsData — connect ceremony routing', () => {
 
   it('requests Linear read and write scopes when linking a connector account', async () => {
     configGet.mockResolvedValue(
-      okJson({ appMode: 'production', oauthProviders: ['google', 'linear'] }),
+      okJson({
+        appMode: 'production',
+        oauthProviders: ['google', 'linear'],
+        connectors: ['linear'],
+      }),
     );
     integrationsPost.mockResolvedValueOnce(okJson({ id: 'intg_linear', provider: 'linear' }));
     const wrapper = makeWrapper();

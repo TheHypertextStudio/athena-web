@@ -30,6 +30,8 @@ export const productionVars = {
   GOOGLE_CALENDAR_WEBHOOK_URL: 'https://api.clearthedocket.com/webhooks/calendar/google',
   GOOGLE_OAUTH_PUBLIC: 'true',
   GOOGLE_OAUTH_TEST_EMAILS: 'willieechalmers@gmail.com',
+  // Google reviews Calendar and Tasks first. Remove an id here to offer that connector.
+  CONNECTORS_WITHHELD: 'gmail,drive',
   ADMIN_GOOGLE_SSO_ENABLED: 'false',
   WORK_LOCATION_PROJECTION_ENABLED: 'false',
   LINEAR_AGENT_ENABLED: 'false',

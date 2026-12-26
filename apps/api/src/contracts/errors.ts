@@ -71,6 +71,7 @@ export const ProblemCode = z
     'unsupported_media_type',
     'lattice_unavailable',
     'credential_reauth_required',
+    'connector_unavailable',
     'internal',
   ])
   .describe(
@@ -121,6 +122,7 @@ export const ProblemCode = z
       '- `precondition_failed` (HTTP 412): the `If-Match` entity tag did not match the current representation, so the write was refused to avoid overwriting a concurrent change — re-read the resource and retry against the new `ETag`.',
       '- `lattice_unavailable` (HTTP 503): the selected personal runtime cannot serve this Athena turn. Wake the computer or reconnect Lovelace in Settings, then retry.',
       '- `credential_reauth_required` (HTTP 409): the stored credential for this integration can no longer be unlocked and must be reconnected in Settings.',
+      '- `connector_unavailable` (HTTP 409): this deployment does not offer new connections to that service yet; connections that already exist keep working.',
       '- `internal` (HTTP 500): an unexpected server error; safe to retry.',
     ].join('\n'),
   );
@@ -201,6 +203,7 @@ export const PUBLIC_PROBLEM_TITLES = {
   unsupported_media_type: 'That file or format cannot be read.',
   lattice_unavailable: 'Your Lattice computer is unavailable.',
   credential_reauth_required: 'Reconnect this integration to continue.',
+  connector_unavailable: 'This connection is not available yet.',
   internal: 'Something went wrong on our side.',
 } as const satisfies Record<ProblemCode, string>;
 
@@ -273,6 +276,8 @@ export const PUBLIC_PROBLEM_SUMMARIES = {
     'Wake the selected computer or reconnect Lovelace in Settings, then try again.',
   credential_reauth_required:
     'The stored credential for this integration expired or was rotated. Reconnect it in Settings.',
+  connector_unavailable:
+    'Docket does not offer new connections to this service yet. Existing connections keep working.',
   internal: 'Docket could not complete the request.',
 } as const satisfies Record<ProblemCode, string>;
 
@@ -352,6 +357,7 @@ const PROBLEM_RECOVERY: Record<ProblemCode, ProblemRecovery> = {
   unsupported_media_type: 'review',
   lattice_unavailable: 'retry',
   credential_reauth_required: 'reconnect',
+  connector_unavailable: 'return',
   internal: 'retry',
 };
 
@@ -417,6 +423,7 @@ const PROBLEM_STATUS: Record<ProblemCode, number> = {
   unsupported_media_type: 415,
   lattice_unavailable: 503,
   credential_reauth_required: 409,
+  connector_unavailable: 409,
   internal: 500,
 };
 

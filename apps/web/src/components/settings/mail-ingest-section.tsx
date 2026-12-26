@@ -5,8 +5,8 @@
  *
  * @remarks
  * The thin composition for the mail-ingest workflow: it reads the org's mail connections via
- * {@link useMailIngestList} and renders one {@link MailIngestRow} per connected inbox, with an
- * explanatory empty state pointing at Connections when none is linked. This lives with the rules it
+ * {@link useMailIngestList} and renders one {@link MailIngestRow} per connected inbox. With no
+ * inbox, it points at Connections, or renders nothing where Docket does not offer Gmail. This lives with the rules it
  * drives (Automations), not with the connection plumbing (Connections): turning email into tasks is
  * a *workflow*, a different concern from linking the inbox itself.
  * See `docs/engineering/specs/email-to-task.md`.
@@ -30,8 +30,13 @@ export interface MailIngestSectionProps {
 }
 
 /** The email-to-task section on the Automations page. */
-export function MailIngestSection({ orgId, canManage }: MailIngestSectionProps): JSX.Element {
-  const { loading, connected, connectionsHref } = useMailIngestList(orgId);
+export function MailIngestSection({
+  orgId,
+  canManage,
+}: MailIngestSectionProps): JSX.Element | null {
+  const { loading, hidden, connected, connectionsHref } = useMailIngestList(orgId);
+
+  if (hidden) return null;
 
   return (
     <SettingsGroup capability={SETTINGS_NODES.connectionsEmailTasks} body="rows">

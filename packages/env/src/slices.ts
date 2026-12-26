@@ -520,4 +520,9 @@ export const connectorServer = {
   GOOGLE_CALENDAR_API_BASE: z.string().min(1).optional(),
   /** Google Tasks REST API base override. */
   GOOGLE_TASKS_API_BASE: z.string().min(1).optional(),
+  /**
+   * Comma-separated connector ids this deployment does not offer yet. The API checks each id
+   * against the provider catalog at boot, because this package cannot import that catalog.
+   */
+  CONNECTORS_WITHHELD: z.string().optional(),
 };

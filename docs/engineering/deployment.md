@@ -761,6 +761,13 @@ Google sign-in requests only `openid email profile`. Connector actions add scope
 | Drive     | `drive.readonly`                                    |
 | Gmail     | `gmail.modify`                                      |
 
+`CONNECTORS_WITHHELD` in `apps/api/cloudflare.config.ts` lists the connectors production does not
+offer yet. It holds back Gmail and Drive while Google reviews Calendar and Tasks. The API leaves a
+withheld connector out of `/v1/config`, refuses new connections to it, and refuses a Google consent
+request for its scopes. A connection that already exists keeps syncing, can renew its access, and can
+be disconnected. To offer a connector, remove its id, restore its rows in the guides and release the
+API.
+
 Keep the external consent screen in **Testing**, list `willieechalmers@gmail.com` as a test user,
 and keep `GOOGLE_OAUTH_PUBLIC=false` until brand, sensitive-scope, restricted-scope, and required
 security-assessment reviews are approved. The public home, privacy, and terms URLs must be entered

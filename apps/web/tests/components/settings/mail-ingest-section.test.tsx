@@ -12,14 +12,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { patchIntegration, getIntegrations } = vi.hoisted(() => ({
+const { patchIntegration, getIntegrations, getConfig } = vi.hoisted(() => ({
   patchIntegration: vi.fn(),
   getIntegrations: vi.fn(),
+  getConfig: vi.fn(),
 }));
 
 vi.mock('../../../src/lib/api', () => ({
   api: {
     v1: {
+      config: { $get: getConfig },
       orgs: {
         ':orgId': {
           integrations: { $get: getIntegrations, ':id': { $patch: patchIntegration } },
@@ -54,10 +56,19 @@ function gmailIntegration(over: Record<string, unknown> = {}): never {
   } as never;
 }
 
-function renderSection(items: readonly never[]): void {
+/** The connectors a deployment offers once Google is configured. */
+const GOOGLE_CONNECTORS = ['gmail', 'gtasks', 'calendar', 'drive'];
+
+function renderSection(
+  items: readonly never[],
+  connectors: readonly string[] = GOOGLE_CONNECTORS,
+): ReturnType<typeof render> {
   getIntegrations.mockResolvedValue(jsonResponse({ items }));
+  getConfig.mockResolvedValue(
+    jsonResponse({ appMode: 'production', oauthProviders: ['google'], connectors }),
+  );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <MailIngestSection orgId="org_1" canManage />
     </QueryClientProvider>,
@@ -124,5 +135,21 @@ describe('MailIngestSection', () => {
       name: (_name, element) => element.getAttribute('href') === '/orgs/org_1/settings/connections',
     });
     expect(link).toBeInTheDocument();
+  });
+});
+
+describe('MailIngestSection where Docket does not offer Gmail', () => {
+  const WITHHELD = ['gtasks', 'calendar'];
+
+  it('renders nothing when no inbox is connected', async () => {
+    const { container } = renderSection([], WITHHELD);
+    await waitFor(() => {
+      expect(container).toBeEmptyDOMElement();
+    });
+  });
+
+  it('keeps the controls for an inbox that is already connected', async () => {
+    renderSection([gmailIntegration()], WITHHELD);
+    expect(await screen.findByRole('button', { name: 'Turn on' })).toBeInTheDocument();
   });
 });

@@ -296,6 +296,16 @@ export const INFRA_VARS: readonly VarSpec[] = [
     zod: connectorServer.GOOGLE_TASKS_API_BASE,
     where: 'Google Tasks REST API base override. Absent ⇒ https://tasks.googleapis.com/tasks/v1',
   },
+  {
+    name: 'CONNECTORS_WITHHELD',
+    slice: 'connector',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: connectorServer.CONNECTORS_WITHHELD,
+    where:
+      'Comma-separated connector ids to stop offering (e.g. gmail,drive while Google reviews them). Existing connections keep working. Absent ⇒ every configured connector is offered',
+  },
 
   // hosts — the user-facing domain contract (`packages/env/src/hosts.ts` resolves these)
   {

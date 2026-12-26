@@ -5,6 +5,8 @@ import {
   googleScopesForConnector,
   oauthScopesForConnector,
   parseOAuthScopes,
+  parseWithheldConnectors,
+  withheldConnectorsRequested,
 } from '../../src/contracts/google-oauth';
 
 describe('Google OAuth scope helpers', () => {
@@ -29,5 +31,20 @@ describe('Google OAuth scope helpers', () => {
     expect(oauthScopesForConnector('linear')).toEqual(['read', 'write']);
     expect(oauthScopesForConnector('calendar')).toEqual(GOOGLE_CONNECTOR_SCOPES.calendar);
     expect(oauthScopesForConnector('github')).toEqual([]);
+  });
+});
+
+describe('withheld connectors', () => {
+  it('reads a comma-separated setting and treats blank as none', () => {
+    expect(parseWithheldConnectors(' gmail, drive ,gmail')).toEqual(['gmail', 'drive']);
+    expect(parseWithheldConnectors('')).toEqual([]);
+    expect(parseWithheldConnectors(undefined)).toEqual([]);
+  });
+
+  it('names only the withheld connectors whose scopes were requested', () => {
+    const requested = [...GOOGLE_CONNECTOR_SCOPES.calendar, ...GOOGLE_CONNECTOR_SCOPES.gmail];
+    expect(withheldConnectorsRequested(requested, ['gmail', 'drive'])).toEqual(['gmail']);
+    expect(withheldConnectorsRequested(GOOGLE_CONNECTOR_SCOPES.calendar, ['gmail'])).toEqual([]);
+    expect(withheldConnectorsRequested(requested, [])).toEqual([]);
   });
 });

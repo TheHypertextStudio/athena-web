@@ -30,6 +30,7 @@ import { zJson, zParam, zQuery } from '../lib/validate';
 import { buildInstallUrl, githubAppConfigFromEnv, signInstallState } from '../lib/github-app';
 import { seedDefaultAutomationRules } from '../lib/automation/rules-store';
 import { deferAfterResponse } from '../lib/after-response';
+import { withheldConnectors } from '../lib/withheld-connectors';
 import { capabilityGuard } from '../permissions/capability-guard';
 import { productCapabilityGuard } from '../product-capability';
 
@@ -255,7 +256,7 @@ const integrations = new Hono<AppEnv>()
       response: IntegrationOut,
       description: `Create an integration or reconnect an existing provider account. Reconnecting the same account preserves the integration ID and every linked record's \`sourceIntegrationId\`. Providers that expose an \`externalAccountId\` may have several accounts connected to one organization.
 
-The integration starts with status \`pending\` and any previous error is cleared. This operation stores settings but does not contact the provider. Use \`POST /:id/verify\`, import, or sync to validate the credential and move the integration to \`connected\`. \`writeBack\` defaults to true for providers that support two-way sync unless the request overrides it. For GitHub, create the integration and then use \`GET /:id/connect-url\` to begin installation.`,
+The integration starts with status \`pending\` and any previous error is cleared. This operation stores settings but does not contact the provider. Use \`POST /:id/verify\`, import, or sync to validate the credential and move the integration to \`connected\`. \`writeBack\` defaults to true for providers that support two-way sync unless the request overrides it. For GitHub, create the integration and then use \`GET /:id/connect-url\` to begin installation. A connector this deployment does not offer yet returns 409 \`connector_unavailable\`, unless the request reconnects an existing integration.`,
     }),
     zJson(IntegrationCreate),
     async (c) => {
@@ -317,6 +318,11 @@ The integration starts with status \`pending\` and any previous error is cleared
           lastErrorAt: null,
         });
         return created(c, IntegrationOut, toOut(row));
+      }
+
+      // Checked only for a new row, so a connection made before the hold can still reconnect.
+      if (selectedProvider && withheldConnectors().includes(selectedProvider)) {
+        throw new ConflictError('This connection is not available yet.', 'connector_unavailable');
       }
 
       const inserted = await db

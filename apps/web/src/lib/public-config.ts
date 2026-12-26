@@ -98,15 +98,20 @@ export function connectorOAuthConfigured(
  * Whether a connector can actually be set up in this deployment.
  *
  * @remarks
- * Available when the local mock backs every provider, or when the connector's grant is configured.
- * Without that, connecting would only ever produce a broken `needs_reauth`/`error` row, so the UI
+ * Available when the local mock backs every provider, or when the connector's grant is configured
+ * and the server lists the connector. A server can hold back one connector of a configured grant,
+ * so the grant alone does not decide. Without both, connecting would only ever produce a broken
+ * `needs_reauth`/`error` row, so the UI
  * must show it as "Available soon" (never claim a connector works when nothing is set up).
  *
  * @param config - The fetched config, or undefined while loading.
  * @param provider - The connector provider key.
  */
 export function connectorAvailable(config: PublicConfigOut | undefined, provider: string): boolean {
-  return isMockMode(config) || connectorOAuthConfigured(config, provider);
+  return (
+    isMockMode(config) ||
+    (connectorOAuthConfigured(config, provider) && (config?.connectors.includes(provider) ?? false))
+  );
 }
 
 /**

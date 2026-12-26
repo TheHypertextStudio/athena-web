@@ -26,10 +26,11 @@ import { useChatImport } from '@/components/chat-import/chat-import-provider';
 import { useCreateObject } from '@/components/create-object/create-object-provider';
 import { createShortcutLabel } from '@/components/create-object/create-shortcut';
 import { useOptionalAuthenticationInterlock } from '@/components/authentication-interlock';
-import { SETTINGS_CAPABILITIES } from '@/components/settings/settings-capabilities';
+import { SETTINGS_CAPABILITIES, SETTINGS_NODES } from '@/components/settings/settings-capabilities';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { withRouteFragmentFocusHint } from '@/lib/interactions/route-fragment-focus';
+import { connectorAvailable, usePublicConfig } from '@/lib/public-config';
 import { SignOutCleanupError, signOutAndPurge } from '@/lib/sign-out';
 import { CREATE_WORKSPACE_PATH } from '@/lib/workspace-creation';
 
@@ -42,6 +43,9 @@ const CATALOG = [
   ...ACTION_CAPABILITIES,
   ...SETTINGS_CAPABILITIES,
 ] as const;
+
+/** The palette row for turning Gmail messages into tasks. */
+const EMAIL_TASKS_CAPABILITY_ID = `settings:node:${SETTINGS_NODES.connectionsEmailTasks.id}`;
 
 const MAX_FRAGMENT_FOCUS_FRAMES = 120;
 
@@ -147,6 +151,8 @@ export function useCapabilityItems({
   const { openCreate } = useCreateObject();
   const { openChatImport } = useChatImport();
   const { canManage } = useCanManageOrg(activeOrgId ?? '', { enabled: open });
+  const { data: publicConfig } = usePublicConfig();
+  const mailOffered = connectorAvailable(publicConfig, 'gmail');
   const task = useVocabulary('task');
   const initiative = useVocabulary('initiative', { plural: true });
   const program = useVocabulary('program', { plural: true });
@@ -195,7 +201,10 @@ export function useCapabilityItems({
       },
     };
 
-    return resolveCapabilities(CATALOG, context).map((capability) =>
+    const catalog = mailOffered
+      ? CATALOG
+      : CATALOG.filter((capability) => capability.id !== EMAIL_TASKS_CAPABILITY_ID);
+    return resolveCapabilities(catalog, context).map((capability) =>
       paletteItem(capability, () => {
         close();
         executeCapabilityTarget(capability.target, executor);
@@ -208,6 +217,7 @@ export function useCapabilityItems({
     cycle,
     density,
     initiative,
+    mailOffered,
     onOpenPanel,
     openChatImport,
     openCreate,

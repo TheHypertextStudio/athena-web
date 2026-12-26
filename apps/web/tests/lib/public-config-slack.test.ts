@@ -36,8 +36,16 @@ describe('connectorOAuthConfigured', () => {
 
 describe('connectorAvailable', () => {
   it('follows the active connector social grant in production', () => {
-    expect(connectorAvailable(config({ oauthProviders: ['github'] }), 'github')).toBe(true);
+    const github = config({ oauthProviders: ['github'], connectors: ['github'] });
+    expect(connectorAvailable(github, 'github')).toBe(true);
     expect(connectorAvailable(config({}), 'github')).toBe(false);
+  });
+
+  it('hides a connector the server withholds from a configured grant', () => {
+    const google = config({ oauthProviders: ['google'], connectors: ['gtasks', 'calendar'] });
+    expect(connectorAvailable(google, 'calendar')).toBe(true);
+    expect(connectorAvailable(google, 'gmail')).toBe(false);
+    expect(connectorAvailable(google, 'drive')).toBe(false);
   });
 
   it('makes active connectors available in local mock mode', () => {

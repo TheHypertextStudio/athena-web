@@ -84,6 +84,13 @@ const EMPTY_SEARCH_RESPONSE = {
   status: 200,
   json: () => Promise.resolve({ items: [] }),
 };
+const CONFIG_GET = vi.fn();
+/** The public configuration of a deployment that offers these connectors through Google. */
+const publicConfigResponse = (connectors: readonly string[]) => ({
+  ok: true,
+  status: 200,
+  json: () => Promise.resolve({ appMode: 'production', oauthProviders: ['google'], connectors }),
+});
 const LABELS_GET = vi.fn().mockResolvedValue({
   ok: true,
   status: 200,
@@ -105,6 +112,7 @@ const LABELS_GET = vi.fn().mockResolvedValue({
 vi.mock('@/lib/api', () => ({
   api: {
     v1: {
+      config: { $get: (...args: unknown[]) => CONFIG_GET(...args) },
       hub: { search: { $get: (...args: unknown[]) => SEARCH_GET(...args) } },
       me: {
         athena: { chat: { search: { $get: (...args: unknown[]) => ATHENA_SEARCH_GET(...args) } } },
@@ -133,6 +141,7 @@ beforeEach(() => {
   });
   pathState.pathname = '/';
   LABELS_GET.mockClear();
+  CONFIG_GET.mockReset().mockResolvedValue(publicConfigResponse(['gmail', 'calendar']));
   push.mockClear();
   signOutAndPurge.mockReset().mockResolvedValue();
 });
@@ -228,6 +237,21 @@ describe('CommandPalette — # label sub-mode', () => {
     fireEvent.click(row);
 
     expect(push).toHaveBeenCalledWith('/settings/security');
+  });
+
+  it('offers the email setting only where Docket offers Gmail', async () => {
+    const { view } = renderPalette();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mail ingest' } });
+    expect(await screen.findByRole('option', { name: /Email to tasks/ })).toBeVisible();
+    view.unmount();
+
+    CONFIG_GET.mockResolvedValue(publicConfigResponse(['gtasks', 'calendar']));
+    renderPalette();
+    await waitFor(() => {
+      expect(CONFIG_GET).toHaveBeenCalledTimes(2);
+    });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mail ingest' } });
+    expect(screen.queryByRole('option', { name: /Email to tasks/ })).not.toBeInTheDocument();
   });
 
   it('opens a Settings group through its stable route fragment', async () => {

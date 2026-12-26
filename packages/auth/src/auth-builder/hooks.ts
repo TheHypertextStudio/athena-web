@@ -2,6 +2,10 @@
  * `@docket/auth` — Better Auth request middleware (`before`/`after`) and Drizzle database hooks.
  */
 import { actor, db, hub, integration, session } from '@docket/db';
+import {
+  parseWithheldConnectors,
+  withheldConnectorsRequested,
+} from '@docket/identity-access/google-oauth-contract';
 import { SESSION_OWNER_HEADER } from '@docket/identity-access/session-contract';
 import type { BetterAuthOptions } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
@@ -60,6 +64,41 @@ async function enforceSignOutOwner(ctx: AuthMiddlewareCtx): Promise<void> {
       message: 'The active account changed before sign-out completed.',
     });
   }
+}
+
+/** Whether this person already set up a connection for every one of these connectors. */
+async function ownsConnections(userId: string, connectors: readonly string[]): Promise<boolean> {
+  const rows = await db
+    .selectDistinct({ provider: integration.provider })
+    .from(integration)
+    .innerJoin(actor, eq(actor.id, integration.createdBy))
+    .where(and(eq(actor.userId, userId), inArray(integration.provider, [...connectors])));
+  return rows.length === connectors.length;
+}
+
+/**
+ * Refuse a Google consent request for a connector this deployment withholds.
+ *
+ * @remarks
+ * Hiding the button is not enough, because this endpoint takes its scopes from the caller. A
+ * person whose connection predates the hold may still renew its grant; otherwise an expired token
+ * would end a connection that is supposed to keep working.
+ */
+async function refuseWithheldConnectorScopes(ctx: AuthMiddlewareCtx, e: AuthEnv): Promise<void> {
+  if (ctx.path !== '/sign-in/social' && ctx.path !== '/link-social') return;
+  const scopes = (ctx.body as { scopes?: unknown } | undefined)?.scopes;
+  if (!Array.isArray(scopes)) return;
+  const requested = withheldConnectorsRequested(
+    scopes.filter((scope): scope is string => typeof scope === 'string'),
+    parseWithheldConnectors(e.CONNECTORS_WITHHELD),
+  );
+  if (requested.length === 0) return;
+  const currentSession = ctx.path === '/link-social' ? await getSessionFromCtx(ctx) : null;
+  if (currentSession && (await ownsConnections(currentSession.user.id, requested))) return;
+  throw new APIError('FORBIDDEN', {
+    code: 'connector_unavailable',
+    message: 'This connection is not available yet.',
+  });
 }
 
 /** Gate product Google OAuth behind the rollout check while allowing operator console SSO. */
@@ -128,6 +167,7 @@ function buildBeforeHook(e: AuthEnv, deps: AuthDeps): ReturnType<typeof createAu
       return;
     }
     await enforceGoogleOAuthGate(ctx, e, deps);
+    await refuseWithheldConnectorScopes(ctx, e);
   });
 }
 

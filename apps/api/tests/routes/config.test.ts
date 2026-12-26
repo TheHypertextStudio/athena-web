@@ -165,3 +165,36 @@ describe('GET /config', () => {
     }
   });
 });
+
+describe('withheld connectors', () => {
+  /** The connectors the config route offers when Google is configured. */
+  async function offeredWith(withheld: string): Promise<readonly string[]> {
+    vi.stubEnv('SKIP_ENV_VALIDATION', '1');
+    vi.stubEnv('GOOGLE_CLIENT_ID', 'google-client');
+    vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret');
+    vi.stubEnv('CONNECTORS_WITHHELD', withheld);
+    vi.resetModules();
+    try {
+      const freshConfig = (await import('../../src/routes/config')).default;
+      const response = await appWithSession(freshConfig, null).request('/');
+      return PublicConfigOut.parse(await response.json()).connectors;
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  }
+
+  it('leaves the withheld ids out and keeps the rest of the Google grant', async () => {
+    expect(await offeredWith('')).toEqual(['gmail', 'gtasks', 'calendar', 'drive']);
+    expect(await offeredWith('gmail,drive')).toEqual(['gtasks', 'calendar']);
+  });
+
+  it('refuses to start on an id the catalog does not have', async () => {
+    await expect(offeredWith('gmial')).rejects.toThrow('unknown connector: gmial');
+  });
+
+  it('offers only Calendar and Tasks with the production setting', async () => {
+    const { productionVars } = await import('../../cloudflare.config');
+    expect(await offeredWith(productionVars.CONNECTORS_WITHHELD)).toEqual(['gtasks', 'calendar']);
+  });
+});

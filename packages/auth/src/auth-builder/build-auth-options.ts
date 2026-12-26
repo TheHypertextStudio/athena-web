@@ -94,7 +94,9 @@ export function buildAuthOptions(e: AuthEnv, deps: AuthDeps): BetterAuthOptions 
       },
     },
     advanced: {
-      database: { generateId: () => genId() },
+      // `joins` reads a session and its user in one trip. It relies on the auth relations in
+      // `@docket/db`; without them Better Auth falls back to one query for each table.
+      database: { generateId: () => genId(), joins: true },
       // The auth handler sits behind the Next rewrite proxy, so the browser-facing host
       // only reaches it via `x-forwarded-host` — which the dynamic resolver honors ONLY
       // when proxy headers are trusted. Safe here: hosts are still allowlist-validated.

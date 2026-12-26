@@ -33,8 +33,8 @@ describe('Work vocabulary contract', () => {
       plural: 'Launches',
     });
     expect(resolveVocabularyTerm({ preset: 'media_production' }, 'task')).toEqual({
-      singular: 'Deliverable',
-      plural: 'Deliverables',
+      singular: 'Task',
+      plural: 'Tasks',
     });
   });
 

@@ -12,7 +12,7 @@ import { z } from 'zod';
 export const VocabularyPreset = z
   .enum(['startup', 'nonprofit', 'agency', 'marketing', 'media_production'])
   .describe(
-    "A vocabulary skin that relabels Docket's work hierarchy to a domain's native terms (the underlying data model is identical; only display labels change). `startup`: Initiatives, Programs, Projects, Tasks. `nonprofit`: mission/program delivery. `agency`: client delivery. `marketing`: Campaigns, Channels, Launches, Tasks. `media_production`: Slates, Series, Productions, Deliverables. Consumers resolve labels via `useVocabulary`.",
+    "A vocabulary skin that relabels Docket's work hierarchy to a domain's native terms (the underlying data model is identical; only display labels change). `startup`: Initiatives, Programs, Projects, Tasks. `nonprofit`: mission/program delivery. `agency`: client delivery. `marketing`: Campaigns, Channels, Launches, Tasks. `media_production`: Slates, Series, Productions, Tasks. Consumers resolve labels via `useVocabulary`.",
   );
 /** Vocabulary preset value. */
 export type VocabularyPreset = z.infer<typeof VocabularyPreset>;
@@ -93,12 +93,12 @@ export const presetMarketing: VocabularyPresetMap = {
   team: { singular: 'Squad', plural: 'Squads' },
 };
 
-/** Media production vocabulary — slates, series, productions, and deliverables. */
+/** Media production vocabulary — slates, series, productions, and tasks. */
 export const presetMediaProduction: VocabularyPresetMap = {
   initiative: { singular: 'Slate', plural: 'Slates' },
   program: { singular: 'Series', plural: 'Series' },
   project: { singular: 'Production', plural: 'Productions' },
-  task: { singular: 'Deliverable', plural: 'Deliverables' },
+  task: { singular: 'Task', plural: 'Tasks' },
   cycle: { singular: 'Shoot Window', plural: 'Shoot Windows' },
   team: { singular: 'Crew', plural: 'Crews' },
 };

@@ -199,3 +199,33 @@ describe('separately mounted paid integration routes', () => {
     expect((await app.request(path)).status).toBe(409);
   });
 });
+
+describe('organization creation intent', () => {
+  it('seeds nonprofit vocabulary when intent is nonprofit and preserves explicit overrides', async () => {
+    const schema = await getDb();
+    const userId = await seedUserWithHub(schema.db, schema, 'NonprofitIntent');
+    const app = orgsApiApp(fakeSession(userId));
+
+    const nonprofitRes = await app.request('/v1/orgs', {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ name: 'Helping Hands', intent: 'nonprofit' }),
+    });
+    expect(nonprofitRes.status).toBe(201);
+    const nonprofitBody = await body<{ organization: { vocabulary: { preset: string } } }>(
+      nonprofitRes,
+    );
+    expect(nonprofitBody.organization.vocabulary).toEqual({ preset: 'nonprofit' });
+
+    const overrideRes = await app.request('/v1/orgs', {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ name: 'Agency Co', intent: 'nonprofit', vocabulary: 'agency' }),
+    });
+    expect(overrideRes.status).toBe(201);
+    const overrideBody = await body<{ organization: { vocabulary: { preset: string } } }>(
+      overrideRes,
+    );
+    expect(overrideBody.organization.vocabulary).toEqual({ preset: 'agency' });
+  });
+});

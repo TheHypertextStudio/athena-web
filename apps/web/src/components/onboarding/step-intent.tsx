@@ -4,6 +4,7 @@
  * `onboarding/step-intent` — choose a personal workspace or shared organization.
  */
 import type { DocketIcon } from '@docket/ui/icons/icon-type';
+import { Heart } from '@docket/ui/icons';
 import { User } from '@docket/ui/icons/user';
 import { Users } from '@docket/ui/icons/users';
 import type { JSX } from 'react';
@@ -18,7 +19,7 @@ interface IntentOption {
   readonly icon: DocketIcon;
 }
 
-/** The two onboarding workspace forks: personal vs. shared organization. */
+/** The three onboarding workspace forks: personal, startup/business, or nonprofit/community. */
 export const INTENT_OPTIONS: readonly IntentOption[] = [
   {
     intent: 'personal',
@@ -28,9 +29,15 @@ export const INTENT_OPTIONS: readonly IntentOption[] = [
   },
   {
     intent: 'startup',
-    title: 'My team or organization',
-    description: 'Share projects and coordinate schedules with other people.',
+    title: 'Startup or business',
+    description: 'Share projects and coordinate schedules with your team.',
     icon: Users,
+  },
+  {
+    intent: 'nonprofit',
+    title: 'Nonprofit or community',
+    description: 'Coordinate campaigns, programs, and chapters with your team.',
+    icon: Heart,
   },
 ];
 

@@ -38,7 +38,13 @@ import { orgContextMiddleware } from '../permissions/org-context-middleware';
 import { enqueueSearchUpsert } from '../search/write-through';
 import { createOrganizationInTransaction } from '../services/organization-create';
 import { initiativeHierarchyDepth } from './initiative-hierarchy';
-import { resolveUniqueSlug, slugify, toOrgOut, workspaceSettingsPatch } from './org-helpers';
+import {
+  resolveCreateVocabulary,
+  resolveUniqueSlug,
+  slugify,
+  toOrgOut,
+  workspaceSettingsPatch,
+} from './org-helpers';
 import activity from './activity';
 import workQueue from './work-queue';
 import chatImport from './chat-import';
@@ -90,6 +96,47 @@ import teams from './teams';
 import timeSubmissions from './time-submissions';
 import updates from './updates';
 import workStatuses, { teamStatusFork } from './work-statuses';
+
+/** Look up a user's existing personal workspace payload for idempotent personal-space creation. */
+async function findExistingPersonalOrgPayload(
+  userId: string,
+): Promise<z.input<typeof OrgCreateResult> | null> {
+  const existing = await db
+    .select({ org: organization })
+    .from(actor)
+    .innerJoin(organization, eq(actor.organizationId, organization.id))
+    .where(
+      and(eq(actor.userId, userId), eq(actor.kind, 'human'), eq(organization.isPersonal, true)),
+    )
+    .limit(1);
+  const existingOrg = existing[0]?.org;
+  if (!existingOrg) return null;
+  const existingTeam = await db
+    .select({ id: team.id, name: team.name, key: team.key })
+    .from(team)
+    .where(eq(team.organizationId, existingOrg.id))
+    .limit(1);
+  const existingOwner = await db
+    .select({ id: actor.id })
+    .from(actor)
+    .where(
+      and(
+        eq(actor.organizationId, existingOrg.id),
+        eq(actor.userId, userId),
+        eq(actor.kind, 'human'),
+      ),
+    )
+    .limit(1);
+  const dt = existingTeam[0];
+  const owner = existingOwner[0];
+  /* v8 ignore next -- @preserve defensive: a personal org always seeds a default team + owner actor */
+  if (!dt || !owner) return null;
+  return {
+    organization: toOrgOut(existingOrg),
+    defaultTeam: { id: dt.id, name: dt.name, key: dt.key } satisfies z.input<typeof DefaultTeamOut>,
+    ownerActorId: owner.id,
+  };
+}
 
 /** Organizations router (memberships, create-org transaction, nested project/task routers). */
 const orgs = new Hono<AppEnv>()
@@ -161,49 +208,14 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
       // space"). The unique org-slug index would also reject a second `personal` slug, so this
       // guard both makes the call idempotent and avoids the collision.
       if (isPersonal) {
-        const existing = await db
-          .select({ org: organization })
-          .from(actor)
-          .innerJoin(organization, eq(actor.organizationId, organization.id))
-          .where(
-            and(
-              eq(actor.userId, userId),
-              eq(actor.kind, 'human'),
-              eq(organization.isPersonal, true),
-            ),
-          )
-          .limit(1);
-        const existingOrg = existing[0]?.org;
-        if (existingOrg) {
-          const existingTeam = await db
-            .select({ id: team.id, name: team.name, key: team.key })
-            .from(team)
-            .where(eq(team.organizationId, existingOrg.id))
-            .limit(1);
-          const existingOwner = await db
-            .select({ id: actor.id })
-            .from(actor)
-            .where(
-              and(
-                eq(actor.organizationId, existingOrg.id),
-                eq(actor.userId, userId),
-                eq(actor.kind, 'human'),
-              ),
-            )
-            .limit(1);
-          const dt = existingTeam[0];
-          const owner = existingOwner[0];
-          /* v8 ignore next -- @preserve defensive: a personal org always seeds a default team + owner actor */
-          if (dt && owner) {
-            const payload: z.input<typeof OrgCreateResult> = {
-              organization: toOrgOut(existingOrg),
-              defaultTeam: { id: dt.id, name: dt.name, key: dt.key } satisfies z.input<
-                typeof DefaultTeamOut
-              >,
-              ownerActorId: owner.id,
-            };
-            return created(c, OrgCreateResult, payload, resourceUrl(`/v1/orgs/${existingOrg.id}`));
-          }
+        const existingPayload = await findExistingPersonalOrgPayload(userId);
+        if (existingPayload) {
+          return created(
+            c,
+            OrgCreateResult,
+            existingPayload,
+            resourceUrl(`/v1/orgs/${existingPayload.organization.id}`),
+          );
         }
       }
 
@@ -221,7 +233,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
           slug,
           purpose: body.purpose,
           isPersonal,
-          vocabulary: { preset: body.vocabulary },
+          vocabulary: { preset: resolveCreateVocabulary(body) },
           ownerDisplayName: displayName,
           ownerUserId: session.user.id,
         }),

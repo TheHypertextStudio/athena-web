@@ -250,7 +250,7 @@ describe('OnboardingPage — team fork & social passkey', () => {
 
     await passRecoveryStep();
 
-    fireEvent.click(screen.getByText('My team or organization'));
+    fireEvent.click(screen.getByText('Startup or business'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Acme' } });
@@ -303,6 +303,38 @@ describe('OnboardingPage — team fork & social passkey', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     expect(push).toHaveBeenCalledWith('/today');
+  });
+
+  it('offers the Nonprofit or community fork and seeds nonprofit vocabulary', async () => {
+    orgPost.mockResolvedValue(
+      jsonResponse(true, {
+        organization: {
+          id: '01ARZ3NDEKTSV4RRFFQ69G5FAX',
+          name: 'Civic Lab',
+          vocabulary: { preset: 'nonprofit' },
+        },
+      }),
+    );
+    renderPage(<OnboardingPage />);
+
+    await passRecoveryStep();
+
+    fireEvent.click(screen.getByText('Nonprofit or community'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Civic Lab' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create workspace' }));
+
+    await waitFor(() => {
+      expect(orgPost).toHaveBeenCalledWith({
+        json: {
+          isPersonal: false,
+          name: 'Civic Lab',
+          intent: 'nonprofit',
+          vocabulary: 'nonprofit',
+        },
+      });
+    });
   });
 });
 

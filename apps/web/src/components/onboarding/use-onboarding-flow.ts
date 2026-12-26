@@ -318,7 +318,7 @@ function useProvisioningHelpers(params: UseProvisioningHelpersInput) {
             isPersonal: false,
             name: s.orgName.trim(),
             intent: currentIntent,
-            vocabulary: 'startup',
+            vocabulary: currentIntent === 'nonprofit' ? 'nonprofit' : 'startup',
           };
       const { organization } = await recoverAuthentication(() => createWorkspace(body));
       if (!isPersonal || s.planTier === 'pro_trial')

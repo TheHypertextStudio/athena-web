@@ -57,7 +57,7 @@ export const OrgCreate = z
       .enum(['startup', 'nonprofit', 'personal'])
       .optional()
       .describe(
-        "Optional onboarding-intent hint captured by the create flow — 'startup' | 'nonprofit' | 'personal' — describing why the org is being created. Informational only; it does not itself set the vocabulary or the `isPersonal` flag (those are explicit fields).",
+        "Optional onboarding-intent hint captured by the create flow — 'startup' | 'nonprofit' | 'personal' — describing why the org is being created. When 'nonprofit' is passed with the default vocabulary, the API seeds `vocabulary: { preset: 'nonprofit' }`.",
       ),
   })
   .superRefine((val, ctx) => {

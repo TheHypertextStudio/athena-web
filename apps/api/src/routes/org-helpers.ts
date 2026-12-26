@@ -1,12 +1,26 @@
 import { db, type GrantCapability, organization } from '@docket/db';
 import { PUBLIC_SLUG_MAX_LENGTH, RESERVED_PUBLIC_SLUGS } from '@docket/work/slug-contract';
-import { type OrgUpdate, type OrgOut } from '../contracts/organization';
+import { type OrgCreate, type OrgOut, type OrgUpdate } from '../contracts/organization';
 import { eq } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { ConflictError } from '../error';
 
 type OrgRow = typeof organization.$inferSelect;
+
+/**
+ * Resolve the initial vocabulary preset for a newly created organization.
+ *
+ * @remarks
+ * `OrgCreate.vocabulary` defaults to `'startup'` at parse time, so a nonprofit org created with
+ * `intent: 'nonprofit'` alone should start on the nonprofit preset while preserving any explicit
+ * non-default preset the caller passed.
+ */
+export function resolveCreateVocabulary(body: OrgCreate): OrgCreate['vocabulary'] {
+  return body.intent === 'nonprofit' && body.vocabulary === 'startup'
+    ? 'nonprofit'
+    : body.vocabulary;
+}
 
 /** toOrgOut converts internal API route data into the public API response shape. */
 export function toOrgOut(o: OrgRow): z.input<typeof OrgOut> {

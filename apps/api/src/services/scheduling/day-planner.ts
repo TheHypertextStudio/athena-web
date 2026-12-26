@@ -42,6 +42,7 @@ import type {
 import { expandAvailability } from './availability';
 import type { DurationSource } from './duration-model';
 import type { Interval, Span } from '@docket/planning/intervals';
+import { orderByDependency } from '@docket/planning/dependency-order';
 import { SpanPool } from '@docket/planning/intervals';
 import { weekStartOf } from '@docket/planning/zoned-time';
 
@@ -168,8 +169,8 @@ function compareCandidates(a: DayCandidate, b: DayCandidate): number {
  * Order a day's candidates so a blocked task never precedes its blocker.
  *
  * @remarks
- * Kahn's algorithm, with the ready set drained by {@link compareCandidates} rather than by
- * arrival order. Edges with an endpoint outside the candidate set are ignored: a blocker
+ * {@link orderByDependency} over the candidates ranked by {@link compareCandidates}: each step
+ * takes the best-ranked task that nothing left on the day blocks. Edges with an endpoint outside the candidate set are ignored: a blocker
  * scheduled for another day is out of scope, and treating it as an unsatisfiable constraint
  * would strand today's work rather than sequence it.
  *
@@ -186,31 +187,18 @@ export function topologicalOrder(
   candidates: readonly DayCandidate[],
   edges: readonly DependencyEdge[],
 ): DayCandidate[] {
-  const remaining = new Map(candidates.map((c) => [c.taskId, c]));
-  const relevant = edges.filter(
-    (e) => remaining.has(e.blockingTaskId) && remaining.has(e.blockedTaskId),
-  );
-
-  const ordered: DayCandidate[] = [];
-  while (remaining.size > 0) {
-    const blockedBy = new Map<string, number>();
-    for (const e of relevant) {
-      if (!remaining.has(e.blockingTaskId) || !remaining.has(e.blockedTaskId)) continue;
-      blockedBy.set(e.blockedTaskId, (blockedBy.get(e.blockedTaskId) ?? 0) + 1);
-    }
-
-    const ready = [...remaining.values()].filter((c) => (blockedBy.get(c.taskId) ?? 0) === 0);
-    const next =
-      ready.length > 0
-        ? [...ready].sort(compareCandidates)[0]
-        : // Cycle guard: an arbitrary but documented and reproducible choice beats a hang.
-          [...remaining.values()].sort((a, b) => (a.taskId < b.taskId ? -1 : 1))[0];
-    /* v8 ignore next -- @preserve defensive: the loop condition guarantees a non-empty pool */
-    if (next === undefined) break;
-    ordered.push(next);
-    remaining.delete(next.taskId);
+  const blockers = new Map<string, string[]>();
+  for (const edge of edges) {
+    const known = blockers.get(edge.blockedTaskId);
+    if (known) known.push(edge.blockingTaskId);
+    else blockers.set(edge.blockedTaskId, [edge.blockingTaskId]);
   }
-  return ordered;
+  return orderByDependency([...candidates].sort(compareCandidates), {
+    idOf: (candidate) => candidate.taskId,
+    blockersOf: (candidate) => blockers.get(candidate.taskId) ?? [],
+    // Cycle guard: an arbitrary but documented and reproducible choice beats a hang.
+    cycleOrder: (ids) => [...ids].sort(),
+  });
 }
 
 /**

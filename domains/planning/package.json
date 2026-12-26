@@ -19,6 +19,7 @@
     "./daily-capacity": "./src/daily-capacity.ts",
     "./deferral": "./src/deferral.ts",
     "./event-tasks": "./src/event-tasks.ts",
+    "./dependency-order": "./src/dependency-order.ts",
     "./daily-proposal": "./src/daily-proposal.ts",
     "./daily-plan-flow": "./src/daily-plan-flow.ts",
     "./daily-plan-execution": "./src/daily-plan-execution.ts",

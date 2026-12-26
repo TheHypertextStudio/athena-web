@@ -229,8 +229,9 @@ async function loadTaskResourceFacts(
         taskRefs.map((ref) => ref.id),
       ),
     );
+  const byRow = refsByRow(taskRefs);
   for (const row of rows) {
-    const ref = matchingRef(taskRefs, row.id, row.organizationId);
+    const ref = byRow.get(`${row.organizationId}:${row.id}`);
     if (!ref) continue;
     const effectiveProgramId = row.programId ?? row.projectProgramId;
     facts.set(resourceAccessKey(ref), {
@@ -269,8 +270,9 @@ async function loadProjectResourceFacts(
         projectRefs.map((ref) => ref.id),
       ),
     );
+  const byRow = refsByRow(projectRefs);
   for (const row of rows) {
-    const ref = matchingRef(projectRefs, row.id, row.organizationId);
+    const ref = byRow.get(`${row.organizationId}:${row.id}`);
     if (!ref) continue;
     facts.set(resourceAccessKey(ref), {
       organizationId: row.organizationId,
@@ -305,8 +307,9 @@ async function loadProgramResourceFacts(
         programRefs.map((ref) => ref.id),
       ),
     );
+  const byRow = refsByRow(programRefs);
   for (const row of rows) {
-    const ref = matchingRef(programRefs, row.id, row.organizationId);
+    const ref = byRow.get(`${row.organizationId}:${row.id}`);
     if (!ref) continue;
     facts.set(resourceAccessKey(ref), {
       organizationId: row.organizationId,
@@ -338,8 +341,9 @@ async function loadInitiativeResourceFacts(
         initiativeRefs.map((ref) => ref.id),
       ),
     );
+  const byRow = refsByRow(initiativeRefs);
   for (const row of rows) {
-    const ref = matchingRef(initiativeRefs, row.id, row.organizationId);
+    const ref = byRow.get(`${row.organizationId}:${row.id}`);
     if (!ref) continue;
     facts.set(resourceAccessKey(ref), {
       organizationId: row.organizationId,
@@ -372,8 +376,9 @@ async function loadTeamResourceFacts(
         teamRefs.map((ref) => ref.id),
       ),
     );
+  const byRow = refsByRow(teamRefs);
   for (const row of rows) {
-    const ref = matchingRef(teamRefs, row.id, row.organizationId);
+    const ref = byRow.get(`${row.organizationId}:${row.id}`);
     if (!ref) continue;
     facts.set(resourceAccessKey(ref), {
       organizationId: row.organizationId,
@@ -406,8 +411,9 @@ async function loadCycleResourceFacts(
         cycleRefs.map((ref) => ref.id),
       ),
     );
+  const byRow = refsByRow(cycleRefs);
   for (const row of rows) {
-    const ref = matchingRef(cycleRefs, row.id, row.organizationId);
+    const ref = byRow.get(`${row.organizationId}:${row.id}`);
     if (!ref) continue;
     facts.set(resourceAccessKey(ref), {
       organizationId: row.organizationId,
@@ -483,14 +489,9 @@ async function loadResourceFacts(
   return facts;
 }
 
-function matchingRef(
-  refs: readonly ResourceAccessRef[],
-  id: string,
-  organizationId: string,
-): ResourceAccessRef | undefined {
-  return refs.find(
-    (candidate) => candidate.id === id && candidate.organizationId === organizationId,
-  );
+/** References by organization and id, so a batch of thousands is not searched once per row. */
+function refsByRow(refs: readonly ResourceAccessRef[]): Map<string, ResourceAccessRef> {
+  return new Map(refs.map((ref) => [`${ref.organizationId}:${ref.id}`, ref]));
 }
 
 async function loadCallerGrants(

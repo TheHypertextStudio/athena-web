@@ -1,9 +1,10 @@
 /** Cross-workspace candidate selection using canonical resource visibility. */
 import { actor, dailyPlanItem, db, task, taskDependency } from '@docket/db';
-import type { DailyPlanSnapshot } from '@docket/planning/daily-plan-flow';
+import type { DailyPlanSnapshot, DailyPlanTask } from '@docket/planning/daily-plan-flow';
 import type { ProposalCandidate } from '@docket/planning/daily-proposal';
 import type { Interval } from '@docket/planning/intervals';
-import { and, eq, getTableColumns, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { resolveResourceAccess, resourceAccessKey } from '../permissions/resource-access';
 import { visibleProjectNames } from '../routes/daily-plan-day-read';
 import { topologicalOrder, type DependencyEdge } from './scheduling/day-planner';
@@ -17,27 +18,58 @@ export interface VisibleProposalCandidate extends ProposalCandidate {
   readonly active: boolean;
 }
 
-/** Caller-owned candidate context and relevant ledger facts. */
-export interface ProposalCandidatesInput {
+/** Whose work to read, and for which day. */
+export interface ProposalWorkInput {
   readonly userId: string;
   readonly hubId: string;
   readonly date: string;
+  /** The plan the person already has, or null when the day has none. */
+  readonly draft: DailyPlanSnapshot | null;
+  readonly dayEnd: Date;
+  readonly now: Date;
+}
+
+/** Everything a proposal reads about the person's open work. */
+export interface ProposalWork {
+  readonly rows: readonly TaskRow[];
+  readonly selectedIds: ReadonlySet<string>;
+  readonly edges: readonly DependencyEdge[];
+  readonly projectNames: ReadonlyMap<string, string>;
+  readonly history: ReadonlyMap<string, { minutes: number[] }>;
+}
+
+/** The day's draft and ledger facts that rank and describe the work. */
+export interface ProposalCandidatesInput {
   readonly draft: DailyPlanSnapshot;
   readonly dayEnd: Date;
   readonly recorded: ReadonlyMap<string, number>;
   readonly recordedIntervals: ReadonlyMap<string, readonly Interval[]>;
   readonly activeTaskIds: ReadonlySet<string>;
-  readonly now: Date;
 }
 
-// A description can run to pages and a proposal never reads it, so it stays in the database.
-const { description: _description, ...candidateColumns } = getTableColumns(task);
+// Only what ranking and display read. A task row also holds its description, template and sync
+// bookkeeping, which add up over thousands of open tasks.
+const candidateColumns = {
+  id: task.id,
+  organizationId: task.organizationId,
+  projectId: task.projectId,
+  title: task.title,
+  priority: task.priority,
+  estimateMinutes: task.estimateMinutes,
+  startDate: task.startDate,
+  dueDate: task.dueDate,
+};
 
-type TaskRow = Omit<typeof task.$inferSelect, 'description'>;
+type TaskRow = Pick<typeof task.$inferSelect, keyof typeof candidateColumns>;
 
-async function selectedAndMine(
-  input: ProposalCandidatesInput,
-): Promise<{ rows: TaskRow[]; selectedIds: Set<string> }> {
+/** Which open tasks to weigh, and the ones the person already chose for the day. */
+interface WorkScope {
+  readonly selectedIds: ReadonlySet<string>;
+  /** Matches the open tasks assigned to, created by or chosen by the person; null when there can be none. */
+  readonly openWork: SQL | undefined | null;
+}
+
+async function workScope(input: ProposalWorkInput): Promise<WorkScope> {
   const [memberships, selected] = await Promise.all([
     db
       .select({ id: actor.id })
@@ -56,43 +88,63 @@ async function selectedAndMine(
       .where(and(eq(dailyPlanItem.hubId, input.hubId), eq(dailyPlanItem.date, input.date))),
   ]);
   const selectedIds = new Set([
-    ...input.draft.tasks.map((entry) => entry.taskId),
+    ...(input.draft?.tasks ?? []).map((entry) => entry.taskId),
     ...selected.filter((entry) => entry.status !== 'done').map((entry) => entry.refTaskId),
   ]);
   const actorIds = memberships.map((membership) => membership.id);
-  if (actorIds.length === 0 && selectedIds.size === 0) return { rows: [], selectedIds };
-  const rows = await db
-    .select(candidateColumns)
-    .from(task)
-    .where(
-      and(
-        // Finished work is never proposed, so its rows and access checks are not worth loading.
-        isNull(task.archivedAt),
-        isNull(task.completedAt),
-        isNull(task.canceledAt),
-        or(
-          actorIds.length > 0 ? inArray(task.assigneeId, actorIds) : undefined,
-          actorIds.length > 0 ? inArray(task.createdBy, actorIds) : undefined,
-          selectedIds.size > 0 ? inArray(task.id, [...selectedIds]) : undefined,
-        ),
+  if (actorIds.length === 0 && selectedIds.size === 0) return { selectedIds, openWork: null };
+  return {
+    selectedIds,
+    openWork: and(
+      // Finished work is never proposed, so its rows and access checks are not worth loading.
+      isNull(task.archivedAt),
+      isNull(task.completedAt),
+      isNull(task.canceledAt),
+      or(
+        actorIds.length > 0 ? inArray(task.assigneeId, actorIds) : undefined,
+        actorIds.length > 0 ? inArray(task.createdBy, actorIds) : undefined,
+        selectedIds.size > 0 ? inArray(task.id, [...selectedIds]) : undefined,
       ),
-    );
-  return { rows, selectedIds };
+    ),
+  };
+}
+
+/** The unfinished tasks that hold back the matching work. */
+async function loadBlockers(openWork: SQL | undefined): Promise<DependencyEdge[]> {
+  const blocking = alias(task, 'blocking_task');
+  return (
+    db
+      .select({
+        blockingTaskId: taskDependency.blockingTaskId,
+        blockedTaskId: taskDependency.blockedTaskId,
+      })
+      .from(taskDependency)
+      // Matched by the same condition as the work itself, instead of sending every task's id back.
+      .innerJoin(task, eq(task.id, taskDependency.blockedTaskId))
+      .innerJoin(blocking, eq(blocking.id, taskDependency.blockingTaskId))
+      .where(
+        and(
+          openWork,
+          isNull(blocking.completedAt),
+          isNull(blocking.canceledAt),
+          isNull(blocking.archivedAt),
+        ),
+      )
+  );
 }
 
 function eligibleTask(
   row: TaskRow,
-  input: ProposalCandidatesInput,
+  input: ProposalWorkInput,
   selectedIds: ReadonlySet<string>,
 ): boolean {
-  if (row.completedAt || row.canceledAt || input.draft.settings?.excludedTaskIds?.includes(row.id))
-    return false;
+  if (input.draft?.settings?.excludedTaskIds?.includes(row.id)) return false;
   return selectedIds.has(row.id) || !row.startDate || row.startDate < input.dayEnd;
 }
 
 async function visibleCandidates(
   rows: TaskRow[],
-  input: ProposalCandidatesInput,
+  input: ProposalWorkInput,
   selectedIds: ReadonlySet<string>,
 ): Promise<TaskRow[]> {
   const refs = rows.map((row) => ({
@@ -110,10 +162,8 @@ async function visibleCandidates(
 }
 
 function orderCandidates(
-  rows: TaskRow[],
+  { rows, selectedIds, edges }: ProposalWork,
   input: ProposalCandidatesInput,
-  selectedIds: ReadonlySet<string>,
-  edges: readonly DependencyEdge[],
 ): TaskRow[] {
   const order = topologicalOrder(
     rows.map((row) => ({
@@ -129,7 +179,7 @@ function orderCandidates(
   );
   const rank = new Map(order.map((entry, index) => [entry.taskId, index]));
   const explicitOrder = new Map(input.draft.tasks.map((entry) => [entry.taskId, entry.sort]));
-  return rows.sort((left, right) => {
+  return [...rows].sort((left, right) => {
     const ranked = (rank.get(left.id) ?? 0) - (rank.get(right.id) ?? 0);
     if (input.draft.settings?.sequenceEdited)
       return (
@@ -152,93 +202,90 @@ function selectionReason(
   return 'Existing backlog work';
 }
 
-function candidateDuration(row: TaskRow, input: ProposalCandidatesInput, history: number | null) {
-  const edited = input.draft.tasks.find((entry) => entry.taskId === row.id);
+function candidateDuration(
+  row: TaskRow,
+  edited: DailyPlanTask | undefined,
+  history: number | null,
+): { minutes: number; source: ProposalCandidate['durationSource'] } {
   const budget =
     edited?.durationSource === 'default' && !edited.durationResolved
       ? undefined
       : edited?.plannedMinutes;
   const duration = resolveCandidateDuration(budget, row.estimateMinutes, history);
   return {
-    edited,
-    duration: {
-      minutes: duration.minutes,
-      source: budget !== undefined ? (edited?.durationSource ?? duration.source) : duration.source,
-    },
+    minutes: duration.minutes,
+    source: budget !== undefined ? (edited?.durationSource ?? duration.source) : duration.source,
   };
 }
 
-function toCandidate(
-  row: TaskRow,
-  context: {
-    input: ProposalCandidatesInput;
-    selectedIds: ReadonlySet<string>;
-    projectNames: ReadonlyMap<string, string>;
-    history: number | null;
-    edges: readonly DependencyEdge[];
-  },
-): VisibleProposalCandidate {
-  const { input, selectedIds, projectNames, history, edges } = context;
-  const { edited, duration } = candidateDuration(row, input, history);
-  const projectName = row.projectId ? (projectNames.get(row.projectId) ?? null) : null;
-  return {
-    taskId: row.id,
-    organizationId: row.organizationId,
-    projectId: row.projectId,
-    projectName,
-    title: row.title,
-    plannedMinutes: duration.minutes,
-    recordedMinutes: input.recorded.get(row.id) ?? 0,
-    recordedIntervals: input.recordedIntervals.get(row.id) ?? [],
-    durationSource: duration.source,
-    selectionSource:
-      edited?.selectionSource ?? (selectedIds.has(row.id) ? 'explicit' : 'suggested'),
-    blockerIds: edges
-      .filter((edge) => edge.blockedTaskId === row.id)
-      .map((edge) => edge.blockingTaskId),
-    reason: selectionReason(row, input, selectedIds, projectName),
-    active: input.activeTaskIds.has(row.id),
-  };
+/** The unfinished blockers of each blocked task. */
+function blockersByTask(edges: readonly DependencyEdge[]): Map<string, string[]> {
+  const blockers = new Map<string, string[]>();
+  for (const edge of edges) {
+    const known = blockers.get(edge.blockedTaskId);
+    if (known) known.push(edge.blockingTaskId);
+    else blockers.set(edge.blockedTaskId, [edge.blockingTaskId]);
+  }
+  return blockers;
 }
 
-/** Visible selected work and eligible work assigned to or created by the caller. */
-export async function loadProposalCandidates(
-  input: ProposalCandidatesInput,
-): Promise<VisibleProposalCandidate[]> {
-  const { rows, selectedIds } = await selectedAndMine(input);
-  const eligible = await visibleCandidates(rows, input, selectedIds);
-  if (eligible.length === 0) return [];
-  const [edges, projectNames, actuals] = await Promise.all([
-    db
-      .select({
-        blockingTaskId: taskDependency.blockingTaskId,
-        blockedTaskId: taskDependency.blockedTaskId,
-      })
-      .from(taskDependency)
-      .innerJoin(task, eq(task.id, taskDependency.blockingTaskId))
-      .where(
-        and(
-          inArray(
-            taskDependency.blockedTaskId,
-            eligible.map((row) => row.id),
-          ),
-          isNull(task.completedAt),
-          isNull(task.canceledAt),
-          isNull(task.archivedAt),
-        ),
-      ),
-    visibleProjectNames(input.userId, eligible),
+/** Read the open work the person selected, was assigned or created, and can see. */
+export async function loadProposalWork(input: ProposalWorkInput): Promise<ProposalWork> {
+  const { selectedIds, openWork } = await workScope(input);
+  if (openWork === null)
+    return { rows: [], selectedIds, edges: [], projectNames: new Map(), history: new Map() };
+  const [rows, edges, actuals] = await Promise.all([
+    db.select(candidateColumns).from(task).where(openWork),
+    loadBlockers(openWork),
     loadActuals(db, input.hubId, new Date(input.now.getTime() - 120 * 86_400_000)),
   ]);
-  return orderCandidates(eligible, input, selectedIds, edges).map((row) =>
-    toCandidate(row, {
-      input,
-      selectedIds,
-      projectNames,
-      edges,
-      history: medianMinutes(actuals.byTaskId.get(row.id)?.minutes ?? []),
-    }),
-  );
+  const [eligible, projectNames] = await Promise.all([
+    visibleCandidates(rows, input, selectedIds),
+    visibleProjectNames(input.userId, rows),
+  ]);
+  const eligibleIds = new Set(eligible.map((row) => row.id));
+  return {
+    rows: eligible,
+    selectedIds,
+    edges: edges.filter((edge) => eligibleIds.has(edge.blockedTaskId)),
+    projectNames,
+    history: actuals.byTaskId,
+  };
+}
+
+/** Rank the person's work for one day and describe why each task is on the list. */
+export function proposalCandidates(
+  work: ProposalWork,
+  input: ProposalCandidatesInput,
+): VisibleProposalCandidate[] {
+  const { selectedIds, projectNames, history } = work;
+  const blockers = blockersByTask(work.edges);
+  const drafted = new Map(input.draft.tasks.map((entry) => [entry.taskId, entry]));
+  return orderCandidates(work, input).map((row) => {
+    const edited = drafted.get(row.id);
+    const duration = candidateDuration(
+      row,
+      edited,
+      medianMinutes(history.get(row.id)?.minutes ?? []),
+    );
+    const projectName = row.projectId ? (projectNames.get(row.projectId) ?? null) : null;
+    return {
+      taskId: row.id,
+      organizationId: row.organizationId,
+      projectId: row.projectId,
+      projectName,
+      title: row.title,
+      plannedMinutes: duration.minutes,
+      recordedMinutes: input.recorded.get(row.id) ?? 0,
+      recordedIntervals: input.recordedIntervals.get(row.id) ?? [],
+      durationSource: duration.source,
+      selectionSource:
+        edited?.selectionSource ?? (selectedIds.has(row.id) ? 'explicit' : 'suggested'),
+      blockerIds: blockers.get(row.id) ?? [],
+      reason: selectionReason(row, input, selectedIds, projectName),
+      active: input.activeTaskIds.has(row.id),
+    };
+  });
 }
 
 /** Resolve the full daily budget; the proposal engine subtracts recorded work once. */

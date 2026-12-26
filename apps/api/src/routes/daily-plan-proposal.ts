@@ -9,7 +9,8 @@ import type { Interval } from '@docket/planning/intervals';
 import { ConflictError } from '../error';
 import { loadProposalAvailability } from '../services/daily-proposal-availability';
 import {
-  loadProposalCandidates,
+  loadProposalWork,
+  proposalCandidates,
   type VisibleProposalCandidate,
 } from '../services/daily-proposal-candidates';
 import { restoreLegacyTimeboxes } from '../services/daily-proposal-legacy';
@@ -22,7 +23,7 @@ export const proposalInput = z.object({
   draft: DailyPlanSnapshot.optional(),
   expectedRevision: z.number().int().nonnegative().optional(),
 });
-/** Proposed snapshot and factual reasons without persisted changes. */
+/** Proposed snapshot, and factual reasons for the tasks it names, without persisted changes. */
 export const proposalOut = z.object({
   draft: DailyPlanSnapshot,
   revision: z.number().int().nonnegative(),
@@ -158,6 +159,18 @@ function candidateMetadata(
   return { taskId, title, organizationId, projectName, projectId, reason, durationSource };
 }
 
+/**
+ * The facts for the tasks a proposal names. The rest of the backlog was weighed but isn't in the plan, and
+ * describing thousands of unused tasks made the reply over a megabyte.
+ */
+function describedTasks(
+  candidates: readonly VisibleProposalCandidate[],
+  { draft, unplaced }: Pick<ReturnType<typeof proposeDailyPlan>, 'draft' | 'unplaced'>,
+): z.input<typeof proposalOut>['tasks'] {
+  const named = new Set([...draft.tasks, ...unplaced].map((entry) => entry.taskId));
+  return candidates.filter((candidate) => named.has(candidate.taskId)).map(candidateMetadata);
+}
+
 interface BuildProposalInput {
   readonly userId: string;
   readonly hubId: string;
@@ -171,6 +184,47 @@ function existingSnapshot(input: BuildProposalInput): DailyPlanSnapshot | null {
   return input.draft ?? input.row?.draft ?? input.row?.accepted?.current.snapshot ?? null;
 }
 
+/** A proposal slower than this logs where the time went. */
+const SLOW_PROPOSAL_MILLIS = 1_000;
+
+/** Time one read of a proposal, so a slow answer can say which read it waited for. */
+async function timed<T>(times: Record<string, number>, name: string, read: Promise<T>): Promise<T> {
+  const started = performance.now();
+  const value = await read;
+  times[name] = Math.round(performance.now() - started);
+  return value;
+}
+
+/** Log a slow proposal's stages and size. It holds no ids, titles or dates. */
+function reportSlowProposal(started: number, times: Record<string, number>, tasks: number): void {
+  const totalMs = Math.round(performance.now() - started);
+  if (totalMs >= SLOW_PROPOSAL_MILLIS)
+    console.warn('[daily-plan] slow proposal', { totalMs, tasks, ...times });
+}
+
+interface ProposalFactsInput {
+  readonly userId: string;
+  readonly hubId: string;
+  readonly date: string;
+  readonly draft: DailyPlanSnapshot | null;
+  readonly now: Date;
+}
+
+/** Read the day's hours, recorded work, calendar and open work, all at once. */
+async function readProposalFacts(input: ProposalFactsInput, times: Record<string, number>) {
+  const { userId, hubId, date } = input;
+  const { timezone } = await timed(times, 'preferencesMs', loadSchedulingPreferences(db, hubId));
+  const dayStart = instantAt(date, 0, timezone);
+  const dayEnd = instantAt(addDays(date, 1), 0, timezone);
+  const [availability, actual, agenda, work] = await Promise.all([
+    timed(times, 'availabilityMs', loadProposalAvailability({ ...input, timezone })),
+    timed(times, 'recordedMs', loadRecordedDayWork(hubId, dayStart, dayEnd)),
+    timed(times, 'agendaMs', buildAgendaPayload(userId, { date, dayStart, dayEnd })),
+    timed(times, 'workMs', loadProposalWork({ ...input, dayEnd })),
+  ]);
+  return { dayStart, dayEnd, availability, actual, agenda, work };
+}
+
 /** Build a proposal from visibility-filtered work, canonical windows and actual ledger facts. */
 export async function buildDailyProposal(
   input: BuildProposalInput,
@@ -179,16 +233,13 @@ export async function buildDailyProposal(
   if (input.expectedRevision !== undefined && input.expectedRevision !== revision)
     throw new ConflictError('The planning draft changed before proposing');
   const now = new Date(Math.ceil(Date.now() / 60_000) * 60_000);
-  const preferences = await loadSchedulingPreferences(db, input.hubId);
-  const timezone = preferences.timezone;
-  const dayStart = instantAt(input.date, 0, timezone);
-  const dayEnd = instantAt(addDays(input.date, 1), 0, timezone);
+  const started = performance.now();
+  const times: Record<string, number> = {};
   const existing = existingSnapshot(input);
-  const [availability, actual, agenda] = await Promise.all([
-    loadProposalAvailability({ ...input, timezone, draft: existing, now }),
-    loadRecordedDayWork(input.hubId, dayStart, dayEnd),
-    buildAgendaPayload(input.userId, { date: input.date, dayStart, dayEnd }),
-  ]);
+  const { dayStart, dayEnd, availability, actual, agenda, work } = await readProposalFacts(
+    { ...input, draft: existing, now },
+    times,
+  );
   let draft: DailyPlanSnapshot = existing ?? {
     date: input.date,
     finishAt: availability.finishAt,
@@ -199,14 +250,12 @@ export async function buildDailyProposal(
   };
   const recorded = recordedTaskMinutes(actual);
   const activeTaskIds = activeTasks(actual);
-  let candidates = await loadProposalCandidates({
-    ...input,
+  let candidates = proposalCandidates(work, {
     draft,
     dayEnd,
     recorded,
     recordedIntervals: recordedTaskIntervals(actual, now),
     activeTaskIds,
-    now,
   });
   if (!existing)
     ({ draft, candidates } = await restoreLegacyTimeboxes({
@@ -237,6 +286,7 @@ export async function buildDailyProposal(
     windows: availability.windows,
     busy: [...availability.busy, ...external, ...activeBusy, ...recordedCommitments(actual)],
   });
+  reportSlowProposal(started, times, candidates.length);
   return {
     ...result,
     unplaced: result.unplaced.map((entry) => ({ ...entry })),
@@ -245,6 +295,6 @@ export async function buildDailyProposal(
     startAt: availability.startAt,
     workScheduleMissing: availability.workScheduleMissing,
     fixedIntervals: [...availability.fixedIntervals],
-    tasks: candidates.map(candidateMetadata),
+    tasks: describedTasks(candidates, result),
   };
 }

@@ -95,8 +95,11 @@ describe('daily proposal visible work and duration evidence', () => {
       settings: { startAt: at(9) },
     };
     const limited = await proposal(userId, { draft: { ...emptyDraft, finishAt: at(10) } });
-    expect(limited.tasks).toHaveLength(230);
     expect(limited.draft.tasks).toHaveLength(1);
+    // The reply describes the tasks in the plan, not the 229 that were weighed and left out.
+    expect(limited.tasks.map((entry) => entry.taskId)).toEqual(
+      limited.draft.tasks.map((entry) => entry.taskId),
+    );
     expect(limited.draft.sessions.flatMap((session) => session.allocations)).toHaveLength(1);
     expect(limited.unplaced).toEqual([]);
     const full = await proposal(userId, { draft: { ...emptyDraft, finishAt: at(9) } });

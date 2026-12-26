@@ -1,6 +1,7 @@
 /** Deterministic placement of future daily work while preserving explicit calendar choices. */
 import { DailyPlanSnapshot, type DailyPlanSession, type DailyPlanTask } from './daily-plan-flow';
 import { dailyAllocations } from './daily-plan-execution';
+import { orderByDependency } from './dependency-order';
 import {
   SpanPool,
   spanMinutes,
@@ -90,21 +91,6 @@ function freeSpans(input: DailyProposalInput, preserved: readonly DailyPlanSessi
   ]);
 }
 
-function dependencyOrder(candidates: readonly ProposalCandidate[]): ProposalCandidate[] {
-  const remaining = new Map(candidates.map((candidate) => [candidate.taskId, candidate]));
-  const ordered: ProposalCandidate[] = [];
-  while (remaining.size > 0) {
-    const next =
-      [...remaining.values()].find((candidate) =>
-        candidate.blockerIds.every((id) => !remaining.has(id)),
-      ) ?? remaining.values().next().value;
-    if (!next) break;
-    ordered.push(next);
-    remaining.delete(next.taskId);
-  }
-  return ordered;
-}
-
 function commitmentIds(
   input: DailyProposalInput,
   preserved: readonly DailyPlanSession[],
@@ -132,10 +118,16 @@ function prioritizedCandidates(
       pending.push(blocker);
     }
   }
-  return dependencyOrder([
-    ...candidates.filter((candidate) => priority.has(candidate.taskId)),
-    ...candidates.filter((candidate) => !priority.has(candidate.taskId)),
-  ]);
+  return orderByDependency(
+    [
+      ...candidates.filter((candidate) => priority.has(candidate.taskId)),
+      ...candidates.filter((candidate) => !priority.has(candidate.taskId)),
+    ],
+    {
+      idOf: (candidate) => candidate.taskId,
+      blockersOf: (candidate) => candidate.blockerIds,
+    },
+  );
 }
 
 function sessionChanges(
@@ -251,8 +243,31 @@ function canFitSuggestion(state: PlacementState, remaining: number, notBefore: n
   return remaining <= capacity;
 }
 
+/** Time a kept session already gives a task. */
+interface PreservedAllocation {
+  readonly minutes: number;
+  readonly start: number;
+  readonly end: number;
+}
+
+function allocationsByTask(
+  preserved: readonly DailyPlanSession[],
+): Map<string, PreservedAllocation[]> {
+  const byTask = new Map<string, PreservedAllocation[]>();
+  for (const allocation of dailyAllocations(preserved)) {
+    const kept = byTask.get(allocation.taskId) ?? [];
+    kept.push({
+      minutes: allocation.plannedMinutes,
+      start: Date.parse(allocation.startsAt),
+      end: Date.parse(allocation.endsAt),
+    });
+    byTask.set(allocation.taskId, kept);
+  }
+  return byTask;
+}
+
 function committedMinutes(
-  allocations: readonly { minutes: number; start: number; end: number }[],
+  allocations: readonly PreservedAllocation[],
   candidate: ProposalCandidate,
   now: number,
 ): number {
@@ -281,7 +296,7 @@ function committedMinutes(
 
 function scheduleCandidate(input: {
   readonly candidate: ProposalCandidate;
-  readonly preserved: readonly DailyPlanSession[];
+  readonly allocations: ReadonlyMap<string, readonly PreservedAllocation[]>;
   readonly now: number;
   readonly state: PlacementState;
   readonly tasks: DailyPlanTask[];
@@ -290,14 +305,8 @@ function scheduleCandidate(input: {
   readonly availableMinutes: number;
   readonly commitments: ReadonlySet<string>;
 }): void {
-  const { candidate, preserved, now, state, tasks, unplaced, finished, availableMinutes } = input;
-  const allocations = dailyAllocations(preserved)
-    .filter((allocation) => allocation.taskId === candidate.taskId)
-    .map((allocation) => ({
-      minutes: allocation.plannedMinutes,
-      start: Date.parse(allocation.startsAt),
-      end: Date.parse(allocation.endsAt),
-    }));
+  const { candidate, now, state, tasks, unplaced, finished, availableMinutes } = input;
+  const allocations = input.allocations.get(candidate.taskId) ?? [];
   const assigned = allocations.reduce((sum, allocation) => sum + allocation.minutes, 0);
   const plannedMinutes = Math.max(candidate.plannedMinutes, assigned);
   let remaining = Math.max(0, plannedMinutes - committedMinutes(allocations, candidate, now));
@@ -379,10 +388,11 @@ export function proposeDailyPlan(input: DailyProposalInput): DailyProposalResult
   const unplaced: DailyProposalResult['unplaced'][number][] = [];
   const finished = new Map<string, number>();
   const commitments = commitmentIds(input, preserved);
+  const allocations = allocationsByTask(preserved);
   for (const candidate of prioritizedCandidates(input.candidates, commitments))
     scheduleCandidate({
       candidate,
-      preserved,
+      allocations,
       now: input.now,
       state,
       tasks,

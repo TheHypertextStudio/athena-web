@@ -189,6 +189,53 @@ describe('Hub preferences', () => {
     });
   });
 
+  it('stores text diff style without erasing sibling preferences and rejects unknown values', async () => {
+    const schema = await getDb();
+    const userId = await seedUserWithHub(schema.db, schema, 'HubDiffStyle');
+    await schema.db
+      .update(schema.hub)
+      .set({
+        preferences: {
+          landing: 'last',
+          composer: { resumeDrafts: true },
+        },
+      })
+      .where(eq(schema.hub.userId, userId));
+    const app = appWithSession(hubRouter, fakeSession(userId));
+
+    const unified = await app.request('/preferences', {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ diffStyle: 'unified' }),
+    });
+    expect(unified.status).toBe(200);
+    expect(await body<HubPreferences>(unified)).toMatchObject({
+      diffStyle: 'unified',
+      landing: 'last',
+      composer: { resumeDrafts: true },
+    });
+
+    const sibling = await app.request('/preferences', {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ density: 'compact' }),
+    });
+    expect(sibling.status).toBe(200);
+    expect(await body<HubPreferences>(sibling)).toMatchObject({
+      diffStyle: 'unified',
+      density: 'compact',
+      landing: 'last',
+      composer: { resumeDrafts: true },
+    });
+
+    const invalid = await app.request('/preferences', {
+      method: 'PATCH',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ diffStyle: 'side-by-side' }),
+    });
+    expect(invalid.status).toBe(422);
+  });
+
   it('stores the cards added to Today, replaces them on the next choice, and rejects a bad one', async () => {
     const schema = await getDb();
     const userId = await seedUserWithHub(schema.db, schema, 'HubTodayCards');

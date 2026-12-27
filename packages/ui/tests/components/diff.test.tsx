@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  DiffPreferencesProvider,
   DiffStatsBadge,
   FieldDiff,
   ListDiff,
@@ -61,7 +62,7 @@ describe('ListDiff', () => {
 });
 
 describe('TextDiff', () => {
-  it('keeps full line text separate from gutter symbols and expands collapsed context', () => {
+  it('defaults to inline mode, collapses unchanged context, and toggles to line-by-line', () => {
     const before = [
       'Line 1 old',
       'Ctx 2',
@@ -86,6 +87,19 @@ describe('TextDiff', () => {
     ].join('\n');
 
     render(<TextDiff from={before} to={after} contextLines={1} />);
+    expect(screen.getByRole('radio', { name: 'Inline' })).toBeChecked();
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && element.textContent === 'Line 1 oldnew',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText('Ctx 4')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 5 unchanged lines' }));
+    expect(screen.getByText('Ctx 4')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Line-by-line' }));
+    expect(screen.getByRole('radio', { name: 'Line-by-line' })).toBeChecked();
     expect(
       screen.getByText(
         (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Line 1 old',
@@ -96,14 +110,64 @@ describe('TextDiff', () => {
         (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Line 1 new',
       ),
     ).toBeVisible();
-    expect(screen.queryByText('Ctx 4')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show 5 unchanged lines' }));
-    expect(screen.getByText('Ctx 4')).toBeVisible();
   });
 
-  it('renders Markdown headings cleanly while keeping the heading title selectable', () => {
-    render(<TextDiff from="My existing notes" to="## Meeting outline" markdown />);
+  it('respects DiffPreferencesProvider defaultStyle while keeping the local toggle working', () => {
+    render(
+      <DiffPreferencesProvider defaultStyle="unified">
+        <TextDiff from="Ship the beta today" to="Ship the release today" />
+      </DiffPreferencesProvider>,
+    );
+    expect(screen.getByRole('radio', { name: 'Line-by-line' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Inline' }));
+    expect(screen.getByRole('radio', { name: 'Inline' })).toBeChecked();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === 'P' && element.textContent === 'Ship the betarelease today',
+      ),
+    ).toBeVisible();
+  });
+
+  it('renders fenced code blocks line-by-line inside inline prose diffs', () => {
+    const before = ['Update port config:', '```ts', 'const port = 3000;', '```'].join('\n');
+    const after = ['Update server config:', '```ts', 'const port = 4000;', '```'].join('\n');
+    render(<TextDiff from={before} to={after} markdown />);
+    expect(screen.getByRole('radio', { name: 'Inline' })).toBeChecked();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.getAttribute('data-diff-line') === 'removed' &&
+          element.textContent.includes('3000'),
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.getAttribute('data-diff-line') === 'added' &&
+          element.textContent.includes('4000'),
+      ),
+    ).toBeVisible();
+  });
+
+  it('falls back to removed and added blocks for heavy rewrites in inline mode', () => {
+    render(
+      <TextDiff
+        from="Original notes from Monday meeting"
+        to="Quarterly roadmap approved by leadership"
+        markdown
+      />,
+    );
+    expect(screen.getByText('Original notes from Monday meeting')).toBeVisible();
+    expect(screen.getByText('Quarterly roadmap approved by leadership')).toBeVisible();
+    expect(document.querySelector('[data-diff-block="removed"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-diff-block="added"]')).toBeInTheDocument();
+  });
+
+  it('renders Markdown headings cleanly in unified mode', () => {
+    render(
+      <TextDiff from="My existing notes" to="## Meeting outline" markdown defaultStyle="unified" />,
+    );
     expect(screen.getByText('My existing notes')).toBeVisible();
     expect(screen.getByText('Meeting outline')).toBeVisible();
   });
@@ -131,12 +195,7 @@ describe('FieldDiff', () => {
     rerender(<FieldDiff field="description" from="Original brief" to="Updated brief" />);
     expect(
       screen.getByText(
-        (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Original brief',
-      ),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Updated brief',
+        (_, element) => element?.tagName === 'P' && element.textContent === 'OriginalUpdated brief',
       ),
     ).toBeVisible();
   });

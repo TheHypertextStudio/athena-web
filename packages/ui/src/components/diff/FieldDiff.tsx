@@ -6,6 +6,7 @@
 import type * as React from 'react';
 
 import type { SurfaceTone } from '../../primitives/surface';
+import type { TextDiffStyle } from './DiffPreferencesContext';
 import { ListDiff } from './ListDiff';
 import { TextDiff } from './TextDiff';
 import { ValueDiff } from './ValueDiff';
@@ -33,6 +34,8 @@ export interface FieldDiffProps {
   readonly emptyLabel?: string | undefined;
   /** Whether {@link TextDiff} renders its header row. */
   readonly showHeader?: boolean | undefined;
+  /** Override the ambient default layout passed to {@link TextDiff}. */
+  readonly defaultStyle?: TextDiffStyle | undefined;
   readonly className?: string | undefined;
 }
 
@@ -102,6 +105,7 @@ export function FieldDiff(props: FieldDiffProps): React.JSX.Element {
         surfaceTone={props.surfaceTone}
         showHeader={props.showHeader}
         emptyLabel={props.emptyLabel}
+        defaultStyle={props.defaultStyle}
         className={props.className}
       />
     );

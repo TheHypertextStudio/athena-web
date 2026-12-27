@@ -12,6 +12,7 @@ import {
   subscribeWorkTargetInvalidations,
 } from '@/lib/work-target-invalidation';
 
+import { DiffPreferencesBridge } from './diff-preferences-bridge';
 import { InPageSearchProvider } from './in-page-search/in-page-search-provider';
 
 /**
@@ -29,7 +30,9 @@ export function AppProviders({ children }: { children: ReactNode }): JSX.Element
         <InteractionProvider>
           <PickerOverlayProvider>
             <ActionDomainsProvider>
-              <InPageSearchProvider>{children}</InPageSearchProvider>
+              <DiffPreferencesBridge>
+                <InPageSearchProvider>{children}</InPageSearchProvider>
+              </DiffPreferencesBridge>
             </ActionDomainsProvider>
           </PickerOverlayProvider>
         </InteractionProvider>

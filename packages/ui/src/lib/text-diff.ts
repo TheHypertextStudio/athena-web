@@ -61,18 +61,24 @@ export interface ListDiffItem {
   readonly value: string;
 }
 
+/** Internal constant shared with {@link diffDocument}. */
+export const MAX_LINE_LCS_ITEMS = 400;
+/** Internal constant shared with {@link diffDocument}. */
+export const MAX_LINE_LCS_CELLS = 160_000;
+/** Internal constant shared with {@link diffDocument}. */
+export const DEFAULT_CONTEXT_LINES = 2;
+
 const MAX_WORD_LCS_TOKENS = 500;
 const MAX_WORD_LCS_CELLS = 250_000;
-const MAX_LINE_LCS_ITEMS = 400;
-const MAX_LINE_LCS_CELLS = 160_000;
-const DEFAULT_CONTEXT_LINES = 2;
 
-interface RawDiffOp<T> {
+/** Internal raw edit operation shared with {@link diffDocument}. */
+export interface RawDiffOp<T> {
   readonly kind: DiffTokenKind;
   readonly value: T;
 }
 
-function splitLines(text: string): string[] {
+/** Internal helper shared with {@link diffDocument}. */
+export function splitLines(text: string): string[] {
   return text.split(/\r?\n/);
 }
 
@@ -116,7 +122,7 @@ function trimCommonEnds<T>(
 }
 
 /** Compute an LCS diff over bounded middle slices, falling back to remove-all + add-all. */
-function diffSequence<T>(
+export function diffSequence<T>(
   before: readonly T[],
   after: readonly T[],
   maxLength: number,
@@ -254,7 +260,7 @@ export function diffWords(before: string, after: string): WordDiffToken[] {
 }
 
 /** Measure normalized word overlap between two lines to decide whether to pair them for word diffing. */
-function wordOverlap(
+export function wordOverlap(
   before: string,
   after: string,
 ): { readonly shared: number; readonly ratio: number } {
@@ -297,7 +303,8 @@ function tryPairLine(
   ];
 }
 
-function pairLineBlocks(
+/** Pair removed and added line blocks with intra-line word highlights when similar enough. */
+export function pairLineBlocks(
   removedLines: readonly string[],
   addedLines: readonly string[],
 ): DiffLine[] {
@@ -324,7 +331,8 @@ function pairLineBlocks(
   return [...removedOutput, ...addedOutput];
 }
 
-function consumeChangedBlock(
+/** Collect one contiguous run of non-equal line operations. */
+export function consumeChangedBlock(
   ops: readonly RawDiffOp<string>[],
   startIndex: number,
 ): { readonly removed: string[]; readonly added: string[]; readonly nextIndex: number } {

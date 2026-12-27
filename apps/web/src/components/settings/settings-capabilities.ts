@@ -1,5 +1,6 @@
 import type { AppCapability } from '@/components/app-catalog';
 
+import { NESTED_SETTINGS_CAPABILITIES } from './settings-nested-capabilities';
 import {
   PERSONAL_SETTINGS_SECTIONS,
   SETTINGS_SECTIONS,
@@ -86,6 +87,13 @@ export const SETTINGS_NODES = {
     'Start page',
     'Choose where Docket opens when you sign in or visit the root URL.',
     ['landing', 'home', 'startup', 'default workspace'],
+  ),
+  profileDiffs: personalNode(
+    'profile-diffs',
+    'profile',
+    'Activity & diffs',
+    'Choose the default layout for text diffs in activity updates and previews.',
+    ['diff', 'diffs', 'inline', 'line-by-line', 'unified', 'strikethrough', 'activity'],
   ),
   athenaWorkingPreferences: personalNode(
     'athena-working-preferences',
@@ -405,77 +413,7 @@ const workspace: readonly AppCapability[] = SETTINGS_SECTIONS.map((section) => (
     (!section.requiresManage || context.canManageActiveOrg),
 }));
 
-const connectionsIcon = PERSONAL_SETTINGS_SECTIONS.find(
-  (section) => section.key === 'connections',
-)?.icon;
-if (!connectionsIcon) throw new Error('The Settings registry must define Connections.');
-
-/** Stable nested Settings destinations that have their own routed page. */
-export const NESTED_SETTINGS_CAPABILITIES: readonly AppCapability[] = [
-  {
-    id: 'settings:personal:connections:google-calendar',
-    label: 'Google Calendar',
-    description: 'Connect Google Calendar and choose which calendars Docket can use.',
-    aliases: ['calendar account', 'calendar connection'],
-    icon: connectionsIcon,
-    breadcrumb: ['Settings', 'Connections'],
-    scope: 'global',
-    requiresQuery: true,
-    target: { type: 'route', href: '/settings/connections/google-calendar' },
-  },
-  {
-    id: 'settings:workspace:connections:google-calendar',
-    label: 'Google Calendar',
-    description: 'Connect Google Calendar to the current workspace.',
-    aliases: ['calendar account', 'calendar connection'],
-    icon: connectionsIcon,
-    breadcrumb: ['Settings', 'Connections'],
-    scope: 'workspace',
-    requiresQuery: true,
-    target: {
-      type: 'route',
-      href: (context) =>
-        context.activeOrgId
-          ? `/orgs/${context.activeOrgId}/settings/connections/google-calendar`
-          : '',
-    },
-    available: (context) => context.activeOrgId !== null && !context.activeOrgIsPersonal,
-  },
-  {
-    id: 'settings:workspace:connections:notion',
-    label: 'Notion',
-    description: 'Connect and synchronize Notion databases with the current workspace.',
-    aliases: ['Notion mirror', 'Notion databases'],
-    icon: connectionsIcon,
-    breadcrumb: ['Settings', 'Connections'],
-    scope: 'workspace',
-    requiresQuery: true,
-    target: {
-      type: 'route',
-      href: (context) =>
-        context.activeOrgId ? `/orgs/${context.activeOrgId}/settings/connections/notion` : '',
-    },
-    available: (context) => context.activeOrgId !== null && !context.activeOrgIsPersonal,
-  },
-  {
-    id: 'settings:workspace:connections:notion-people',
-    label: 'Notion people',
-    description: 'Match people from Notion to members of the current workspace.',
-    aliases: ['Notion users', 'person mapping'],
-    icon: connectionsIcon,
-    breadcrumb: ['Settings', 'Connections', 'Notion'],
-    scope: 'workspace',
-    requiresQuery: true,
-    target: {
-      type: 'route',
-      href: (context) =>
-        context.activeOrgId
-          ? `/orgs/${context.activeOrgId}/settings/connections/notion/people`
-          : '',
-    },
-    available: (context) => context.activeOrgId !== null && !context.activeOrgIsPersonal,
-  },
-];
+export { NESTED_SETTINGS_CAPABILITIES };
 
 const nodeCapabilities: readonly AppCapability[] = Object.values(SETTINGS_NODES).map((node) => {
   const section =

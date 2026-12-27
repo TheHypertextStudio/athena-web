@@ -290,11 +290,7 @@ describe('TaskActivityFeed', () => {
     expect(within(activity).queryByText('Original brief')).not.toBeInTheDocument();
     expect(within(activity).getByText('First draft prepared.')).toBeVisible();
     fireEvent.click(within(activity).getByRole('button', { name: 'updated the description' }));
-    expect(
-      within(activity).getByText(
-        (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Original brief',
-      ),
-    ).toBeVisible();
+    expect(within(activity).getByText('Original brief')).toBeVisible();
     expect(
       within(activity).getAllByText(
         (_, element) => element?.textContent === 'A much longer revised brief',

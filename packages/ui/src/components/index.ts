@@ -21,6 +21,8 @@ export {
   type EmptyStateTone,
 } from './atoms/EmptyState';
 export {
+  DiffPreferencesProvider,
+  type DiffPreferencesProviderProps,
   DiffStatsBadge,
   type DiffStatsBadgeProps,
   FieldDiff,
@@ -29,6 +31,8 @@ export {
   type ListDiffProps,
   TextDiff,
   type TextDiffProps,
+  type TextDiffStyle,
+  useDefaultTextDiffStyle,
   ValueDiff,
   type ValueDiffProps,
 } from './diff';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { diffDocument } from '../../src/lib/document-diff';
 import { computeDiffStats, diffLines, diffList, diffWords } from '../../src/lib/text-diff';
 
 describe('diffWords', () => {
@@ -158,6 +159,104 @@ describe('diffList', () => {
       { kind: 'removed', value: 'a' },
       { kind: 'removed', value: 'b' },
       { kind: 'added', value: 'c' },
+    ]);
+  });
+});
+
+describe('diffDocument', () => {
+  it('emits inline blocks for light prose edits and preserves heading prefixes', () => {
+    const before = '## Launch plan\nShip the beta on Tuesday morning.';
+    const after = '## Launch plan v2\nShip the release on Friday morning.';
+    const result = diffDocument(before, after);
+    expect(result.stats).toEqual(diffLines(before, after).stats);
+
+    const heading = result.blocks[0];
+    expect(heading?.kind).toBe('inline');
+    if (heading?.kind === 'inline') {
+      expect(heading.headingPrefix).toBe('## ');
+      expect(
+        heading.tokens.some((token) => token.kind === 'added' && token.text.includes('v2')),
+      ).toBe(true);
+    }
+
+    const prose = result.blocks[1];
+    expect(prose?.kind).toBe('inline');
+    if (prose?.kind === 'inline') {
+      expect(
+        prose.tokens.some((token) => token.kind === 'removed' && token.text.includes('beta')),
+      ).toBe(true);
+      expect(
+        prose.tokens.some((token) => token.kind === 'added' && token.text.includes('release')),
+      ).toBe(true);
+    }
+  });
+
+  it('falls back to removed then added blocks when overlap drops below 30%', () => {
+    const before = 'My existing notes from Monday standup';
+    const after = 'Quarterly roadmap targets approved by leadership';
+    const result = diffDocument(before, after);
+    expect(result.blocks).toEqual([
+      { kind: 'removed', lines: [before] },
+      { kind: 'added', lines: [after] },
+    ]);
+  });
+
+  it('keeps fenced code blocks as unified code lines even in document mode', () => {
+    const before = ['Intro copy stays similar here.', '```ts', 'const port = 3000;', '```'].join(
+      '\n',
+    );
+    const after = ['Intro copy stays similar today.', '```ts', 'const port = 4000;', '```'].join(
+      '\n',
+    );
+    const result = diffDocument(before, after);
+    expect(result.blocks[0]?.kind).toBe('inline');
+    const code = result.blocks.find((block) => block.kind === 'code');
+    expect(code?.kind).toBe('code');
+    if (code?.kind !== 'code') return;
+    expect(code.lines.some((line) => line.kind === 'removed' && line.text.includes('3000'))).toBe(
+      true,
+    );
+    expect(code.lines.some((line) => line.kind === 'added' && line.text.includes('4000'))).toBe(
+      true,
+    );
+  });
+
+  it('collapses long unchanged runs to match diffLines', () => {
+    const before = [
+      'Start old line here',
+      'Ctx 2',
+      'Ctx 3',
+      'Ctx 4',
+      'Ctx 5',
+      'Ctx 6',
+      'Ctx 7',
+      'End old line here',
+    ].join('\n');
+    const after = [
+      'Start new line here',
+      'Ctx 2',
+      'Ctx 3',
+      'Ctx 4',
+      'Ctx 5',
+      'Ctx 6',
+      'Ctx 7',
+      'End new line here',
+    ].join('\n');
+    const doc = diffDocument(before, after, { contextLines: 1 });
+    const collapsed = doc.blocks.find((block) => block.kind === 'collapsed');
+    expect(collapsed?.kind).toBe('collapsed');
+    if (collapsed?.kind !== 'collapsed') return;
+    expect(collapsed.lines).toHaveLength(4);
+    expect(collapsed.lines[0]).toBe('Ctx 3');
+    expect(collapsed.lines[3]).toBe('Ctx 6');
+  });
+
+  it('keeps pure additions and removals as clean blocks', () => {
+    expect(diffDocument('', 'First\nSecond').blocks).toEqual([
+      { kind: 'added', lines: ['First', 'Second'] },
+    ]);
+    expect(diffDocument('Only line', '').blocks).toEqual([
+      { kind: 'removed', lines: ['Only line'] },
     ]);
   });
 });

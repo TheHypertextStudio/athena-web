@@ -62,7 +62,7 @@ describe('session presentation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'updated the description' }));
     expect(
       screen.getByText(
-        (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Original brief',
+        (_, element) => element?.tagName === 'P' && element.textContent === 'OriginalRevised brief',
       ),
     ).toBeVisible();
     expect(
@@ -249,6 +249,13 @@ describe('session presentation', () => {
     ]);
     expect(screen.getByLabelText('2 words added, 2 words removed')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'updated the description' }));
+    expect(screen.getByRole('radio', { name: 'Inline' })).toBeChecked();
+    expect(screen.getByText('beta').tagName).toBe('DEL');
+    expect(screen.getByText('release').tagName).toBe('INS');
+    expect(screen.getByText('Tuesday').tagName).toBe('DEL');
+    expect(screen.getByText('Friday').tagName).toBe('INS');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Line-by-line' }));
     expect(
       screen.getByText(
         (_, element) =>
@@ -261,7 +268,5 @@ describe('session presentation', () => {
           element?.tagName === 'SPAN' && element.textContent === 'Ship the release on Friday',
       ),
     ).toBeVisible();
-    expect(screen.getByText('beta').tagName).toBe('DEL');
-    expect(screen.getByText('release').tagName).toBe('INS');
   });
 });

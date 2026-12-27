@@ -154,6 +154,15 @@ export const TodayPreferences = z
 /** Today preferences value. */
 export type TodayPreferences = z.infer<typeof TodayPreferences>;
 
+/** Default layout for long text diffs such as task descriptions. */
+export const TextDiffStyle = z
+  .enum(['inline', 'unified'])
+  .describe(
+    'Default layout for long text diffs such as descriptions. `inline`: struck-through removals and highlighted additions in flowing text while code blocks stay line-by-line. `unified`: line-by-line `−`/`+` blocks.',
+  );
+/** Text diff style value. */
+export type TextDiffStyle = z.infer<typeof TextDiffStyle>;
+
 /** Personal Hub preferences. */
 export const HubPreferences = z
   .object({
@@ -166,6 +175,9 @@ export const HubPreferences = z
       .enum(['system', 'light', 'dark'])
       .optional()
       .describe('Color theme. `system` follows the OS setting; `light`/`dark` force one.'),
+    diffStyle: TextDiffStyle.optional().describe(
+      'Default layout for long text diffs such as descriptions. `inline`: struck-through removals and highlighted additions in flowing text while code blocks stay line-by-line. `unified`: line-by-line `−`/`+` blocks.',
+    ),
     timezone: z
       .string()
       .optional()

@@ -201,24 +201,75 @@ describe('diffDocument', () => {
     ]);
   });
 
-  it('keeps fenced code blocks as unified code lines even in document mode', () => {
-    const before = ['Intro copy stays similar here.', '```ts', 'const port = 3000;', '```'].join(
-      '\n',
-    );
-    const after = ['Intro copy stays similar today.', '```ts', 'const port = 4000;', '```'].join(
-      '\n',
-    );
+  it('keeps fenced code blocks as unified code lines, strips unchanged fences, and extracts language', () => {
+    const before = [
+      'Intro copy stays similar here.',
+      '',
+      '```ts',
+      'const port = 3000;',
+      '```',
+      '',
+      'Outro copy stays similar here.',
+    ].join('\n');
+    const after = [
+      'Intro copy stays similar today.',
+      '',
+      '```ts',
+      'const port = 4000;',
+      '```',
+      '',
+      'Outro copy stays similar today.',
+    ].join('\n');
     const result = diffDocument(before, after);
+    expect(result.blocks.some((block) => block.kind === 'context')).toBe(false);
     expect(result.blocks[0]?.kind).toBe('inline');
     const code = result.blocks.find((block) => block.kind === 'code');
     expect(code?.kind).toBe('code');
     if (code?.kind !== 'code') return;
+    expect(code.language).toBe('ts');
+    expect(code.lines.some((line) => line.text.includes('```'))).toBe(false);
     expect(code.lines.some((line) => line.kind === 'removed' && line.text.includes('3000'))).toBe(
       true,
     );
     expect(code.lines.some((line) => line.kind === 'added' && line.text.includes('4000'))).toBe(
       true,
     );
+  });
+
+  it('groups adjacent changed words into single phrase tokens while staying lossless', () => {
+    const before = 'Ship the beta to internal reviewers on Tuesday morning.';
+    const after = 'Ship the release candidate to pilot customers on Friday morning.';
+    const result = diffDocument(before, after);
+    const prose = result.blocks[0];
+    expect(prose?.kind).toBe('inline');
+    if (prose?.kind !== 'inline') return;
+    expect(
+      prose.tokens
+        .filter((token) => token.kind !== 'added')
+        .map((token) => token.text)
+        .join(''),
+    ).toBe(before);
+    expect(
+      prose.tokens
+        .filter((token) => token.kind !== 'removed')
+        .map((token) => token.text)
+        .join(''),
+    ).toBe(after);
+    expect(
+      prose.tokens.some(
+        (token) => token.kind === 'added' && token.text.trim() === 'release candidate',
+      ),
+    ).toBe(true);
+    expect(
+      prose.tokens.some(
+        (token) => token.kind === 'removed' && token.text.trim() === 'internal reviewers',
+      ),
+    ).toBe(true);
+    expect(
+      prose.tokens.some(
+        (token) => token.kind === 'added' && token.text.trim() === 'pilot customers',
+      ),
+    ).toBe(true);
   });
 
   it('collapses long unchanged runs to match diffLines', () => {

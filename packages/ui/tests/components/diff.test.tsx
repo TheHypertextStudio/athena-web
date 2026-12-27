@@ -150,7 +150,7 @@ describe('TextDiff', () => {
     ).toBeVisible();
   });
 
-  it('falls back to removed and added blocks for heavy rewrites in inline mode', () => {
+  it('falls back to a joined paired block for heavy rewrites in inline mode', () => {
     render(
       <TextDiff
         from="Original notes from Monday meeting"
@@ -160,8 +160,18 @@ describe('TextDiff', () => {
     );
     expect(screen.getByText('Original notes from Monday meeting')).toBeVisible();
     expect(screen.getByText('Quarterly roadmap approved by leadership')).toBeVisible();
+    expect(document.querySelector('[data-diff-block="paired"]')).toBeInTheDocument();
     expect(document.querySelector('[data-diff-block="removed"]')).toBeInTheDocument();
     expect(document.querySelector('[data-diff-block="added"]')).toBeInTheDocument();
+  });
+
+  it('hides raw markdown heading hashes in inline mode and strips unchanged code fences', () => {
+    const before = ['## Rollout plan', '```ts', 'const port = 3000;', '```'].join('\n');
+    const after = ['## Rollout plan v2', '```ts', 'const port = 4000;', '```'].join('\n');
+    render(<TextDiff from={before} to={after} markdown />);
+    expect(screen.queryByText('##')).not.toBeInTheDocument();
+    expect(screen.getByText('ts')).toBeVisible();
+    expect(screen.queryByText(/```/)).not.toBeInTheDocument();
   });
 
   it('renders Markdown headings cleanly in unified mode', () => {

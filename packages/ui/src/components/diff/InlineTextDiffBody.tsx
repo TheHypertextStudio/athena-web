@@ -13,6 +13,11 @@ import { CollapsedHunkRow, DiffLineRow } from './DiffLineRow';
 
 const HEADING_PATTERN = /^(#{1,6}\s+)(.*)$/;
 
+function headingTypeClass(prefix: string): string {
+  const hashCount = prefix.trimEnd().length;
+  return hashCount <= 2 ? 'text-title-medium-emphasized' : 'text-title-small-emphasized';
+}
+
 interface ContextBlockProps {
   readonly lines: readonly string[];
   readonly markdown: boolean;
@@ -27,11 +32,11 @@ function ContextLinesBlock({ lines, markdown }: ContextBlockProps): React.JSX.El
           return (
             <p
               key={index}
-              className="text-body-medium font-emphasis text-on-surface-variant min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap"
+              className={cn(
+                headingTypeClass(heading[1]),
+                'text-on-surface-variant min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap',
+              )}
             >
-              <span aria-hidden="true" className="font-mono opacity-50">
-                {heading[1]}
-              </span>
               {heading[2]}
             </p>
           );
@@ -55,6 +60,39 @@ interface InlineTokenRunProps {
   readonly markdown: boolean;
 }
 
+interface InlineTokenSpanProps {
+  readonly token: WordDiffToken;
+  readonly adjacentChange: boolean;
+}
+
+function InlineTokenSpan({ token, adjacentChange }: InlineTokenSpanProps): React.JSX.Element {
+  if (token.kind === 'removed') {
+    return (
+      <del
+        className={cn(
+          'bg-diff-removed-container text-diff-on-removed-container rounded-corner-xs decoration-diff-on-removed-container/55 box-decoration-clone px-1 line-through',
+          adjacentChange && 'mr-1',
+        )}
+      >
+        {token.text}
+      </del>
+    );
+  }
+  if (token.kind === 'added') {
+    return (
+      <ins
+        className={cn(
+          'bg-diff-added-container text-diff-on-added-container rounded-corner-xs box-decoration-clone px-1 no-underline',
+          adjacentChange && 'mr-1',
+        )}
+      >
+        {token.text}
+      </ins>
+    );
+  }
+  return <span>{token.text}</span>;
+}
+
 function InlineTokenRun({
   tokens,
   headingPrefix,
@@ -65,37 +103,18 @@ function InlineTokenRun({
     <p
       data-diff-block="inline"
       className={cn(
-        'text-body-medium text-on-surface min-w-0 px-3 [overflow-wrap:anywhere] whitespace-pre-wrap',
-        showHeading && 'font-emphasis',
+        showHeading ? headingTypeClass(headingPrefix) : 'text-body-large',
+        'text-on-surface min-w-0 px-3 [overflow-wrap:anywhere] whitespace-pre-wrap',
       )}
     >
-      {showHeading ? (
-        <span aria-hidden="true" className="font-mono opacity-50">
-          {headingPrefix}
-        </span>
-      ) : null}
       {tokens.map((token, index) => {
-        if (token.kind === 'removed') {
-          return (
-            <del
-              key={index}
-              className="bg-diff-removed-container text-diff-on-removed-container rounded-corner-xs px-0.5 line-through"
-            >
-              {token.text}
-            </del>
-          );
-        }
-        if (token.kind === 'added') {
-          return (
-            <ins
-              key={index}
-              className="bg-diff-added-container text-diff-on-added-container rounded-corner-xs px-0.5 no-underline"
-            >
-              {token.text}
-            </ins>
-          );
-        }
-        return <span key={index}>{token.text}</span>;
+        const next = tokens[index + 1];
+        const adjacentChange =
+          token.kind !== 'equal' &&
+          next !== undefined &&
+          next.kind !== 'equal' &&
+          next.kind !== token.kind;
+        return <InlineTokenSpan key={index} token={token} adjacentChange={adjacentChange} />;
       })}
     </p>
   );
@@ -105,31 +124,31 @@ interface SolidLinesBlockProps {
   readonly kind: 'added' | 'removed';
   readonly lines: readonly string[];
   readonly markdown: boolean;
+  readonly joined?: boolean | undefined;
 }
 
 function renderSolidLineText(line: string, markdown: boolean): React.ReactNode {
   if (line.length === 0) return '\u00A0';
   const heading = markdown ? HEADING_PATTERN.exec(line) : null;
   if (heading?.[1] && heading[2]) {
-    return (
-      <span className="font-emphasis">
-        <span aria-hidden="true" className="font-mono opacity-50">
-          {heading[1]}
-        </span>
-        {heading[2]}
-      </span>
-    );
+    return <span className={headingTypeClass(heading[1])}>{heading[2]}</span>;
   }
   return line;
 }
 
-function SolidLinesBlock({ kind, lines, markdown }: SolidLinesBlockProps): React.JSX.Element {
+function SolidLinesBlock({
+  kind,
+  lines,
+  markdown,
+  joined = false,
+}: SolidLinesBlockProps): React.JSX.Element {
   const isRemoved = kind === 'removed';
   return (
     <div
       data-diff-block={kind}
       className={cn(
-        'text-body-medium rounded-corner-sm mx-2 flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5 [overflow-wrap:anywhere] whitespace-pre-wrap',
+        'text-body-medium flex min-w-0 flex-col gap-0.5 px-3 py-2 [overflow-wrap:anywhere] whitespace-pre-wrap',
+        !joined && 'rounded-corner-sm mx-2',
         isRemoved
           ? 'bg-diff-removed-container text-diff-on-removed-container'
           : 'bg-diff-added-container text-diff-on-added-container',
@@ -137,7 +156,7 @@ function SolidLinesBlock({ kind, lines, markdown }: SolidLinesBlockProps): React
     >
       {lines.map((line, index) =>
         isRemoved ? (
-          <del key={index} className="line-through">
+          <del key={index} className="decoration-diff-on-removed-container/50 line-through">
             {renderSolidLineText(line, markdown)}
           </del>
         ) : (
@@ -152,20 +171,28 @@ function SolidLinesBlock({ kind, lines, markdown }: SolidLinesBlockProps): React
 
 interface CodeDiffBlockProps {
   readonly lines: readonly DiffLine[];
+  readonly language: string | undefined;
 }
 
-function CodeDiffBlock({ lines }: CodeDiffBlockProps): React.JSX.Element {
+function CodeDiffBlock({ lines, language }: CodeDiffBlockProps): React.JSX.Element {
   return (
     <div
       data-diff-block="code"
       className={cn(
         surfaceToneColor('well'),
-        'rounded-corner-sm mx-2 flex min-w-0 flex-col overflow-x-auto py-1',
+        'rounded-corner-sm mx-2 flex min-w-0 flex-col overflow-hidden',
       )}
     >
-      {lines.map((line, index) => (
-        <DiffLineRow key={index} line={line} markdown={false} monospace />
-      ))}
+      {language ? (
+        <div className="text-label-medium text-on-surface-variant px-3 pt-1.5 pb-1 font-mono">
+          {language}
+        </div>
+      ) : null}
+      <div className="flex min-w-0 flex-col overflow-x-auto py-1">
+        {lines.map((line, index) => (
+          <DiffLineRow key={index} line={line} markdown={false} monospace />
+        ))}
+      </div>
     </div>
   );
 }
@@ -182,49 +209,84 @@ export interface InlineTextDiffBodyProps {
   readonly onExpandBlock: (index: number) => void;
 }
 
+interface RenderBlockEntry {
+  readonly key: number;
+  readonly node: React.JSX.Element;
+}
+
+function renderDocumentBlocks(props: InlineTextDiffBodyProps): RenderBlockEntry[] {
+  const entries: RenderBlockEntry[] = [];
+  let index = 0;
+  while (index < props.blocks.length) {
+    const block = props.blocks[index];
+    if (!block) break;
+    const next = props.blocks[index + 1];
+    if (block.kind === 'removed' && next?.kind === 'added') {
+      entries.push({
+        key: index,
+        node: (
+          <div
+            data-diff-block="paired"
+            className="rounded-corner-sm mx-2 flex min-w-0 flex-col overflow-hidden"
+          >
+            <SolidLinesBlock kind="removed" lines={block.lines} markdown={props.markdown} joined />
+            <SolidLinesBlock kind="added" lines={next.lines} markdown={props.markdown} joined />
+          </div>
+        ),
+      });
+      index += 2;
+      continue;
+    }
+    entries.push({ key: index, node: renderSingleBlock(block, index, props) });
+    index += 1;
+  }
+  return entries;
+}
+
+function renderSingleBlock(
+  block: DocumentDiffBlock,
+  index: number,
+  props: InlineTextDiffBodyProps,
+): React.JSX.Element {
+  if (block.kind === 'context') {
+    return <ContextLinesBlock lines={block.lines} markdown={props.markdown} />;
+  }
+  if (block.kind === 'collapsed') {
+    return (
+      <CollapsedHunkRow
+        lines={block.lines}
+        markdown={props.markdown}
+        expanded={props.expandedBlocks.has(index)}
+        onExpand={() => {
+          props.onExpandBlock(index);
+        }}
+      />
+    );
+  }
+  if (block.kind === 'inline') {
+    return (
+      <InlineTokenRun
+        tokens={block.tokens}
+        headingPrefix={block.headingPrefix}
+        markdown={props.markdown}
+      />
+    );
+  }
+  if (block.kind === 'code') {
+    return <CodeDiffBlock lines={block.lines} language={block.language} />;
+  }
+  return <SolidLinesBlock kind={block.kind} lines={block.lines} markdown={props.markdown} />;
+}
+
 /** Renders prose edits inline with strikethrough and highlights while keeping code blocks unified. */
-export function InlineTextDiffBody({
-  blocks,
-  markdown,
-  expandedBlocks,
-  onExpandBlock,
-}: InlineTextDiffBodyProps): React.JSX.Element {
+export function InlineTextDiffBody(props: InlineTextDiffBodyProps): React.JSX.Element {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 py-2">
-      {blocks.map((block, index) => {
-        if (block.kind === 'context') {
-          return <ContextLinesBlock key={index} lines={block.lines} markdown={markdown} />;
-        }
-        if (block.kind === 'collapsed') {
-          return (
-            <CollapsedHunkRow
-              key={index}
-              lines={block.lines}
-              markdown={markdown}
-              expanded={expandedBlocks.has(index)}
-              onExpand={() => {
-                onExpandBlock(index);
-              }}
-            />
-          );
-        }
-        if (block.kind === 'inline') {
-          return (
-            <InlineTokenRun
-              key={index}
-              tokens={block.tokens}
-              headingPrefix={block.headingPrefix}
-              markdown={markdown}
-            />
-          );
-        }
-        if (block.kind === 'code') {
-          return <CodeDiffBlock key={index} lines={block.lines} />;
-        }
-        return (
-          <SolidLinesBlock key={index} kind={block.kind} lines={block.lines} markdown={markdown} />
-        );
-      })}
+    <div className="flex min-w-0 flex-col gap-2.5 py-2.5">
+      {renderDocumentBlocks(props).map((entry) => (
+        <div key={entry.key} className="min-w-0">
+          {entry.node}
+        </div>
+      ))}
     </div>
   );
 }

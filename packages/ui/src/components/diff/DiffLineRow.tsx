@@ -136,7 +136,12 @@ export function DiffLineRow({
       >
         {LINE_GUTTER_SYMBOL[line.kind]}
       </span>
-      <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
+      <span
+        className={cn(
+          'min-w-0',
+          monospace ? 'whitespace-pre' : '[overflow-wrap:anywhere] whitespace-pre-wrap',
+        )}
+      >
         <DiffSegments line={line} markdown={markdown} />
       </span>
     </div>

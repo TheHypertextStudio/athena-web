@@ -31,7 +31,11 @@ export type DocumentDiffBlock =
     }
   | { readonly kind: 'removed'; readonly lines: readonly string[] }
   | { readonly kind: 'added'; readonly lines: readonly string[] }
-  | { readonly kind: 'code'; readonly lines: readonly DiffLine[] };
+  | {
+      readonly kind: 'code';
+      readonly lines: readonly DiffLine[];
+      readonly language?: string | undefined;
+    };
 
 /** Result of computing a document-style diff with inline prose edits and line-by-line code blocks. */
 export interface DocumentDiffResult {
@@ -42,8 +46,108 @@ export interface DocumentDiffResult {
 }
 
 const INLINE_OVERLAP_THRESHOLD = 0.3;
-const FENCE_PATTERN = /^(\s*)(`{3,}|~{3,})/;
+const FENCE_PATTERN = /^(\s*)(`{3,}|~{3,})(.*)$/;
 const HEADING_PREFIX_PATTERN = /^(#{1,6}\s+)(.*)$/;
+const WHITESPACE_ONLY_PATTERN = /^\s+$/;
+const LEADING_WS_PATTERN = /^\s+/;
+const TRAILING_WS_PATTERN = /\s+$/;
+
+function commonLeadingPrefix(a: string, b: string): string {
+  const leadA = LEADING_WS_PATTERN.exec(a)?.[0] ?? '';
+  const leadB = LEADING_WS_PATTERN.exec(b)?.[0] ?? '';
+  const limit = Math.min(leadA.length, leadB.length);
+  let i = 0;
+  while (i < limit && leadA[i] === leadB[i]) i += 1;
+  return leadA.slice(0, i);
+}
+
+function commonTrailingSuffix(a: string, b: string): string {
+  const trailA = TRAILING_WS_PATTERN.exec(a)?.[0] ?? '';
+  const trailB = TRAILING_WS_PATTERN.exec(b)?.[0] ?? '';
+  const limit = Math.min(trailA.length, trailB.length);
+  let i = 0;
+  while (i < limit && trailA[trailA.length - 1 - i] === trailB[trailB.length - 1 - i]) i += 1;
+  return i > 0 ? trailA.slice(trailA.length - i) : '';
+}
+
+function coalesceWordTokens(tokens: readonly WordDiffToken[]): WordDiffToken[] {
+  const out: WordDiffToken[] = [];
+  for (const token of tokens) {
+    if (token.text.length === 0) continue;
+    const prev = out.at(-1);
+    if (prev?.kind === token.kind) {
+      out[out.length - 1] = { kind: prev.kind, text: prev.text + token.text };
+    } else {
+      out.push(token);
+    }
+  }
+  return out;
+}
+
+function emitChangedPhrase(out: WordDiffToken[], run: readonly WordDiffToken[]): void {
+  let removedText = '';
+  let addedText = '';
+  for (const token of run) {
+    if (token.kind !== 'added') removedText += token.text;
+    if (token.kind !== 'removed') addedText += token.text;
+  }
+  const lead = commonLeadingPrefix(removedText, addedText);
+  if (lead.length > 0) {
+    out.push({ kind: 'equal', text: lead });
+    removedText = removedText.slice(lead.length);
+    addedText = addedText.slice(lead.length);
+  }
+  const trail = commonTrailingSuffix(removedText, addedText);
+  if (trail.length > 0) {
+    removedText = removedText.slice(0, removedText.length - trail.length);
+    addedText = addedText.slice(0, addedText.length - trail.length);
+  }
+  if (removedText.length > 0) out.push({ kind: 'removed', text: removedText });
+  if (addedText.length > 0) out.push({ kind: 'added', text: addedText });
+  if (trail.length > 0) out.push({ kind: 'equal', text: trail });
+}
+
+function findPhraseRunEnd(tokens: readonly WordDiffToken[], start: number): number {
+  let end = start;
+  let lastChanged = start;
+  while (end < tokens.length) {
+    const current = tokens[end];
+    if (current === undefined) break;
+    if (current.kind !== 'equal') {
+      lastChanged = end;
+      end += 1;
+      continue;
+    }
+    if (WHITESPACE_ONLY_PATTERN.test(current.text)) {
+      end += 1;
+      continue;
+    }
+    break;
+  }
+  return lastChanged;
+}
+
+/**
+ * Group adjacent changed words separated only by whitespace into single removed/added phrases so
+ * inline prose diffs read naturally instead of alternating per word.
+ */
+function groupInlineTokens(tokens: readonly WordDiffToken[]): WordDiffToken[] {
+  const out: WordDiffToken[] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const token = tokens[index];
+    if (token === undefined) break;
+    if (token.kind === 'equal') {
+      out.push(token);
+      index += 1;
+      continue;
+    }
+    const lastChanged = findPhraseRunEnd(tokens, index);
+    emitChangedPhrase(out, tokens.slice(index, lastChanged + 1));
+    index = lastChanged + 1;
+  }
+  return coalesceWordTokens(out);
+}
 
 function nextFenceMarker(active: string | null, line: string): string | null {
   if (active === null) {
@@ -84,12 +188,16 @@ function tryBuildInlineBlock(oldLine: string, newLine: string): DocumentDiffBloc
     const newTitle = newHeading[2] ?? '';
     if (oldPrefix !== undefined && oldPrefix === newPrefix) {
       if (wordOverlap(oldTitle, newTitle).ratio < INLINE_OVERLAP_THRESHOLD) return null;
-      return { kind: 'inline', tokens: diffWords(oldTitle, newTitle), headingPrefix: oldPrefix };
+      return {
+        kind: 'inline',
+        tokens: groupInlineTokens(diffWords(oldTitle, newTitle)),
+        headingPrefix: oldPrefix,
+      };
     }
   }
   if (oldHeading || newHeading) return null;
   if (wordOverlap(oldLine, newLine).ratio < INLINE_OVERLAP_THRESHOLD) return null;
-  return { kind: 'inline', tokens: diffWords(oldLine, newLine) };
+  return { kind: 'inline', tokens: groupInlineTokens(diffWords(oldLine, newLine)) };
 }
 
 function flushPairBuffers(blocks: DocumentDiffBlock[], removed: string[], added: string[]): void {
@@ -297,6 +405,81 @@ function buildUnchangedDocumentBlocks(text: string): DocumentDiffBlock[] {
   return blocks;
 }
 
+function isClosingFence(line: string, fenceMarker: string): boolean {
+  const fenceChar = fenceMarker[0];
+  if (!fenceChar) return false;
+  const trimmed = line.trimStart();
+  let count = 0;
+  while (trimmed[count] === fenceChar) count += 1;
+  return count >= fenceMarker.length && trimmed.slice(count).trim().length === 0;
+}
+
+function stripCodeFences(
+  block: Extract<DocumentDiffBlock, { readonly kind: 'code' }>,
+): DocumentDiffBlock {
+  const lines = block.lines;
+  const first = lines[0];
+  if (first?.kind !== 'context') return block;
+  const openMatch = FENCE_PATTERN.exec(first.text);
+  const fenceMarker = openMatch?.[2];
+  if (!fenceMarker) return block;
+  const trimmedLanguage = openMatch[3]?.trim();
+  const last = lines.at(-1);
+  const dropLast =
+    lines.length > 2 && last?.kind === 'context' && isClosingFence(last.text, fenceMarker);
+  const end = dropLast ? lines.length - 1 : lines.length;
+  if (end <= 1) return block;
+  return {
+    kind: 'code',
+    lines: lines.slice(1, end),
+    ...(trimmedLanguage ? { language: trimmedLanguage } : {}),
+  };
+}
+
+function isBlankLine(line: string): boolean {
+  return line.trim().length === 0;
+}
+
+function trimEdgeBlanks(
+  lines: readonly string[],
+  trimLeading: boolean,
+  trimTrailing: boolean,
+): readonly string[] {
+  let start = 0;
+  let end = lines.length;
+  if (trimLeading) {
+    while (start < end && isBlankLine(lines[start] ?? '')) start += 1;
+  }
+  if (trimTrailing) {
+    while (end > start && isBlankLine(lines[end - 1] ?? '')) end -= 1;
+  }
+  return start < end ? lines.slice(start, end) : [];
+}
+
+function trimBlankContextLines(blocks: readonly DocumentDiffBlock[]): DocumentDiffBlock[] {
+  const out: DocumentDiffBlock[] = [];
+  for (const [index, block] of blocks.entries()) {
+    if (block.kind !== 'context') {
+      out.push(block);
+      continue;
+    }
+    const trimmed = trimEdgeBlanks(
+      block.lines,
+      blocks[index - 1]?.kind !== 'context',
+      blocks[index + 1]?.kind !== 'context',
+    );
+    if (trimmed.length > 0) {
+      out.push({ kind: 'context', lines: trimmed });
+    }
+  }
+  return out;
+}
+
+function finalizeDocumentBlocks(blocks: readonly DocumentDiffBlock[]): DocumentDiffBlock[] {
+  const cleaned = blocks.map((block) => (block.kind === 'code' ? stripCodeFences(block) : block));
+  return trimBlankContextLines(cleaned);
+}
+
 /**
  * Compute a document-style diff that renders prose changes inline while keeping fenced code blocks
  * in a unified line-by-line representation.
@@ -319,7 +502,7 @@ export function diffDocument(
 
   if (before === after) {
     return {
-      blocks: buildUnchangedDocumentBlocks(before),
+      blocks: finalizeDocumentBlocks(buildUnchangedDocumentBlocks(before)),
       stats: lineResult.stats,
       truncatedExcerptOnly: lineResult.truncatedExcerptOnly,
     };
@@ -331,7 +514,7 @@ export function diffDocument(
   const segments = annotateOps(ops, markFencedLines(beforeLines), markFencedLines(afterLines));
 
   return {
-    blocks: segmentsToDocumentBlocks(segments, contextLines),
+    blocks: finalizeDocumentBlocks(segmentsToDocumentBlocks(segments, contextLines)),
     stats: lineResult.stats,
     truncatedExcerptOnly: lineResult.truncatedExcerptOnly,
   };

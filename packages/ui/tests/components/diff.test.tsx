@@ -51,13 +51,18 @@ describe('ValueDiff', () => {
 });
 
 describe('ListDiff', () => {
-  it('tags removed, equal, and added items', () => {
-    render(<ListDiff before={['bug', 'backend']} after={['backend', 'frontend']} />);
+  it('tags removed, equal, and added items and shows empty state', () => {
+    const { rerender } = render(
+      <ListDiff before={['bug', 'backend']} after={['backend', 'frontend']} />,
+    );
     expect(screen.getByText('bug')).toBeVisible();
     expect(screen.getByText('backend')).toBeVisible();
     expect(screen.getByText('frontend')).toBeVisible();
     expect(screen.getByText('Removed')).toBeInTheDocument();
     expect(screen.getByText('Added')).toBeInTheDocument();
+
+    rerender(<ListDiff before={[]} after={[]} emptyLabel="No labels" />);
+    expect(screen.getByText('No labels')).toBeVisible();
   });
 });
 
@@ -174,6 +179,43 @@ describe('TextDiff', () => {
     expect(screen.queryByText(/```/)).not.toBeInTheDocument();
   });
 
+  it('covers empty diffs, pure additions, pure removals, well tone, hidden header, and unified collapse', () => {
+    const { rerender } = render(<TextDiff from={null} to={null} emptyLabel="Nothing yet" />);
+    expect(screen.getByText('Nothing yet')).toBeVisible();
+
+    rerender(
+      <TextDiff
+        from={null}
+        to={'### Added heading\n\nBody line'}
+        markdown
+        surfaceTone="well"
+        allowStyleToggle={false}
+      />,
+    );
+    expect(screen.getByText('Added')).toBeVisible();
+    expect(screen.getByText('Added heading')).toBeVisible();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+
+    rerender(
+      <TextDiff from={'### Removed heading\n\nOld line'} to={null} markdown showHeader={false} />,
+    );
+    expect(screen.getByText('Removed heading')).toBeVisible();
+
+    const longBefore = ['### Keep heading', '', 'Ctx 1', 'Ctx 2', 'Ctx 3', 'Old tail'].join('\n');
+    const longAfter = ['### Keep heading', '', 'Ctx 1', 'Ctx 2', 'Ctx 3', 'New tail'].join('\n');
+    rerender(
+      <TextDiff
+        from={longBefore}
+        to={longAfter}
+        markdown
+        defaultStyle="unified"
+        contextLines={1}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show 4 unchanged lines' }));
+    expect(screen.getByText('Ctx 1')).toBeVisible();
+  });
+
   it('renders Markdown headings cleanly in unified mode', () => {
     render(
       <TextDiff from="My existing notes" to="## Meeting outline" markdown defaultStyle="unified" />,
@@ -195,12 +237,28 @@ describe('TextDiff', () => {
 });
 
 describe('FieldDiff', () => {
-  it('auto-selects ValueDiff, ListDiff, and TextDiff', () => {
+  it('auto-selects ValueDiff, ListDiff, and TextDiff and honors explicit modes', () => {
     const { rerender } = render(<FieldDiff field="priority" from="Low" to="High" />);
     expect(screen.getByText('→')).toBeInTheDocument();
 
-    rerender(<FieldDiff field="labels" from={['old']} to={['new']} />);
+    rerender(<FieldDiff field="labels" label="Labels" from={['old']} to={['new']} />);
+    expect(screen.getByText('Labels')).toBeVisible();
     expect(screen.getByText('Removed')).toBeInTheDocument();
+
+    rerender(<FieldDiff mode="list" from={null} to="solo" />);
+    expect(screen.getByText('solo')).toBeVisible();
+
+    rerender(<FieldDiff mode="value" from={['a', 'b']} to={null} emptyLabel="None" />);
+    expect(screen.getByText('a, b')).toBeVisible();
+    expect(screen.getByText('None')).toBeVisible();
+
+    rerender(
+      <FieldDiff
+        from="A long single-line summary exceeding forty eight characters easily"
+        to="A revised single-line summary exceeding forty eight characters easily"
+      />,
+    );
+    expect(screen.getByRole('radio', { name: 'Inline' })).toBeChecked();
 
     rerender(<FieldDiff field="description" from="Original brief" to="Updated brief" />);
     expect(

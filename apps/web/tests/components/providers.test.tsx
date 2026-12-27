@@ -9,12 +9,20 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/query', () => ({
+  apiQueryOptions: (queryKey: readonly unknown[], queryFn: () => unknown) => ({
+    queryKey,
+    queryFn,
+  }),
   createQueryClient: () => ({
     clear: vi.fn(),
     getDefaultOptions: vi.fn(() => ({})),
     mount: vi.fn(),
     unmount: vi.fn(),
   }),
+  queryKeys: {
+    hubPreferences: () => ['me', 'hub-preferences'] as const,
+  },
+  useApiQuery: () => ({ data: undefined }),
 }));
 
 // The notice stack registers its own Alt+T "focus notices" keydown listener. These tests count the

@@ -309,5 +309,35 @@ describe('diffDocument', () => {
     expect(diffDocument('Only line', '').blocks).toEqual([
       { kind: 'removed', lines: ['Only line'] },
     ]);
+    expect(diffDocument('', '').blocks).toEqual([]);
+  });
+
+  it('handles unchanged markdown with fenced code blocks, tilde fences, and mismatched headings', () => {
+    const unchanged = ['Intro', '', '~~~', 'line one', '~~~', '', 'Outro'].join('\n');
+    const same = diffDocument(unchanged, unchanged);
+    expect(same.blocks.some((block) => block.kind === 'code')).toBe(true);
+    expect(same.blocks.some((block) => block.kind === 'context')).toBe(true);
+
+    const headingChange = diffDocument(
+      ['# Alpha heading', '## First topic', 'Extra removed line'].join('\n'),
+      ['## Alpha heading', '## Completely unrelated'].join('\n'),
+    );
+    expect(headingChange.blocks.some((block) => block.kind === 'removed')).toBe(true);
+    expect(headingChange.blocks.some((block) => block.kind === 'added')).toBe(true);
+
+    const extraAdded = diffDocument('Keep word here', 'Keep word now\nSecond added line');
+    expect(extraAdded.blocks.some((block) => block.kind === 'inline')).toBe(true);
+    expect(extraAdded.blocks.some((block) => block.kind === 'added')).toBe(true);
+
+    const leadingWs = diffDocument('  old phrase  ', '  new phrase  ');
+    expect(leadingWs.blocks[0]?.kind).toBe('inline');
+  });
+
+  it('covers empty inputs and multi-line low-overlap replacements in diffWords and diffLines', () => {
+    expect(diffWords('', '')).toEqual([]);
+    expect(diffLines('', '').hunks).toEqual([]);
+    const multi = diffLines('alpha beta\ngamma delta\n', 'one two\nthree four\nfive six');
+    expect(multi.stats.kind).toBe('changed');
+    expect(multi.hunks.length).toBeGreaterThan(0);
   });
 });

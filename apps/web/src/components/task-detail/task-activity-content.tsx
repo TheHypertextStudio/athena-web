@@ -2,21 +2,28 @@
 
 /** The same recorded comment/change language inside and outside session metadata wrappers. */
 import type { TaskActivityOut } from '@docket/connections/activity-contract';
+import { computeDiffStats } from '@docket/ui';
+import { DiffStatsBadge, FieldDiff } from '@docket/ui/components';
 import { ChevronDown } from '@docket/ui/icons';
-import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from '@docket/ui/primitives';
+import {
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  type SurfaceTone,
+} from '@docket/ui/primitives';
 import { useState, type JSX, type ReactNode } from 'react';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
 import { relativeTime } from '@/components/project-detail/format-time';
 import { activityPerformer, activitySentence, activityTimestampTitle } from './format-activity';
 
-/** Exact source times are retained when a recorded edit is expanded or inspected. */
-export function ActivityTime({
-  entry,
-  exact = false,
-}: {
+interface ActivityTimeProps {
   readonly entry: TaskActivityOut;
   readonly exact?: boolean;
-}): JSX.Element {
+}
+
+/** Exact source times are retained when a recorded edit is expanded or inspected. */
+export function ActivityTime({ entry, exact = false }: ActivityTimeProps): JSX.Element {
   return (
     <time
       data-entry-time
@@ -55,32 +62,27 @@ function action(entry: TaskActivityOut): string {
   return entry.body ?? 'created this task';
 }
 
-/** Individual source values, including intermediate edits, never disappear through consolidation. */
-function EditDetails({
-  entry,
-  showTime,
-}: {
+interface EditDetailsProps {
   readonly entry: TaskActivityOut;
   readonly showTime: boolean;
-}): JSX.Element | null {
+  readonly surfaceTone: SurfaceTone;
+}
+
+/** Individual source values, including intermediate edits, never disappear through consolidation. */
+function EditDetails({ entry, showTime, surfaceTone }: EditDetailsProps): JSX.Element | null {
   if (!entry.change) return null;
   return (
     <li className="min-w-0">
       {showTime ? <ActivityTime entry={entry} exact /> : null}
-      <dl className="text-body-medium mt-2 grid gap-3">
-        <div>
-          <dt className="text-label-medium text-on-surface-variant">Before</dt>
-          <dd className="mt-1 [overflow-wrap:anywhere] whitespace-pre-wrap">
-            {entry.change.from ?? 'Not set'}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-label-medium text-on-surface-variant">After</dt>
-          <dd className="mt-1 [overflow-wrap:anywhere] whitespace-pre-wrap">
-            {entry.change.to ?? 'Not set'}
-          </dd>
-        </div>
-      </dl>
+      <div className={showTime ? 'mt-1.5' : undefined}>
+        <FieldDiff
+          field={entry.change.field}
+          from={entry.change.from}
+          to={entry.change.to}
+          markdown={entry.change.field === 'description'}
+          surfaceTone={surfaceTone}
+        />
+      </div>
     </li>
   );
 }
@@ -92,10 +94,15 @@ export interface TaskActivityContentProps {
   readonly showPerformer?: boolean;
   readonly exactTime?: boolean;
   readonly expanded?: boolean;
+  readonly surfaceTone?: SurfaceTone;
+}
+
+interface ChangeTriggerProps {
+  readonly children: ReactNode;
 }
 
 /** One trigger is both the change summary and its disclosure; no redundant View change link. */
-function ChangeTrigger({ children }: { readonly children: ReactNode }): JSX.Element {
+function ChangeTrigger({ children }: ChangeTriggerProps): JSX.Element {
   return (
     <CollapsibleTrigger asChild>
       <Button
@@ -113,23 +120,31 @@ function ChangeTrigger({ children }: { readonly children: ReactNode }): JSX.Elem
   );
 }
 
+interface ActivityHeadingProps {
+  readonly entry: TaskActivityOut;
+  readonly history: readonly TaskActivityOut[];
+  readonly showPerformer: boolean;
+  readonly exactTime: boolean;
+  readonly surfaceTone: SurfaceTone;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}
+
 /** The same action heading and exact edit disclosure belongs to every feed row. */
 function ActivityHeading({
   entry,
   history,
   showPerformer,
   exactTime,
+  surfaceTone,
   open,
   onOpenChange,
-}: {
-  readonly entry: TaskActivityOut;
-  readonly history: readonly TaskActivityOut[];
-  readonly showPerformer: boolean;
-  readonly exactTime: boolean;
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-}): JSX.Element {
+}: ActivityHeadingProps): JSX.Element {
   const performer = activityPerformer(entry, null);
+  const descriptionStats =
+    entry.change?.field === 'description' && entry.change.from !== null && entry.change.to !== null
+      ? computeDiffStats(entry.change.from, entry.change.to)
+      : null;
   const label = (
     <>
       {showPerformer ? <span className="text-on-surface">{performer.name} </span> : null}
@@ -143,13 +158,19 @@ function ActivityHeading({
     <Collapsible open={open} onOpenChange={onOpenChange}>
       <div className="text-on-surface-variant text-label-large flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         {entry.change ? <ChangeTrigger>{label}</ChangeTrigger> : <span>{label}</span>}
+        {descriptionStats && !open ? <DiffStatsBadge stats={descriptionStats} /> : null}
         <ActivityTime entry={entry} exact={exactTime} />
       </div>
       {entry.change ? (
         <CollapsibleContent className="pt-2">
-          <ol className="flex flex-col gap-4">
+          <ol className="flex flex-col gap-3">
             {history.map((edit) => (
-              <EditDetails key={edit.id} entry={edit} showTime={!exactTime || history.length > 1} />
+              <EditDetails
+                key={edit.id}
+                entry={edit}
+                showTime={!exactTime || history.length > 1}
+                surfaceTone={surfaceTone}
+              />
             ))}
           </ol>
         </CollapsibleContent>
@@ -210,6 +231,7 @@ export function TaskActivityContent({
   showPerformer = true,
   exactTime = false,
   expanded = false,
+  surfaceTone = 'card',
 }: TaskActivityContentProps): JSX.Element {
   const [open, setOpen] = useState(expanded);
   return (
@@ -222,6 +244,7 @@ export function TaskActivityContent({
         history={history}
         showPerformer={showPerformer}
         exactTime={exactTime}
+        surfaceTone={surfaceTone}
         open={open}
         onOpenChange={setOpen}
       />

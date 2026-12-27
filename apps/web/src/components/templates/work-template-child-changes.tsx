@@ -2,6 +2,7 @@
 import type { WorkTemplateChildChange } from '@docket/work/work-template-reference';
 import type { BlueprintPreviewWarning } from '@docket/work/work-template-blueprint';
 import { WorkTemplateCaptureWarnings } from './work-template-capture-warnings';
+import { ValueDiff } from '@docket/ui/components';
 import { Checkbox } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -61,9 +62,12 @@ export function WorkTemplateChildChanges({
             {label(change)}
           </label>
           {change.kind === 'set_derived_date' ? (
-            <p className="text-body-medium text-on-surface-variant">
-              {change.previous ?? 'Undated'} → {change.value ?? 'Undated'}
-            </p>
+            <ValueDiff
+              from={change.previous}
+              to={change.value}
+              emptyLabel="Undated"
+              clearedLabel="Undated"
+            />
           ) : null}
           {change.kind === 'cancel_removed_child' ? (
             <p className="text-body-medium text-on-surface-variant">

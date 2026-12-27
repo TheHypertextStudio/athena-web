@@ -121,4 +121,37 @@ describe('StreamEventLine', () => {
     fireEvent.click(screen.getByRole('button'));
     expect(onToggle).toHaveBeenCalledWith(row.id);
   });
+
+  it('renders structured state and field diffs when expanded', () => {
+    const button = renderLine(event(), true);
+    const panel = document.getElementById(String(button.getAttribute('aria-controls')));
+    expect(panel).toHaveTextContent('In progress');
+    expect(panel).toHaveTextContent('Done');
+
+    cleanup();
+
+    const fieldRow = event({
+      kind: 'field_change',
+      detail: {
+        schema: 'docket.field_change',
+        fields: ['priority', 'description'],
+        changes: [
+          { field: 'priority', label: 'Priority', from: 'low', to: 'high' },
+          {
+            field: 'description',
+            label: 'Description',
+            from: 'Initial scope',
+            to: 'Updated scope with launch notes',
+          },
+        ],
+      },
+    });
+    const fieldButton = renderLine(fieldRow, true);
+    const fieldPanel = document.getElementById(String(fieldButton.getAttribute('aria-controls')));
+    expect(fieldPanel).toHaveTextContent('Priority');
+    expect(fieldPanel).toHaveTextContent('Low');
+    expect(fieldPanel).toHaveTextContent('High');
+    expect(fieldPanel).toHaveTextContent('Initial scope');
+    expect(fieldPanel).toHaveTextContent('Updated scope with launch notes');
+  });
 });

@@ -772,3 +772,26 @@ describe('label palette', () => {
     }
   });
 });
+
+describe('diff palette', () => {
+  const DIFF_ROLES = [
+    'added-container',
+    'added-emphasis',
+    'on-added-container',
+    'removed-container',
+    'removed-emphasis',
+    'on-removed-container',
+  ] as const;
+
+  const DARK_BLOCK = GLOBALS_CSS.slice(GLOBALS_CSS.indexOf('@media (prefers-color-scheme: dark)'));
+
+  it('declares every diff role in light and dark themes', () => {
+    for (const role of DIFF_ROLES) {
+      expect(GLOBALS_CSS, `light --diff-${role}`).toContain(`--diff-${role}:`);
+      expect(DARK_BLOCK, `dark --diff-${role}`).toContain(`--diff-${role}:`);
+      expect(GLOBALS_CSS, `theme --color-diff-${role}`).toContain(
+        `--color-diff-${role}: var(--diff-${role})`,
+      );
+    }
+  });
+});

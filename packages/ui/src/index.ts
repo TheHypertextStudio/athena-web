@@ -13,4 +13,19 @@ export { getOrgAccent, ORG_ACCENT_PALETTE } from './lib/org-accent';
 export { formatBytes } from './lib/format-bytes';
 export { relativeTime } from './lib/relative-time';
 export { withoutUndefinedValues } from './lib/without-undefined-values';
+export {
+  computeDiffStats,
+  diffLines,
+  diffList,
+  diffWords,
+  type DiffHunk,
+  type DiffLine,
+  type DiffLineKind,
+  type DiffStats,
+  type DiffTokenKind,
+  type LineDiffOptions,
+  type LineDiffResult,
+  type ListDiffItem,
+  type WordDiffToken,
+} from './lib/text-diff';
 export { focusRing, focusRingInset, focusRingRoom } from './primitives/focus';

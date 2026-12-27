@@ -311,8 +311,8 @@ body[data-display-mode='fullscreen'] .prose[data-clamp] { max-height: none !impo
 .excerpt { color: var(--color-text-secondary); }
 .excerpt.full { flex-basis: 100%; }
 .section-body > .changes { padding: 4px 8px 8px; }
-.excerpt del { color: var(--color-text-danger); background: var(--color-background-danger); border-radius: var(--border-radius-xs); }
-.excerpt ins { color: var(--color-text-success); background: var(--color-background-success); border-radius: var(--border-radius-xs); text-decoration: none; }
+.excerpt del { color: var(--color-text-danger); background: var(--color-background-danger); border-radius: var(--border-radius-xs); padding: 0 3px; }
+.excerpt ins { color: var(--color-text-success); background: var(--color-background-success); border-radius: var(--border-radius-xs); padding: 0 3px; text-decoration: none; }
 
 /* Inline properties: one row of compact editors, each a tonal pill led by its icon. */
 .props-bar { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -19,6 +19,7 @@
  * shows the instant. Every field here is the *unabbreviated* form of something the line
  * abbreviated — that is what expanding buys.
  */
+import { FieldDiff, ValueDiff } from '@docket/ui/components';
 import { OpenInNew } from '@docket/ui/icons';
 import { Badge, Surface, focusRing } from '@docket/ui/primitives';
 import { cn } from '@docket/ui';
@@ -30,6 +31,8 @@ import { ProviderBadge } from './provider-badge';
 import { StreamEventLinkControl } from './stream-event-link-control';
 import { StreamEventSubscriptionControl } from './stream-event-subscription-control';
 import {
+  formatStreamFieldValue,
+  humanizeStreamValue,
   KIND_LABEL,
   streamDescription,
   streamEventDetailLabel,
@@ -63,6 +66,42 @@ function leavesTheApp(row: StreamEventRow, href: string): boolean {
   return row.origin === 'external' || /^https?:\/\//.test(href);
 }
 
+interface StreamDetailBodyProps {
+  readonly row: StreamEventRow;
+  readonly detail: string | null;
+}
+
+function StreamDetailBody({ row, detail }: StreamDetailBodyProps): JSX.Element | null {
+  const payload = row.detail;
+  if (payload?.schema === 'docket.state_change') {
+    return (
+      <ValueDiff
+        label="Status"
+        from={payload.fromState ? humanizeStreamValue(payload.fromState) : null}
+        to={humanizeStreamValue(payload.toState)}
+      />
+    );
+  }
+  if (payload?.schema === 'docket.field_change' && payload.changes.length > 0) {
+    return (
+      <div className="flex flex-col gap-2">
+        {payload.changes.map((change, index) => (
+          <FieldDiff
+            key={`${change.field}:${String(index)}`}
+            field={change.field}
+            label={change.label}
+            from={formatStreamFieldValue(change.field, change.from)}
+            to={formatStreamFieldValue(change.field, change.to)}
+            surfaceTone="card"
+          />
+        ))}
+      </div>
+    );
+  }
+  if (!detail) return null;
+  return <p className="text-on-surface-variant text-body-medium whitespace-pre-wrap">{detail}</p>;
+}
+
 /** One event's full detail, unfolded in place beneath its line. */
 export function StreamEventDetail({ row, id, labelledBy }: StreamEventDetailProps): JSX.Element {
   const href = streamHref(row);
@@ -93,15 +132,13 @@ export function StreamEventDetail({ row, id, labelledBy }: StreamEventDetailProp
 
       <p className="text-on-surface text-body-medium">{streamDescription(row)}</p>
 
-      {detail ? (
-        <p className="text-on-surface-variant text-body-medium whitespace-pre-wrap">{detail}</p>
-      ) : null}
+      <StreamDetailBody row={row} detail={detail} />
 
       {href && row.entityTitle ? (
         <Link
           href={href}
           className={cn(
-            'text-primary text-body-medium inline-flex min-h-10 w-fit max-w-full items-center gap-1 rounded-sm outline-none',
+            'text-primary text-body-medium inline-flex min-h-10 w-fit max-w-full items-center gap-1 rounded-md outline-none',
             focusRing,
           )}
         >

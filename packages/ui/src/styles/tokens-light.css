@@ -80,6 +80,17 @@
   --health-at-risk: oklch(0.52 0.14 62);
 
   /*
+   * Semantic diff roles (light): soft wash for whole changed lines/chips, deeper emphasis for
+   * intra-line word changes, and high-contrast ink for text and gutter markers.
+   */
+  --diff-added-container: oklch(0.94 0.04 150);
+  --diff-added-emphasis: oklch(0.86 0.085 150);
+  --diff-on-added-container: oklch(0.32 0.12 150);
+  --diff-removed-container: oklch(0.94 0.04 25);
+  --diff-removed-emphasis: oklch(0.86 0.085 25);
+  --diff-on-removed-container: oklch(0.36 0.14 25);
+
+  /*
    * Label palette (light). Ten hues, each in three roles.
    *
    * A label's stored `color` is one of these keys, never a hex — a single fixed value cannot

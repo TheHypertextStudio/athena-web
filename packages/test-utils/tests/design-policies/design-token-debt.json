@@ -278,9 +278,6 @@
   "apps/web/src/components/stream/stream-episode.tsx": {
     "raw-radius-utility": 1
   },
-  "apps/web/src/components/stream/stream-event-detail.tsx": {
-    "raw-radius-utility": 1
-  },
   "apps/web/src/components/stream/stream-view.tsx": {
     "raw-radius-utility": 4
   },

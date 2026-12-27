@@ -96,6 +96,7 @@ function RecordedRow({
         showPerformer={detail}
         exactTime={detail}
         expanded={detail && Boolean(entry.change)}
+        surfaceTone="well"
       />
     </li>
   );

@@ -24,6 +24,7 @@ import { cn } from '@docket/ui/lib/utils';
 import { Button } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
+import { ActionDiffView } from './action-diff-view';
 import { ApprovalStatusBadge } from './approval-status-badge';
 import { relativeTime } from './format-time';
 
@@ -177,12 +178,7 @@ function ActionBody({
       </div>
     );
   }
-  const diffText =
-    diff === undefined || diff === null
-      ? null
-      : typeof diff === 'string'
-        ? diff
-        : JSON.stringify(diff, null, 2);
+  const hasDiff = diff !== undefined && diff !== null;
 
   return (
     <div
@@ -203,7 +199,7 @@ function ActionBody({
         <ApprovalStatusBadge status={approvalStatus} />
       </div>
 
-      {diffText !== null ? (
+      {hasDiff ? (
         <div className="mt-2">
           <Button
             variant="link"
@@ -216,11 +212,7 @@ function ActionBody({
           >
             {showDiff ? 'Hide details' : 'Review details'}
           </Button>
-          {showDiff ? (
-            <pre className="border-outline-variant bg-surface-container-high text-on-surface-variant text-body-medium mt-1.5 max-h-48 overflow-auto rounded-md border p-2 whitespace-pre-wrap">
-              {diffText}
-            </pre>
-          ) : null}
+          {showDiff ? <ActionDiffView diff={diff} className="mt-1.5" /> : null}
         </div>
       ) : null}
 

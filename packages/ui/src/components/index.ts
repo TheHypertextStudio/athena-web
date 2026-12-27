@@ -20,6 +20,18 @@ export {
   type EmptyStateProps,
   type EmptyStateTone,
 } from './atoms/EmptyState';
+export {
+  DiffStatsBadge,
+  type DiffStatsBadgeProps,
+  FieldDiff,
+  type FieldDiffProps,
+  ListDiff,
+  type ListDiffProps,
+  TextDiff,
+  type TextDiffProps,
+  ValueDiff,
+  type ValueDiffProps,
+} from './diff';
 export { RelativeTime, type RelativeTimeProps } from './atoms/RelativeTime';
 export {
   STATE_TYPE_TOKEN_CLASS,

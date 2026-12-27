@@ -60,7 +60,11 @@ describe('session presentation', () => {
     expect(screen.queryByText('Proposed publishing.')).not.toBeInTheDocument();
     expect(screen.queryByText('3 changes to this task')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'updated the description' }));
-    expect(screen.getByText('Original brief')).toBeVisible();
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'SPAN' && element.textContent === 'Original brief',
+      ),
+    ).toBeVisible();
     expect(
       screen.getByText(
         new Date('2026-10-25T12:01:00.000Z').toLocaleString(undefined, {
@@ -228,5 +232,36 @@ describe('session presentation', () => {
     show([entry('question', { body: 'Which venue?', sessionEvent: 'question' })]);
     expect(screen.getByText('Which venue?')).toBeVisible();
     expect(screen.queryByText(/0 changes/)).not.toBeInTheDocument();
+  });
+
+  it('shows compact word diff counts beside description updates and highlights edits when opened', () => {
+    show([
+      entry('desc', {
+        type: 'updated',
+        category: 'task',
+        change: {
+          field: 'description',
+          label: 'Description',
+          from: 'Ship the beta on Tuesday',
+          to: 'Ship the release on Friday',
+        },
+      }),
+    ]);
+    expect(screen.getByLabelText('2 words added, 2 words removed')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'updated the description' }));
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === 'SPAN' && element.textContent === 'Ship the beta on Tuesday',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === 'SPAN' && element.textContent === 'Ship the release on Friday',
+      ),
+    ).toBeVisible();
+    expect(screen.getByText('beta').tagName).toBe('DEL');
+    expect(screen.getByText('release').tagName).toBe('INS');
   });
 });

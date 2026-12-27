@@ -208,15 +208,15 @@ export function streamDescription(row: StreamEventRow): string {
 }
 
 /** Convert stable enum-like values to sentence case for display. */
-function humanValue(value: string | null): string {
+export function humanizeStreamValue(value: string | null): string {
   if (value === null || value.trim() === '') return 'None';
   const normalized = value.replaceAll('_', ' ').trim();
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
 /** Format a field's display snapshot according to its stable semantic key. */
-function fieldValue(field: string, value: string | null): string {
-  if (value === null) return 'None';
+export function formatStreamFieldValue(field: string, value: string | null): string | null {
+  if (value === null || value.trim() === '') return null;
   if ((field === 'dueDate' || field === 'startDate') && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split('-').map(Number);
     const date = new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
@@ -226,7 +226,9 @@ function fieldValue(field: string, value: string | null): string {
       year: 'numeric',
     });
   }
-  return humanValue(value);
+  return field === 'description' || field === 'summary' || field === 'title'
+    ? value
+    : humanizeStreamValue(value);
 }
 
 /** Render milliseconds as a compact application-owned duration. */
@@ -251,13 +253,13 @@ export function streamEventDetailLabel(row: StreamEventRow): string | null {
   switch (detail.schema) {
     case 'docket.state_change':
       return detail.fromState === null
-        ? `Now ${humanValue(detail.toState)}`
-        : `${humanValue(detail.fromState)} → ${humanValue(detail.toState)}`;
+        ? `Now ${humanizeStreamValue(detail.toState)}`
+        : `${humanizeStreamValue(detail.fromState)} → ${humanizeStreamValue(detail.toState)}`;
     case 'docket.field_change':
       return detail.changes
         .map(
           (change) =>
-            `${change.label}: ${fieldValue(change.field, change.from)} → ${fieldValue(change.field, change.to)}`,
+            `${change.label}: ${formatStreamFieldValue(change.field, change.from) ?? 'None'} → ${formatStreamFieldValue(change.field, change.to) ?? 'None'}`,
         )
         .join(' · ');
     case 'docket.timer':

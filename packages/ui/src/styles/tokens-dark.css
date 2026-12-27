@@ -56,6 +56,14 @@
     --state-canceled: oklch(0.72 0.03 25);
     --health-at-risk: oklch(0.79 0.14 75);
 
+    /* Semantic diff roles (dark). */
+    --diff-added-container: oklch(0.27 0.045 150);
+    --diff-added-emphasis: oklch(0.35 0.09 150);
+    --diff-on-added-container: oklch(0.89 0.075 150);
+    --diff-removed-container: oklch(0.28 0.055 25);
+    --diff-removed-emphasis: oklch(0.36 0.095 25);
+    --diff-on-removed-container: oklch(0.9 0.065 25);
+
     /*
      * Label palette (dark). Same ten keys, re-tuned rather than re-derived: dots brighten to
      * carry against a dark canvas, containers become dim low-chroma tints just above the

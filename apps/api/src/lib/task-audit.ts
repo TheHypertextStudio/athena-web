@@ -118,8 +118,16 @@ export interface TaskFieldDiff {
   readonly toRaw: unknown;
 }
 
-/** Longest description excerpt stored in a change entry before it is elided. */
-const DESCRIPTION_EXCERPT_LIMIT = 140;
+/**
+ * Longest description text stored in a change entry before it is elided.
+ *
+ * Keeps multi-paragraph descriptions intact so Activity diffs show real edits past the opening
+ * lines, while still bounding pathological pastes in the audit ledger.
+ */
+const DESCRIPTION_AUDIT_LIMIT = 8_000;
+
+/** Longest non-description text field value (such as a task title) stored in a change entry. */
+const TITLE_AUDIT_LIMIT = 500;
 
 /** Fallback display value for a reference whose target row can no longer be read. */
 const UNRESOLVED_REFERENCE = 'Unknown';
@@ -199,11 +207,10 @@ function humanizeEnum(value: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
 }
 
-/** Shorten a free-text body to an excerpt so one edit cannot bloat the ledger row. */
-function excerpt(value: string): string {
-  return value.length <= DESCRIPTION_EXCERPT_LIMIT
-    ? value
-    : `${value.slice(0, DESCRIPTION_EXCERPT_LIMIT).trimEnd()}…`;
+/** Shorten a free-text value only past its field limit so ledger diffs stay legible and bounded. */
+function excerpt(value: string, field: string): string {
+  const limit = field === 'description' ? DESCRIPTION_AUDIT_LIMIT : TITLE_AUDIT_LIMIT;
+  return value.length <= limit ? value : `${value.slice(0, limit).trimEnd()}…`;
 }
 
 /** Collect the distinct non-null ids the diffs need looked up for one reference kind. */
@@ -298,6 +305,7 @@ async function loadNames(
 /** Render one raw column value as the display string stored in the ledger. */
 function displayValue(
   kind: TaskAuditFieldKind,
+  field: string,
   raw: unknown,
   names: Map<string, string>,
 ): string | null {
@@ -307,7 +315,7 @@ function displayValue(
   if (text === null) return null;
   switch (kind) {
     case 'text':
-      return text.length === 0 ? null : excerpt(text);
+      return text.length === 0 ? null : excerpt(text, field);
     case 'enum':
       return humanizeEnum(text);
     case 'number':
@@ -433,8 +441,8 @@ export async function resolveTaskChangeLabelGroups(
       return {
         field: diff.field,
         label: diff.label,
-        from: displayValue(kind, diff.fromRaw, names),
-        to: displayValue(kind, diff.toRaw, names),
+        from: displayValue(kind, diff.field, diff.fromRaw, names),
+        to: displayValue(kind, diff.field, diff.toRaw, names),
         ...(fromRef && { fromRef }),
         ...(toRef && { toRef }),
       };

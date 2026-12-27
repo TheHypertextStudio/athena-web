@@ -5,6 +5,7 @@ import type {
   WorkTemplateChangePreview as Preview,
   WorkTemplateFieldChange,
 } from '@docket/work/work-template-reference';
+import { FieldDiff } from '@docket/ui/components';
 import {
   Button,
   Checkbox,
@@ -21,7 +22,6 @@ import { type JSX } from 'react';
 import { WorkTemplateChildChanges } from './work-template-child-changes';
 import { workTypeDisplayName } from './work-type-name';
 import { useTemplateChangeChoices } from './use-template-change-choices';
-import { StaticMarkdown } from '@/components/editor/static-markdown';
 
 interface PreviewProps {
   readonly selected: WorkTemplateDisplay | null;
@@ -227,17 +227,30 @@ function PreviewActions({
   );
 }
 
+function normalizeStartingValue(
+  value: WorkTemplateFieldChange['before'],
+  markdown: boolean,
+): string | readonly string[] | null {
+  if (value === null) return null;
+  if (Array.isArray(value)) return value;
+  const text = markdown ? value : value.replaceAll('_', ' ');
+  return text.length > 0 ? text : null;
+}
+
+interface StartingFieldChangeProps {
+  readonly change: WorkTemplateFieldChange;
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly onToggle: () => void;
+}
+
 function StartingFieldChange({
   change,
   checked,
   disabled,
   onToggle,
-}: {
-  readonly change: WorkTemplateFieldChange;
-  readonly checked: boolean;
-  readonly disabled: boolean;
-  readonly onToggle: () => void;
-}): JSX.Element {
+}: StartingFieldChangeProps): JSX.Element {
+  const markdown = change.field === 'description';
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <label className="text-label-large flex min-h-10 cursor-pointer items-center gap-2">
@@ -249,34 +262,14 @@ function StartingFieldChange({
         />
         {change.label}
       </label>
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <div className="min-w-0 break-words">
-          <p className="text-label-medium text-on-surface-variant">Current</p>
-          <StartingValue value={change.before} markdown={change.field === 'description'} />
-        </div>
-        <div className="min-w-0 break-words">
-          <p className="text-label-medium text-on-surface-variant">From definition</p>
-          <StartingValue value={change.after} markdown={change.field === 'description'} />
-        </div>
-      </div>
+      <FieldDiff
+        field={change.field}
+        from={normalizeStartingValue(change.before, markdown)}
+        to={normalizeStartingValue(change.after, markdown)}
+        markdown={markdown}
+        emptyLabel="None"
+        surfaceTone="card"
+      />
     </div>
   );
-}
-
-function StartingValue({
-  value,
-  markdown,
-}: {
-  readonly value: WorkTemplateFieldChange['before'];
-  readonly markdown: boolean;
-}): JSX.Element {
-  if (markdown && typeof value === 'string' && value)
-    return (
-      <StaticMarkdown
-        value={value}
-        className="[&_h1]:text-title-small [&_h2]:text-title-small [&_h3]:text-label-large [&_h1]:mt-3 [&_h2]:mt-3 [&_h3]:mt-2"
-      />
-    );
-  const text = Array.isArray(value) ? value.join(', ') : value?.replaceAll('_', ' ');
-  return <p className="text-body-medium">{text?.length ? text : 'None'}</p>;
 }

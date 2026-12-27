@@ -51,6 +51,12 @@
   --color-state-completed: var(--state-completed);
   --color-state-canceled: var(--state-canceled);
   --color-health-at-risk: var(--health-at-risk);
+  --color-diff-added-container: var(--diff-added-container);
+  --color-diff-added-emphasis: var(--diff-added-emphasis);
+  --color-diff-on-added-container: var(--diff-on-added-container);
+  --color-diff-removed-container: var(--diff-removed-container);
+  --color-diff-removed-emphasis: var(--diff-removed-emphasis);
+  --color-diff-on-removed-container: var(--diff-on-removed-container);
 
   /*
    * MD3 tonal surface utilities. These expose `bg-surface`, `bg-surface-container`,

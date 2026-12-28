@@ -149,4 +149,19 @@ describe('GET /config', () => {
       vi.resetModules();
     }
   });
+
+  it('advertises Microsoft sign-in only when both client ID and secret are configured', async () => {
+    vi.stubEnv('MICROSOFT_CLIENT_ID', 'ms-client-id');
+    vi.stubEnv('MICROSOFT_CLIENT_SECRET', 'ms-client-secret');
+    vi.resetModules();
+    try {
+      const freshConfig = (await import('../../src/routes/config')).default;
+      const res = await appWithSession(freshConfig, null).request('/');
+      const body = PublicConfigOut.parse(await res.json());
+      expect(body.oauthProviders).toEqual(['microsoft']);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
 });

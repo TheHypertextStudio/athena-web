@@ -451,6 +451,7 @@ describe('the real workflows', () => {
       'release_sha',
       'staging_acceptance',
       'staging_evidence',
+      'allow_rollback',
     ]);
   });
 

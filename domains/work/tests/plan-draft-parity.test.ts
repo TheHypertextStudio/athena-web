@@ -10,7 +10,7 @@ import {
 } from '../src/plan-draft';
 import type { PlanOpEnvironment } from '../src/plan-draft';
 import type { ActorId, TeamId } from '@docket/identity-access/ids';
-import type { CycleId, TemplateId } from '../src/ids';
+import type { CycleId, TemplateId, WorkTypeVersionId } from '../src/ids';
 import type { TemplateDraft } from '../src/contracts/template';
 
 const EMPTY_ENV: PlanOpEnvironment = { templatePayload: () => undefined };
@@ -297,5 +297,113 @@ describe('plan-draft parity', () => {
     expect(planNode(doc, 't1')?.checks).toEqual([
       { field: 'dueDate', note: 'Confirm target due date' },
     ]);
+  });
+
+  it('covers date bounds, undefined patch skips, subtask counts, milestone cleanup, and edge rules', () => {
+    expect(() =>
+      applyPlanOps(
+        EMPTY_PLAN_DOCUMENT,
+        [
+          {
+            op: 'upsert_node',
+            node: { ref: 't_bad', kind: 'task', fields: { title: 'Bad', startDate: '1900-01-01' } },
+          },
+        ],
+        EMPTY_ENV,
+      ),
+    ).toThrow(PlanOpError);
+
+    expect(() =>
+      applyPlanOps(
+        EMPTY_PLAN_DOCUMENT,
+        [
+          {
+            op: 'upsert_node',
+            node: { ref: 't_bad', kind: 'task', fields: { title: 'Bad', dueDate: '2300-01-01' } },
+          },
+        ],
+        EMPTY_ENV,
+      ),
+    ).toThrow(PlanOpError);
+
+    const doc = applyPlanOps(
+      EMPTY_PLAN_DOCUMENT,
+      [
+        { op: 'upsert_node', node: { ref: 'i1', kind: 'initiative', fields: { title: 'Init' } } },
+        {
+          op: 'upsert_node',
+          node: { ref: 'p1', kind: 'project', parentRef: 'i1', fields: { title: 'Project' } },
+        },
+        {
+          op: 'upsert_node',
+          node: { ref: 'm1', kind: 'milestone', parentRef: 'p1', fields: { title: 'M1' } },
+        },
+        {
+          op: 'upsert_node',
+          node: {
+            ref: 't1',
+            kind: 'task',
+            parentRef: 'p1',
+            templateId: 'tpl_a' as TemplateId,
+            workTypeVersionId: 'wtv_1' as WorkTypeVersionId,
+            fields: { title: 'Parent task', milestoneRef: 'm1', summary: undefined },
+          },
+        },
+        {
+          op: 'upsert_node',
+          node: { ref: 't2', kind: 'task', parentRef: 't1', fields: { title: 'Subtask' } },
+        },
+        {
+          op: 'upsert_node',
+          node: {
+            ref: 't1',
+            kind: 'task',
+            templateId: 'tpl_b' as TemplateId,
+            fields: { title: 'Parent task updated' },
+          },
+        },
+        { op: 'remove_node', ref: 'm1' },
+      ],
+      EMPTY_ENV,
+    );
+    expect(planNode(doc, 't1')?.workTypeVersionId).toBeUndefined();
+    expect(planNode(doc, 't1')?.fields.milestoneRef).toBeNull();
+    expect(
+      planCommitCounts(doc, [
+        { ref: 't1', kind: 'task', id: '1', created: true },
+        { ref: 't2', kind: 'task', id: '2', created: true },
+      ]),
+    ).toEqual({
+      initiatives: 0,
+      programs: 0,
+      projects: 0,
+      milestones: 0,
+      tasks: 1,
+      subtasks: 1,
+    });
+
+    expect(() =>
+      applyPlanOps(
+        doc,
+        [{ op: 'add_edge', kind: 'relates_to', fromRef: 'p1', toRef: 't1' }],
+        EMPTY_ENV,
+      ),
+    ).toThrow(PlanOpError);
+
+    expect(() =>
+      applyPlanOps(
+        doc,
+        [{ op: 'add_edge', kind: 'nested_under', fromRef: 'p1', toRef: 't1' }],
+        EMPTY_ENV,
+      ),
+    ).toThrow(PlanOpError);
+
+    const confirmedParent = {
+      ...doc,
+      nodes: doc.nodes.map((n) => (n.ref === 't2' ? { ...n, status: 'confirmed' as const } : n)),
+    };
+    expect(() =>
+      applyPlanOps(confirmedParent, [{ op: 'remove_node', ref: 't1' }], EMPTY_ENV),
+    ).toThrow(PlanOpError);
   });
 });

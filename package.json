@@ -62,6 +62,8 @@
     "check:context-strategy": "tsx scripts/context-strategy-check.ts",
     "doctor": "tsx scripts/doctor.ts",
     "gcp:cost-hygiene": "tsx scripts/gcp-cost-hygiene.ts",
+    "release:check": "node scripts/verify-release-monotonicity.ts --release-sha HEAD",
+    "release:check:rollback": "node scripts/verify-release-monotonicity.ts --release-sha HEAD --allow-rollback",
     "rollback": "tsx scripts/rollback.ts",
     "scheduler:setup": "dotenv -e .env.local -- tsx scripts/scheduler-setup.ts",
     "billing:launch-audit": "dotenv -e .env.local -- tsx scripts/billing-launch-audit.ts",

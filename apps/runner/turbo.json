@@ -3,6 +3,16 @@
   "tasks": {
     "build": {
       "outputs": [".cloudflare/output/**", ".cloudflare/types/**"]
+    },
+    "deploy": {
+      "cache": false,
+      "dependsOn": ["//#release:check"],
+      "passThroughEnv": ["CLOUDFLARE_API_TOKEN", "DOCKET_BUILD_REVISION"]
+    },
+    "deploy:rollback": {
+      "cache": false,
+      "dependsOn": ["//#release:check:rollback"],
+      "passThroughEnv": ["CLOUDFLARE_API_TOKEN", "DOCKET_BUILD_REVISION"]
     }
   }
 }

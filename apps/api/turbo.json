@@ -26,6 +26,7 @@
         "BETTER_AUTH_*",
         "OAUTH_PROXY_*",
         "GOOGLE_*",
+        "MICROSOFT_*",
         "WORK_LOCATION_*",
         "GITHUB_*",
         "LINEAR_*",
@@ -60,6 +61,16 @@
     },
     "test:coverage": {
       "dependsOn": ["topo", "build"]
+    },
+    "deploy": {
+      "cache": false,
+      "dependsOn": ["//#release:check", "build"],
+      "passThroughEnv": ["CLOUDFLARE_API_TOKEN", "DOCKET_API_IMAGE", "DOCKET_BUILD_REVISION"]
+    },
+    "deploy:rollback": {
+      "cache": false,
+      "dependsOn": ["//#release:check:rollback", "build"],
+      "passThroughEnv": ["CLOUDFLARE_API_TOKEN", "DOCKET_API_IMAGE", "DOCKET_BUILD_REVISION"]
     }
   }
 }

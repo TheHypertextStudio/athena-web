@@ -18,8 +18,8 @@
   "scripts": {
     "build": "NODE_OPTIONS=--max-old-space-size=6144 tsc -p tsconfig.build.json && pnpm build:runtime",
     "build:runtime": "node scripts/build-runtime.mjs",
-    "deploy": "node ../../scripts/verify-release-monotonicity.ts --release-sha HEAD && cf deploy --provision=false --containers-rollout immediate",
-    "deploy:rollback": "node ../../scripts/verify-release-monotonicity.ts --release-sha HEAD --allow-rollback && cf deploy --provision=false --containers-rollout immediate",
+    "deploy": "cf deploy --provision=false --containers-rollout immediate",
+    "deploy:rollback": "cf deploy --provision=false --containers-rollout immediate",
     "dev": "portless run --force",
     "dev:app": "tsx ../../scripts/portless-env.ts tsx watch --include .env.local --import ./src/dev-env.ts src/server.ts",
     "start": "node dist/server.mjs",

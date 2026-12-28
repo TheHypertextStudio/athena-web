@@ -140,6 +140,15 @@
     "//#test:tooling": {
       "cache": false
     },
+    // Release monotonicity guard shared by delivery apps via `dependsOn`.
+    "//#release:check": {
+      "cache": false,
+      "passThroughEnv": ["API_HEALTH_URL"]
+    },
+    "//#release:check:rollback": {
+      "cache": false,
+      "passThroughEnv": ["API_HEALTH_URL"]
+    },
     // Root task (runs the root `db:up` script, which is scheme-aware: it starts + waits on
     // the Docker Postgres for a `postgres:`/`neon:` DATABASE_URL, and is a no-op for the
     // embedded `pglite:` mode). db:migrate depends on it, so a TCP DB is healthy before

@@ -1,9 +1,22 @@
+import { execFileSync } from 'node:child_process';
+
 import { bindings, defineConfig, exports, triggers } from 'cf/config';
 
 const name = 'docket-athena-runner';
 const runs = 'docket-athena-runs';
 const execution = 'docket-athena-execution';
-const buildRevision = process.env['DOCKET_BUILD_REVISION'] ?? 'dev';
+
+function resolveBuildRevision(): string {
+  const fromEnv = process.env['DOCKET_BUILD_REVISION']?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() || 'dev';
+  } catch {
+    return 'dev';
+  }
+}
+
+const buildRevision = resolveBuildRevision();
 
 /** The Athena runner: takes runs from a queue, executes each as a Workflow, and dispatches Docket's schedules. */
 export default defineConfig({

@@ -639,9 +639,9 @@ To release from a computer instead, apply the [migrations](#production-migration
 `pnpm exec cf auth login`, then build and deploy through the guarded package scripts:
 
 ```bash
-DOCKET_BUILD_REVISION=$(git rev-parse HEAD) pnpm turbo run build --filter=@docket/api
-pnpm --filter @docket/api deploy      # checks monotonicity; use deploy:rollback to override
-pnpm --filter @docket/runner deploy   # checks monotonicity and embeds DOCKET_BUILD_REVISION
+DOCKET_BUILD_REVISION=$(git rev-parse HEAD) pnpm turbo run deploy --filter=@docket/api
+pnpm turbo run deploy --filter=@docket/runner
+# Use `deploy:rollback` instead of `deploy` only for an intentional rollback.
 
 pnpm turbo run build:worker --filter=@docket/web    # with the production NEXT_PUBLIC_* values set
 pnpm --filter @docket/web run deploy:worker production

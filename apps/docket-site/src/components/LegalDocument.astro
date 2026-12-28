@@ -1,0 +1,86 @@
+---
+import type { LegalTocItem } from '../data/legal';
+import { LEGAL_HISTORY_PATH } from '../data/legal';
+import DocketLayout from '../layouts/DocketLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  heading: string;
+  eyebrow?: string;
+  dates: readonly string[];
+  sections: readonly LegalTocItem[];
+  archived?: {
+    policy: 'terms' | 'privacy';
+  };
+}
+
+const {
+  title,
+  description,
+  path,
+  heading,
+  eyebrow = 'Legal',
+  dates,
+  sections,
+  archived,
+} = Astro.props;
+
+const currentHref = archived?.policy === 'terms' ? '/terms/' : '/privacy/';
+const currentLabel = archived?.policy === 'terms' ? 'Current terms' : 'Current privacy policy';
+---
+
+<DocketLayout title={title} description={description} path={path}>
+  <section class="subpage-hero wrap" aria-labelledby="legal-title">
+    <div class="subpage-hero-copy">
+      {archived && (
+        <aside class="legal-archive-notice" aria-label="Archived policy">
+          <p class="legal-eyebrow">Archived policy</p>
+          <nav aria-label="Policy versions" class="legal-meta-links">
+            <a class="text-link" href={LEGAL_HISTORY_PATH}>
+              Policy history
+            </a>
+            <a class="text-link" href={currentHref}>
+              {currentLabel}
+            </a>
+          </nav>
+        </aside>
+      )}
+      <p class="legal-eyebrow">{eyebrow}</p>
+      <h1 id="legal-title">{heading}</h1>
+      <div class="legal-dates">
+        {dates.map((dateLine) => (
+          <p>{dateLine}</p>
+        ))}
+      </div>
+      {!archived && (
+        <div class="legal-meta-links">
+          <a class="text-link" href={LEGAL_HISTORY_PATH}>
+            Prior policy versions
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-label={heading}>
+    <div class="wrap">
+      <article class="legal-document">
+        <nav class="legal-toc" aria-label="Sections">
+          <p class="legal-toc-title">On this page</p>
+          <ol>
+            {sections.map((section) => (
+              <li>
+                <a href={`#${section.id}`}>{section.title}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div class="legal-sections">
+          <slot />
+        </div>
+      </article>
+    </div>
+  </section>
+</DocketLayout>

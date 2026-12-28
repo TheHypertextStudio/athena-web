@@ -7,8 +7,8 @@
  * screen's copy sat outside the route group that publishes `--font-fraunces`, so it rendered in
  * Georgia). One component, one token.
  *
- * `font-display` only resolves where a layout has published `--font-fraunces` via `next/font` —
- * the `(auth)` and `(marketing)` route groups do. The token's own fallback stack covers anywhere
+ * `font-display` only resolves where a layout has published `--font-fraunces` via `fraunces.css` —
+ * the `(auth)` and `onboarding` route groups do. The token's own fallback stack covers anywhere
  * else, so this degrades to a serif rather than to the body face.
  *
  * The size is `text-headline-small`, an MD3 type token, and it lives here rather than at each

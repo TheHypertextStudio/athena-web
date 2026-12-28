@@ -1,6 +1,7 @@
 /**
  * Product-support contact follows the configured product host. Official legal and privacy
- * contacts are defined separately in `legal-policy.ts` and stay with the Studio.
+ * contacts live on the marketing site (`apps/docket-site/src/data/legal.ts`) and stay with the
+ * Studio.
  */
 import { env } from '@docket/env/web';
 

@@ -121,7 +121,7 @@ test('people attach deliverables to an update and a task comment, retain a faile
   const imageName = 'task-detail.jpg';
   await page
     .getByLabel('Choose files to attach', { exact: true })
-    .setInputFiles(resolve(process.cwd(), 'public/marketing/task-detail.jpg'));
+    .setInputFiles(resolve(process.cwd(), 'e2e/fixtures/task-detail.jpg'));
   await expect(page.getByRole('img', { name: imageName, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(page.getByRole('link', { name: imageName, exact: true })).toBeVisible();
@@ -183,7 +183,7 @@ test('keyboard upload controls preserve other files through failure, cancellatio
     {
       name: 'task-detail.jpg',
       mimeType: 'image/jpeg',
-      buffer: readFileSync(resolve(process.cwd(), 'public/marketing/task-detail.jpg')),
+      buffer: readFileSync(resolve(process.cwd(), 'e2e/fixtures/task-detail.jpg')),
     },
   ]);
   const retry = page.getByRole('button', { name: `Retry upload of ${name}`, exact: true });

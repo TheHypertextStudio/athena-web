@@ -1,0 +1,44 @@
+---
+import DocketLayout from '../../../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="Policy history — Docket"
+  description="Prior Docket terms and privacy policies."
+  path="legal/history/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="history-title">
+    <div class="subpage-hero-copy">
+      <p class="legal-eyebrow">Legal</p>
+      <h1 id="history-title">Policy history</h1>
+      <p class="lead">Read earlier versions of our terms and privacy policy.</p>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-label="Archived versions">
+    <div class="wrap">
+      <article class="about-prose">
+        <ul class="legal-history-list">
+          <li>
+            <a class="text-link" href="/legal/history/terms-2026-08-28/">
+              Terms effective August 28, 2026
+            </a>
+          </li>
+          <li>
+            <a class="text-link" href="/legal/history/privacy-2026-09-08/">
+              Privacy policy effective September 8, 2026
+            </a>
+          </li>
+        </ul>
+        <nav aria-label="Current policies" class="legal-meta-links">
+          <a class="text-link" href="/terms/">
+            Current terms
+          </a>
+          <a class="text-link" href="/privacy/">
+            Current privacy policy
+          </a>
+        </nav>
+      </article>
+    </div>
+  </section>
+</DocketLayout>

@@ -2,19 +2,19 @@
   "theme": "maple",
   "name": "Docket",
   "colors": {
-    "primary": "#4e4d4a",
-    "light": "#dddcd9",
-    "dark": "#777570"
+    "primary": "#255e7a",
+    "light": "#86b9d4",
+    "dark": "#234858"
   },
   "appearance": {
     "default": "system"
   },
   "fonts": {
     "heading": {
-      "family": "Fraunces"
+      "family": "Onest"
     },
     "body": {
-      "family": "IBM Plex Sans"
+      "family": "Onest"
     }
   },
   "logo": {

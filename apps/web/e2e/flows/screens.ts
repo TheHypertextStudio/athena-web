@@ -92,14 +92,6 @@ export const SCREENS: Readonly<Record<string, string>> = {
 
 /** The path of each screen a person sees without signing in. */
 export const SIGNED_OUT_SCREENS: Readonly<Record<string, string>> = {
-  welcome: '/',
-  about: '/about',
-  pricing: '/pricing',
-  privacy: '/privacy',
-  terms: '/terms',
-  'terms-history': '/legal/history',
-  'terms-2026-08-28': '/legal/history/terms-2026-08-28',
-  'privacy-2026-09-08': '/legal/history/privacy-2026-09-08',
   problems: '/problems',
   'sign-in': '/sign-in',
   'sign-in-atproto': '/sign-in/atproto',
@@ -109,6 +101,14 @@ export const SIGNED_OUT_SCREENS: Readonly<Record<string, string>> = {
 
 /** Pages no flow opens yet, with the reason. */
 export const NOT_OPENED: Readonly<Record<string, string>> = {
+  '/': 'Redirects signed-in visitors to their landing surface and guests to sign-in.',
+  '/about': 'Redirects to the canonical marketing site.',
+  '/pricing': 'Redirects to the canonical marketing site.',
+  '/privacy': 'Redirects to the canonical marketing site.',
+  '/terms': 'Redirects to the canonical marketing site.',
+  '/legal/history': 'Redirects to the canonical marketing site.',
+  '/legal/history/terms-2026-08-28': 'Redirects to the canonical marketing site.',
+  '/legal/history/privacy-2026-09-08': 'Redirects to the canonical marketing site.',
   '/settings': 'Redirects to a section.',
   '/settings/work-locations': 'Redirects to Work schedule.',
   '/orgs/[orgId]/settings': 'Redirects to a section.',

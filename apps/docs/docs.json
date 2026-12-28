@@ -4,17 +4,17 @@
     "default": "system"
   },
   "colors": {
-    "dark": "#777570",
-    "light": "#dddcd9",
-    "primary": "#4e4d4a"
+    "dark": "#234858",
+    "light": "#86b9d4",
+    "primary": "#255e7a"
   },
   "favicon": "/logo/favicon.svg",
   "fonts": {
     "body": {
-      "family": "IBM Plex Sans"
+      "family": "Onest"
     },
     "heading": {
-      "family": "Fraunces"
+      "family": "Onest"
     }
   },
   "footer": {
@@ -169,9 +169,7 @@
         "tab": "Developers"
       },
       {
-        "pages": [
-          "changelog"
-        ],
+        "pages": ["changelog"],
         "tab": "Changelog"
       }
     ]

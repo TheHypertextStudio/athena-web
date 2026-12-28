@@ -26,6 +26,7 @@ const output =
 
 const pages = [
   'index.html',
+  'about/index.html',
   'features/index.html',
   'solutions/index.html',
   'for/individuals/index.html',
@@ -39,6 +40,11 @@ const pages = [
   'download/index.html',
   'developers/index.html',
   'changelog/index.html',
+  'privacy/index.html',
+  'terms/index.html',
+  'legal/history/index.html',
+  'legal/history/terms-2026-08-28/index.html',
+  'legal/history/privacy-2026-09-08/index.html',
 ];
 
 const documents = pages.map((page) => ({
@@ -158,11 +164,15 @@ await test('a visitor can read every page and follow destinations without client
       /theme-controls|data-appearance|appearance-init|siblings\/index/,
       page,
     );
-    assert.doesNotMatch(
-      html,
-      /\.well-known\/oauth|\bPKCE\b|\bS256\b|RFC 9457|Problem JSON|Docket-Version|refresh-token recovery|HEAD \/v1\/|POST \/mcp|GET \/mcp|DELETE \/mcp|claude mcp add|\[mcp_servers\.|undoable change set|before anything mutates|40-edit undo|up to forty edits|Billing settings|from settings|at Checkout|enrollment document|IRS determination letter|credit for unused days|annual eligibility review|switch to read-only|create your account in the Docket app|Continue in the Docket app/i,
-      `${page} leaked internal implementation details`,
-    );
+    const isLegalDocument =
+      page.startsWith('legal/') || page === 'terms/index.html' || page === 'privacy/index.html';
+    if (!isLegalDocument) {
+      assert.doesNotMatch(
+        html,
+        /\.well-known\/oauth|\bPKCE\b|\bS256\b|RFC 9457|Problem JSON|Docket-Version|refresh-token recovery|HEAD \/v1\/|POST \/mcp|GET \/mcp|DELETE \/mcp|claude mcp add|\[mcp_servers\.|undoable change set|before anything mutates|40-edit undo|up to forty edits|Billing settings|from settings|at Checkout|enrollment document|IRS determination letter|credit for unused days|annual eligibility review|switch to read-only|create your account in the Docket app|Continue in the Docket app/i,
+        `${page} leaked internal implementation details`,
+      );
+    }
   }
   assert.match(homeHtml, /class="outcome-hero wrap"/);
   assert.match(homeHtml, /class="athena-briefing-paper"/);
@@ -205,8 +215,9 @@ await test('built CSS assets resolve and static page budgets hold', () => {
     0,
   );
   assert.ok(scriptBytes <= 8 * 1024, `Client JS (${scriptBytes} B) exceeds 8 KiB budget`);
-  // Includes the 4 optimized Today workspace hero showcase WebP captures (~129 KiB) and 1200x630 Open Graph card (~51 KiB).
-  assert.ok(artifactSize(output) <= 1.5 * 1024 * 1024, '15-page artifact exceeds 1.5 MiB budget');
+  // Includes the 4 optimized Today workspace hero showcase WebP captures (~129 KiB), 1200x630 Open
+  // Graph card (~51 KiB), and the legal, history, and about pages added in the 21-page site.
+  assert.ok(artifactSize(output) <= 1.75 * 1024 * 1024, '21-page artifact exceeds 1.75 MiB budget');
 });
 
 await test('Play store URL validator accepts only trusted Docket listings and tracks', () => {

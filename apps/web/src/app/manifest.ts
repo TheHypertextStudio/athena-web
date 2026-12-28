@@ -11,11 +11,9 @@ import type { MetadataRoute } from 'next';
  *
  * Two choices here are load-bearing:
  *
- * - `start_url` is `/today`, **not** `/`. The root route belongs to the `(marketing)` group, so an
- *   installed app launching at `/` would open the marketing site rather than the product. Someone
- *   who is signed out still lands correctly: `/today` is inside the client-gated `(app)` group and
- *   routes on to sign-in. `scope` stays `/` so marketing, auth, and onboarding remain in-app rather
- *   than kicking out to a browser tab mid-flow.
+ * - `start_url` is `/today`, **not** `/`. An installed app should open the daily workspace
+ *   directly; someone who is signed out still routes on to sign-in. `scope` stays `/` so auth and
+ *   onboarding remain in-app rather than kicking out to a browser tab mid-flow.
  * - `theme_color` and `background_color` are the **light** value of `--surface-container`
  *   (`oklch(0.97 0.009 264)` in `@docket/ui/styles/globals.css`), the token the app shell actually
  *   paints — not `--background`, which the shell never uses. A manifest colour cannot be

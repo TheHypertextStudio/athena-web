@@ -17,12 +17,6 @@
   "apps/web/src/app/(auth)/oauth/authorize/page.tsx": {
     "ad-hoc-border": 6
   },
-  "apps/web/src/app/(marketing)/problems/[code]/page.tsx": {
-    "ad-hoc-border": 2
-  },
-  "apps/web/src/app/(marketing)/problems/page.tsx": {
-    "ad-hoc-border": 3
-  },
   "apps/web/src/app/layout.tsx": {
     "hardcoded-color": 2
   },
@@ -147,27 +141,6 @@
   "apps/web/src/components/initiatives/roadmap.tsx": {
     "ad-hoc-border": 10,
     "shadow-outside-overlay": 1
-  },
-  "apps/web/src/components/marketing/agents-strip.tsx": {
-    "ad-hoc-border": 2
-  },
-  "apps/web/src/components/marketing/feature-band.tsx": {
-    "ad-hoc-border": 2
-  },
-  "apps/web/src/components/marketing/pricing-products.tsx": {
-    "ad-hoc-border": 5
-  },
-  "apps/web/src/components/marketing/product-screenshot.tsx": {
-    "ad-hoc-border": 3
-  },
-  "apps/web/src/components/marketing/secondary-list.tsx": {
-    "ad-hoc-border": 4
-  },
-  "apps/web/src/components/marketing/site-footer.tsx": {
-    "ad-hoc-border": 4
-  },
-  "apps/web/src/components/marketing/site-header.tsx": {
-    "ad-hoc-border": 2
   },
   "apps/web/src/components/mentions/link-upgrade.ts": {
     "raw-radius-utility": 1

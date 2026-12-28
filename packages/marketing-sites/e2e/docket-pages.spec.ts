@@ -28,6 +28,12 @@ const SUBPAGES = [
   { path: '/download/', heading: 'Download Docket.' },
   { path: '/developers/', heading: 'Build against the work graph.' },
   { path: '/changelog/', heading: 'Changelog.' },
+  { path: '/about/', heading: 'About Docket' },
+  { path: '/privacy/', heading: 'Privacy policy' },
+  { path: '/terms/', heading: 'Terms of service' },
+  { path: '/legal/history/', heading: 'Policy history' },
+  { path: '/legal/history/terms-2026-08-28/', heading: 'Terms of service' },
+  { path: '/legal/history/privacy-2026-09-08/', heading: 'Privacy policy' },
 ] as const;
 
 for (const subpage of SUBPAGES) {

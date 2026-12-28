@@ -1,0 +1,128 @@
+---
+import LegalDocument from '../../../components/LegalDocument.astro';
+import { SUPPORT_EMAIL, type LegalTocItem } from '../../../data/legal';
+
+const sections: readonly LegalTocItem[] = [
+  { id: 'who-operates-docket', title: 'Who operates Docket' },
+  { id: 'information-we-collect', title: 'Information we collect' },
+  { id: 'google-user-data', title: 'Google user data' },
+  { id: 'storage-and-sharing', title: 'Storage and sharing' },
+  { id: 'retention-and-your-controls', title: 'Retention and your controls' },
+  { id: 'security-changes-and-rights', title: 'Security, changes, and rights' },
+];
+---
+
+<LegalDocument
+  title="Privacy policy (September 8, 2026) — Docket"
+  description="How Docket collects, uses, protects, and deletes account and Google Workspace data."
+  path="legal/history/privacy-2026-09-08/"
+  heading="Privacy policy"
+  dates={['Effective September 8, 2026']}
+  sections={sections}
+  archived={{ policy: 'privacy' }}
+>
+  <section id="who-operates-docket" class="legal-section">
+    <h2>Who operates Docket</h2>
+    <div class="legal-prose">
+      <p>
+        Docket is operated by The Hypertext Studio. Questions, access requests, and deletion
+        requests can be sent to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+      </p>
+    </div>
+  </section>
+
+  <section id="information-we-collect" class="legal-section">
+    <h2>Information we collect</h2>
+    <div class="legal-prose">
+      <p>
+        We process account profile details, passkey and session metadata, the organizations and work
+        you create, product settings, support communications, and technical logs needed to secure
+        and operate Docket. We do not store passkey private keys.
+      </p>
+      <p>
+        When you authorize a connector, we also process the provider account identifier, granted
+        scopes, encrypted OAuth access and refresh tokens, synchronization cursors, and the data
+        needed to provide that connector.
+      </p>
+      <p>
+        When you search for a saved-place address, Docket sends the text you type to Mapbox through
+        Docket&#39;s API. Docket does not store temporary autocomplete results. When you choose a
+        result or ask Docket to identify a point on the map, Docket requests a permanent Mapbox
+        result and stores the selected address and coordinates with your saved place.
+      </p>
+    </div>
+  </section>
+
+  <section id="google-user-data" class="legal-section">
+    <h2>Google user data</h2>
+    <div class="legal-prose">
+      <p>
+        Google access is optional and requested incrementally. Calendar access lets Docket list your
+        calendars, display selected events, detect changes, and create, update, or delete events
+        when you use editing features. Tasks access supports two-way task synchronization. Drive
+        read-only access lets you find and attach files you choose. Gmail modify access lets Docket
+        read relevant message metadata and content and apply mailbox actions you request.
+      </p>
+      <p>
+        Docket uses Google user data only to provide or improve the user-facing features you
+        initiate. We do not sell Google user data, use it for advertising, transfer it to data
+        brokers, or use it to train generalized artificial-intelligence models.
+      </p>
+      <p>
+        Docket&#39;s use and transfer of information received from Google APIs adheres to the Google
+        API Services User Data Policy, including the Limited Use requirements.
+      </p>
+    </div>
+  </section>
+
+  <section id="storage-and-sharing" class="legal-section">
+    <h2>Storage and sharing</h2>
+    <div class="legal-prose">
+      <p>
+        OAuth bearer tokens are encrypted before database storage. Docket stores application data
+        with contracted infrastructure providers, including Google Cloud, Neon, Vercel, and
+        Cloudflare, only as needed to host, secure, back up, and deliver the service. We may also
+        disclose information when required by law or to protect users and the service.
+      </p>
+      <p>
+        Automatic location matches your foreground browser position against saved places on your
+        device. Docket receives the matched place identifier and accuracy. It does not receive the
+        raw foreground position used for routine matching.
+      </p>
+    </div>
+  </section>
+
+  <section id="retention-and-your-controls" class="legal-section">
+    <h2>Retention and your controls</h2>
+    <div class="legal-prose">
+      <p>
+        Connector data remains while the account is linked and as needed for synchronization.
+        Unlinking a Google account removes its encrypted tokens and cached Calendar data. You can
+        also revoke Docket in your Google Account security settings. Organization records that
+        originated from a connector may remain as Docket work history but lose access to the
+        provider and are marked for reconnection.
+      </p>
+      <p>
+        Account deletion uses a 14-day recovery period. After that period Docket deletes the account
+        and associated personal data, subject to limited security, legal, and backup retention
+        obligations. You may export your data before deletion.
+      </p>
+    </div>
+  </section>
+
+  <section id="security-changes-and-rights" class="legal-section">
+    <h2>Security, changes, and rights</h2>
+    <div class="legal-prose">
+      <p>
+        We use access controls, encryption, tenant isolation, audit logging, and operational
+        monitoring appropriate to the data we process. No system is completely secure. Depending on
+        where you live, you may have rights to access, correct, export, restrict, object to, or
+        delete personal information.
+      </p>
+      <p>
+        We will update this page when practices materially change and will provide additional notice
+        when required. Contact support to exercise a right or raise a concern.
+      </p>
+    </div>
+  </section>
+</LegalDocument>

@@ -1,3 +1,4 @@
+import { Button, Separator } from '@docket/ui/primitives';
 import { PROBLEM_CODES, problemDefinition } from '../../../../lib/contracts/errors';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -34,31 +35,29 @@ export default async function ProblemPage({ params }: ProblemPageProps): Promise
   const action = PUBLIC_PROBLEM_RECOVERY[problem.recovery];
 
   return (
-    <article className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 pt-20 pb-24">
+    <article className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 pt-16 pb-24">
       <header>
         <Link
           href="/problems"
-          className="text-ink-muted text-body-medium underline underline-offset-4"
+          className="text-on-surface-variant hover:text-on-surface text-body-medium underline underline-offset-4 transition-colors"
         >
           Problem types
         </Link>
-        <p className="text-ink-muted text-body-medium mt-8 font-mono">
+        <p className="text-on-surface-variant text-body-medium mt-8 font-mono">
           HTTP {problem.status} · {code}
         </p>
-        <h1 className="font-display text-display-small text-ink mt-4">{problem.title}</h1>
-        <p className="text-ink-muted text-title-large mt-4 max-w-2xl">{problem.summary}</p>
+        <h1 className="text-display-small text-on-surface mt-3">{problem.title}</h1>
+        <p className="text-on-surface-variant text-title-large mt-4 max-w-2xl">{problem.summary}</p>
       </header>
 
-      <section className="border-outline-variant flex flex-col gap-4 border-t pt-7">
-        <h2 className="font-display text-ink text-headline-small">Next action</h2>
-        <p className="text-ink-muted text-body-large">{action.instruction}</p>
-        <div>
-          <Link
-            href={action.href}
-            className="bg-ink text-paper text-body-medium-emphasized inline-flex min-h-10 items-center rounded-md px-4"
-          >
-            {action.label}
-          </Link>
+      <section className="flex flex-col gap-4">
+        <Separator />
+        <h2 className="text-headline-small text-on-surface pt-3">Next action</h2>
+        <p className="text-on-surface-variant text-body-large">{action.instruction}</p>
+        <div className="pt-2">
+          <Button asChild>
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
         </div>
       </section>
     </article>

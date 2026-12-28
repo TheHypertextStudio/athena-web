@@ -235,12 +235,11 @@ export function buildFooterColumns({
 }
 
 /** Build the compact inline contact and legal links in the footer colophon. */
-export function buildFooterLegalLinks({
-  appUrl,
-}: Pick<FooterDestinations, 'appUrl'>): readonly Pick<NavLink, 'label' | 'href'>[] {
+export function buildFooterLegalLinks(): readonly Pick<NavLink, 'label' | 'href'>[] {
   return [
+    { label: 'About', href: '/about/' },
     { label: 'Contact', href: 'mailto:support@clearthedocket.com' },
-    { label: 'Privacy', href: `${appUrl}/privacy` },
-    { label: 'Terms', href: `${appUrl}/terms` },
+    { label: 'Privacy', href: '/privacy/' },
+    { label: 'Terms', href: '/terms/' },
   ];
 }

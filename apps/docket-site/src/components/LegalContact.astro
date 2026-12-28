@@ -1,0 +1,23 @@
+---
+import {
+  CONTACT_EMAIL,
+  LEGAL_ADDRESS,
+  LEGAL_EMAIL,
+  LEGAL_OPERATOR,
+  SUPPORT_EMAIL,
+} from '../data/legal';
+---
+
+<p>
+  For legal notices or privacy requests, contact <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>
+  .
+</p>
+<p>
+  {LEGAL_OPERATOR}, {LEGAL_ADDRESS}, United States.
+</p>
+<p>
+  For general inquiries, contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+</p>
+<p>
+  For product help, contact <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+</p>

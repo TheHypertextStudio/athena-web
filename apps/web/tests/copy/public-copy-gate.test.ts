@@ -6,10 +6,6 @@ import { describe, expect, it } from 'vitest';
 const SRC = resolve(process.cwd(), 'src');
 const PUBLIC_COPY_FILES = [
   'app/(marketing)/page.tsx',
-  'app/(marketing)/pricing/page.tsx',
-  'app/(marketing)/about/page.tsx',
-  'app/(marketing)/privacy/page.tsx',
-  'app/(marketing)/terms/page.tsx',
   'app/(marketing)/problems/page.tsx',
   'app/(marketing)/problems/[code]/page.tsx',
   'app/(auth)/sign-in/sign-in-client.tsx',
@@ -21,11 +17,6 @@ const PUBLIC_COPY_FILES = [
   'components/settings/billing-settings.tsx',
   'components/settings/connected-apps-tab.tsx',
   'components/settings/mcp-clients.ts',
-  'components/marketing/hero.tsx',
-  'components/marketing/agents-strip.tsx',
-  'components/marketing/closing-section.tsx',
-  'components/marketing/marketing-cta.tsx',
-  'components/marketing/pricing-products.tsx',
   'components/onboarding/onboarding-copy.ts',
   'components/onboarding/step-connect.tsx',
   'components/onboarding/step-intent.tsx',
@@ -43,15 +34,6 @@ const publicCopy = PUBLIC_COPY_FILES.map(interfaceSource).join('\n');
 const offlineCopy = readFileSync(resolve(process.cwd(), 'public/offline.html'), 'utf8');
 
 describe('public copy gate', () => {
-  it('uses the approved position exactly once', () => {
-    const position =
-      'Docket is one tool for planning, scheduling, and tracking every kind of work.';
-    expect(publicCopy.split(position)).toHaveLength(2);
-    expect(publicCopy).toContain(
-      'Each task carries its estimate, its place on the calendar, and the hours it took.',
-    );
-  });
-
   it.each([
     'command center',
     'calm home',

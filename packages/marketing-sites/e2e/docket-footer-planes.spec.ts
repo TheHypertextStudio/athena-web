@@ -119,7 +119,12 @@ async function expectFooterContent(page: Page, footer: Locator) {
     'Disciplines',
     'Resources',
   ]);
-  await expect(footer.locator('.footer-legal a')).toHaveText(['Contact', 'Privacy', 'Terms']);
+  await expect(footer.locator('.footer-legal a')).toHaveText([
+    'About',
+    'Contact',
+    'Privacy',
+    'Terms',
+  ]);
   await expect(footer.locator('form, input, textarea, .agent-connection')).toHaveCount(0);
   await expect(footer.locator('.footer-invitation .button')).toHaveText('Get started');
   await expect(footer.getByRole('link', { name: 'Open Docket', exact: true })).toHaveCount(0);

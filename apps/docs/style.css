@@ -1,49 +1,53 @@
 /*
- * Docket documentation — the paper-and-ink skin.
+ * Docket documentation — the canonical blueprint palette.
  *
- * These values are conversions of the marketing site's OKLCH tokens in
- * `apps/web/src/app/(marketing)/marketing.css`, which is the origin and the place to change them.
- * They are literal hex here because Mintlify's config and stylesheet are outside the app's token
- * pipeline and cannot reference `--mk-*`. If the marketing palette moves, re-run the conversion
- * rather than eyeballing a match.
+ * These hex values mirror `packages/marketing-sites/src/styles/docket-theme.css`, which is the
+ * origin and the place to change them. They are literal hex here because Mintlify's config and
+ * stylesheet are outside the marketing site token pipeline.
  *
- *   --mk-paper       oklch(0.988 0.002 95)   #fbfbfa
- *   --mk-paper-deep  oklch(0.963 0.003 95)   #f3f3f0
- *   --mk-ink         oklch(0.18  0.004 95)   #121210
- *   --mk-ink-muted   oklch(0.505 0.006 95)   #666561
- *   --mk-accent      oklch(0.42  0.005 95)   #4e4d4a
- *   --mk-line        oklch(0.895 0.004 95)   #dddcd9
+ * Light:
+ *   --page        #f0f5f6
+ *   --plane       #e2ecf0
+ *   --ink         #234858
+ *   --muted       #466573
+ *   --accent      #255e7a
+ *   --edge        #93b2bf
  *
- * The docs deliberately wear the marketing skin rather than the app's Plex/MD3 surfaces: a reader
- * arrives here from the public site, not from inside the product.
+ * Dark:
+ *   --page        #142e40
+ *   --plane       #24475d
+ *   --ink         #e3edf3
+ *   --muted       #b7cbd7
+ *   --accent      #86b9d4
+ *   --edge        #557d94
  */
 
 :root {
-  --docket-paper: #fbfbfa;
-  --docket-paper-deep: #f3f3f0;
-  --docket-ink: #121210;
-  --docket-ink-muted: #666561;
-  --docket-accent: #4e4d4a;
-  --docket-line: #dddcd9;
+  --docket-paper: #f0f5f6;
+  --docket-paper-deep: #e2ecf0;
+  --docket-ink: #234858;
+  --docket-ink-muted: #466573;
+  --docket-accent: #255e7a;
+  --docket-line: #93b2bf;
 }
 
 :root.dark {
-  --docket-paper: #121210;
-  --docket-paper-deep: #1b1b19;
-  --docket-ink: #f3f3f0;
-  --docket-ink-muted: #a3a29d;
-  --docket-accent: #dddcd9;
-  --docket-line: #302f2c;
+  --docket-paper: #142e40;
+  --docket-paper-deep: #24475d;
+  --docket-ink: #e3edf3;
+  --docket-ink-muted: #b7cbd7;
+  --docket-accent: #86b9d4;
+  --docket-line: #557d94;
 }
 
 /* Display face for headings; the body face is set in docs.json. */
 h1,
 h2,
 h3 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
-/* Hairline rules instead of filled bars — the marketing site's one structural motif. */
+/* Hairline rules instead of filled bars. */
 hr,
 table th,
 table td {

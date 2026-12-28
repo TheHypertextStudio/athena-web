@@ -145,10 +145,7 @@ const STUDIO_CACHE_REFERENCE = new RegExp(
 );
 
 /** Each footer credits the parent studio by linking its homepage, which is not a product host. */
-const STUDIO_HOMEPAGE_PATHS: readonly string[] = [
-  'apps/docket-site/src/data/navigation.ts',
-  'apps/web/src/components/marketing/site-footer.tsx',
-];
+const STUDIO_HOMEPAGE_PATHS: readonly string[] = ['apps/docket-site/src/data/navigation.ts'];
 const STUDIO_HOMEPAGE_REFERENCE = new RegExp(
   `(['"\x60])https://${LEGACY_APEX.replaceAll('.', '\\.')}/\\1`,
   'gu',

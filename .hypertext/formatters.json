@@ -562,47 +562,7 @@
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
     },
     {
-      "include": ["apps/web/public/marketing/calendar.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/civic-studio.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/connected-apps.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/initiative.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/neighborhood-fund.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/portfolio.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/program.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/task-detail.jpg"],
-      "kind": "binary",
-      "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
-    },
-    {
-      "include": ["apps/web/public/marketing/today.jpg"],
+      "include": ["apps/web/e2e/fixtures/task-detail.jpg"],
       "kind": "binary",
       "reason": "Binary media, font, signing, or tool archive; no text formatter applies."
     },

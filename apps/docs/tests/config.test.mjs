@@ -15,8 +15,8 @@ test('generated config preserves Docket appearance, navigation, redirects, and l
   const generated = JSON.parse(readFileSync(join(docs, 'docs.json'), 'utf8'));
   assert.deepEqual(generated, { $schema: 'https://mintlify.com/docs.json', ...product });
   assert.equal(generated.theme, 'maple');
-  assert.equal(generated.fonts.heading.family, 'Fraunces');
-  assert.equal(generated.fonts.body.family, 'IBM Plex Sans');
+  assert.equal(generated.fonts.heading.family, 'Onest');
+  assert.equal(generated.fonts.body.family, 'Onest');
   assert.equal(generated.navbar.primary.href, 'https://clearthedocket.com');
   assert.equal(generated.redirects.length, 6);
 });

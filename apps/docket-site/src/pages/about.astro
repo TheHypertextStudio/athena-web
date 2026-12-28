@@ -1,0 +1,32 @@
+---
+import { CONTACT_EMAIL, LEGAL_EMAIL, SUPPORT_EMAIL } from '../data/legal';
+import DocketLayout from '../layouts/DocketLayout.astro';
+---
+
+<DocketLayout
+  title="About — Docket"
+  description="What Docket does, who builds it, and how to get in touch."
+  path="about/"
+>
+  <section class="subpage-hero wrap" aria-labelledby="about-title">
+    <div class="subpage-hero-copy">
+      <h1 id="about-title">About Docket</h1>
+      <p class="lead">What Docket does, who builds it, and how to get in touch.</p>
+    </div>
+  </section>
+
+  <section class="subpage-band" aria-label="About Docket">
+    <div class="wrap">
+      <article class="about-prose">
+        <p>Docket keeps planning, scheduling, and tracked time on the same work records.</p>
+        <p>Docket is operated by Hypertext Studio.</p>
+        <p>
+          For general inquiries, contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          For product help, contact <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. For
+          access, deletion, or other privacy requests, contact{' '}
+          <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>.
+        </p>
+      </article>
+    </div>
+  </section>
+</DocketLayout>

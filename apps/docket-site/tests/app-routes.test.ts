@@ -8,7 +8,7 @@ const SITE = 'https://site.example';
 const APP = 'https://app.example';
 
 /** App pages with nothing below them, which are matched exactly. */
-const SINGLE_PAGES = new Set(['privacy', 'sign-up', 'terms']);
+const SINGLE_PAGES = new Set(['sign-up']);
 
 const env = {
   APP_URL: APP,
@@ -35,7 +35,9 @@ function appPageNames(): string[] {
     readdirSync(new URL(`${group}/`, root), { withFileTypes: true }),
   );
   return [...new Set(nested.filter((entry) => entry.isDirectory()).map(({ name }) => name))].filter(
-    (name) => !name.startsWith('_') && !['pricing', 'oauth', 'legal'].includes(name),
+    (name) =>
+      !name.startsWith('_') &&
+      !['about', 'legal', 'oauth', 'pricing', 'privacy', 'terms'].includes(name),
   );
 }
 
@@ -61,10 +63,18 @@ await test('every page of the app is sent on from the old address', async () => 
 });
 
 await test('pages of this site and lookalike names stay here', async () => {
-  const pages = readdirSync(new URL('../src/pages/', import.meta.url)).map(
-    (name) => `/${name.replace(/\.astro$/, '')}/`,
-  );
-  for (const path of [...pages, '/for/teams/', '/todays', '/planning']) {
+  const pages = readdirSync(new URL('../src/pages/', import.meta.url))
+    .filter((name) => name.endsWith('.astro'))
+    .map((name) => `/${name.replace(/\.astro$/, '')}/`);
+  const legalPages = [
+    '/about/',
+    '/privacy/',
+    '/terms/',
+    '/legal/history/',
+    '/legal/history/terms-2026-08-28/',
+    '/legal/history/privacy-2026-09-08/',
+  ];
+  for (const path of [...pages, ...legalPages, '/for/teams/', '/todays', '/planning']) {
     const response = await visit(path);
     assert.equal(response.headers.get('location'), null, path);
     assert.ok(!reachesWorker(path), path);

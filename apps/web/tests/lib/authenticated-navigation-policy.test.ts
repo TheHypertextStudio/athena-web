@@ -138,7 +138,6 @@ describe('authenticated navigation source policy', () => {
   it('keeps authenticated links behind DocketLink', () => {
     const violations = roots
       .flatMap(sourceFiles)
-      .filter((file) => !file.includes('/components/marketing/'))
       .filter((file) => !file.endsWith('/components/docket-link.tsx'))
       .filter((file) => readFileSync(file, 'utf8').includes("from 'next/link'"))
       .map((file) => file.slice(webRoot.length + 1));
@@ -149,7 +148,6 @@ describe('authenticated navigation source policy', () => {
   it('rejects raw anchors unless their destination is explicitly external', () => {
     const violations = roots
       .flatMap(sourceFiles)
-      .filter((file) => !file.includes('/components/marketing/'))
       .flatMap((file) =>
         rawInternalAnchorLines(file).map(
           (line) => `${file.slice(webRoot.length + 1)}:${String(line)}`,

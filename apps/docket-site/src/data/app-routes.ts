@@ -16,10 +16,7 @@
  * before the move still renew with that file's address as their client ID, and Lovelace refuses a
  * client ID that redirects. `public/.well-known/lattice-client.json` answers for them.
  */
-const MOVED_PATHS = ['/privacy', '/terms', '/sign-in', '/sign-up'] as const;
-
-/** Trees that moved to the app for good, each without the page at its own root. */
-const MOVED_SUBTREES = ['/legal'] as const;
+const MOVED_PATHS = ['/sign-in', '/sign-up'] as const;
 
 /**
  * Auth, MCP, invite, and workspace deep-link trees that moved permanently to the app (exact root
@@ -49,7 +46,6 @@ const MOVED_PAGE_TREES = [
  * can use one of the names later without a returning visitor's browser skipping it.
  */
 const APP_PAGES = [
-  '/about',
   '/athena',
   '/briefs',
   '/drafts',
@@ -84,7 +80,6 @@ export function appRedirectStatus(pathname: string): 307 | 308 | null {
   const page = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (page === '/oauth/callback/native/android') return null;
   if (MOVED_PATHS.some((path) => path === page)) return 308;
-  if (MOVED_SUBTREES.some((root) => isBelow(pathname, root))) return 308;
   if (MOVED_PAGE_TREES.some((root) => page === root || isBelow(page, root))) return 308;
   if (APP_PAGES.some((root) => page === root || isBelow(page, root))) return 307;
   return null;
@@ -94,7 +89,6 @@ export function appRedirectStatus(pathname: string): 307 | 308 | null {
 export const APP_REDIRECT_ROUTES: readonly string[] = [
   ...new Set([
     ...MOVED_PATHS,
-    ...MOVED_SUBTREES.map((root) => `${root}/*`),
     ...MOVED_PAGE_TREES.flatMap((root) => [root, `${root}/*`]),
     ...APP_PAGES.flatMap((root) => [root, `${root}/*`]),
   ]),

@@ -1,0 +1,210 @@
+---
+import LegalContact from '../components/LegalContact.astro';
+import LegalDocument from '../components/LegalDocument.astro';
+import type { LegalTocItem } from '../data/legal';
+
+const sections: readonly LegalTocItem[] = [
+  { id: 'operator-and-scope', title: 'Operator and scope' },
+  { id: 'eligibility', title: 'Eligibility' },
+  { id: 'accounts', title: 'Accounts' },
+  { id: 'your-content', title: 'Your content' },
+  { id: 'product-features', title: 'Product features' },
+  { id: 'billing-and-refunds', title: 'Billing and refunds' },
+  { id: 'acceptable-use', title: 'Acceptable use' },
+  { id: 'changes-and-termination', title: 'Changes and termination' },
+  { id: 'warranties-and-liability', title: 'Warranties and liability' },
+  { id: 'governing-law', title: 'Governing law' },
+  { id: 'contact', title: 'Contact' },
+];
+---
+
+<LegalDocument
+  title="Terms of service — Docket"
+  description="The terms governing use of Docket and its connected services."
+  path="terms/"
+  heading="Terms of service"
+  dates={['Published October 14, 2026.', 'Effective November 13, 2026.']}
+  sections={sections}
+>
+  <section id="operator-and-scope" class="legal-section">
+    <h2>Operator and scope</h2>
+    <div class="legal-prose">
+      <p>
+        These terms are an agreement between you and Hypertext Studio for Docket, Docket Pro,
+        Athena, and the connected services we provide. By creating an account or using Docket, you
+        accept the terms that apply to you. If you use Docket for an organization, you must have
+        authority to agree on its behalf.
+      </p>
+      <p>
+        If you used Docket before October 14, 2026, these terms take effect on November 13, 2026.
+        The prior terms apply until then. If you start using Docket on or after October 14, 2026,
+        you accept these terms when you create an account or use the service.
+      </p>
+    </div>
+  </section>
+
+  <section id="eligibility" class="legal-section">
+    <h2>Eligibility</h2>
+    <div class="legal-prose">
+      <p>
+        You must be at least 16 to create a hosted Docket account. If you are not legally an adult
+        where you live, a parent or legal guardian must agree when the law requires it. Purchases
+        must be made by an adult or someone authorized to buy for an organization.
+      </p>
+    </div>
+  </section>
+
+  <section id="accounts" class="legal-section">
+    <h2>Accounts</h2>
+    <div class="legal-prose">
+      <p>
+        Keep your contact details current and protect your passkeys and recovery codes. You are
+        responsible for activity under your account. Connect only accounts and organizations you are
+        allowed to access. Other services have their own terms. The Privacy Policy explains how to
+        disconnect services and remove sign-in accounts.
+      </p>
+    </div>
+  </section>
+
+  <section id="your-content" class="legal-section">
+    <h2>Your content</h2>
+    <div class="legal-prose">
+      <p>
+        You keep ownership of your content. You give Hypertext Studio a limited license to host,
+        process, reproduce, and transmit it only to operate, secure, support, and provide the
+        features you request. This does not give us a general right to use your content to improve
+        products or train models. You must have the rights needed to share the content and authorize
+        actions in connected services.
+      </p>
+    </div>
+  </section>
+
+  <section id="product-features" class="legal-section">
+    <h2>Product features</h2>
+    <div class="legal-prose">
+      <p>
+        A personal workspace is free and includes planning, scheduling, and time tracking. Docket
+        Pro adds shared work, connected services, Athena features, and connections for compatible AI
+        tools.
+      </p>
+      <p>
+        Athena sends requests and relevant context to AI providers, or to a Lattice service you
+        connect. Its suggestions can be incomplete or wrong. Review suggestions and important
+        actions before relying on them, and choose permissions and approvals for work you delegate.
+      </p>
+      <p>
+        Workspace permissions control who can see or manage shared work. Work you add to an
+        organization may stay there after you leave. Your personal Athena conversations are separate
+        from Athena sessions and records used for shared work. The Privacy Policy explains who can
+        access this information.
+      </p>
+    </div>
+  </section>
+
+  <section id="billing-and-refunds" class="legal-section">
+    <h2>Billing and refunds</h2>
+    <div class="legal-prose">
+      <p>
+        Docket Pro costs USD $8 per organization each month, plus any required tax. Checkout shows
+        the price, billing interval, and first charge date. Only an authorized workspace
+        administrator may buy or manage the subscription.
+      </p>
+      <p>
+        An eligible organization may receive one 14-day trial, which requires a payment method.
+        Unless an authorized administrator cancels before the trial ends, monthly billing starts on
+        the date shown at Checkout and continues until canceled.
+      </p>
+      <p>
+        Canceling keeps Pro available until the paid period ends, as shown in Billing settings.
+        After that date, shared work becomes read-only. You can export retained work or reactivate
+        Pro. Docket does not delete workspace data when Pro ends. Deleting your account in Settings
+        is a separate action.
+      </p>
+      <p>
+        If a payment fails, Pro stays available until the seven-day recovery deadline shown in
+        Billing settings. Shared work becomes read-only if the payment is still unpaid after that
+        deadline.
+      </p>
+      <p>
+        Student, nonprofit, and private partner discounts need approval. They cannot be combined and
+        may end on their stated review or expiration date. Docket shows the discount that will apply
+        before the next charge.
+      </p>
+      <p>
+        Direct purchases, including unused subscription time, are non-refundable except for billing
+        errors or where the law requires a refund, withdrawal right, or other remedy. Canceling
+        stops future renewals; it does not refund a charge. Contact product support about a billing
+        error. Nothing in these terms limits mandatory consumer rights.
+      </p>
+    </div>
+  </section>
+
+  <section id="acceptable-use" class="legal-section">
+    <h2>Acceptable use</h2>
+    <div class="legal-prose">
+      <p>
+        Do not use Docket to break the law, infringe rights, access accounts without permission,
+        distribute malware, bypass security controls, disrupt the service, scrape it at unreasonable
+        volume, or share another person&#39;s confidential information without permission.
+      </p>
+    </div>
+  </section>
+
+  <section id="changes-and-termination" class="legal-section">
+    <h2>Changes and termination</h2>
+    <div class="legal-prose">
+      <p>
+        We may change, suspend, or discontinue features and will make reasonable efforts to give
+        notice of material changes. You can stop using Docket and request account deletion. We may
+        suspend access because of security risks, legal requirements, unpaid bills, or material
+        violations of these terms. The product and Privacy Policy explain available exports and
+        recovery periods.
+      </p>
+      <p>
+        Changes do not take away rights or remedies for earlier events. We will give at least 30
+        days&#39; notice before future material changes apply, unless the law or urgent security
+        needs require an earlier change, which we will explain. We will give any additional notice
+        or obtain any consent required by law. You can read prior versions through the history link
+        above.
+      </p>
+    </div>
+  </section>
+
+  <section id="warranties-and-liability" class="legal-section">
+    <h2>Warranties and liability</h2>
+    <div class="legal-prose">
+      <p>
+        Docket is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis where the
+        law allows. We do not guarantee uninterrupted service or complete, current information from
+        connected services. Keep your own records and backups for critical work.
+      </p>
+      <p>
+        To the maximum extent permitted by law, Hypertext Studio is not liable for indirect,
+        incidental, special, consequential, or punitive damages, or for lost profits, revenues,
+        data, or goodwill arising from use of Docket.
+      </p>
+      <p>
+        Nothing in these terms limits liability, statutory warranties, remedies, or consumer
+        protections that the law does not allow us to limit or exclude.
+      </p>
+    </div>
+  </section>
+
+  <section id="governing-law" class="legal-section">
+    <h2>Governing law</h2>
+    <div class="legal-prose">
+      <p>
+        Nevada law governs these terms, subject to the mandatory protections of the law where you
+        live. Disputes may be brought in the state or federal courts in Clark County, Nevada, unless
+        the law gives you a right to bring a claim in your home forum or requires another court.
+      </p>
+    </div>
+  </section>
+
+  <section id="contact" class="legal-section">
+    <h2>Contact</h2>
+    <div class="legal-prose">
+      <LegalContact />
+    </div>
+  </section>
+</LegalDocument>

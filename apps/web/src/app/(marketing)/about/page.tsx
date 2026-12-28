@@ -1,46 +1,9 @@
-import type { Metadata } from 'next';
-import type { JSX } from 'react';
+import { redirectToMarketingSite } from '@/lib/marketing-redirect';
 
-import { LEGAL_EMAIL } from '@/lib/legal-policy';
-import { CONTACT_EMAIL, SUPPORT_EMAIL } from '@/lib/support-contact';
+/** Read the marketing site address on each request, because it is set per deployment. */
+export const dynamic = 'force-dynamic';
 
-/** About page metadata. */
-export const metadata: Metadata = {
-  title: 'About',
-  description: 'What Docket does, who builds it, and how to get in touch.',
-};
-
-/**
- * About — three paragraphs and nothing else.
- *
- * @remarks
- * What Docket does, who builds it, and how to reach us. This page previously carried a set of
- * numbered principles under the heading "What we hold to", which is a values statement rather
- * than anything a reader came for.
- */
-export default function AboutPage(): JSX.Element {
-  return (
-    <section className="mx-auto w-full max-w-3xl px-6 pt-20 pb-20">
-      <h1 className="font-display text-display-small text-ink text-balance">About Docket</h1>
-      <div className="text-ink-muted text-body-large mt-10 flex flex-col gap-6">
-        <p>Docket keeps planning, scheduling, and tracked time on the same work records.</p>
-        <p>Docket is operated by Hypertext Studio.</p>
-        <p>
-          For general inquiries, contact{' '}
-          <a className="text-ink underline" href={`mailto:${CONTACT_EMAIL}`}>
-            {CONTACT_EMAIL}
-          </a>
-          . For product help, contact{' '}
-          <a className="text-ink underline" href={`mailto:${SUPPORT_EMAIL}`}>
-            {SUPPORT_EMAIL}
-          </a>
-          . For access, deletion, or other privacy requests, contact{' '}
-          <a className="text-ink underline" href={`mailto:${LEGAL_EMAIL}`}>
-            {LEGAL_EMAIL}
-          </a>
-          .
-        </p>
-      </div>
-    </section>
-  );
+/** Redirect app-origin `/about` requests to the canonical marketing site about page. */
+export default function AboutRedirectPage(): never {
+  redirectToMarketingSite('/about/');
 }

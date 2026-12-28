@@ -448,6 +448,9 @@
 }
 
 .legal-archive-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
   font:
     400 14px/24px Onest,
     sans-serif;
@@ -631,6 +634,8 @@
     gap: 0;
   }
   .legal-archive-copy {
+    flex-direction: column;
+    gap: 0;
     white-space: nowrap;
   }
   .legal-archive-notice .legal-meta-links {

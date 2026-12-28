@@ -43,12 +43,19 @@ export interface MilestoneTask {
 /** The synthesized bucket id + label for tasks with no milestone. */
 const UNSCHEDULED_ID = '__unscheduled__';
 
+/** Minimal milestone metadata used to group and label milestone tasks. */
+export interface MilestoneSummary {
+  id: string;
+  name: string;
+  targetDate: string | null | undefined;
+}
+
 /** Props for {@link MilestoneTasks}. */
 export interface MilestoneTasksProps {
   /** The project's tasks, each with its resolved milestone. */
   tasks: readonly MilestoneTask[];
   /** Ordered milestone metadata (id → name + target date), in display order. */
-  milestones: readonly { id: string; name: string; targetDate: string | null | undefined }[];
+  milestones: readonly MilestoneSummary[];
   /** Resolve an assignee id to its display name + kind for the row avatar. */
   resolveActor: ActorDirectory;
   /** The (vocabulary-resolved) singular task noun, lowercased for inline copy. */

@@ -152,8 +152,13 @@ function personCreateLabel(name: string, options: readonly PickerOption[]): stri
     : `Add “${name}”`;
 }
 
+interface PendingPersonCreation {
+  name: string;
+  requestId: string;
+}
+
 interface CreateAndSelectOptions {
-  pending: { name: string; requestId: string } | null;
+  pending: PendingPersonCreation | null;
   submitting: React.RefObject<boolean>;
   mounted: React.RefObject<boolean>;
   addPerson: ReturnType<typeof useAddPerson>;

@@ -1,5 +1,15 @@
 import type { ReadyPlanningController } from './daily-planning-controller';
 
+/** Minimal draft task entry read by `ExistingWorkBrowser`. */
+export interface DailyWorkBrowserDraftTask {
+  readonly taskId: string;
+}
+
+/** Minimal draft slice required by `ExistingWorkBrowser`. */
+export interface DailyWorkBrowserDraft {
+  readonly tasks: readonly DailyWorkBrowserDraftTask[];
+}
+
 /** Minimal controller contract required by `ExistingWorkBrowser`. */
 export type DailyWorkBrowserController = Pick<
   ReadyPlanningController,
@@ -16,5 +26,5 @@ export type DailyWorkBrowserController = Pick<
   | 'addTask'
   | 'addTasks'
 > & {
-  readonly draft: { readonly tasks: readonly { readonly taskId: string }[] };
+  readonly draft: DailyWorkBrowserDraft;
 };

@@ -61,6 +61,13 @@ export class VoiceStartError extends Error {
   }
 }
 
+/** Engine state, commands, and persisted turns returned by one voice relay batch. */
+export interface VoiceRelayResult {
+  readonly state: VoiceSessionState;
+  readonly commands: readonly VoiceOutboundCommand[];
+  readonly turns: readonly VoiceTurnOut[];
+}
+
 /** How the client reaches the API to relay events. */
 export interface VoiceRelay {
   /**
@@ -69,11 +76,7 @@ export interface VoiceRelay {
    * @param events - The events, oldest first.
    * @returns the engine's resulting state, commands and persisted turns.
    */
-  send(events: readonly VoiceInboundEvent[]): Promise<{
-    readonly state: VoiceSessionState;
-    readonly commands: readonly VoiceOutboundCommand[];
-    readonly turns: readonly VoiceTurnOut[];
-  }>;
+  send(events: readonly VoiceInboundEvent[]): Promise<VoiceRelayResult>;
 }
 
 /**

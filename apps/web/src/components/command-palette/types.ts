@@ -68,9 +68,15 @@ export interface PaletteItem {
    * The org this item belongs to, when org-chipped (search hits, org switches, org-scoped
    * navigation). Omitted for Hub-global navigation/actions.
    */
-  org?: { id: string; name: string } | undefined;
+  org?: CommandPaletteItemOrg | undefined;
   /** Source/provider label for integration-backed search hits. */
   source?: string | undefined;
   /** Invoked when the row is selected; the palette closes immediately after. */
   run: () => void;
+}
+
+/** Organization badge displayed alongside an org-scoped command palette row. */
+export interface CommandPaletteItemOrg {
+  id: string;
+  name: string;
 }

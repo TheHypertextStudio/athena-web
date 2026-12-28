@@ -54,20 +54,30 @@ export interface LabelPickerRequest {
   readonly anchor?: HTMLElement | null;
 }
 
+/** Initiative reference accepted by the hierarchy picker overlay. */
+export interface InitiativeHierarchySubject extends ObjectRef {
+  readonly kind: 'initiative';
+}
+
 /** A request to choose a parent for an Initiative or move another Initiative beneath it. */
 export interface InitiativeHierarchyPickerRequest {
   readonly kind: 'initiative-hierarchy';
   readonly mode: 'parent' | 'child';
   readonly organizationId: string;
-  readonly subject: ObjectRef & { readonly kind: 'initiative' };
+  readonly subject: InitiativeHierarchySubject;
   readonly anchor?: HTMLElement | null;
+}
+
+/** Task reference accepted by the task-hierarchy picker overlay. */
+export interface TaskHierarchySubject extends ObjectRef {
+  readonly kind: 'task';
 }
 
 /** A request to make one or more existing tasks subtasks of a chosen task. */
 export interface TaskHierarchyPickerRequest {
   readonly kind: 'task-hierarchy';
   readonly organizationId: string;
-  readonly subjects: readonly (ObjectRef & { readonly kind: 'task' })[];
+  readonly subjects: readonly TaskHierarchySubject[];
   readonly anchor?: HTMLElement | null;
 }
 

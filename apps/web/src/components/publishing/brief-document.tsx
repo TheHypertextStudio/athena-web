@@ -40,13 +40,26 @@ import {
   briefStatusLabel,
 } from './brief-vocabulary';
 
+/** Image route shape for a brief served from the shared public origin. */
+export interface SharedBriefImageRoute {
+  readonly kind: 'shared';
+}
+
+/** Image route shape for a brief served from a workspace custom domain. */
+export interface DomainBriefImageRoute {
+  readonly kind: 'domain';
+  readonly host: string;
+}
+
+/** Anonymous image-route shape used while rendering a public brief. */
+export type BriefImageRoute = SharedBriefImageRoute | DomainBriefImageRoute;
+
 /** Props for {@link BriefDocument}. */
 export interface BriefDocumentProps {
   /** The brief, projected live from the publishing workspace's work records. */
   readonly brief: PublicBriefOut;
   /** Which anonymous image-route shape this request can use. */
-  readonly imageRoute:
-    { readonly kind: 'shared' } | { readonly kind: 'domain'; readonly host: string };
+  readonly imageRoute: BriefImageRoute;
 }
 
 /** Short day form used throughout a brief, e.g. `Sep 30, 2026`. */

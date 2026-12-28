@@ -18,6 +18,10 @@ import { CheckCircle2, CircleDashed, CircleDot, RefreshCw, XCircle } from '@dock
 import { cn } from '@docket/ui/lib/utils';
 import type { JSX } from 'react';
 
+interface StatusGlyphProps {
+  className?: string;
+}
+
 /** The visual + semantic treatment for one {@link SessionStatus}. */
 interface StatusTreatment {
   /** Short label shown in the pill. */
@@ -25,7 +29,7 @@ interface StatusTreatment {
   /** Longer accessible/`title` description. */
   readonly hint: string;
   /** Leading glyph component. */
-  readonly Glyph: React.ComponentType<{ className?: string }>;
+  readonly Glyph: React.ComponentType<StatusGlyphProps>;
   /** Token-driven container classes (border, background, text). */
   readonly tone: string;
   /** Whether the glyph pulses to signal in-flight work. */

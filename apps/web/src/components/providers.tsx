@@ -93,13 +93,18 @@ export function Providers({ children }: ProvidersProps): JSX.Element {
   );
 }
 
+/** Mutable ref slot holding the mounted unauthorized-response handler. */
+export interface UnauthorizedHandlerRef {
+  current: ((error: unknown) => void) | null;
+}
+
 /** Props for {@link UnauthorizedWatcher}. */
 export interface UnauthorizedWatcherProps {
   /**
    * The slot {@link Providers}' `onError` reads. Populated on mount so the query client — which is
    * created above these providers — can reach a handler that depends on them.
    */
-  readonly handlerRef: { current: ((error: unknown) => void) | null };
+  readonly handlerRef: UnauthorizedHandlerRef;
 }
 
 /**

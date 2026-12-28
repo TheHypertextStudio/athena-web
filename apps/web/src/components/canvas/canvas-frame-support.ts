@@ -40,11 +40,17 @@ export function dotGridProps(grid: CanvasDotGrid): { gap: number; size?: number;
   };
 }
 
+/** Viewport dimensions used to compute the first canvas frame. */
+export interface CanvasViewportSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** What the first frame needs beyond the graph: where to anchor it, and what is in the way. */
 export interface FirstFrameSpec {
   readonly anchor: FrameAnchor;
   readonly insets: CanvasOverlayInsets;
-  readonly viewport: { readonly width: number; readonly height: number };
+  readonly viewport: CanvasViewportSize;
   readonly minZoom: number;
   readonly maxZoom: number;
 }

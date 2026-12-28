@@ -30,8 +30,12 @@ interface AnchorPlacementOptions {
   readonly titleOffset?: number;
 }
 
+interface MeasurableAnchor {
+  readonly getBoundingClientRect: () => DOMRect;
+}
+
 interface DialogAnchorRef {
-  readonly current: { readonly getBoundingClientRect: () => DOMRect } | null;
+  readonly current: MeasurableAnchor | null;
 }
 
 function preserveEqualPoint(current: Point, next: Point): Point {

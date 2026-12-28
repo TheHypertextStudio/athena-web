@@ -42,6 +42,36 @@ export interface PersonContactMatch {
   readonly value: string;
 }
 
+/** A persisted contact record attached to a person profile. */
+export interface PersonProfileContact extends PersonContact {
+  readonly id: string;
+}
+
+/** Task summary shown on a person's profile. */
+export interface PersonProfileTask {
+  readonly id: string;
+  readonly title: string;
+  readonly state: string;
+  readonly priority: 'none' | 'low' | 'medium' | 'high' | 'urgent';
+  readonly dueDate: string | null;
+  readonly projectId: string | null;
+}
+
+/** Project summary shown on a person's profile. */
+export interface PersonProfileProject {
+  readonly id: string;
+  readonly name: string;
+  readonly status: 'planned' | 'active' | 'completed' | 'canceled';
+  readonly health: 'on_track' | 'at_risk' | 'off_track' | null;
+}
+
+/** Initiative summary shown on a person's profile. */
+export interface PersonProfileInitiative {
+  readonly id: string;
+  readonly name: string;
+  readonly status: 'proposed' | 'active' | 'completed' | 'canceled';
+}
+
 /** The profile payload `GET /v1/orgs/:orgId/members/:actorId/profile` returns. */
 export interface PersonProfile {
   readonly actorId: string;
@@ -53,30 +83,14 @@ export interface PersonProfile {
   readonly title: string | null;
   readonly affiliation: string | null;
   /** Empty when none are recorded or the viewer cannot see contact details. */
-  readonly contacts: readonly (PersonContact & { readonly id: string })[];
+  readonly contacts: readonly PersonProfileContact[];
   readonly status: 'active' | 'suspended';
   readonly roleId: string | null;
   readonly roleName: string | null;
   readonly createdAt: string;
-  readonly assignedTasks: readonly {
-    readonly id: string;
-    readonly title: string;
-    readonly state: string;
-    readonly priority: 'none' | 'low' | 'medium' | 'high' | 'urgent';
-    readonly dueDate: string | null;
-    readonly projectId: string | null;
-  }[];
-  readonly ledProjects: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly status: 'planned' | 'active' | 'completed' | 'canceled';
-    readonly health: 'on_track' | 'at_risk' | 'off_track' | null;
-  }[];
-  readonly ownedInitiatives: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly status: 'proposed' | 'active' | 'completed' | 'canceled';
-  }[];
+  readonly assignedTasks: readonly PersonProfileTask[];
+  readonly ledProjects: readonly PersonProfileProject[];
+  readonly ownedInitiatives: readonly PersonProfileInitiative[];
 }
 
 /** The cache key for one person's profile — a child of the workspace's roster key. */

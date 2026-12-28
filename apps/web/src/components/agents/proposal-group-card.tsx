@@ -27,18 +27,19 @@ import DocketLink from '@/components/docket-link';
 import { describeProposal, isOutwardProposal } from '@/lib/athena/describe-proposal';
 import { CONTROLS } from '@/lib/controls';
 
+/** Checked task context rendered for a single proposal targeting an existing task. */
+export interface ProposalTargetContext {
+  readonly title: string | null;
+  readonly href: string;
+  readonly loading: boolean;
+  readonly unavailable: 'missing' | 'temporary' | null;
+  readonly retry: () => void;
+}
+
 /** Props for {@link ProposalGroupCard}. */
 export interface ProposalGroupCardProps {
   /** Checked task context for a single change to an existing task. */
-  target?:
-    | {
-        readonly title: string | null;
-        readonly href: string;
-        readonly loading: boolean;
-        readonly unavailable: 'missing' | 'temporary' | null;
-        readonly retry: () => void;
-      }
-    | undefined;
+  target?: ProposalTargetContext | undefined;
   /** The pending group to review. */
   group: ProposalGroupOut;
   /** Whether the reviewer may decide/edit (the `assign` bar). */

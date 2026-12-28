@@ -59,6 +59,12 @@ export interface AppCapability {
   readonly available?: (context: CapabilityContext) => boolean;
 }
 
+/** Organization badge attached to a resolved workspace capability. */
+export interface CapabilityOrg {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** A capability after its context-sensitive label, route, and ownership have been resolved. */
 export interface ResolvedCapability {
   readonly id: string;
@@ -69,5 +75,5 @@ export interface ResolvedCapability {
   readonly breadcrumb: readonly string[];
   readonly requiresQuery: boolean;
   readonly target: CapabilityTarget;
-  readonly org?: { readonly id: string; readonly name: string };
+  readonly org?: CapabilityOrg;
 }

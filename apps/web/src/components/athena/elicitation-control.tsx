@@ -14,6 +14,7 @@
  * lives in one state tree on the card, so a server rejection can re-render the form with the
  * person's other fields intact — which is the whole point of returning field-level errors.
  */
+import type { ElicitationKindFilter, ElicitationUploadTarget } from './elicitation-control-types';
 import type { ElicitationControl, ElicitationFileAnswer } from '@docket/athena/elicitation';
 import { Check, Paperclip, Plus, X } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
@@ -50,7 +51,7 @@ export interface ElicitationControlProps {
   /** Disable every input while a submission is in flight. */
   readonly disabled?: boolean;
   /** The task uploads are attached to, so a file answer is durable and retrievable. */
-  readonly uploadTarget?: { readonly orgId: string; readonly taskId: string };
+  readonly uploadTarget?: ElicitationUploadTarget;
 }
 
 /** The default (empty) value for one control, so a form starts in a coherent state. */
@@ -203,7 +204,7 @@ export function ElicitationControlView(props: ElicitationControlProps): JSX.Elem
 }
 
 type Narrowed<K extends ElicitationControl['kind']> = ElicitationControlProps & {
-  readonly control: Extract<ElicitationControl, { kind: K }>;
+  readonly control: Extract<ElicitationControl, ElicitationKindFilter<K>>;
 };
 
 /** The error sentence for one path, when the server reported one. */

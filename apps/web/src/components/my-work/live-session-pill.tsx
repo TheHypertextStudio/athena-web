@@ -15,6 +15,10 @@ export type LiveSessionStatus = Extract<
 /** A live session status plus the terminal `failed` (errored) state the pill also surfaces. */
 export type PillStatus = LiveSessionStatus | 'failed';
 
+interface PillGlyphProps {
+  className?: string;
+}
+
 /** The visual + semantic treatment for one {@link PillStatus}. */
 interface PillTreatment {
   /** The short label shown in the pill. */
@@ -22,7 +26,7 @@ interface PillTreatment {
   /** The longer accessible announcement (read by screen readers + as the `title`). */
   readonly hint: string;
   /** The leading glyph component. */
-  readonly Glyph: React.ComponentType<{ className?: string }>;
+  readonly Glyph: React.ComponentType<PillGlyphProps>;
   /** Token-driven container classes (background, border, text). */
   readonly tone: string;
   /** Whether the glyph should pulse to signal in-flight work. */

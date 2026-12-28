@@ -109,10 +109,15 @@ export function LinkTaskForm({ itemId, onDone }: LinkTaskFormProps): JSX.Element
   );
 }
 
+interface OrganizationOption {
+  id: string;
+  name: string;
+}
+
 interface OrganizationPickerProps {
   organizationId: string | null;
   onChange: (organizationId: ReturnType<typeof OrganizationId.parse>) => void;
-  organizations: readonly { id: string; name: string }[];
+  organizations: readonly OrganizationOption[];
 }
 
 function OrganizationPicker({

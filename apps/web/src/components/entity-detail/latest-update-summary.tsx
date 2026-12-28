@@ -10,6 +10,12 @@ import { HEALTH_FILL_CLASS, HEALTH_LABEL } from '@/components/entity-display/hea
 import { relativeTime } from '@docket/ui';
 import { contentAuthor } from './content-author';
 
+/** Resolved display identity for an update author. */
+export interface ResolvedUpdateActor {
+  readonly name: string;
+  readonly kind: 'human' | 'agent' | 'team';
+}
+
 /** Props for {@link LatestUpdateSummary}. */
 export interface LatestUpdateSummaryProps {
   /** The newest-first updates loaded for the entity. */
@@ -17,10 +23,7 @@ export interface LatestUpdateSummaryProps {
   /** Whether the update query is still pending. */
   readonly loading: boolean;
   /** The author formatter supplied by the owning detail screen. */
-  readonly resolveActor: (actorId: string | null | undefined) => {
-    readonly name: string;
-    readonly kind: 'human' | 'agent' | 'team';
-  };
+  readonly resolveActor: (actorId: string | null | undefined) => ResolvedUpdateActor;
 }
 
 /** Render the one update that belongs with an operating brief, not the full history. */

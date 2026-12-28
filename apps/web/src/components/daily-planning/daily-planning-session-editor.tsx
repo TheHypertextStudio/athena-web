@@ -19,14 +19,24 @@ import { clockValue, type EventBlock } from './daily-planning-agenda';
 import { unplacedMinutes } from './daily-planning-model';
 import { newSessionSlot } from './daily-planning-session-defaults';
 
+interface SessionEditorActualEntry {
+  taskId: string | null;
+  recordedMinutes: number;
+}
+
+interface SessionEditorTarget {
+  taskId: string;
+  sessionId?: string;
+}
+
 interface SessionEditorProps {
-  readonly actual?: readonly { taskId: string | null; recordedMinutes: number }[];
+  readonly actual?: readonly SessionEditorActualEntry[];
   readonly date: string;
   readonly timezone: string;
   readonly earliestAt: string;
   readonly events: readonly EventBlock[];
   readonly draft: DailyPlanSnapshot;
-  readonly editing: { taskId: string; sessionId?: string };
+  readonly editing: SessionEditorTarget;
   readonly names: ReadonlyMap<string, string>;
   readonly onCancel: () => void;
   readonly onSave: (session: DailyPlanSession) => void;

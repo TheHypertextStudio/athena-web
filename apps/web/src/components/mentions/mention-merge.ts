@@ -140,16 +140,21 @@ export function flattenMentionGroups(groups: readonly MentionGroup[]): MentionIt
   return groups.flatMap((group) => [...group.items]);
 }
 
+/** Minimal identifiable row tracked by highlight resolution. */
+export interface ActiveKeyItem {
+  readonly id: string;
+}
+
 /** Everything the highlight decision depends on. */
 export interface ActiveKeyInput {
   /** The rows as they exist now. */
-  readonly items: readonly { readonly id: string }[];
+  readonly items: readonly ActiveKeyItem[];
   /** The row the user last arrowed to, if any. */
   readonly activeKey: string | undefined;
   /** Whether the user has taken control of the highlight. */
   readonly hasArrowed: boolean;
   /** The rows from the previous render, used to hold position when one disappears. */
-  readonly previousItems: readonly { readonly id: string }[];
+  readonly previousItems: readonly ActiveKeyItem[];
 }
 
 /**

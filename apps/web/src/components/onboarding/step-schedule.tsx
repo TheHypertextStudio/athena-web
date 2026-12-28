@@ -174,9 +174,19 @@ function UniformHoursEditor({ draft, onChange }: UniformHoursEditorProps): JSX.E
   );
 }
 
+interface PerDayOption {
+  readonly key: DayKey;
+  readonly label: string;
+}
+
+interface PerDaySlot {
+  readonly startMinute: number;
+  readonly endMinute: number;
+}
+
 interface PerDayRowProps {
-  readonly day: { readonly key: DayKey; readonly label: string };
-  readonly slot: { readonly startMinute: number; readonly endMinute: number };
+  readonly day: PerDayOption;
+  readonly slot: PerDaySlot;
   readonly onChange: (startMinute: number, endMinute: number) => void;
 }
 

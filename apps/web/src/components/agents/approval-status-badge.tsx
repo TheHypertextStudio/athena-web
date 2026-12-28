@@ -19,12 +19,16 @@ import { cn } from '@docket/ui/lib/utils';
 import { Badge } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
+interface ApprovalGlyphProps {
+  className?: string;
+}
+
 /** The token-driven treatment for a resolved (or proposed) approval state. */
 interface ApprovalTreatment {
   /** Short label shown in the badge. */
   readonly label: string;
   /** Leading glyph component. */
-  readonly Glyph: React.ComponentType<{ className?: string }>;
+  readonly Glyph: React.ComponentType<ApprovalGlyphProps>;
   /** Token-driven border + text classes. */
   readonly tone: string;
 }

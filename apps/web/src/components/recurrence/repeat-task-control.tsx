@@ -27,6 +27,7 @@ import { type JSX, useId, useState } from 'react';
 import type { RelativeCalendarRecurrenceSchedule } from '@docket/work/work-schedule-defaults';
 import { DatePicker } from '@/components/date-picker';
 import { RepeatWeekdaySelection } from './repeat-weekday-selection';
+import type { TaskRepeatMaterialization } from './repeat-task-control-types';
 import { RepeatCalendarPattern, monthlyPatternSummary } from './repeat-calendar-pattern';
 
 /** A task that will be created once. */
@@ -39,7 +40,7 @@ export interface CalendarTaskRepeatDraft {
   readonly kind: 'calendar';
   readonly schedule: CalendarRecurrenceSchedule;
   readonly missedPolicy: MissedOccurrencePolicy;
-  readonly materialization: { readonly horizonDays: number; readonly minimumOccurrences: number };
+  readonly materialization: TaskRepeatMaterialization;
 }
 
 /** A task whose next copy is released from actual completion. */

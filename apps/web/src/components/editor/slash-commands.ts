@@ -28,6 +28,12 @@ import {
   type LucideIcon,
 } from '@docket/ui/icons';
 
+/** Document range replaced when a slash command runs. */
+export interface SlashCommandRange {
+  from: number;
+  to: number;
+}
+
 /** One entry in the `/` menu. */
 export interface SlashCommand {
   /** Stable id, also the React key. */
@@ -43,7 +49,7 @@ export interface SlashCommand {
   /** Hide the row until the author types a query, for contextual command collections. */
   readonly requiresQuery?: boolean;
   /** Replace `[from, to)` with the block and leave the caret inside it. */
-  readonly run: (editor: Editor, range: { from: number; to: number }) => void;
+  readonly run: (editor: Editor, range: SlashCommandRange) => void;
 }
 
 /** Delete the typed `/query` first, so no command has to remember to. */

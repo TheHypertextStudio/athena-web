@@ -6,10 +6,15 @@ import type { ComponentProps, JSX } from 'react';
 import { PublishAction } from '@/components/publishing/publish-action';
 import { WorkTemplateHeader } from '@/components/templates/work-template-header';
 
+/** Project record passed to {@link ProjectHeaderActions}. */
+export type ProjectHeaderWork = ComponentProps<typeof WorkTemplateHeader>['work'] & {
+  readonly name: string;
+};
+
 /** Publication and contextual actions for one project, including its template provenance. */
 export interface ProjectHeaderActionsProps {
   readonly orgId: string;
-  readonly work: ComponentProps<typeof WorkTemplateHeader>['work'] & { readonly name: string };
+  readonly work: ProjectHeaderWork;
   readonly noun: string;
   readonly canEdit: boolean;
   readonly canDelete: boolean;

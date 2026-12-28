@@ -22,10 +22,15 @@ const LANE_PADDING = 20;
 const LANE_HEADER = 30;
 const LANE_GAP = 40;
 
+interface BranchChildPosition {
+  x: number;
+  y: number;
+}
+
 interface MeasuredBranch {
   readonly width: number;
   readonly height: number;
-  readonly childPositions: ReadonlyMap<string, { x: number; y: number }>;
+  readonly childPositions: ReadonlyMap<string, BranchChildPosition>;
 }
 
 /** Read the hierarchy parent carried in task-node data. */

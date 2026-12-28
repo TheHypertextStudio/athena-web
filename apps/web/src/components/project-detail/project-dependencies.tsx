@@ -92,14 +92,24 @@ export function ProjectDependenciesPanel({
   );
 }
 
+interface DependencyProjectRef {
+  id: string;
+  name: string;
+}
+
+interface DependencyPickerOption {
+  value: string;
+  label: string;
+}
+
 interface DependencyColumnProps {
   title: string;
   emptyText: string;
-  projects: readonly { id: string; name: string }[];
+  projects: readonly DependencyProjectRef[];
   orgId: string;
   canEdit: boolean;
   pickerLabel: string;
-  pickerOptions: readonly { value: string; label: string }[];
+  pickerOptions: readonly DependencyPickerOption[];
   disabled: boolean;
   pickerLoading: boolean;
   onPickerOpenChange: (open: boolean) => void;

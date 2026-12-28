@@ -75,13 +75,18 @@ import { useProjectMilestones } from '@/lib/use-project-milestones';
 /** A milestone nothing points at yet. */
 const zeroProgress = { done: 0, total: 0 } as const;
 
+interface MilestoneProgress {
+  readonly done: number;
+  readonly total: number;
+}
+
 /** Props for the private {@link MilestoneRow}. */
 interface MilestoneRowProps {
   orgId: string;
   projectId: string;
   milestone: MilestoneOut;
   /** Completed / total tasks pointing at this milestone. */
-  progress: { readonly done: number; readonly total: number };
+  progress: MilestoneProgress;
   /** The vocabulary-skinned lowercase task noun. */
   taskNoun: string;
   canEdit: boolean;

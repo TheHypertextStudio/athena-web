@@ -438,7 +438,7 @@ interface AppShellInnerProps {
    * Set while the shell is rendering from a cached identity because the server is unreachable.
    * Drives the standing offline banner; `null` whenever the session is live.
    */
-  offline: { readonly online: boolean; readonly onRetry: () => void } | null;
+  offline: ShellOfflineState | null;
   /**
    * Set when the server is unreachable AND there is no cached identity, so there is nothing to
    * populate the content region with. Degrades `<main>` only — the surrounding chrome stays live.
@@ -773,7 +773,7 @@ interface AthenaShellProps {
   readonly standingNotice: ReactNode;
   readonly hasQueuedWork: boolean;
   readonly unavailable: boolean;
-  readonly offline: { readonly online: boolean; readonly onRetry: () => void } | null;
+  readonly offline: ShellOfflineState | null;
   readonly sessionRejected: boolean;
   readonly children: ReactNode;
 }
@@ -837,11 +837,21 @@ function AthenaShell({
   );
 }
 
+interface ShellOfflineState {
+  readonly online: boolean;
+  readonly onRetry: () => void;
+}
+
+interface ShellRailRequest {
+  readonly panelId: string;
+  readonly version: number;
+}
+
 interface AthenaShellChromeProps extends Omit<
   AthenaShellProps,
   'workspace' | 'sessionOwnerUserId'
 > {
-  readonly railRequest: { readonly panelId: string; readonly version: number } | undefined;
+  readonly railRequest: ShellRailRequest | undefined;
   readonly onAthenaRailVisibilityChange: (visible: boolean) => void;
 }
 

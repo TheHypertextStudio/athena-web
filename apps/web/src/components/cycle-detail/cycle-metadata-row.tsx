@@ -30,6 +30,12 @@ import {
 } from '@/components/views/entity-detail-layout';
 import { formatCalendarDate } from '@/lib/format-date';
 
+/** Start and end date window bounds emitted by {@link CycleMetadata}. */
+export interface CycleWindowRange {
+  start: string | null;
+  end: string | null;
+}
+
 /** Props for {@link CycleMetadata}. */
 export interface CycleMetadataProps {
   /** The current cycle status. */
@@ -43,7 +49,7 @@ export interface CycleMetadataProps {
   /** Set the cycle status. */
   onStatusChange: (status: CycleStatus) => void;
   /** Set the window (both bounds are required by the create DTO; the host enforces it). */
-  onWindowChange: (window: { start: string | null; end: string | null }) => void;
+  onWindowChange: (window: CycleWindowRange) => void;
 }
 
 /** Shared chip trigger wiring so every property in the metadata row reads as the same pill. */

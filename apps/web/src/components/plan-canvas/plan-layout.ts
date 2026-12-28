@@ -66,11 +66,17 @@ export const PLAN_LINK_HANDLE: Record<PlanOrientation, string> = {
   column: 'link',
 };
 
+/** Overall pixel dimensions of a packed plan layout. */
+export interface PlanLayoutBounds {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** A positioned plan. */
 export interface PlanLayout {
   readonly nodes: Node[];
   /** The packed extent, for diagnostics and framing. */
-  readonly bounds: { readonly width: number; readonly height: number };
+  readonly bounds: PlanLayoutBounds;
 }
 
 interface Rect {

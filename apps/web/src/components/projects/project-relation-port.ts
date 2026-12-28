@@ -13,10 +13,22 @@ export type ProjectRelationId =
   | 'project.label'
   | 'project.blocks';
 
+/** Project subject endpoint accepted by the Project relation port. */
+export interface ProjectRelationSubject extends RelationEndpoint {
+  readonly kind: 'project';
+}
+
 /** Narrow Project intent accepted by the Project command port. */
 export interface ProjectRelationIntent extends Omit<RelationIntent, 'relationId' | 'subjects'> {
   readonly relationId: ProjectRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'project' })[];
+  readonly subjects: readonly ProjectRelationSubject[];
+}
+
+/** Mutable project properties updated by the relation command port. */
+export interface ProjectRelationPatch {
+  readonly programId?: string;
+  readonly teamId?: string;
+  readonly leadId?: string;
 }
 
 /** Injected Project-owned persistence operations. */
@@ -24,7 +36,7 @@ export interface ProjectRelationDependencies {
   readonly patchProject: (
     organizationId: string,
     projectId: string,
-    patch: { readonly programId?: string; readonly teamId?: string; readonly leadId?: string },
+    patch: ProjectRelationPatch,
   ) => Promise<void>;
   readonly linkInitiative: (
     organizationId: string,

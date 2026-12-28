@@ -8,10 +8,15 @@ import type {
 export type CalendarRelationId =
   'calendar-item.related' | 'calendar-item.contained' | 'calendar-item.follow-up';
 
+/** Calendar-item subject endpoint accepted by the Calendar relation port. */
+export interface CalendarRelationSubject extends RelationEndpoint {
+  readonly kind: 'calendar_item';
+}
+
 /** Narrow Calendar relation intent accepted by the Calendar command port. */
 export interface CalendarRelationIntent extends Omit<RelationIntent, 'relationId' | 'subjects'> {
   readonly relationId: CalendarRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'calendar_item' })[];
+  readonly subjects: readonly CalendarRelationSubject[];
 }
 
 /** Calendar-owned operation injected into the relation port. */

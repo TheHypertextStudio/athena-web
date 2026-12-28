@@ -18,10 +18,16 @@ import { ActorAvatar } from '@docket/ui/components';
 import { Text, type TextTone, type TypeToken } from '@docket/ui/primitives';
 import type { ComponentType, JSX } from 'react';
 
+/** Props accepted by the glyph component inside {@link WorkCount}. */
+export interface WorkCountIconProps {
+  className?: string;
+  'aria-hidden'?: boolean;
+}
+
 /** Props for {@link WorkCount}. */
 export interface WorkCountProps {
   /** The glyph naming what is being counted. */
-  readonly icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  readonly icon: ComponentType<WorkCountIconProps>;
   /** The rolled-up count. */
   readonly value: number;
   /** The org-skinned noun, already agreeing with {@link value}, for the accessible name. */

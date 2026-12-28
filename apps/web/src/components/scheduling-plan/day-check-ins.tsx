@@ -44,11 +44,17 @@ function clock(iso: string, timezone: string): string {
   });
 }
 
+/** Payload emitted when responding to a scheduled day check-in. */
+export interface DayCheckInResponseInput {
+  id: string;
+  response: CheckInResponse;
+}
+
 /** Props for {@link DayCheckIns}. */
 export interface DayCheckInsProps {
   readonly checkIns: readonly DayCheckInOut[];
   readonly timezone: string;
-  readonly onRespond: (input: { id: string; response: CheckInResponse }) => void;
+  readonly onRespond: (input: DayCheckInResponseInput) => void;
   readonly busy?: boolean;
 }
 

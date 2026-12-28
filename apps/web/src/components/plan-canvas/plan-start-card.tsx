@@ -16,12 +16,19 @@ import type { JSX } from 'react';
 
 import Link from '@/components/docket-link';
 
+/** Record counts summarized on a `plan_start` card. */
+export interface PlanStartCounts {
+  readonly projects: number;
+  readonly tasks: number;
+  readonly draft: number;
+}
+
 /** What the card needs from a `plan_start` result. */
 export interface PlanStartSummary {
   readonly planId: string;
   readonly href: string;
   readonly title: string;
-  readonly counts: { readonly projects: number; readonly tasks: number; readonly draft: number };
+  readonly counts: PlanStartCounts;
 }
 
 /**

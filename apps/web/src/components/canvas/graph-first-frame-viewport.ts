@@ -27,12 +27,18 @@ export interface FramePadding {
   readonly left: number;
 }
 
+/** Viewport size in pixels for first-frame calculation. */
+export interface FrameViewportSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** What the first frame needs to know. */
 export interface FirstFrameInput {
   /** The graph's extent in graph units. */
   readonly bounds: FrameBounds;
   /** The viewport's size in pixels. */
-  readonly viewport: { readonly width: number; readonly height: number };
+  readonly viewport: FrameViewportSize;
   /** Pixels kept clear on each side. */
   readonly padding: FramePadding;
   /** The zoom the frame will use. */

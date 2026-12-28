@@ -24,9 +24,13 @@ export interface RepeatProjectMutationOptions {
   readonly onCreated: (seriesId: string) => void;
 }
 
+interface CreatedSeriesId {
+  id: string;
+}
+
 /** Mutation state and application-owned failure copy for the setup. */
 export interface RepeatProjectMutation {
-  readonly create: ReturnType<typeof useApiMutation<{ id: string }, undefined>>;
+  readonly create: ReturnType<typeof useApiMutation<CreatedSeriesId, undefined>>;
   readonly failure: string | null;
 }
 

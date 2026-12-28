@@ -115,6 +115,10 @@ function summarize(draft: ComposerDraftOut): ComposerDraftSummary {
   return { id: draft.id, title: draft.title, updatedAt: draft.updatedAt };
 }
 
+interface DraftReleaseOptions {
+  readonly rearm: boolean;
+}
+
 /** The server row the open composer writes to, and the one serialized write queue behind it. */
 interface DraftRow {
   readonly persisted: AutosaveValue;
@@ -125,7 +129,7 @@ interface DraftRow {
   /** Make a fetched draft the row being written, without writing it. */
   readonly adopt: (out: ComposerDraftOut) => void;
   /** Forget the row and stop; returns the row that was forgotten, once writes have settled. */
-  readonly release: (options: { readonly rearm: boolean }) => Promise<PersistedRow | null>;
+  readonly release: (options: DraftReleaseOptions) => Promise<PersistedRow | null>;
   /** Forget a row deleted from outside, if it is the current one. */
   readonly forget: (draftId: string) => void;
   /** Whether a save is queued or in flight is not observable; this is the row itself. */
@@ -307,11 +311,15 @@ async function deleteReleased(row: PersistedRow | null, cache: DraftCacheWriters
   await deleteComposerDraft(row.id);
 }
 
+interface DraftAutosaveHandle {
+  readonly flush: () => void;
+}
+
 /** What the answers need. */
 interface DraftAnswerInputs {
   readonly row: DraftRow;
   readonly cache: DraftCacheWriters;
-  readonly autosave: { readonly flush: () => void };
+  readonly autosave: DraftAutosaveHandle;
   readonly findDraft: (draftId: string) => Promise<ComposerDraftOut>;
   readonly load: (out: ComposerDraftOut) => void;
 }
@@ -379,7 +387,7 @@ interface DraftLifecycleInputs {
   readonly cache: DraftCacheWriters;
   readonly findDraft: (draftId: string) => Promise<ComposerDraftOut>;
   readonly load: (out: ComposerDraftOut) => void;
-  readonly autosave: { readonly flush: () => void };
+  readonly autosave: DraftAutosaveHandle;
 }
 
 /** The three moments a draft's life is decided outside the keystroke loop. */

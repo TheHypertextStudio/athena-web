@@ -6,10 +6,25 @@ import type {
 
 import type { InitiativeHierarchyMutation } from './initiative-hierarchy-mutations';
 
+/** Mutation filter selecting non-noop Initiative hierarchy commands. */
+interface NoopInitiativeMutationFilter {
+  readonly kind: 'noop';
+}
+
 /** A non-noop Initiative hierarchy command resolved from one relation intent. */
 export interface ResolvedInitiativeParentIntent {
   readonly organizationId: string;
-  readonly mutation: Exclude<InitiativeHierarchyMutation, { readonly kind: 'noop' }>;
+  readonly mutation: Exclude<InitiativeHierarchyMutation, NoopInitiativeMutationFilter>;
+}
+
+/** Initiative endpoint used as the subject of parent and property relation intents. */
+export interface InitiativeRelationSubject extends RelationEndpoint {
+  readonly kind: 'initiative';
+}
+
+/** Destination endpoint for an Initiative parent or root relation intent. */
+export interface InitiativeParentTarget extends RelationEndpoint {
+  readonly kind: 'initiative' | 'initiative_root';
 }
 
 /** Initiative-parent intent accepted by the Initiative application domain. */
@@ -18,10 +33,8 @@ export interface InitiativeParentIntent extends Omit<
   'relationId' | 'subjects' | 'target'
 > {
   readonly relationId: 'initiative.parent' | 'initiative.root';
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'initiative' })[];
-  readonly target: RelationEndpoint & {
-    readonly kind: 'initiative' | 'initiative_root';
-  };
+  readonly subjects: readonly InitiativeRelationSubject[];
+  readonly target: InitiativeParentTarget;
 }
 
 /** Dependencies supplied to the Initiative relation adapter. */
@@ -103,7 +116,13 @@ export interface InitiativePropertyRelationIntent extends Omit<
   'relationId' | 'subjects'
 > {
   readonly relationId: InitiativePropertyRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'initiative' })[];
+  readonly subjects: readonly InitiativeRelationSubject[];
+}
+
+/** Mutable Initiative properties updated by the relation command port. */
+export interface InitiativePropertyPatch {
+  readonly ownerId?: string;
+  readonly leadTeamId?: string;
 }
 
 /** Injected Initiative update operations. */
@@ -111,7 +130,7 @@ export interface InitiativePropertyCommandDependencies {
   readonly setProperty: (
     organizationId: string,
     initiativeId: string,
-    patch: { readonly ownerId?: string; readonly leadTeamId?: string },
+    patch: InitiativePropertyPatch,
   ) => Promise<void>;
   readonly addLabel: (
     organizationId: string,

@@ -7,10 +7,15 @@ import type {
 /** Program relations owned by the Program application domain. */
 export type ProgramRelationId = 'program.initiative' | 'program.owner' | 'program.label';
 
+/** Program subject endpoint accepted by the Program relation port. */
+export interface ProgramRelationSubject extends RelationEndpoint {
+  readonly kind: 'program';
+}
+
 /** Narrow Program intent accepted by the Program command port. */
 export interface ProgramRelationIntent extends Omit<RelationIntent, 'relationId' | 'subjects'> {
   readonly relationId: ProgramRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'program' })[];
+  readonly subjects: readonly ProgramRelationSubject[];
 }
 
 /** Injected Program-owned persistence operations. */

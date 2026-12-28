@@ -22,12 +22,24 @@ export interface ActorInfo {
 /** A resolver from an actor id to its {@link ActorInfo}. */
 export type ActorDirectory = (actorId: string | null | undefined) => ActorInfo;
 
+/** Minimal human member entry consumed by {@link buildActorDirectory}. */
+export interface ActorDirectoryMember {
+  actorId: string;
+  displayName: string;
+}
+
+/** Minimal agent entry consumed by {@link buildActorDirectory}. */
+export interface ActorDirectoryAgent {
+  actorId: string;
+  name: string;
+}
+
 /** Inputs used to build an {@link ActorDirectory}. */
 export interface BuildActorDirectoryInput {
   /** Human members (`actorId` + `displayName`). */
-  readonly members: readonly { actorId: string; displayName: string }[];
+  readonly members: readonly ActorDirectoryMember[];
   /** Agent display names keyed by their backing actor id. */
-  readonly agents: readonly { actorId: string; name: string }[];
+  readonly agents: readonly ActorDirectoryAgent[];
 }
 
 /**

@@ -46,11 +46,18 @@ export interface AgendaEntry {
   /** Provider deep link for external events. */
   externalUrl?: string | null | undefined;
   /** Calendar/account presentation metadata. */
-  calendar?: { title: string; color: string | null; accountEmail: string | null } | undefined;
+  calendar?: AgendaEntryCalendar | undefined;
   /** Full normalized layered-calendar item used by the shared drawer and cards. */
   calendarItem?: CalendarItemOut | undefined;
   /** Owning layer color for layered-calendar entries. */
   layerColor?: string | null | undefined;
+}
+
+/** Calendar and account metadata attached to an agenda entry. */
+export interface AgendaEntryCalendar {
+  title: string;
+  color: string | null;
+  accountEmail: string | null;
 }
 
 /** An agenda entry with exact start and end instants. */

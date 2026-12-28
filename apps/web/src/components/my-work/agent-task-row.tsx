@@ -27,6 +27,12 @@ export interface RowActor {
   avatarUrl?: string | null | undefined;
 }
 
+/** Live agent session pill metadata attached to a task row. */
+export interface AgentTaskRowSession {
+  status: PillStatus;
+  href: string;
+}
+
 /** The view-model one agent-aware work row renders. */
 export interface AgentTaskRowData {
   /** Stable task id. */
@@ -40,7 +46,7 @@ export interface AgentTaskRowData {
   /** The trailing actor (the assignee on "mine", the agent delegate on "delegated"). */
   actor?: RowActor | null;
   /** The live agent session pill, when a session is driving this task. */
-  session?: { status: PillStatus; href: string } | null;
+  session?: AgentTaskRowSession | null;
 }
 
 /** Props for {@link AgentTaskRow}. */

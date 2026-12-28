@@ -8,6 +8,12 @@ import {
 } from './schedule-native-dependent';
 import type { NativeScheduleFacts } from './schedule-native-facts';
 
+/** Field-level date and completion changes driving native dependent selection. */
+export interface NativePrivateDependentFieldChanges {
+  readonly dates: Map<string, Set<BlueprintDateField>>;
+  readonly completions: ReadonlySet<string>;
+}
+
 /** Mutable foreground selection; only checked potential writes consume the affected-work budget. */
 export interface NativePrivateDependentSelection {
   readonly affected: Set<string>;
@@ -15,10 +21,7 @@ export interface NativePrivateDependentSelection {
   readonly anchors: Set<string>;
   readonly manualDivergences: Set<string>;
   readonly dispositions: Map<string, NativeDependentDisposition>;
-  readonly fieldChanges?: {
-    readonly dates: Map<string, Set<BlueprintDateField>>;
-    readonly completions: ReadonlySet<string>;
-  };
+  readonly fieldChanges?: NativePrivateDependentFieldChanges;
 }
 function sourceChanged(
   entry: NativeScheduleDateOwnership,

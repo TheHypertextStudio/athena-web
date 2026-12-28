@@ -36,10 +36,14 @@ export interface ChangeRender {
   readonly changes: Readonly<Record<string, Readonly<Record<string, FieldRender>>>>;
 }
 
+interface ReportedChangeField {
+  readonly field: string;
+}
+
 /** One reported row: its id and which fields moved. */
 interface ReportedChange {
   readonly id: string;
-  readonly fields: readonly { readonly field: string }[];
+  readonly fields: readonly ReportedChangeField[];
 }
 
 /** Fields a person reads as part of another field that moved in the same write. */

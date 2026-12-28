@@ -147,6 +147,12 @@ function challengeState(
   return 'awaiting_code';
 }
 
+/** Caller identity facts checked for phone verification availability. */
+export interface PhoneVerificationIdentity {
+  readonly email: string;
+  readonly emailVerified: boolean;
+}
+
 /** Runtime dependencies for caller-owned phone-number routes. */
 export interface PhoneNumberRouteDeps {
   /** Outbound telephony adapter used by the authenticated Call me action. */
@@ -154,10 +160,9 @@ export interface PhoneNumberRouteDeps {
   /** Docket-owned destination displayed in Settings. */
   readonly athenaNumber: () => string | null;
   /** Account-specific rollout and provider readiness. */
-  readonly verificationAvailability?: (identity: {
-    readonly email: string;
-    readonly emailVerified: boolean;
-  }) => z.input<typeof PhoneVerificationAvailability>;
+  readonly verificationAvailability?: (
+    identity: PhoneVerificationIdentity,
+  ) => z.input<typeof PhoneVerificationAvailability>;
 }
 
 async function listPhoneNumberRows(

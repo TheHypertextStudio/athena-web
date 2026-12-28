@@ -16,6 +16,12 @@ export interface NotionDiscoveryInput {
   readonly actorId: string;
 }
 
+/** Known Notion source identifier paired with its mapped entity type. */
+export interface KnownNotionSource {
+  sourceId: string;
+  entityType: NotionWorkspaceEntity;
+}
+
 /** Server-owned source facts and identity selection; no token is stored in the snapshot. */
 export interface NotionDiscoveryContext {
   readonly organizationId: string;
@@ -23,7 +29,7 @@ export interface NotionDiscoveryContext {
   readonly expectedWorkspaceId: string | null;
   readonly bindings: readonly NotionWorkspaceBinding[];
   readonly bindingDiscovery?: 'complete' | 'partial';
-  readonly knownSources?: readonly { sourceId: string; entityType: NotionWorkspaceEntity }[];
+  readonly knownSources?: readonly KnownNotionSource[];
   readonly credentialOwnerId?: string | null;
   readonly externalAccountId?: string | null;
 }

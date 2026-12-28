@@ -2,15 +2,21 @@ import { BlueprintError } from '@docket/work/blueprints';
 import type { PlannedWorkNode, PlannedWorkTree } from '@docket/work/blueprints';
 import type { WorkCreationBatchCommand } from '../work-creation/types';
 
+/** Allocated node summary inside a preflighted forest root entry. */
+export interface PreflightedForestAllocatedNode {
+  readonly id: string;
+  readonly node: Pick<PlannedWorkNode, 'kind' | 'path'>;
+}
+
+/** Single entry within a preflighted forest root. */
+export interface PreflightedForestEntry {
+  readonly allocated: PreflightedForestAllocatedNode;
+}
+
 /** Minimal authorized planning projection needed for a forest-wide budget and dependency pass. */
 export interface PreflightedForestRoot {
   readonly rowCount: number;
-  readonly entries: readonly {
-    readonly allocated: {
-      readonly id: string;
-      readonly node: Pick<PlannedWorkNode, 'kind' | 'path'>;
-    };
-  }[];
+  readonly entries: readonly PreflightedForestEntry[];
   readonly tree: Pick<PlannedWorkTree, 'dependencies'>;
 }
 /** Fully resolved cross-root dependency, ready for the existing Task dependency writer. */

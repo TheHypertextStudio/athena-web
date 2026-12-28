@@ -44,6 +44,11 @@ export interface RetainedOccurrenceWork {
   readonly kind: 'project' | 'milestone' | 'task';
   readonly id: string;
 }
+/** Published blueprint invocation manifest attached to an authorized retained occurrence. */
+export type PublishedBlueprintInvocationManifest = BlueprintInvocationManifest & {
+  readonly kind: 'published';
+};
+
 /** Validated persisted occurrence and its original authoring authority and restricted preset. */
 export interface AuthorizedRetainedOccurrence {
   readonly authority: RetainedOccurrenceAuthority;
@@ -58,7 +63,7 @@ export interface AuthorizedRetainedOccurrence {
   readonly runDate: string;
   readonly scheduleTimezone: string | null;
   readonly appliedAt: Date | null;
-  readonly manifest: BlueprintInvocationManifest & { readonly kind: 'published' };
+  readonly manifest: PublishedBlueprintInvocationManifest;
   readonly overrides: readonly BlueprintInvocationOverride[];
   readonly mappedWork: ReadonlyMap<string, RetainedOccurrenceWork>;
   readonly rootRefs: readonly BlueprintOccurrenceRoot[];

@@ -429,10 +429,14 @@ async function notificationStream(c: Context, sessionId: string): Promise<Respon
   });
 }
 
+interface ToolsCallParams {
+  readonly name?: unknown;
+}
+
 /** A `tools/call` JSON-RPC request body (the only shape the scope preflight inspects). */
 interface ToolsCallBody {
   readonly method?: unknown;
-  readonly params?: { readonly name?: unknown } | undefined;
+  readonly params?: ToolsCallParams | undefined;
 }
 
 /** JSON-RPC request IDs are strings or integer numbers. */

@@ -32,12 +32,16 @@ import {
 
 type MirrorStateRow = typeof notionMirrorState.$inferSelect;
 
+interface MirrorSyncPassState {
+  complete: boolean;
+}
+
 interface MirrorSyncPassInput {
   readonly row: IntegrationRow;
   readonly opts: RunSyncOptions;
   readonly token: string;
   readonly now: Date;
-  readonly passState: { complete: boolean };
+  readonly passState: MirrorSyncPassState;
 }
 
 interface MirrorPassesOutcome {

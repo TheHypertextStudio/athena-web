@@ -71,22 +71,25 @@ export interface ActiveImpersonationCtx {
   readonly expiresAt: string;
 }
 
+/** Per-request Hono context variables populated by API middleware. */
+export interface AppVariables {
+  /** The authenticated session, or null. */
+  session: AuthSession;
+  /** The selected cookie or OAuth caller, or null on anonymous/control requests. */
+  principal: CallerPrincipal | null;
+  /** Active operator impersonation on `/v1/*` requests, or null. */
+  impersonation?: ActiveImpersonationCtx | null;
+  /** The org-scoped actor context (set on `/orgs/:orgId/*`). */
+  actorCtx: ActorCtx;
+  /** The service-operator staff context (set on `/admin/*`). */
+  staffCtx: StaffCtx;
+  /** The caller-owned retry record claimed by the idempotency middleware. */
+  idempotencyClaim?: IdempotencyClaim;
+  /** Whether the route completed that retry record inside its domain transaction. */
+  idempotencyCompleted?: boolean;
+}
+
 /** The Hono generic for Docket routes: the session + (within org routes) the actor context. */
 export interface AppEnv {
-  Variables: RequestIdVariables & {
-    /** The authenticated session, or null. */
-    session: AuthSession;
-    /** The selected cookie or OAuth caller, or null on anonymous/control requests. */
-    principal: CallerPrincipal | null;
-    /** Active operator impersonation on `/v1/*` requests, or null. */
-    impersonation?: ActiveImpersonationCtx | null;
-    /** The org-scoped actor context (set on `/orgs/:orgId/*`). */
-    actorCtx: ActorCtx;
-    /** The service-operator staff context (set on `/admin/*`). */
-    staffCtx: StaffCtx;
-    /** The caller-owned retry record claimed by the idempotency middleware. */
-    idempotencyClaim?: IdempotencyClaim;
-    /** Whether the route completed that retry record inside its domain transaction. */
-    idempotencyCompleted?: boolean;
-  };
+  Variables: RequestIdVariables & AppVariables;
 }

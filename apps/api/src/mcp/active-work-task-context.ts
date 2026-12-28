@@ -16,9 +16,15 @@ import type { ActiveWorkOut as ActiveWorkPayload } from '../contracts/active-wor
 import { resourceAccessKey, resolveResourceAccess } from '../permissions/resource-access';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 
+interface ActiveMembershipWorkspace {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 interface ActiveMembership {
   readonly actorId: string;
-  readonly workspace: { id: string; name: string; slug: string };
+  readonly workspace: ActiveMembershipWorkspace;
 }
 
 interface ActiveWorkReference {

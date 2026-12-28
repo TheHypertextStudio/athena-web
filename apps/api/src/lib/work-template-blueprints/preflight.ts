@@ -58,6 +58,9 @@ export interface PreparedBlueprintCreation {
   readonly entries: readonly PreparedBlueprintEntry[];
   readonly rowCount: number;
 }
+/** Milestone variant extracted from a resolved work insert union. */
+export type MilestoneResolvedWorkInsert = Extract<ResolvedWorkInsert, { kind: 'milestone' }>;
+
 /** Prepared ordinary work or a Project checkpoint with identical immutable origin columns. */
 export type PreparedBlueprintEntry =
   | {
@@ -73,7 +76,7 @@ export type PreparedBlueprintEntry =
   | {
       readonly kind: 'milestone';
       readonly allocated: AllocatedBlueprintNode;
-      readonly insert: Extract<ResolvedWorkInsert, { kind: 'milestone' }>;
+      readonly insert: MilestoneResolvedWorkInsert;
     };
 
 function selectedCommand(

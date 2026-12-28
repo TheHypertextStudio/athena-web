@@ -65,22 +65,28 @@ export type ApiSuccess =
       readonly description: string;
     };
 
+/** Structured narrative prose describing an API operation. */
+export interface ApiOperationNarrative {
+  readonly purpose: string;
+  readonly behavior: readonly string[];
+  readonly effects?: readonly string[];
+  readonly constraints?: readonly string[];
+}
+
+/** Description and example payloads for an API operation request body. */
+export interface ApiOperationRequestBody {
+  readonly description: string;
+  readonly examples: Readonly<Record<string, unknown>>;
+}
+
 /** One complete public operation contract used by runtime and documentation generation. */
 export interface ApiOperationContract {
   readonly operationId: OperationId;
   readonly tag: PublicTagId;
   readonly summary: string;
-  readonly narrative: {
-    readonly purpose: string;
-    readonly behavior: readonly string[];
-    readonly effects?: readonly string[];
-    readonly constraints?: readonly string[];
-  };
+  readonly narrative: ApiOperationNarrative;
   readonly access: ApiAccess;
-  readonly requestBody?: {
-    readonly description: string;
-    readonly examples: Readonly<Record<string, unknown>>;
-  };
+  readonly requestBody?: ApiOperationRequestBody;
   readonly success: readonly ApiSuccess[];
   readonly errors: readonly ProblemCode[];
   readonly capability?: Capability;

@@ -24,16 +24,19 @@ type NotificationRow = typeof deviceNotification.$inferSelect;
 type MessageRow = typeof deviceNotificationMessage.$inferSelect;
 type RemovalRow = typeof deviceNotificationRemoval.$inferSelect;
 
+/** Exported device notification row including its messages and optional removal record. */
+export type ExportedDeviceNotification = NotificationRow & {
+  readonly messages: MessageRow[];
+  readonly removal: RemovalRow | null;
+};
+
 /** The exported section. */
 export interface DeviceNotificationExport {
   readonly inboundReceipts: (typeof personalInboundReceipt.$inferSelect)[];
   readonly triageSettings: (typeof notificationTriageSettings.$inferSelect)[];
   readonly triageEvents: (typeof notificationTriageEvent.$inferSelect)[];
   readonly sources: (typeof deviceNotificationSource.$inferSelect)[];
-  readonly notifications: (NotificationRow & {
-    readonly messages: MessageRow[];
-    readonly removal: RemovalRow | null;
-  })[];
+  readonly notifications: ExportedDeviceNotification[];
   readonly deletions: (typeof deviceNotificationDeletion.$inferSelect)[];
 }
 

@@ -12,6 +12,12 @@ import type { updateSetFields } from './update-tool-contract';
 
 type UpdateSet = z.infer<z.ZodObject<typeof updateSetFields>>;
 
+/** Resolved container status target applied during a row update. */
+export interface ContainerStatusTarget {
+  statusId: string;
+  status: string;
+}
+
 /** Everything a row write needs that is the same for every row in the call. */
 export interface RowContext {
   readonly actorCtx: McpActor;
@@ -20,7 +26,7 @@ export interface RowContext {
   readonly set: UpdateSet;
   readonly refs: ResolvedRefs;
   readonly fiscalYearStartMonth: number;
-  readonly containerStatus: { statusId: string; status: string } | undefined;
+  readonly containerStatus: ContainerStatusTarget | undefined;
   readonly labelEdit: LabelEdit | undefined;
   readonly cycle: CycleTarget | undefined;
   readonly initiativeEdit: InitiativeEdit | undefined;

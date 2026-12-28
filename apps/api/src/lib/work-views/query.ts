@@ -43,17 +43,21 @@ export interface QueryWorkViewInput {
   readonly timeZone?: string;
 }
 
+interface InternalArrangement {
+  readonly groupBy: string | null;
+  readonly subGroupBy: string | null;
+  readonly orderBy: readonly ExecutableSortTerm<string>[];
+}
+
+interface InternalDefinition {
+  readonly filter: ExecutableFilterNode | null;
+  readonly arrangement: InternalArrangement;
+}
+
 interface InternalRequest {
   readonly activeOnly: boolean;
   readonly target: ViewTarget;
-  readonly definition: {
-    readonly filter: ExecutableFilterNode | null;
-    readonly arrangement: {
-      readonly groupBy: string | null;
-      readonly subGroupBy: string | null;
-      readonly orderBy: readonly ExecutableSortTerm<string>[];
-    };
-  };
+  readonly definition: InternalDefinition;
   readonly temporaryFilter: ExecutableFilterNode | null;
   readonly search?: string;
   readonly context: WorkViewSqlContext;

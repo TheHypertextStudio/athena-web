@@ -205,6 +205,12 @@ export function waitForTaskInputResponse(taskId: string, key: string): Promise<u
   });
 }
 
+/** Result returned after applying input responses to an MCP task. */
+export interface ResolveInputResponsesResult {
+  readonly applied: readonly string[];
+  readonly task: McpDetailedTask;
+}
+
 /**
  * A task-store view bound to one authenticated MCP caller, exposing both the SDK's `TaskStore`
  * contract and Docket's extensions for mid-flight input and cancellation-intent recording.
@@ -214,7 +220,7 @@ export interface DocketTaskStore extends TaskStore {
   resolveInputResponses(
     taskId: string,
     responses: McpTaskInputResponses,
-  ): Promise<{ readonly applied: readonly string[]; readonly task: McpDetailedTask }>;
+  ): Promise<ResolveInputResponsesResult>;
   /** Durably record that `tasks/cancel` was received, independent of the eventual terminal status. */
   recordCancellationIntent(taskId: string): Promise<McpDetailedTask>;
   /** Read the full spec-shaped task, including any inline `result`/`error`/`inputRequests`. */

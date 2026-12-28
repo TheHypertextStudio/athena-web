@@ -12,10 +12,16 @@
  */
 import { RENDER_META_KEY, richTextOf, type RichText, type RichTextBudget } from './rich-text';
 
+/** Entry describing an entity reference that could not be loaded. */
+export interface MissingEntityEntry {
+  readonly ref: string;
+  readonly reason: string;
+}
+
 /** What one read call returns: the items it could show and the refs it could not. */
 export interface EntityReadResult {
   readonly items: readonly Readonly<Record<string, unknown>>[];
-  readonly missing: readonly { readonly ref: string; readonly reason: string }[];
+  readonly missing: readonly MissingEntityEntry[];
 }
 
 /** Every rendered field of one item, by field path. */

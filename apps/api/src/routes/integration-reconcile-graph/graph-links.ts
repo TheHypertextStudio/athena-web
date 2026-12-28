@@ -31,9 +31,20 @@ interface LockedParentCandidate {
   externalUpdatedAt: Date | null;
 }
 
+interface TaskLabelInsert {
+  taskId: string;
+  labelId: string;
+  organizationId: string;
+}
+
+interface TaskLabelDelete {
+  taskId: string;
+  labelId: string;
+}
+
 interface TaskLabelDiff {
-  toInsert: { taskId: string; labelId: string; organizationId: string }[];
-  toDelete: { taskId: string; labelId: string }[];
+  toInsert: TaskLabelInsert[];
+  toDelete: TaskLabelDelete[];
 }
 
 /**

@@ -12,6 +12,19 @@
 import type { AccountExportScope } from '@docket/identity-access/account-contract';
 import { strToU8, zipSync } from 'fflate';
 
+/** Organization metadata embedded in an exported workspace membership entry. */
+export interface ExportMembershipOrganization {
+  readonly id: string;
+  readonly slug: string | null;
+  readonly name: string;
+}
+
+/** A single workspace membership entry in an account export archive. */
+export interface ExportMembership {
+  readonly organization: ExportMembershipOrganization;
+  readonly work: Record<string, unknown[]>;
+}
+
 /** The structured export payload collected for one user (the input to the archive). */
 export interface ExportDocument {
   /** The export schema version (bumped when the shape changes). */
@@ -21,14 +34,7 @@ export interface ExportDocument {
   /** Cross-workspace personal data (notifications, observations, digests, plans, follows). */
   readonly personal: Record<string, unknown> | null;
   /** One entry per workspace the user belongs to, each with that workspace's work layer. */
-  readonly memberships: readonly {
-    readonly organization: {
-      readonly id: string;
-      readonly slug: string | null;
-      readonly name: string;
-    };
-    readonly work: Record<string, unknown[]>;
-  }[];
+  readonly memberships: readonly ExportMembership[];
   /** The categories and workspaces included in this archive. */
   readonly scope: AccountExportScope;
 }

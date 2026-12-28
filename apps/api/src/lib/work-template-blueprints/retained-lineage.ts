@@ -23,12 +23,17 @@ interface SourceProjection {
 export interface RetainedBlueprintLineage {
   readonly proof: object;
 }
+interface SelectedLineageWork {
+  readonly kind: string;
+  readonly id: string;
+}
+
 interface CheckedLineage {
   readonly tx: TemplateTransaction;
   readonly binding: RetainedRootBinding;
   readonly organizationId: string;
   readonly accepted: ReadonlyMap<string, ResolvedVersionAtPath>;
-  readonly selectedWork: ReadonlyMap<string, { readonly kind: string; readonly id: string }>;
+  readonly selectedWork: ReadonlyMap<string, SelectedLineageWork>;
   readonly projections: Map<string, SourceProjection>;
 }
 const checkedLineages = new WeakMap<RetainedBlueprintLineage, CheckedLineage>();

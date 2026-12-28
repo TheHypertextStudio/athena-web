@@ -16,10 +16,15 @@ export interface ObjectCommandTaskStateEffect {
   readonly mutation: TaskStateMutation;
 }
 
+/** Task field change payload carrying whether assignment changed. */
+export type RecordedTaskFieldChange = RecordTaskChangesInput & {
+  readonly assignmentChanged: boolean;
+};
+
 /** One Task field-change consequence stored until a worker publishes it. */
 export interface ObjectCommandTaskFieldsEffect {
   readonly kind: 'task_fields';
-  readonly change: RecordTaskChangesInput & { readonly assignmentChanged: boolean };
+  readonly change: RecordedTaskFieldChange;
 }
 
 /** One Project status event stored until a worker publishes it. */

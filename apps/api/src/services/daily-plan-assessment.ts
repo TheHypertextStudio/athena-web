@@ -7,25 +7,54 @@ import {
   type DailyPlanAssessment,
 } from '../contracts/daily-plan-assessment';
 
+/** Milestone summary included in daily plan assessment context. */
+export interface AssessmentMilestone {
+  name: string;
+  targetDate: string | null;
+}
+
+/** Minimal task summary nested under an assessed project. */
+export interface AssessmentProjectTask {
+  title: string;
+  state: string;
+}
+
 /** A visible project with its milestones and task titles, bounded by the context loader. */
 export interface AssessmentProject {
   readonly id: string;
   readonly organizationId: string;
   readonly name: string;
-  readonly milestones: readonly { name: string; targetDate: string | null }[];
-  readonly tasks: readonly { title: string; state: string }[];
+  readonly milestones: readonly AssessmentMilestone[];
+  readonly tasks: readonly AssessmentProjectTask[];
 }
+
+/** Task candidate summary included in a daily plan assessment context. */
+export interface AssessmentTask {
+  taskId: string;
+  organizationId: string;
+  title: string;
+  state: string;
+}
+
+/** Calendar event summary included in a daily plan assessment context. */
+export interface AssessmentEvent {
+  startsAt: string;
+  endsAt: string;
+  title: string;
+}
+
+/** Recorded time entry included in a daily plan assessment context. */
+export interface AssessmentActualEntry {
+  taskId: string | null;
+  recordedMinutes: number;
+}
+
 /** Server-read reference data available to the single model turn. */
 export interface DailyAssessmentContext {
   readonly draft: DailyPlanSnapshot;
-  readonly tasks: readonly {
-    taskId: string;
-    organizationId: string;
-    title: string;
-    state: string;
-  }[];
-  readonly events: readonly { startsAt: string; endsAt: string; title: string }[];
-  readonly actual: readonly { taskId: string | null; recordedMinutes: number }[];
+  readonly tasks: readonly AssessmentTask[];
+  readonly events: readonly AssessmentEvent[];
+  readonly actual: readonly AssessmentActualEntry[];
   readonly projects: readonly AssessmentProject[];
 }
 

@@ -367,6 +367,12 @@ export async function emitTimerEvent(input: TimerEventInput): Promise<void> {
   await announceActiveWorkChanged(input.userId);
 }
 
+/** Target entity reference when an inbound email was already captured. */
+export interface InboundEmailCapturedRef {
+  readonly kind: CanonicalEntityKind;
+  readonly id: string;
+}
+
 /** Input to {@link emitInboundEmail}. */
 export interface InboundEmailInput {
   readonly organizationId: string;
@@ -389,7 +395,7 @@ export interface InboundEmailInput {
   /** In-app link to the message, when a surface renders it. */
   readonly permalink?: string | null;
   /** What the message became, when capture already happened. */
-  readonly captured?: { readonly kind: CanonicalEntityKind; readonly id: string } | null;
+  readonly captured?: InboundEmailCapturedRef | null;
 }
 
 /**

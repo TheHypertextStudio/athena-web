@@ -37,33 +37,46 @@ export interface WorkCreateBodyByKind {
 /** The existing kinds that can own a work template. */
 export type WorkKind = keyof WorkCreateBodyByKind;
 
+/** Resolved adapter-only placement fields absent from an ordinary public DTO. */
+export interface TrustedCreationPlacement {
+  readonly programId?: string | null;
+  readonly visibility?: 'public' | 'private';
+  readonly initiativeId?: string | null;
+}
+
+/** Private server-authored schedule context for trusted work creation. */
+export interface TrustedCreationScheduleContext {
+  readonly draft: WorkScheduleDraft;
+  readonly runDate: string;
+  readonly timingOverrides?: readonly BlueprintNodeOverride[];
+  readonly legacyTitles?: readonly PrivateScheduleTitle[];
+  readonly rootPlacement?: PrivateScheduleRootPlacement;
+  readonly placementPreview?: SchedulePlacementPreview;
+  /** Verified authored structure for an inline private root; resolves only on its own transaction. */
+  readonly privateStructure?: PrivateScheduleStructureGrant;
+}
+
 /** Server-only attribution and replay scope, constructed by an existing entry adapter. */
 export interface TrustedCreationInvocation {
   readonly origin: RecordedOrigin;
   readonly replayKey?: string;
   readonly prospectiveWorkId?: string;
   /** Resolved adapter-only placement fields absent from an ordinary public DTO. */
-  readonly placement?: {
-    readonly programId?: string | null;
-    readonly visibility?: 'public' | 'private';
-    readonly initiativeId?: string | null;
-  };
+  readonly placement?: TrustedCreationPlacement;
   readonly labelIds?: readonly string[];
   /** What the work is about. Replaces `{event}` in the titles a template gives the work below it. */
   readonly subject?: string;
   readonly retainedBinding?: RetainedRootBinding;
   /** Private server-authored schedule context; it never grants archive or retained execution rights. */
-  readonly scheduleContext?: {
-    readonly draft: WorkScheduleDraft;
-    readonly runDate: string;
-    readonly timingOverrides?: readonly BlueprintNodeOverride[];
-    readonly legacyTitles?: readonly PrivateScheduleTitle[];
-    readonly rootPlacement?: PrivateScheduleRootPlacement;
-    readonly placementPreview?: SchedulePlacementPreview;
-    /** Verified authored structure for an inline private root; resolves only on its own transaction. */
-    readonly privateStructure?: PrivateScheduleStructureGrant;
-  };
+  readonly scheduleContext?: TrustedCreationScheduleContext;
   readonly scheduleBinding?: ScheduleRootBinding;
+}
+
+/** Optional blueprint parameters attached to a work creation command. */
+export interface WorkCreationBlueprintOptions {
+  readonly previewToken?: string | undefined;
+  readonly creationTeamId?: TeamId | undefined;
+  readonly optionalChoices: readonly OptionalChoice[];
 }
 
 /** An authenticated ordinary create command, correlated with its existing request body. */
@@ -72,21 +85,23 @@ export type WorkCreationCommand<K extends WorkKind = WorkKind> = {
     readonly caller: ActorCtx;
     readonly kind: P;
     readonly body: WorkCreateBodyByKind[P];
-    readonly blueprint?: {
-      readonly previewToken?: string | undefined;
-      readonly creationTeamId?: TeamId | undefined;
-      readonly optionalChoices: readonly OptionalChoice[];
-    };
+    readonly blueprint?: WorkCreationBlueprintOptions;
     readonly invocation: TrustedCreationInvocation;
   };
 }[K];
+
+/** Retained recurrence series binding carried by a trusted creation authority. */
+export interface TrustedCreationSeriesBinding {
+  readonly seriesId: string;
+  readonly revisionId: string;
+}
 
 /** Existing adapters retain their actual authority; a missing creator is never a fake human. */
 export interface TrustedCreationAuthority {
   readonly kind: 'retained-recurrence';
   readonly orgId: string;
   readonly actorId: null;
-  readonly binding: { readonly seriesId: string; readonly revisionId: string };
+  readonly binding: TrustedCreationSeriesBinding;
   /** Opaque identity checked against the transaction that authorized the retained binding. */
   readonly proof: object;
 }
@@ -173,23 +188,38 @@ export interface WorkCreationResult extends OrdinaryWorkMutation {
   readonly resolvedManifest: readonly ResolvedVersionAtPath[];
 }
 
+/** Root entry in a batched work creation command. */
+export interface WorkCreationBatchRoot {
+  readonly key: string;
+  readonly command: OrdinaryWorkCommand;
+}
+
+/** Field-level schedule timing metadata attached to a batched creation command. */
+export interface WorkCreationBatchScheduleFieldTiming {
+  readonly timing: WorkScheduleFieldTiming;
+  readonly absentFields: readonly WorkScheduleFieldTarget[];
+}
+
 /** Trusted plan/legacy forest roots, sharing one receipt and tenant authority. */
 export interface WorkCreationBatchCommand {
-  readonly roots: readonly { readonly key: string; readonly command: OrdinaryWorkCommand }[];
+  readonly roots: readonly WorkCreationBatchRoot[];
   readonly edges: readonly ResolvedInvocationEdge[];
   readonly invocation: TrustedCreationInvocation;
   /** Private qualified timing remains outside reusable definitions and public create DTOs. */
   readonly scheduleTiming?: WorkScheduleForest['timing'];
-  readonly scheduleFieldTiming?: {
-    readonly timing: WorkScheduleFieldTiming;
-    readonly absentFields: readonly WorkScheduleFieldTarget[];
-  };
+  readonly scheduleFieldTiming?: WorkCreationBatchScheduleFieldTiming;
+}
+
+/** Endpoint reference within a resolved cross-root invocation edge. */
+export interface ResolvedInvocationEdgeRef {
+  readonly rootKey: string;
+  readonly path: readonly string[];
 }
 
 /** A validated ordinary dependency joining roots in an existing trusted forest. */
 export interface ResolvedInvocationEdge {
-  readonly blocker: { readonly rootKey: string; readonly path: readonly string[] };
-  readonly blocked: { readonly rootKey: string; readonly path: readonly string[] };
+  readonly blocker: ResolvedInvocationEdgeRef;
+  readonly blocked: ResolvedInvocationEdgeRef;
 }
 
 /** Aggregate result for one existing plan or recurrence transaction. */

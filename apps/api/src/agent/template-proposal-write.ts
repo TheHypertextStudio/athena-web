@@ -14,6 +14,13 @@ import { ConflictError } from '../error';
 import { templateProposalRecipient } from './template-proposal-recipient';
 import { requireLabelSuggestionKind } from './template-label-policy';
 
+/** Outcome metadata recorded when a template proposal has been applied. */
+export interface TemplateProposalAppliedResult {
+  readonly templateId: string;
+  readonly revision: number;
+  readonly changeSetId: string;
+}
+
 /** A proposed definition or a draft already written by its verified executor. */
 export interface TemplateProposalWrite {
   readonly sessionId: string;
@@ -24,11 +31,7 @@ export interface TemplateProposalWrite {
   readonly toolUseId?: string;
   readonly proposalGroupId?: string;
   readonly execute?: boolean;
-  readonly applied?: {
-    readonly templateId: string;
-    readonly revision: number;
-    readonly changeSetId: string;
-  };
+  readonly applied?: TemplateProposalAppliedResult;
 }
 
 /** Safe notification reference; proposed documents never enter the generic Inbox body. */

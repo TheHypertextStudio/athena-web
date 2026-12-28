@@ -35,6 +35,11 @@ import { conditionalWriteFor } from './work-schedule-conditional';
 
 export { describeRoute, resolver };
 
+/** Extra OpenAPI route options extended with Docket's idempotency extension header. */
+export type DocketDescribeRouteOptions = DescribeRouteOptions & {
+  readonly 'x-docket-idempotency'?: IdempotencyReceiptMode;
+};
+
 /** Options for {@link apiDoc}. */
 export interface ApiDocOptions {
   /** Resource group tag (one per resource) — renders as a Scalar sidebar section. */
@@ -68,7 +73,7 @@ export interface ApiDocOptions {
   /** Description of the success response body (default 'Success.'). */
   responseDescription?: string;
   /** Extra `describeRoute` fields such as operation-specific response headers or extensions. */
-  extra?: DescribeRouteOptions & { readonly 'x-docket-idempotency'?: IdempotencyReceiptMode };
+  extra?: DocketDescribeRouteOptions;
 }
 
 /**
@@ -122,34 +127,33 @@ function isOperationContract(
 type DocumentedSchema =
   ReturnType<typeof resolver> | { readonly type: 'string'; readonly format?: 'uri' | 'binary' };
 
+interface DocumentedHeader {
+  readonly description: string;
+  readonly schema: DocumentedSchema;
+}
+
+interface DocumentedExample {
+  readonly summary: string;
+  readonly value: string;
+}
+
+interface DocumentedSseEvent {
+  readonly name: string;
+  readonly description: string;
+  readonly schema: unknown;
+  readonly example: string;
+}
+
+interface DocumentedMediaContent {
+  readonly schema: DocumentedSchema;
+  readonly examples?: Readonly<Record<string, DocumentedExample>>;
+  readonly 'x-docket-events'?: readonly DocumentedSseEvent[];
+}
+
 interface DocumentedResponse {
   readonly description: string;
-  readonly headers?: Readonly<
-    Record<
-      string,
-      {
-        readonly description: string;
-        readonly schema: DocumentedSchema;
-      }
-    >
-  >;
-  readonly content?: Readonly<
-    Record<
-      string,
-      {
-        readonly schema: DocumentedSchema;
-        readonly examples?: Readonly<
-          Record<string, { readonly summary: string; readonly value: string }>
-        >;
-        readonly 'x-docket-events'?: readonly {
-          readonly name: string;
-          readonly description: string;
-          readonly schema: unknown;
-          readonly example: string;
-        }[];
-      }
-    >
-  >;
+  readonly headers?: Readonly<Record<string, DocumentedHeader>>;
+  readonly content?: Readonly<Record<string, DocumentedMediaContent>>;
 }
 
 function successResponse(outcome: ApiSuccess): DocumentedResponse {

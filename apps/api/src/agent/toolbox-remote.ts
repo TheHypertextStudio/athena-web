@@ -44,12 +44,16 @@ export type RemoteToolboxExecutor =
       readonly agentId: string;
     };
 
+/** Active remote MCP session entry keyed by server identifier. */
+export interface RemoteToolboxSessionEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly session: RemoteMcpSession;
+}
+
 /** Result of opening every connected remote MCP server for a session. */
 export interface OpenedRemoteToolbox {
-  readonly remoteSessions: Map<
-    string,
-    { readonly id: string; readonly name: string; readonly session: RemoteMcpSession }
-  >;
+  readonly remoteSessions: Map<string, RemoteToolboxSessionEntry>;
   readonly remoteDefs: readonly TurnToolDef[];
   readonly remoteAnnotations: ReadonlyMap<string, ToolAnnotationHints>;
 }

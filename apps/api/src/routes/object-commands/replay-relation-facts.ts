@@ -17,12 +17,15 @@ import type { Tx } from '../../services/object-command-targets';
 
 import type { ObjectKind } from './shared';
 
+/** Resolved label extended with its owning team identifier for replay checks. */
+export type ReplayResolvedLabel = ResolvedLabel & { readonly teamId: string | null };
+
 /** Existing relation state and label catalog facts loaded for replay preflight. */
 export interface ReplayRelationFacts {
   readonly existing: ReadonlySet<string>;
   readonly targetIds: ReadonlySet<string>;
   readonly attachedLabelIdsByObject: ReadonlyMap<string, readonly string[]>;
-  readonly labelsById: ReadonlyMap<string, ResolvedLabel & { readonly teamId: string | null }>;
+  readonly labelsById: ReadonlyMap<string, ReplayResolvedLabel>;
 }
 
 interface LoadLabelFactsInput {

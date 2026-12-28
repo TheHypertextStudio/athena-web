@@ -25,23 +25,38 @@ const attachments = {
   program: { table: programLabel, subject: programLabel.programId },
 };
 
+/** Minimal label group or label reference included in suggestion context. */
+export interface LabelSuggestionRef {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Work item summary included in a label template suggestion prompt context. */
+export interface LabelSuggestionWorkSummary {
+  readonly id: string;
+  readonly kind: LabelTemplateSuggestionSelection['kind'];
+  readonly name: string;
+  readonly description: string | null;
+}
+
+/** Serializable context payload for a label template suggestion. */
+export interface LabelSuggestionPromptContext {
+  readonly labelGroup: LabelSuggestionRef;
+  readonly label: LabelSuggestionRef;
+  readonly work: readonly LabelSuggestionWorkSummary[];
+}
+
+/** Database rows backing a label template suggestion context. */
+export interface LabelSuggestionFacts {
+  readonly group: LabelGroupRow;
+  readonly label: LabelRow;
+  readonly rows: readonly TemplateWorkRow[];
+}
+
 /** Authorized prose for the private transcript and complete source facts used only for hashing. */
 export interface LabelSuggestionContext {
-  readonly context: {
-    readonly labelGroup: { readonly id: string; readonly name: string };
-    readonly label: { readonly id: string; readonly name: string };
-    readonly work: readonly {
-      readonly id: string;
-      readonly kind: LabelTemplateSuggestionSelection['kind'];
-      readonly name: string;
-      readonly description: string | null;
-    }[];
-  };
-  readonly facts: {
-    readonly group: LabelGroupRow;
-    readonly label: LabelRow;
-    readonly rows: readonly TemplateWorkRow[];
-  };
+  readonly context: LabelSuggestionPromptContext;
+  readonly facts: LabelSuggestionFacts;
 }
 
 async function checkedLabel(

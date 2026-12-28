@@ -66,12 +66,19 @@ export interface SystemPromptInput {
   readonly subjectTask?: TurnSubjectTask | undefined;
 }
 
+/** Summary counts of items inside an active plan draft. */
+export interface ActivePlanCounts {
+  readonly projects: number;
+  readonly tasks: number;
+  readonly draft: number;
+}
+
 /** What the prompt says about the plan a session is currently shaping. */
 export interface ActivePlanContext {
   readonly id: string;
   readonly title: string;
   readonly revision: number;
-  readonly counts: { readonly projects: number; readonly tasks: number; readonly draft: number };
+  readonly counts: ActivePlanCounts;
 }
 
 /**

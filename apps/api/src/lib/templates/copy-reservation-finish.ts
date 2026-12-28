@@ -7,13 +7,16 @@ import {
   type TemplateCopyReservation,
 } from './copy-reservation-proof';
 import type { TemplateTransaction } from './persistence';
+/** Post-write fingerprint entry paired with its copy reservation key. */
+export interface TemplateCopyStateFingerprint {
+  readonly key: string;
+  readonly fingerprint: string;
+}
+
 /** Original exact per-entry receipt hashes, computed from canonical final rows and explicit offerings. */
 export interface TemplateCopyFinishInput {
   readonly receiptId: string;
-  readonly afterStateFingerprints: readonly {
-    readonly key: string;
-    readonly fingerprint: string;
-  }[];
+  readonly afterStateFingerprints: readonly TemplateCopyStateFingerprint[];
 }
 /** Complete the same atomic installation; a partial bundle must never survive transaction commit. */
 export async function finishTemplateCopyBundleInTransaction(

@@ -48,27 +48,33 @@ export interface OAuthBearerStateLookup {
   readonly grantId: string | null;
 }
 
+/** Registered JWT verification constraints for an OAuth bearer token. */
+export interface OAuthBearerVerifyOptions {
+  readonly issuer: string;
+  readonly audience: string;
+  readonly jwksUrl: string;
+}
+
+/** Input required to materialize a pre-cutover trusted MCP grant under lock. */
+export interface EnsureLegacyGrantInput {
+  readonly lookup: OAuthBearerStateLookup;
+  readonly issuedAtSeconds: number;
+  readonly expiresAtSeconds: number;
+  readonly expectedResource: string;
+  readonly now: Date;
+}
+
 /** Replaceable cryptographic and persistence ports used by verifier behavior tests. */
 export interface OAuthBearerDependencies {
   /** Verify signature and registered JWT constraints against the authorization server. */
   readonly verifyToken: (
     token: string,
-    options: {
-      readonly issuer: string;
-      readonly audience: string;
-      readonly jwksUrl: string;
-    },
+    options: OAuthBearerVerifyOptions,
   ) => Promise<Record<string, unknown>>;
   /** Load current user, client, grant, consent, and denylist state. */
   readonly loadLiveState: (lookup: OAuthBearerStateLookup) => Promise<OAuthBearerLiveState | null>;
   /** Materialize an eligible pre-cutover trusted MCP grant under the client row lock. */
-  readonly ensureLegacyGrant?: (input: {
-    readonly lookup: OAuthBearerStateLookup;
-    readonly issuedAtSeconds: number;
-    readonly expiresAtSeconds: number;
-    readonly expectedResource: string;
-    readonly now: Date;
-  }) => Promise<boolean>;
+  readonly ensureLegacyGrant?: (input: EnsureLegacyGrantInput) => Promise<boolean>;
 }
 
 /** Resource-specific constraints applied after signature verification. */

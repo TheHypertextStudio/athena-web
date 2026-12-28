@@ -250,6 +250,21 @@ export function placementUnder(local: Placed | undefined, refs: ItemRefs): Place
   };
 }
 
+/** Workflow state fields resolved for a newly placed task. */
+export interface PlaceTaskState {
+  statusId: string;
+  state: string;
+  completedAt: Date | null;
+  canceledAt: Date | null;
+}
+
+/** Optional blueprint preview and selection options when placing templated work. */
+export interface PlaceBlueprintOptions {
+  readonly previewToken?: string | undefined;
+  readonly creationTeamId?: TeamId | undefined;
+  readonly optionalChoices: readonly OptionalChoice[];
+}
+
 /** Everything one item needs to be placed, with parents and descriptors already resolved. */
 export interface PlaceInput {
   readonly origin?: RecordedOrigin;
@@ -261,23 +276,14 @@ export interface PlaceInput {
   readonly at: Placement;
   readonly teamId: string;
   /** The workflow state a new task lands in, already resolved against its team. */
-  readonly state: {
-    statusId: string;
-    state: string;
-    completedAt: Date | null;
-    canceledAt: Date | null;
-  };
+  readonly state: PlaceTaskState;
   readonly assigneeId: string | null;
   readonly delegateId?: string | null;
   readonly cycleId?: string | null;
   readonly leadTeamId?: string | null;
   readonly ownerId: string | null;
   readonly leadId: string | null;
-  readonly blueprint?: {
-    readonly previewToken?: string | undefined;
-    readonly creationTeamId?: TeamId | undefined;
-    readonly optionalChoices: readonly OptionalChoice[];
-  };
+  readonly blueprint?: PlaceBlueprintOptions;
 }
 
 /** A transaction handle from {@link serializableTx}. */

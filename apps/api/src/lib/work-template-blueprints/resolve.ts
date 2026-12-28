@@ -62,12 +62,15 @@ function privateRoot(
 /** Internal invocation policy; clients cannot supply publication or archive-binding authority. */
 export type BlueprintResolutionMode = 'create' | 'publish' | 'retained_schedule';
 
+/** Work type offering mapped to the team identifiers that publish it. */
+export interface ResolvedBlueprintOffering {
+  readonly workTypeId: string;
+  readonly teamIds: readonly string[];
+}
+
 /** Frozen closure plus destination offerings checked after parent/team rules resolve. */
 export interface ResolvedBlueprintClosure extends ResolvedBlueprintGraph {
-  readonly offerings: readonly {
-    readonly workTypeId: string;
-    readonly teamIds: readonly string[];
-  }[];
+  readonly offerings: readonly ResolvedBlueprintOffering[];
 }
 
 async function discover(

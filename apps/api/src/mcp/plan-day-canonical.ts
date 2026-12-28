@@ -21,6 +21,14 @@ import { planningPatterns } from './plan-patterns';
 import { jsonResult } from './result';
 import { requireScope } from './scope';
 
+/** Task deferral arguments for a canonical `plan_day` invocation. */
+export interface CanonicalPlanDayDeferInput {
+  readonly taskId: string;
+  readonly organizationId?: string | undefined;
+  readonly targetDate?: string | undefined;
+  readonly reason?: DeferralReason | string | undefined;
+}
+
 /** Input payload for canonical `plan_day` modes. */
 export interface CanonicalPlanDayInput {
   readonly orgId?: string | undefined;
@@ -31,14 +39,7 @@ export interface CanonicalPlanDayInput {
   readonly expectedRevision?: number | undefined;
   readonly resumeStep?: 'review_yesterday' | 'plan_today' | 'review_plan' | undefined;
   readonly draft?: Record<string, unknown> | undefined;
-  readonly defer?:
-    | {
-        readonly taskId: string;
-        readonly organizationId?: string | undefined;
-        readonly targetDate?: string | undefined;
-        readonly reason?: DeferralReason | string | undefined;
-      }
-    | undefined;
+  readonly defer?: CanonicalPlanDayDeferInput | undefined;
 }
 
 interface CanonicalDeps {

@@ -11,6 +11,13 @@ const WEEKDAY = {
   sunday: 6,
 } as const;
 
+/** Work location payload inside a Microsoft work plan fixture. */
+export interface MicrosoftWorkPlanFixtureLocation {
+  readonly type: 'office' | 'remote';
+  readonly displayName: string;
+  readonly placeId?: string | null;
+}
+
 /** Minimal work-plan recurrence fixture mirroring Graph's scheduled occurrence concepts. */
 export interface MicrosoftWorkPlanFixture {
   readonly daysOfWeek: readonly (keyof typeof WEEKDAY)[];
@@ -19,11 +26,7 @@ export interface MicrosoftWorkPlanFixture {
   readonly startDate: string;
   readonly endDate: string | null;
   readonly timeZone: string;
-  readonly location: {
-    readonly type: 'office' | 'remote';
-    readonly displayName: string;
-    readonly placeId?: string | null;
-  };
+  readonly location: MicrosoftWorkPlanFixtureLocation;
 }
 
 /** Convert a Graph clock string to a minute-of-day. */

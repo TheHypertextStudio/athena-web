@@ -232,15 +232,15 @@ function flattenContent(result: CallToolResult): string {
  * @param executor - The persisted Athena owner or registered-agent identity.
  * @returns the connected {@link Toolbox}.
  */
+interface ListedFirstPartyToolAnnotations {
+  readonly readOnlyHint?: boolean | undefined;
+  readonly destructiveHint?: boolean | undefined;
+  readonly openWorldHint?: boolean | undefined;
+}
+
 /** One listed first-party tool, as far as the hint mapping needs to see it. */
 interface ListedFirstPartyTool {
-  readonly annotations?:
-    | {
-        readonly readOnlyHint?: boolean | undefined;
-        readonly destructiveHint?: boolean | undefined;
-        readonly openWorldHint?: boolean | undefined;
-      }
-    | undefined;
+  readonly annotations?: ListedFirstPartyToolAnnotations | undefined;
   readonly _meta?: Readonly<Record<string, unknown>> | undefined;
 }
 

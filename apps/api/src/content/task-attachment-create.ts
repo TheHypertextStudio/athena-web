@@ -8,11 +8,17 @@ import type { z } from 'zod';
 import { recordTaskChanges } from '../lib/task-audit';
 import { enqueueSearchUpsert } from '../search/write-through';
 
+/** Minimal task identifier and title for attachment creation. */
+export interface TaskAttachmentTarget {
+  readonly id: string;
+  readonly title: string;
+}
+
 /** The task receiving an attachment, and who is adding it. */
 export interface TaskAttachmentHost {
   readonly orgId: string;
   readonly actorId: string;
-  readonly task: { readonly id: string; readonly title: string };
+  readonly task: TaskAttachmentTarget;
 }
 
 /**

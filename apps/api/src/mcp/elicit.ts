@@ -22,6 +22,30 @@ export interface EnumField {
   enum: string[];
 }
 
+/** Subset of MCP client capabilities inspected for elicitation support. */
+export interface ElicitationClientCapabilities {
+  readonly elicitation?: unknown;
+}
+
+/** Object JSON schema sent with an MCP elicitation request. */
+export interface ElicitationRequestedSchema {
+  type: 'object';
+  properties: Record<string, EnumField>;
+  required?: string[];
+}
+
+/** Parameters passed to an MCP client's `elicitInput` request. */
+export interface ElicitInputParams {
+  message: string;
+  requestedSchema: ElicitationRequestedSchema;
+}
+
+/** Response returned by an MCP client's `elicitInput` request. */
+export interface ElicitInputResult {
+  action: string;
+  content?: Record<string, unknown> | undefined;
+}
+
 /**
  * The two server methods asking a question needs.
  *
@@ -31,15 +55,8 @@ export interface EnumField {
  * shape instead of the class also means this module can be exercised without standing up a server.
  */
 export interface Elicitor {
-  getClientCapabilities(): { readonly elicitation?: unknown } | undefined;
-  elicitInput(params: {
-    message: string;
-    requestedSchema: {
-      type: 'object';
-      properties: Record<string, EnumField>;
-      required?: string[];
-    };
-  }): Promise<{ action: string; content?: Record<string, unknown> | undefined }>;
+  getClientCapabilities(): ElicitationClientCapabilities | undefined;
+  elicitInput(params: ElicitInputParams): Promise<ElicitInputResult>;
 }
 
 /** How many candidates are worth putting in front of a person as a list. */

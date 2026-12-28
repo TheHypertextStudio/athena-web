@@ -133,16 +133,23 @@ export function buildSlackAuthorizeUrl(state: string): string | null {
   return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
 }
 
+interface SlackAccessTeam {
+  readonly id?: string;
+  readonly name?: string;
+}
+
+interface SlackAccessAuthedUser {
+  readonly id?: string;
+  readonly access_token?: string;
+  readonly scope?: string;
+}
+
 /** The subset of Slack's `oauth.v2.access` response the exchange reads. */
 interface SlackAccessResponse {
   readonly ok?: boolean;
   readonly error?: string;
-  readonly team?: { readonly id?: string; readonly name?: string };
-  readonly authed_user?: {
-    readonly id?: string;
-    readonly access_token?: string;
-    readonly scope?: string;
-  };
+  readonly team?: SlackAccessTeam;
+  readonly authed_user?: SlackAccessAuthedUser;
 }
 
 /**

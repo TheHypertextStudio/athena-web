@@ -6,16 +6,19 @@ import { trackedFields, type RecordedChange } from '../../mcp/change-set';
 import type { TemplateTransaction } from '../templates/persistence';
 import type { BlueprintStoredWork, BlueprintWorkRef } from './snapshot-types';
 
+/** Pending native occurrence completion to reconcile after commit. */
+export interface BlueprintNativeCompletion {
+  readonly occurrenceId: string;
+  readonly actorId: string;
+  readonly initiatingWork: BlueprintWorkRef;
+}
+
 /** Existing receipt entries and deferred row projections; caller owns transaction and receipt. */
 export interface BlueprintReflowResult {
   readonly changes: readonly RecordedChange[];
   readonly rows: readonly BlueprintStoredWork[];
   /** Native occurrence completion is reconciled only after the enclosing ordinary mutation commits. */
-  readonly nativeCompletions?: readonly {
-    readonly occurrenceId: string;
-    readonly actorId: string;
-    readonly initiatingWork: BlueprintWorkRef;
-  }[];
+  readonly nativeCompletions?: readonly BlueprintNativeCompletion[];
 }
 /** Exact authorized relative date writes; public and private ownership remain separate. */
 export interface BlueprintDerivedDateWrite {

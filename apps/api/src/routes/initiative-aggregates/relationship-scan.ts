@@ -83,12 +83,17 @@ interface LoadVisibleChildrenInput {
   readonly scanBudget: RelationshipScanBudget;
 }
 
+interface PendingDescendant {
+  readonly id: string;
+  readonly firstHop: string;
+}
+
 interface DescendantTraversalState {
   readonly rowsById: Map<string, InitiativeRow>;
   readonly descendants: string[];
   readonly inheritedThrough: Map<string, string>;
   readonly seenDescendants: Set<string>;
-  readonly pending: { readonly id: string; readonly firstHop: string }[];
+  readonly pending: PendingDescendant[];
 }
 
 /** Create one raw-candidate budget, including one overflow probe beyond the row ceiling. */

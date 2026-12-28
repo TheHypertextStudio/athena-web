@@ -10,10 +10,16 @@ import { enqueueBlobCleanup, processAttachmentBlobCleanup } from './deliverable-
 import { deliverableOut, draftBlobKey, draftOwnerWhere, uploadOwner } from './deliverable-model';
 import type { AttachmentRow, DraftOwner } from './deliverable-model';
 
+interface DraftStorageFile {
+  readonly name: string;
+  readonly type: string;
+  readonly bytes: Uint8Array;
+}
+
 interface DraftStorageInput {
   readonly orgId: string;
   readonly actorId: string;
-  readonly file: { readonly name: string; readonly type: string; readonly bytes: Uint8Array };
+  readonly file: DraftStorageFile;
   readonly title: string | undefined;
   readonly uploadId: string | undefined;
   readonly owner: DraftOwner;

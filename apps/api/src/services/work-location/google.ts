@@ -10,18 +10,33 @@ import type {
 
 const GOOGLE_WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
+/** Office location metadata returned by Google Calendar working location events. */
+export interface GoogleOfficeLocationProperties {
+  readonly buildingId?: string;
+  readonly floorId?: string;
+  readonly floorSectionId?: string;
+  readonly deskId?: string;
+  readonly label?: string;
+}
+
+/** Custom location label returned by Google Calendar working location events. */
+export interface GoogleCustomLocationProperties {
+  readonly label?: string;
+}
+
 /** Google working-location properties preserved by the canonical provider binding. */
 export interface GoogleWorkingLocationProperties {
   readonly type?: 'homeOffice' | 'officeLocation' | 'customLocation';
   readonly homeOffice?: Record<string, never>;
-  readonly officeLocation?: {
-    readonly buildingId?: string;
-    readonly floorId?: string;
-    readonly floorSectionId?: string;
-    readonly deskId?: string;
-    readonly label?: string;
-  };
-  readonly customLocation?: { readonly label?: string };
+  readonly officeLocation?: GoogleOfficeLocationProperties;
+  readonly customLocation?: GoogleCustomLocationProperties;
+}
+
+/** Date or timestamp boundary on a Google Calendar working location event. */
+export interface GoogleWorkingLocationEventTime {
+  readonly date?: string;
+  readonly dateTime?: string;
+  readonly timeZone?: string;
 }
 
 /** Subset of a Google Calendar Event used by the dedicated work-location feed. */
@@ -31,19 +46,11 @@ export interface GoogleWorkingLocationEvent {
   readonly status?: string;
   readonly updated?: string;
   readonly etag?: string;
-  readonly start?: {
-    readonly date?: string;
-    readonly dateTime?: string;
-    readonly timeZone?: string;
-  };
-  readonly end?: { readonly date?: string; readonly dateTime?: string; readonly timeZone?: string };
+  readonly start?: GoogleWorkingLocationEventTime;
+  readonly end?: GoogleWorkingLocationEventTime;
   readonly recurrence?: readonly string[];
   readonly recurringEventId?: string;
-  readonly originalStartTime?: {
-    readonly date?: string;
-    readonly dateTime?: string;
-    readonly timeZone?: string;
-  };
+  readonly originalStartTime?: GoogleWorkingLocationEventTime;
   readonly workingLocationProperties?: GoogleWorkingLocationProperties;
 }
 

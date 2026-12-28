@@ -73,14 +73,16 @@ export function meterTurnRuntime(
   };
 }
 
+interface ProviderMessageUsage {
+  readonly input_tokens: number;
+  readonly output_tokens: number;
+  readonly cache_read_input_tokens?: number | null;
+  readonly cache_creation_input_tokens?: number | null;
+}
+
 interface ProviderMessage {
   readonly model: string;
-  readonly usage: {
-    readonly input_tokens: number;
-    readonly output_tokens: number;
-    readonly cache_read_input_tokens?: number | null;
-    readonly cache_creation_input_tokens?: number | null;
-  };
+  readonly usage: ProviderMessageUsage;
 }
 
 /** Capture the SDK response before its consumer parses output, including malformed responses. */

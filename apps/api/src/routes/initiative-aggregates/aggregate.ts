@@ -50,16 +50,24 @@ interface AggregateHierarchyContext {
   readonly visibleOrganizationIds: readonly string[];
 }
 
+interface InitiativeProgramLink {
+  readonly initiativeId: string;
+  readonly row: typeof program.$inferSelect;
+}
+
+interface InitiativeProjectLink {
+  readonly initiativeId: string;
+  readonly row: typeof project.$inferSelect;
+}
+
+interface InitiativeLabelLink {
+  readonly row: typeof label.$inferSelect;
+}
+
 interface AggregateCollections {
-  readonly programLinks: readonly {
-    readonly initiativeId: string;
-    readonly row: typeof program.$inferSelect;
-  }[];
-  readonly projectLinks: readonly {
-    readonly initiativeId: string;
-    readonly row: typeof project.$inferSelect;
-  }[];
-  readonly labelLinks: readonly { readonly row: typeof label.$inferSelect }[];
+  readonly programLinks: readonly InitiativeProgramLink[];
+  readonly projectLinks: readonly InitiativeProjectLink[];
+  readonly labelLinks: readonly InitiativeLabelLink[];
   readonly resourceRows: readonly (typeof attachment.$inferSelect)[];
   readonly updateRows: readonly (typeof update.$inferSelect)[];
   readonly orgNameById: ReadonlyMap<string, string>;

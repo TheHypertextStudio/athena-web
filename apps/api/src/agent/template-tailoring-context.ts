@@ -25,16 +25,25 @@ export interface TailoringCaller {
   readonly actorId: string;
   readonly userId: string;
 }
+/** Conversation excerpt included in template tailoring context. */
+export interface TailoringConversationSnippet {
+  id: string;
+  text: string;
+}
+
+/** Imported work summary included in template tailoring context. */
+export interface TailoringImportedWorkItem {
+  id: string;
+  title: string;
+  description: string | null;
+  integrationId: string | null;
+  externalId: string | null;
+}
+
 /** Authorized reusable context stripped of provider reasoning and tool results. */
 export interface TailoringContext {
-  readonly conversations: readonly { id: string; text: string }[];
-  readonly importedWork: readonly {
-    id: string;
-    title: string;
-    description: string | null;
-    integrationId: string | null;
-    externalId: string | null;
-  }[];
+  readonly conversations: readonly TailoringConversationSnippet[];
+  readonly importedWork: readonly TailoringImportedWorkItem[];
 }
 
 /** Check identity before reading any selected source metadata or body. */

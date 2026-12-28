@@ -31,16 +31,19 @@ export interface LegacyScheduleAssertion {
   readonly schedule: WorkLocationSchedule;
 }
 
+/** One-off replacement schedule variants permitted in legacy schedule exceptions. */
+export type LegacyReplacementSchedule = Extract<
+  WorkLocationSchedule,
+  { type: 'one_off_all_day' | 'one_off_timed' }
+>;
+
 /** Minimal legacy occurrence exception shape required by the pure migration planner. */
 export interface LegacyScheduleException {
   readonly assertionId: string;
   readonly date: string;
   readonly action: string;
   readonly replacementPlaceId: string | null;
-  readonly replacementSchedule: Extract<
-    WorkLocationSchedule,
-    { type: 'one_off_all_day' | 'one_off_timed' }
-  > | null;
+  readonly replacementSchedule: LegacyReplacementSchedule | null;
 }
 
 type LegacyMigrationConflictReason =

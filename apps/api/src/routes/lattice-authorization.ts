@@ -36,24 +36,30 @@ const AUTHORIZATION_ATTEMPT_TTL_MS = 10 * 60 * 1000;
 /** Coarse application-owned result safe to return to Settings. */
 export type LatticeAuthorizationResult = 'connected' | 'declined' | 'error' | 'scopes';
 
+/** OAuth query parameters passed to FedCM during Lattice authorization. */
+export interface LatticeAuthorizationFedcmParams {
+  readonly purpose: 'oauth_authorization';
+  readonly redirect_uri: string;
+  readonly resource: string;
+  readonly scope: string;
+  readonly state: string;
+  readonly code_challenge: string;
+  readonly code_challenge_method: 'S256';
+}
+
+/** FedCM configuration returned when starting a Lattice authorization attempt. */
+export interface LatticeAuthorizationFedcm {
+  readonly configUrl: string;
+  readonly clientId: string;
+  readonly params: LatticeAuthorizationFedcmParams;
+}
+
 /** Browser-safe inputs for one redirect or active FedCM ceremony. */
 export interface StartedLatticeAuthorization {
   readonly attemptId: string;
   readonly expiresAt: string;
   readonly authorizationUrl: string;
-  readonly fedcm: {
-    readonly configUrl: string;
-    readonly clientId: string;
-    readonly params: {
-      readonly purpose: 'oauth_authorization';
-      readonly redirect_uri: string;
-      readonly resource: string;
-      readonly scope: string;
-      readonly state: string;
-      readonly code_challenge: string;
-      readonly code_challenge_method: 'S256';
-    };
-  };
+  readonly fedcm: LatticeAuthorizationFedcm;
 }
 
 /** One attempt row after its owner binding has been checked. */

@@ -318,10 +318,16 @@ export interface BlockMove {
   readonly minutesShifted: number;
 }
 
+/** Calendar block displaced during a day reorganization pass. */
+export interface DisplacedCalendarBlock {
+  calendarItemId: string;
+  title: string;
+}
+
 /** The result of re-cutting the rest of a day. */
 export interface ReorganizeResult {
   readonly moves: readonly BlockMove[];
-  readonly displaced: readonly { calendarItemId: string; title: string }[];
+  readonly displaced: readonly DisplacedCalendarBlock[];
   readonly driftMinutes: number;
 }
 

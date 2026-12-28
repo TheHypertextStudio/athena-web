@@ -21,9 +21,15 @@ export function jsonRead(uri: URL, dto: unknown): ReadResourceResult {
   };
 }
 
+interface ActiveHumanMembershipOrg {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 interface ActiveHumanMembership {
   readonly actorId: string;
-  readonly org: { id: string; name: string; slug: string };
+  readonly org: ActiveHumanMembershipOrg;
 }
 
 /** Load the caller's currently active human memberships, including their per-org actor ids. */

@@ -154,6 +154,20 @@ export async function loadDependencyFacts(
   return { blockedTaskIds, impactByTaskId };
 }
 
+/** Completed and total task counts for a project in status rollups. */
+export interface StatusProjectProgress {
+  readonly completed: number;
+  readonly total: number;
+}
+
+/** Health distribution counts for an initiative in status rollups. */
+export interface StatusInitiativeProgress {
+  readonly onTrack: number;
+  readonly atRisk: number;
+  readonly offTrack: number;
+  readonly total: number;
+}
+
 /** The Projects and Initiatives Today's status cards may show, with what each card needs. */
 export interface StatusWork {
   readonly projectRows: ProjectRow[];
@@ -161,19 +175,8 @@ export interface StatusWork {
   readonly initiativeLinks: InitiativeLink[];
   readonly milestones: (typeof milestone.$inferSelect)[];
   readonly updates: StatusUpdateRow[];
-  readonly projectProgress: ReadonlyMap<
-    string,
-    { readonly completed: number; readonly total: number }
-  >;
-  readonly initiativeProgress: ReadonlyMap<
-    string,
-    {
-      readonly onTrack: number;
-      readonly atRisk: number;
-      readonly offTrack: number;
-      readonly total: number;
-    }
-  >;
+  readonly projectProgress: ReadonlyMap<string, StatusProjectProgress>;
+  readonly initiativeProgress: ReadonlyMap<string, StatusInitiativeProgress>;
 }
 
 async function selectStatusProjects(

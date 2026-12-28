@@ -61,12 +61,17 @@ interface BatchedActor {
   readonly workspaceName: string;
 }
 
+interface BatchedWorkSourceAncestor {
+  readonly kind: ResourceKind;
+  readonly id: string;
+}
+
 interface BatchedWorkSource {
   readonly id: string;
   readonly type: WorkSourceType;
   readonly workspaceId: string;
   readonly label: string;
-  readonly ancestors: readonly { readonly kind: ResourceKind; readonly id: string }[];
+  readonly ancestors: readonly BatchedWorkSourceAncestor[];
 }
 
 interface BatchedDisplaySnapshot {

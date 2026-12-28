@@ -205,11 +205,16 @@ async function insertProposalActivity(input: InsertProposalActivityInput): Promi
   return activity.id;
 }
 
+interface CompletedTerminalOutcome {
+  readonly outcome: 'completed';
+  readonly payload: unknown;
+}
+
 interface ProposeResultInTxInput {
   readonly tx: LatticeTransaction;
   readonly row: DelegationRow;
   readonly report: string;
-  readonly terminalOutcome: { readonly outcome: 'completed'; readonly payload: unknown };
+  readonly terminalOutcome: CompletedTerminalOutcome;
   readonly relayCursor: string;
   readonly now: Date;
 }

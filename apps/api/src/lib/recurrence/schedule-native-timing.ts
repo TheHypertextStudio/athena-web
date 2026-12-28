@@ -21,11 +21,13 @@ export interface NativeScheduleDateChange {
   readonly field: BlueprintDateField;
   readonly value: string | null;
 }
+type V1OwnershipAnchor = Extract<
+  NativeScheduleDateOwnership['anchor'],
+  { readonly kind: 'run' | 'work' }
+>;
+
 type V1Ownership = Omit<NativeScheduleDateOwnership, 'anchor'> & {
-  readonly anchor: Extract<
-    NativeScheduleDateOwnership['anchor'],
-    { readonly kind: 'run' | 'work' }
-  >;
+  readonly anchor: V1OwnershipAnchor;
 };
 function anchorField(kind: string): BlueprintDateField {
   return kind === 'task' ? 'dueDate' : 'targetDate';

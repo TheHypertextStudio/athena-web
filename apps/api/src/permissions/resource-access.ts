@@ -34,10 +34,15 @@ export interface CallerOrgAccess {
   readonly isGuest: boolean;
 }
 
+interface ResourceChainRef {
+  kind: GrantableResourceKind;
+  id: string;
+}
+
 interface ResourceFacts {
   readonly organizationId: string;
   readonly visibility: 'public' | 'private';
-  readonly chain: readonly { kind: GrantableResourceKind; id: string }[];
+  readonly chain: readonly ResourceChainRef[];
 }
 
 interface CallerGrant {

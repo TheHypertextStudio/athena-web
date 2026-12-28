@@ -72,8 +72,12 @@ async function sourceHasPendingWork(
   return itemRows.length > 0 || writeRows.length > 0;
 }
 
+type CalendarLayerWithExternalId = typeof calendarLayer.$inferSelect & {
+  readonly externalLayerId: string;
+};
+
 interface RemovableSourceTarget {
-  readonly layer: typeof calendarLayer.$inferSelect & { readonly externalLayerId: string };
+  readonly layer: CalendarLayerWithExternalId;
   readonly connection: typeof calendarConnection.$inferSelect;
 }
 

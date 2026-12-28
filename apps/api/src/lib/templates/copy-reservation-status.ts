@@ -5,6 +5,15 @@ import { ConflictError } from '../../error';
 import { loadTemplateCopyActor, type TemplateCopyPrincipal } from './copy-reservation-context';
 import type { TemplateTransaction } from './persistence';
 
+/** Reservation status entry for a single item in a template copy request. */
+export interface TemplateCopyReservationEntry {
+  readonly key: string;
+  readonly workTypeId: string;
+  readonly targetType: 'task' | 'project' | 'initiative' | 'program';
+  readonly reservedFirstVersionId: string;
+  readonly reservationState: 'pending' | 'consumed' | 'void';
+}
+
 /** Original outcome only; source provenance/review bodies never enter this reconciliation projection. */
 export interface TemplateCopyRequestStatus {
   readonly bundleId: string;
@@ -15,13 +24,7 @@ export interface TemplateCopyRequestStatus {
   readonly choicesFingerprint: string;
   readonly rootEntryKeys: readonly string[];
   readonly receiptId: string;
-  readonly entries: readonly {
-    readonly key: string;
-    readonly workTypeId: string;
-    readonly targetType: 'task' | 'project' | 'initiative' | 'program';
-    readonly reservedFirstVersionId: string;
-    readonly reservationState: 'pending' | 'consumed' | 'void';
-  }[];
+  readonly entries: readonly TemplateCopyReservationEntry[];
 }
 /**
  * Reconcile an unknown outcome for the current active acceptor with workspace view rights.

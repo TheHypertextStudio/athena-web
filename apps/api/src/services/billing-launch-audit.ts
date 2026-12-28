@@ -78,6 +78,22 @@ export interface BillingLaunchAuditComplimentaryOrganization {
   readonly problems: readonly BillingLaunchAuditProblem[];
 }
 
+/** Verification status of Stripe's single-subscription redirect dashboard control. */
+export interface BillingLaunchSingleSubscriptionRedirectControl {
+  /** Whether an operator supplied a valid non-future verification timestamp. */
+  readonly verified: boolean;
+  /** Operator verification timestamp, or null when it is absent or invalid. */
+  readonly verifiedAt: string | null;
+  /** Blocking audit finding, or null when verified. */
+  readonly problem: BillingLaunchAuditProblem | null;
+}
+
+/** Stripe account controls that cannot be read through the provider API. */
+export interface BillingLaunchProviderControls {
+  /** Dashboard control that redirects an existing subscriber away from a second Checkout. */
+  readonly singleSubscriptionRedirect: BillingLaunchSingleSubscriptionRedirectControl;
+}
+
 /** Complete machine-readable billing enablement report. */
 export interface BillingLaunchAuditReport {
   /** Stable report format version. */
@@ -93,17 +109,7 @@ export interface BillingLaunchAuditReport {
   /** Total actionable findings. */
   readonly unresolvedCount: number;
   /** Stripe account controls that cannot be read through the provider API. */
-  readonly providerControls: {
-    /** Dashboard control that redirects an existing subscriber away from a second Checkout. */
-    readonly singleSubscriptionRedirect: {
-      /** Whether an operator supplied a valid non-future verification timestamp. */
-      readonly verified: boolean;
-      /** Operator verification timestamp, or null when it is absent or invalid. */
-      readonly verifiedAt: string | null;
-      /** Blocking audit finding, or null when verified. */
-      readonly problem: BillingLaunchAuditProblem | null;
-    };
-  };
+  readonly providerControls: BillingLaunchProviderControls;
   /** Per-organization evidence and findings. */
   readonly organizations: readonly BillingLaunchAuditOrganization[];
   /** Complimentary grant evidence and findings, kept separate from Stripe ownership checks. */

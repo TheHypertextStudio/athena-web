@@ -42,6 +42,12 @@ export type SurfaceWorkEventsResponse = Omit<RelayWorkEventsResponse, 'state'> &
   readonly state: RelayWorkState;
 };
 
+/** Additional authenticated data binding a sealed delegation work envelope to its target. */
+export interface LatticeWorkEnvelopeAad {
+  readonly latticeId: string;
+  readonly workId: string;
+}
+
 /** The wire and crypto boundary implemented by the official Lovelace packages. */
 export interface LatticeDelegationDependencies {
   readonly generateReplyKey: (keyId: string) => Promise<WorkKeyPair>;
@@ -61,7 +67,7 @@ export interface LatticeDelegationDependencies {
   readonly openWork: (
     envelope: RelaySealedEnvelope,
     privateKey: string,
-    aad: { readonly latticeId: string; readonly workId: string },
+    aad: LatticeWorkEnvelopeAad,
   ) => Promise<unknown>;
   readonly cancelWork: (
     connection: LatticeConnectionRow,

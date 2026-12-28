@@ -63,6 +63,18 @@ export interface ScopedResolvedLabel extends ResolvedLabel {
   readonly teamId: string | null;
 }
 
+interface LabelUsageCount {
+  labelId: string;
+  count: number;
+}
+
+interface HydratedSubjectLabel {
+  subjectId: string;
+  id: string;
+  name: string;
+  color: string;
+}
+
 /**
  * Delete + insert for one join table.
  *
@@ -80,13 +92,13 @@ interface LabelJoin {
     labelIds: readonly string[],
   ) => Promise<unknown>;
   /** Count attachments per label id, for the settings page's usage counts. */
-  readonly countsFor: (dbh: Db, orgId: string) => Promise<{ labelId: string; count: number }[]>;
+  readonly countsFor: (dbh: Db, orgId: string) => Promise<LabelUsageCount[]>;
   /** Read every attachment for a batch of subjects, joined to the label itself. */
   readonly hydrate: (
     dbh: Db,
     orgId: string,
     subjectIds: readonly string[],
-  ) => Promise<{ subjectId: string; id: string; name: string; color: string }[]>;
+  ) => Promise<HydratedSubjectLabel[]>;
 }
 
 /** The label columns a chip needs; shared by every join's `hydrate`. */

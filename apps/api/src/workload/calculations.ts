@@ -108,6 +108,27 @@ export function calculateWorkload(input: WorkloadSource): WorkloadSnapshot {
   };
 }
 
+/** Aggregate duration and scheduling metrics across a day's workload snapshot. */
+export interface WorkloadTotals {
+  readonly availableMinutes: number;
+  readonly plannedMinutes: number;
+  readonly trackedMinutes: number;
+  readonly remainingMinutes: number;
+  readonly expectedPercent: number | null;
+  readonly trackedPercent: number | null;
+  readonly plannedHeadroomMinutes: number;
+  readonly budgetLeftMinutes: number;
+  readonly forecastHeadroomMinutes: number;
+  readonly scheduledMinutes: number;
+  readonly remainingScheduledMinutes: number;
+  readonly scheduleOverlapMinutes: number;
+  readonly overlapMinutes: number;
+  readonly missingEstimates: number;
+  readonly unknownDurations: number;
+  readonly untrackedCompleted: number;
+  readonly plannedTasks: number;
+}
+
 /** The serializable, reproducible calculation snapshot. */
 export interface WorkloadSnapshot {
   readonly date: string;
@@ -117,25 +138,7 @@ export interface WorkloadSnapshot {
   readonly dayStartsAt: string;
   readonly dayEndsAt: string;
   readonly tasks: readonly WorkloadTaskResult[];
-  readonly totals: {
-    readonly availableMinutes: number;
-    readonly plannedMinutes: number;
-    readonly trackedMinutes: number;
-    readonly remainingMinutes: number;
-    readonly expectedPercent: number | null;
-    readonly trackedPercent: number | null;
-    readonly plannedHeadroomMinutes: number;
-    readonly budgetLeftMinutes: number;
-    readonly forecastHeadroomMinutes: number;
-    readonly scheduledMinutes: number;
-    readonly remainingScheduledMinutes: number;
-    readonly scheduleOverlapMinutes: number;
-    readonly overlapMinutes: number;
-    readonly missingEstimates: number;
-    readonly unknownDurations: number;
-    readonly untrackedCompleted: number;
-    readonly plannedTasks: number;
-  };
+  readonly totals: WorkloadTotals;
 }
 
 /** A personal workload snapshot within one authorized workspace. */

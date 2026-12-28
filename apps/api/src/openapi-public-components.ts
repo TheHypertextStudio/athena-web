@@ -23,9 +23,15 @@ export function componentName(operation: JsonObject, role: string): string {
   return `${id[0]?.toUpperCase() ?? 'O'}${id.slice(1)}${role}`.replace(/[^A-Za-z0-9]/g, '');
 }
 
+interface SchemaOccurrenceSlot {
+  owner: JsonObject;
+  key: string;
+  name: string;
+}
+
 interface SchemaOccurrence {
   readonly schema: JsonObject;
-  readonly slots: { owner: JsonObject; key: string; name: string }[];
+  readonly slots: SchemaOccurrenceSlot[];
 }
 
 function collectContentSchemas(

@@ -53,6 +53,7 @@ import { WIDGET, widgetMeta } from './apps';
 import type { McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
 import { DESCRIPTOR_HINT, resolveOptional } from './descriptors';
+import { webUrl } from './entity-href';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
 import { orgIdParam } from './tools-shared';
 
@@ -108,11 +109,29 @@ function ownerOf(ctx: McpContext): string {
   return ctx.principal.userId;
 }
 
+const McpPlanPlaced = PlanPlaced.extend({
+  title: z.string().describe('What it is called.'),
+  href: z.string().describe('Clickable URL in the product app.'),
+  parent: z.string().optional().describe('Parent ref in this plan, when nested.'),
+});
+
+/** Rewrite confirmed-node snapshot routes to full web app URLs for MCP callers. */
+function absoluteObjects(
+  objects: Record<string, PlanObjectSnapshot>,
+): Record<string, PlanObjectSnapshot> {
+  return Object.fromEntries(
+    Object.entries(objects).map(([ref, snapshot]) => [
+      ref,
+      { ...snapshot, href: webUrl(snapshot.href) },
+    ]),
+  );
+}
+
 /** The fields every plan tool reports about a plan. */
 function planSummary(row: PlanDraftRow) {
   return {
     planId: row.id,
-    href: planHref(row),
+    href: webUrl(planHref(row)),
     title: row.title,
     status: row.status,
     revision: row.revision,
@@ -169,7 +188,7 @@ async function presentedPlanResult(row: PlanDraftRow) {
     createdAt: presented.createdAt,
     updatedAt: presented.updatedAt,
     document: presented.document,
-    objects: presented.objects,
+    objects: absoluteObjects(presented.objects),
     existingTruncated,
     templates,
     ...roster,
@@ -336,10 +355,19 @@ async function executePlanCommit(ctx: McpContext, input: PlanCommitInput) {
   const created = result.placed.filter((item) => item.created).length;
   return jsonResult({
     planId: result.row.id,
+    href: webUrl(planHref(result.row)),
     revision: result.row.revision,
     status: result.row.status,
     counts: planCounts(result.row.document),
-    placed: result.placed,
+    placed: result.placedDetails.map((entry) => ({
+      ref: entry.ref,
+      kind: entry.kind,
+      id: entry.id,
+      title: entry.title,
+      href: entry.href,
+      ...(entry.parent !== undefined ? { parent: entry.parent } : {}),
+      created: entry.created,
+    })),
     created,
     matched: result.placed.length - created,
     createdCounts: result.createdCounts,
@@ -372,10 +400,11 @@ function registerPlanCommit(server: McpRegistrar, ctx: McpContext): void {
       },
       outputSchema: {
         planId: z.string(),
+        href: z.string().describe('Clickable URL of the plan on the planning canvas.'),
         revision: z.number().int(),
         status: z.string(),
         counts: planCountsSchema,
-        placed: z.array(PlanPlaced),
+        placed: z.array(McpPlanPlaced),
         created: z.number().int(),
         matched: z.number().int(),
         createdCounts: PlanCommitCounts.describe(

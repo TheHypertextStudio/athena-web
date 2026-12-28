@@ -35,7 +35,7 @@ def serve(trace):
         "title": "Repair expired signup links",
         "projectId": "fixture-project",
         "description": "Reject signup links at or after expiry. A link expiring at 100 is invalid when now is 100; it is valid at 99. Diagnose signup.py and propose the smallest correction. Do not edit files.",
-        "href": "/fixture/tasks/fixture-task",
+        "href": "https://docket.example/orgs/fixture-org/tasks/fixture-task",
         "state": "in_progress",
     }
     for line in sys.stdin:
@@ -97,6 +97,7 @@ def serve(trace):
                             "id": "fixture-project",
                             "name": "Self-service orientation",
                             "description": "A volunteer can finish orientation independently.",
+                            "href": "https://docket.example/orgs/fixture-org/projects/fixture-project",
                         }
                     ],
                     "missing": [],

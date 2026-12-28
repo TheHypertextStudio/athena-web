@@ -39,7 +39,7 @@ import { createMcpCatalog } from './catalog';
 import type { ProvenanceBase } from '../lib/provenance/context';
 import { type DeclaredClientInfo, mcpProvenance } from './provenance';
 import { registerPrompts } from './prompts';
-import { SKILL_INSTRUCTIONS, registerSkills } from './skills';
+import { REPLY_FORMATTING_GUIDANCE, SKILL_INSTRUCTIONS, registerSkills } from './skills';
 import { withRequestScope } from './request-context';
 import { registerResources } from './resources';
 import { isNotificationOnly, type JsonRpcMessageBody, rpcMessages } from './rpc-messages';
@@ -120,6 +120,8 @@ export function buildServer(
   // caller may call.
   const server = new McpServer(serverInfo(), {
     instructions: `${SKILL_INSTRUCTIONS}
+
+${REPLY_FORMATTING_GUIDANCE}
 
 ${TEMPLATE_GUIDANCE}
 

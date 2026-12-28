@@ -633,7 +633,7 @@ describe('capability: find any object', () => {
     expect(out.items).toHaveLength(1);
     expect(out.items[0]).toMatchObject({
       name: 'Bus Buddies',
-      href: `/orgs/${s.orgId}/projects/${assertDefined(out.items[0]).id}`,
+      href: `https://docket.localhost/orgs/${s.orgId}/projects/${assertDefined(out.items[0]).id}`,
     });
     expect(out.missing).toEqual([]);
   });
@@ -651,8 +651,8 @@ describe('capability: find any object', () => {
 
     expect(out.items.map((item) => item.id)).toEqual([secondId, firstId]);
     expect(out.items.map((item) => item.href)).toEqual([
-      `/orgs/${s.orgId}/tasks/${secondId}`,
-      `/orgs/${s.orgId}/tasks/${firstId}`,
+      `https://docket.localhost/orgs/${s.orgId}/tasks/${secondId}`,
+      `https://docket.localhost/orgs/${s.orgId}/tasks/${firstId}`,
     ]);
   });
 });

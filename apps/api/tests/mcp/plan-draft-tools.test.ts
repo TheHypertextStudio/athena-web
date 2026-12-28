@@ -159,6 +159,7 @@ interface StartOut {
       fields: { assigneeId?: string | null; teamId?: string | null };
     }[];
   };
+  objects: Record<string, { href: string }>;
   templates: { id: string; targetType: string }[];
   people: RosterPerson[];
   teams: RosterTeam[];
@@ -173,9 +174,18 @@ interface DraftOut {
 }
 
 interface CommitOut {
+  planId: string;
+  href: string;
   status: string;
   revision: number;
-  placed: { ref: string; created: boolean }[];
+  placed: {
+    ref: string;
+    kind: string;
+    id: string;
+    title: string;
+    href: string;
+    created: boolean;
+  }[];
   created: number;
   matched: number;
   createdCounts: { initiatives: number; projects: number; tasks: number; subtasks: number };
@@ -227,7 +237,7 @@ describe('plan tools', () => {
     const sessionId = assertDefined(session).id;
     const client = await connect(ctx, sessionId);
     const out = await start(client, { orgId, title: 'Spring' });
-    expect(out.href).toBe(`/orgs/${orgId}/plans/${out.planId}`);
+    expect(out.href).toBe(`https://docket.localhost/orgs/${orgId}/plans/${out.planId}`);
     expect(out.revision).toBe(0);
     expect(out.templates.length).toBeGreaterThan(0);
     expect(out.templates.some((template) => template.targetType === 'initiative')).toBe(true);
@@ -251,6 +261,9 @@ describe('plan tools', () => {
       status: 'confirmed',
       objectId: root.id,
     });
+    expect(first.objects['root']?.href).toBe(
+      `https://docket.localhost/orgs/${orgId}/initiatives/${root.id}`,
+    );
     const second = await start(client, { orgId, initiative: root.id });
     expect(second.planId).toBe(first.planId);
   });
@@ -318,7 +331,16 @@ describe('plan tools', () => {
         refs: ['t1'],
       }),
     ) as unknown as CommitOut;
+    expect(committed.href).toBe(`https://docket.localhost/orgs/${orgId}/plans/${planId}`);
     expect(committed.placed.map((item) => item.ref)).toEqual(['init', 'p1', 't1']);
+    expect(committed.placed.map((item) => item.title)).toEqual([
+      'Spring',
+      'Outreach',
+      'Segment donors',
+    ]);
+    for (const item of committed.placed) {
+      expect(item.href.startsWith(`https://docket.localhost/orgs/${orgId}/`)).toBe(true);
+    }
     expect(committed.created).toBe(3);
     expect(committed.matched).toBe(0);
     expect(committed.status).toBe('committed');

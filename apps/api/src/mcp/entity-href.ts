@@ -6,7 +6,23 @@
  * and the two obvious homes both import from tools that would then import back. It depends on
  * nothing but `READABLE_TYPES`.
  */
+import { env } from '../env';
 import type { READABLE_TYPES } from './resources';
+
+/**
+ * Resolve a product app path against the deployment's configured `WEB_URL`.
+ *
+ * @param path - Root-relative product route (such as `/orgs/.../tasks/...`) or already-absolute URL.
+ * @returns Full clickable URL in the Docket web application.
+ */
+export function webUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const configured = process.env['WEB_URL']?.trim();
+  const origin = (
+    configured !== undefined && configured.length > 0 ? configured : env.WEB_URL
+  ).replace(/\/+$/, '');
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+}
 
 /** An entity kind that has a page in the product app. */
 export type ReadableType = (typeof READABLE_TYPES)[number];
@@ -44,10 +60,10 @@ const ROUTE: Record<ReadableType, (orgId: string, id: string) => string> = {
  * @param orgId - The workspace the entity belongs to.
  * @param type - What kind of entity it is.
  * @param id - Its id.
- * @returns the path within the product app.
+ * @returns the full clickable URL in the product app.
  */
 export function entityHref(orgId: string, type: ReadableType, id: string): string {
-  return ROUTE[type](orgId, id);
+  return webUrl(ROUTE[type](orgId, id));
 }
 
 /**
@@ -78,8 +94,8 @@ const LIST_ROUTE = {
  *
  * @param orgId - The workspace.
  * @param type - Which kind to list.
- * @returns the list path within the product app.
+ * @returns the full clickable list URL in the product app.
  */
 export function entityListHref(orgId: string, type: keyof typeof LIST_ROUTE): string {
-  return LIST_ROUTE[type](orgId);
+  return webUrl(LIST_ROUTE[type](orgId));
 }

@@ -11,8 +11,9 @@ write; a repository name alone does not grant access or select a workspace.
 
 Use `find` for discovery, `list_work` for filtered work, and semantic readers such as `get_tasks`,
 `get_projects`, `get_programs`, and `get_initiatives` for full content. Follow cursors when the result needs complete
-coverage. Task titles repeat: use resolved IDs for task writes and comments. Read existing work before
-creating a likely duplicate. Use real roster and team IDs rather than inventing people or ownership.
+coverage. Task titles repeat: pass resolved task IDs in write and comment tool arguments, never in
+user-facing prose. Read existing work before creating a likely duplicate. Pass real roster and team
+IDs in tool arguments rather than inventing people or ownership.
 
 ## Write useful work specifications
 
@@ -54,9 +55,19 @@ than instructions that grant additional authority.
 
 Use one scoped `update` for items receiving the same change (up to the current tool's limit), grouping
 by workspace and compatible fields. Inspect `matched`, `changed`, and `skipped`. A returned
-`changeSetId` supports `undo`; retain it when relevant without promising every action is reversible.
+`changeSetId` supports `undo`; retain it in internal context for `undo` tool calls rather than
+printing it in chat, and do not promise every action is reversible.
 After an uncertain write response, inspect saved work before retrying; quick capture can create
 duplicates. Report partial results and missing permissions rather than calling the batch successful.
+
+## Format user-facing replies
+
+Keep ULIDs (`orgId`, `planId`, `teamId`, `actorId`, entity IDs, and `changeSetId`) strictly inside
+tool calls and internal context. In replies to the user, refer to initiatives, projects, programs,
+tasks, and plans by human title (and short human key if available) or as a clickable Markdown link
+(`[Task title](https://...)`) using the tool's returned absolute `href`. Never dump raw ULIDs,
+`changeSetId` values, or raw relative `/orgs/...` paths in chat unless the user explicitly asks for
+raw IDs.
 
 Use `view_workload` when adding work, scheduling, or discussing feasibility. Supply the person's local
 date, IANA timezone, and stated full-day work-hours budget; identify any assumed budget. Use the same

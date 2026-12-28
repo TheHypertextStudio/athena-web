@@ -14,7 +14,7 @@ import { authorize, jsonResult, runTool, scopedActor } from './result';
 import { createTaskToolHandler } from './task-tools';
 import { ApiError } from '../error';
 import { DESCRIPTOR_HINT, type DescriptorKind, resolveDescriptor } from './descriptors';
-import { entityHref, entityListHref, type ReadableType } from './entity-href';
+import { entityHref, entityListHref, type ReadableType, webUrl } from './entity-href';
 import { READABLE_TYPES, readEntity } from './resources';
 import { requireScope } from './scope';
 
@@ -189,6 +189,7 @@ const findOutputSchema = {
       kind: z.string(),
       id: z.string(),
       title: z.string(),
+      href: z.string().optional().describe('Clickable URL in the product app, when available.'),
       summary: z.string().optional(),
       subjectKind: z.string().optional(),
       subjectId: z.string().optional(),
@@ -241,6 +242,10 @@ function actionableId(route: SearchRoute): string | null {
   }
 }
 
+function searchRouteHref(route: SearchRoute): string | null {
+  return 'href' in route && route.href ? webUrl(route.href) : null;
+}
+
 /**
  * Shape one search hit for a tool caller.
  *
@@ -250,10 +255,12 @@ function actionableId(route: SearchRoute): string | null {
 function findItem(item: SearchResult) {
   const id = actionableId(item.route);
   if (!id) return null;
+  const href = searchRouteHref(item.route);
   return {
     kind: item.kind,
     id,
     title: item.title,
+    ...(href ? { href } : {}),
     ...(item.summary ? { summary: item.summary } : {}),
     ...(item.subject ? { subjectKind: item.subject.kind, subjectId: item.subject.id } : {}),
   };

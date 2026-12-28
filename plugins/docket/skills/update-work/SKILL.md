@@ -16,10 +16,19 @@ Resolve the intended records with discovery and semantic reads, preserving scope
 Task titles are not unique. Read each task's `stateOptions` and canonical `stateType`; choose the
 owning team's completed or other requested state rather than assuming a global `done` key.
 
-Use one `update` per compatible workspace/change group. Prefer explicit IDs when the user selected
-particular work; filtered scope is suitable when they requested the whole matching set. Check all
-matched, changed, already-matching, and skipped items. Read back affected content as needed, always
-after description edits. Report partial failure with the actual affected links.
+Use one `update` per compatible workspace/change group. Prefer explicit IDs in `scope.ids` tool
+arguments when the user selected particular work; filtered scope is suitable when they requested
+the whole matching set. Check all matched, changed, already-matching, and skipped items. Read back
+affected content as needed, always after description edits. Report partial failure using human
+titles and clickable Markdown links (`[Task title](https://...)`) from the returned absolute
+`href` values.
+
+Keep resolved ULIDs (`orgId`, `teamId`, `actorId`, entity IDs) and `changeSetId` strictly inside
+tool calls and internal undo memory (`Docket-Task: <task id>` belongs only in commit or pull
+request trailers, not chat prose). In user-facing replies, summarize outcomes and report affected or
+skipped work by human title (and short human key if available) or as clickable Markdown links
+(`[Task title](https://...)`) using the returned absolute `href`. Never dump raw ULIDs,
+`changeSetId` values, or relative `/orgs/...` paths unless the user explicitly asks for raw IDs.
 
 Task completion can also complete eligible ancestor tasks and close the caller's active task timer.
 Account for those documented effects when updating subtasks or tracked work; inspect relevant parent
@@ -42,6 +51,7 @@ When landing a change meets every acceptance condition, put `Docket-Task: <task 
 the commit message or pull request body. A workspace connected to GitHub then completes the task when
 the change reaches the default branch. Leave the line out when anything remains after landing.
 
-Example: for twelve verified migration tasks, resolve the twelve IDs, batch the compatible state
-change, and put a concise shared outcome on their project. Keep the task specifications useful for
-future readers and report any skipped rows.
+Example: for twelve verified migration tasks, resolve the twelve IDs for the `scope.ids` argument,
+batch the compatible state change, and put a concise shared outcome on their project. Keep the task
+specifications useful for future readers, and in chat summarize the outcome and any skipped rows by
+title or clickable Markdown link rather than printing raw IDs.

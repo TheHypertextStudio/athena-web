@@ -72,7 +72,7 @@ describe('people', () => {
       hasAccount: false,
       emails: ['dana@acme.test'],
       phones: ['+1 415 555 0100'],
-      href: `/orgs/${seed.orgId}/people/${dana.id}`,
+      href: `https://docket.localhost/orgs/${seed.orgId}/people/${dana.id}`,
     });
 
     const assigned = await client.callTool({

@@ -12,6 +12,7 @@ import { NotFoundError } from '../error';
 import { archivePlan, listOwnedPlans, planHref } from '../lib/plan-draft/store';
 import type { McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
+import { webUrl } from './entity-href';
 import { jsonResult, runTool } from './result';
 import { requireScope } from './scope';
 
@@ -78,7 +79,7 @@ export function registerPlansTool(server: McpRegistrar, ctx: McpContext): void {
               revision: row.revision,
               rootInitiativeId: row.rootInitiativeId,
               counts: planCounts(row.document),
-              href: planHref(row),
+              href: webUrl(planHref(row)),
               updatedAt: row.updatedAt.toISOString(),
             })),
           });
@@ -95,7 +96,7 @@ export function registerPlansTool(server: McpRegistrar, ctx: McpContext): void {
             revision: row.revision,
             rootInitiativeId: row.rootInitiativeId,
             counts: planCounts(row.document),
-            href: planHref(row),
+            href: webUrl(planHref(row)),
             updatedAt: row.updatedAt.toISOString(),
           },
         });

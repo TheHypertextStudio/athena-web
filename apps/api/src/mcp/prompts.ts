@@ -19,6 +19,7 @@ import { z } from 'zod';
 
 import type { McpContext } from './auth';
 import { principalDisplayName } from './principal';
+import { REPLY_FORMATTING_GUIDANCE } from './skills';
 import { TEMPLATE_GUIDANCE } from './template-guidance';
 
 /** The Docket system prompt: how an agent should operate over the Docket work model. */
@@ -61,6 +62,8 @@ const SYSTEM_PROMPT = [
   'Never fabricate ids. Most tools accept a name directly; otherwise resolve one via find, list_work, or the resources.',
   'People do not need a Docket account to be assigned work. When an assignee, lead, or owner is not',
   'found, confirm with the person, then add them with the people tool; it never invites anyone.',
+  '',
+  REPLY_FORMATTING_GUIDANCE,
   '',
   TEMPLATE_GUIDANCE,
 ].join('\n');

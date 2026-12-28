@@ -63,6 +63,8 @@ export interface CommitPlanResult {
   readonly row: PlanDraftRow;
   /** Every node the commit touched, parents first. */
   readonly placed: PlanPlaced[];
+  /** Placement rows with titles and product app links for MCP responses. */
+  readonly placedDetails: readonly Placed[];
   /** What was created, per kind, for the confirmation line the client renders. */
   readonly createdCounts: PlanCommitCounts;
   /** The change set `undo` accepts, or null when nothing was created. */
@@ -373,6 +375,7 @@ export async function commitPlanNodes(input: CommitPlanInput): Promise<CommitPla
   return {
     row: outcome.row,
     placed: planPlaced,
+    placedDetails: [...ledger.placed],
     createdCounts: planCommitCounts(row.document, planPlaced),
     changeSetId: outcome.changeSetId,
   };

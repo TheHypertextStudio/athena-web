@@ -13,6 +13,7 @@ import { NotFoundError } from '../error';
 import { importFromChat } from '../services/chat-import';
 import type { McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
+import { webUrl } from './entity-href';
 import { jsonResult, runTool, scopedActor } from './result';
 import { orgIdParam } from './tools-shared';
 
@@ -56,7 +57,7 @@ export function registerChatImportTool(server: McpRegistrar, ctx: McpContext): v
           text: input.text,
           synthesizer: getContainer().taskSynthesizer,
         });
-        return jsonResult(result);
+        return jsonResult({ ...result, href: webUrl(result.href) });
       }),
   );
 }

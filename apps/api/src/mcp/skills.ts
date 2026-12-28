@@ -30,6 +30,10 @@ export const ENTRY_SKILL = 'work-on';
 /** Server-instructions sentence that points every host at the entry skill. */
 export const SKILL_INSTRUCTIONS = `Docket's skills are served by this server. Before substantive work, call get_skill with name "${ENTRY_SKILL}" (or read docket://skills/${ENTRY_SKILL}) and follow it; read docket://skills for the rest.`;
 
+/** Server-instructions rule keeping internal IDs out of user-facing chat prose. */
+export const REPLY_FORMATTING_GUIDANCE =
+  'Keep ULIDs (orgId, planId, teamId, actorId, entity IDs, and changeSetId) strictly inside tool calls and internal undo context. In user-facing replies, refer to initiatives, projects, programs, tasks, and plans by human title (and short human key if available) or as a clickable Markdown link ([Title](https://...)) using the returned absolute href — never dump raw ULIDs, changeSetId values, or relative /orgs/... paths unless the user explicitly asks for raw IDs.';
+
 /** Build a markdown read result for one catalog entry. */
 function markdownRead(uri: string, text: string): ReadResourceResult {
   return { contents: [{ uri, mimeType: 'text/markdown', text }] };

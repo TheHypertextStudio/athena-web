@@ -19,7 +19,8 @@ Use `capture` for a single quick task. When the current schema cannot express an
 team destination, prefer `organize` with one task and resolved placement rather than creating in the
 wrong place and moving it. Check workload while adding work without turning capture into a scheduling
 operation. Fill the body in the initial write when possible; otherwise complete the returned template
-body immediately with `update`, preserving its structure. Read the saved task back and return its link.
+body immediately with `update`, preserving its structure. Read the saved task back and report it to the user by title as a clickable Markdown link
+(`[Task title](https://...)`), keeping ULIDs and `changeSetId` internal unless requested.
 
 For triage, read the unfiled queue with `list_work` and propose or apply only the requested placement,
 priority, or assignment changes. Batch compatible updates and account for skipped items. For a larger

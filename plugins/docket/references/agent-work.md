@@ -14,10 +14,17 @@ and scope, not just similar titles. A project can be the initial reference while
 is resolved. A standalone task is valid; do not invent a project or initiative to satisfy a hierarchy.
 
 Tell the user which record you will work from, what you will verify, and where the result will go.
-For example: “I’ll work from T1 in the Orientation project, verify signup after link expiry, and
-record the result on T1.” Explain this behavior during onboarding and when the assignment changes;
-do not repeat an adoption ceremony for every task. Identify an inferred match as a match, not a
-saved chat association. Resolve competing plausible assignments before writing to one.
+For example: “I’ll work from [Repair expired signup links](https://...) in the Orientation project,
+verify signup after link expiry, and record the result on that task.” Explain this behavior during
+onboarding and when the assignment changes; do not repeat an adoption ceremony for every task.
+Identify an inferred match as a match, not a saved chat association. Resolve competing plausible
+assignments before writing to one.
+
+Keep ULIDs (`orgId`, `planId`, `teamId`, `actorId`, entity IDs, and `changeSetId`) strictly inside
+tool calls and internal context. In user-facing replies, refer to initiatives, projects, programs,
+tasks, and plans by human title (and short human key if available) or as a clickable Markdown link
+(`[Title](https://...)`). Never dump raw ULIDs, `changeSetId` values, or raw relative `/orgs/...`
+paths unless the user explicitly asks for raw IDs.
 
 If nothing matches, propose a task with the requested result and its likely placement. Capture it
 when the current request or an adopted automatic-capture convention authorizes creation; use

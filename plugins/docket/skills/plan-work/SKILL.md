@@ -32,6 +32,14 @@ draft through `plan_read`. Commit only the portion the user has settled using `p
 exploration request can end with the draft. Existing authorization to create the plan needs no second
 permission ceremony. Inspect the result and read created entities back, including ancestor work.
 
+Keep ULIDs (`orgId`, `planId`, `teamId`, `actorId`, entity IDs, and `changeSetId`) strictly inside
+tool arguments and internal undo memory. When announcing an open planning draft or summarizing
+created or matched work from `plan_start`, `plan_commit`, or `organize`, refer to initiatives,
+projects, programs, tasks, and plans by human title (and short human key if available) or as a
+clickable Markdown link (`[Title](https://...)`) using the returned absolute `href`. Never dump raw
+ULIDs, `changeSetId` values, or relative `/orgs/...` paths unless the user explicitly asks for raw
+IDs.
+
 Use `organize` for a settled structure that should be created or matched together. Use `update` for
 placement changes and `link` for relations between existing items. Check the current relation contract
 before linking different kinds of work. Templates supply content and defaults, not child tasks.

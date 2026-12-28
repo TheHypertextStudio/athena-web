@@ -47,6 +47,7 @@ interface FindItem {
   kind: string;
   id: string;
   title: string;
+  href?: string;
   summary?: string;
   subjectKind?: string;
   subjectId?: string;
@@ -153,6 +154,10 @@ describe('find', () => {
       'event-1',
       'meeting-1',
     ]);
+    expect(result.items[0]?.href).toBe('https://docket.localhost/t');
+    expect(result.items[1]?.href).toBe('https://docket.localhost/c');
+    expect(result.items[2]).not.toHaveProperty('href');
+    expect(result.items[3]?.href).toBe('https://docket.localhost/m');
     expect(result.items[1]).toMatchObject({ subjectKind: 'task', subjectId: 'task-1' });
     expect(result.items[1]?.summary).toBeDefined();
     expect(result.items[0]).not.toHaveProperty('summary');

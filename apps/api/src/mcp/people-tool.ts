@@ -35,6 +35,7 @@ import { enqueueSearchUpsert } from '../search/write-through';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
 import { resolveDescriptor } from './descriptors';
+import { webUrl } from './entity-href';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
 import { orgIdParam } from './tools-shared';
 
@@ -177,7 +178,7 @@ async function toRows(caller: Caller, people: readonly PersonRecord[]): Promise<
       hasAccount: person.userId !== null,
       emails: own.filter((c) => c.kind === 'email').map((c) => c.value),
       phones: own.filter((c) => c.kind === 'phone').map((c) => c.value),
-      href: `/orgs/${caller.orgId}/people/${person.id}`,
+      href: webUrl(`/orgs/${caller.orgId}/people/${person.id}`),
     };
   });
 }

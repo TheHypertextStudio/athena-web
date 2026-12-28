@@ -14,7 +14,7 @@ import type {
   EventKind,
   SourceSystemKind,
 } from '@docket/connections/event-contract';
-import type { StreamEventOut, StreamRelevance } from '../../lib/contracts/stream';
+import type { StreamEventOut, StreamRelevance, StreamRendering } from '../../lib/contracts/stream';
 import type { ActorKind } from '@docket/ui/components';
 
 /**
@@ -54,10 +54,7 @@ export interface StreamEventRow {
 }
 
 /** Icon and category presentation hints attached to a stream event row. */
-export interface StreamEventRendering {
-  readonly icon: string;
-  readonly category: string;
-}
+export type StreamEventRendering = Readonly<StreamRendering>;
 
 /** Flatten a wire {@link StreamEventOut} into a {@link StreamEventRow}. */
 export function toRow(event: StreamEventOut): StreamEventRow {

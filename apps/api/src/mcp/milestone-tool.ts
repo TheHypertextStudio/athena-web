@@ -13,12 +13,7 @@
  * its old id and puts its Tasks back on it.
  */
 import { db, milestone, project } from '@docket/db';
-import {
-  type MilestoneCreate,
-  MilestoneOut,
-  type MilestoneProgress,
-  type MilestoneUpdate,
-} from '@docket/work/milestone-contract';
+import { MilestoneOut, type MilestoneProgress } from '@docket/work/milestone-contract';
 import { TASK_DATE_MAX, TASK_DATE_MIN } from '@docket/work/task-model';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { and, asc, eq } from 'drizzle-orm';
@@ -91,15 +86,25 @@ const MilestoneRowOut = MilestoneOut.extend({
   href: z.string().describe('Where it shows in the product app — its Project page.'),
 });
 
+/** The `milestones` tool's input schema. */
+const milestonesInputSchema = {
+  orgId: orgIdParam,
+  project: z.string().min(1).describe('Project name or id.'),
+  action: z.enum(MILESTONE_ACTIONS),
+  milestone: z
+    .string()
+    .optional()
+    .describe('Milestone name or id. Required for update and delete.'),
+  milestones: z
+    .array(MilestoneCreateInput)
+    .max(PROJECT_CREATE_MILESTONE_LIMIT)
+    .optional()
+    .describe('For create, in timeline order.'),
+  set: MilestoneUpdateInput.optional().describe('For update. null clears a field.'),
+};
+
 /** The tool's arguments. */
-interface MilestonesInput {
-  readonly orgId: string;
-  readonly project: string;
-  readonly action: MilestoneAction;
-  readonly milestone?: string | undefined;
-  readonly milestones?: readonly MilestoneCreate[] | undefined;
-  readonly set?: MilestoneUpdate | undefined;
-}
+type MilestonesInput = Readonly<z.infer<z.ZodObject<typeof milestonesInputSchema>>>;
 
 /** The Project an action runs against, resolved and authorized. */
 interface Scope {
@@ -264,21 +269,7 @@ export const milestonesToolDefinition = {
   title: 'Manage milestones',
   description:
     "List, create, update, or delete a project's milestones. Reversible with `undo`. Assign tasks with `update` `set.milestone`.",
-  inputSchema: {
-    orgId: orgIdParam,
-    project: z.string().min(1).describe('Project name or id.'),
-    action: z.enum(MILESTONE_ACTIONS),
-    milestone: z
-      .string()
-      .optional()
-      .describe('Milestone name or id. Required for update and delete.'),
-    milestones: z
-      .array(MilestoneCreateInput)
-      .max(PROJECT_CREATE_MILESTONE_LIMIT)
-      .optional()
-      .describe('For create, in timeline order.'),
-    set: MilestoneUpdateInput.optional().describe('For update. null clears a field.'),
-  },
+  inputSchema: milestonesInputSchema,
   outputSchema: {
     project: z
       .object({

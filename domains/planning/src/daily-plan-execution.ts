@@ -1,4 +1,4 @@
-import type { DailyPlanSession } from './daily-plan-flow';
+import type { DailyPlanAllocation, DailyPlanSession } from './daily-plan-flow';
 
 /** One task's intended interval within an accepted session. */
 export interface DailyExecutionAllocation {
@@ -24,10 +24,7 @@ export interface DailyExecutionActual {
 }
 
 /** Planned minute budget for one task in the daily plan. */
-export interface DailyTaskBudget {
-  readonly taskId: string;
-  readonly plannedMinutes: number;
-}
+export type DailyTaskBudget = Readonly<DailyPlanAllocation>;
 
 /** Accepted sessions and current execution facts without mutable plan state. */
 export interface DailyExecutionInput {

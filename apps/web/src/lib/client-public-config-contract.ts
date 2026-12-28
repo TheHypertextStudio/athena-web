@@ -3,11 +3,9 @@ import { z } from 'zod';
 
 /** Optional additions describe the unchanged Node response as well as Workers metadata. */
 export type ClientPublicConfig = PublicConfigOut &
-  Partial<{
-    apiOrigin: string;
-    sandboxOrigin: string;
-    briefHost: string | null;
-  }>;
+  Partial<
+    Pick<z.infer<typeof WorkersPublicConfigOut>, 'apiOrigin' | 'sandboxOrigin' | 'briefHost'>
+  >;
 
 /** Accept only an absolute HTTP(S) origin without credentials, path or other URL metadata. */
 function isOrigin(value: string): boolean {

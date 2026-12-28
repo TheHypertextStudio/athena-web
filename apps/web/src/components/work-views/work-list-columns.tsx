@@ -8,6 +8,7 @@ import { STRETCHED_LINK } from '@docket/ui/lib/stretched-link';
 import { cn } from '@docket/ui/lib/utils';
 import { Checkbox } from '@docket/ui/primitives';
 import type { Health } from '@docket/work/capability-contract';
+import type { Priority } from '@docket/work/task-contract';
 import { defaultEntityDisplay } from '@docket/work/entity-display-contract';
 import type { ViewTarget } from '@docket/work/view-contract';
 import type { WorkViewActor } from '@docket/work/work-view-contract';
@@ -331,7 +332,7 @@ function renderPriorityPropertyValue({
   readonly value: unknown;
 }): JSX.Element | null {
   if (fieldKey !== 'priority' || typeof value !== 'string') return null;
-  return <PriorityGlyph priority={value as 'urgent' | 'high' | 'medium' | 'low' | 'none'} />;
+  return <PriorityGlyph priority={value as Priority} />;
 }
 
 /** Render a health value when the current column owns health. */

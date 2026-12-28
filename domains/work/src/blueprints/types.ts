@@ -1,10 +1,12 @@
 /** Pure planner snapshots. API adapters supply authorized immutable facts, never callbacks. */
+import type { z } from 'zod';
 import type { ActorId, OrganizationId, TeamId } from '@docket/identity-access/ids';
 import type { BlueprintStepId, CycleId, WorkTypeId, WorkTypeVersionId } from '../ids';
 import type { WorkTemplateDefinition } from '../contracts/work-template';
 import type {
   BlueprintDateBindings,
   BlueprintDateRule,
+  BlueprintMilestoneFields as BlueprintMilestoneFieldsSchema,
   BlueprintStep,
   OptionalChoice,
   ResolvedVersionAtPath,
@@ -24,11 +26,7 @@ export type BlueprintDateField = 'startDate' | 'dueDate' | 'targetDate';
 /** Strict reusable starting values plus kind-specific optional overrides. */
 type WithoutTarget<T> = T extends { targetType: unknown } ? Omit<T, 'targetType'> : never;
 /** Reusable starting fields for a blueprint milestone. */
-// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Type alias preserves implicit index-signature assignability to Record<string, unknown>.
-export type BlueprintMilestoneFields = {
-  readonly name: string;
-  readonly description?: string | undefined;
-};
+export type BlueprintMilestoneFields = Readonly<z.infer<typeof BlueprintMilestoneFieldsSchema>>;
 
 /** Ordinary reusable starting fields correlated with their concrete work kind. */
 export type BlueprintFieldsByKind = {

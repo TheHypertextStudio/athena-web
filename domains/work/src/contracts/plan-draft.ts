@@ -256,14 +256,10 @@ export const PlanOp = z
 export type PlanOp = z.infer<typeof PlanOp>;
 
 /** Replace a draft node's checks. */
-export interface PlanSetChecksOp {
-  /** The op discriminator. */
-  readonly op: 'set_checks';
-  /** The draft node the checks belong to. */
-  readonly ref: string;
+export type PlanSetChecksOp = Readonly<Omit<z.infer<typeof PlanSetChecksOpSchema>, 'checks'>> & {
   /** The node's checks; an empty list removes them. */
   readonly checks: readonly PlanNodeCheck[];
-}
+};
 
 /** Every op the plan reducer applies. */
 export type PlanDocumentOp = PlanOp | PlanSetChecksOp;

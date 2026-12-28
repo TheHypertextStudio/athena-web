@@ -7,6 +7,8 @@ import {
   type WorkScheduleFieldSource,
   type WorkScheduleTimingRef,
 } from './contracts/work-schedule-field-timing';
+import type { WorkScheduleForestTiming } from './contracts/work-schedule-forest';
+import type { LegacyScheduleTiming as LegacyScheduleTimingContract } from './contracts/work-schedule-import';
 import type {
   ScheduleTimingSelection,
   ScheduleTimingDependency,
@@ -15,14 +17,7 @@ import { scheduleTimingRefKey } from './schedule-field-timing-types';
 import { validateScheduleFieldTiming } from './schedule-field-timing-validation';
 
 /** Original retained timing declaration; no source row or source SQL is accessed here. */
-export type LegacyScheduleTiming =
-  | { readonly kind: 'on_trigger' }
-  | { readonly kind: 'relative_to_trigger'; readonly offsetDays: number }
-  | {
-      readonly kind: 'after_step_completion';
-      readonly stepKey: string;
-      readonly offsetDays: number;
-    };
+export type LegacyScheduleTiming = Readonly<LegacyScheduleTimingContract>;
 /** Minimal retained private step data; the original source key is supplied without rewriting. */
 export interface LegacyScheduleTimingStep {
   readonly key: string;
@@ -148,11 +143,7 @@ export function translateLegacyScheduleFieldTiming(
   return result;
 }
 /** Legacy version1 timing constraint connecting a prerequisite to a target. */
-export interface V1ScheduleTimingEntry {
-  readonly target: WorkScheduleTimingRef;
-  readonly prerequisite: WorkScheduleTimingRef;
-  readonly offsetDays: number;
-}
+export type V1ScheduleTimingEntry = Readonly<WorkScheduleForestTiming>;
 
 /** Immutable version1 root and timing projection; saved source documents remain byte-preserved. */
 export interface V1ScheduleTimingInput {

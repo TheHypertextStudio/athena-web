@@ -113,13 +113,7 @@ export function seekAfter(
   );
 }
 
-interface ToolCursorPayload {
-  readonly v: 1;
-  readonly surface: 'list_work';
-  readonly key: string;
-}
-
-const ToolCursorPayloadSchema: z.ZodType<ToolCursorPayload> = z.object({
+const ToolCursorPayloadSchema = z.object({
   v: z.literal(1),
   surface: z.literal('list_work'),
   key: z.string(),

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type * as DbModule from '@docket/db';
 
 import { appWithActor, getDb, seedBaseOrg } from '../support/routes-harness';
+import type { TeamDetail, TeamOut } from '../../src/contracts/team';
 import type teamsRouter from '../../src/routes/teams';
 
 let schema!: typeof DbModule;
@@ -28,29 +29,7 @@ function uniqueKey(): string {
 // A valid ULID-shaped id that no seeded row uses (passes branded-id validation, 404s on lookup).
 const MISSING_ULID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 
-interface TeamWorkflowStateBody {
-  key: string;
-  name: string;
-  type: string;
-  position: number;
-}
-
-interface TeamBody {
-  id: string;
-  actorId: string;
-  name: string;
-  key: string;
-  description: string | null;
-  workflowStates: TeamWorkflowStateBody[];
-  triageEnabled: boolean;
-  cycleCadenceDays: number;
-  cycleCadenceAnchor: string;
-  cycleCadenceRevision: number;
-  cycleCadenceEarliestAnchor: string;
-  cycleCadenceProviderOwned: boolean;
-  agentGuidance: string | null;
-  archivedAt?: string;
-}
+type TeamBody = TeamDetail;
 
 describe('teams router', () => {
   it('lists, creates with defaults, gets detail, patches every branch, soft-deletes', async () => {
@@ -87,7 +66,7 @@ describe('teams router', () => {
 
     // List now has both teams.
     const listed = await writer.request('/', { method: 'GET' });
-    const listedTeams = await json<{ items: TeamBody[] }>(listed);
+    const listedTeams = await json<{ items: TeamOut[] }>(listed);
     expect(listedTeams.items).toHaveLength(2);
     expect(listedTeams.items.find((item) => item.id === team.id)?.actorId).toBe(team.actorId);
 

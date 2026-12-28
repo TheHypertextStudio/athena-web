@@ -4,12 +4,11 @@ import type {
   WorkScheduleTimingRef,
   WorkScheduleFieldTiming,
 } from './contracts/work-schedule-field-timing';
+import type { WorkScheduleForestDependency } from './contracts/work-schedule-forest';
+import type { WorkScheduleSelectedWork } from './contracts/work-schedule-import';
 
 /** Exact selected logical path and publication kind supplied by a checked caller. */
-export interface ScheduleTimingSelection {
-  readonly reference: WorkScheduleTimingRef;
-  readonly kind: 'task' | 'project' | 'milestone';
-}
+export type ScheduleTimingSelection = Readonly<WorkScheduleSelectedWork>;
 /** Actual retained occurrence mapping; this data alone grants no execution authority. */
 export interface ScheduleTimingMapping extends ScheduleTimingSelection {
   readonly id: string;
@@ -32,10 +31,7 @@ export interface ScheduleTimingPin {
   readonly value: string | null;
 }
 /** Declared work dependency, separate from physical containment/creation order. */
-export interface ScheduleTimingDependency {
-  readonly blocker: WorkScheduleTimingRef;
-  readonly blocked: WorkScheduleTimingRef;
-}
+export type ScheduleTimingDependency = Readonly<WorkScheduleForestDependency>;
 /** Pure calculation input; callers must first authorize and freeze exact selected provenance. */
 export interface ScheduleFieldTimingInput {
   readonly timing: WorkScheduleFieldTiming;

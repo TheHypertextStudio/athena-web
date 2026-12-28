@@ -20,7 +20,7 @@ const storedAttempt = z.object({ requestId: z.uuid(), stale: z.boolean() });
 export interface AcceptedCopyIdentity {
   readonly requestId: string;
   readonly expectedReviewFingerprint: string;
-  readonly mode: 'private_drafts' | 'published';
+  readonly mode: WorkTemplateGalleryAcceptRequest['mode'];
 }
 /** One exact reviewed attempt, retaining only an opaque digest and UUID in tab storage. */
 export interface GalleryAttempt<

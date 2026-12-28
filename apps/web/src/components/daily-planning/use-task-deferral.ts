@@ -8,7 +8,7 @@
  * deferred twice before, the server asks for a reason instead of moving it: the task stays where
  * it is and {@link TaskDeferral.reasonFor} holds it until the person answers or cancels.
  */
-import { DEFAULT_DEFERRAL_THRESHOLDS } from '@docket/planning/deferral';
+import { DEFAULT_DEFERRAL_THRESHOLDS, type DeferralReason } from '@docket/planning/deferral';
 import { notify } from '@docket/ui/components';
 import { addDays } from '@docket/planning/zoned-time';
 import { useState } from 'react';
@@ -27,9 +27,7 @@ export interface DeferrableTask {
 }
 
 /** Why a task is moving again; `other` needs a comment. */
-export type DeferralReason =
-  | { readonly kind: 'blocked' | 'not_important' | 'needs_info'; readonly note?: string }
-  | { readonly kind: 'other'; readonly note: string };
+export type { DeferralReason };
 
 /** What the page does with its own copy of the day. */
 export interface TaskDeferralOptions {

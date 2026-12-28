@@ -14,13 +14,15 @@ import { z } from 'zod';
 import { KINDS, type ItemRefs, type Placed } from '../lib/organize/place';
 import { entityHref } from './entity-href';
 
+const PlacedContainerSchema = z.object({
+  kind: z.enum(['project', 'program', 'initiative']),
+  id: z.string(),
+  title: z.string(),
+  href: z.string(),
+});
+
 /** The existing project, program, or initiative a top-level item was filed into. */
-export interface PlacedContainer {
-  readonly kind: 'project' | 'program' | 'initiative';
-  readonly id: string;
-  readonly title: string;
-  readonly href: string;
-}
+export type PlacedContainer = Readonly<z.infer<typeof PlacedContainerSchema>>;
 
 /** One placed item, with its container when it was filed into an existing one. */
 export type PlacedWithContainer = Placed & { readonly container?: PlacedContainer };
@@ -36,15 +38,9 @@ export const placedOutputSchema = z.object({
     .string()
     .optional()
     .describe('The `ref` of the item in this call it was placed under, when any.'),
-  container: z
-    .object({
-      kind: z.enum(['project', 'program', 'initiative']),
-      id: z.string(),
-      title: z.string(),
-      href: z.string(),
-    })
-    .optional()
-    .describe('The existing project, program, or initiative a top-level item was filed into.'),
+  container: PlacedContainerSchema.optional().describe(
+    'The existing project, program, or initiative a top-level item was filed into.',
+  ),
   workTypeId: z.string().optional().describe('Saved template identity.'),
   workTypeVersionId: z.string().optional().describe('Pinned publication.'),
   templateId: z

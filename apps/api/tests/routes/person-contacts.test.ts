@@ -14,6 +14,8 @@ import type * as DbModule from '@docket/db';
 import { assertDefined } from '@docket/test-utils';
 
 import { appWithActor, getDb } from '../support/routes-harness';
+import type { PersonContactMatch } from '../../src/lib/identity/person-contacts';
+import type { PersonProfileOut } from '../../src/routes/actors';
 import type membersRouter from '../../src/routes/members';
 
 let schema!: typeof DbModule;
@@ -28,24 +30,8 @@ beforeAll(async () => {
 
 const J = { 'content-type': 'application/json' };
 
-interface Contact {
-  kind: 'email' | 'phone';
-  value: string;
-  label: string | null;
-}
-interface Profile {
-  actorId: string;
-  title: string | null;
-  affiliation: string | null;
-  contacts: Contact[];
-}
-interface Match {
-  actorId: string;
-  displayName: string;
-  hasAccount: boolean;
-  kind: 'email' | 'phone';
-  value: string;
-}
+type Profile = PersonProfileOut;
+type Match = PersonContactMatch;
 
 /** Seed a shared workspace with an owner actor. */
 async function seedOrg(): Promise<{ orgId: string; ownerActorId: string }> {

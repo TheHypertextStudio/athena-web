@@ -4,12 +4,14 @@ import { setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
 import { DemoBudgetExceeded } from './demo-budget';
 
+const demoLinkCredentialSchema = z.object({
+  slug: z.string().min(1).max(64),
+  email: z.email(),
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+
 /** A private reviewer link's email-bound credential, exchanged only by POST. */
-export interface DemoLinkCredential {
-  readonly slug: string;
-  readonly email: string;
-  readonly token: string;
-}
+export type DemoLinkCredential = Readonly<z.infer<typeof demoLinkCredentialSchema>>;
 
 /** Resolve a live demo credential to an existing, provisioned user; never create an account. */
 export type ResolveDemoSignIn = (credential: DemoLinkCredential) => Promise<string | null>;
@@ -26,11 +28,7 @@ export function demoLink(resolve?: ResolveDemoSignIn): BetterAuthPlugin {
         '/sign-in/demo-link',
         {
           method: 'POST',
-          body: z.object({
-            slug: z.string().min(1).max(64),
-            email: z.email(),
-            token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-          }),
+          body: demoLinkCredentialSchema,
         },
         async (ctx) => {
           const credential = { ...ctx.body, email: ctx.body.email.trim().toLowerCase() };

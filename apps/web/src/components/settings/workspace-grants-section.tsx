@@ -1,6 +1,8 @@
 'use client';
 
 import type { GrantOut } from '@/lib/contracts/grant';
+import type { Capability as GrantCapability } from '@docket/identity-access/capabilities';
+import type { GrantResourceKind as BaseGrantResourceKind } from '@docket/identity-access/grants';
 import type { MemberOut } from '@docket/identity-access/member-contract';
 import { EntitySelect } from '@docket/ui/components';
 import { Trash2 } from '@docket/ui/icons';
@@ -22,9 +24,8 @@ export interface WorkspaceGrantsSectionProps {
   readonly canManage: boolean;
 }
 
-type GrantCapability = 'view' | 'comment' | 'contribute' | 'assign' | 'manage';
-type GrantEffect = 'allow' | 'deny';
-type GrantResourceKind = 'organization' | 'team' | 'program' | 'project' | 'task';
+type GrantEffect = GrantOut['effect'];
+type GrantResourceKind = Exclude<BaseGrantResourceKind, 'initiative' | 'cycle'>;
 
 interface GrantSubmitPayload {
   readonly subjectId: string;

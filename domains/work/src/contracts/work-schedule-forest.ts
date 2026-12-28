@@ -10,15 +10,21 @@ export const WorkScheduleForestPath = z.strictObject({
 /** Root-qualified canonical logical path, checked against the expanded publication by the compiler. */
 export type WorkScheduleForestPath = z.infer<typeof WorkScheduleForestPath>;
 
-const dependency = z.strictObject({
+/** Private dependency edge between two forest paths. */
+export const WorkScheduleForestDependency = z.strictObject({
   blocker: WorkScheduleForestPath,
   blocked: WorkScheduleForestPath,
 });
-const timing = z.strictObject({
+/** Private dependency edge between two forest paths. */
+export type WorkScheduleForestDependency = z.infer<typeof WorkScheduleForestDependency>;
+/** Private version1 timing constraint between two forest paths. */
+export const WorkScheduleForestTiming = z.strictObject({
   target: WorkScheduleForestPath,
   prerequisite: WorkScheduleForestPath,
   offsetDays: z.number().int().min(-36500).max(36500),
 });
+/** Private version1 timing constraint between two forest paths. */
+export type WorkScheduleForestTiming = z.infer<typeof WorkScheduleForestTiming>;
 
 const forest = z.strictObject({
   kind: z.literal('forest'),
@@ -28,8 +34,8 @@ const forest = z.strictObject({
     .array(z.strictObject({ key: StepKey, draft: WorkScheduleDraft }))
     .min(1)
     .max(500),
-  dependencies: z.array(dependency).max(500),
-  timing: z.array(timing).max(500),
+  dependencies: z.array(WorkScheduleForestDependency).max(500),
+  timing: z.array(WorkScheduleForestTiming).max(500),
 });
 type Forest = z.infer<typeof forest>;
 type Edge = readonly [WorkScheduleForestPath, WorkScheduleForestPath];

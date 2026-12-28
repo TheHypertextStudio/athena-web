@@ -57,11 +57,15 @@ export const LegacyScheduleSourceMapping = z.strictObject({
 });
 /** Private source alias projection value. */
 export type LegacyScheduleSourceMapping = z.infer<typeof LegacyScheduleSourceMapping>;
-const selectedWork = z.strictObject({
+/** Selected logical work reference and publication kind in a schedule import. */
+export const WorkScheduleSelectedWork = z.strictObject({
   reference: WorkScheduleTimingRef,
   kind: z.enum(['task', 'project', 'milestone']),
 });
-const timing = z.discriminatedUnion('kind', [
+/** Selected logical work reference and publication kind value. */
+export type WorkScheduleSelectedWork = z.infer<typeof WorkScheduleSelectedWork>;
+/** Original retained timing declaration in a legacy schedule step. */
+export const LegacyScheduleTiming = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('on_trigger') }),
   z.strictObject({ kind: z.literal('relative_to_trigger'), offsetDays: z.number().int() }),
   z.strictObject({
@@ -70,11 +74,13 @@ const timing = z.discriminatedUnion('kind', [
     offsetDays: z.number().int(),
   }),
 ]);
+/** Original retained timing declaration value. */
+export type LegacyScheduleTiming = z.infer<typeof LegacyScheduleTiming>;
 /** Original private declaration; unsupported offsets stay intact for a nonexecuting review disposition. */
 export const LegacyScheduleSourceStep = z.strictObject({
   key: z.string(),
   kind: z.enum(['task', 'project', 'milestone']),
-  timing,
+  timing: LegacyScheduleTiming,
   fieldOverrides: z.record(z.string(), z.json()),
   dependsOn: z.array(z.string()).optional(),
 });
@@ -99,7 +105,7 @@ export const LegacyScheduleImportInput = z.strictObject({
   roots: z.array(LegacyScheduleImportRoot),
   steps: z.array(LegacyScheduleSourceStep),
   sourceMappings: z.array(LegacyScheduleSourceMapping),
-  selectedWork: z.array(selectedWork),
+  selectedWork: z.array(WorkScheduleSelectedWork),
 });
 /** Private compiler input; its caller must prove all source evidence and logical selections first. */
 export type LegacyScheduleImportInput = z.infer<typeof LegacyScheduleImportInput>;
@@ -144,7 +150,7 @@ export const CanonicalImportedSchedule = z.strictObject({
   source: LegacyScheduleSourceEvidence,
   roots: z.array(publishedRoot).min(1).max(500),
   sourceMappings: z.array(LegacyScheduleSourceMapping).min(1).max(500),
-  selectedWork: z.array(selectedWork).min(1).max(500),
+  selectedWork: z.array(WorkScheduleSelectedWork).min(1).max(500),
   timing: WorkScheduleFieldTiming,
   // Explicit suppression prevents native root/template defaults from managing absent legacy fields.
   absentFields: z.array(WorkScheduleFieldTarget).max(1000),

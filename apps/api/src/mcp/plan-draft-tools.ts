@@ -318,14 +318,23 @@ function registerPlanDraft(server: McpRegistrar, ctx: McpContext): void {
   );
 }
 
-interface PlanCommitInput {
-  readonly planId: string;
-  readonly refs: readonly string[];
-  readonly withoutTemplateReason?: string | undefined;
-  readonly withoutTemplateReasons?: Readonly<Record<string, string>> | undefined;
-  readonly blueprintOptions?:
-    Readonly<Record<string, z.infer<typeof BlueprintOptionInput>>> | undefined;
-}
+const planCommitInputSchema = {
+  planId: planIdParam,
+  refs: z.array(z.string()).min(1).max(200),
+  withoutTemplateReason: templateDecisionFields.withoutTemplateReason.describe(
+    'Fallback reason when untemplated nodes use freeform content.',
+  ),
+  withoutTemplateReasons: z
+    .record(z.string(), z.string().trim().min(1).max(500))
+    .optional()
+    .describe('Per-ref reasons when untemplated nodes use freeform content.'),
+  blueprintOptions: z
+    .record(z.string(), BlueprintOptionInput)
+    .optional()
+    .describe('Per-ref blueprint choices, creationTeamId, or previewToken.'),
+};
+
+type PlanCommitInput = Readonly<z.infer<z.ZodObject<typeof planCommitInputSchema>>>;
 
 async function executePlanCommit(ctx: McpContext, input: PlanCommitInput) {
   const ownerUserId = ownerOf(ctx);
@@ -383,21 +392,7 @@ function registerPlanCommit(server: McpRegistrar, ctx: McpContext): void {
       title: 'Confirm part of a plan',
       description:
         'Create the named draft nodes as real work, in one transaction.\n\nDraft ancestors come along, and anything already there by that name is matched rather than duplicated. Call it only for a part the person has settled, and say what it will create. Generally apply relevant templates through plan_draft before confirmation. If eligible saved templates exist, untemplated nodes require withoutTemplateReason; otherwise confirmation returns choices without creating work.',
-      inputSchema: {
-        planId: planIdParam,
-        refs: z.array(z.string()).min(1).max(200),
-        withoutTemplateReason: templateDecisionFields.withoutTemplateReason.describe(
-          'Fallback reason when untemplated nodes use freeform content.',
-        ),
-        withoutTemplateReasons: z
-          .record(z.string(), z.string().trim().min(1).max(500))
-          .optional()
-          .describe('Per-ref reasons when untemplated nodes use freeform content.'),
-        blueprintOptions: z
-          .record(z.string(), BlueprintOptionInput)
-          .optional()
-          .describe('Per-ref blueprint choices, creationTeamId, or previewToken.'),
-      },
+      inputSchema: planCommitInputSchema,
       outputSchema: {
         planId: z.string(),
         href: z.string().describe('Clickable URL of the plan on the planning canvas.'),

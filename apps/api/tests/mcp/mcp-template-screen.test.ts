@@ -4,6 +4,7 @@ import { FUNDRAISING_CAMPAIGN_SCREEN, PRODUCT_LAUNCH_SCREEN } from '@docket/work
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import type { FieldDiff } from '../../src/mcp/catalog-rows';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { getMigratedDb } from '../support/db';
 import { resetAuthMocks } from '../support/auth-mock';
@@ -23,15 +24,9 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
-interface TemplateFieldChange {
-  field: string;
-  from: string;
-  to: string;
-}
-
 interface TemplateChangeEntry {
   id: string;
-  fields: TemplateFieldChange[];
+  fields: FieldDiff[];
 }
 
 interface TemplateResult {

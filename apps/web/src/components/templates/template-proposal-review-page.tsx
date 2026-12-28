@@ -1,6 +1,10 @@
 'use client';
 import { useState, type JSX } from 'react';
-import { TemplateProposalReview } from '@docket/work/work-template-contract';
+import {
+  type TemplateProposalDecision,
+  TemplateProposalReview,
+} from '@docket/work/work-template-contract';
+import type { z } from 'zod';
 import { Button, Skeleton } from '@docket/ui/primitives';
 import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
@@ -14,7 +18,7 @@ import { WorkTemplateDefinitionReview } from './work-template-definition-review'
 import { templateProposalDef, useTemplateProposalDecision } from './template-proposal-queries';
 import { workTemplateHref } from './work-template-navigation';
 
-type Action = 'keep' | 'adjust' | 'dismiss' | 'undo';
+type Action = z.infer<typeof TemplateProposalDecision>['action'];
 function useReview(orgId: string, proposalId: string) {
   const query = useApiQuery(templateProposalDef(orgId, proposalId));
   const mutation = useTemplateProposalDecision(orgId, proposalId);

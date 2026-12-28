@@ -6,6 +6,7 @@ import type * as DbModule from '@docket/db';
 import { assertDefined } from '@docket/test-utils';
 
 import type { Toolbox } from '../../src/agent/toolbox';
+import type { CatalogRow } from '../../src/mcp/catalog-rows';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { resetAuthMocks } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
@@ -36,22 +37,11 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
-/** The parts of the tool result these tests compare. */
-interface TemplateChangeField {
-  field: string;
-}
-
-interface TemplateChangeEntry {
-  id: string;
-  matched: boolean;
-  fields: TemplateChangeField[];
-}
-
 interface TemplateResult {
   changed: number;
   revision: number;
   publicationState: string;
-  changes: TemplateChangeEntry[];
+  changes: CatalogRow[];
   changeSetId: string | null;
 }
 

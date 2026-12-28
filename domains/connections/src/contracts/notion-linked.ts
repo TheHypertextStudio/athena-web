@@ -10,6 +10,8 @@ import { z } from 'zod';
 
 /** How confidently Docket assigned a Notion property to a linked task field. */
 export const NotionMappingConfidence = z.enum(['structural', 'high', 'review']);
+/** How confidently Docket assigned a Notion property to a linked task field. */
+export type NotionMappingConfidence = z.infer<typeof NotionMappingConfidence>;
 /** One persisted mapping decision for a linked Notion data source. */
 export const NotionMappingProfileField = z.object({
   field: z.enum([
@@ -25,6 +27,8 @@ export const NotionMappingProfileField = z.object({
   property: z.string().min(1),
   confidence: NotionMappingConfidence,
 });
+/** One persisted mapping decision for a linked Notion data source. */
+export type NotionMappingProfileField = z.infer<typeof NotionMappingProfileField>;
 /** A versioned, reviewable profile for one linked Notion data source. */
 export const NotionMappingProfile = z.object({
   version: z.literal(1),

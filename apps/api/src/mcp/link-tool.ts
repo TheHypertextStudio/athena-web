@@ -61,28 +61,30 @@ const DESCRIPTION = [
   'Tasks are named by id; projects, programs, and initiatives by id or name. A pair a relation does not join is refused with the kinds it accepts as the allowed values. Single-valued placements — a task’s project, milestone, cycle, or program, and a project’s program — are fields set with `update`. Reversible with `undo`.',
 ].join('\n');
 
+const linkInputSchema = {
+  orgId: orgIdParam,
+  relation: z.enum(RELATIONS).describe('Which relation holds between `from` and `to`.'),
+  from: z
+    .string()
+    .describe(
+      `The subject: the blocking task or project, a related task, the child task, the contributing project or program, or the child initiative. ${DESCRIPTOR_HINT} Tasks must be given by id.`,
+    ),
+  to: z
+    .string()
+    .describe(
+      `The object: the blocked task or project, the other related task, the parent task, the initiative contributed to, or the parent initiative. ${DESCRIPTOR_HINT} Tasks must be given by id.`,
+    ),
+  remove: z
+    .boolean()
+    .optional()
+    .describe('Take the relation back instead of asserting it. Defaults to false.'),
+};
+
 /** The MCP declaration for `link`. */
 const linkToolDefinition = {
   title: 'Link work',
   description: DESCRIPTION,
-  inputSchema: {
-    orgId: orgIdParam,
-    relation: z.enum(RELATIONS).describe('Which relation holds between `from` and `to`.'),
-    from: z
-      .string()
-      .describe(
-        `The subject: the blocking task or project, a related task, the child task, the contributing project or program, or the child initiative. ${DESCRIPTOR_HINT} Tasks must be given by id.`,
-      ),
-    to: z
-      .string()
-      .describe(
-        `The object: the blocked task or project, the other related task, the parent task, the initiative contributed to, or the parent initiative. ${DESCRIPTOR_HINT} Tasks must be given by id.`,
-      ),
-    remove: z
-      .boolean()
-      .optional()
-      .describe('Take the relation back instead of asserting it. Defaults to false.'),
-  },
+  inputSchema: linkInputSchema,
   outputSchema: {
     relation: z.enum(RELATIONS),
     from: z.string().describe('The resolved subject id.'),
@@ -103,13 +105,7 @@ const linkToolDefinition = {
 };
 
 /** One `link` call's arguments. */
-interface LinkInput {
-  readonly orgId: string;
-  readonly relation: Relation;
-  readonly from: string;
-  readonly to: string;
-  readonly remove?: boolean | undefined;
-}
+type LinkInput = Readonly<z.infer<z.ZodObject<typeof linkInputSchema>>>;
 
 /** Apply one relation as the caller, record it, and report what happened. */
 async function link(ctx: McpContext, input: LinkInput): Promise<CallToolResult> {

@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import type * as DbModule from '@docket/db';
 
+import type { CatalogRow } from '../../src/mcp/catalog-rows';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { resetAuthMocks } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
@@ -33,23 +34,9 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
-interface TemplateFieldChange {
-  field: string;
-  from: string;
-  to: string;
-}
-
-interface TemplateChangeEntry {
-  id: string;
-  title: string;
-  note: string;
-  matched: boolean;
-  fields: TemplateFieldChange[];
-}
-
 interface TemplateResult {
   changed: number;
-  changes: TemplateChangeEntry[];
+  changes: CatalogRow[];
   changeSetId: string | null;
 }
 

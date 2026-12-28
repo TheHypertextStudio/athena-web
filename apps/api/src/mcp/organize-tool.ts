@@ -100,10 +100,16 @@ function recordOrganizeReceipt(
   });
 }
 
-interface OrganizeInput {
-  readonly orgId: string;
-  readonly items: readonly z.infer<typeof OrganizeItem>[];
-}
+const organizeInputSchema = {
+  orgId: orgIdParam,
+  items: z
+    .array(OrganizeItem)
+    .min(1)
+    .max(MAX_ITEMS)
+    .describe('The plan. Order does not matter — parents are placed first either way.'),
+};
+
+type OrganizeInput = Readonly<z.infer<z.ZodObject<typeof organizeInputSchema>>>;
 
 async function executeOrganize(ctx: McpContext, input: OrganizeInput) {
   const actorCtx = await scopedActor(ctx, input.orgId, 'work:write');
@@ -190,14 +196,7 @@ export function registerOrganizeTool(server: McpRegistrar, ctx: McpContext): voi
       title: 'Organize work',
       description:
         'Create/match tasks, projects, initiatives, or programs atomically. Read list_templates and fill its Markdown body instead of inventing a format; select workTypeId/version or give withoutTemplateReason. Explicit fields win. Returns saved bodies.\n\nCreate or match work atomically. First read list_templates and fill its Markdown body, keeping headings. Select workTypeId/version or a legacy template, or give withoutTemplateReason. Explicit fields win. Blueprints may add children. Use local parent refs or saved placements; names match within placement. Returns saved bodies. For one task, use capture.',
-      inputSchema: {
-        orgId: orgIdParam,
-        items: z
-          .array(OrganizeItem)
-          .min(1)
-          .max(MAX_ITEMS)
-          .describe('The plan. Order does not matter — parents are placed first either way.'),
-      },
+      inputSchema: organizeInputSchema,
       outputSchema: {
         placed: z.array(placedOutputSchema).describe('Every item, in the order it was placed.'),
         created: z.number().int().describe('How many were new.'),

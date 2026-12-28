@@ -12,7 +12,7 @@
  * path of *seeing* a mention — only of seeing its preview.
  */
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import type { MentionCard, MentionRef } from '../../lib/contracts/mention';
+import type { MentionCard, MentionHydrateOut, MentionRef } from '../../lib/contracts/mention';
 import { mentionRefKey } from '../../lib/contracts/mention';
 
 import { api } from '@/lib/api';
@@ -20,9 +20,7 @@ import { apiQueryOptions, STALE, useApiQuery } from '@/lib/query';
 import { queryKeys } from '@/lib/query-keys';
 
 /** The batched hydrate response, as the RPC returns it. */
-interface MentionHydrateResponse {
-  readonly items: MentionCard[];
-}
+type MentionHydrateResponse = Readonly<MentionHydrateOut>;
 
 /** What the provider exposes to the chips beneath it. */
 interface MentionHydrationValue {

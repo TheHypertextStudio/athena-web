@@ -1,17 +1,16 @@
-import { z } from 'zod';
 import { OrganizationId } from '@docket/identity-access/ids';
-import { WorkTypeId, WorkTypeVersionId } from '../ids';
 import { BlueprintError } from '../blueprints/errors';
 import { StepKey } from '../contracts/work-template-blueprint';
 import type { BlueprintStep } from '../contracts/work-template-blueprint';
 import { CopySourceIdentity, copyIdentityKey, copyIdentityScope } from './copy-identity';
 import { copyFacts } from './copy-facts';
 import { normalizeCopyDefinition } from './copy-normalize';
-import type {
-  CopyDefinitionSource,
-  CopyReferenceBinding,
-  CopyReferenceSlot,
-  TemplateCopySourcesInput,
+import {
+  CopyReferenceBindingSchema,
+  type CopyDefinitionSource,
+  type CopyReferenceBinding,
+  type CopyReferenceSlot,
+  type TemplateCopySourcesInput,
 } from './copy-prospective-types';
 
 /** Authored explicit reference, including an independent default schedule. */
@@ -20,19 +19,6 @@ export interface CopyAuthoredReference {
   readonly kind: CopyDefinitionSource['kind'] | 'milestone';
   readonly reference: NonNullable<BlueprintStep['template']>;
 }
-const reservation = z.strictObject({
-  organizationId: OrganizationId,
-  workTypeId: WorkTypeId,
-  reservedFirstPublicationId: WorkTypeVersionId,
-  draftRevision: z.number().int().nonnegative(),
-  draftFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/),
-});
-const bindingSchema = z.strictObject({
-  source: CopySourceIdentity,
-  slot: z.strictObject({ kind: z.enum(['blueprint_step', 'default_schedule']), key: StepKey }),
-  target: CopySourceIdentity,
-  reservation: reservation.optional(),
-});
 /** Enumerate only authored template/default-schedule references; inline work has no source dependency. */
 export function authoredCopyReferences(
   source: Pick<CopyDefinitionSource, 'definition'>,
@@ -181,7 +167,7 @@ export class ProspectiveCopyCatalog {
       this.sources.set(key, source);
     }
     for (const raw of input.bindings) {
-      const { reservation, ...binding } = bindingSchema.parse(raw);
+      const { reservation, ...binding } = CopyReferenceBindingSchema.parse(raw);
       this.addBinding(reservation ? { ...binding, reservation } : binding);
     }
     this.assertFrozenSelections();

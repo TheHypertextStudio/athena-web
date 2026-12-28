@@ -7,6 +7,9 @@
  * The content reads as a small product team's real work, so titles stay plain and specific.
  * {@link file://../collateral-seed.ts} writes it through the API.
  */
+import type { Health } from '@docket/work/capability-contract';
+import type { Priority } from '@docket/work/task-contract';
+
 export const WORKSPACE_NAME = 'Northline';
 export const ACCOUNT_NAME = 'Jordan Ellis';
 export const OUTCOME_TITLE = 'Ready for paid teams';
@@ -19,8 +22,7 @@ export const UTC_OFFSET_HOURS = 8;
 
 export type PersonKey = 'jordan' | 'robin' | 'sam' | 'alex' | 'priya' | 'mateo' | 'lena';
 export type TaskState = 'backlog' | 'todo' | 'in_progress' | 'done';
-export type Priority = 'urgent' | 'high' | 'medium' | 'low' | 'none';
-export type Health = 'on_track' | 'at_risk' | 'off_track';
+export type { Health, Priority };
 /** `[ref, title, assignee, state, priority, dueDate]`, one task per line. */
 export type TaskSeed = readonly [string, string, PersonKey, TaskState, Priority, string];
 /** A preset entity-display color key; see `ENTITY_DISPLAY_COLOR_KEYS`. */

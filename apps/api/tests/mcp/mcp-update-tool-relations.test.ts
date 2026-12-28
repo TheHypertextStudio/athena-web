@@ -5,6 +5,7 @@ import { assertDefined } from '@docket/test-utils';
 
 import type * as DbModule from '@docket/db';
 
+import type { FieldDiff } from '../../src/mcp/catalog-rows';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { resetAuthMocks } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
@@ -37,15 +38,9 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
-interface UpdateFieldChange {
-  field: string;
-  from: string;
-  to: string;
-}
-
 interface UpdateChangeEntry {
   id: string;
-  fields: UpdateFieldChange[];
+  fields: FieldDiff[];
 }
 
 interface UpdateSkippedEntry {

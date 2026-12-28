@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type * as DbModule from '@docket/db';
+import type { z } from 'zod';
+
+import type { proposalOut } from '../../src/routes/daily-plan-proposal';
 import type dailyPlanRouter from '../../src/routes/daily-plan';
 import { appWithSession, fakeSession, getDb, seedUserWithHub } from '../support/routes-harness';
 import { assignedWork } from './daily-plan-proposal.fixtures';
@@ -19,53 +22,7 @@ function required<T>(row: T | undefined): T {
   return row;
 }
 
-interface ProposalDraftTask {
-  taskId: string;
-  plannedMinutes: number;
-  durationSource: string;
-}
-
-interface ProposalSessionAllocation {
-  taskId: string;
-  plannedMinutes: number;
-}
-
-interface ProposalDraftSession {
-  startsAt: string;
-  endsAt: string;
-  allocations: ProposalSessionAllocation[];
-}
-
-interface ProposalDraft {
-  tasks: ProposalDraftTask[];
-  sessions: ProposalDraftSession[];
-}
-
-interface ProposalTask {
-  taskId: string;
-  organizationId: string;
-  title: string;
-}
-
-interface ProposalUnplacedTask {
-  taskId: string;
-  reason: string;
-}
-
-interface ProposalFixedInterval {
-  id: string;
-  title: string;
-  kind: string;
-}
-
-interface ProposalBody {
-  draft: ProposalDraft;
-  tasks: ProposalTask[];
-  unplaced: ProposalUnplacedTask[];
-  revision: number;
-  workScheduleMissing: boolean;
-  fixedIntervals: ProposalFixedInterval[];
-}
+type ProposalBody = z.infer<typeof proposalOut>;
 
 async function proposal(userId: string, body: object = {}): Promise<ProposalBody> {
   const app = appWithSession(router, fakeSession(userId));

@@ -27,14 +27,7 @@ export interface CatalogEntry<Value> {
   readonly value: Value;
 }
 
-interface CursorPayload {
-  readonly v: typeof CURSOR_VERSION;
-  readonly surface: ListSurface;
-  readonly subject: string;
-  readonly key: string;
-}
-
-const CursorPayloadSchema: z.ZodType<CursorPayload> = z.object({
+const CursorPayloadSchema = z.object({
   v: z.literal(CURSOR_VERSION),
   surface: z.enum(['tools', 'resources', 'resourceTemplates', 'prompts']),
   subject: z.string(),

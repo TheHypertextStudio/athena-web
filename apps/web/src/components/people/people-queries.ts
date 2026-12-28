@@ -17,6 +17,8 @@
  * @see {@link file://../../../../../docs/engineering/specs/people.md}
  */
 import type { MemberOut } from '@docket/identity-access/member-contract';
+import type { Health } from '@docket/work/capability-contract';
+import type { Priority } from '@docket/work/task-contract';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
@@ -52,7 +54,7 @@ export interface PersonProfileTask {
   readonly id: string;
   readonly title: string;
   readonly state: string;
-  readonly priority: 'none' | 'low' | 'medium' | 'high' | 'urgent';
+  readonly priority: Priority;
   readonly dueDate: string | null;
   readonly projectId: string | null;
 }
@@ -62,7 +64,7 @@ export interface PersonProfileProject {
   readonly id: string;
   readonly name: string;
   readonly status: 'planned' | 'active' | 'completed' | 'canceled';
-  readonly health: 'on_track' | 'at_risk' | 'off_track' | null;
+  readonly health: Health | null;
 }
 
 /** Initiative summary shown on a person's profile. */

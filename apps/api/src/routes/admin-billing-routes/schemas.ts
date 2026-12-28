@@ -9,16 +9,14 @@ import { z } from 'zod';
 
 import { AdminCreditPreviewOut, AdminDiscountAwardOut } from '../admin-discount-routes';
 
-/** Named input shape for partner award date refinement (avoids inline parameter types). */
-interface PartnerAwardDateInput {
-  readonly endsAt: string;
-}
-
 const PartnerDiscountAwardFields = z.object({
   percentOff: z.number().int().min(1).max(90),
   endsAt: z.iso.datetime(),
   reason: z.string().trim().min(1).max(2_000),
 });
+
+/** Named input shape for partner award date refinement (avoids inline parameter types). */
+type PartnerAwardDateInput = Readonly<z.infer<typeof PartnerDiscountAwardFields>>;
 
 /** Enforce that partner discount awards expire strictly in the future and within 24 months. */
 function validatePartnerAwardDates(value: PartnerAwardDateInput, ctx: z.RefinementCtx): void {

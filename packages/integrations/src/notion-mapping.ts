@@ -22,6 +22,11 @@
  * `complete`) rather than from option names, because the option names are workspace-authored
  * ("Done", "Substantially complete", "Complete") while the groups are Notion's own semantics.
  */
+import type {
+  NotionMappingConfidence as NotionMappingConfidenceContract,
+  NotionMappingProfile as NotionMappingProfileContract,
+  NotionMappingProfileField as NotionMappingProfileFieldContract,
+} from '@docket/connections/integration-contract';
 import type { ImportedItem, TaskPushOp } from './connector';
 import { asRecord, str } from './json';
 
@@ -104,35 +109,16 @@ export interface NotionUnmappedProperty {
 }
 
 /** Confidence that Docket can assign a Notion property a semantic role without user input. */
-export type NotionMappingConfidence = 'structural' | 'high' | 'review';
+export type NotionMappingConfidence = NotionMappingConfidenceContract;
 
 /** One persisted, user-reviewable field decision for a linked Notion data source. */
-export interface NotionMappingProfileField {
-  /** The Docket task field the Notion property can populate. */
-  readonly field:
-    | 'title'
-    | 'completed'
-    | 'dueDate'
-    | 'description'
-    | 'priority'
-    | 'assignee'
-    | 'project'
-    | 'parentTask';
-  /** The property name Notion exposes in this data source. */
-  readonly property: string;
-  /** Whether the first sync can apply this mapping without asking a person. */
-  readonly confidence: NotionMappingConfidence;
-}
+export type NotionMappingProfileField = Readonly<NotionMappingProfileFieldContract>;
 
 /** A versioned mapping proposal for one linked Notion data source. */
-export interface NotionMappingProfile {
-  /** Bump when the role-inference rules change. */
-  readonly version: 1;
-  /** The data source whose schema produced this profile. */
-  readonly dataSourceId: string;
+export type NotionMappingProfile = Readonly<Omit<NotionMappingProfileContract, 'fields'>> & {
   /** Every inferred semantic field, including ones which need review. */
   readonly fields: readonly NotionMappingProfileField[];
-}
+};
 
 /** The completion-driving property resolved for one data source. */
 export type NotionCompletionProperty =

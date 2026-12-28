@@ -11,11 +11,26 @@ import {
   DEFAULT_WORKFLOW_STATES,
   type WorkflowState as WorkflowStateShape,
 } from '@docket/work/workflow';
+import type {
+  AgentConnection as AgentConnectionContract,
+  AgentProtocol,
+  ApprovalRouting as ApprovalRoutingContract,
+} from '@docket/athena/agent-contract';
+import type { IntegrationConnection as IntegrationConnectionContract } from '@docket/connections/integration-contract';
 import { type HubPreferences as HubPreferencesShape } from '@docket/planning/hub-preferences-contract';
+import type {
+  CalendarEventAttendee as CalendarEventAttendeeContract,
+  CalendarEventOrganizer as CalendarEventOrganizerContract,
+} from '@docket/planning/calendar-contract';
 import {
   type McpAppModelContext,
   type McpAppPresentation,
 } from '@docket/integrations/mcp-apps-contract';
+import type {
+  ViewFilter as ViewFilterContract,
+  ViewGrouping as ViewGroupingContract,
+  ViewSort as ViewSortContract,
+} from '@docket/work/saved-view-contract';
 import { type WorkStatusCategory } from '@docket/work/work-status-contract';
 import type { Capability } from '@docket/identity-access/capabilities';
 import type { VocabularyPreset, VocabularySkin, VocabularyTerm } from '@docket/work/vocabulary';
@@ -55,67 +70,22 @@ export type HubLanding = 'hub' | 'last' | { readonly orgId: string };
 export type HubPreferences = HubPreferencesShape;
 
 /** The wire protocol an agent's runtime speaks. */
-export type AgentProtocol = 'mcp' | 'a2a' | 'webhook';
+export type { AgentProtocol };
 
 /** How Docket reaches an agent's external runtime. */
-export interface AgentConnection {
-  /** Runtime endpoint URL. */
-  readonly endpoint: string;
-  /** Protocol Docket uses to talk to it. */
-  readonly protocol: AgentProtocol;
-  /** Reference to the stored credential (never the secret itself). */
-  readonly credentialsRef?: string | undefined;
-}
+export type AgentConnection = Readonly<AgentConnectionContract>;
 
 /** Who approves an agent's gated actions. */
-export interface ApprovalRouting {
-  /** Routing mode: the assigner, a fixed actor, or a role. */
-  readonly mode: 'assigner' | 'fixed' | 'role';
-  /** Approver actor (when mode = fixed). */
-  readonly approverActorId?: string | undefined;
-  /** Approver role (when mode = role). */
-  readonly approverRoleId?: string | undefined;
-}
+export type ApprovalRouting = Readonly<ApprovalRoutingContract>;
 
 /** An external integration's connection metadata. */
-export interface IntegrationConnection {
-  /** External account/login label. */
-  readonly account?: string | undefined;
-  /** Reference to the stored OAuth credential. */
-  readonly credentialsRef?: string | undefined;
-  /** External workspace identifier (for scoping imports + webhook routing, e.g. Linear's org id). */
-  readonly externalWorkspaceId?: string | undefined;
-  /** External workspace slug/url-key (e.g. Linear's `urlKey`), persisted alongside the id. */
-  readonly externalWorkspaceSlug?: string | undefined;
-  /** External workspace display name shown in connection settings. */
-  readonly externalWorkspaceName?: string | undefined;
-  /** Provider-side app actor used to suppress echoes and attribute app-authored events. */
-  readonly appActorId?: string | undefined;
-}
+export type IntegrationConnection = Readonly<IntegrationConnectionContract>;
 
 /** Organizer details cached from a Google Calendar event. */
-export interface CalendarEventOrganizer {
-  /** Organizer email, when provided by Google. */
-  readonly email?: string | null | undefined;
-  /** Organizer display name, when provided by Google. */
-  readonly displayName?: string | null | undefined;
-  /** Whether the organizer is the linked Google account. */
-  readonly self?: boolean | undefined;
-}
+export type CalendarEventOrganizer = Readonly<CalendarEventOrganizerContract>;
 
 /** Attendee details cached from a Google Calendar event. */
-export interface CalendarEventAttendee {
-  /** Attendee email, when provided by Google. */
-  readonly email?: string | null | undefined;
-  /** Attendee display name, when provided by Google. */
-  readonly displayName?: string | null | undefined;
-  /** Provider response status, such as accepted/declined/needsAction. */
-  readonly responseStatus?: string | null | undefined;
-  /** Whether the attendee is optional. */
-  readonly optional?: boolean | undefined;
-  /** Whether the attendee is the linked Google account. */
-  readonly self?: boolean | undefined;
-}
+export type CalendarEventAttendee = Readonly<CalendarEventAttendeeContract>;
 
 /** Notification payload; `title` is required, the rest is type-specific. */
 export interface NotificationBody {
@@ -370,30 +340,13 @@ export interface SessionActivityBody {
 }
 
 /** One predicate in a saved view's filter set. */
-export interface ViewFilter {
-  /** Field to filter on. */
-  readonly field: string;
-  /** Comparison operator. */
-  readonly op: 'eq' | 'neq' | 'in' | 'nin' | 'gt' | 'lt' | 'contains';
-  /** Comparison value. */
-  readonly value: unknown;
-}
+export type ViewFilter = Readonly<ViewFilterContract>;
 
 /** A saved view's grouping config (group + optional sub-group). */
-export interface ViewGrouping {
-  /** Primary group-by field. */
-  readonly by: string;
-  /** Optional secondary group-by field. */
-  readonly subBy?: string | undefined;
-}
+export type ViewGrouping = Readonly<ViewGroupingContract>;
 
 /** One sort term in a saved view. */
-export interface ViewSort {
-  /** Field to sort by. */
-  readonly field: string;
-  /** Sort direction. */
-  readonly order: 'asc' | 'desc';
-}
+export type ViewSort = Readonly<ViewSortContract>;
 
 /** A single capability literal. */
 export type GrantCapability = Capability;

@@ -8,6 +8,7 @@ import type dailyPlanRouter from '../../src/routes/daily-plan';
 import type dailyPlanDeferRouter from '../../src/routes/daily-plan-defer';
 import type dailyPlanReviewRouter from '../../src/routes/daily-plan-review';
 import type planningStatsRouter from '../../src/routes/planning-stats';
+import type { PlanningStats } from '../../src/services/planning-events';
 import type { loadSchedulingPreferences as LoadPreferences } from '../../src/services/scheduling/repository';
 import {
   appWithSession,
@@ -128,24 +129,7 @@ async function events(p: Planner) {
     .where(eq(schema.planningEvent.hubId, p.hubId));
 }
 
-interface PlanningDayStat {
-  date: string;
-  planned: number;
-  completed: number;
-  deferred: number;
-}
-
-interface RepeatedlyDeferredTask {
-  taskId: string;
-  title: string | null;
-  deferrals: number;
-  dates: string[];
-}
-
-interface StatsBody {
-  days: PlanningDayStat[];
-  repeatedlyDeferred: RepeatedlyDeferredTask[];
-}
+type StatsBody = PlanningStats;
 
 async function readStats(p: Planner, days = 7): Promise<StatsBody> {
   const response = await p.stats.request(`/stats?days=${String(days)}`);

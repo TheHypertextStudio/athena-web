@@ -1,28 +1,21 @@
-import { z } from 'zod';
 import { TeamId } from '@docket/identity-access/ids';
 import { BlueprintError } from '../blueprints/errors';
 import { WorkTypeId, WorkTypeVersionId } from '../ids';
-import { CopySourceIdentity, copyIdentityKey } from './copy-identity';
-import type {
-  CopyDefinitionSource,
-  ReservedCopyDestination,
-  ReservedTemplateCopyInput,
-  TemplateCopySourcesInput,
+import { type CopySourceIdentity, copyIdentityKey } from './copy-identity';
+import {
+  ReservedCopyDestinationSchema,
+  type CopyDefinitionSource,
+  type ReservedCopyDestination,
+  type ReservedTemplateCopyInput,
+  type TemplateCopySourcesInput,
 } from './copy-prospective-types';
-
-const destinationSchema = z.strictObject({
-  kind: z.literal('reserved'),
-  source: CopySourceIdentity,
-  workTypeId: WorkTypeId,
-  reservedFirstPublicationId: WorkTypeVersionId,
-});
 
 /** Exact pending destinations; IDs here are reservations rather than executable publications. */
 export class ProspectiveCopyDestinations {
   readonly values = new Map<string, ReservedCopyDestination>();
   constructor(input: ReservedTemplateCopyInput, selected: readonly CopyDefinitionSource[]) {
     for (const value of input.destinations) {
-      const checked = destinationSchema.safeParse(value);
+      const checked = ReservedCopyDestinationSchema.safeParse(value);
       if (!checked.success)
         throw new BlueprintError(
           'blueprint_invalid',

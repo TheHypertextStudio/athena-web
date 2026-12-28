@@ -77,7 +77,7 @@ export function useTemplateGalleryPreview(orgId: string) {
 /** Resolve complete approved fork membership independently of browse filters or loaded pages. */
 export function templateGalleryForkDef(
   orgId: string,
-  fork: 'startup' | 'nonprofit' | 'agency' | 'personal',
+  fork: NonNullable<WorkTemplateGalleryQuery['fork']>,
 ) {
   return apiQueryOptions(
     [...queryKeys.templates(orgId), 'gallery', 'fork', fork],

@@ -1,10 +1,11 @@
-import type { OrganizationId, TeamId } from '@docket/identity-access/ids';
-import type { WorkTypeId, WorkTypeVersionId } from '../ids';
+import { z } from 'zod';
+import { OrganizationId, type TeamId } from '@docket/identity-access/ids';
+import { WorkTypeId, WorkTypeVersionId } from '../ids';
 import type { WorkKind } from '../blueprints/types';
 import type { WorkTemplateDefinition } from '../contracts/work-template';
 import type { ProgramDefaultSchedule } from '../contracts/work-schedule-defaults';
-import type { StepKey } from '../contracts/work-template-blueprint';
-import type { CopySourceIdentity } from './copy-identity';
+import { StepKey } from '../contracts/work-template-blueprint';
+import { CopySourceIdentity } from './copy-identity';
 import type {
   CopyLabelMapping,
   CopyOmission,
@@ -25,33 +26,41 @@ export interface CopyDefinitionSource {
   readonly labelSuggestions?: readonly string[];
   readonly offeringSuggestions?: readonly string[];
 }
+/** Schema for an authored reference slot qualified by its exact owning source. */
+export const CopyReferenceSlotSchema = z.strictObject({
+  kind: z.enum(['blueprint_step', 'default_schedule']),
+  key: StepKey,
+});
 /** Authored reference slot qualified by its exact owning source. */
-export interface CopyReferenceSlot {
-  readonly kind: 'blueprint_step' | 'default_schedule';
-  readonly key: StepKey;
-}
+export type CopyReferenceSlot = Readonly<z.infer<typeof CopyReferenceSlotSchema>>;
+/** Schema for a caller-checked persisted private draft reservation. */
+export const CopyDraftReservationSchema = z.strictObject({
+  organizationId: OrganizationId,
+  workTypeId: WorkTypeId,
+  reservedFirstPublicationId: WorkTypeVersionId,
+  draftRevision: z.number().int().nonnegative(),
+  draftFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+});
 /** Caller-checked persisted private reservation; the pure planner itself grants no authority. */
-export interface CopyDraftReservation {
-  readonly organizationId: OrganizationId;
-  readonly workTypeId: WorkTypeId;
-  readonly reservedFirstPublicationId: WorkTypeVersionId;
-  readonly draftRevision: number;
-  readonly draftFingerprint: string;
-}
+export type CopyDraftReservation = Readonly<z.infer<typeof CopyDraftReservationSchema>>;
+/** Schema for one exact authored reference resolved by the service before planning. */
+export const CopyReferenceBindingSchema = z.strictObject({
+  source: CopySourceIdentity,
+  slot: CopyReferenceSlotSchema,
+  target: CopySourceIdentity,
+  reservation: CopyDraftReservationSchema.optional(),
+});
 /** One exact authored reference resolved by the service before planning. */
-export interface CopyReferenceBinding {
-  readonly source: CopySourceIdentity;
-  readonly slot: CopyReferenceSlot;
-  readonly target: CopySourceIdentity;
-  readonly reservation?: CopyDraftReservation;
-}
+export type CopyReferenceBinding = Readonly<z.infer<typeof CopyReferenceBindingSchema>>;
+/** Schema for destination reservation identity metadata. */
+export const ReservedCopyDestinationSchema = z.strictObject({
+  kind: z.literal('reserved'),
+  source: CopySourceIdentity,
+  workTypeId: WorkTypeId,
+  reservedFirstPublicationId: WorkTypeVersionId,
+});
 /** Destination identity metadata only; it does not assert that any publication exists. */
-export interface ReservedCopyDestination {
-  readonly kind: 'reserved';
-  readonly source: CopySourceIdentity;
-  readonly workTypeId: WorkTypeId;
-  readonly reservedFirstPublicationId: WorkTypeVersionId;
-}
+export type ReservedCopyDestination = Readonly<z.infer<typeof ReservedCopyDestinationSchema>>;
 /** New source identities qualify existing copy omission/decision shapes without carrying bodies in warnings. */
 export type ProspectiveCopyOmission = Omit<CopyOmission, 'source'> & {
   readonly source: CopySourceIdentity;

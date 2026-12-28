@@ -20,33 +20,10 @@ export const CATALOG_KINDS = ['label', 'label_group', 'template'] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 /** One field that moved, as the card renders it. */
-export interface FieldDiff {
-  readonly field: string;
-  readonly from: string;
-  readonly to: string;
-}
+const FieldDiffSchema = z.object({ field: z.string(), from: z.string(), to: z.string() });
 
-/** One row the tool wrote or matched. */
-export interface CatalogRow {
-  readonly kind: CatalogKind;
-  readonly id: string;
-  readonly title: string;
-  readonly href: string;
-  /** Where the row lives, and whether it is new. */
-  readonly note: string;
-  /** True when the entry already matched and nothing was written. */
-  readonly matched: boolean;
-  readonly fields: FieldDiff[];
-}
-
-/** One entry the tool left alone. */
-export interface CatalogSkip {
-  readonly kind: CatalogKind;
-  readonly title: string;
-  readonly reason: string;
-  /** The error's code and failing fields, for the caller to correct its arguments. */
-  readonly detail: string;
-}
+/** One field that moved, as the card renders it. */
+export type FieldDiff = Readonly<z.infer<typeof FieldDiffSchema>>;
 
 /** The output schema for a catalog row. */
 export const CatalogRowSchema = z.object({
@@ -57,9 +34,12 @@ export const CatalogRowSchema = z.object({
   note: z.string().describe('Where it lives, and whether this call created it.'),
   matched: z.boolean().describe('True when it already matched and nothing was written.'),
   fields: z
-    .array(z.object({ field: z.string(), from: z.string(), to: z.string() }))
+    .array(FieldDiffSchema)
     .describe('What moved, as before → after. Empty on a create or a match.'),
 });
+
+/** One row the tool wrote or matched. */
+export type CatalogRow = Readonly<z.infer<typeof CatalogRowSchema>>;
 
 /** The output schema for a skipped entry. */
 export const CatalogSkipSchema = z.object({
@@ -72,6 +52,9 @@ export const CatalogSkipSchema = z.object({
     ),
   detail: z.string().describe('The failing code and fields, to correct the entry and retry.'),
 });
+
+/** One entry the tool left alone. */
+export type CatalogSkip = Readonly<z.infer<typeof CatalogSkipSchema>>;
 
 /**
  * Turn a refused entry into a skipped row.

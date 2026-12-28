@@ -34,6 +34,32 @@ const sessionRefOutputSchema = {
 /** Every session tool takes the session it acts on; only the verb differs. */
 const sessionIdParam = AgentSessionId.describe('The agent session to act on.');
 
+/** The decisions a caller can make about a session that is waiting on them. */
+const SESSION_ACTIONS = ['respond', 'approve', 'reject', 'cancel'] as const;
+
+const manageSessionInputSchema = {
+  orgId: orgIdParam,
+  sessionId: sessionIdParam,
+  action: z
+    .enum(SESSION_ACTIONS)
+    .describe(
+      'What to do. `respond` needs `activityId` and `body`; the rest need neither, since they act on whatever the session is currently waiting on.',
+    ),
+  activityId: SessionActivityId.optional().describe(
+    'The question being answered. Required for `respond`.',
+  ),
+  body: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('The answer to give the agent. Required for `respond`.'),
+};
+
+/** One session action, already authorized. */
+type SessionActionInput = Readonly<
+  Pick<z.infer<z.ZodObject<typeof manageSessionInputSchema>>, 'action' | 'activityId' | 'body'>
+>;
+
 /** Register run_agent and manage_session on `server`. */
 export function registerSessionTools(server: McpRegistrar, ctx: McpContext): void {
   const triggerAgent = (input: z.infer<z.ZodObject<typeof triggerAgentInputSchema>>) =>
@@ -130,23 +156,7 @@ export function registerSessionTools(server: McpRegistrar, ctx: McpContext): voi
       title: 'Manage agent session',
       description:
         'Respond to, approve, reject or cancel an agent session awaiting your decision.\n\nDrive a running agent session: `respond` answers a question it asked, `approve` and `reject` decide on the action it is waiting on, and `cancel` stops it. These were four tools with four shapes, but they are one thing — a decision about a session that is waiting on you.',
-      inputSchema: {
-        orgId: orgIdParam,
-        sessionId: sessionIdParam,
-        action: z
-          .enum(SESSION_ACTIONS)
-          .describe(
-            'What to do. `respond` needs `activityId` and `body`; the rest need neither, since they act on whatever the session is currently waiting on.',
-          ),
-        activityId: SessionActivityId.optional().describe(
-          'The question being answered. Required for `respond`.',
-        ),
-        body: z
-          .string()
-          .min(1)
-          .optional()
-          .describe('The answer to give the agent. Required for `respond`.'),
-      },
+      inputSchema: manageSessionInputSchema,
       outputSchema: {
         id: AgentSessionId,
         status: z.string().describe('The session lifecycle status after the call.'),
@@ -177,16 +187,6 @@ export function registerSessionTools(server: McpRegistrar, ctx: McpContext): voi
         return jsonResult(result);
       }),
   );
-}
-
-/** The decisions a caller can make about a session that is waiting on them. */
-const SESSION_ACTIONS = ['respond', 'approve', 'reject', 'cancel'] as const;
-
-/** One session action, already authorized. */
-interface SessionActionInput {
-  readonly action: (typeof SESSION_ACTIONS)[number];
-  readonly activityId?: string | undefined;
-  readonly body?: string | undefined;
 }
 
 /**

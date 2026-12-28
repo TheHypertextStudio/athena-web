@@ -7,7 +7,10 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
 
+import type { z } from 'zod';
+
 import type { McpContext } from '../../src/mcp/auth';
+import type { milestonesToolDefinition } from '../../src/mcp/milestone-tool';
 import { TOOL_SCOPE } from '../../src/mcp/scope';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { resetAuthMocks } from '../support/auth-mock';
@@ -133,30 +136,7 @@ interface Placed {
   placed: PlacedMilestoneItem[];
 }
 
-interface MilestonesProjectOut {
-  id: string;
-  name: string;
-}
-
-interface MilestoneProgressOut {
-  total: number;
-  completed: number;
-}
-
-interface MilestoneEntryOut {
-  id: string;
-  name: string;
-  description: string | null;
-  targetDate: string | null;
-  sort: number;
-  progress: MilestoneProgressOut;
-}
-
-interface MilestonesOut {
-  project: MilestonesProjectOut;
-  milestones: MilestoneEntryOut[];
-  changeSetId: string | null;
-}
+type MilestonesOut = z.infer<z.ZodObject<typeof milestonesToolDefinition.outputSchema>>;
 
 interface SkippedMilestoneUpdate {
   id: string;

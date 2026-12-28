@@ -1,4 +1,5 @@
 /** Browser-only saved-place geofence matching. */
+import type { WorkPlaceGeofence as WorkPlaceGeofenceContract } from '@docket/planning/work-location-contract';
 
 /** A foreground position reading that never leaves the browser. */
 export interface LocalPositionEvidence {
@@ -8,11 +9,7 @@ export interface LocalPositionEvidence {
 }
 
 /** Geographic circle defining a saved place's private geofence. */
-export interface WorkPlaceGeofence {
-  readonly latitude: number;
-  readonly longitude: number;
-  readonly radiusMeters: number;
-}
+export type WorkPlaceGeofence = Readonly<WorkPlaceGeofenceContract>;
 
 /** The private geofence portion of one saved place. */
 export interface GeofencedWorkPlace {

@@ -5,6 +5,9 @@ import { eq } from 'drizzle-orm';
 import type * as DbModule from '@docket/db';
 import { assertDefined } from '@docket/test-utils';
 
+import type { z } from 'zod';
+
+import type { peopleOutputSchema } from '../../src/mcp/people-tool';
 import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { resetAuthMocks } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
@@ -26,21 +29,7 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
-interface PersonRow {
-  id: string;
-  name: string;
-  title: string | null;
-  affiliation: string | null;
-  hasAccount: boolean;
-  emails: string[];
-  phones: string[];
-  href: string;
-}
-interface PeopleResult {
-  people: PersonRow[];
-  created: boolean;
-  possibleMatches: PersonRow[];
-}
+type PeopleResult = z.infer<z.ZodObject<typeof peopleOutputSchema>>;
 
 const MANAGER = ['view', 'contribute', 'manage'] as const;
 const CONTRIBUTOR = ['view', 'contribute'] as const;

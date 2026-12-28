@@ -8,7 +8,7 @@
  * its own beyond the description's own save: the reconciler runs on that write, and the standard
  * staleness tier picks the change up.
  */
-import type { EntityMention, MentionSubjectType } from './contracts/mention';
+import type { EntityMention, EntityMentionsOut, MentionSubjectType } from './contracts/mention';
 import type { SubjectRef } from '@docket/work/subject-ref-contract';
 import type { TeamId } from '@docket/identity-access/ids';
 
@@ -57,7 +57,7 @@ export function useEntityMentions(
   const segment = SUBJECT_PATH[subjectType];
 
   const query = useApiQuery(
-    apiQueryOptions<{ external: EntityMention[]; entities: EntityMention[] }>(
+    apiQueryOptions<EntityMentionsOut>(
       queryKeys.entityMentions(orgId, subjectType, subjectId),
       () =>
         api.v1.orgs[':orgId'][segment ?? 'projects'][':id'].mentions.$get({

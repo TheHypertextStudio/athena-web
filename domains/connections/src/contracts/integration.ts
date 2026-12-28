@@ -48,7 +48,11 @@ export const SyncMode = z
 /** Sync-mode value. */
 export type SyncMode = z.infer<typeof SyncMode>;
 
-export { NotionMappingProfile } from './notion-linked';
+export {
+  NotionMappingConfidence,
+  NotionMappingProfile,
+  NotionMappingProfileField,
+} from './notion-linked';
 
 /** An external integration's connection metadata (never the secret itself). */
 export const IntegrationConnection = z

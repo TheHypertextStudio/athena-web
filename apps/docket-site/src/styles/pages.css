@@ -626,6 +626,31 @@
   }
 }
 
+@media (max-width: 740px) {
+  .subpage-hero {
+    padding-block: 24px;
+  }
+  .subpage-hero-copy {
+    gap: 12px;
+  }
+  .subpage-hero-copy h1 {
+    line-height: 36px;
+  }
+  .legal-eyebrow {
+    line-height: 20px;
+  }
+  .subpage-band {
+    padding-block: 24px 48px;
+  }
+  .subpage-hero + .subpage-band {
+    padding-top: 0;
+  }
+  .subpage-band > .wrap {
+    gap: 32px;
+    clip-path: inset(-24px -100vw);
+  }
+}
+
 @media (max-width: 700px) {
   .legal-archive-notice {
     flex-direction: column;

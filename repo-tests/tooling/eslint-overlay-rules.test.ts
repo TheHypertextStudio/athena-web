@@ -1,8 +1,9 @@
 /** Rule-level enforcement for shared UI ownership. */
-import { RuleTester } from 'eslint';
+import { Linter, RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { NO_NESTED_INLINE_OBJECT_TYPE } from '../../tooling/eslint-config/index.js';
 import plugin from '../../tooling/eslint-config/plugin.js';
 
 // ESLint publishes `describe`/`it`/`itOnly` as assignable statics but omits `afterAll`, which
@@ -231,4 +232,49 @@ ruleTester.run('docket-ui/no-inline-param-type', plugin.rules['no-inline-param-t
       errors: [{ messageId: 'noInlineParamType' }],
     },
   ],
+});
+
+describe('no-restricted-syntax nested inline object type ban', () => {
+  const linter = new Linter({ configType: 'flat' });
+  const config: Linter.Config[] = [
+    {
+      files: ['**/*.ts'],
+      languageOptions: { parser: tseslint.parser },
+      rules: {
+        'no-restricted-syntax': ['error', NO_NESTED_INLINE_OBJECT_TYPE],
+      },
+    },
+  ];
+
+  it.each([
+    ['nested interface property', 'interface A { prop: { thing: string } }', 1],
+    ['nested array element in interface', 'interface A { items: { id: string }[] }', 1],
+    ['nested union member in interface', 'interface A { prop: { a: string } | null }', 1],
+    [
+      'nested generic argument in interface',
+      'interface A { map: Record<string, { n: number }> }',
+      1,
+    ],
+    ['nested property in type alias', 'type A = { prop: { thing: string } }', 1],
+    ['multi-level nesting in interface', 'interface A { p: { q: { r: number } } }', 2],
+  ])('rejects %s', (_label, code, expectedCount) => {
+    const messages = linter.verify(code, config, 'fixture.ts');
+    expect(messages).toHaveLength(expectedCount);
+    expect(messages[0]?.message).toBe(NO_NESTED_INLINE_OBJECT_TYPE.message);
+  });
+
+  it.each([
+    [
+      'flat interface referencing named type',
+      'interface Sub { thing: string }\ninterface A { prop: Sub }',
+    ],
+    ['flat type alias', 'type A = { thing: string }'],
+    ['flat discriminated union', "type A = { kind: 'a'; x: number } | { kind: 'b'; y: string }"],
+    [
+      'generic parameter constraint on interface',
+      'interface A<T extends { id: string }> { item: T }',
+    ],
+  ])('allows %s', (_label, code) => {
+    expect(linter.verify(code, config, 'fixture.ts')).toHaveLength(0);
+  });
 });

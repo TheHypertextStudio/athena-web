@@ -26,6 +26,12 @@ interface WorkspaceOutcome {
   readonly alreadyPresent: number;
 }
 
+interface PersistedByReconcilerCounts {
+  readonly startDate: number;
+  readonly estimateMinutes: number;
+  readonly childRows: number;
+}
+
 interface RunReport {
   readonly applied: boolean;
   readonly sunsamaActiveCount: number;
@@ -33,11 +39,7 @@ interface RunReport {
   readonly unmatchedSunsamaIds: readonly string[];
   readonly unmatchedDocketIds: readonly string[];
   readonly workspaces: readonly WorkspaceOutcome[];
-  readonly persistedByReconciler?: {
-    readonly startDate: number;
-    readonly estimateMinutes: number;
-    readonly childRows: number;
-  };
+  readonly persistedByReconciler?: PersistedByReconcilerCounts;
 }
 
 const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8')) as RunReport & Record<string, unknown>;

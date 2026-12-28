@@ -8,14 +8,18 @@ import { describe, expect, it } from 'vitest';
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /** A turbo task node as reported by `turbo run <task> --dry=json`. */
+interface DryRunSpecifiedEnv {
+  readonly env: readonly string[];
+}
+
+interface DryRunEnvironmentVariables {
+  readonly specified: DryRunSpecifiedEnv;
+}
+
 interface DryRunTask {
   readonly taskId: string;
   readonly command: string;
-  readonly environmentVariables: {
-    readonly specified: {
-      readonly env: readonly string[];
-    };
-  };
+  readonly environmentVariables: DryRunEnvironmentVariables;
 }
 
 /** The subset of `turbo run --dry=json` output this suite asserts over. */

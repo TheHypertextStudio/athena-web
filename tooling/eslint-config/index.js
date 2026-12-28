@@ -15,6 +15,14 @@ const inlineParamTypeDebt = JSON.parse(
   readFileSync(new URL('./inline-param-type-debt.json', import.meta.url), 'utf8'),
 );
 
+/** Built-in `no-restricted-syntax` entry banning nested inline object types in interfaces and type aliases. */
+export const NO_NESTED_INLINE_OBJECT_TYPE = Object.freeze({
+  selector:
+    ':matches(TSInterfaceBody, TSTypeAliasDeclaration :matches(TSPropertySignature, TSIndexSignature, TSMethodSignature)) TSTypeLiteral',
+  message:
+    'Do not nest inline object types inside an interface or type alias. Extract a named interface or type declaration.',
+});
+
 /**
  * Shared flat ESLint config for all Docket workspace members (ESLint 9).
  *
@@ -67,7 +75,10 @@ export const baseConfig = tseslint.config(
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
     plugins: { 'docket-ui': uiOwnershipPlugin },
-    rules: { 'docket-ui/no-inline-param-type': 'error' },
+    rules: {
+      'docket-ui/no-inline-param-type': 'error',
+      'no-restricted-syntax': ['error', NO_NESTED_INLINE_OBJECT_TYPE],
+    },
   },
   ...(inlineParamTypeDebt.length > 0
     ? [
@@ -189,7 +200,7 @@ export const dataLayerConfig = [
   {
     files: DATA_LAYER_SURFACES,
     rules: {
-      'no-restricted-syntax': ['error', ...fetchInEffectRules],
+      'no-restricted-syntax': ['error', NO_NESTED_INLINE_OBJECT_TYPE, ...fetchInEffectRules],
     },
   },
 ];

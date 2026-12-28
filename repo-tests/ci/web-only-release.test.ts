@@ -15,20 +15,36 @@ interface ReleaseJob {
   readonly steps: readonly ReleaseStep[];
 }
 
+interface BooleanInputDefault {
+  readonly default: boolean;
+}
+
+interface ReleaseDispatchInputs {
+  readonly web_only: BooleanInputDefault;
+  readonly allow_rollback: BooleanInputDefault;
+}
+
+interface ReleaseWorkflowDispatch {
+  readonly inputs: ReleaseDispatchInputs;
+}
+
+interface ReleaseWorkflowOn {
+  readonly workflow_dispatch: ReleaseWorkflowDispatch;
+}
+
+interface DeployRunnerJob extends ReleaseJob {
+  readonly needs: readonly string[];
+}
+
+interface ReleaseWorkflowJobs {
+  readonly migrate: ReleaseJob;
+  readonly 'deploy-runner': DeployRunnerJob;
+  readonly 'deploy-web': ReleaseJob;
+}
+
 interface ReleaseWorkflow {
-  readonly on: {
-    readonly workflow_dispatch: {
-      readonly inputs: {
-        readonly web_only: { readonly default: boolean };
-        readonly allow_rollback: { readonly default: boolean };
-      };
-    };
-  };
-  readonly jobs: {
-    readonly migrate: ReleaseJob;
-    readonly 'deploy-runner': ReleaseJob & { readonly needs: readonly string[] };
-    readonly 'deploy-web': ReleaseJob;
-  };
+  readonly on: ReleaseWorkflowOn;
+  readonly jobs: ReleaseWorkflowJobs;
 }
 
 const WORKFLOW_PATH = '.github/workflows/deploy-cloudflare.yml';

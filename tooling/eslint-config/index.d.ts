@@ -21,6 +21,12 @@ export declare const COMPLEXITY_TARGETS: Readonly<{
   'sonarjs/cognitive-complexity': number;
 }>;
 
+/** Built-in `no-restricted-syntax` selector banning nested inline object types in interfaces and type aliases. */
+export declare const NO_NESTED_INLINE_OBJECT_TYPE: Readonly<{
+  selector: string;
+  message: string;
+}>;
+
 /** The four control-flow rules, applied to every TypeScript source. */
 export declare const complexityConfig: ConfigArray;
 

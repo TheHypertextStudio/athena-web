@@ -16,12 +16,16 @@ export interface WorkLocationAssertionPatchEdit {
   readonly input: WorkLocationAssertionUpdate;
 }
 
+interface ReplaceOccurrenceActionFilter {
+  action: 'replace';
+}
+
 /** Per-date replacement emitted when a visible weekly occurrence changes. */
 export interface WorkLocationOccurrenceReplaceEdit {
   readonly kind: 'occurrence_replace';
   readonly assertionId: WorkLocationAssertionOut['id'];
   readonly occurrenceDate: string;
-  readonly input: Extract<WorkLocationOccurrenceException, { action: 'replace' }>;
+  readonly input: Extract<WorkLocationOccurrenceException, ReplaceOccurrenceActionFilter>;
 }
 
 /** Mutation payload for a direct calendar edit that remains independent from schedule items. */

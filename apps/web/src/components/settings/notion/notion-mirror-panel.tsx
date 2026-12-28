@@ -173,9 +173,14 @@ function pageContentKeptAsIs(model: NotionMirrorModel): boolean {
   return model.databases.some((database) => database.content.state === 'truncated');
 }
 
+interface UnreviewedRelationMapping {
+  readonly dataSourceId: string;
+  readonly property: string;
+}
+
 /** Props for {@link MappingsReviewCard}. */
 interface MappingsReviewCardProps {
-  readonly mappings: readonly { readonly dataSourceId: string; readonly property: string }[];
+  readonly mappings: readonly UnreviewedRelationMapping[];
 }
 
 /** Render relation-mapping properties that require a human decision before syncing. */

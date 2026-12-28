@@ -18,16 +18,25 @@ import type { JSX, ReactNode } from 'react';
 import { useRef, useState } from 'react';
 import { ReconcilePanel, ReflectionPanel, TomorrowPanel } from './evening-review-panels';
 
+/** Disposition payload emitted for one unfinished item during evening review. */
+export interface EveningReviewDispositionInput {
+  key: string;
+  disposition: ReconcileDisposition;
+  rescheduledTo?: string | null;
+  reason?: string | null;
+}
+
+/** Prompt answer payload emitted during the evening reflection step. */
+export interface EveningReviewAnswerInput {
+  key: ReviewPromptKey;
+  answer: string;
+}
+
 /** Props for {@link EveningReview}. */
 export interface EveningReviewProps {
   readonly review: DayReviewOut;
-  readonly onDispose: (input: {
-    key: string;
-    disposition: ReconcileDisposition;
-    rescheduledTo?: string | null;
-    reason?: string | null;
-  }) => void;
-  readonly onAnswer: (input: { key: ReviewPromptKey; answer: string }) => void;
+  readonly onDispose: (input: EveningReviewDispositionInput) => void;
+  readonly onAnswer: (input: EveningReviewAnswerInput) => void;
   readonly onConfirmTomorrow: (acceptedKeys: string[]) => void;
   readonly busy?: boolean;
   /**

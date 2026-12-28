@@ -17,6 +17,14 @@ import type { ScheduleAuthoringDraft } from './schedule-draft';
 import { scheduleDateLabel } from './schedule-presentations';
 import { scheduleTitleExample, scheduleTriggerSummary } from './schedule-draft';
 
+interface SchedulePreviewState {
+  data: WorkSchedulePreviewOut | undefined;
+  isPending: boolean;
+  isError: boolean;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
+}
+
 interface ScheduleReviewProps {
   readonly orgId: string;
   readonly programName: string;
@@ -26,13 +34,7 @@ interface ScheduleReviewProps {
   readonly disabled: boolean;
   readonly archived: boolean;
   readonly onChange: (draft: ScheduleAuthoringDraft) => void;
-  readonly preview: {
-    data: WorkSchedulePreviewOut | undefined;
-    isPending: boolean;
-    isError: boolean;
-    isFetching: boolean;
-    refetch: () => Promise<unknown>;
-  };
+  readonly preview: SchedulePreviewState;
 }
 /** Review the accepted title, destination and canonical expanded work before saving a schedule. */
 export function ScheduleReview({

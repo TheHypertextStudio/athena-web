@@ -47,13 +47,18 @@ function nowWallTime(timezone: string): string {
   return date.toString().slice(0, 16);
 }
 
+interface TimeTaskOption {
+  id: string;
+  title: string;
+}
+
 interface TimeWorkFieldsProps {
   readonly workspace: string;
   readonly setWorkspace: (value: string) => void;
   readonly workspaces: TimeAddPastDialogProps['workspaces'];
   readonly taskId: string;
   readonly setTaskId: (value: string) => void;
-  readonly tasks: readonly { id: string; title: string }[];
+  readonly tasks: readonly TimeTaskOption[];
   readonly tasksPending: boolean;
   readonly title: string;
   readonly setTitle: (value: string) => void;

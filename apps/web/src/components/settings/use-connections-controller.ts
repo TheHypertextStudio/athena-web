@@ -57,6 +57,17 @@ export interface CategorySectionModel {
   linearAdd: LinearAddModel | null;
 }
 
+/** Cross-link copy directing between Connections and Import. */
+export interface ConnectionsIntroLink {
+  crossHref: string;
+  crossText: string;
+}
+
+/** Scope header metadata for the workspace Connections surface. */
+export interface ConnectionsScopeHeader {
+  linkedAccountsHref: string | undefined;
+}
+
 /** The complete Connections view model. */
 export interface ConnectionsController {
   orgId: string;
@@ -65,9 +76,9 @@ export interface ConnectionsController {
   loading: boolean;
   loadError: unknown;
   productRequired: boolean;
-  intro: { crossHref: string; crossText: string };
+  intro: ConnectionsIntroLink;
   /** Drives the "This workspace" scope header; `linkedAccountsHref` links to identity linking. */
-  scope: { linkedAccountsHref: string | undefined };
+  scope: ConnectionsScopeHeader;
   gtasks: GtasksSectionModel | null;
   calendar: CalendarRowModel | null;
   categories: readonly CategorySectionModel[];

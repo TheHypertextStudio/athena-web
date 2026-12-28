@@ -36,12 +36,18 @@ export interface InvitePayload {
   personActorId?: string;
 }
 
+/** Existing person selectable as the recipient of an invitation. */
+export interface InvitePersonOption {
+  actorId: string;
+  displayName: string;
+}
+
 /** Props for {@link InviteForm}. */
 export interface InviteFormProps {
   /** The roles assignable in this org, ordered most-privileged first. */
   roleOptions: readonly RoleOption[];
   /** People who can receive account access without creating another record. */
-  people?: readonly { actorId: string; displayName: string }[];
+  people?: readonly InvitePersonOption[];
   /** The default role id to preselect (typically the "member" role). */
   defaultRoleId: string | null;
   /** Whether an invitation is currently being sent. */

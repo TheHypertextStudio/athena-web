@@ -36,11 +36,17 @@ import { unwrap, useApiMutation } from '@/lib/query';
 import { formatDuration } from './format-duration';
 import { TimeRecordAllocationsPanel } from './time-record-allocations';
 
+/** Time category option displayed inside {@link TimeRecordDialog}. */
+export interface TimeRecordCategoryOption {
+  id: string;
+  name: string;
+}
+
 /** Props for {@link TimeRecordDialog}. */
 export interface TimeRecordDialogProps {
   readonly record: TimeRecordOut | null;
   readonly timezone: string;
-  readonly categories: readonly { id: string; name: string }[];
+  readonly categories: readonly TimeRecordCategoryOption[];
   readonly onOpenChange: (open: boolean) => void;
 }
 

@@ -420,10 +420,15 @@ export function IntegrationConfigPanel({
   );
 }
 
+interface TaskDatabaseListOption {
+  readonly id: string;
+  readonly title: string;
+}
+
 /** Choose flat task sources without offering arbitrary Notion databases as tasks by default. */
 interface TaskDatabaseSelectionProps {
   readonly copy: ReturnType<typeof connectorCopy>;
-  readonly lists: readonly { readonly id: string; readonly title: string }[];
+  readonly lists: readonly TaskDatabaseListOption[];
   readonly allMode: boolean;
   readonly listIds: readonly string[];
   readonly requiresSelection: boolean;

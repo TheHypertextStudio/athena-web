@@ -311,11 +311,15 @@ export function SelectionProvider({
   );
 }
 
+interface SelectionContainerRef {
+  current: HTMLElement | null;
+}
+
 /** Machinery rows need that consumers never should. */
 interface SelectionInternals {
   readonly order: readonly string[];
   readonly registerRow: (key: string, element: HTMLElement | null) => void;
-  readonly containerRef: { current: HTMLElement | null };
+  readonly containerRef: SelectionContainerRef;
   readonly activateOnClick: boolean;
   readonly onActivate: ((object: ObjectRef) => void) | null;
   readonly dispatch: (intent: SelectionIntent) => void;

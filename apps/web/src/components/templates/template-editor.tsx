@@ -38,12 +38,16 @@ import { userErrorMessage } from '@/lib/problem';
 
 import { useCreateTemplate, useUpdateTemplate } from './queries';
 
+interface TaskTemplateTargetFilter {
+  targetType: 'task';
+}
+
 /** Fields a task template holds. */
 interface TaskTemplateFields {
   title: string;
   description: string;
   priority: Priority;
-  labelIds: NonNullable<Extract<TemplateDraft, { targetType: 'task' }>['labelIds']>;
+  labelIds: NonNullable<Extract<TemplateDraft, TaskTemplateTargetFilter>['labelIds']>;
 }
 
 /** Fields a project template holds. */

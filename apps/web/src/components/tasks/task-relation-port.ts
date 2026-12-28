@@ -11,13 +11,18 @@ export type PatchableTaskRelationId =
 /** Task relation implemented by the existing workflow-aware work-view transition use case. */
 export type TaskTeamRelationId = 'task.team';
 
+/** Task endpoint accepted as the subject of Task relation intents. */
+export interface TaskRelationSubject extends RelationEndpoint {
+  readonly kind: 'task';
+}
+
 /** Narrow Task relation intent accepted by this application port. */
 export interface PatchableTaskRelationIntent extends Omit<
   RelationIntent,
   'relationId' | 'subjects'
 > {
   readonly relationId: PatchableTaskRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'task' })[];
+  readonly subjects: readonly TaskRelationSubject[];
 }
 
 /** The Task update fields owned by these relations. */
@@ -83,7 +88,7 @@ export function createTaskRelationCommandPort(
 /** Narrow Task-to-Team intent accepted by the workflow-aware port. */
 export interface TaskTeamRelationIntent extends Omit<RelationIntent, 'relationId' | 'subjects'> {
   readonly relationId: TaskTeamRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'task' })[];
+  readonly subjects: readonly TaskRelationSubject[];
 }
 
 /** Build the Task-owned port for workflow-aware Team transitions. */
@@ -115,14 +120,20 @@ export interface TaskAssociationRelationIntent extends Omit<
   'relationId' | 'subjects'
 > {
   readonly relationId: TaskAssociationRelationId;
-  readonly subjects: readonly (RelationEndpoint & { readonly kind: 'task' })[];
+  readonly subjects: readonly TaskRelationSubject[];
+}
+
+/** One task parent reassignment submitted to the association command port. */
+export interface TaskReparentMove {
+  readonly taskId: string;
+  readonly parentTaskId: string | null;
 }
 
 /** Task-owned operations injected into the association command port. */
 export interface TaskAssociationCommandDependencies {
   readonly reparent: (
     organizationId: string,
-    moves: readonly { readonly taskId: string; readonly parentTaskId: string | null }[],
+    moves: readonly TaskReparentMove[],
   ) => void | Promise<void>;
   readonly addDependency: (
     organizationId: string,

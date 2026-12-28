@@ -49,8 +49,14 @@ export interface StreamEventRow {
   readonly entityDocketId: string | null;
   readonly entityUrl: string | null;
   readonly relevance: StreamRelevance | null;
-  readonly rendering: { readonly icon: string; readonly category: string };
+  readonly rendering: StreamEventRendering;
   readonly detail: EventDetail | null;
+}
+
+/** Icon and category presentation hints attached to a stream event row. */
+export interface StreamEventRendering {
+  readonly icon: string;
+  readonly category: string;
 }
 
 /** Flatten a wire {@link StreamEventOut} into a {@link StreamEventRow}. */

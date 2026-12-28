@@ -38,6 +38,13 @@ import { CATEGORY_DESCRIPTION, CATEGORY_LABEL, isEnded } from '@/lib/work-catego
 
 import type { StatusLike } from './status-registry';
 
+/** Values submitted when creating or updating a workflow status. */
+export interface StatusEditorSaveInput {
+  name: string;
+  description: string | null;
+  category: WorkStatusCategory;
+}
+
 /** Props for {@link StatusEditorDialog}. */
 export interface StatusEditorDialogProps {
   /** The status being edited, or null when creating. */
@@ -49,11 +56,7 @@ export interface StatusEditorDialogProps {
   /** Whether a save is in flight. */
   pending: boolean;
   /** Save the status. */
-  onSave: (input: {
-    name: string;
-    description: string | null;
-    category: WorkStatusCategory;
-  }) => void;
+  onSave: (input: StatusEditorSaveInput) => void;
   /** Close without saving. */
   onClose: () => void;
 }

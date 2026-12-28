@@ -58,12 +58,23 @@ export interface ConfirmConvertModel {
   readonly cancel: () => void;
 }
 
+/** An import row annotated with whether a live-sync integration already covers it. */
+export interface ImportProviderRowModel extends ProviderRowModel {
+  readonly liveSyncCollision: boolean;
+}
+
 /** One import category section: a label, its rows, and an optional Linear account picker. */
 export interface ImportCategoryModel {
   readonly category: string;
   readonly label: string;
-  readonly rows: readonly (ProviderRowModel & { readonly liveSyncCollision: boolean })[];
+  readonly rows: readonly ImportProviderRowModel[];
   readonly linearAdd: LinearAddModel | null;
+}
+
+/** Cross-link copy directing from Import back to Connections. */
+export interface ImportIntroLink {
+  readonly crossHref: string;
+  readonly crossText: string;
 }
 
 /** The complete Import view model. */
@@ -74,7 +85,7 @@ export interface ImportController {
   readonly loading: boolean;
   readonly loadError: unknown;
   readonly productRequired: boolean;
-  readonly intro: { readonly crossHref: string; readonly crossText: string };
+  readonly intro: ImportIntroLink;
   readonly connectionsHref: string;
   readonly categories: readonly ImportCategoryModel[];
   readonly confirm: ConfirmDisconnectModel;

@@ -106,11 +106,17 @@ export interface NotionMirrorModel {
    * `title` is absent on connections provisioned before it was recorded; those fall back to a
    * generic label rather than to nothing.
    */
-  containerPage: { title: string | null; url: string | null } | null;
+  containerPage: NotionContainerPage | null;
   /** Linked-database mappings whose relation targets require a human decision. */
   mappingProfiles: readonly NotionMappingProfile[];
   /** What the last sync to linked Notion databases found when it wrote page bodies. */
   linkedContent: LinkedContentState;
+}
+
+/** Summary of the Notion page hosting provisioned databases. */
+export interface NotionContainerPage {
+  title: string | null;
+  url: string | null;
 }
 
 /** The page-body outcomes recorded by the last sync to linked Notion databases. */
@@ -574,7 +580,7 @@ export interface NotionPeopleModel {
    */
   ignored: readonly NotionWorkspacePerson[];
   /** The org's people, for the "match to someone" picker. */
-  roster: readonly { id: string; displayName: string }[];
+  roster: readonly NotionRosterPerson[];
   /** The externalId currently being resolved, or null. */
   resolving: string | null;
   /** Decide what one Notion person maps to. */
@@ -589,6 +595,12 @@ export interface NotionPeopleModel {
    * legible instead of looking like the sync dropped somebody.
    */
   docketOnly: number;
+}
+
+/** Minimal Docket person option shown in the Notion member match picker. */
+export interface NotionRosterPerson {
+  id: string;
+  displayName: string;
 }
 
 /** One decision about a Notion person. */

@@ -17,6 +17,16 @@ import type { RowTrack } from './timeline-layout';
 import type { DragMode, useTimelineDrag } from './use-timeline-drag';
 import type { TimelineViewport } from './use-timeline-viewport';
 
+interface UnscheduledTrackRenderProps {
+  readonly display: ViewDisplayState;
+  readonly schedulable: boolean;
+  readonly noun: string;
+  readonly label: string;
+  readonly emptyLabel: string | undefined;
+  readonly onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
+  readonly onActivate: () => void;
+}
+
 /** Props for rendering one plot-area track row. */
 export interface RenderPlotTrackInput<T> {
   readonly track: RowTrack<T>;
@@ -43,15 +53,7 @@ export interface RenderPlotTrackInput<T> {
   ) => void;
   readonly onActivate: (id: string) => void;
   readonly describe: (catalog: TimelineCatalog<T>, row: T, span: TimelineSpan) => string;
-  readonly renderUnscheduled: (props: {
-    readonly display: ViewDisplayState;
-    readonly schedulable: boolean;
-    readonly noun: string;
-    readonly label: string;
-    readonly emptyLabel: string | undefined;
-    readonly onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
-    readonly onActivate: () => void;
-  }) => JSX.Element;
+  readonly renderUnscheduled: (props: UnscheduledTrackRenderProps) => JSX.Element;
 }
 
 function resolvePlotTrackState<T>(input: RenderPlotTrackInput<T>) {

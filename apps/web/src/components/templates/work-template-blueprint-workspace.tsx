@@ -58,8 +58,12 @@ function SelectedBlueprintChild({
   );
 }
 
+interface BlueprintWorkspaceEditorProps extends BlueprintEditorProps {
+  rootKind: WorkTemplateFormState['kind'];
+}
+
 interface BlueprintWorkspaceLayoutProps {
-  readonly editor: BlueprintEditorProps & { rootKind: WorkTemplateFormState['kind'] };
+  readonly editor: BlueprintWorkspaceEditorProps;
   readonly selected: BlueprintStep | undefined;
   readonly rowRefs: Map<string, HTMLButtonElement>;
   readonly rootName: string;

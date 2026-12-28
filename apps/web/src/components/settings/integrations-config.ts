@@ -106,10 +106,7 @@ export interface ConnectorCopy {
   /** Plural form of {@link checklistNoun}. */
   checklistNounPlural: string;
   /** Sync-direction detail copy, tailored to what this connector actually mirrors. */
-  direction: {
-    importOnly: string;
-    twoWay: string;
-  };
+  direction: ConnectorDirectionCopy;
   /** A one-line "what this keeps in sync" blurb, in user terms (no provider jargon). */
   connectBlurb: string;
   /**
@@ -119,6 +116,12 @@ export interface ConnectorCopy {
    * team). See `ConnectorConfig.teamMappings` in `domain packages`.
    */
   usesTeamMapping: boolean;
+}
+
+/** Sync-direction detail copy shown for an integration connector. */
+export interface ConnectorDirectionCopy {
+  importOnly: string;
+  twoWay: string;
 }
 
 /** Fallback copy for a connector with no dedicated entry below (kept generic, never provider-named). */

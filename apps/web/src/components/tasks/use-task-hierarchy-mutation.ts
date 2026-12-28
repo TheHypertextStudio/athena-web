@@ -42,11 +42,13 @@ interface InternalVariables extends TaskHierarchyMutationInput {
   readonly offerUndo: boolean;
 }
 
+interface CacheSnapshotEntry {
+  readonly queryKey: readonly unknown[];
+  readonly data: unknown;
+}
+
 interface CacheSnapshot {
-  readonly entries: readonly {
-    readonly queryKey: readonly unknown[];
-    readonly data: unknown;
-  }[];
+  readonly entries: readonly CacheSnapshotEntry[];
   readonly rollback: () => void;
 }
 

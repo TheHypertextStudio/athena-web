@@ -15,16 +15,19 @@ export interface SchedulingRelationshipSource {
   readonly focusFirstTarget: boolean;
 }
 
+/** Arguments accepted when entering relationship-targeting mode. */
+export interface SchedulingRelationshipBeginOptions {
+  readonly item: ScheduleItem;
+  readonly object: ObjectRef;
+  readonly control: HTMLButtonElement;
+  readonly focusFirstTarget: boolean;
+}
+
 /** Shared relationship-targeting state consumed by timed and all-day schedule items. */
 export interface SchedulingRelationshipMode {
   readonly enabled: boolean;
   readonly source: SchedulingRelationshipSource | null;
-  readonly begin: (options: {
-    readonly item: ScheduleItem;
-    readonly object: ObjectRef;
-    readonly control: HTMLButtonElement;
-    readonly focusFirstTarget: boolean;
-  }) => void;
+  readonly begin: (options: SchedulingRelationshipBeginOptions) => void;
   readonly cancel: () => void;
   readonly isTarget: (item: ScheduleItem) => boolean;
   readonly activateTarget: (item: ScheduleItem, lane: ScheduleLane) => void;

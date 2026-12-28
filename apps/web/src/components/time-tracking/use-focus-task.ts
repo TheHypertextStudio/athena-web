@@ -16,12 +16,18 @@ import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, STALE, useApiQuery } from '@/lib/query';
 import { taskDetailDef } from '@/lib/use-task-detail';
 
+/** Minimal project reference attached to the focused task snapshot. */
+export interface FocusTaskProject {
+  id: string;
+  name: string;
+}
+
 /** The small task snapshot Focus is allowed to render. */
 export interface FocusTaskData {
   readonly task: TaskDetail | null;
   readonly workflowState: WorkflowState | null;
   readonly workflowStates: readonly WorkflowState[];
-  readonly project: { id: string; name: string } | null;
+  readonly project: FocusTaskProject | null;
   readonly isPending: boolean;
   readonly error: string | null;
 }

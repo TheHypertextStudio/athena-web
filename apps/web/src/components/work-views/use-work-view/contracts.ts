@@ -65,11 +65,15 @@ export type SavedViewFor<TTarget extends ViewTarget> = Extract<
   { readonly target: TTarget }
 >;
 
+interface TargetFilter<TTarget extends ViewTarget> {
+  readonly target: TTarget;
+}
+
 interface QueryResponseByTarget {
-  readonly task: Extract<WorkViewQueryResponseValue, { readonly target: 'task' }>;
-  readonly project: Extract<WorkViewQueryResponseValue, { readonly target: 'project' }>;
-  readonly program: Extract<WorkViewQueryResponseValue, { readonly target: 'program' }>;
-  readonly initiative: Extract<WorkViewQueryResponseValue, { readonly target: 'initiative' }>;
+  readonly task: Extract<WorkViewQueryResponseValue, TargetFilter<'task'>>;
+  readonly project: Extract<WorkViewQueryResponseValue, TargetFilter<'project'>>;
+  readonly program: Extract<WorkViewQueryResponseValue, TargetFilter<'program'>>;
+  readonly initiative: Extract<WorkViewQueryResponseValue, TargetFilter<'initiative'>>;
 }
 
 /** Target-bound work-view query response contract. */

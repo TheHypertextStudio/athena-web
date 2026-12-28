@@ -19,10 +19,15 @@ import { EstimatePicker } from '@/components/task-detail/EstimatePicker';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 import { formatCalendarDate } from '@/lib/format-date';
 
+interface TaskComposerSelectOption {
+  value: string;
+  label: string;
+}
+
 interface TaskComposerPickersProps {
   orgId: string;
   teamId: string | null;
-  statusOptions: readonly { value: string; label: string }[];
+  statusOptions: readonly TaskComposerSelectOption[];
   state: string | null;
   priority: Priority;
   assigneeId: string | null;
@@ -31,7 +36,7 @@ interface TaskComposerPickersProps {
   projectOptions: readonly PickerOption[];
   projectNoun: string;
   milestoneId: string | null;
-  milestoneOptionsForProject: readonly { value: string; label: string }[];
+  milestoneOptionsForProject: readonly TaskComposerSelectOption[];
   cycleId: string | null;
   cycleNoun: string;
   startDate: string | null;

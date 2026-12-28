@@ -2,6 +2,11 @@
 
 /** The private, URL-backed history surface for an individual’s actual tracked time. */
 import type {
+  NamedFilterOption,
+  TimeFilterCycleOption,
+  TimeFilterTaskOption,
+} from './time-analytics-types';
+import type {
   TimeBreakdownBucketOut,
   TimeBreakdownDimension,
   TimeRecordOut,
@@ -351,18 +356,11 @@ export function TimeAnalytics(): JSX.Element {
 
 interface TimeFilterProps {
   readonly state: TimeReviewState;
-  readonly workspaces: readonly { id: string; name: string }[];
-  readonly projects: readonly { id: string; name: string }[];
-  readonly tasks: readonly { id: string; title: string; projectId?: string | null | undefined }[];
-  readonly categories: readonly { id: string; name: string }[];
-  readonly cycles: readonly {
-    id: string;
-    workspaceId: string;
-    workspaceName: string;
-    name: string;
-    startsAt: string;
-    endsAt: string;
-  }[];
+  readonly workspaces: readonly NamedFilterOption[];
+  readonly projects: readonly NamedFilterOption[];
+  readonly tasks: readonly TimeFilterTaskOption[];
+  readonly categories: readonly NamedFilterOption[];
+  readonly cycles: readonly TimeFilterCycleOption[];
   readonly onPatch: (patch: Partial<TimeReviewState>) => void;
   readonly onState: (state: TimeReviewState) => void;
 }

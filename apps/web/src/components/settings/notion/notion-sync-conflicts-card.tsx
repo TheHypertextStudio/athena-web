@@ -23,14 +23,16 @@ export interface NotionSyncConflictsCardProps {
   readonly integrationId: string;
 }
 
+interface ConflictRemoteSnapshot {
+  readonly remoteTitle: string;
+  readonly remoteBody: string | null;
+}
+
 interface ConflictRowData {
   readonly id: string;
   readonly taskId: string;
   readonly recordedAt: string;
-  readonly conflict: {
-    readonly remoteTitle: string;
-    readonly remoteBody: string | null;
-  };
+  readonly conflict: ConflictRemoteSnapshot;
 }
 
 interface ConflictRowItemProps {

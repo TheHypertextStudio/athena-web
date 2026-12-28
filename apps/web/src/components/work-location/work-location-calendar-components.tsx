@@ -15,6 +15,7 @@ import {
   type ScheduleTimedLaneContextRenderContext,
 } from '@/components/scheduling';
 
+import type { WorkLocationTimedEditRequest } from './work-location-calendar-components-types';
 import type { WorkLocationCalendarRegion } from './work-location-calendar-model';
 
 /** Width reserved for a partial-day work-location rail and its interaction targets. */
@@ -41,16 +42,7 @@ interface WorkLocationTimedLaneContextProps {
   readonly context: ScheduleTimedLaneContextRenderContext;
   readonly displayTimezone: string;
   readonly onOpen: (region: WorkLocationCalendarRegion) => void;
-  readonly onEdit: (input: {
-    readonly region: WorkLocationCalendarRegion;
-    readonly mode: 'move' | 'resize-start' | 'resize-end';
-    readonly sourceDate: string;
-    readonly sourceStartMinutes: number;
-    readonly sourceEndMinutes: number;
-    readonly targetDate: string;
-    readonly startMinutes: number;
-    readonly endMinutes: number;
-  }) => WorkLocationTimedEditOutcome;
+  readonly onEdit: (input: WorkLocationTimedEditRequest) => WorkLocationTimedEditOutcome;
 }
 
 /** Explicit result of converting a visible gesture into exact work-location bounds. */

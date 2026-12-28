@@ -12,6 +12,12 @@ import { formatDay } from '@/components/date-picker';
 import { PRIORITY_LABEL } from '@/components/task-detail/priority';
 import { todayISODate } from '@/lib/today';
 
+/** Minimal project reference shown beside a focused task. */
+export interface FocusTaskProjectRef {
+  id: string;
+  name: string;
+}
+
 /** Props for {@link FocusTaskContext}. */
 export interface FocusTaskContextProps {
   readonly task: TaskDetail;
@@ -19,7 +25,7 @@ export interface FocusTaskContextProps {
   readonly workflowStates?: readonly WorkflowState[];
   /** Immersive mode also shows the task description and individual subtasks. */
   readonly expanded?: boolean;
-  readonly project?: { id: string; name: string } | null | undefined;
+  readonly project?: FocusTaskProjectRef | null | undefined;
 }
 
 /** Convert a due date to the shortest truthful focus label. */

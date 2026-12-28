@@ -11,13 +11,19 @@ import { Field } from '@docket/ui/primitives';
 import { EntityMultiPicker, EntitySelect } from '@docket/ui/components';
 import { gallerySourceKey } from './gallery-metadata';
 
+/** Selectable destination label or team option for gallery copy mapping. */
+export interface GalleryCopyChoiceOption {
+  readonly value: string;
+  readonly label: string;
+}
+
 /** Actual destination choices and current policy, supplied by the existing authorized picker services. */
 export interface GalleryCopyChoicesProps {
   readonly request: WorkTemplateGalleryPreviewRequest;
   readonly preview: WorkTemplateGalleryPreview;
   readonly selectedItems: readonly WorkTemplateGalleryItem[];
-  readonly labelOptions: readonly { readonly value: string; readonly label: string }[];
-  readonly teamOptions: readonly { readonly value: string; readonly label: string }[];
+  readonly labelOptions: readonly GalleryCopyChoiceOption[];
+  readonly teamOptions: readonly GalleryCopyChoiceOption[];
   readonly canManageOfferings: boolean;
   readonly disabled: boolean;
   readonly onChange: (request: WorkTemplateGalleryPreviewRequest) => void;

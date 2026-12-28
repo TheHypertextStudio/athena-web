@@ -28,6 +28,10 @@ import {
   CollapsibleTrigger,
 } from '@docket/ui/primitives';
 import NextLink from '@/components/docket-link';
+import type {
+  CalendarGroupSuggestion,
+  LogicalCalendarGroupPatch,
+} from './google-calendar-settings-types';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -84,10 +88,7 @@ interface LogicalCalendarRowProps {
   readonly group: CalendarSourceGroupOut;
   readonly connections: readonly CalendarConnectionOut[];
   readonly disabled: boolean;
-  readonly onUpdate: (
-    groupId: string,
-    patch: { selected?: boolean; visibleByDefault?: boolean; preferredLayerId?: string },
-  ) => void;
+  readonly onUpdate: (groupId: string, patch: LogicalCalendarGroupPatch) => void;
   readonly onSeparate: (groupId: string) => void;
   readonly onRemoveSource: (source: CalendarSourceGroupOut['sources'][number]) => void;
   readonly expandedSourceId: string | null;
@@ -285,11 +286,7 @@ function ConnectionSettingsGroup({
 
 interface CalendarGroupsProps {
   readonly groups: readonly CalendarSourceGroupOut[];
-  readonly suggestions: readonly {
-    key: string;
-    title: string;
-    layerIds: readonly string[];
-  }[];
+  readonly suggestions: readonly CalendarGroupSuggestion[];
   readonly connections: readonly CalendarConnectionOut[];
   readonly disabled: boolean;
   readonly onCombine: (layerIds: readonly string[]) => void;

@@ -271,6 +271,18 @@ export interface ScheduleTimedItemDecorationContext {
   readonly placement: ScheduleTimedItemPlacement;
 }
 
+/** Live viewport-derived lane geometry reported by the scheduling canvas. */
+export interface SchedulingViewportGeometry {
+  readonly visibleLaneCount: number;
+  readonly laneWidth: number;
+}
+
+/** First and last lanes intersecting the live horizontal viewport. */
+export interface SchedulingVisibleLaneRange {
+  readonly startLane: ScheduleLane;
+  readonly endLane: ScheduleLane;
+}
+
 /** Public contract for the pure, callback-driven scheduling canvas. */
 export interface SchedulingCanvasProps {
   /** Surface-specific chrome while geometry and interactions remain shared. */
@@ -313,13 +325,9 @@ export interface SchedulingCanvasProps {
   /** Minute brought near the top; defaults to one hour before live time, or 07:00 off today. */
   readonly initialScrollMinutes?: number | undefined;
   /** Reports the live viewport-derived geometry to a rolling lane source. */
-  readonly onViewportGeometry?:
-    | ((geometry: { readonly visibleLaneCount: number; readonly laneWidth: number }) => void)
-    | undefined;
+  readonly onViewportGeometry?: ((geometry: SchedulingViewportGeometry) => void) | undefined;
   /** Reports the first and last lanes intersecting the live horizontal viewport. */
-  readonly onVisibleLaneRange?:
-    | ((range: { readonly startLane: ScheduleLane; readonly endLane: ScheduleLane }) => void)
-    | undefined;
+  readonly onVisibleLaneRange?: ((range: SchedulingVisibleLaneRange) => void) | undefined;
   /** Requests the preceding/following window when horizontal scrolling reaches a boundary. */
   readonly onReachBoundary?: ((direction: 'previous' | 'next') => void) | undefined;
   /** Optional application-owned error copy. The grid remains mounted underneath it. */

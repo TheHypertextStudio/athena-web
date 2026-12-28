@@ -52,17 +52,20 @@ export interface GtasksRowState {
   configOpen: boolean;
 }
 
+/** Bound callbacks for one Google Tasks connection row. */
+export interface GtasksRowActions {
+  reconnect: () => void;
+  sync: () => void;
+  toggleConfig: () => void;
+  requestDisconnect: () => void;
+}
+
 /** One Google Tasks connection row: its account, derived labels, state, and bound actions. */
 export interface GtasksRowModel {
   account: IntegrationOut;
   label: string;
   state: GtasksRowState;
-  actions: {
-    reconnect: () => void;
-    sync: () => void;
-    toggleConfig: () => void;
-    requestDisconnect: () => void;
-  };
+  actions: GtasksRowActions;
 }
 
 /** The identity picker: choose an already-linked Google account to connect (or link one first). */

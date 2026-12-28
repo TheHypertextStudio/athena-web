@@ -152,11 +152,16 @@ function sourceFailure(
   return null;
 }
 
+interface LabelSelection {
+  readonly groupId: string;
+  readonly labelId: string;
+}
+
 interface StepsProps extends Props {
   readonly command: Command;
   readonly template: WorkTemplateOut;
   readonly version: WorkTemplateVersionOut;
-  readonly label: { readonly groupId: string; readonly labelId: string };
+  readonly label: LabelSelection;
   readonly selected: readonly string[];
   readonly setSelected: (ids: readonly string[]) => void;
   readonly choose: (groupId: string, labelId: string) => void;

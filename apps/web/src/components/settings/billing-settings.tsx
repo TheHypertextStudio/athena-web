@@ -35,31 +35,37 @@ interface BillingProduct {
   readonly providerObservedAt: string | null;
 }
 
+interface BillingListPrice {
+  readonly amount: number;
+  readonly currency: 'usd';
+  readonly interval: 'month';
+}
+
+interface BillingEffectiveDiscount {
+  readonly percentOff: number;
+  readonly status: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly reviewAt: string;
+}
+
+interface BillingIssuedCredit {
+  readonly currency: string;
+  readonly amount: number;
+  readonly issuedAt: string;
+}
+
 /** Organization billing state used by this settings surface. */
 interface BillingSummary {
   readonly organizationId: string;
   readonly checkoutEnabled: boolean;
-  readonly listPrice: {
-    readonly amount: number;
-    readonly currency: 'usd';
-    readonly interval: 'month';
-  };
+  readonly listPrice: BillingListPrice;
   readonly accessMode: 'writable' | 'read_only';
   readonly products: BillingProduct[];
   readonly canManageBilling: boolean;
-  readonly effectiveDiscount: {
-    readonly percentOff: number;
-    readonly status: string;
-    readonly startsAt: string;
-    readonly endsAt: string;
-    readonly reviewAt: string;
-  } | null;
+  readonly effectiveDiscount: BillingEffectiveDiscount | null;
   readonly applicationStatus: string | null;
-  readonly issuedCredit: {
-    readonly currency: string;
-    readonly amount: number;
-    readonly issuedAt: string;
-  } | null;
+  readonly issuedCredit: BillingIssuedCredit | null;
 }
 
 /** Props for {@link BillingSettings}. */

@@ -12,13 +12,19 @@ import {
 } from '@/components/views/page-layout';
 import { workTemplateHref } from './work-template-navigation';
 
+/** Parent breadcrumb destination rendered above a work-template workspace frame. */
+export interface WorkTemplateWorkspaceParent {
+  readonly label: string;
+  readonly href?: string;
+}
+
 /** Full-page work-definition content under the existing workspace or focused activity scroll owner. */
 export interface WorkTemplateWorkspaceFrameProps {
   readonly orgId: string;
   readonly title?: string;
   readonly description?: string;
   readonly action?: ReactNode;
-  readonly parent?: { readonly label: string; readonly href?: string };
+  readonly parent?: WorkTemplateWorkspaceParent;
   /** Let a focused activity own the outer gutter without adding nested page padding. */
   readonly inset?: 'default' | 'none';
   readonly loading?: boolean;

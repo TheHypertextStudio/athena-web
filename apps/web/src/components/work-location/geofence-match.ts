@@ -7,14 +7,17 @@ export interface LocalPositionEvidence {
   readonly accuracyMeters: number;
 }
 
+/** Geographic circle defining a saved place's private geofence. */
+export interface WorkPlaceGeofence {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly radiusMeters: number;
+}
+
 /** The private geofence portion of one saved place. */
 export interface GeofencedWorkPlace {
   readonly id: string;
-  readonly geofence: {
-    readonly latitude: number;
-    readonly longitude: number;
-    readonly radiusMeters: number;
-  } | null;
+  readonly geofence: WorkPlaceGeofence | null;
 }
 
 const EARTH_RADIUS_METERS = 6_371_000;

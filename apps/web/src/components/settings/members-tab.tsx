@@ -61,9 +61,14 @@ const MANAGER_ROLE_KEYS = new Set(['owner', 'admin']);
  * @param props - The {@link MembersTabProps}.
  * @returns the rendered tab panel body.
  */
+interface CreatedInviteLink {
+  readonly email: string;
+  readonly inviteUrl: string;
+}
+
 /** Banner displaying a newly created workspace invitation URL with copy feedback. */
 interface InviteLinkBannerProps {
-  readonly invite: { readonly email: string; readonly inviteUrl: string } | null;
+  readonly invite: CreatedInviteLink | null;
   readonly onDismiss: () => void;
 }
 

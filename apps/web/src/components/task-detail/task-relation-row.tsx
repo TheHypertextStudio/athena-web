@@ -24,6 +24,12 @@ import { EditableTitle } from '@/components/editor/editable-title';
 import { useCategoryOf } from '@/components/entity-display/use-work-status';
 import { useAppRouter } from '@/lib/interactions/navigation';
 
+/** Action button configuration for removing a relation link from a task row. */
+export interface TaskRelationRemoveAction {
+  readonly label: string;
+  readonly onRemove: () => void;
+}
+
 /** Props for {@link TaskRelationRow}. */
 export interface TaskRelationRowProps {
   readonly orgId: string;
@@ -37,7 +43,7 @@ export interface TaskRelationRowProps {
   /** Rename the task on double-click. Omit for a read-only title. */
   readonly onRename?: ((taskId: string, title: string) => void) | undefined;
   /** Remove the link (never the task), named for the button (e.g. "Remove blocker"). */
-  readonly remove?: { readonly label: string; readonly onRemove: () => void } | undefined;
+  readonly remove?: TaskRelationRemoveAction | undefined;
   /** Make the row a drop destination for another task. */
   readonly drop?: RelationDropTargetProps | undefined;
 }

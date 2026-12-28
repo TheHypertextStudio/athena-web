@@ -22,17 +22,20 @@ export interface SaveWorkViewTeamOption {
   readonly name: string;
 }
 
+/** Payload submitted when creating a saved work view. */
+export interface SaveWorkViewInput {
+  readonly name: string;
+  readonly scope: ViewScope;
+  readonly teamId?: TeamId;
+}
+
 /** Props for {@link SaveWorkViewDialog}. */
 export interface SaveWorkViewDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly teams: readonly SaveWorkViewTeamOption[];
   readonly saving: boolean;
-  readonly onSave: (input: {
-    readonly name: string;
-    readonly scope: ViewScope;
-    readonly teamId?: TeamId;
-  }) => Promise<unknown>;
+  readonly onSave: (input: SaveWorkViewInput) => Promise<unknown>;
 }
 
 function SaveWorkViewFormFields({

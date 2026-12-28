@@ -12,14 +12,23 @@ import { pendingTemplateReference } from './work-template-pending-reference';
 import { workTemplateVersionsDef } from './work-template-queries';
 
 type Reference = NonNullable<BlueprintStep['template']>;
+interface MilestoneBlueprintFilter {
+  kind: 'milestone';
+}
+
+interface BlueprintTemplateVersionOption {
+  id: string;
+  number: number;
+}
+
 interface ReferenceProps {
   orgId: string;
   pendingDraft: WorkTemplateOut | undefined;
-  step: Exclude<BlueprintStep, { kind: 'milestone' }>;
+  step: Exclude<BlueprintStep, MilestoneBlueprintFilter>;
   reference: Reference;
   disabled: boolean;
   selected: WorkTemplateOut | undefined;
-  versions: readonly { id: string; number: number }[];
+  versions: readonly BlueprintTemplateVersionOption[];
   pending: boolean;
   onChange: (step: BlueprintStep) => void;
 }

@@ -98,11 +98,15 @@ export type WorkViewDisplayFieldKey<TTarget extends ViewTarget> = DisplayableFie
 /** Target-bound layout accepted by one entity contract. */
 export type WorkViewLayoutFor<TTarget extends ViewTarget> = LayoutFor<WorkViewContractFor<TTarget>>;
 
+interface TargetFilter<TTarget extends ViewTarget> {
+  readonly target: TTarget;
+}
+
 interface WorkViewFacetResponseByTarget {
-  readonly task: Extract<WorkViewFacetResponse, { readonly target: 'task' }>;
-  readonly project: Extract<WorkViewFacetResponse, { readonly target: 'project' }>;
-  readonly program: Extract<WorkViewFacetResponse, { readonly target: 'program' }>;
-  readonly initiative: Extract<WorkViewFacetResponse, { readonly target: 'initiative' }>;
+  readonly task: Extract<WorkViewFacetResponse, TargetFilter<'task'>>;
+  readonly project: Extract<WorkViewFacetResponse, TargetFilter<'project'>>;
+  readonly program: Extract<WorkViewFacetResponse, TargetFilter<'program'>>;
+  readonly initiative: Extract<WorkViewFacetResponse, TargetFilter<'initiative'>>;
 }
 
 /** Target-bound facet response used by the filter editor. */
@@ -125,13 +129,21 @@ export type WorkViewFilterDraftFor<TTarget extends ViewTarget> = FilterDraft<
   WorkViewContractFor<TTarget>
 >;
 
+interface RuntimeParseSuccess<T> {
+  readonly success: true;
+  readonly data: T;
+}
+
+interface RuntimeParseFailure {
+  readonly success: false;
+  readonly error: unknown;
+}
+
+type RuntimeParseResult<T> = RuntimeParseSuccess<T> | RuntimeParseFailure;
+
 interface RuntimeSchema<T> {
   parse(input: unknown): T;
-  safeParse(
-    input: unknown,
-  ):
-    | { readonly success: true; readonly data: T }
-    | { readonly success: false; readonly error: unknown };
+  safeParse(input: unknown): RuntimeParseResult<T>;
 }
 
 const CONTRACT_BY_TARGET = {

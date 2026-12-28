@@ -54,6 +54,12 @@ function clock(iso: string | null, timezone: string): string {
   });
 }
 
+/** Decision payload emitted for a single day-start review proposal. */
+export interface DayStartDecisionInput {
+  key: string;
+  decision: 'keep' | 'defer';
+}
+
 /** Props for {@link DayStartReview}. */
 export interface DayStartReviewProps {
   readonly dayStart: DayStartOut;
@@ -61,7 +67,7 @@ export interface DayStartReviewProps {
   readonly onAcknowledge: () => void;
   readonly acknowledging: boolean;
   /** Invoked when the person answers one proposal. */
-  readonly onDecide?: (input: { key: string; decision: 'keep' | 'defer' }) => void;
+  readonly onDecide?: (input: DayStartDecisionInput) => void;
   readonly deciding?: boolean;
   /** Invoked when the person asks for the rest of the day to be re-cut. */
   readonly onReorganize?: () => void;

@@ -2,8 +2,12 @@ import type { WorkViewGroup } from '@docket/work/work-view-contract';
 
 import { workViewGroupPathKey } from './renderer-types';
 
+interface IdentifiableWorkViewRow {
+  readonly id: string;
+}
+
 /** The continuation state owned by one root or server group path. */
-export interface WorkViewPageState<TRow extends { readonly id: string }> {
+export interface WorkViewPageState<TRow extends IdentifiableWorkViewRow> {
   readonly path: readonly string[];
   readonly rows: readonly TRow[];
   readonly nextCursor: string | null;

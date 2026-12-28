@@ -74,9 +74,15 @@ export interface ProviderRowActions {
   toggleConfig: () => void;
 }
 
+/** Target connection pending disconnect confirmation. */
+export interface DisconnectTarget {
+  id: string;
+  providerName: string;
+}
+
 /** The pending-disconnect confirmation, lifted here because it drives a write. */
 export interface ConfirmDisconnectModel {
-  target: { id: string; providerName: string } | null;
+  target: DisconnectTarget | null;
   request: (id: string, providerName: string) => void;
   confirm: () => void;
   cancel: () => void;

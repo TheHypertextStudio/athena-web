@@ -1,4 +1,4 @@
-import { clientShared, connectorServer, hostsServer, opsServer } from './slices';
+import { authServer, clientShared, connectorServer, hostsServer, opsServer } from './slices';
 import { APP, type VarSpec } from './registry-types';
 
 /** Ops + connector + client variable specs. */
@@ -439,5 +439,34 @@ export const INFRA_VARS: readonly VarSpec[] = [
     zod: clientShared.NEXT_PUBLIC_EMAIL_VERIFICATION_TRIAL_TOKEN,
     where:
       "Chrome origin-trial token for the Email Verification Protocol, registered for the web app's origin. Absent ⇒ sign-up always emails a code.",
+  },
+  {
+    name: 'MICROSOFT_CLIENT_ID',
+    slice: 'auth',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: authServer.MICROSOFT_CLIENT_ID,
+    where: 'Microsoft Entra ID application (client) id (absent → provider hidden)',
+  },
+  {
+    name: 'MICROSOFT_CLIENT_SECRET',
+    slice: 'auth',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: authServer.MICROSOFT_CLIENT_SECRET,
+    where: 'Microsoft Entra ID client secret',
+    sensitive: true,
+  },
+  {
+    name: 'MICROSOFT_TENANT_ID',
+    slice: 'auth',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: authServer.MICROSOFT_TENANT_ID,
+    where:
+      'Microsoft Entra ID tenant id (defaults to common for personal and work/school accounts)',
   },
 ] as const;

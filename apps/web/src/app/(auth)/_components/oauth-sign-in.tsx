@@ -34,6 +34,7 @@ import {
   AtSign,
   Github,
   Google,
+  Globe,
   Layers,
   ListChecks,
   type LucideIcon,
@@ -82,6 +83,7 @@ interface ProviderPresentation {
 const PROVIDERS: Readonly<Record<SignInProvider, ProviderPresentation>> = {
   google: { id: 'google', name: 'Google', icon: Google },
   apple: { id: 'apple', name: 'Apple', icon: Apple },
+  microsoft: { id: 'microsoft', name: 'Microsoft', icon: Globe },
   github: { id: 'github', name: 'GitHub', icon: Github },
   linear: { id: 'linear', name: 'Linear', icon: Layers },
   notion: { id: 'notion', name: 'Notion', icon: ListChecks },
@@ -93,6 +95,7 @@ const PROVIDERS: Readonly<Record<SignInProvider, ProviderPresentation>> = {
 const PROVIDER_ORDER: readonly SignInProvider[] = [
   'google',
   'apple',
+  'microsoft',
   'atproto',
   'github',
   'linear',

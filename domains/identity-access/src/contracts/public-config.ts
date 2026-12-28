@@ -17,14 +17,15 @@ import { IdentityProvider } from './identity';
  * A social provider the sign-in / connect screens can offer.
  *
  * @remarks
- * A superset of {@link IdentityProvider}: it adds `apple`, which is a **sign-in-only** provider
- * (it links no connector identity, so it is not an `IdentityProvider`) but must still be reported
- * so the sign-in page can render its button. Mirrors `@docket/auth`'s `configuredSocialProviders`.
+ * A superset of {@link IdentityProvider}: it adds `apple` and `microsoft`, which are
+ * **sign-in-only** providers (they link no connector identity, so they are not `IdentityProvider`s)
+ * but must still be reported so the sign-in page can render their buttons. Mirrors `@docket/auth`'s
+ * `configuredSocialProviders`.
  */
 export const SignInProvider = z
-  .enum([...IdentityProvider.options, 'atproto', 'apple'])
+  .enum([...IdentityProvider.options, 'atproto', 'apple', 'microsoft'])
   .describe(
-    'A provider the sign-in/connect UI can offer: the linkable identities, `atproto` (an ATProto DID, which becomes the account identity), and `apple`.',
+    'A provider the sign-in/connect UI can offer: the linkable identities, `atproto` (an ATProto DID, which becomes the account identity), `apple`, and `microsoft`.',
   );
 /** Sign-in-provider value. */
 export type SignInProvider = z.infer<typeof SignInProvider>;
@@ -52,7 +53,7 @@ export const PublicConfigOut = z
     oauthProviders: z
       .array(SignInProvider)
       .describe(
-        'The providers a user can sign in with / link an identity from, derived from real server credentials: a provider appears here iff its credentials are configured (for `atproto`, a client signing key and an https auth URL). The sign-in page renders exactly these buttons. One of `google` | `github` | `linear` | `notion` | `atproto` | `apple` (apple is sign-in only, not a linkable identity; `atproto` is the account identity itself, not a linked one).',
+        'The providers a user can sign in with / link an identity from, derived from real server credentials: a provider appears here iff its credentials are configured (for `atproto`, a client signing key and an https auth URL). The sign-in page renders exactly these buttons. One of `google` | `github` | `linear` | `notion` | `atproto` | `apple` | `microsoft` (apple and microsoft are sign-in only, not linkable identities; `atproto` is the account identity itself, not a linked one).',
       )
       .meta({ example: ['google', 'github'] }),
     /** Native Apple app identifier accepted by the auth server, or null when unavailable. */

@@ -72,6 +72,12 @@ export const authServer = {
   BETTER_AUTH_PASSKEY_NATIVE_ORIGINS: nativePasskeyOrigins.optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Microsoft Entra ID application (client) id for Sign in with Microsoft (absent → provider hidden). */
+  MICROSOFT_CLIENT_ID: z.string().optional(),
+  /** Microsoft Entra ID client secret — paired with `MICROSOFT_CLIENT_ID`. */
+  MICROSOFT_CLIENT_SECRET: z.string().optional(),
+  /** Microsoft Entra ID tenant id (`common` serves personal and work/school accounts when unset). */
+  MICROSOFT_TENANT_ID: z.string().optional(),
   /** Whether Google OAuth is open to every production user; false keeps it test-user-only. */
   GOOGLE_OAUTH_PUBLIC: boolFromString(),
   /** CSV of Docket account emails allowed to link Google while public access is disabled. */

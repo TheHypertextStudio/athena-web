@@ -56,7 +56,8 @@ function isPublicSignInProvider(provider: SocialProvider): provider is PublicSoc
     provider === 'github' ||
     provider === 'linear' ||
     provider === 'notion' ||
-    provider === 'apple'
+    provider === 'apple' ||
+    provider === 'microsoft'
   );
 }
 

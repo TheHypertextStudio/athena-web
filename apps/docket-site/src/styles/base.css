@@ -586,9 +586,7 @@ button {
   }
   .page-header::after,
   .chapter::after,
-  .subpage-hero::after,
   .outcome-hero::after,
-  .subpage-band::after,
   .hero-stage-band::after,
   .app-capture::before,
   .app-capture::after,
@@ -601,6 +599,8 @@ button {
   .subpage-card-muted::before {
     display: none;
   }
+  .subpage-hero::after,
+  .subpage-band::after,
   .questions-section::after {
     background: linear-gradient(var(--grid-rail), var(--grid-rail)) 0 3px / 100% 1px no-repeat;
   }

@@ -641,7 +641,10 @@
     line-height: 20px;
   }
   .subpage-band {
-    padding-block: 24px 48px;
+    padding-block: 24px;
+  }
+  .subpage-band:last-child {
+    padding-bottom: 48px;
   }
   .subpage-band > .wrap {
     gap: 32px;

@@ -83,7 +83,10 @@ export async function prepareOrdinaryInitiative(
 ): Promise<PreparedOrdinaryWork> {
   const { orgId, actorId } = command.caller;
   const body = InitiativeCreate.parse(await ordinaryCreationDefaults(tx, command, context));
-  await assertRefInOrg(actor, orgId, body.ownerId, 'Owner not found', tx);
+  await guardsInOrder([
+    assertRefInOrg(actor, orgId, body.ownerId, 'Owner not found', tx),
+    assertRefInOrg(team, orgId, body.leadTeamId, 'Team not found', tx),
+  ]);
   const labels = await resolveLabelSet(orgId, body.labelIds, { dbh: tx });
   const status = await resolveContainerStatus(
     orgId,
@@ -115,6 +118,8 @@ export async function prepareOrdinaryInitiative(
         summary: body.summary,
         description: body.description,
         ownerId: body.ownerId,
+        leadTeamId: body.leadTeamId,
+        goal: body.goal,
         status: status.status,
         statusId: status.statusId,
         priority: body.priority ?? 'none',

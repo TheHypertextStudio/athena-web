@@ -5,9 +5,8 @@
  * Kept apart from the handler so the schema, which a model reads, can be reviewed on its own.
  */
 import { ViewScope } from '@docket/work/saved-view-contract';
-import { TemplateDraft } from '@docket/work/template-contract';
-import { Blueprint } from '@docket/work/work-template-blueprint';
 import { ProgramDefaultSchedules } from '@docket/work/work-schedule-defaults';
+import { TemplateDraft } from '@docket/work/template-contract';
 import { WorkMeasureFormat } from '@docket/work/work-screen-contract';
 import { z } from 'zod';
 
@@ -80,9 +79,14 @@ export const defineTemplateDefinition = {
     payload: TemplateDraft.optional().describe(
       'What a new item starts with. Required to create; `payload.targetType` sets the kind of work the template creates.',
     ),
-    blueprint: Blueprint.optional().describe(
-      'Included child work and dependencies. Requires action draft; omitted preserves the saved graph, and empty steps/dependencies clears it. Publication validates the composed graph, capped at 500 total items including its root and nested templates.',
-    ),
+    // Keep the exposed schema compact for the toolbox prompt budget; canonicalDefinition enforces
+    // Blueprint and ProgramDefaultSchedules rules on write.
+    blueprint: z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe(
+        'Included child work and dependencies. Requires action draft; omitted preserves the saved graph, and empty steps/dependencies clears it. Publication validates the composed graph, capped at 500 total items including its root and nested templates.',
+      ),
     defaultSchedules: ProgramDefaultSchedules.optional().describe(
       'Program templates only, action draft: up to 20 reusable recurring-work outlines. Omission preserves saved defaults; [] clears them. Each new Program gets independent copies. Use relative cadence and parent assignment rules; no people, teams, locations or provider IDs.',
     ),

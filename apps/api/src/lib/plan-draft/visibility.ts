@@ -18,11 +18,19 @@ export interface VisiblePlan {
  * snapshots and cached record fields are never returned.
  */
 export async function visiblePlan(row: PlanDraftRow): Promise<VisiblePlan> {
-  const ref = (node: PlanNode) => ({
-    organizationId: row.organizationId,
-    kind: node.kind,
-    id: node.objectId ?? '',
-  });
+  const byRef = new Map(row.document.nodes.map((node) => [node.ref, node]));
+  const ref = (node: PlanNode) => {
+    // A milestone inherits visibility from its parent project.
+    if (node.kind === 'milestone') {
+      const parent = node.parentRef === null ? undefined : byRef.get(node.parentRef);
+      return {
+        organizationId: row.organizationId,
+        kind: 'project' as const,
+        id: parent?.kind === 'project' ? (parent.objectId ?? '') : '',
+      };
+    }
+    return { organizationId: row.organizationId, kind: node.kind, id: node.objectId ?? '' };
+  };
   const confirmed = row.document.nodes.filter((node) => node.objectId !== null);
   const keys = await viewableResourceKeys(row.ownerUserId, confirmed.map(ref));
   const accessible = (node: PlanNode): boolean => keys.has(resourceAccessKey(ref(node)));

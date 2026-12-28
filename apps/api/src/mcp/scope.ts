@@ -99,7 +99,9 @@ export const TOOL_SCOPE: Readonly<Record<string, McpScope>> = {
   organize: 'work:write',
   link: 'work:write',
   archive: 'work:write',
-  define_labels: 'work:write',
+  // Listed at `work:read` so a read-only token reaches `action: 'list'`; the handler requires
+  // `work:write` for `define`.
+  define_labels: 'work:read',
   define_template: 'work:write',
   define_process: 'work:write',
   schedule_process: 'work:write',
@@ -112,6 +114,15 @@ export const TOOL_SCOPE: Readonly<Record<string, McpScope>> = {
   plan_read: 'work:read',
   plan_draft: 'work:read',
   plan_commit: 'work:write',
+  // Listed at `work:read` so a read-only token reaches focus/preferences/schedule reads; handler
+  // enforces `work:write` for mutations.
+  weekly_plan: 'work:read',
+  // Listed at `work:read` so a read-only token reaches start/check-ins/review reads; handler
+  // enforces `work:write` for mutations.
+  day_loop: 'work:read',
+  // Listed at `work:read` so a read-only token reaches `list`; the handler requires `work:write`
+  // for `archive`.
+  plans: 'work:read',
   acknowledge_directive: 'work:write',
   send_email: 'work:write',
   undo: 'work:write',

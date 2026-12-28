@@ -30,7 +30,9 @@ export interface PlanResult {
 /** The kinds the line names, in the order it names them, with their singular and plural. */
 const COUNTED_KINDS: readonly (readonly [keyof PlanCommitCounts, string, string])[] = [
   ['initiatives', 'initiative', 'initiatives'],
+  ['programs', 'program', 'programs'],
   ['projects', 'project', 'projects'],
+  ['milestones', 'milestone', 'milestones'],
   ['tasks', 'task', 'tasks'],
   ['subtasks', 'subtask', 'subtasks'],
 ];

@@ -19,7 +19,7 @@ afterEach(() => {
   cleanup();
 });
 
-const COUNTS = { initiatives: 1, projects: 3, tasks: 7, subtasks: 14 };
+const COUNTS = { initiatives: 1, programs: 0, projects: 3, milestones: 0, tasks: 7, subtasks: 14 };
 
 function commit(overrides: Partial<PlanCommitOut> = {}): PlanCommitOut {
   return {
@@ -44,14 +44,31 @@ describe('createdCountsText', () => {
   });
 
   it('leaves out every kind the commit created none of', () => {
-    const text = createdCountsText({ initiatives: 0, projects: 1, tasks: 0, subtasks: 1 }) ?? '';
+    const text =
+      createdCountsText({
+        initiatives: 0,
+        programs: 0,
+        projects: 1,
+        milestones: 0,
+        tasks: 0,
+        subtasks: 1,
+      }) ?? '';
     expect(text).not.toMatch(/initiative|\btasks?\b/);
     expect(text).toMatch(/\b1 project\b/);
     expect(text).toMatch(/\b1 subtask\b/);
   });
 
   it('is null when nothing was created', () => {
-    expect(createdCountsText({ initiatives: 0, projects: 0, tasks: 0, subtasks: 0 })).toBeNull();
+    expect(
+      createdCountsText({
+        initiatives: 0,
+        programs: 0,
+        projects: 0,
+        milestones: 0,
+        tasks: 0,
+        subtasks: 0,
+      }),
+    ).toBeNull();
   });
 });
 
@@ -105,7 +122,14 @@ describe('PlanResultLine', () => {
         placed: [
           { ref: 'p1', kind: 'project', id: 'prj_1', created: false },
         ] as PlanCommitOut['placed'],
-        createdCounts: { initiatives: 0, projects: 0, tasks: 0, subtasks: 0 },
+        createdCounts: {
+          initiatives: 0,
+          programs: 0,
+          projects: 0,
+          milestones: 0,
+          tasks: 0,
+          subtasks: 0,
+        },
         changeSetId: null,
       }),
     );

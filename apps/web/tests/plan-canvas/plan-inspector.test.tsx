@@ -13,14 +13,17 @@ vi.mock('@docket/ui/components', async (importOriginal) => ({
     value,
     onChange,
     placeholder,
+    ariaLabel,
   }: {
     value: string | null;
     onChange: (value: string | null) => void;
     placeholder: string;
+    ariaLabel?: string;
   }) => (
     <button
       type="button"
       data-testid="date-picker"
+      aria-label={ariaLabel}
       onClick={() => {
         onChange('2026-05-20');
       }}
@@ -55,15 +58,18 @@ vi.mock('@docket/ui/components', async (importOriginal) => ({
     onChange,
     options,
     placeholder,
+    ariaLabel,
   }: {
     value: string | null;
     onChange: (value: string | null) => void;
     options: readonly { value: string; label: string }[];
     placeholder: string;
+    ariaLabel?: string;
   }) => (
     <button
       type="button"
       data-testid="enum-picker"
+      aria-label={ariaLabel}
       data-count={options.length}
       onClick={() => {
         onChange(options[0]?.value ?? null);
@@ -299,7 +305,7 @@ describe('PlanInspector', () => {
 
   it('sets the target date through the shared date picker as one set_fields op', () => {
     const { onApply } = renderInspector('p1');
-    fireEvent.click(screen.getByTestId('date-picker'));
+    fireEvent.click(screen.getByRole('button', { name: 'Target date' }));
     expect(onApply).toHaveBeenCalledWith([
       { op: 'set_fields', ref: 'p1', fields: { targetDate: '2026-05-20' } },
     ]);
@@ -311,8 +317,8 @@ describe('PlanInspector', () => {
     expect(onApply).toHaveBeenCalledWith([
       { op: 'set_fields', ref: 'p1', fields: { leadId: 'actor_2' } },
     ]);
-    const [, templatePicker, initiativePicker] = screen.getAllByTestId('enum-picker');
-    if (!templatePicker || !initiativePicker) throw new Error('Expected three enum pickers.');
+    const templatePicker = screen.getByRole('button', { name: 'Apply a template' });
+    const initiativePicker = screen.getByRole('button', { name: 'Add an initiative' });
     fireEvent.click(templatePicker);
     expect(onApply).toHaveBeenCalledWith([
       { op: 'apply_template', ref: 'p1', templateId: 'tpl_1' },

@@ -12,9 +12,9 @@
  * The writes go through `lib/label-catalog.ts`, the same code the REST routes use, so scope and
  * name rules cannot differ between the settings page and an agent.
  */
-import { db, labelGroup, team } from '@docket/db';
+import { db, label, labelGroup, team } from '@docket/db';
 import { normalizeLabelName } from '@docket/work/label-contract';
-import { eq } from 'drizzle-orm';
+import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { ValidationError } from '../error';
@@ -52,6 +52,7 @@ import {
   type LabelDefinition,
 } from './label-tools-contract';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
+import { requireScope } from './scope';
 
 /** The recorded fields a report row may show; ids, timestamps and sort order are not news. */
 const SHOWN = new Set(['name', 'color', 'groupId', 'teamId', 'exclusive']);
@@ -259,10 +260,51 @@ function assertSize(groups: readonly unknown[], labels: readonly unknown[]): voi
   }
 }
 
+async function listLabelCatalog(ctx: McpContext, orgId: string, teamFilter: string | undefined) {
+  const actor = await scopedActor(ctx, orgId, 'work:read');
+  await authorize(actor, 'view', { kind: 'organization', id: orgId, orgId });
+  const teamId = await resolveOptional(orgId, 'team', teamFilter, 'team');
+  const groupWhere = teamId
+    ? and(
+        eq(labelGroup.organizationId, orgId),
+        or(isNull(labelGroup.teamId), eq(labelGroup.teamId, teamId)),
+      )
+    : eq(labelGroup.organizationId, orgId);
+  const labelWhere = teamId
+    ? and(eq(label.organizationId, orgId), or(isNull(label.teamId), eq(label.teamId, teamId)))
+    : eq(label.organizationId, orgId);
+  const [groupRows, labelRows] = await Promise.all([
+    db
+      .select({
+        id: labelGroup.id,
+        name: labelGroup.name,
+        exclusive: labelGroup.exclusive,
+        teamId: labelGroup.teamId,
+      })
+      .from(labelGroup)
+      .where(groupWhere)
+      .orderBy(asc(labelGroup.name)),
+    db
+      .select({
+        id: label.id,
+        name: label.name,
+        color: label.color,
+        groupId: label.groupId,
+        teamId: label.teamId,
+      })
+      .from(label)
+      .where(labelWhere)
+      .orderBy(asc(label.name)),
+  ]);
+  return jsonResult({ groups: groupRows, labels: labelRows });
+}
+
 /** Register `define_labels` on `server`. */
 export function registerLabelTools(server: McpRegistrar, ctx: McpContext): void {
   server.registerTool('define_labels', defineLabelsDefinition, (input) =>
     runTool(async () => {
+      if (input.action === 'list') return listLabelCatalog(ctx, input.orgId, input.team);
+      requireScope(ctx.scopes, 'work:write');
       const actor = await scopedActor(ctx, input.orgId, 'work:write');
       await authorize(actor, 'view', { kind: 'organization', id: input.orgId, orgId: input.orgId });
       const groups = input.groups ?? [];

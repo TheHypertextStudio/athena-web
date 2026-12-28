@@ -1,5 +1,7 @@
-import { Health } from '@docket/work/capability-contract';
+import { Health, Visibility } from '@docket/work/capability-contract';
+import { InitiativeUpdateCadence } from '@docket/work/initiative-contract';
 import { DateResolution } from '@docket/work/planning-timeframe';
+import { WorkGoal } from '@docket/work/work-screen-contract';
 import { z } from 'zod';
 
 import { WIDGET, widgetMeta } from './apps';
@@ -15,6 +17,7 @@ import { cycleSetField, initiativesSetField } from './update-relations';
 /** Every field `update` can set, uniform across entities. */
 export const updateSetFields = {
   title: z.string().min(1).optional().describe('Rename it. Sets a task title or a container name.'),
+  summary: z.string().max(280).nullable().optional().describe('One-line summary, or null.'),
   description: z
     .string()
     .optional()
@@ -26,10 +29,13 @@ export const updateSetFields = {
       "A task's workflow state, by key or display name — \"in review\" resolves against each task's own team. An unknown value comes back with that team's legal states.",
     ),
   status: z.string().optional().describe('The status of a project, program, or initiative.'),
-  priority: z.string().optional().describe('The priority of a task or an initiative.'),
+  priority: z.string().optional().describe('The priority of a task, project, or initiative.'),
   health: Health.optional().describe(
     'How a project, program, or initiative is tracking. To say why as well, use report_status.',
   ),
+  visibility: Visibility.optional().describe('Access scope: public or private.'),
+  updateCadence: InitiativeUpdateCadence.optional().describe('Expected update interval.'),
+  goal: WorkGoal.nullable().optional().describe('Initiative goal, or null.'),
   assignee: z
     .string()
     .nullable()
@@ -67,6 +73,9 @@ export const updateSetFields = {
     .optional()
     .describe(`The program it rolls up to, or null to detach. ${DESCRIPTOR_HINT}`),
   team: z.string().optional().describe(`The team that owns it. ${DESCRIPTOR_HINT}`),
+  leadTeam: z.string().nullable().optional().describe('Initiative lead team, or null.'),
+  estimate: z.number().int().min(0).nullable().optional().describe('Task points, or null.'),
+  estimateMinutes: z.number().int().min(0).nullable().optional().describe('Task minutes, or null.'),
   dueDate: z.iso
     .date()
     .nullable()
@@ -76,7 +85,7 @@ export const updateSetFields = {
     .date()
     .nullable()
     .optional()
-    .describe('The planned start for a project, or null to clear.'),
+    .describe('Planned start day for a project or task, or null to clear.'),
   startDateResolution: DateResolution.nullable()
     .optional()
     .describe('The broad Project start resolution; send it with startDate.'),

@@ -12,26 +12,11 @@ import { templateReferenceWriteError } from '../templates/copy-reference-errors'
  * edit the same document without one silently overwriting the other. The document itself is only
  * ever changed by the shared reducer in `@docket/work/plan-draft`.
  */
-import {
-  actor,
-  db,
-  initiative,
-  planDraft,
-  program,
-  project,
-  task,
-  team,
-  teamMember,
-  template,
-  workStatus,
-} from '@docket/db';
+import { actor, db, initiative, planDraft, team, teamMember } from '@docket/db';
 import type {
   PlanDocument,
   PlanDraftCreate,
   PlanDocumentOp,
-  PlanDraftOut,
-  PlanNodeKind,
-  PlanObjectSnapshot,
   PlanRoster,
   PlanTemplateOption,
 } from '@docket/work/plan-draft-contract';
@@ -48,11 +33,11 @@ import { z } from 'zod';
 
 import { NotFoundError, PreconditionFailedError, ValidationError } from '../../error';
 import { seedDefaultTemplates } from '../templates/defaults';
-import { visiblePlan, visiblePlanDocument } from './visibility';
+import { visiblePlanDocument } from './visibility';
 import { refreshExistingWork, withExistingWork } from './existing-work';
-import { visibleTemplateWhere } from '../templates/visibility';
 import { listWorkTemplates, listWorkTemplateVersions } from '../templates/service';
 import { WorkTypeVersionId } from '@docket/work/ids';
+export { presentPlan } from './present';
 
 /** A stored plan. */
 export type PlanDraftRow = typeof planDraft.$inferSelect;
@@ -280,6 +265,26 @@ export async function planTemplateEnvironment(
   };
 }
 
+function templateDefaultsOf(payload: TemplateDraft) {
+  const source = payload as Readonly<Record<string, unknown>>;
+  const out: Record<string, unknown> = {};
+  for (const key of [
+    'summary',
+    'status',
+    'state',
+    'priority',
+    'health',
+    'updateCadence',
+    'visibility',
+    'labelIds',
+    'estimate',
+    'estimateMinutes',
+  ]) {
+    if (source[key] !== undefined) out[key] = source[key];
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** The templates Athena and the inspector may offer, seeding the workspace defaults first. */
 export async function listPlanTemplates(
   row: Pick<PlanDraftRow, 'ownerUserId' | 'organizationId'>,
@@ -287,37 +292,33 @@ export async function listPlanTemplates(
   const actorId = await ownerActorInOrg(row.ownerUserId, row.organizationId);
   if (actorId === null) return [];
   await seedDefaultTemplates(row.organizationId, actorId);
-  const rows = await db
-    .select({
-      id: template.id,
-      targetType: template.targetType,
-      name: template.name,
-      description: template.description,
-      payload: template.payload,
-    })
-    .from(template)
-    .where(visibleTemplateWhere(row.organizationId, actorId, { includeBase: true }));
-  return rows.map((entry) => ({
-    id: entry.id,
-    targetType: entry.targetType,
-    name: entry.name,
-    description: entry.description,
-    ...(entry.payload.description === undefined ? {} : { body: entry.payload.description }),
-  })) as PlanTemplateOption[];
+  const rows = await listWorkTemplates(
+    { orgId: row.organizationId, actorId },
+    { includeDrafts: 'true' },
+  );
+  return rows.map((entry) => {
+    const defaults = templateDefaultsOf(entry.payload);
+    return {
+      id: entry.id,
+      targetType: entry.targetType,
+      name: entry.name,
+      description: entry.description,
+      ...(entry.payload.description === undefined ? {} : { body: entry.payload.description }),
+      publicationState: entry.publicationState,
+      workTypeVersionId: entry.latestPublishedVersionId ?? null,
+      scope: entry.scope,
+      teamId: entry.teamId,
+      isBase: entry.isBase,
+      ...(defaults ? { defaults } : {}),
+    };
+  }) as PlanTemplateOption[];
 }
 
 /**
- * Who the plan may assign its work to: every active person in the workspace, and every live team.
- *
- * @remarks
- * Returned beside the templates so Athena can put a name on a node in the same turn it drafts the
- * node. Without it the model has no way to reach `assigneeId` at all — the fields take actor and
- * team ids, and nothing else in a planning conversation ever produces one. Agent and team actors
- * are left out of `people`: a team is assignable through `teams`, and an agent is not who a
- * feature task goes to.
+ * Who the plan may assign or delegate its work to: active humans and agents, plus live teams.
  *
  * @param row - The plan, for its workspace.
- * @returns the people with the teams each belongs to, and the workspace's teams, both by name.
+ * @returns people/agents with their `kind` and `teamIds`, and live teams, both sorted by name.
  */
 export async function listPlanRoster(
   row: Pick<PlanDraftRow, 'organizationId'>,
@@ -325,12 +326,12 @@ export async function listPlanRoster(
   const orgId = row.organizationId;
   const [people, teams, memberships] = await Promise.all([
     db
-      .select({ actorId: actor.id, name: actor.displayName })
+      .select({ actorId: actor.id, name: actor.displayName, kind: actor.kind })
       .from(actor)
       .where(
         and(
           eq(actor.organizationId, orgId),
-          eq(actor.kind, 'human'),
+          inArray(actor.kind, ['human', 'agent']),
           eq(actor.status, 'active'),
           isNull(actor.archivedAt),
         ),
@@ -356,7 +357,9 @@ export async function listPlanRoster(
   }
   return {
     people: people.map((person) => ({
-      ...person,
+      actorId: person.actorId,
+      name: person.name,
+      kind: person.kind === 'agent' ? 'agent' : 'human',
       teamIds: teamIdsByActor.get(person.actorId) ?? [],
     })),
     teams,
@@ -435,8 +438,9 @@ export async function patchPlan(
       (value, op) => (op.op === 'set_title' ? op.title : value),
       row.title,
     );
+    const nextDraftCount = planCounts(document).draft;
     const status =
-      planCounts(document).draft === 0 && document.nodes.length > 0 ? 'committed' : 'active';
+      nextDraftCount === 0 && planCounts(row.document).draft > 0 ? 'committed' : row.status;
     const updated = await tx
       .update(planDraft)
       .set({ document, title, status, revision: row.revision + 1 })
@@ -461,130 +465,4 @@ export async function archivePlan(ownerUserId: string, id: string): Promise<Plan
     .returning()
     .catch(templateReferenceWriteError);
   return updated[0] ?? current;
-}
-
-interface SnapshotRow {
-  readonly id: string;
-  readonly name: string;
-  readonly statusId: string | null;
-  readonly health: PlanObjectSnapshot['health'];
-  readonly archived: boolean;
-}
-
-async function snapshotRows(kind: PlanNodeKind, ids: readonly string[]): Promise<SnapshotRow[]> {
-  if (ids.length === 0) return [];
-  switch (kind) {
-    case 'initiative': {
-      const rows = await db
-        .select({
-          id: initiative.id,
-          name: initiative.name,
-          statusId: initiative.statusId,
-          health: initiative.health,
-          archivedAt: initiative.archivedAt,
-        })
-        .from(initiative)
-        .where(inArray(initiative.id, [...ids]));
-      return rows.map((row) => ({ ...row, archived: row.archivedAt !== null }));
-    }
-    case 'program': {
-      const rows = await db
-        .select({
-          id: program.id,
-          name: program.name,
-          statusId: program.statusId,
-          health: program.health,
-          archivedAt: program.archivedAt,
-        })
-        .from(program)
-        .where(inArray(program.id, [...ids]));
-      return rows.map((row) => ({ ...row, archived: row.archivedAt !== null }));
-    }
-    case 'project': {
-      const rows = await db
-        .select({
-          id: project.id,
-          name: project.name,
-          statusId: project.statusId,
-          health: project.health,
-          archivedAt: project.archivedAt,
-        })
-        .from(project)
-        .where(inArray(project.id, [...ids]));
-      return rows.map((row) => ({ ...row, archived: row.archivedAt !== null }));
-    }
-    case 'task': {
-      const rows = await db
-        .select({
-          id: task.id,
-          name: task.title,
-          statusId: task.statusId,
-          archivedAt: task.archivedAt,
-        })
-        .from(task)
-        .where(inArray(task.id, [...ids]));
-      return rows.map((row) => ({ ...row, health: null, archived: row.archivedAt !== null }));
-    }
-  }
-}
-
-const HREF_SEGMENT: Readonly<Record<PlanNodeKind, string>> = {
-  initiative: 'initiatives',
-  program: 'programs',
-  project: 'projects',
-  task: 'tasks',
-};
-
-/** The plan as the API returns it, with every confirmed node hydrated from its real record. */
-export async function presentPlan(row: PlanDraftRow): Promise<PlanDraftOut> {
-  const projection = await visiblePlan(row);
-  const confirmed = projection.confirmed;
-  const byKind = new Map<PlanNodeKind, string[]>();
-  for (const node of confirmed) {
-    const list = byKind.get(node.kind) ?? [];
-    list.push(node.objectId ?? '');
-    byKind.set(node.kind, list);
-  }
-  const snapshots = new Map<string, SnapshotRow>();
-  for (const [kind, ids] of byKind) {
-    for (const snapshot of await snapshotRows(kind, ids)) snapshots.set(snapshot.id, snapshot);
-  }
-  const statusIds = [...snapshots.values()]
-    .map((snapshot) => snapshot.statusId)
-    .filter((id): id is string => id !== null);
-  const statusNames = new Map<string, string>(
-    statusIds.length === 0
-      ? []
-      : (
-          await db
-            .select({ id: workStatus.id, name: workStatus.name })
-            .from(workStatus)
-            .where(inArray(workStatus.id, statusIds))
-        ).map((status) => [status.id, status.name]),
-  );
-  const objects: Record<string, PlanObjectSnapshot> = {};
-  for (const node of confirmed) {
-    const snapshot = node.objectId === null ? undefined : snapshots.get(node.objectId);
-    if (!snapshot) continue;
-    objects[node.ref] = {
-      name: snapshot.name,
-      statusName: snapshot.statusId === null ? null : (statusNames.get(snapshot.statusId) ?? null),
-      health: snapshot.health,
-      href: `/orgs/${row.organizationId}/${HREF_SEGMENT[node.kind]}/${snapshot.id}`,
-      archived: snapshot.archived,
-    };
-  }
-  return {
-    id: row.id,
-    organizationId: row.organizationId,
-    sessionId: row.sessionId,
-    rootInitiativeId: row.rootInitiativeId,
-    title: row.title,
-    status: row.status,
-    revision: row.revision,
-    document: projection.document,
-    objects,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  } as PlanDraftOut;
 }

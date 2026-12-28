@@ -264,7 +264,14 @@ describe('plan tools', () => {
     ) as unknown as DraftOut;
     expect(drafted.revision).toBe(1);
     expect(drafted.added.sort()).toEqual(['init', 'p1', 't1']);
-    expect(drafted.counts).toEqual({ projects: 1, tasks: 1, draft: 3 });
+    expect(drafted.counts).toEqual({
+      initiatives: 1,
+      programs: 0,
+      milestones: 0,
+      projects: 1,
+      tasks: 1,
+      draft: 3,
+    });
     const again = structured(
       await call(client, 'plan_draft', {
         planId,
@@ -413,7 +420,9 @@ describe('plan tools', () => {
     ) as unknown as CommitOut;
     expect(committed.createdCounts).toEqual({
       initiatives: 1,
+      programs: 0,
       projects: 1,
+      milestones: 0,
       tasks: 1,
       subtasks: 1,
     });

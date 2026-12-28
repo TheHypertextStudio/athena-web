@@ -6,7 +6,7 @@
  * and that dependency edges stay acyclic. The reducer in `./plan-draft.ts` applies a batch and then
  * checks these, so a rejection can name both the failing op and the refs that would have fitted.
  */
-import type { PlanDocument, PlanNode, PlanNodeKind } from './contracts/plan-draft';
+import type { PlanDocument, PlanEdgeKind, PlanNode, PlanNodeKind } from './contracts/plan-draft';
 
 /**
  * A rejected op: which one, which path inside it, why in plain words, and what would fit.
@@ -33,7 +33,8 @@ const ALLOWED_PARENTS: Readonly<Record<PlanNodeKind, readonly PlanNodeKind[]>> =
   initiative: [],
   program: ['initiative'],
   project: ['program', 'initiative'],
-  task: ['project', 'task'],
+  milestone: ['project'],
+  task: ['project', 'milestone', 'program', 'task'],
 };
 
 /**
@@ -74,7 +75,7 @@ export function assertParent(
   const path = `ops.${index}.parentRef`;
   const candidates = (): string[] => refsOfKinds(document, ALLOWED_PARENTS[kind], selfRef);
   if (parentRef === null) {
-    if (kind === 'initiative') return;
+    if (kind === 'initiative' || kind === 'program') return;
     throw new PlanOpError(index, path, `A ${kind} needs a parent.`, candidates());
   }
   if (parentRef === selfRef) throw new PlanOpError(index, path, 'A node cannot be its own parent.');
@@ -160,17 +161,35 @@ export function subtreeRefs(document: PlanDocument, ref: string): Set<string> {
   return out;
 }
 
-/** Whether `start` already reaches `target` along the document's dependency edges. */
-export function reaches(document: PlanDocument, start: string, target: string): boolean {
+/** Whether `start` already reaches `target` along edges of `kind`. */
+export function reaches(
+  document: PlanDocument,
+  start: string,
+  target: string,
+  kind: PlanEdgeKind = 'blocks',
+): boolean {
   const seen = new Set([start]);
   const pending = [start];
   for (let ref = pending.pop(); ref !== undefined; ref = pending.pop()) {
     if (ref === target) return true;
     for (const edge of document.edges) {
-      if (edge.fromRef !== ref || seen.has(edge.toRef)) continue;
+      if (edge.kind !== kind || edge.fromRef !== ref || seen.has(edge.toRef)) continue;
       seen.add(edge.toRef);
       pending.push(edge.toRef);
     }
   }
   return false;
+}
+
+/** Reject a task `milestoneRef` that does not name a milestone node in the document. */
+export function assertMilestoneRef(index: number, document: PlanDocument, node: PlanNode): void {
+  const ref = node.fields.milestoneRef;
+  if (ref === undefined || ref === null) return;
+  if (planNode(document, ref)?.kind === 'milestone') return;
+  throw new PlanOpError(
+    index,
+    `ops.${index}.fields.milestoneRef`,
+    `No milestone node has ref "${ref}".`,
+    refsOfKinds(document, ['milestone'], node.ref),
+  );
 }

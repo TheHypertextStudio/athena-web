@@ -1,20 +1,14 @@
 /** Defer one planned task to a later day, or undo that. */
-import { db, hub } from '@docket/db';
-import { localDateString } from '@docket/planning/zoned-time';
-import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import type { AppEnv } from '../context';
-import { AuthError, ConflictError, NotFoundError, ValidationError } from '../error';
+import { AuthError } from '../error';
 import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
 import { zJson, zParam } from '../lib/validate';
-import { resolveResourceAccess, resourceAccessKey } from '../permissions/resource-access';
-import { findDeferralDay } from '../services/deferral-day';
-import { loadDeferralFriction } from '../services/deferral-history';
-import { loadSchedulingPreferences } from '../services/scheduling/repository';
-import { DeferralReason, deferTask, undoTaskDeferral } from '../services/task-deferral';
+import { deferDayTask, resolveHubId, undoDayDeferral } from '../services/daily-plan/service';
+import { DeferralReason } from '../services/task-deferral';
 
 const param = z.object({ date: z.iso.date() });
 const deferralParam = param.extend({ taskId: z.string().min(1) });
@@ -44,13 +38,6 @@ const output = z.object({
   }),
 });
 
-/** The caller's Hub, or a 404 when they have none. */
-async function requireHub(userId: string): Promise<string> {
-  const [person] = await db.select({ id: hub.id }).from(hub).where(eq(hub.userId, userId)).limit(1);
-  if (!person) throw new NotFoundError('Hub not found');
-  return person.id;
-}
-
 /** Move work to a later day, recording the deferral; and bring it back. */
 const dailyPlanDeferRouter = new Hono<AppEnv>()
   .post(
@@ -71,42 +58,17 @@ const dailyPlanDeferRouter = new Hono<AppEnv>()
       const userId = session.user.id;
       const { date } = c.req.valid('param');
       const body = c.req.valid('json');
-      if (body.targetDate !== undefined && body.targetDate <= date) {
-        throw new ValidationError([{ path: ['targetDate'], message: 'Choose a later date' }]);
-      }
-      const hubId = await requireHub(userId);
-      const { taskId, organizationId } = body;
-      const ref = { id: taskId, organizationId, kind: 'task' as const };
-      const access = await resolveResourceAccess(userId, [ref]);
-      if (!access.get(resourceAccessKey(ref))?.canView) throw new NotFoundError('Task not found');
-
-      const friction = await loadDeferralFriction({ hubId, date, taskId });
-      const chosenHere = body.targetDate === undefined;
-      if (chosenHere && friction.level === 'reason_required' && !body.reason) {
-        throw new ConflictError('This deferral needs a reason', 'defer_reason_required');
-      }
-      const { timezone } = await loadSchedulingPreferences(db, hubId);
-      const targetDate =
-        body.targetDate ??
-        (await findDeferralDay({
-          userId,
-          hubId,
-          timezone,
-          date,
-          today: localDateString(new Date(), timezone),
-          taskId,
-        }));
-      const planItemId = await deferTask({
+      const hubId = await resolveHubId(userId);
+      const result = await deferDayTask({
         userId,
         hubId,
         date,
-        taskId,
-        organizationId,
-        targetDate,
-        clearSource: chosenHere,
-        reason: body.reason ?? null,
+        taskId: body.taskId,
+        organizationId: body.organizationId,
+        targetDate: body.targetDate,
+        reason: body.reason,
       });
-      return ok(c, output, { taskId, date, targetDate, planItemId, friction });
+      return ok(c, output, result);
     },
   )
   .delete(
@@ -123,8 +85,8 @@ const dailyPlanDeferRouter = new Hono<AppEnv>()
       const session = c.get('session');
       if (!session?.user) throw new AuthError();
       const { date, taskId } = c.req.valid('param');
-      const hubId = await requireHub(session.user.id);
-      await undoTaskDeferral({ userId: session.user.id, hubId, date, taskId });
+      const hubId = await resolveHubId(session.user.id);
+      await undoDayDeferral({ userId: session.user.id, hubId, date, taskId });
       return c.body(null, 204);
     },
   );

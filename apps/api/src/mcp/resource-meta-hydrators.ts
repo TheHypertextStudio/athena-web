@@ -5,6 +5,7 @@ import {
   agent,
   agentSession,
   comment,
+  cycle,
   db,
   organization,
   program,
@@ -14,10 +15,13 @@ import {
   task,
   team,
   update,
+  workStatus,
 } from '@docket/db';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { defaultCycleName } from '@docket/work/cycle-contract';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../error';
+import { isWithinWindow } from '../lib/cycle-window';
 import { contentOrigin } from '../lib/provenance/authored-content';
 import { visibleSavedView } from '../lib/saved-views/visibility';
 import { queryWorkView } from '../lib/work-views/query';
@@ -29,11 +33,40 @@ export async function hydrateOrg(orgId: string, id: string): Promise<unknown> {
   const rows = await db.select().from(organization).where(eq(organization.id, orgId)).limit(1);
   const org = rows[0];
   if (org?.id !== id) throw new NotFoundError();
-  const [teams, projects, programs] = await Promise.all([
+  const [teams, projects, programs, statusRows] = await Promise.all([
     db.select({ id: team.id }).from(team).where(eq(team.organizationId, orgId)),
     db.select({ id: project.id }).from(project).where(eq(project.organizationId, orgId)),
     db.select({ id: program.id }).from(program).where(eq(program.organizationId, orgId)),
+    db
+      .select({
+        entityType: workStatus.entityType,
+        key: workStatus.key,
+        name: workStatus.name,
+        category: workStatus.category,
+      })
+      .from(workStatus)
+      .where(
+        and(
+          eq(workStatus.organizationId, orgId),
+          isNull(workStatus.teamId),
+          inArray(workStatus.entityType, ['initiative', 'program', 'project']),
+        ),
+      )
+      .orderBy(asc(workStatus.entityType), asc(workStatus.position)),
   ]);
+  const statuses: Record<
+    'initiative' | 'program' | 'project',
+    { key: string; name: string; category: string }[]
+  > = { initiative: [], program: [], project: [] };
+  for (const row of statusRows) {
+    if (
+      row.entityType === 'initiative' ||
+      row.entityType === 'program' ||
+      row.entityType === 'project'
+    ) {
+      statuses[row.entityType].push({ key: row.key, name: row.name, category: row.category });
+    }
+  }
   return {
     id: org.id,
     name: org.name,
@@ -41,6 +74,7 @@ export async function hydrateOrg(orgId: string, id: string): Promise<unknown> {
     isPersonal: org.isPersonal,
     vocabulary: org.vocabulary,
     counts: { teams: teams.length, projects: projects.length, programs: programs.length },
+    statuses,
   };
 }
 
@@ -54,10 +88,39 @@ export async function hydrateTeam(orgId: string, id: string): Promise<unknown> {
   const t = rows[0];
   if (!t) throw new NotFoundError();
 
-  const members = await db
-    .select({ id: actor.id, displayName: actor.displayName })
-    .from(actor)
-    .where(and(eq(actor.organizationId, orgId), eq(actor.kind, 'human'), isNull(actor.archivedAt)));
+  const [members, cycleRows] = await Promise.all([
+    db
+      .select({ id: actor.id, displayName: actor.displayName })
+      .from(actor)
+      .where(
+        and(eq(actor.organizationId, orgId), eq(actor.kind, 'human'), isNull(actor.archivedAt)),
+      ),
+    db
+      .select({
+        id: cycle.id,
+        name: cycle.name,
+        startsAt: cycle.startsAt,
+        endsAt: cycle.endsAt,
+        status: cycle.status,
+      })
+      .from(cycle)
+      .where(and(eq(cycle.organizationId, orgId), eq(cycle.teamId, t.id)))
+      .orderBy(asc(cycle.startsAt)),
+  ]);
+  const now = new Date();
+  const formatted = cycleRows.map((cy) => ({
+    id: cy.id,
+    name: cy.name,
+    displayName: cy.name ?? defaultCycleName(cy.startsAt, cy.endsAt),
+    startsAt: cy.startsAt.toISOString(),
+    endsAt: cy.endsAt.toISOString(),
+    status: cy.status,
+    isCurrent: isWithinWindow(now, cy.startsAt, cy.endsAt),
+  }));
+  const current = formatted.find((cy) => cy.isCurrent) ?? null;
+  const upcoming = formatted.filter(
+    (cy) => !cy.isCurrent && Date.parse(cy.startsAt) > now.getTime(),
+  );
 
   return {
     id: t.id,
@@ -67,6 +130,7 @@ export async function hydrateTeam(orgId: string, id: string): Promise<unknown> {
     workflowStates: t.workflowStates,
     triageEnabled: t.triageEnabled,
     members,
+    cycles: { current, upcoming },
   };
 }
 

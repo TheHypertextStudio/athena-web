@@ -135,9 +135,9 @@ export interface PlanMiniTask {
   readonly status: PlanNode['status'];
 }
 
-/** The project container. */
+/** The project container (or standalone/linked program container). */
 export interface PlanProjectNodeData extends PlanNodeBaseData {
-  readonly kind: 'project';
+  readonly kind: 'project' | 'program';
   readonly summary: string | null;
   readonly lead: PlanActor | null;
   readonly targetDate: string | null;
@@ -146,21 +146,21 @@ export interface PlanProjectNodeData extends PlanNodeBaseData {
   readonly tasks: readonly PlanMiniTask[];
   /** Whether the container shows its task rows; collapsed, it shows the miniature list. */
   readonly expanded: boolean;
-  /** Names of the other initiatives this project also belongs to. */
+  /** Names of the other initiatives this project or program also belongs to. */
   readonly alsoIn: readonly string[];
   /** Whether the container ends with an Add task row. */
   readonly canAddTask: boolean;
 }
 
-/** How deep a task row sits: a feature task in its project, or a subtask under one. */
+/** How deep a task row sits: a feature task in its container, or a subtask under one. */
 export type PlanTaskDepth = 0 | 1;
 
-/** A task row inside its project. */
+/** A task or milestone row inside its container. */
 export interface PlanTaskNodeData extends PlanNodeBaseData {
-  readonly kind: 'task';
-  /** The project container the row sits in, whether it is a task or a subtask. */
+  readonly kind: 'task' | 'milestone';
+  /** The container (project or program) the row sits in. */
   readonly parentRef: string;
-  /** The feature task a subtask hangs from; null for a task directly in its project. */
+  /** The feature task a subtask hangs from; null for a top-level task or milestone. */
   readonly parentTaskRef: string | null;
   readonly depth: PlanTaskDepth;
   readonly assignee: PlanActor | null;
@@ -168,7 +168,7 @@ export interface PlanTaskNodeData extends PlanNodeBaseData {
   readonly team: string | null;
   readonly dueDate: string | null;
   readonly priority: string | null;
-  /** How many subtasks hang from this task; always 0 on a subtask. */
+  /** How many subtasks hang from this task; always 0 on a subtask or milestone. */
   readonly subtaskCount: number;
   /** Whether this task's subtasks are shown beneath it. */
   readonly subtasksShown: boolean;
@@ -176,31 +176,39 @@ export interface PlanTaskNodeData extends PlanNodeBaseData {
   readonly canAddSubtask: boolean;
 }
 
-/** One task in the order its container lists it: each task, then its subtasks. */
+/** One task or milestone row in the order its container lists it. */
 export interface PlanTaskRow {
   readonly node: PlanNode;
-  /** The project the row sits in. */
+  /** The project or program container the row sits in. */
   readonly projectRef: string;
   readonly parentTaskRef: string | null;
   readonly depth: PlanTaskDepth;
   readonly subtaskCount: number;
 }
 
+function isContainerKind(kind: PlanNodeKind): kind is 'project' | 'program' {
+  return kind === 'project' || kind === 'program';
+}
+
 /**
- * The project a task sits in: its parent when that is a project, its feature task's project when
- * it is a subtask, or null when neither resolves.
+ * The container (project or program) a task or milestone sits in.
  *
- * @param byRef - The document's nodes by ref.
- * @param node - A task node.
+ * Resolves direct project/program parents, milestone parents to their project, and depth-1 subtasks
+ * to their feature task's container.
  */
 export function taskProjectRef(
   byRef: ReadonlyMap<string, PlanNode>,
   node: PlanNode,
 ): string | null {
   const parent = node.parentRef === null ? undefined : byRef.get(node.parentRef);
-  if (parent?.kind === 'project') return parent.ref;
-  if (parent?.kind !== 'task' || parent.parentRef === null) return null;
-  return byRef.get(parent.parentRef)?.kind === 'project' ? parent.parentRef : null;
+  if (!parent) return null;
+  if (isContainerKind(parent.kind)) return parent.ref;
+  if (parent.kind === 'milestone') {
+    const owner = parent.parentRef === null ? undefined : byRef.get(parent.parentRef);
+    return owner && isContainerKind(owner.kind) ? owner.ref : null;
+  }
+  if (parent.kind !== 'task' || parent.parentRef === null) return null;
+  return taskProjectRef(byRef, parent);
 }
 
 /** Whether a task node hangs from another task. */
@@ -233,6 +241,14 @@ export function planTaskRows(document: PlanDocument): Map<string, PlanTaskRow[]>
   const subtasks = subtasksByTask(document, byRef);
   const rows = new Map<string, PlanTaskRow[]>();
   for (const node of document.nodes) {
+    if (node.kind === 'milestone') {
+      const projectRef = taskProjectRef(byRef, node);
+      if (projectRef === null) continue;
+      const list = rows.get(projectRef) ?? [];
+      list.push({ node, projectRef, parentTaskRef: null, depth: 0, subtaskCount: 0 });
+      rows.set(projectRef, list);
+      continue;
+    }
     if (node.kind !== 'task' || isSubtaskNode(byRef, node)) continue;
     const projectRef = taskProjectRef(byRef, node);
     if (projectRef === null) continue;
@@ -333,9 +349,9 @@ function projectNode(
     position: { x: 0, y: 0 },
     data: {
       ...baseData(node, plan, options),
-      kind: 'project',
+      kind: node.kind === 'program' ? 'program' : 'project',
       summary: node.fields.summary ?? null,
-      lead: actorOf(node.fields.leadId, options),
+      lead: actorOf(node.kind === 'program' ? node.fields.ownerId : node.fields.leadId, options),
       targetDate: node.fields.targetDate ?? null,
       taskCount: tasks.length,
       tasks,
@@ -374,17 +390,21 @@ function taskNode(
     hidden: rowHidden(row, options),
     data: {
       ...baseData(node, plan, options),
-      kind: 'task',
+      kind: node.kind === 'milestone' ? 'milestone' : 'task',
       parentRef: row.projectRef,
       parentTaskRef: row.parentTaskRef,
       depth: row.depth,
       assignee: actorOf(node.fields.assigneeId, options),
       team: teamId ? options.resolveTeam(teamId) : null,
-      dueDate: node.fields.dueDate ?? null,
+      dueDate:
+        node.kind === 'milestone'
+          ? (node.fields.targetDate ?? null)
+          : (node.fields.dueDate ?? null),
       priority: node.fields.priority ?? null,
       subtaskCount: row.subtaskCount,
       subtasksShown: !options.collapsedTaskRefs.has(node.ref),
-      canAddSubtask: options.canEdit && row.depth === 0 && node.status === 'draft',
+      canAddSubtask:
+        options.canEdit && node.kind === 'task' && row.depth === 0 && node.status === 'draft',
     },
   };
 }
@@ -418,7 +438,7 @@ export function projectPlan(
     if (node.kind === 'initiative') {
       initiatives.push(initiativeNode(node, plan, options));
     }
-    if (node.kind !== 'project') continue;
+    if (!isContainerKind(node.kind)) continue;
     const rows = rowsByProject.get(node.ref) ?? [];
     projects.push(projectNode(node, plan, options, byRef, miniTasks(plan, rows)));
     links.push(...linkEdges(node, byRef));
@@ -458,7 +478,7 @@ function linkEdges(node: PlanNode, byRef: ReadonlyMap<string, PlanNode>): Edge[]
     }));
 }
 
-/** The dependency edges whose two ends are both on the canvas. */
+/** The relationship edges whose two ends are both on the canvas. */
 function dependencyEdges(
   plan: PlanDraftOut,
   byRef: ReadonlyMap<string, PlanNode>,
@@ -466,16 +486,45 @@ function dependencyEdges(
 ): Edge[] {
   return plan.document.edges
     .filter((edge) => byRef.has(edge.fromRef) && byRef.has(edge.toRef))
-    .map((edge) => ({
-      id: `dep:${edge.fromRef}>${edge.toRef}`,
-      source: edge.fromRef,
-      target: edge.toRef,
-      type: PLAN_EDGE_TYPE.dependency,
-      sourceHandle: 'dep-out',
-      targetHandle: 'dep-in',
-      deletable: canEdit,
-      markerEnd: dependencyMarkerEnd(PLAN_DEPENDENCY_STROKE),
-      style: { stroke: PLAN_DEPENDENCY_STROKE, strokeWidth: 1.5 },
-      data: { kind: 'dependency' },
-    }));
+    .map((edge) => {
+      if (edge.kind === 'relates_to') {
+        return {
+          id: `rel:${edge.fromRef}>${edge.toRef}`,
+          source: edge.fromRef,
+          target: edge.toRef,
+          type: PLAN_EDGE_TYPE.dependency,
+          sourceHandle: 'dep-out',
+          targetHandle: 'dep-in',
+          deletable: canEdit,
+          style: { stroke: PLAN_DEPENDENCY_STROKE, strokeWidth: 1.5, strokeDasharray: '4 4' },
+          data: { kind: 'relates_to' },
+        };
+      }
+      if (edge.kind === 'nested_under') {
+        return {
+          id: `nest:${edge.fromRef}>${edge.toRef}`,
+          source: edge.fromRef,
+          target: edge.toRef,
+          type: PLAN_EDGE_TYPE.dependency,
+          sourceHandle: 'dep-out',
+          targetHandle: 'dep-in',
+          deletable: canEdit,
+          markerEnd: dependencyMarkerEnd(PLAN_DEPENDENCY_STROKE),
+          style: { stroke: PLAN_DEPENDENCY_STROKE, strokeWidth: 1.5, strokeDasharray: '2 3' },
+          data: { kind: 'nested_under' },
+        };
+      }
+      return {
+        id: `dep:${edge.fromRef}>${edge.toRef}`,
+        source: edge.fromRef,
+        target: edge.toRef,
+        type: PLAN_EDGE_TYPE.dependency,
+        sourceHandle: 'dep-out',
+        targetHandle: 'dep-in',
+        deletable: canEdit,
+        markerEnd: dependencyMarkerEnd(PLAN_DEPENDENCY_STROKE),
+        style: { stroke: PLAN_DEPENDENCY_STROKE, strokeWidth: 1.5 },
+        data: { kind: 'dependency' },
+      };
+    });
 }

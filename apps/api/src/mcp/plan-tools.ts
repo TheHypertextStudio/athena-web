@@ -23,60 +23,58 @@
  * still wins.
  */
 import { satisfies } from '@docket/authz';
-import { actor, dailyPlanItem, db, hub, task } from '@docket/db';
+import { actor, dailyPlanDay, dailyPlanItem, db, hub, task } from '@docket/db';
 import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { NotFoundError, ValidationError } from '../error';
 import { resourceAccessKey, resolveResourceAccess } from '../permissions/resource-access';
+import { buildDayRead } from '../routes/daily-plan-day-read';
 import { buildHubNeedsYou } from '../routes/hub-needs-you';
 import { buildHubTodayPayload } from '../routes/hub-today';
 import { buildTaskViewFilter, type ViewableTaskParts } from '../routes/task-helpers';
+import { requireLegacyPlanMutation } from '../services/scheduling/daily-plan-compatibility';
 import { loadDayCandidates, loadDependencyEdges } from '../services/scheduling/day-plan-repository';
 import { planDay } from '../services/scheduling/day-planner';
 import { buildHubSince } from '../services/hub-since';
 import { loadDayBlocks, loadSchedulingPreferences } from '../services/scheduling/repository';
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
-import { PlanningPatterns, planningPatterns, recordEditEvent } from './plan-patterns';
+import { planningPatterns, recordEditEvent } from './plan-patterns';
+import { runCanonicalPlanDay } from './plan-day-canonical';
 import { WIDGET, widgetMeta } from './apps';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
+import { DeferralReason } from '../services/task-deferral';
+import { requireScope } from './scope';
 import { orgIdParam } from './tools-shared';
 
 /** One edit to a day's plan. */
 const PlanEdit = z.object({
   action: z
-    .enum(['add', 'remove', 'complete', 'reopen', 'timebox'])
+    .enum(['add', 'remove', 'complete', 'reopen', 'timebox', 'reorder'])
     .describe('What to do with this task on this day.'),
   taskId: z.string().min(1).describe('The task, by id.'),
-  startsAt: z.iso
-    .datetime()
-    .optional()
-    .describe('When the timebox starts. Required for `timebox`, ignored otherwise.'),
-  endsAt: z.iso
-    .datetime()
-    .optional()
-    .describe('When the timebox ends. Required for `timebox`, ignored otherwise.'),
+  sort: z.number().int().min(0).optional().describe('Position for reorder.'),
+  startsAt: z.iso.datetime().optional().describe('Timebox start for timebox.'),
+  endsAt: z.iso.datetime().optional().describe('Timebox end for timebox.'),
 });
 /** One edit to a day's plan. */
 export type PlanEdit = z.infer<typeof PlanEdit>;
 
-/** A task the planner kept on the day but had no time for. */
-const PlanUnplaced = z.object({
-  taskId: z.string(),
-  title: z.string(),
-  reason: z.string().describe('Why it got no timebox. Currently only `day_full`.'),
-});
+interface PlanUnplacedRow {
+  readonly taskId: string;
+  readonly title: string;
+  readonly reason: string;
+}
 
-/** One line of a day's plan as the caller sees it. */
-const PlanItem = z.object({
-  taskId: z.string(),
-  title: z.string(),
-  status: z.string().describe('planned, done, or deferred.'),
-  sort: z.number().int().describe('Its position in the day, ascending.'),
-  startsAt: z.string().optional().describe('The timebox start, when one is set.'),
-  endsAt: z.string().optional().describe('The timebox end, when one is set.'),
-});
+interface PlanItemRow {
+  readonly taskId: string;
+  readonly title: string;
+  readonly status: string;
+  readonly sort: number;
+  readonly startsAt?: string;
+  readonly endsAt?: string;
+}
 
 /**
  * Resolve the caller's Hub, which is where a daily plan lives.
@@ -148,6 +146,97 @@ async function readBrief(userId: string, date: string): Promise<Record<string, u
   return { ...today, needsYou: needsYou.items, changed: since.items };
 }
 
+const PlanDayInputShape = {
+  orgId: orgIdParam.optional(),
+  date: z.iso.date().describe('The day, as YYYY-MM-DD.'),
+  mode: z.enum(['read', 'propose', 'save_draft', 'confirm', 'defer', 'undo_defer']).optional(),
+  availableHours: z.number().positive().max(24).optional(),
+  expectedRevision: z.number().int().nonnegative().optional(),
+  resumeStep: z.enum(['review_yesterday', 'plan_today', 'review_plan']).optional(),
+  draft: z.record(z.string(), z.unknown()).optional(),
+  defer: z
+    .object({
+      taskId: z.string().min(1),
+      organizationId: z.string().min(1).optional(),
+      targetDate: z.iso.date().optional(),
+      reason: z.union([DeferralReason, z.string().min(1).max(1000)]).optional(),
+    })
+    .optional(),
+  autoPlan: z.boolean().optional(),
+  edits: z.array(PlanEdit).optional(),
+};
+
+type PlanDayInput = z.infer<z.ZodObject<typeof PlanDayInputShape>>;
+
+async function executeLegacyPlanDay(ctx: McpContext, input: PlanDayInput) {
+  const writes = input.autoPlan === true || (input.edits?.length ?? 0) > 0;
+  requireScope(ctx.scopes, writes ? 'work:write' : 'work:read');
+  const { hubId, userId } = await callerHub(ctx);
+  if (!input.orgId) {
+    if (writes) {
+      throw new ValidationError([
+        { path: ['orgId'], message: 'orgId is required for autoPlan or edits.' },
+      ]);
+    }
+    const [dayRow] = await db
+      .select()
+      .from(dailyPlanDay)
+      .where(and(eq(dailyPlanDay.hubId, hubId), eq(dailyPlanDay.date, input.date)))
+      .limit(1);
+    return jsonResult({
+      date: input.date,
+      items: await readDay(hubId, userId, input.date),
+      day: await buildDayRead(userId, hubId, input.date, dayRow),
+      applied: 0,
+      autoPlanned: 0,
+      unplaced: [],
+      planning: await planningPatterns(userId, hubId),
+    });
+  }
+  const actorCtx = await scopedActor(ctx, input.orgId, writes ? 'work:write' : 'work:read');
+  await authorize(actorCtx, 'view', { kind: 'organization', id: input.orgId, orgId: input.orgId });
+  const needsLegacyGate =
+    input.autoPlan === true ||
+    (input.edits ?? []).some(
+      (edit) => edit.action === 'add' || edit.action === 'remove' || edit.action === 'timebox',
+    );
+  if (needsLegacyGate) await requireLegacyPlanMutation(db, hubId, input.date);
+  const auto =
+    input.autoPlan === true
+      ? await autoPlanDay({
+          hubId,
+          userId,
+          orgId: input.orgId,
+          actorId: actorCtx.actorId,
+          date: input.date,
+        })
+      : { autoPlanned: 0, unplaced: [] };
+  let applied = 0;
+  if (input.edits && input.edits.length > 0) {
+    const canViewEditedTask = await buildTaskViewFilter(input.orgId, actorCtx.actorId);
+    for (const edit of input.edits) {
+      if (await applyEdit(hubId, actorCtx, input.date, edit, canViewEditedTask)) {
+        applied += 1;
+        await recordEditEvent({ hubId, userId, orgId: input.orgId, date: input.date, edit });
+      }
+    }
+  }
+  const [dayRow] = await db
+    .select()
+    .from(dailyPlanDay)
+    .where(and(eq(dailyPlanDay.hubId, hubId), eq(dailyPlanDay.date, input.date)))
+    .limit(1);
+  return jsonResult({
+    date: input.date,
+    items: await readDay(hubId, userId, input.date),
+    day: await buildDayRead(userId, hubId, input.date, dayRow),
+    applied,
+    autoPlanned: auto.autoPlanned,
+    unplaced: auto.unplaced,
+    planning: await planningPatterns(userId, hubId),
+  });
+}
+
 /** Register `brief` and `plan_day` on `server`. */
 export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
   server.registerTool(
@@ -171,9 +260,6 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
     },
     (input) =>
       runTool(async () => {
-        // No `orgId`: the brief is Hub-scoped and deliberately crosses organizations, so the
-        // authorization here is identity, and `buildHubTodayPayload` filters to the orgs the
-        // caller actually belongs to.
         if (ctx.principal.kind === 'agent') throw new NotFoundError('Hub not found');
         return jsonResult(await readBrief(ctx.principal.userId, input.date));
       }),
@@ -184,36 +270,8 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Plan a day',
       description:
-        "Read/edit a day plan. Add/remove/complete work or set timeboxes; autoPlan uses availability, dependencies and priority before applying edits.\n\nRead or edit a day's plan: add, remove or complete tasks and set timeboxes. autoPlan orders tasks by dependency then priority within actual availability, then applies your edits in order. Returns the resulting whole day. Omit edits and autoPlan to read.",
-      inputSchema: {
-        orgId: orgIdParam,
-        date: z.iso.date().describe('The day, as `YYYY-MM-DD`.'),
-        autoPlan: z
-          .boolean()
-          .optional()
-          .describe(
-            "Build the day deterministically before applying edits: the caller's tasks planned for or due on the day are ordered so nothing precedes what blocks it, then timeboxed into availability that already excludes protected time and anything on the calendar. Re-sequences tasks already on the plan rather than discarding them.",
-          ),
-        edits: z
-          .array(PlanEdit)
-          .optional()
-          .describe('What to change. Omit to read the day without touching it.'),
-      },
-      outputSchema: {
-        date: z.string(),
-        items: z.array(PlanItem).describe('The day, in order, after any edits.'),
-        applied: z.number().int().describe('How many edits changed something.'),
-        autoPlanned: z
-          .number()
-          .int()
-          .describe('How many tasks the planner placed. Zero unless `autoPlan` was set.'),
-        unplaced: z
-          .array(PlanUnplaced)
-          .describe(
-            'Tasks the planner kept on the day but could not give time to, and why. Empty unless the day was over-full.',
-          ),
-        planning: PlanningPatterns,
-      },
+        'Read, propose, save draft, confirm, defer, or edit a day plan. Legacy edits on accepted days return accepted_plan_requires_revision.\n\nUse mode for canonical daily planning (`read`, `propose`, `save_draft`, `confirm`, `defer`, `undo_defer`) across workspaces. Pass availableHours to cap proposed minutes. Omit mode for legacy org-scoped read/autoPlan/edits.',
+      inputSchema: PlanDayInputShape,
       _meta: widgetMeta(WIDGET.plan),
       annotations: {
         readOnlyHint: false,
@@ -223,49 +281,11 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
       },
     },
     (input) =>
-      runTool(async () => {
-        const writes = input.autoPlan === true || (input.edits?.length ?? 0) > 0;
-        const actorCtx = await scopedActor(ctx, input.orgId, writes ? 'work:write' : 'work:read');
-        await authorize(actorCtx, 'view', {
-          kind: 'organization',
-          id: input.orgId,
-          orgId: input.orgId,
-        });
-        const { hubId, userId } = await callerHub(ctx);
-
-        // Auto-plan runs BEFORE the edits, and that ordering is the whole guarantee that this
-        // adds a capability rather than taking one away: whatever the planner decided, a hand
-        // edit in the same call lands on top of it.
-        const auto =
-          input.autoPlan === true
-            ? await autoPlanDay({
-                hubId,
-                userId,
-                orgId: input.orgId,
-                actorId: actorCtx.actorId,
-                date: input.date,
-              })
-            : { autoPlanned: 0, unplaced: [] };
-
-        let applied = 0;
-        if (input.edits !== undefined && input.edits.length > 0) {
-          const canViewEditedTask = await buildTaskViewFilter(input.orgId, actorCtx.actorId);
-          for (const edit of input.edits) {
-            if (await applyEdit(hubId, actorCtx, input.date, edit, canViewEditedTask)) {
-              applied += 1;
-              await recordEditEvent({ hubId, userId, orgId: input.orgId, date: input.date, edit });
-            }
-          }
-        }
-        return jsonResult({
-          date: input.date,
-          items: await readDay(hubId, userId, input.date),
-          applied,
-          autoPlanned: auto.autoPlanned,
-          unplaced: auto.unplaced,
-          planning: await planningPatterns(userId, hubId),
-        });
-      }),
+      runTool(() =>
+        input.mode !== undefined
+          ? runCanonicalPlanDay(ctx, input, callerHub, readDay)
+          : executeLegacyPlanDay(ctx, input),
+      ),
   );
 }
 
@@ -297,7 +317,7 @@ async function autoPlanDay(input: {
   orgId: string;
   actorId: string;
   date: string;
-}): Promise<{ autoPlanned: number; unplaced: z.infer<typeof PlanUnplaced>[] }> {
+}): Promise<{ autoPlanned: number; unplaced: PlanUnplacedRow[] }> {
   const preferences = await loadSchedulingPreferences(db, input.hubId);
   const candidateRows = await loadDayCandidates(db, {
     orgId: input.orgId,
@@ -411,6 +431,44 @@ async function autoPlanDay(input: {
  * @param canViewTask - The caller's current bulk visibility predicate for this organization.
  * @returns whether anything actually changed.
  */
+function editValidationError(message: string, input: string): ValidationError {
+  return new ValidationError(new z.ZodError([{ code: 'custom', path: ['edits'], message, input }]));
+}
+
+async function applyExistingEdit(
+  edit: PlanEdit,
+  where: ReturnType<typeof and>,
+  existing: { id: string; status: string },
+): Promise<boolean> {
+  if (edit.action === 'remove') {
+    await db.delete(dailyPlanItem).where(where);
+    return true;
+  }
+  if (edit.action === 'complete') {
+    if (existing.status === 'done') return false;
+    await db.update(dailyPlanItem).set({ status: 'done' }).where(where);
+    return true;
+  }
+  if (edit.action === 'reopen') {
+    if (existing.status === 'planned') return false;
+    await db.update(dailyPlanItem).set({ status: 'planned' }).where(where);
+    return true;
+  }
+  if (edit.action === 'reorder') {
+    if (edit.sort === undefined) throw editValidationError('reorder requires sort.', edit.taskId);
+    await db.update(dailyPlanItem).set({ sort: edit.sort }).where(where);
+    return true;
+  }
+  if (edit.startsAt === undefined || edit.endsAt === undefined) {
+    throw editValidationError('A timebox needs both startsAt and endsAt.', edit.taskId);
+  }
+  await db
+    .update(dailyPlanItem)
+    .set({ timeboxStartsAt: new Date(edit.startsAt), timeboxEndsAt: new Date(edit.endsAt) })
+    .where(where);
+  return true;
+}
+
 async function applyEdit(
   hubId: string,
   actorCtx: McpActor,
@@ -419,7 +477,7 @@ async function applyEdit(
   canViewTask: (task: ViewableTaskParts) => boolean,
 ): Promise<boolean> {
   const orgId = actorCtx.orgId;
-  const taskRows = await db
+  const [taskRow] = await db
     .select({
       id: task.id,
       teamId: task.teamId,
@@ -430,7 +488,6 @@ async function applyEdit(
     .from(task)
     .where(and(eq(task.id, edit.taskId), eq(task.organizationId, orgId), isNull(task.archivedAt)))
     .limit(1);
-  const taskRow = taskRows[0];
   if (!taskRow || !canViewTask(taskRow)) throw new NotFoundError('Task not found');
   await authorize(actorCtx, 'contribute', { kind: 'task', id: taskRow.id, orgId });
 
@@ -440,66 +497,33 @@ async function applyEdit(
     eq(dailyPlanItem.refTaskId, edit.taskId),
     eq(dailyPlanItem.date, date),
   );
-  const existing = (
-    await db
-      .select({ id: dailyPlanItem.id, status: dailyPlanItem.status })
+  const [existing] = await db
+    .select({ id: dailyPlanItem.id, status: dailyPlanItem.status })
+    .from(dailyPlanItem)
+    .where(where)
+    .limit(1);
+  if (edit.action === 'add') {
+    if (existing) return false;
+    const [top] = await db
+      .select({ highest: max(dailyPlanItem.sort) })
       .from(dailyPlanItem)
-      .where(where)
-      .limit(1)
-  )[0];
-
-  switch (edit.action) {
-    case 'add': {
-      if (existing) return false;
-      // Server-assigned so a plan holds the order it was built in. Letting `sort` default to 0
-      // meant every item tied, and a read with no tiebreaker returned them in whatever order the
-      // page came back — a plan that scrambles itself between reads.
-      const [top] = await db
-        .select({ highest: max(dailyPlanItem.sort) })
-        .from(dailyPlanItem)
-        .where(and(eq(dailyPlanItem.hubId, hubId), eq(dailyPlanItem.date, date)));
-      await db.insert(dailyPlanItem).values({
-        hubId,
-        refOrganizationId: orgId,
-        refTaskId: edit.taskId,
-        date,
-        sort: (top?.highest ?? 0) + 1,
-      });
-      return true;
-    }
-    case 'remove':
-      if (!existing) return false;
-      await db.delete(dailyPlanItem).where(where);
-      return true;
-    case 'complete':
-      if (!existing || existing.status === 'done') return false;
-      await db.update(dailyPlanItem).set({ status: 'done' }).where(where);
-      return true;
-    case 'reopen':
-      if (!existing || existing.status === 'planned') return false;
-      await db.update(dailyPlanItem).set({ status: 'planned' }).where(where);
-      return true;
-    case 'timebox': {
-      if (!existing) throw new NotFoundError('That task is not on this day’s plan');
-      if (edit.startsAt === undefined || edit.endsAt === undefined) {
-        throw new ValidationError(
-          new z.ZodError([
-            {
-              code: 'custom',
-              path: ['edits'],
-              message: 'A timebox needs both startsAt and endsAt.',
-              input: edit.taskId,
-            },
-          ]),
-        );
-      }
-      await db
-        .update(dailyPlanItem)
-        .set({ timeboxStartsAt: new Date(edit.startsAt), timeboxEndsAt: new Date(edit.endsAt) })
-        .where(where);
-      return true;
-    }
+      .where(and(eq(dailyPlanItem.hubId, hubId), eq(dailyPlanItem.date, date)));
+    await db.insert(dailyPlanItem).values({
+      hubId,
+      refOrganizationId: orgId,
+      refTaskId: edit.taskId,
+      date,
+      sort: (top?.highest ?? 0) + 1,
+    });
+    return true;
   }
+  if (!existing) {
+    if (edit.action === 'reorder' || edit.action === 'timebox') {
+      throw new NotFoundError('That task is not on this day’s plan');
+    }
+    return false;
+  }
+  return applyExistingEdit(edit, where, existing);
 }
 
 /**
@@ -514,11 +538,7 @@ async function applyEdit(
  * @param date - The day.
  * @returns the plan lines, with titles resolved.
  */
-async function readDay(
-  hubId: string,
-  userId: string,
-  date: string,
-): Promise<z.infer<typeof PlanItem>[]> {
+async function readDay(hubId: string, userId: string, date: string): Promise<PlanItemRow[]> {
   const rows = await db
     .select()
     .from(dailyPlanItem)

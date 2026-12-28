@@ -31,7 +31,7 @@ import {
 function projectLabel(node: PlanProjectNodeData): string {
   const parts = [
     node.title,
-    'project',
+    node.kind,
     node.status === 'draft' ? 'draft' : 'created',
     `${String(node.taskCount)} ${node.taskCount === 1 ? 'task' : 'tasks'}`,
   ];
@@ -49,7 +49,7 @@ function PlanProjectNodeComponent({ id, data, selected, dragging }: NodeProps): 
       aria-selected={selected}
       aria-label={projectLabel(node)}
       data-plan-ref={id}
-      data-plan-kind="project"
+      data-plan-kind={node.kind}
       data-plan-status={node.status}
       style={{ viewTransitionName: planNodeTransitionName(id) }}
       className={cn(

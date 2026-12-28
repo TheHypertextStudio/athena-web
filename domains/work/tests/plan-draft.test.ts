@@ -470,13 +470,27 @@ describe('planCommitCounts', () => {
         { ref: 't1', kind: 'task', id: 't1id', created: true },
         { ref: 's1', kind: 'task', id: 's1id', created: true },
       ]),
-    ).toEqual({ initiatives: 1, projects: 0, tasks: 1, subtasks: 1 });
+    ).toEqual({
+      initiatives: 1,
+      programs: 0,
+      projects: 0,
+      milestones: 0,
+      tasks: 1,
+      subtasks: 1,
+    });
   });
 
   it('counts nothing when every node was matched', () => {
     expect(
       planCommitCounts(withSubtask(), [{ ref: 't1', kind: 'task', id: 'x', created: false }]),
-    ).toEqual({ initiatives: 0, projects: 0, tasks: 0, subtasks: 0 });
+    ).toEqual({
+      initiatives: 0,
+      programs: 0,
+      projects: 0,
+      milestones: 0,
+      tasks: 0,
+      subtasks: 0,
+    });
   });
 });
 
@@ -497,8 +511,18 @@ describe('planNodeClosure', () => {
 
 describe('planCounts', () => {
   it('counts by kind and draft', () => {
-    expect(planCounts(seeded())).toEqual({ projects: 1, tasks: 1, draft: 3 });
+    expect(planCounts(seeded())).toEqual({
+      initiatives: 1,
+      programs: 0,
+      milestones: 0,
+      projects: 1,
+      tasks: 1,
+      draft: 3,
+    });
     expect(planCounts(confirmed(seeded(), 'init', 'x'))).toEqual({
+      initiatives: 1,
+      programs: 0,
+      milestones: 0,
       projects: 1,
       tasks: 1,
       draft: 2,

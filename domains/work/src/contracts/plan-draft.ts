@@ -16,14 +16,16 @@
 import { ActorId, OrganizationId, TeamId } from '@docket/identity-access/ids';
 import { z } from 'zod';
 
-import { InitiativeId, LabelId, TemplateId, WorkTypeVersionId } from '../ids';
+import { CycleId, InitiativeId, LabelId, MilestoneId, TemplateId, WorkTypeVersionId } from '../ids';
 import { Priority } from '../task-contract';
 import { Health, Visibility } from './capability';
 import { InitiativeUpdateCadence } from './initiative';
+import { DateResolution } from '../planning-timeframe';
+import { WorkGoal } from './work-screen';
 
-/** The kinds a plan may place. `program` is reserved for a later slice and accepted by the reducer. */
+/** The kinds a plan may place. */
 export const PlanNodeKind = z
-  .enum(['initiative', 'program', 'project', 'task'])
+  .enum(['initiative', 'program', 'project', 'milestone', 'task'])
   .describe('What the node becomes when confirmed.');
 /** Plan node kind value. */
 export type PlanNodeKind = z.infer<typeof PlanNodeKind>;
@@ -45,25 +47,35 @@ export type PlanNodeStatus = z.infer<typeof PlanNodeStatus>;
  */
 export const PlanNodeFields = z
   .object({
-    title: z.string().min(1).max(500).describe('The name or title. Required.'),
-    summary: z.string().max(280).optional().describe('A one-line outcome summary.'),
-    description: z.string().optional().describe('The markdown body.'),
-    status: z.string().min(1).optional().describe('A workflow or lifecycle status key.'),
-    priority: Priority.optional().describe('Task or project priority.'),
-    health: Health.optional().describe('A health verdict for a project or initiative.'),
-    visibility: Visibility.optional().describe('Project or program access scope.'),
-    updateCadence: InitiativeUpdateCadence.optional().describe('An initiative’s update interval.'),
-    ownerId: ActorId.nullable().optional().describe('The accountable owner of an initiative.'),
-    leadId: ActorId.nullable().optional().describe('The lead of a project.'),
-    assigneeId: ActorId.nullable().optional().describe('Who a task is assigned to.'),
-    teamId: TeamId.nullable().optional().describe('The owning team of a project or task.'),
-    labelIds: z.array(LabelId).optional().describe('Labels to attach on create.'),
-    targetDate: z.iso.date().nullable().optional().describe('Target finish, `YYYY-MM-DD`.'),
-    startDate: z.iso.date().nullable().optional().describe('Anticipated start, `YYYY-MM-DD`.'),
-    dueDate: z.iso.date().nullable().optional().describe('A task’s due day, `YYYY-MM-DD`.'),
-    estimate: z.number().int().min(0).nullable().optional().describe('A task’s estimate.'),
+    title: z.string().min(1).max(500).describe('Name or title.'),
+    summary: z.string().max(280).optional().describe('One-line summary.'),
+    description: z.string().optional().describe('Markdown body.'),
+    status: z.string().min(1).optional().describe('Status or workflow state key.'),
+    priority: Priority.optional().describe('Priority (no urgent on initiatives).'),
+    health: Health.optional().describe('Health verdict.'),
+    visibility: Visibility.optional().describe('Access scope.'),
+    updateCadence: InitiativeUpdateCadence.optional().describe('Update interval.'),
+    ownerId: ActorId.nullable().optional().describe('Initiative/program owner.'),
+    leadId: ActorId.nullable().optional().describe('Project lead.'),
+    leadTeamId: TeamId.nullable().optional().describe('Initiative lead team.'),
+    assigneeId: ActorId.nullable().optional().describe('Task assignee.'),
+    delegateId: ActorId.nullable().optional().describe('Task delegate actor.'),
+    teamId: TeamId.nullable().optional().describe('Owning team.'),
+    cycleId: CycleId.nullable().optional().describe('Task cycle.'),
+    milestoneRef: z.string().nullable().optional().describe('Draft milestone ref.'),
+    milestoneId: MilestoneId.nullable().optional().describe('Existing milestone id.'),
+    labelIds: z.array(LabelId).optional().describe('Labels to attach.'),
+    goal: WorkGoal.nullable().optional().describe('Initiative goal.'),
+    targetDate: z.iso.date().nullable().optional().describe('Target date `YYYY-MM-DD`.'),
+    targetDateResolution: DateResolution.nullable().optional().describe('Broad target.'),
+    startDate: z.iso.date().nullable().optional().describe('Start date `YYYY-MM-DD`.'),
+    startDateResolution: DateResolution.nullable().optional().describe('Broad start.'),
+    dueDate: z.iso.date().nullable().optional().describe('Task due date `YYYY-MM-DD`.'),
+    estimate: z.number().int().min(0).nullable().optional().describe('Task points.'),
+    estimateMinutes: z.number().int().min(0).nullable().optional().describe('Task minutes.'),
+    sort: z.number().int().min(0).nullable().optional().describe('Milestone position.'),
   })
-  .meta({ id: 'PlanNodeFields', description: 'The editable fields of one plan node.' });
+  .meta({ id: 'PlanNodeFields', description: 'Editable fields of one plan node.' });
 /** Plan node fields value. */
 export type PlanNodeFields = z.infer<typeof PlanNodeFields>;
 
@@ -132,14 +144,19 @@ export const PlanNode = z
 /** Plan node value. */
 export type PlanNode = z.infer<typeof PlanNode>;
 
-/** A dependency between two nodes of the same kind; the edges never form a cycle. */
+/** Relationship kinds a plan document can store. */
+export const PlanEdgeKind = z.enum(['blocks', 'relates_to', 'nested_under']);
+/** Plan edge kind value. */
+export type PlanEdgeKind = z.infer<typeof PlanEdgeKind>;
+
+/** A relationship edge between two plan nodes. */
 export const PlanEdge = z
   .object({
-    fromRef: z.string().describe('The blocking node.'),
-    toRef: z.string().describe('The blocked node.'),
-    kind: z.literal('blocks'),
+    fromRef: z.string().describe('Subject/blocking/child node.'),
+    toRef: z.string().describe('Object/blocked/parent node.'),
+    kind: PlanEdgeKind,
   })
-  .meta({ id: 'PlanEdge', description: 'A dependency between two plan nodes.' });
+  .meta({ id: 'PlanEdge', description: 'A relationship between two plan nodes.' });
 /** Plan edge value. */
 export type PlanEdge = z.infer<typeof PlanEdge>;
 
@@ -151,13 +168,23 @@ export const PlanDocument = z
 export type PlanDocument = z.infer<typeof PlanDocument>;
 
 /**
- * The fields an edit may carry: every field optional, so one schema serves both a new node and a
- * change to one. A new node must still arrive with a title; the reducer enforces that.
+ * The fields an edit may carry: every field optional, and clearable optional fields accept null.
+ * Passing null deletes the field from the node; omitted fields keep their values.
  */
-export const PlanNodeFieldsPatch = PlanNodeFields.partial().meta({
-  id: 'PlanNodeFieldsPatch',
-  description: 'Fields to set on a plan node; omitted fields keep their values.',
-});
+export const PlanNodeFieldsPatch = PlanNodeFields.extend({
+  summary: z.string().max(280).nullable().optional(),
+  description: z.string().nullable().optional(),
+  status: z.string().min(1).nullable().optional(),
+  priority: Priority.nullable().optional(),
+  health: Health.nullable().optional(),
+  visibility: Visibility.nullable().optional(),
+  updateCadence: InitiativeUpdateCadence.nullable().optional(),
+})
+  .partial()
+  .meta({
+    id: 'PlanNodeFieldsPatch',
+    description: 'Fields to set; null clears optional fields.',
+  });
 /** Plan node fields patch value. */
 export type PlanNodeFieldsPatch = z.infer<typeof PlanNodeFieldsPatch>;
 
@@ -169,64 +196,66 @@ export const PlanUpsertNode = z.object({
   initiativeRefs: z
     .array(z.string())
     .optional()
-    .describe(
-      'Projects only: initiative nodes in this document the project belongs to. With no parentRef, the first one becomes its parent.',
-    ),
+    .describe('Projects/programs: initiative refs in this document.'),
   initiativeIds: z
     .array(InitiativeId)
     .optional()
-    .describe('Projects only: existing initiatives, by id, the project also contributes to.'),
+    .describe('Projects/programs: existing initiative ids.'),
   fields: PlanNodeFieldsPatch,
   templateId: TemplateId.nullable()
     .optional()
-    .describe(
-      'Records which template was used; does not copy its body. Use apply_template to copy defaults, then set_fields to write the completed Markdown.',
-    ),
+    .describe('Template attribution; use apply_template to copy fields.'),
+  workTypeVersionId: WorkTypeVersionId.nullable().optional(),
 });
 /** Upsert payload value. */
 export type PlanUpsertNode = z.infer<typeof PlanUpsertNode>;
+
+/**
+ * Replace a draft node's checks. Both Docket import repair and agents can attach checks for review.
+ */
+export const PlanSetChecksOpSchema = z.object({
+  op: z.literal('set_checks'),
+  ref: z.string(),
+  checks: z.array(PlanNodeCheck).max(10),
+});
 
 /** The closed set of edits a plan document accepts. */
 export const PlanOp = z
   .discriminatedUnion('op', [
     z.object({
       op: z.literal('set_title'),
-      title: z.string().min(1).max(200).describe('Rename the plan itself.'),
+      title: z.string().min(1).max(200),
     }),
     z.object({ op: z.literal('upsert_node'), node: PlanUpsertNode }),
     z.object({ op: z.literal('set_fields'), ref: z.string(), fields: PlanNodeFieldsPatch }),
     z.object({ op: z.literal('move_node'), ref: z.string(), parentRef: z.string().nullable() }),
     z.object({ op: z.literal('remove_node'), ref: z.string() }),
-    z.object({ op: z.literal('add_edge'), fromRef: z.string(), toRef: z.string() }),
-    z.object({ op: z.literal('remove_edge'), fromRef: z.string(), toRef: z.string() }),
-    z
-      .object({ op: z.literal('clear_checks'), ref: z.string() })
-      .describe('Settle a draft node’s checks.'),
-    z
-      .object({
-        op: z.literal('apply_template'),
-        ref: z
-          .string()
-          .describe('An existing draft node, including one added earlier in this ops batch.'),
-        workTypeVersionId: WorkTypeVersionId.optional().describe(
-          'Pin this publication; otherwise use current.',
-        ),
-        templateId: TemplateId.describe(
-          'A visible template id from plan_start, plan_read, or list_templates whose targetType matches the node kind.',
-        ),
-      })
-      .describe(
-        'Copy missing draft fields, including the literal Markdown body. Already-set fields remain unchanged. Apply before drafting the body, then use set_fields to fill its sections.',
-      ),
+    z.object({
+      op: z.literal('add_edge'),
+      fromRef: z.string(),
+      toRef: z.string(),
+      kind: PlanEdgeKind.optional(),
+    }),
+    z.object({
+      op: z.literal('remove_edge'),
+      fromRef: z.string(),
+      toRef: z.string(),
+      kind: PlanEdgeKind.optional(),
+    }),
+    PlanSetChecksOpSchema,
+    z.object({ op: z.literal('clear_checks'), ref: z.string() }),
+    z.object({
+      op: z.literal('apply_template'),
+      ref: z.string(),
+      workTypeVersionId: WorkTypeVersionId.optional(),
+      templateId: TemplateId,
+    }),
   ])
   .meta({ id: 'PlanOp', description: 'One edit to a plan document.' });
 /** Plan op value. */
 export type PlanOp = z.infer<typeof PlanOp>;
 
-/**
- * Replace a draft node's checks. Only Docket writes checks, when it repairs an import, so this op
- * is not part of {@link PlanOp} and no client, agent or MCP tool can send it.
- */
+/** Replace a draft node's checks. */
 export interface PlanSetChecksOp {
   /** The op discriminator. */
   readonly op: 'set_checks';
@@ -236,7 +265,7 @@ export interface PlanSetChecksOp {
   readonly checks: readonly PlanNodeCheck[];
 }
 
-/** Every op the plan reducer applies: the public {@link PlanOp} plus Docket's own. */
+/** Every op the plan reducer applies. */
 export type PlanDocumentOp = PlanOp | PlanSetChecksOp;
 
 /** A plan’s lifecycle. `committed` means every node has been confirmed. */
@@ -334,8 +363,10 @@ export type PlanPlaced = z.infer<typeof PlanPlaced>;
 export const PlanCommitCounts = z
   .object({
     initiatives: z.number().int().describe('Initiatives created.'),
+    programs: z.number().int().describe('Programs created.'),
     projects: z.number().int().describe('Projects created.'),
-    tasks: z.number().int().describe('Tasks created that sit directly in a project.'),
+    milestones: z.number().int().describe('Milestones created.'),
+    tasks: z.number().int().describe('Tasks created that sit directly in a project or program.'),
     subtasks: z.number().int().describe('Tasks created under another task.'),
   })
   .meta({ id: 'PlanCommitCounts', description: 'What one commit created, by kind.' });
@@ -357,11 +388,12 @@ export type PlanCommitOut = z.infer<typeof PlanCommitOut>;
 /** One person a plan may assign work to. */
 export const PlanRosterPerson = z
   .object({
-    actorId: ActorId.describe('Set this as `assigneeId`, `leadId`, or `ownerId` on a node.'),
-    name: z.string().describe('How the person is named in this workspace.'),
-    teamIds: z.array(TeamId).describe('The teams they are on, for picking who does what.'),
+    actorId: ActorId.describe('Set this as `assigneeId`, `delegateId`, `leadId`, or `ownerId`.'),
+    name: z.string().describe('Display name in this workspace.'),
+    kind: z.enum(['human', 'agent']).optional().describe('Actor kind.'),
+    teamIds: z.array(TeamId).describe('Teams this actor belongs to.'),
   })
-  .meta({ id: 'PlanRosterPerson', description: 'A person a plan node may name.' });
+  .meta({ id: 'PlanRosterPerson', description: 'A person or agent a plan node may name.' });
 /** Plan roster person value. */
 export type PlanRosterPerson = z.infer<typeof PlanRosterPerson>;
 
@@ -382,22 +414,36 @@ export const PlanRoster = z
 /** Plan roster value. */
 export type PlanRoster = z.infer<typeof PlanRoster>;
 
+/** Non-body field defaults carried by a template option. */
+export const PlanTemplateDefaults = z
+  .object({
+    summary: z.string().optional(),
+    status: z.string().optional(),
+    state: z.string().optional(),
+    priority: z.string().optional(),
+    health: Health.optional(),
+    updateCadence: InitiativeUpdateCadence.optional(),
+    visibility: Visibility.optional(),
+    labelIds: z.array(LabelId).optional(),
+    estimate: z.number().int().min(0).optional(),
+    estimateMinutes: z.number().int().min(0).nullable().optional(),
+  })
+  .meta({ id: 'PlanTemplateDefaults', description: 'Template non-body defaults.' });
+
 /** A template a node may apply. */
 export const PlanTemplateOption = z
   .object({
     id: TemplateId,
     targetType: PlanNodeKind,
     name: z.string(),
-    description: z
-      .string()
-      .nullable()
-      .describe('Short explanation of when to use this template; not its Markdown body.'),
-    body: z
-      .string()
-      .optional()
-      .describe(
-        'The full literal Markdown body. Preserve its structure and fill its sections when writing the work. Absent when the template has no body.',
-      ),
+    description: z.string().nullable().describe('When to use this template.'),
+    body: z.string().optional().describe('Literal Markdown body.'),
+    publicationState: z.enum(['draft', 'published', 'archived']).optional(),
+    workTypeVersionId: WorkTypeVersionId.nullable().optional(),
+    scope: z.enum(['personal', 'team', 'organization']).optional(),
+    teamId: TeamId.nullable().optional(),
+    isBase: z.boolean().optional(),
+    defaults: PlanTemplateDefaults.optional(),
   })
   .meta({ id: 'PlanTemplateOption', description: 'A template available to a plan node.' });
 /** Plan template option value. */

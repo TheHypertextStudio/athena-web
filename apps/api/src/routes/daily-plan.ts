@@ -9,24 +9,19 @@
  * task grant/visibility resolver, else a 404 (existence-hiding). Day drafts use the same gate
  * before saving or confirming. A null session throws {@link AuthError}.
  */
-import { actor, db, dailyPlanDay, dailyPlanItem, hub, task } from '@docket/db';
-import {
-  AcceptedDailyPlan,
-  acceptDailyDraft,
-  reviseDailyPlan,
-} from '@docket/planning/daily-plan-flow';
+import { dailyPlanDay, dailyPlanItem, db } from '@docket/db';
 import {
   DailyPlanItemCreate,
   DailyPlanItemOut,
   DailyPlanItemUpdate,
 } from '@docket/planning/daily-plan-contract';
 import { CursorQuery, pageOf } from '../contracts/pagination';
-import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import type { AppEnv } from '../context';
-import { AuthError, ConflictError, NotFoundError, ValidationError } from '../error';
+import { AuthError, NotFoundError, ValidationError } from '../error';
 import { created, ok } from '../lib/ok';
 import { decodeTupleCursor, pageResultByTuple } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
@@ -40,19 +35,16 @@ import {
   draftInput,
   toDayOut,
 } from './daily-plan-day-read';
-import { buildTaskViewFilter } from './task-helpers';
-import { saveDailyDraft } from './daily-plan-draft-write';
 import { buildDailyProposal, proposalInput, proposalOut } from './daily-plan-proposal';
-import { loadSchedulingPreferences } from '../services/scheduling/repository';
-import { projectAcceptedDailyPlan } from './daily-plan-confirm-write';
 import { requireLegacyPlanMutation } from '../services/scheduling/daily-plan-compatibility';
 import { dailyPlanningWorkRoutes } from './daily-planning-work';
+import { recordPlanningEvents, type PlanningEventInput } from '../services/planning-events';
 import {
-  draftRemovalEvents,
-  planBeforeSave,
-  recordPlanningEvents,
-  type PlanningEventInput,
-} from '../services/planning-events';
+  confirmDailyPlanDraft,
+  requireViewableTasks,
+  resolveHubId,
+  saveDailyDayDraft,
+} from '../services/daily-plan/service';
 
 type DailyPlanItemRow = typeof dailyPlanItem.$inferSelect;
 
@@ -98,85 +90,6 @@ function toOut(d: DailyPlanItemRow): z.input<typeof DailyPlanItemOut> {
     timeboxEndsAt: d.timeboxEndsAt?.toISOString() ?? null,
     createdAt: d.createdAt.toISOString(),
   };
-}
-
-/** Resolve (or 404) the caller's Hub id from the session user. */
-async function resolveHubId(userId: string): Promise<string> {
-  const rows = await db.select({ id: hub.id }).from(hub).where(eq(hub.userId, userId)).limit(1);
-  const row = rows[0];
-  if (!row) throw new NotFoundError('Hub not found');
-  return row.id;
-}
-
-/** A task named by a draft or plan item, in the organization the caller says owns it. */
-interface PlannedTaskRef {
-  readonly organizationId: string;
-  readonly taskId: string;
-}
-
-/**
- * Assert that the session user is an active human viewer of every one of these current, in-org Tasks.
- *
- * A daily-plan row is only a personal pointer, so creating one cannot grant access to the
- * referenced work. Reuse the task visibility resolver rather than reproducing grant semantics.
- * The tasks are read together, so a long plan costs the same number of round trips as a short one.
- *
- * @throws NotFoundError when any task is missing, archived, or not visible to the caller.
- */
-async function requireViewableTasks(
-  userId: string,
-  refs: readonly PlannedTaskRef[],
-): Promise<void> {
-  if (refs.length === 0) return;
-  const organizationIds = [...new Set(refs.map((ref) => ref.organizationId))];
-  const [callers, tasks] = await Promise.all([
-    db
-      .select({ id: actor.id, organizationId: actor.organizationId })
-      .from(actor)
-      .where(
-        and(
-          eq(actor.userId, userId),
-          inArray(actor.organizationId, organizationIds),
-          eq(actor.kind, 'human'),
-          eq(actor.status, 'active'),
-          isNull(actor.archivedAt),
-        ),
-      ),
-    db
-      .select({
-        id: task.id,
-        organizationId: task.organizationId,
-        teamId: task.teamId,
-        projectId: task.projectId,
-        programId: task.programId,
-        visibility: task.visibility,
-      })
-      .from(task)
-      .where(
-        and(
-          inArray(task.id, [...new Set(refs.map((ref) => ref.taskId))]),
-          inArray(task.organizationId, organizationIds),
-          isNull(task.archivedAt),
-        ),
-      ),
-  ]);
-  const canView = new Map(
-    await Promise.all(
-      callers.map(
-        async (caller) =>
-          [
-            caller.organizationId,
-            await buildTaskViewFilter(caller.organizationId, caller.id),
-          ] as const,
-      ),
-    ),
-  );
-  const found = new Map(tasks.map((row) => [row.id, row]));
-  for (const ref of refs) {
-    const row = found.get(ref.taskId);
-    if (row?.organizationId !== ref.organizationId || !canView.get(ref.organizationId)?.(row))
-      throw new NotFoundError('Task not found');
-  }
 }
 
 const listQuery = CursorQuery.extend({ date: z.iso.date() });
@@ -257,35 +170,15 @@ const dailyPlan = new Hono<AppEnv>()
       if (!session?.user) throw new AuthError();
       const { date } = c.req.valid('param');
       const { draft, resumeStep: step, expectedRevision } = c.req.valid('json');
-      if (draft.date !== date) {
-        throw new ValidationError([
-          { path: ['draft', 'date'], message: 'Draft date must match the requested day' },
-        ]);
-      }
-      await requireViewableTasks(session.user.id, draft.tasks);
       const hubId = await resolveHubId(session.user.id);
-      const [before] = await db
-        .select()
-        .from(dailyPlanDay)
-        .where(and(eq(dailyPlanDay.hubId, hubId), eq(dailyPlanDay.date, date)))
-        .limit(1);
-      const row = await saveDailyDraft({
+      const row = await saveDailyDayDraft({
         hubId,
+        userId: session.user.id,
         date,
         draft,
         resumeStep: step,
-        ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+        expectedRevision,
       });
-      await recordPlanningEvents(
-        db,
-        await draftRemovalEvents({
-          hubId,
-          userId: session.user.id,
-          date,
-          previous: planBeforeSave(before),
-          next: draft,
-        }),
-      );
       return ok(c, dayOut, toDayOut(date, row));
     },
   )
@@ -306,48 +199,11 @@ const dailyPlan = new Hono<AppEnv>()
       const { date } = c.req.valid('param');
       const { expectedRevision } = c.req.valid('json');
       const hubId = await resolveHubId(session.user.id);
-      const [existing] = await db
-        .select()
-        .from(dailyPlanDay)
-        .where(and(eq(dailyPlanDay.hubId, hubId), eq(dailyPlanDay.date, date)))
-        .limit(1);
-      if (!existing?.draft) throw new ConflictError('No draft is ready to confirm');
-      if (expectedRevision !== undefined && expectedRevision !== existing.revision)
-        throw new ConflictError('The planning draft changed before confirmation');
-      const confirmedDraft = existing.draft;
-      await requireViewableTasks(session.user.id, confirmedDraft.tasks);
-      const acceptedAt = new Date().toISOString();
-      const preferences = await loadSchedulingPreferences(db, hubId);
-      const accepted = existing.accepted
-        ? reviseDailyPlan(AcceptedDailyPlan.parse(existing.accepted), confirmedDraft, acceptedAt)
-        : acceptDailyDraft(confirmedDraft, acceptedAt);
-      const row = await db.transaction(async (tx) => {
-        const [updated] = await tx
-          .update(dailyPlanDay)
-          .set({
-            draft: null,
-            accepted,
-            resumeStep: 'plan_today',
-            revision: sql`${dailyPlanDay.revision} + 1`,
-          })
-          .where(
-            and(
-              eq(dailyPlanDay.hubId, hubId),
-              eq(dailyPlanDay.date, date),
-              eq(dailyPlanDay.draft, confirmedDraft),
-              eq(dailyPlanDay.revision, existing.revision),
-            ),
-          )
-          .returning();
-        if (!updated) throw new ConflictError('The planning draft changed before confirmation');
-        await projectAcceptedDailyPlan(tx, {
-          hubId,
-          date,
-          snapshot: confirmedDraft,
-          acceptedAt: accepted.original.acceptedAt,
-          timezone: preferences.timezone,
-        });
-        return updated;
+      const row = await confirmDailyPlanDraft({
+        hubId,
+        userId: session.user.id,
+        date,
+        expectedRevision,
       });
       return ok(c, dayOut, toDayOut(date, row));
     },

@@ -155,9 +155,8 @@ export const TaskCreate = z
     priority: Priority.optional().describe(
       "Task priority: 'none' | 'low' | 'medium' | 'high' | 'urgent'. Defaults to 'none'. Drives sorting and badges; does not affect workflow state.",
     ),
-    assigneeId: ActorId.optional().describe(
-      "Actor the task is assigned to (the owner of the work). Must be an actor in the caller's org. Setting it at creation emits an `assignment` observation. Reassignment later requires the `assign` capability.",
-    ),
+    assigneeId: ActorId.optional().describe('Actor assigned to the task (must be in org).'),
+    delegateId: ActorId.optional().describe("Delegate actor (e.g. agent) in the caller's org."),
     projectId: ProjectId.optional().describe(
       "Project this task rolls up into. Must be a project in the caller's org. Optional — a task can be project-less (loose work).",
     ),

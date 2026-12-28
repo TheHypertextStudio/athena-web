@@ -13,10 +13,11 @@ import { runWorkSchedule, retryWorkSchedule } from '../lib/recurrence/schedule-r
 import type { McpActor, McpContext } from './auth';
 import type { McpRegistrar } from './catalog';
 import { authorize, jsonResult, runTool, scopedActor } from './result';
+import { ValidationError } from '../error';
 import {
   listWorkSchedulesDefinition,
   manageWorkScheduleDefinition,
-  type WorkScheduleCommand,
+  WorkScheduleCommand,
   WorkScheduleCommandResult,
   WorkScheduleReadResult,
 } from './work-schedule-tools-contract';
@@ -87,8 +88,10 @@ export function registerWorkScheduleTools(server: McpRegistrar, ctx: McpContext)
         id: actor.orgId,
         orgId: actor.orgId,
       });
+      const parsed = WorkScheduleCommand.safeParse(input.command);
+      if (!parsed.success) throw new ValidationError(parsed.error);
       return jsonResult({
-        data: WorkScheduleCommandResult.parse(await mutateSchedule(actor, input.command)),
+        data: WorkScheduleCommandResult.parse(await mutateSchedule(actor, parsed.data)),
       });
     }),
   );

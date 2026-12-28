@@ -14,7 +14,7 @@
  * the rest.
  */
 import type { PickerOption } from '@docket/ui/components';
-import { DatePicker, EnumPicker } from '@docket/ui/components';
+import { EnumPicker } from '@docket/ui/components';
 import { CheckCircle2, Ellipsis, OpenInNew, Plus, Trash2, X } from '@docket/ui/icons';
 import {
   Button,
@@ -34,6 +34,7 @@ import { templatesOfKindDef } from '@/components/templates/queries';
 import { useApiListQuery } from '@/lib/query';
 
 import { FIELD_TRIGGER, PlanAssignmentFields, PlanFieldRow } from './plan-assignment-fields';
+import { PlanEffortFields, PlanScheduleFields } from './plan-inspector-fields';
 import { CommitText } from './plan-commit-text';
 import { describeConfirmation } from './plan-confirm';
 import { PlanChecks } from './plan-checks';
@@ -67,6 +68,7 @@ const KIND_LABEL: Record<PlanNode['kind'], string> = {
   initiative: 'Initiative',
   program: 'Program',
   project: 'Project',
+  milestone: 'Milestone',
   task: 'Task',
 };
 
@@ -84,19 +86,6 @@ function kindLabel(plan: PlanDraftOut, node: PlanNode): string {
   return isSubtask(plan, node) ? 'Subtask' : KIND_LABEL[node.kind];
 }
 
-/** The date field a kind carries, if any. */
-interface DateField {
-  readonly key: 'targetDate' | 'dueDate';
-  readonly label: string;
-  readonly placeholder: string;
-}
-
-function dateField(kind: PlanNode['kind']): DateField | null {
-  if (kind === 'task') return { key: 'dueDate', label: 'Due', placeholder: 'Set due date' };
-  if (kind === 'program') return null;
-  return { key: 'targetDate', label: 'Target', placeholder: 'Set target date' };
-}
-
 /** Props for {@link TemplateField}. */
 interface TemplateFieldProps {
   readonly orgId: string;
@@ -106,8 +95,9 @@ interface TemplateFieldProps {
 }
 
 /** The templates that create this node's kind, as a picker. */
-function TemplateField({ orgId, node, disabled, onApply }: TemplateFieldProps): JSX.Element {
-  const templates = useApiListQuery(templatesOfKindDef(orgId, node.kind));
+function TemplateField({ orgId, node, disabled, onApply }: TemplateFieldProps): JSX.Element | null {
+  const kind = node.kind === 'milestone' ? 'task' : node.kind;
+  const templates = useApiListQuery(templatesOfKindDef(orgId, kind));
   const options = useMemo<readonly PickerOption[]>(
     () =>
       (templates.data?.items ?? []).map((template) => ({
@@ -117,6 +107,7 @@ function TemplateField({ orgId, node, disabled, onApply }: TemplateFieldProps): 
       })),
     [templates.data],
   );
+  if (node.kind === 'milestone') return null;
   return (
     <Field label="Template">
       <EnumPicker
@@ -166,7 +157,7 @@ function AlsoInField({
     void onApply([
       {
         op: 'upsert_node',
-        node: { ref: node.ref, kind: 'project', fields: node.fields, initiativeIds },
+        node: { ref: node.ref, kind: node.kind, fields: node.fields, initiativeIds },
       } as PlanOp,
     ]);
   };
@@ -268,7 +259,7 @@ function DraftText({ node, focusTitle = false, canEdit, setField }: DraftProps):
           if (title.length > 0) setField({ title });
         }}
       />
-      {node.kind !== 'task' ? (
+      {node.kind !== 'milestone' ? (
         <CommitText
           id={`plan-summary-${node.ref}`}
           label="Summary"
@@ -276,7 +267,7 @@ function DraftText({ node, focusTitle = false, canEdit, setField }: DraftProps):
           placeholder="One line on the outcome"
           disabled={!canEdit}
           onCommit={(summary) => {
-            setField({ summary });
+            setField({ summary: summary.length === 0 ? null : summary });
           }}
         />
       ) : null}
@@ -288,17 +279,16 @@ function DraftText({ node, focusTitle = false, canEdit, setField }: DraftProps):
         placeholder="What this is and why it matters"
         disabled={!canEdit}
         onCommit={(description) => {
-          setField({ description });
+          setField({ description: description.length === 0 ? null : description });
         }}
       />
     </>
   );
 }
 
-/** The properties a draft carries: who, when, a template, and a project's other initiatives. */
+/** The properties a draft carries: who, when, effort, template, and extra initiatives. */
 function DraftProperties(props: DraftProps): JSX.Element {
   const { node, canEdit, memberOptions, setField } = props;
-  const date = dateField(node.kind);
   return (
     <>
       <PlanAssignmentFields
@@ -308,23 +298,17 @@ function DraftProperties(props: DraftProps): JSX.Element {
         canEdit={canEdit}
         setField={setField}
       />
-      {date ? (
-        <Field label={date.label}>
-          <DatePicker
-            value={node.fields[date.key] ?? null}
-            placeholder={date.placeholder}
-            ariaLabel={`${date.label} date`}
-            disabled={!canEdit}
-            triggerVariant="ghost"
-            triggerClassName={FIELD_TRIGGER}
-            onChange={(value) => {
-              setField({ [date.key]: value });
-            }}
-          />
-        </Field>
+      <PlanScheduleFields node={node} canEdit={canEdit} setField={setField} />
+      <PlanEffortFields node={node} canEdit={canEdit} setField={setField} />
+      {node.kind !== 'milestone' ? (
+        <TemplateField
+          orgId={props.orgId}
+          node={node}
+          disabled={!canEdit}
+          onApply={props.onApply}
+        />
       ) : null}
-      <TemplateField orgId={props.orgId} node={node} disabled={!canEdit} onApply={props.onApply} />
-      {node.kind === 'project' ? (
+      {node.kind === 'project' || node.kind === 'program' ? (
         <AlsoInField
           plan={props.plan}
           node={node}

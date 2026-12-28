@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { Health, Visibility } from '@docket/work/capability-contract';
 import { InitiativeUpdateCadence } from '@docket/work/initiative-contract';
 import { LabelId } from '@docket/work/ids';
+import { DateResolution } from '@docket/work/planning-timeframe';
+import { WorkGoal } from '@docket/work/work-screen-contract';
 import { templateDecisionFields } from '../../mcp/template-selection';
 import { DESCRIPTOR_HINT } from '../../mcp/descriptors';
 
@@ -81,19 +83,29 @@ export const OrganizeItem = z.object({
     .optional()
     .describe(`An existing initiative this contributes to. ${DESCRIPTOR_HINT}`),
   assignee: z.string().optional().describe(`Who is accountable for the task. ${DESCRIPTOR_HINT}`),
+  delegate: z.string().optional().describe('Delegate actor name or id.'),
   owner: z.string().optional().describe(`Who owns the program or initiative. ${DESCRIPTOR_HINT}`),
   lead: z.string().optional().describe(`Who leads the project. ${DESCRIPTOR_HINT}`),
+  leadTeam: z.string().optional().describe('Initiative lead team name or id.'),
   team: z
     .string()
     .optional()
     .describe(`The team that owns it. Defaults to the landing team. ${DESCRIPTOR_HINT}`),
+  cycle: z.string().optional().describe('Task cycle name or id.'),
   priority: z.string().optional().describe("A task's priority."),
   state: z.string().optional().describe("A task's workflow state, by key or display name."),
+  estimate: z.number().int().min(0).optional().describe('Task point estimate.'),
+  estimateMinutes: z.number().int().min(0).nullable().optional().describe('Task minutes.'),
+  relatedTaskIds: z.array(z.string().min(1)).optional().describe('Related task ids.'),
+  goal: WorkGoal.nullable().optional().describe('Initiative goal.'),
+  startDate: z.iso.date().optional().describe('Start day `YYYY-MM-DD`.'),
+  startDateResolution: DateResolution.nullable().optional().describe('Broad start timeframe.'),
   dueDate: z.iso.date().optional().describe('When the task is due, as `YYYY-MM-DD`.'),
   targetDate: z.iso
     .date()
     .optional()
     .describe('The target finish for a project, milestone, or initiative, as `YYYY-MM-DD`.'),
+  targetDateResolution: DateResolution.nullable().optional().describe('Broad target timeframe.'),
 });
 /** One node of the plan. */
 export type OrganizeItem = z.infer<typeof OrganizeItem>;

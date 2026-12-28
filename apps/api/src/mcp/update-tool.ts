@@ -80,9 +80,11 @@ type UpdateSet = z.infer<z.ZodObject<typeof updateSetFields>>;
 const SETTABLE: Record<WorkEntity, readonly SetName[]> = {
   task: [
     'title',
+    'summary',
     'description',
     'state',
     'priority',
+    'visibility',
     'assignee',
     'delegate',
     'project',
@@ -90,14 +92,20 @@ const SETTABLE: Record<WorkEntity, readonly SetName[]> = {
     'cycle',
     'program',
     'team',
+    'startDate',
     'dueDate',
+    'estimate',
+    'estimateMinutes',
     'labels',
   ],
   project: [
     'title',
+    'summary',
     'description',
     'status',
+    'priority',
     'health',
+    'visibility',
     'lead',
     'program',
     'team',
@@ -108,14 +116,30 @@ const SETTABLE: Record<WorkEntity, readonly SetName[]> = {
     'labels',
     'initiatives',
   ],
-  program: ['title', 'description', 'status', 'health', 'owner', 'labels', 'initiatives'],
+  program: [
+    'title',
+    'summary',
+    'description',
+    'status',
+    'health',
+    'visibility',
+    'updateCadence',
+    'owner',
+    'team',
+    'labels',
+    'initiatives',
+  ],
   initiative: [
     'title',
+    'summary',
     'description',
     'status',
     'health',
     'priority',
+    'updateCadence',
+    'goal',
     'owner',
+    'leadTeam',
     'targetDate',
     'targetDateResolution',
     'labels',
@@ -164,6 +188,11 @@ function assertEnums(entity: WorkEntity, set: UpdateSet): void {
       reject('set.priority', set.priority, `Not a ${entity} priority.`, schema.options);
     }
   }
+  if (entity === 'task' && typeof set.summary === 'string' && set.summary.length > 200) {
+    throw new ValidationError([
+      { path: ['set', 'summary'], message: 'Task summary must be at most 200 characters.' },
+    ]);
+  }
 }
 
 /** The filters that actually narrow a scope — `archived` only switches which pool is read. */
@@ -189,76 +218,123 @@ function datePatch(key: string, value: string | null | undefined): Record<string
  * @param database - The transaction that owns these edits.
  * @returns the Drizzle `.set()` object.
  */
-async function buildPatch(
-  rc: RowContext,
-  row: Record<string, unknown>,
-  database: Tx,
-): Promise<Record<string, unknown>> {
-  const { entity, orgId, set, refs, fiscalYearStartMonth, containerStatus } = rc;
-  const patch: Record<string, unknown> = {
-    // `title` is the caller's word for it; the column is `name` on everything but a task.
+function scalarPatch(rc: RowContext): Record<string, unknown> {
+  const { entity, set, refs, containerStatus } = rc;
+  return {
     ...(set.title !== undefined ? { [entity === 'task' ? 'title' : 'name']: set.title } : {}),
+    ...(set.summary !== undefined ? { summary: set.summary } : {}),
     ...clearableMarkdownPatch('description', set.description),
-    // Resolved once by the caller, before the scope query, so a status this workspace does not
-    // have is refused even when the scope matches nothing.
     ...(containerStatus === undefined
       ? {}
       : { status: containerStatus.status, statusId: containerStatus.statusId }),
     ...(set.priority !== undefined ? { priority: set.priority } : {}),
     ...(set.health !== undefined ? { health: set.health } : {}),
+    ...(set.visibility !== undefined ? { visibility: set.visibility } : {}),
+    ...(set.updateCadence !== undefined ? { updateCadence: set.updateCadence } : {}),
+    ...(set.goal !== undefined ? { goal: set.goal } : {}),
+    ...(set.estimate !== undefined ? { estimate: set.estimate } : {}),
+    ...(set.estimateMinutes !== undefined ? { estimateMinutes: set.estimateMinutes } : {}),
     ...referencePatch(refs),
     ...datePatch('dueDate', set.dueDate),
+    ...(entity === 'task' ? datePatch('startDate', set.startDate) : {}),
   };
-  if (entity === 'project') {
-    const start = planningDatePatch(
-      { date: set.startDate, resolution: set.startDateResolution },
-      fiscalYearStartMonth,
-      'start',
-      'set.startDate',
-      'set.startDateResolution',
-    );
-    const target = planningDatePatch(
-      { date: set.targetDate, resolution: set.targetDateResolution },
-      fiscalYearStartMonth,
-      'target',
-      'set.targetDate',
-      'set.targetDateResolution',
-    );
-    assertPlanningDateRange(
-      start === undefined ? (row['startDate'] as Date | null) : start.date,
-      target === undefined ? (row['targetDate'] as Date | null) : target.date,
-    );
-    if (start !== undefined) {
-      patch['startDate'] = start.date;
-      patch['startDateResolution'] = start.resolution;
-      patch['startDateFiscalYearStartMonth'] = start.fiscalYearStartMonth;
-    }
-    if (target !== undefined) {
-      patch['targetDate'] = target.date;
-      patch['targetDateResolution'] = target.resolution;
-      patch['targetDateFiscalYearStartMonth'] = target.fiscalYearStartMonth;
-    }
-  } else if (entity === 'initiative') {
-    const target = planningDatePatch(
-      { date: set.targetDate, resolution: set.targetDateResolution },
-      fiscalYearStartMonth,
-      'target',
-      'set.targetDate',
-      'set.targetDateResolution',
-    );
-    if (target !== undefined) {
-      patch['targetDate'] = target.date;
-      patch['targetDateResolution'] = target.resolution;
-      patch['targetDateFiscalYearStartMonth'] = target.fiscalYearStartMonth;
-    }
+}
+
+function projectDatePatch(rc: RowContext, row: Record<string, unknown>): Record<string, unknown> {
+  const { set, fiscalYearStartMonth } = rc;
+  const start = planningDatePatch(
+    { date: set.startDate, resolution: set.startDateResolution },
+    fiscalYearStartMonth,
+    'start',
+    'set.startDate',
+    'set.startDateResolution',
+  );
+  const target = planningDatePatch(
+    { date: set.targetDate, resolution: set.targetDateResolution },
+    fiscalYearStartMonth,
+    'target',
+    'set.targetDate',
+    'set.targetDateResolution',
+  );
+  assertPlanningDateRange(
+    start === undefined ? (row['startDate'] as Date | null) : start.date,
+    target === undefined ? (row['targetDate'] as Date | null) : target.date,
+  );
+  return {
+    ...(start === undefined
+      ? {}
+      : {
+          startDate: start.date,
+          startDateResolution: start.resolution,
+          startDateFiscalYearStartMonth: start.fiscalYearStartMonth,
+        }),
+    ...(target === undefined
+      ? {}
+      : {
+          targetDate: target.date,
+          targetDateResolution: target.resolution,
+          targetDateFiscalYearStartMonth: target.fiscalYearStartMonth,
+        }),
+  };
+}
+
+function assertTaskDateOrder(set: UpdateSet, row: Record<string, unknown>): void {
+  if (set.startDate === undefined && set.dueDate === undefined) return;
+  const effectiveStart =
+    set.startDate === undefined
+      ? (row['startDate'] as Date | null)
+      : set.startDate === null
+        ? null
+        : new Date(set.startDate);
+  const effectiveDue =
+    set.dueDate === undefined
+      ? (row['dueDate'] as Date | null)
+      : set.dueDate === null
+        ? null
+        : new Date(set.dueDate);
+  if (effectiveStart && effectiveDue && effectiveStart.getTime() > effectiveDue.getTime()) {
+    throw new ValidationError([
+      { path: ['set', 'startDate'], message: 'Task startDate cannot be after dueDate.' },
+    ]);
   }
-  if (set.state !== undefined) {
+}
+
+function entityDatePatch(rc: RowContext, row: Record<string, unknown>): Record<string, unknown> {
+  if (rc.entity === 'project') return projectDatePatch(rc, row);
+  if (rc.entity === 'initiative') {
+    const target = planningDatePatch(
+      { date: rc.set.targetDate, resolution: rc.set.targetDateResolution },
+      rc.fiscalYearStartMonth,
+      'target',
+      'set.targetDate',
+      'set.targetDateResolution',
+    );
+    return target === undefined
+      ? {}
+      : {
+          targetDate: target.date,
+          targetDateResolution: target.resolution,
+          targetDateFiscalYearStartMonth: target.fiscalYearStartMonth,
+        };
+  }
+  if (rc.entity === 'task') assertTaskDateOrder(rc.set, row);
+  return {};
+}
+
+async function buildPatch(
+  rc: RowContext,
+  row: Record<string, unknown>,
+  database: Tx,
+): Promise<Record<string, unknown>> {
+  const patch: Record<string, unknown> = {
+    ...scalarPatch(rc),
+    ...entityDatePatch(rc, row),
+  };
+  if (rc.set.state !== undefined) {
     const transition = preserveTaskTerminalInstants(
       row,
-      await resolveTaskStatus(orgId, String(row['teamId']), set.state, 'state', database),
+      await resolveTaskStatus(rc.orgId, String(row['teamId']), rc.set.state, 'state', database),
     );
-    // The key and the status it names move together; the composite foreign key refuses a row
-    // where they disagree.
     patch['statusId'] = transition.statusId;
     patch['state'] = transition.state;
     patch['completedAt'] = transition.completedAt;

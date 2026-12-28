@@ -110,9 +110,9 @@ describe('plan node checks', () => {
     expect(() => apply(checked(), { op: 'clear_checks', ref: 'nope' })).toThrow(PlanOpError);
   });
 
-  it('accepts set_checks only from Docket, never in a client patch', () => {
+  it('accepts set_checks in PlanDraftPatch and strips checks from upsert_node', () => {
     const op = { op: 'set_checks', ref: 't1', checks: [TITLE] };
-    expect(PlanDraftPatch.safeParse({ revision: 0, ops: [op] }).success).toBe(false);
+    expect(PlanDraftPatch.safeParse({ revision: 0, ops: [op] }).success).toBe(true);
     const upsert = { op: 'upsert_node', node: { ref: 't2', kind: 'task', fields: {} } };
     const parsed = PlanDraftPatch.parse({
       revision: 0,

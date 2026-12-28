@@ -36,6 +36,8 @@ export interface DailyProposalInput {
   readonly now: number;
   readonly windows: readonly Span[];
   readonly busy: readonly Interval[];
+  /** Optional ceiling on future automatic minutes allocated by this proposal. */
+  readonly maxPlannedMinutes?: number | undefined;
 }
 
 /** Concrete session difference for a rebuild preview. */
@@ -376,10 +378,22 @@ export function proposeDailyPlan(input: DailyProposalInput): DailyProposalResult
     availableMinutes,
     Math.ceil((availableMinutes * (input.draft.settings?.bufferPercent ?? 15)) / 100 / 15) * 15,
   );
+  const defaultBudget = availableMinutes - bufferMinutes;
+  const reservedFuture = preserved
+    .filter((session) => Date.parse(session.endsAt) > input.now)
+    .reduce(
+      (sum, session) =>
+        sum + session.allocations.reduce((inner, alloc) => inner + alloc.plannedMinutes, 0),
+      0,
+    );
+  const cappedBudget =
+    input.maxPlannedMinutes === undefined
+      ? defaultBudget
+      : Math.max(0, Math.min(defaultBudget, Math.round(input.maxPlannedMinutes) - reservedFuture));
   const state: PlacementState = {
     sessions: [],
     pool: new SpanPool(free),
-    budget: availableMinutes - bufferMinutes,
+    budget: cappedBudget,
     cursor: input.now,
     lastCandidate: null,
     lastWindowEnd: 0,

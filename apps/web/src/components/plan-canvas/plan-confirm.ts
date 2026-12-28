@@ -37,7 +37,13 @@ export function subtreeRefs(document: PlanDocument, refs: readonly string[]): st
   return document.nodes.filter((node) => wanted.has(node.ref)).map((node) => node.ref);
 }
 
-const KIND_ORDER: readonly PlanNodeKind[] = ['initiative', 'program', 'project', 'task'];
+const KIND_ORDER: readonly PlanNodeKind[] = [
+  'initiative',
+  'program',
+  'project',
+  'milestone',
+  'task',
+];
 
 function pluralise(count: number, kind: PlanNodeKind): string {
   return count === 1 ? kind : `${kind}s`;

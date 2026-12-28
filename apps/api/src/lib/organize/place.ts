@@ -1,3 +1,5 @@
+import type { TeamId } from '@docket/identity-access/ids';
+import type { OptionalChoice } from '@docket/work/work-template-blueprint';
 import type { RecordedOrigin } from '@docket/work/provenance-contract';
 import type { OrdinaryWorkMutation } from '../work-creation/types';
 /**
@@ -166,7 +168,10 @@ export interface ItemRefs {
   readonly programId: string | null;
   readonly initiativeId: string | null;
   readonly teamId: string | null;
+  readonly leadTeamId: string | null;
+  readonly cycleId: string | null;
   readonly assigneeId: string | null;
+  readonly delegateId: string | null;
   readonly ownerId: string | null;
   readonly leadId: string | null;
 }
@@ -179,22 +184,38 @@ export interface ItemRefs {
  * @returns the resolved ids, null where the item said nothing.
  */
 export async function resolveItem(orgId: string, item: OrganizeItem): Promise<ItemRefs> {
-  const [projectId, programId, initiativeId, teamId, assigneeId, ownerId, leadId] =
-    await Promise.all([
-      resolveOptional(orgId, 'project', item.project, 'project'),
-      resolveOptional(orgId, 'program', item.program, 'program'),
-      resolveOptional(orgId, 'initiative', item.initiative, 'initiative'),
-      resolveOptional(orgId, 'team', item.team, 'team'),
-      resolveOptional(orgId, 'actor', item.assignee, 'assignee'),
-      resolveOptional(orgId, 'actor', item.owner, 'owner'),
-      resolveOptional(orgId, 'actor', item.lead, 'lead'),
-    ]);
+  const [
+    projectId,
+    programId,
+    initiativeId,
+    teamId,
+    leadTeamId,
+    cycleId,
+    assigneeId,
+    delegateId,
+    ownerId,
+    leadId,
+  ] = await Promise.all([
+    resolveOptional(orgId, 'project', item.project, 'project'),
+    resolveOptional(orgId, 'program', item.program, 'program'),
+    resolveOptional(orgId, 'initiative', item.initiative, 'initiative'),
+    resolveOptional(orgId, 'team', item.team, 'team'),
+    resolveOptional(orgId, 'team', item.leadTeam, 'leadTeam'),
+    resolveOptional(orgId, 'cycle', item.cycle, 'cycle'),
+    resolveOptional(orgId, 'actor', item.assignee, 'assignee'),
+    resolveOptional(orgId, 'actor', item.delegate, 'delegate'),
+    resolveOptional(orgId, 'actor', item.owner, 'owner'),
+    resolveOptional(orgId, 'actor', item.lead, 'lead'),
+  ]);
   return {
     ...(await resolveItemMilestone(orgId, item, projectId)),
     programId: programId ?? null,
     initiativeId: initiativeId ?? null,
     teamId: teamId ?? null,
+    leadTeamId: leadTeamId ?? null,
+    cycleId: cycleId ?? null,
     assigneeId: assigneeId ?? null,
+    delegateId: delegateId ?? null,
     ownerId: ownerId ?? null,
     leadId: leadId ?? null,
   };
@@ -247,8 +268,16 @@ export interface PlaceInput {
     canceledAt: Date | null;
   };
   readonly assigneeId: string | null;
+  readonly delegateId?: string | null;
+  readonly cycleId?: string | null;
+  readonly leadTeamId?: string | null;
   readonly ownerId: string | null;
   readonly leadId: string | null;
+  readonly blueprint?: {
+    readonly previewToken?: string | undefined;
+    readonly creationTeamId?: TeamId | undefined;
+    readonly optionalChoices: readonly OptionalChoice[];
+  };
 }
 
 /** A transaction handle from {@link serializableTx}. */

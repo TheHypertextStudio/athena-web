@@ -468,7 +468,9 @@ describe('/v1/me/plans', () => {
       const planId = await draftSubtaskPlan(app, orgId);
       const result = await commitRefs(app, planId, ['s1']);
       expect(result.placed.map((item) => item.ref)).toEqual(['init', 'p1', 'f1', 's1']);
-      expect(result.createdCounts).toEqual({ initiatives: 1, projects: 1, tasks: 1, subtasks: 1 });
+      const { programs, milestones, ...rest } = result.createdCounts;
+      expect({ programs, milestones }).toEqual({ programs: 0, milestones: 0 });
+      expect(rest).toEqual({ initiatives: 1, projects: 1, tasks: 1, subtasks: 1 });
       expect(await taskParentage(result, 's1')).toEqual({
         parentTaskId: result.placed.find((item) => item.ref === 'f1')?.id,
         projectId: result.placed.find((item) => item.ref === 'p1')?.id,
@@ -481,7 +483,9 @@ describe('/v1/me/plans', () => {
       const first = await commitRefs(app, planId, ['f1']);
       const second = await commitRefs(app, planId, ['s1']);
       expect(second.placed.map((item) => item.ref)).toEqual(['s1']);
-      expect(second.createdCounts).toEqual({ initiatives: 0, projects: 0, tasks: 0, subtasks: 1 });
+      const { programs, milestones, ...rest } = second.createdCounts;
+      expect({ programs, milestones }).toEqual({ programs: 0, milestones: 0 });
+      expect(rest).toEqual({ initiatives: 0, projects: 0, tasks: 0, subtasks: 1 });
       expect(await taskParentage(second, 's1')).toEqual({
         parentTaskId: first.placed.find((item) => item.ref === 'f1')?.id,
         projectId: first.placed.find((item) => item.ref === 'p1')?.id,

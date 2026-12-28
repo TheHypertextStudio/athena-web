@@ -13,20 +13,29 @@
  */
 import type {
   PlanCheckField,
-  PlanCommitCounts,
   PlanDocument,
   PlanDocumentOp,
+  PlanEdge,
+  PlanEdgeKind,
   PlanNode,
   PlanNodeCheck,
   PlanNodeFields,
   PlanNodeKind,
   PlanOp,
-  PlanPlaced,
 } from './contracts/plan-draft';
+import {
+  TEMPLATE_FIELD_KEYS,
+  assertFieldsForKind,
+  assertTaskDateWindow,
+  mergeFields,
+} from './plan-draft-fields';
+import { parentsFirst } from './plan-draft-summary';
+export { planCommitCounts, planCounts, planNodeClosure } from './plan-draft-summary';
 import type { TemplateDraft } from './contracts/template';
 import {
   PlanOpError,
   assertInitiativeRefs,
+  assertMilestoneRef,
   assertParent,
   assertTaskDepth,
   planNode,
@@ -45,78 +54,6 @@ export interface PlanOpEnvironment {
   templatePayload(templateId: string, workTypeVersionId?: string): TemplateDraft | undefined;
   /** The matching immutable publication; private drafts have no version. */
   templateVersionId?(templateId: string, workTypeVersionId?: string): PlanNode['workTypeVersionId'];
-}
-
-/** Which fields each kind carries. */
-const FIELDS_BY_KIND: Readonly<Record<PlanNodeKind, ReadonlySet<keyof PlanNodeFields>>> = {
-  initiative: new Set([
-    'title',
-    'summary',
-    'description',
-    'status',
-    'priority',
-    'health',
-    'updateCadence',
-    'ownerId',
-    'labelIds',
-    'targetDate',
-  ]),
-  program: new Set([
-    'title',
-    'summary',
-    'description',
-    'status',
-    'health',
-    'visibility',
-    'ownerId',
-    'labelIds',
-  ]),
-  project: new Set([
-    'title',
-    'summary',
-    'description',
-    'status',
-    'priority',
-    'health',
-    'visibility',
-    'leadId',
-    'teamId',
-    'labelIds',
-    'startDate',
-    'targetDate',
-  ]),
-  task: new Set([
-    'title',
-    'description',
-    'status',
-    'priority',
-    'assigneeId',
-    'teamId',
-    'labelIds',
-    'startDate',
-    'dueDate',
-    'estimate',
-  ]),
-};
-
-/** The template keys a kind merges, in the order they are copied. */
-const TEMPLATE_FIELD_KEYS: Readonly<Record<PlanNodeKind, readonly (keyof PlanNodeFields)[]>> = {
-  initiative: ['summary', 'description', 'status', 'priority', 'updateCadence', 'health'],
-  program: ['summary', 'description', 'status', 'health', 'visibility'],
-  project: ['summary', 'description', 'status', 'health'],
-  task: ['description', 'priority', 'labelIds'],
-};
-
-function assertFieldsForKind(
-  index: number,
-  kind: PlanNodeKind,
-  fields: Readonly<Record<string, unknown>>,
-): void {
-  for (const key of Object.keys(fields) as (keyof PlanNodeFields)[]) {
-    if (!FIELDS_BY_KIND[kind].has(key)) {
-      throw new PlanOpError(index, `ops.${index}.fields.${key}`, `A ${kind} has no ${key}.`);
-    }
-  }
 }
 
 /** A partial patch with every `undefined` entry dropped, so it cannot erase a required field. */
@@ -138,20 +75,20 @@ function requireDraft(index: number, document: PlanDocument, ref: string, path: 
   return node;
 }
 
-/** Order nodes so every parent precedes its children, keeping source order otherwise. */
-function parentsFirst(nodes: readonly PlanNode[]): PlanNode[] {
-  const byRef = new Map(nodes.map((node) => [node.ref, node]));
-  const ordered: PlanNode[] = [];
-  const done = new Set<string>();
-  const visit = (node: PlanNode): void => {
-    if (done.has(node.ref)) return;
-    done.add(node.ref);
-    const parent = node.parentRef === null ? undefined : byRef.get(node.parentRef);
-    if (parent) visit(parent);
-    ordered.push(node);
-  };
-  for (const node of nodes) visit(node);
-  return ordered;
+function assertInitiativeMembershipAllowed(
+  op: Extract<PlanOp, { op: 'upsert_node' }>,
+  index: number,
+): void {
+  if (op.node.kind === 'project' || op.node.kind === 'program') return;
+  for (const key of ['initiativeRefs', 'initiativeIds'] as const) {
+    if ((op.node[key] ?? []).length > 0) {
+      throw new PlanOpError(
+        index,
+        `ops.${index}.node.${key}`,
+        'Only a project or program joins initiatives.',
+      );
+    }
+  }
 }
 
 /** Reject an upsert that would touch a created node or change a node's kind. */
@@ -174,21 +111,11 @@ function assertUpsertAllowed(
     throw new PlanOpError(index, `ops.${index}.node.fields.title`, 'A new node needs a title.');
   }
   assertFieldsForKind(index, op.node.kind, op.node.fields);
-  if (op.node.kind === 'project') return;
-  for (const key of ['initiativeRefs', 'initiativeIds'] as const) {
-    if ((op.node[key] ?? []).length > 0) {
-      throw new PlanOpError(index, `ops.${index}.node.${key}`, `Only a project joins initiatives.`);
-    }
-  }
+  assertInitiativeMembershipAllowed(op, index);
 }
 
 /**
- * Give a project that names initiatives but no parent the first of them as its parent.
- *
- * @remarks
- * A project always sits under one node, and `initiativeRefs` names any further initiatives it also
- * belongs to. "This project belongs to the Spring initiative" is a complete placement, so it is
- * read as one rather than refused for want of a separate parent.
+ * Give a project or program that names initiatives but no parent the first of them as its parent.
  */
 function settleParent(node: PlanNode): PlanNode {
   if (node.kind !== 'project' || node.parentRef !== null) return node;
@@ -265,7 +192,7 @@ function mergeUpsert(
     initiativeRefs: [],
     initiativeIds: [],
     // A new node always has a title: `assertUpsertAllowed` refused it otherwise.
-    fields: { ...node.fields, title: node.fields.title ?? '' },
+    fields: mergeFields({ title: node.fields.title ?? '' }, node.fields),
     templateId: null,
     status: 'draft',
     objectId: null,
@@ -276,12 +203,14 @@ function mergeUpsert(
     parentRef: supplied(node.parentRef, base.parentRef),
     initiativeRefs: supplied(node.initiativeRefs, base.initiativeRefs),
     initiativeIds: supplied(node.initiativeIds, base.initiativeIds),
-    fields: { ...base.fields, ...node.fields, title: node.fields.title ?? base.fields.title },
+    fields: mergeFields(base.fields, node.fields),
     templateId: supplied(node.templateId, base.templateId),
     workTypeVersionId:
-      node.templateId === undefined || node.templateId === base.templateId
-        ? base.workTypeVersionId
-        : undefined,
+      node.workTypeVersionId !== undefined
+        ? (node.workTypeVersionId ?? undefined)
+        : node.templateId === undefined || node.templateId === base.templateId
+          ? base.workTypeVersionId
+          : undefined,
     inheritedLabelIds: node.fields.labelIds === undefined ? base.inheritedLabelIds : undefined,
     status: 'draft',
     objectId: null,
@@ -322,9 +251,45 @@ function applyRemove(document: PlanDocument, ref: string, index: number): PlanDo
       .map((node) => ({
         ...node,
         initiativeRefs: node.initiativeRefs.filter((candidate) => !gone.has(candidate)),
+        ...(node.fields.milestoneRef !== undefined &&
+        node.fields.milestoneRef !== null &&
+        gone.has(node.fields.milestoneRef)
+          ? { fields: { ...node.fields, milestoneRef: null } }
+          : {}),
       })),
     edges: document.edges.filter((edge) => !gone.has(edge.fromRef) && !gone.has(edge.toRef)),
   };
+}
+
+function edgeEndpoints(kind: PlanEdgeKind, fromRef: string, toRef: string): [string, string] {
+  return kind === 'relates_to' && toRef < fromRef ? [toRef, fromRef] : [fromRef, toRef];
+}
+
+function assertEdgePair(
+  index: number,
+  kind: PlanEdgeKind,
+  from: PlanNodeKind,
+  to: PlanNodeKind,
+): void {
+  const path = `ops.${index}.toRef`;
+  if (kind === 'blocks' && (from !== to || (from !== 'project' && from !== 'task'))) {
+    throw new PlanOpError(index, path, 'Dependencies join two projects or two tasks.');
+  }
+  if (kind === 'relates_to' && (from !== 'task' || to !== 'task')) {
+    throw new PlanOpError(index, path, 'Related links join two tasks.');
+  }
+  if (kind === 'nested_under' && (from !== 'initiative' || to !== 'initiative')) {
+    throw new PlanOpError(index, path, 'Nesting joins two initiatives.');
+  }
+}
+
+function assertEdgeKinds(index: number, kind: PlanEdgeKind, from: PlanNode, to: PlanNode): void {
+  const path = `ops.${index}.toRef`;
+  if (from.ref === to.ref) throw new PlanOpError(index, path, 'A node cannot link to itself.');
+  if (from.status === 'confirmed' && to.status === 'confirmed') {
+    throw new PlanOpError(index, path, 'Both are already created; link them in the workspace.');
+  }
+  assertEdgePair(index, kind, from.kind, to.kind);
 }
 
 function applyAddEdge(
@@ -332,28 +297,37 @@ function applyAddEdge(
   op: Extract<PlanOp, { op: 'add_edge' }>,
   index: number,
 ): PlanDocument {
+  const kind: PlanEdgeKind = op.kind ?? 'blocks';
   const from = requireNode(index, document, op.fromRef, `ops.${index}.fromRef`);
   const to = requireNode(index, document, op.toRef, `ops.${index}.toRef`);
-  const path = `ops.${index}.toRef`;
-  if (from.ref === to.ref) throw new PlanOpError(index, path, 'A node cannot block itself.');
-  if (from.kind !== to.kind || from.kind === 'initiative' || from.kind === 'program') {
-    throw new PlanOpError(index, path, 'Dependencies join two projects or two tasks.');
-  }
-  if (from.status === 'confirmed' && to.status === 'confirmed') {
-    throw new PlanOpError(index, path, 'Both are already created; link them in the workspace.');
-  }
-  if (document.edges.some((edge) => edge.fromRef === op.fromRef && edge.toRef === op.toRef)) {
+  assertEdgeKinds(index, kind, from, to);
+  const [fromRef, toRef] = edgeEndpoints(kind, op.fromRef, op.toRef);
+  if (
+    document.edges.some(
+      (edge) => edge.kind === kind && edge.fromRef === fromRef && edge.toRef === toRef,
+    )
+  ) {
     return document;
   }
-  if (reaches(document, op.toRef, op.fromRef)) {
-    throw new PlanOpError(index, path, 'That dependency would make a cycle.');
+  if (kind !== 'relates_to' && reaches(document, toRef, fromRef, kind)) {
+    throw new PlanOpError(
+      index,
+      `ops.${index}.toRef`,
+      kind === 'blocks'
+        ? 'That dependency would make a cycle.'
+        : 'That nesting would make a cycle.',
+    );
   }
+  const existingEdges: PlanEdge[] =
+    kind === 'nested_under'
+      ? document.edges.filter((edge) => !(edge.kind === 'nested_under' && edge.fromRef === fromRef))
+      : document.edges;
   return settleDependencyChecks(
     {
       ...document,
-      edges: [...document.edges, { fromRef: op.fromRef, toRef: op.toRef, kind: 'blocks' }],
+      edges: [...existingEdges, { fromRef, toRef, kind }],
     },
-    [op.fromRef, op.toRef],
+    [fromRef, toRef],
   );
 }
 
@@ -361,11 +335,13 @@ function applyRemoveEdge(
   document: PlanDocument,
   op: Extract<PlanOp, { op: 'remove_edge' }>,
 ): PlanDocument {
+  const kind: PlanEdgeKind = op.kind ?? 'blocks';
+  const [fromRef, toRef] = edgeEndpoints(kind, op.fromRef, op.toRef);
   const edges = document.edges.filter(
-    (edge) => !(edge.fromRef === op.fromRef && edge.toRef === op.toRef),
+    (edge) => !(edge.kind === kind && edge.fromRef === fromRef && edge.toRef === toRef),
   );
   if (edges.length === document.edges.length) return document;
-  return settleDependencyChecks({ ...document, edges }, [op.fromRef, op.toRef]);
+  return settleDependencyChecks({ ...document, edges }, [fromRef, toRef]);
 }
 
 /** The document with a draft node's checks replaced; `clear_checks` passes none. */
@@ -399,8 +375,9 @@ function applyTemplate(
   const fields: Record<string, unknown> = { ...node.fields };
   const source = payload as Readonly<Record<string, unknown>>;
   for (const key of TEMPLATE_FIELD_KEYS[node.kind]) {
+    const targetKey = node.kind === 'task' && key === 'state' ? 'status' : key;
     const value = source[key];
-    if (value !== undefined && fields[key] === undefined) fields[key] = value;
+    if (value !== undefined && fields[targetKey] === undefined) fields[targetKey] = value;
   }
   return {
     ...document,
@@ -421,6 +398,27 @@ function applyTemplate(
   };
 }
 
+function applySetFields(
+  document: PlanDocument,
+  op: Extract<PlanOp, { op: 'set_fields' }>,
+  index: number,
+): PlanDocument {
+  const node = requireDraft(index, document, op.ref, `ops.${index}.ref`);
+  const patch = definedEntries(op.fields);
+  assertFieldsForKind(index, node.kind, patch);
+  const fields = mergeFields(node.fields, patch);
+  if (fields.title.trim().length === 0) {
+    throw new PlanOpError(index, `ops.${index}.fields.title`, 'A title is required.');
+  }
+  const next: PlanNode = {
+    ...node,
+    fields,
+    inheritedLabelIds: patch['labelIds'] === undefined ? node.inheritedLabelIds : undefined,
+  };
+  assertTaskDateWindow(index, next);
+  return replaceNode(document, settleChecks(next, changedCheckFields(node, next)));
+}
+
 function applyOne(
   document: PlanDocument,
   op: PlanOp,
@@ -429,25 +427,11 @@ function applyOne(
 ): PlanDocument {
   switch (op.op) {
     case 'set_title':
-      // The title is a column on the plan, applied by the store; the document is unchanged.
       return document;
     case 'upsert_node':
       return applyUpsert(document, op, index);
-    case 'set_fields': {
-      const node = requireDraft(index, document, op.ref, `ops.${index}.ref`);
-      const patch = definedEntries(op.fields);
-      assertFieldsForKind(index, node.kind, patch);
-      const fields = { ...node.fields, ...patch };
-      if (fields.title.trim().length === 0) {
-        throw new PlanOpError(index, `ops.${index}.fields.title`, 'A title is required.');
-      }
-      const next: PlanNode = {
-        ...node,
-        fields,
-        inheritedLabelIds: patch['labelIds'] === undefined ? node.inheritedLabelIds : undefined,
-      };
-      return replaceNode(document, settleChecks(next, changedCheckFields(node, next)));
-    }
+    case 'set_fields':
+      return applySetFields(document, op, index);
     case 'move_node': {
       const node = requireDraft(index, document, op.ref, `ops.${index}.ref`);
       const next: PlanNode = { ...node, parentRef: op.parentRef };
@@ -459,6 +443,13 @@ function applyOne(
       return applyAddEdge(document, op, index);
     case 'remove_edge':
       return applyRemoveEdge(document, op);
+    case 'set_checks':
+      return applySetChecks(
+        document,
+        op.ref,
+        op.checks.length === 0 ? undefined : [...op.checks],
+        index,
+      );
     case 'clear_checks':
       return applySetChecks(document, op.ref, undefined, index);
     case 'apply_template':
@@ -515,79 +506,11 @@ export function applyPlanOps(
   for (const node of next.nodes) {
     const index = placedBy.get(node.ref);
     if (index === undefined) continue;
+    assertTaskDateWindow(index, node);
     assertInitiativeRefs(index, next, node);
+    assertMilestoneRef(index, next, node);
     assertParent(index, next, node.kind, node.parentRef, node.ref);
     assertTaskDepth(index, next, node.ref);
   }
   return { ...next, nodes: parentsFirst(next.nodes.map(withoutRepeatedParent)) };
-}
-
-/**
- * The refs plus every unconfirmed ancestor, parents first.
- *
- * @remarks
- * This is the set a commit creates: a task never lands without its project and a project never
- * lands without its initiative. Already-confirmed nodes and unknown refs are left out.
- */
-export function planNodeClosure(document: PlanDocument, refs: readonly string[]): string[] {
-  const wanted = new Set<string>();
-  for (const ref of refs) {
-    let cursor = planNode(document, ref);
-    while (cursor && cursor.status !== 'confirmed') {
-      wanted.add(cursor.ref);
-      cursor = cursor.parentRef === null ? undefined : planNode(document, cursor.parentRef);
-    }
-  }
-  return parentsFirst(document.nodes)
-    .filter((node) => wanted.has(node.ref))
-    .map((node) => node.ref);
-}
-
-/**
- * Whether a node is a task filed under another task.
- *
- * @remarks
- * Read off the document rather than off the created record so the count is the same whether the
- * parent task was created by this commit or was already confirmed on an earlier one.
- */
-function isSubtask(document: PlanDocument, ref: string): boolean {
-  const node = planNode(document, ref);
-  if (node?.kind !== 'task' || node.parentRef === null) return false;
-  return planNode(document, node.parentRef)?.kind === 'task';
-}
-
-/**
- * What a commit created, counted for the confirmation line.
- *
- * @param document - The plan document the commit ran against, for reading each node's parent.
- * @param placed - Every node the commit touched; matched nodes are not counted.
- * @returns the created records per kind, subtasks split out from tasks.
- */
-export function planCommitCounts(
-  document: PlanDocument,
-  placed: readonly PlanPlaced[],
-): PlanCommitCounts {
-  const counts = { initiatives: 0, projects: 0, tasks: 0, subtasks: 0 };
-  for (const entry of placed) {
-    if (!entry.created) continue;
-    if (entry.kind === 'initiative') counts.initiatives += 1;
-    if (entry.kind === 'project') counts.projects += 1;
-    if (entry.kind !== 'task') continue;
-    if (isSubtask(document, entry.ref)) counts.subtasks += 1;
-    else counts.tasks += 1;
-  }
-  return counts;
-}
-
-/** The counts the app bar shows. */
-export function planCounts(document: PlanDocument): {
-  projects: number;
-  tasks: number;
-  draft: number;
-} {
-  return {
-    projects: document.nodes.filter((node) => node.kind === 'project').length,
-    tasks: document.nodes.filter((node) => node.kind === 'task').length,
-    draft: document.nodes.filter((node) => node.status === 'draft').length,
-  };
 }

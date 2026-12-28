@@ -37,7 +37,7 @@ import {
 function taskLabel(node: PlanTaskNodeData): string {
   const parts = [
     node.title,
-    node.depth === 0 ? 'task' : 'subtask',
+    node.kind === 'milestone' ? 'milestone' : node.depth === 0 ? 'task' : 'subtask',
     node.status === 'draft' ? 'draft' : 'created',
   ];
   if (node.assignee !== null) parts.push(`assigned to ${node.assignee.name}`);
@@ -126,7 +126,7 @@ function PlanTaskNodeComponent({ id, data, selected, dragging }: NodeProps): JSX
       aria-level={node.depth + 1}
       aria-label={taskLabel(node)}
       data-plan-ref={id}
-      data-plan-kind="task"
+      data-plan-kind={node.kind}
       data-plan-depth={node.depth}
       data-plan-status={node.status}
       style={{ viewTransitionName: planNodeTransitionName(id) }}

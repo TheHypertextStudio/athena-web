@@ -1,12 +1,16 @@
 /** Resource authorization for relationships and placement a plan commit will write. */
-import { canActorBatch } from '@docket/authz';
+import { canActorBatch, type ResourceRef } from '@docket/authz';
 import type { PlanDocument } from '@docket/work/plan-draft-contract';
 
 import { CapabilityError } from '../../error';
 import type { Tx } from '../organize/place';
 
 /** Existing resources whose graph or containment the selected draft nodes would change. */
-function affectedReferences(document: PlanDocument, closure: ReadonlySet<string>, orgId: string) {
+function affectedReferences(
+  document: PlanDocument,
+  closure: ReadonlySet<string>,
+  orgId: string,
+): ResourceRef[] {
   const byRef = new Map(document.nodes.map((node) => [node.ref, node]));
   const refs = new Set<string>();
   const initiatives = new Set<string>();
@@ -22,11 +26,19 @@ function affectedReferences(document: PlanDocument, closure: ReadonlySet<string>
     refs.add(edge.toRef);
   }
   return [
-    ...[...refs].flatMap((ref) => {
+    ...[...refs].flatMap((ref): ResourceRef[] => {
       const node = byRef.get(ref);
-      return node?.objectId ? [{ kind: node.kind, id: node.objectId, orgId }] : [];
+      if (!node?.objectId) return [];
+      // A milestone's write gate lives on its containing project.
+      if (node.kind === 'milestone') {
+        const parent = node.parentRef === null ? undefined : byRef.get(node.parentRef);
+        return parent?.objectId && parent.kind !== 'milestone'
+          ? [{ kind: parent.kind, id: parent.objectId, orgId }]
+          : [];
+      }
+      return [{ kind: node.kind, id: node.objectId, orgId }];
     }),
-    ...[...initiatives].map((id) => ({ kind: 'initiative' as const, id, orgId })),
+    ...[...initiatives].map((id): ResourceRef => ({ kind: 'initiative', id, orgId })),
   ];
 }
 

@@ -16,6 +16,7 @@ export async function requirePlanTemplateDecisions(
   { actorId, scopes }: { actorId: string; scopes: readonly string[] },
   refs: readonly string[],
   withoutTemplateReason: string | undefined,
+  withoutTemplateReasons?: Readonly<Record<string, string>>,
 ): Promise<CallToolResult | null> {
   const closure = new Set(planNodeClosure(row.document, refs));
   const nodes = row.document.nodes.filter((node) => closure.has(node.ref));
@@ -30,7 +31,10 @@ export async function requirePlanTemplateDecisions(
       kind: node.kind,
       teamId: node.fields.teamId ?? landing.teamId,
       template: node.templateId ?? undefined,
-      withoutTemplateReason: node.templateId === null ? withoutTemplateReason : undefined,
+      withoutTemplateReason:
+        node.templateId === null
+          ? (withoutTemplateReasons?.[node.ref] ?? withoutTemplateReason)
+          : undefined,
     })),
     scopes,
   );

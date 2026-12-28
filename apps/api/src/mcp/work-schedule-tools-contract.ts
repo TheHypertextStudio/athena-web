@@ -77,8 +77,13 @@ export const listWorkSchedulesDefinition = {
 export const manageWorkScheduleDefinition = {
   title: 'Manage work schedule',
   description:
-    'Create recurring work, revise future runs, pause/resume/end, run or retry.\n\nUse published Task/Project templates and expectedRevisionId for future edits. Past work stays unchanged. Calendar/completion runs use date identity; omit occurrenceKey. Retry retains accepted versions and cannot create duplicate work. End is permanent.',
-  inputSchema: { orgId: orgIdParam, command: WorkScheduleCommand },
+    'Create recurring work, revise future runs, pause/resume/end, run or retry.\n\nPass command as `{ action: "create"|"revise"|"pause"|"resume"|"end"|"run"|"retry", ... }` matching the REST work-schedule contract; canonical validation runs on write. Use published Task/Project templates and expectedRevisionId for future edits. Past work stays unchanged. Calendar/completion runs use date identity; omit occurrenceKey. Retry retains accepted versions and cannot create duplicate work. End is permanent.',
+  inputSchema: {
+    orgId: orgIdParam,
+    // Keep the exposed schema compact for the toolbox prompt budget; WorkScheduleCommand.parse
+    // enforces the full canonical discriminated union inside the handler.
+    command: z.record(z.string(), z.unknown()),
+  },
   outputSchema: { data: WorkScheduleCommandResult },
   annotations: {
     readOnlyHint: false,

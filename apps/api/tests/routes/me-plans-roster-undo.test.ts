@@ -123,7 +123,14 @@ describe('undoing a plan commit', () => {
     const planId = await draftPlan(app, orgId);
     await commit(app, planId, ['t1']);
     const second = await commit(app, planId, ['s1']);
-    expect(second.createdCounts).toEqual({ initiatives: 0, projects: 0, tasks: 1, subtasks: 1 });
+    expect(second.createdCounts).toEqual({
+      initiatives: 0,
+      programs: 0,
+      projects: 0,
+      milestones: 0,
+      tasks: 1,
+      subtasks: 1,
+    });
     const undone = await undoApp.request(`/${second.changeSetId ?? ''}/undo`, { method: 'POST' });
     expect(undone.status).toBe(200);
     const plan = (await (await app.request(`/${planId}`)).json()) as PlanDraftOut;

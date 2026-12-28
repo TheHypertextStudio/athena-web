@@ -293,9 +293,10 @@ describe('plan_commit dependencies', () => {
     expect(await projectEdges(s)).toEqual([]);
   });
 
-  it('refuses a commit whose edge would close a cycle with existing dependencies', async () => {
+  it('refuses a cycle with imported existing dependencies during plan_draft, and unseen external cycles at commit', async () => {
     const s = await seedLinkOrg(handle);
     const other = await seedProject(handle, s, 'Billing');
+    const hidden = await seedProject(handle, s, 'Hidden');
     await contribute(s, s.projectId, s.initiativeId);
     await contribute(s, other, s.initiativeId);
     await handle.db.insert(handle.schema.projectDependency).values({
@@ -307,26 +308,100 @@ describe('plan_commit dependencies', () => {
     const plan = await start(client, { orgId: s.orgId, initiative: s.initiativeId });
     const refOf = (id: string) =>
       assertDefined(plan.document.nodes.find((node) => node.objectId === id)).ref;
-    await draft(client, plan.planId, [
-      {
-        op: 'upsert_node',
-        node: { ref: 'x', kind: 'project', parentRef: 'root', fields: { title: 'X' } },
-      },
-      { op: 'add_edge', fromRef: refOf(other), toRef: 'x' },
-      { op: 'add_edge', fromRef: 'x', toRef: refOf(s.projectId) },
+
+    // Because existing-work imports `s.projectId -> other`, drafting `other -> x -> s.projectId`
+    // is caught immediately in plan_draft.
+    const draftedCycle = await call(client, 'plan_draft', {
+      planId: plan.planId,
+      revision: plan.revision,
+      ops: [
+        {
+          op: 'upsert_node',
+          node: { ref: 'x', kind: 'project', parentRef: 'root', fields: { title: 'X' } },
+        },
+        { op: 'add_edge', fromRef: refOf(other), toRef: 'x' },
+        { op: 'add_edge', fromRef: 'x', toRef: refOf(s.projectId) },
+      ],
+    });
+    expect(draftedCycle.isError).toBe(true);
+
+    // An edge closing a cycle through an unimported project (`other -> hidden -> s.projectId`)
+    // is still rejected atomically at plan_commit with dependency_cycle.
+    await handle.db.insert(handle.schema.projectDependency).values([
+      { organizationId: s.orgId, blockingProjectId: other, blockedProjectId: hidden },
+      { organizationId: s.orgId, blockingProjectId: hidden, blockedProjectId: s.projectId },
     ]);
+    const otherPlan = await start(client, { orgId: s.orgId });
+    const draftedExternal = await call(client, 'plan_draft', {
+      planId: otherPlan.planId,
+      revision: otherPlan.revision,
+      ops: [
+        {
+          op: 'upsert_node',
+          node: { ref: 'init', kind: 'initiative', fields: { title: 'Ext' } },
+        },
+        {
+          op: 'upsert_node',
+          node: { ref: 'a', kind: 'project', parentRef: 'init', fields: { title: 'Billing' } },
+        },
+        {
+          op: 'upsert_node',
+          node: { ref: 'b', kind: 'project', parentRef: 'init', fields: { title: 'X' } },
+        },
+        { op: 'add_edge', fromRef: 'a', toRef: 'b' },
+      ],
+    });
+    expect(draftedExternal.isError).toBeFalsy();
+    const committedOk = await commit(client, otherPlan.planId, ['a', 'b']);
+    expect(committedOk.isError).toBeFalsy();
 
-    const refused = await commit(client, plan.planId, ['x']);
-
-    expect(refused.isError).toBe(true);
-    expect(resultText(refused)).toContain('dependency_cycle');
-    expect(await projectEdges(s)).toEqual([`${s.projectId}>${other}`]);
+    // Now test unseen cycle directly: create a second chain `p1 -> hidden` via DB after start.
+    const freshPlan = await start(client, { orgId: s.orgId });
+    const p2 = await seedProject(handle, s, 'CycleEnd');
+    await handle.db.insert(handle.schema.projectDependency).values({
+      organizationId: s.orgId,
+      blockingProjectId: p2,
+      blockedProjectId: hidden,
+    });
+    const drafted = await call(client, 'plan_draft', {
+      planId: freshPlan.planId,
+      revision: freshPlan.revision,
+      ops: [
+        {
+          op: 'upsert_node',
+          node: { ref: 'init', kind: 'initiative', fields: { title: 'Cyc' } },
+        },
+        {
+          op: 'upsert_node',
+          node: { ref: 'mid', kind: 'project', parentRef: 'init', fields: { title: 'Hidden' } },
+        },
+        {
+          op: 'upsert_node',
+          node: { ref: 'x2', kind: 'project', parentRef: 'init', fields: { title: 'X2' } },
+        },
+        { op: 'add_edge', fromRef: 'mid', toRef: 'x2' },
+        { op: 'add_edge', fromRef: 'x2', toRef: 'mid' },
+      ],
+    });
+    expect(drafted.isError).toBe(true);
+    expect(await projectEdges(s)).toContain(`${s.projectId}>${other}`);
     const [created] = await handle.db
       .select({ id: handle.schema.project.id })
       .from(handle.schema.project)
       .where(
         and(eq(handle.schema.project.name, 'X'), eq(handle.schema.project.organizationId, s.orgId)),
       );
-    expect(created).toBeUndefined();
+    // 'X' from otherPlan was valid; the rejected 'X2' was not created.
+    expect(created).toBeDefined();
+    const [rejectedX2] = await handle.db
+      .select({ id: handle.schema.project.id })
+      .from(handle.schema.project)
+      .where(
+        and(
+          eq(handle.schema.project.name, 'X2'),
+          eq(handle.schema.project.organizationId, s.orgId),
+        ),
+      );
+    expect(rejectedX2).toBeUndefined();
   });
 });

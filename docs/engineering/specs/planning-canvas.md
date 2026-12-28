@@ -35,29 +35,31 @@ created nodes side by side.
 ## The document
 
 `PlanDocument` is `{ nodes, edges }`. A node carries a `ref` unique within the document, a `kind`
-(`initiative`, `program`, `project`, `task`; program is reserved), a `parentRef`, the extra
-initiatives a project belongs to as `initiativeRefs` (nodes in this document) and `initiativeIds`
-(existing initiatives), one flat `fields` bag, an applied `templateId`, a `status` of `draft` or
-`confirmed`, and the real `objectId` once confirmed. An edge is a `blocks` dependency between two
-nodes of the same kind.
+(`initiative`, `program`, `project`, `milestone`, or `task`), a `parentRef` (`null` allowed for
+`initiative` and standalone `program`), the extra initiatives a project or program belongs to as
+`initiativeRefs` (nodes in this document) and `initiativeIds` (existing initiatives), one flat
+`fields` bag, an applied `templateId`, a `status` of `draft` or `confirmed`, and the real
+`objectId` once confirmed. Edges carry a `kind`: `blocks` (project→project or task→task, acyclic),
+`relates_to` (task↔task, canonical sorted pair), or `nested_under` (initiative→initiative, single
+parent, acyclic).
 
 A draft node may also carry `checks`: things the person should look at before confirming it, each
 a `field` (`title`, `kind`, `dueDate`, `placement` or `dependencies`) and a `note` saying what
-Docket changed and what to do if its guess is wrong. Only Docket writes them, when it repairs an
-import, with a `set_checks` op that is not part of the public op schema, so no client, agent or
-MCP tool can set one (and the agent toolbox stays inside its prompt budget). The reducer
-settles a check when the thing it concerns changes: a new title or due date, a move to another
-parent, or a dependency added or removed on either end. `clear_checks` settles every check on a
-node and keeps its fields; a `kind` check is settled only that way, since a node never changes
-kind. Confirming a node drops its checks. On the canvas a node with checks carries an alert mark
-after its title, containers holding such tasks open when the plan loads, and the inspector lists
-each note above the node's fields with "Looks right".
+Docket changed and what to do if its guess is wrong. Both Docket (when repairing an import) and
+agents (via `set_checks` inside `plan_draft`) can attach them. The reducer settles a check when
+the thing it concerns changes: a new title or due date, a move to another parent, or a dependency
+added or removed on either end. `clear_checks` settles every check on a node and keeps its fields;
+a `kind` check is settled only that way, since a node never changes kind. Confirming a node drops
+its checks. On the canvas a node with checks carries an alert mark after its title, containers
+holding such tasks open when the plan loads, and the inspector lists each note above the node's
+fields with "Looks right".
 
-Only a project carries `initiativeRefs` and `initiativeIds`. A project given `initiativeRefs` but no
-`parentRef` sits under the first of them, because "this project belongs to the Spring initiative"
-is a whole placement; a parent repeated among the extra initiatives is dropped so the commit links
-it once. Every `initiativeRefs` entry must name an initiative node. Edges never form a cycle: an
-`add_edge` whose blocked node already reaches the blocking one is refused.
+Projects and programs carry `initiativeRefs` and `initiativeIds`. A project or program given
+`initiativeRefs` with no `parentRef` joins them (and a project sits under the first). Passing
+`null` in `set_fields` clears optional fields (`summary`, `description`, `status`, `priority`,
+`health`, `visibility`, `updateCadence`). Every `initiativeRefs` entry must name an initiative node,
+and `milestoneRef` on a task must name a milestone node. `blocks` and `nested_under` edges never
+form a cycle.
 
 A rejection carries the refs that would have fitted (`PlanOpError.options`) — the nodes a parent
 may be, or the initiatives a project may join — and the store sends them as the field's allowed
@@ -68,13 +70,17 @@ its prose, so `ops.1.parentRef: invalid_option (allowed values: init)` is the ac
 ### Existing work
 
 A plan rooted on an existing initiative shows the work already under it. When the plan is created,
-and again whenever it is reopened, `existing-work.ts` adds a confirmed node for every live project
-linked to the root and for the open top-level tasks in those projects, up to 150 records, projects
-first. Only work the owner can currently view is imported. Every read and reopen applies current
-resource grants to confirmed nodes. Unavailable records become placeholders and have no live
-snapshot; the saved document and authored draft children remain intact. Draft tasks may sit under those projects and draft nodes may depend on them, and a commit
-resolves them to their real ids like any other confirmed node. They stay read-only in the
-document; the real records change through `update` and `link`.
+and again whenever it is reopened (or on `plan_read` with `refreshExisting: true`),
+`existing-work.ts` adds confirmed nodes for live programs, projects, milestones, open top-level
+tasks (including program-direct tasks), depth-1 subtasks, secondary `initiativeIds`, core fields,
+and existing `blocks`/`relates_to`/`nested_under` edges among confirmed nodes, up to 250 records.
+`plan_start` and `plan_read` report `existingTruncated` when that cap is reached. Only work the
+owner can currently view is imported. Every read and reopen applies current resource grants to
+confirmed nodes. Unavailable records become placeholders and have no live snapshot; the saved
+document and authored draft children remain intact. Draft tasks may sit under those projects,
+programs, or milestones and draft nodes may link to them, and a commit resolves them to their real
+ids like any other confirmed node. They stay read-only in the document; the real records change
+through `update` and `link`.
 
 `applyPlanOps(document, ops, env)` is the only way the document changes. It enforces which fields a
 kind carries, which parent a kind may sit under, that a confirmed node is read-only except for an
@@ -125,9 +131,11 @@ dependencies the document never saw; such an edge refuses the whole commit with
 contribution on existing placement parents, initiative memberships, and both ends of dependency
 edges. A view-only imported record is useful planning context, but does not grant write access.
 
-Container status fields (`status` on an initiative or project node) are carried in the document
-but not applied at commit; the created object starts at the workspace's default status. Task
-`status` is applied as its workflow state.
+Container `status` fields (`status` on an initiative, program, or project node) are applied at commit
+through `prepareOrdinary*` (via `OrganizeItem`), along with `startDate`, `estimate`,
+`estimateMinutes`, `summary`, `delegateId`, `cycleId`, `milestoneRef`/`milestoneId`,
+`startDateResolution`, `targetDateResolution`, `leadTeamId`, and `goal`. Task `status` is applied
+as its workflow state.
 
 ## The surface
 
@@ -270,6 +278,6 @@ than changing Reply in place:
 
 ## Deferred
 
-Programs as containers, plans rooted on a project or program, cycles and milestones on draft
-tasks, sharing a plan, saving a plan as a template, filters and display options on the plan's view
-bar, and a plan list surface.
+Plans rooted on a project or program (requires schema migration), subtask depth beyond 1 level
+(`MAX_TASK_DEPTH = 1`), registered agent ownership of personal plans, sharing a plan across
+collaborators, saving a plan as a template, and filters/display options on the plan's view bar.

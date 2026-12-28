@@ -74,6 +74,12 @@ export const InitiativeCreate = z
     ownerId: ActorId.optional().describe(
       'Optional owning Actor (accountable person). Must reference an Actor in the caller’s org (404 `Owner not found` otherwise).',
     ),
+    leadTeamId: TeamId.optional().describe(
+      'Optional lead Team accountable for delivery. Must reference a Team in the caller’s org.',
+    ),
+    goal: WorkGoal.nullable()
+      .optional()
+      .describe('Optional progress goal amount. Omit to leave unset.'),
     status: InitiativeStatus.optional().describe(
       'Initial status. Defaults to `active` when omitted.',
     ),

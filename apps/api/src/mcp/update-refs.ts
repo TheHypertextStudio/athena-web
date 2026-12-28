@@ -38,6 +38,7 @@ export interface ResolvedRefs {
   readonly projectId: string | null | undefined;
   readonly programId: string | null | undefined;
   readonly teamId: string | null | undefined;
+  readonly leadTeamId: string | null | undefined;
   readonly cycleId: string | null | undefined;
 }
 
@@ -57,17 +58,19 @@ export async function resolveReferences(
   set: UpdateSet,
   cycle: CycleTarget | undefined,
 ): Promise<ResolvedRefs> {
-  const [assignee, delegate, lead, owner, projectId, programId, teamId] = await Promise.all([
-    resolveOptional(orgId, 'actor', set.assignee, 'set.assignee'),
-    resolveOptional(orgId, 'actor', set.delegate, 'set.delegate'),
-    resolveOptional(orgId, 'actor', set.lead, 'set.lead'),
-    resolveOptional(orgId, 'actor', set.owner, 'set.owner'),
-    resolveOptional(orgId, 'project', set.project, 'set.project'),
-    resolveOptional(orgId, 'program', set.program, 'set.program'),
-    resolveOptional(orgId, 'team', set.team, 'set.team'),
-  ]);
+  const [assignee, delegate, lead, owner, projectId, programId, teamId, leadTeamId] =
+    await Promise.all([
+      resolveOptional(orgId, 'actor', set.assignee, 'set.assignee'),
+      resolveOptional(orgId, 'actor', set.delegate, 'set.delegate'),
+      resolveOptional(orgId, 'actor', set.lead, 'set.lead'),
+      resolveOptional(orgId, 'actor', set.owner, 'set.owner'),
+      resolveOptional(orgId, 'project', set.project, 'set.project'),
+      resolveOptional(orgId, 'program', set.program, 'set.program'),
+      resolveOptional(orgId, 'team', set.team, 'set.team'),
+      resolveOptional(orgId, 'team', set.leadTeam, 'set.leadTeam'),
+    ]);
   const cycleId = cycle?.cycleId;
-  return { assignee, delegate, lead, owner, projectId, programId, teamId, cycleId };
+  return { assignee, delegate, lead, owner, projectId, programId, teamId, leadTeamId, cycleId };
 }
 
 /**
@@ -102,6 +105,7 @@ export function referencePatch(refs: ResolvedRefs): Record<string, string | null
     ['projectId', refs.projectId],
     ['programId', refs.programId],
     ['teamId', refs.teamId],
+    ['leadTeamId', refs.leadTeamId],
     ['cycleId', refs.cycleId],
   ];
   return Object.fromEntries(

@@ -12,12 +12,13 @@
  * Every tool resolves the caller as a user principal. A registered agent has no personal plans,
  * so it is told the plan does not exist rather than being refused.
  */
-import { visiblePlanDocument } from '../lib/plan-draft/visibility';
+import { isExistingWorkTruncated, refreshExistingWork } from '../lib/plan-draft/existing-work';
 import type { PlanDraftRow } from '../lib/plan-draft/store';
 import {
   PlanCommitCounts,
   PlanDocument,
   PlanNodeKind,
+  PlanObjectSnapshot,
   PlanOp,
   PlanPlaced,
   PlanRosterPerson,
@@ -25,6 +26,8 @@ import {
   PlanTemplateOption,
   PLAN_TOOL_NAMES,
 } from '@docket/work/plan-draft-contract';
+import { TeamId } from '@docket/identity-access/ids';
+import { OptionalChoice } from '@docket/work/work-template-blueprint';
 import { agentSession, db } from '@docket/db';
 import { planCounts } from '@docket/work/plan-draft';
 import type { InitiativeId } from '@docket/work/ids';
@@ -44,6 +47,7 @@ import {
   loadOwnedPlan,
   patchPlan,
   planHref,
+  presentPlan,
 } from '../lib/plan-draft/store';
 import { WIDGET, widgetMeta } from './apps';
 import type { McpContext } from './auth';
@@ -66,9 +70,18 @@ const PRIVATE_DRAFT_ANNOTATIONS = {
 const planIdParam = z.string().min(1);
 
 const planCountsSchema = z.object({
+  initiatives: z.number().int(),
+  programs: z.number().int(),
+  milestones: z.number().int(),
   projects: z.number().int(),
   tasks: z.number().int(),
   draft: z.number().int(),
+});
+
+const BlueprintOptionInput = z.object({
+  previewToken: z.string().min(1).optional(),
+  creationTeamId: TeamId.optional(),
+  optionalChoices: z.array(OptionalChoice).optional(),
 });
 
 /**
@@ -119,6 +132,50 @@ export function registerPlanDraftTools(
   registerPlanCommit(server, ctx);
 }
 
+const planReadOutputSchema = {
+  planId: z.string(),
+  organizationId: z.string(),
+  rootInitiativeId: z.string().nullable(),
+  sessionId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  href: z.string(),
+  title: z.string(),
+  status: z.string(),
+  revision: z.number().int(),
+  counts: planCountsSchema,
+  document: PlanDocument,
+  objects: z.record(z.string(), PlanObjectSnapshot),
+  existingTruncated: z.boolean(),
+  templates: z
+    .array(PlanTemplateOption)
+    .describe('Visible templates with metadata, defaults, and bodies.'),
+  people: z.array(PlanRosterPerson),
+  teams: z.array(PlanRosterTeam),
+};
+
+async function presentedPlanResult(row: PlanDraftRow) {
+  const [presented, templates, roster, existingTruncated] = await Promise.all([
+    presentPlan(row),
+    listPlanTemplates(row),
+    listPlanRoster(row),
+    isExistingWorkTruncated(row),
+  ]);
+  return jsonResult({
+    ...planSummary(row),
+    organizationId: presented.organizationId,
+    rootInitiativeId: presented.rootInitiativeId,
+    sessionId: presented.sessionId,
+    createdAt: presented.createdAt,
+    updatedAt: presented.updatedAt,
+    document: presented.document,
+    objects: presented.objects,
+    existingTruncated,
+    templates,
+    ...roster,
+  });
+}
+
 /** Register plan_start: open or resume the plan this conversation shapes. */
 function registerPlanStart(server: McpRegistrar, ctx: McpContext, sessionId: string | null): void {
   server.registerTool(
@@ -126,31 +183,16 @@ function registerPlanStart(server: McpRegistrar, ctx: McpContext, sessionId: str
     {
       title: 'Start a plan',
       description:
-        'Open a planning draft on the canvas, or reopen the one on an initiative.\n\nUse it as soon as the person describes initiative-sized work, and say so in a sentence. Generally use a fitting template: read its literal Markdown body and fill its sections with work-specific content. Returns the document, its link, the templates each kind may apply with their full bodies, and the workspace roster — `people` and `teams` are where `assigneeId`, `leadId`, `ownerId`, and `teamId` come from, so assign by picking a name from it. A plan on an existing initiative also shows the projects already under it and their open tasks as created nodes: put draft tasks under them and draw dependencies to and from them by their refs. Nothing is created until `plan_commit`.',
+        'Open or reopen a planning draft on the canvas. Returns document, live objects, templates, and roster (humans and agents). Nothing is created until plan_commit.\n\nUse when the person describes initiative-sized work. Generally apply a fitting template and fill its Markdown sections. A rooted plan includes existing programs, projects, milestones, open tasks/subtasks, and edges. Put draft work under them by ref.',
       inputSchema: {
         orgId: orgIdParam,
         initiative: z
           .string()
           .optional()
-          .describe(`An existing initiative to plan under, when there is one. ${DESCRIPTOR_HINT}`),
+          .describe(`Existing initiative to root on. ${DESCRIPTOR_HINT}`),
         title: z.string().min(1).max(200).optional(),
       },
-      outputSchema: {
-        planId: z.string(),
-        href: z.string(),
-        title: z.string(),
-        status: z.string(),
-        revision: z.number().int(),
-        counts: planCountsSchema,
-        document: PlanDocument,
-        templates: z
-          .array(PlanTemplateOption)
-          .describe(
-            'Visible templates with their literal Markdown bodies. Generally choose one relevant to the work, preserve its structure, and fill its sections.',
-          ),
-        people: z.array(PlanRosterPerson),
-        teams: z.array(PlanRosterTeam),
-      },
+      outputSchema: planReadOutputSchema,
       _meta: { ...PRIVATE_DRAFT_META },
       annotations: PRIVATE_DRAFT_ANNOTATIONS,
     },
@@ -172,13 +214,7 @@ function registerPlanStart(server: McpRegistrar, ctx: McpContext, sessionId: str
           sessionId: hostSessionId,
         });
         const row = hostSessionId ? await attachPlanSession(created, hostSessionId) : created;
-        const roster = await listPlanRoster(row);
-        return jsonResult({
-          ...planSummary(row),
-          document: await visiblePlanDocument(row),
-          templates: await listPlanTemplates(row),
-          ...roster,
-        });
+        return presentedPlanResult(row);
       }),
   );
 }
@@ -190,24 +226,15 @@ function registerPlanRead(server: McpRegistrar, ctx: McpContext): void {
     {
       title: 'Read a plan',
       description:
-        'The plan document, its revision, the workspace roster, and visible template bodies for all four supported work kinds. Generally use a relevant template’s Markdown structure when writing descriptions.\n\nRead it at the start of each turn while a plan is active, since the person may have edited the canvas, and pass the revision to `plan_draft`. `people` and `teams` are the ids to assign work with.',
-      inputSchema: { planId: planIdParam },
-      outputSchema: {
-        planId: z.string(),
-        href: z.string(),
-        title: z.string(),
-        status: z.string(),
-        revision: z.number().int(),
-        counts: planCountsSchema,
-        document: PlanDocument,
-        templates: z
-          .array(PlanTemplateOption)
-          .describe(
-            'Visible templates and their full literal Markdown bodies. Match targetType to the node kind.',
-          ),
-        people: z.array(PlanRosterPerson),
-        teams: z.array(PlanRosterTeam),
+        'Read a plan document, live objects, revision, roster (humans and agents), and visible templates. Pass refreshExisting to sync new linked work.\n\nRead at the start of each turn while a plan is active and pass the revision to plan_draft. Default reads do not mutate the revision.',
+      inputSchema: {
+        planId: planIdParam,
+        refreshExisting: z
+          .boolean()
+          .optional()
+          .describe('Sync newly linked existing work and edges into the rooted plan.'),
       },
+      outputSchema: planReadOutputSchema,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -217,13 +244,9 @@ function registerPlanRead(server: McpRegistrar, ctx: McpContext): void {
     },
     (input) =>
       runTool(async () => {
-        const row = await loadOwnedPlan(ownerOf(ctx), input.planId);
-        return jsonResult({
-          ...planSummary(row),
-          document: await visiblePlanDocument(row),
-          templates: await listPlanTemplates(row),
-          ...(await listPlanRoster(row)),
-        });
+        const loaded = await loadOwnedPlan(ownerOf(ctx), input.planId);
+        const row = input.refreshExisting === true ? await refreshExistingWork(loaded) : loaded;
+        return presentedPlanResult(row);
       }),
   );
 }
@@ -276,6 +299,54 @@ function registerPlanDraft(server: McpRegistrar, ctx: McpContext): void {
   );
 }
 
+interface PlanCommitInput {
+  readonly planId: string;
+  readonly refs: readonly string[];
+  readonly withoutTemplateReason?: string | undefined;
+  readonly withoutTemplateReasons?: Readonly<Record<string, string>> | undefined;
+  readonly blueprintOptions?:
+    Readonly<Record<string, z.infer<typeof BlueprintOptionInput>>> | undefined;
+}
+
+async function executePlanCommit(ctx: McpContext, input: PlanCommitInput) {
+  const ownerUserId = ownerOf(ctx);
+  const row = await loadOwnedPlan(ownerUserId, input.planId);
+  if (row.status === 'archived') throw new NotFoundError('Plan not found');
+  const actorCtx = await scopedActor(ctx, row.organizationId, 'work:write');
+  await authorize(actorCtx, 'contribute', {
+    kind: 'organization',
+    id: row.organizationId,
+    orgId: row.organizationId,
+  });
+  const selection = await requirePlanTemplateDecisions(
+    row,
+    { actorId: actorCtx.actorId, scopes: ctx.scopes },
+    input.refs,
+    input.withoutTemplateReason,
+    input.withoutTemplateReasons,
+  );
+  if (selection) return selection;
+  const result = await commitPlanNodes({
+    row,
+    refs: input.refs,
+    actorId: actorCtx.actorId,
+    origin: originFor(PLAN_TOOL_NAMES.commit),
+    ...(input.blueprintOptions ? { blueprintOptions: input.blueprintOptions } : {}),
+  });
+  const created = result.placed.filter((item) => item.created).length;
+  return jsonResult({
+    planId: result.row.id,
+    revision: result.row.revision,
+    status: result.row.status,
+    counts: planCounts(result.row.document),
+    placed: result.placed,
+    created,
+    matched: result.placed.length - created,
+    createdCounts: result.createdCounts,
+    changeSetId: result.changeSetId,
+  });
+}
+
 /** Register plan_commit: confirm part of the plan into real records. */
 function registerPlanCommit(server: McpRegistrar, ctx: McpContext): void {
   server.registerTool(
@@ -288,8 +359,16 @@ function registerPlanCommit(server: McpRegistrar, ctx: McpContext): void {
         planId: planIdParam,
         refs: z.array(z.string()).min(1).max(200),
         withoutTemplateReason: templateDecisionFields.withoutTemplateReason.describe(
-          'Why untemplated nodes and their unconfirmed ancestors use freeform content. Omit when those nodes have an applied template or no eligible templates exist.',
+          'Fallback reason when untemplated nodes use freeform content.',
         ),
+        withoutTemplateReasons: z
+          .record(z.string(), z.string().trim().min(1).max(500))
+          .optional()
+          .describe('Per-ref reasons when untemplated nodes use freeform content.'),
+        blueprintOptions: z
+          .record(z.string(), BlueprintOptionInput)
+          .optional()
+          .describe('Per-ref blueprint choices, creationTeamId, or previewToken.'),
       },
       outputSchema: {
         planId: z.string(),
@@ -315,43 +394,7 @@ function registerPlanCommit(server: McpRegistrar, ctx: McpContext): void {
         openWorldHint: false,
       },
     },
-    (input) =>
-      runTool(async () => {
-        const ownerUserId = ownerOf(ctx);
-        const row = await loadOwnedPlan(ownerUserId, input.planId);
-        if (row.status === 'archived') throw new NotFoundError('Plan not found');
-        const actorCtx = await scopedActor(ctx, row.organizationId, 'work:write');
-        await authorize(actorCtx, 'contribute', {
-          kind: 'organization',
-          id: row.organizationId,
-          orgId: row.organizationId,
-        });
-        const selection = await requirePlanTemplateDecisions(
-          row,
-          { actorId: actorCtx.actorId, scopes: ctx.scopes },
-          input.refs,
-          input.withoutTemplateReason,
-        );
-        if (selection) return selection;
-        const result = await commitPlanNodes({
-          row,
-          refs: input.refs,
-          actorId: actorCtx.actorId,
-          origin: originFor(PLAN_TOOL_NAMES.commit),
-        });
-        const created = result.placed.filter((item) => item.created).length;
-        return jsonResult({
-          planId: result.row.id,
-          revision: result.row.revision,
-          status: result.row.status,
-          counts: planCounts(result.row.document),
-          placed: result.placed,
-          created,
-          matched: result.placed.length - created,
-          createdCounts: result.createdCounts,
-          changeSetId: result.changeSetId,
-        });
-      }),
+    (input) => runTool(() => executePlanCommit(ctx, input)),
   );
 }
 

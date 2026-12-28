@@ -47,6 +47,7 @@ import { resolveStateTransition } from '../../mcp/tools-shared';
 import { loadOwnedPlan, ownerActorInOrg, type PlanDraftRow } from './store';
 import { preparePlanTemplate } from './template-defaults';
 import { authorizePlanCommit } from './commit-authorization';
+import { toOrganizeItem } from './commit-item';
 import {
   createPlacementForest,
   prepareForestItem,
@@ -68,6 +69,16 @@ export interface CommitPlanResult {
   readonly changeSetId: string | null;
 }
 
+import type { TeamId } from '@docket/identity-access/ids';
+import type { OptionalChoice } from '@docket/work/work-template-blueprint';
+
+/** Per-node blueprint selection options passed at commit. */
+export interface PlanBlueprintOption {
+  readonly previewToken?: string | undefined;
+  readonly creationTeamId?: TeamId | undefined;
+  readonly optionalChoices?: readonly OptionalChoice[] | undefined;
+}
+
 /** What {@link commitPlanNodes} needs from its caller. */
 export interface CommitPlanInput {
   readonly row: PlanDraftRow;
@@ -75,32 +86,7 @@ export interface CommitPlanInput {
   /** The owner's actor in the plan's workspace, already authorized to contribute. */
   readonly actorId: string;
   readonly origin: RecordedOrigin;
-}
-
-/** The parent a node lands under when that parent is already real. */
-function existingParentRefs(
-  node: PlanNode,
-  byRef: ReadonlyMap<string, PlanNode>,
-  closure: ReadonlySet<string>,
-): Pick<OrganizeItem, 'parent' | 'project' | 'program' | 'initiative'> {
-  if (node.parentRef === null) return {};
-  if (closure.has(node.parentRef)) return { parent: node.parentRef };
-  const parent = byRef.get(node.parentRef);
-  const objectId = parent?.objectId ?? null;
-  if (!parent || objectId === null) return {};
-  switch (parent.kind) {
-    case 'project':
-      return { project: objectId };
-    case 'program':
-      return { program: objectId };
-    case 'initiative':
-      return { initiative: objectId };
-    case 'task':
-      // A subtask whose feature task is already real carries no organize descriptor — there is no
-      // "parent task" field on an item — so it is resolved separately by
-      // {@link loadConfirmedParentTasks} and applied straight onto the placement.
-      return {};
-  }
+  readonly blueprintOptions?: Readonly<Record<string, PlanBlueprintOption>> | undefined;
 }
 
 /** Where a subtask's feature task already lives, once that task is a real record. */
@@ -173,38 +159,6 @@ interface CommitContext {
   readonly changes: RecordedChange[];
 }
 
-/** Project a plan node onto the organize item shape the placement walk understands. */
-function toOrganizeItem(
-  node: PlanNode,
-  byRef: ReadonlyMap<string, PlanNode>,
-  closure: ReadonlySet<string>,
-): OrganizeItem {
-  const { fields } = node;
-  return {
-    ref: node.ref,
-    kind: node.kind,
-    title: fields.title,
-    summary: fields.summary,
-    description: fields.description,
-    health: fields.health,
-    visibility: fields.visibility,
-    updateCadence: fields.updateCadence,
-    labelIds: fields.labelIds,
-    template: node.templateId ?? undefined,
-    workTypeVersionId: node.workTypeVersionId,
-    status: node.kind === 'task' ? undefined : fields.status,
-    ...existingParentRefs(node, byRef, closure),
-    ...(fields.assigneeId ? { assignee: fields.assigneeId } : {}),
-    ...(fields.ownerId ? { owner: fields.ownerId } : {}),
-    ...(fields.leadId ? { lead: fields.leadId } : {}),
-    ...(fields.teamId ? { team: fields.teamId } : {}),
-    ...(fields.priority !== undefined ? { priority: fields.priority } : {}),
-    ...(node.kind === 'task' && fields.status !== undefined ? { state: fields.status } : {}),
-    ...(fields.dueDate ? { dueDate: fields.dueDate } : {}),
-    ...(fields.targetDate ? { targetDate: fields.targetDate } : {}),
-  };
-}
-
 /** The document with every placed node marked confirmed and carrying its real id. */
 function confirmDocument(
   document: PlanDocument,
@@ -255,17 +209,24 @@ interface CommitLanding {
   readonly landingTeamId: string;
 }
 
+interface PlacePreparedInput {
+  readonly tx: Tx;
+  readonly landing: CommitLanding;
+  readonly prepared: readonly PreparedItem[];
+  readonly confirmedParents: ReadonlyMap<string, ConfirmedParentTask>;
+  readonly byRef: ReadonlyMap<string, PlanNode>;
+  readonly blueprintOptions: Readonly<Record<string, PlanBlueprintOption>> | undefined;
+  readonly ledger: PlacementLedger;
+}
+
 /** Place every prepared item in order, recording what each became on the ledger. */
-async function placePrepared(
-  tx: Tx,
-  landing: CommitLanding,
-  prepared: readonly PreparedItem[],
-  confirmedParents: ReadonlyMap<string, ConfirmedParentTask>,
-  ledger: PlacementLedger,
-): Promise<PreparedPlacementForest> {
+async function placePrepared(params: PlacePreparedInput): Promise<PreparedPlacementForest> {
+  const { tx, landing, prepared, confirmedParents, byRef, blueprintOptions, ledger } = params;
   const forest = await createPlacementForest(tx, landing.orgId, landing.actorId);
   for (const entry of prepared) {
-    const at = placementFor(entry.item, entry.refs, { ...ledger, confirmedParents });
+    const milestoneRef = byRef.get(entry.item.ref)?.fields.milestoneRef ?? null;
+    const at = placementFor(entry.item, entry.refs, { ...ledger, confirmedParents }, milestoneRef);
+    const bp = blueprintOptions?.[entry.item.ref];
     const placed = await prepareForestItem(tx, forest, {
       origin: landing.origin,
       orgId: landing.orgId,
@@ -274,16 +235,85 @@ async function placePrepared(
       templateId: entry.item.template,
       at,
       teamId: entry.refs.teamId ?? landing.landingTeamId,
+      leadTeamId: entry.refs.leadTeamId,
+      cycleId: entry.refs.cycleId,
       state: entry.state,
       assigneeId: entry.refs.assigneeId,
+      delegateId: entry.refs.delegateId,
       ownerId: entry.refs.ownerId,
       leadId: entry.refs.leadId,
+      ...(bp
+        ? {
+            blueprint: {
+              previewToken: bp.previewToken,
+              creationTeamId: bp.creationTeamId,
+              optionalChoices: bp.optionalChoices ?? [],
+            },
+          }
+        : {}),
     });
     ledger.placed.push(placed);
     ledger.placedByRef.set(entry.item.ref, placed);
     if (placed.kind === 'task') ledger.projectByRef.set(entry.item.ref, at.projectId);
   }
   return forest;
+}
+
+interface CommitRunState {
+  readonly input: CommitPlanInput;
+  readonly closure: ReadonlySet<string>;
+  readonly byRef: ReadonlyMap<string, PlanNode>;
+  readonly prepared: readonly PreparedItem[];
+  readonly confirmedParents: ReadonlyMap<string, ConfirmedParentTask>;
+  readonly landingTeamId: string;
+  readonly firstTitle: string | undefined;
+  readonly ledger: PlacementLedger;
+}
+
+async function runCommitTransaction(run: CommitRunState) {
+  const { input, closure, byRef, prepared, confirmedParents, landingTeamId, firstTitle, ledger } =
+    run;
+  const orgId = input.row.organizationId;
+  const { actorId } = input;
+  const origin = planOrigin(input.origin, input.row);
+  let outcome: { readonly row: PlanDraftRow; readonly changeSetId: string | null } | undefined;
+  await serializableTx(async (tx) => {
+    resetPlacementLedger(ledger);
+    outcome = undefined;
+    await authorizePlanCommit({ document: input.row.document, closure, orgId, actorId }, tx);
+    const forest = await placePrepared({
+      tx,
+      landing: { orgId, actorId, landingTeamId, origin },
+      prepared,
+      confirmedParents,
+      byRef,
+      blueprintOptions: input.blueprintOptions,
+      ledger,
+    });
+    const context: CommitContext = {
+      tx,
+      orgId,
+      document: input.row.document,
+      byRef,
+      placedByRef: ledger.placedByRef,
+      changes: ledger.changes,
+    };
+    const links = await preparePlanLinks({ ...context, actorId }, forest);
+    const mutation = await applyPlacementForest(tx, forest, planLinkDependencies(links));
+    ledger.changes.push(...mutation.changes, ...(await applyPlanLinks(tx, orgId, links, actorId)));
+    ledger.effects.push(...mutation.effects);
+    ledger.parentTaskIds.push(...mutation.parentTaskIds);
+    const settled = await settleCreationParents(tx, orgId, ledger.parentTaskIds);
+    ledger.changes.push(...settled.changes);
+    ledger.effects.push(...settled.effects);
+    outcome = await finalizeCommit(
+      context,
+      { row: input.row, actorId, origin, firstTitle },
+      ledger.placed,
+    );
+    await rememberBlueprintReceipt(tx, mutation.created, outcome.changeSetId);
+  });
+  return outcome;
 }
 
 /**
@@ -307,15 +337,12 @@ export async function commitPlanNodes(input: CommitPlanInput): Promise<CommitPla
     if (!node) throw new Error('closure named an unknown ref');
     return toOrganizeItem(node, byRef, closure);
   });
-
   const ordered = inParentOrder(items);
   assertPriorities(ordered);
   const landing = await resolveLandingTarget(orgId, actorId);
   if (!landing) throw new NotFoundError('No team to plan into');
-
   const prepared = await prepareItems({ orgId, actorId, byRef }, ordered, landing);
   const confirmedParents = await loadConfirmedParentTasks(orgId, closureRefs, byRef, closure);
-
   const ledger: PlacementLedger = {
     effects: [],
     placed: [],
@@ -324,53 +351,25 @@ export async function commitPlanNodes(input: CommitPlanInput): Promise<CommitPla
     changes: [],
     parentTaskIds: [],
   };
-  const { placed, placedByRef, changes } = ledger;
-  let outcome: { readonly row: PlanDraftRow; readonly changeSetId: string | null } | undefined;
-
-  await serializableTx(async (tx) => {
-    resetPlacementLedger(ledger);
-    outcome = undefined;
-    await authorizePlanCommit({ document: row.document, closure, orgId, actorId }, tx);
-    const forest = await placePrepared(
-      tx,
-      { orgId, actorId, landingTeamId: landing.teamId, origin: planOrigin(input.origin, row) },
-      prepared,
-      confirmedParents,
-      ledger,
-    );
-    const context: CommitContext = {
-      tx,
-      orgId,
-      document: row.document,
-      byRef,
-      placedByRef,
-      changes,
-    };
-    const links = await preparePlanLinks(context, forest);
-    const mutation = await applyPlacementForest(tx, forest, planLinkDependencies(links));
-    ledger.changes.push(...mutation.changes, ...(await applyPlanLinks(tx, orgId, links)));
-    ledger.effects.push(...mutation.effects);
-    ledger.parentTaskIds.push(...mutation.parentTaskIds);
-    const settled = await settleCreationParents(tx, orgId, ledger.parentTaskIds);
-    ledger.changes.push(...settled.changes);
-    ledger.effects.push(...settled.effects);
-    outcome = await finalizeCommit(
-      context,
-      { row, actorId, origin: planOrigin(input.origin, row), firstTitle: ordered[0]?.title },
-      placed,
-    );
-    await rememberBlueprintReceipt(tx, mutation.created, outcome.changeSetId);
+  const outcome = await runCommitTransaction({
+    input,
+    closure,
+    byRef,
+    prepared,
+    confirmedParents,
+    landingTeamId: landing.teamId,
+    firstTitle: ordered[0]?.title,
+    ledger,
   });
-
   deferWorkCreationEffects(ledger.effects);
-
   /* v8 ignore next -- @preserve defensive: the transaction always sets the outcome */
   if (!outcome) throw new Error('plan commit produced no outcome');
-  // A plan has no milestone nodes, so nothing placed here is one; the filter states that for the
-  // type the result carries.
-  const planPlaced: PlanPlaced[] = placed.flatMap((entry) =>
-    entry.kind === 'milestone' ? [] : [{ ...entry, kind: entry.kind }],
-  );
+  const planPlaced: PlanPlaced[] = ledger.placed.map((entry) => ({
+    ref: entry.ref,
+    kind: entry.kind,
+    id: entry.id,
+    created: entry.created,
+  }));
   return {
     row: outcome.row,
     placed: planPlaced,
@@ -458,20 +457,42 @@ function subtaskParent(
  * feature task shows up in the same project as the feature — the real subtask route does the same
  * inheritance, and a plan should not be the one path that drops it.
  */
+function nodeMilestoneFallback(
+  local: Placed | undefined,
+  milestoneRef: string | null,
+  placedByRef: ReadonlyMap<string, Placed>,
+  fallback: string | null,
+): string | null {
+  if (local?.kind === 'milestone') return local.id;
+  if (milestoneRef !== null) {
+    const placedMilestone = placedByRef.get(milestoneRef);
+    if (placedMilestone) return placedMilestone.id;
+  }
+  return fallback;
+}
+
+function resolveProjectId(
+  local: Placed | undefined,
+  parentTask: ConfirmedParentTask | undefined,
+  fallback: string | null,
+): string | null {
+  if (local?.kind === 'project') return local.id;
+  return local?.projectId ?? parentTask?.projectId ?? fallback;
+}
+
 function placementFor(
   item: OrganizeItem,
   refs: Awaited<ReturnType<typeof resolveItem>>,
   context: PlacementContext,
+  milestoneRef: string | null = null,
 ): Placement {
   const local = item.parent === undefined ? undefined : context.placedByRef.get(item.parent);
-  const localId = (kind: Placed['kind']): string | undefined =>
-    local?.kind === kind ? local.id : undefined;
   const parentTask = subtaskParent(item, context);
   return {
-    projectId: localId('project') ?? parentTask?.projectId ?? refs.projectId,
-    programId: localId('program') ?? refs.programId,
-    initiativeId: localId('initiative') ?? refs.initiativeId,
-    milestoneId: refs.milestoneId,
+    projectId: resolveProjectId(local, parentTask, refs.projectId),
+    programId: local?.kind === 'program' ? local.id : refs.programId,
+    initiativeId: local?.kind === 'initiative' ? local.id : refs.initiativeId,
+    milestoneId: nodeMilestoneFallback(local, milestoneRef, context.placedByRef, refs.milestoneId),
     parentTaskId: parentTask?.taskId ?? null,
   };
 }

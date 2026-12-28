@@ -291,35 +291,37 @@ earlier draft of this section listed twenty-six that mapped roughly 1:1 onto SQL
 surface could not express ordinary sentences ("reassign Sarah's open work to me" needed a name→id
 lookup, a filtered query, and a bulk write, and offered none of the three) and was replaced.
 
-| Tool              | readOnly | destructive | idempotent | openWorld | Scope                            | Widget          |
-| ----------------- | :------: | :---------: | :--------: | :-------: | -------------------------------- | --------------- |
-| `workspaces`      |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `get_skill`       |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `list_templates`  |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `list_work`       |  **T**   |      F      |     T      |     F     | `work:read`                      | `work-list`     |
-| `find`            |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `get`             |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `brief`           |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `retrospect`      |  **T**   |      F      |     T      |     F     | `work:read`                      | —               |
-| `capture`         |    F     |      F      |     F      |     F     | `work:write`                     | `change-report` |
-| `organize`        |    F     |      F      |   **T**    |     F     | `work:write`                     | `change-report` |
-| `update`          |    F     |    **T**    |     T      |     F     | `work:write`                     | `change-report` |
-| `link`            |    F     |    **T**    |     T      |     F     | `work:write`                     | —               |
-| `archive`         |    F     |    **T**    |     T      |     F     | `work:write`                     | `change-report` |
-| `define_labels`   |    F     |      F      |   **T**    |     F     | `work:write`                     | `change-report` |
-| `define_template` |    F     |      F      |     F      |     F     | `work:write`                     | `change-report` |
-| `milestones`      |    F     |    **T**    |     F      |     F     | `work:read` (list), `work:write` | —               |
-| `people`          |    F     |      F      |     F      |     F     | `work:read` (find), `work:write` | —               |
-| `comment`         |    F     |      F      |     F      |     F     | `work:write`                     | —               |
-| `report_status`   |    F     |      F      |     F      |     F     | `work:write`                     | —               |
-| `plan_day`        |    F     |      F      |     T      |     F     | `work:write`                     | —               |
-| `undo`            |    F     |    **T**    |     T      |     F     | `work:write`                     | —               |
-| `link_external`   |    F     |      F      |     T      |   **T**   | `connectors:link`                | —               |
-| `run_agent`       |    F     |      F      |     F      |   **T**   | `agents:run`                     | —               |
-| `manage_session`  |    F     |    **T**    |     T      |     F     | `agents:run`                     | —               |
-| `next_work`       |    F     |      F      |     F      |     F     | `work:write`                     | —               |
-| `submit_work`     |    F     |      F      |     F      |     F     | `work:write`                     | —               |
-| `import_work`     |    F     |      F      |     F      |     F     | `work:write`                     | —               |
+| Tool              | readOnly | destructive | idempotent | openWorld | Scope                             | Widget          |
+| ----------------- | :------: | :---------: | :--------: | :-------: | --------------------------------- | --------------- |
+| `workspaces`      |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `get_skill`       |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `list_templates`  |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `list_work`       |  **T**   |      F      |     T      |     F     | `work:read`                       | `work-list`     |
+| `find`            |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `get`             |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `brief`           |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `retrospect`      |  **T**   |      F      |     T      |     F     | `work:read`                       | —               |
+| `capture`         |    F     |      F      |     F      |     F     | `work:write`                      | `change-report` |
+| `organize`        |    F     |      F      |   **T**    |     F     | `work:write`                      | `change-report` |
+| `update`          |    F     |    **T**    |     T      |     F     | `work:write`                      | `change-report` |
+| `link`            |    F     |    **T**    |     T      |     F     | `work:write`                      | —               |
+| `archive`         |    F     |    **T**    |     T      |     F     | `work:write`                      | `change-report` |
+| `define_labels`   |    F     |      F      |   **T**    |     F     | `work:read` (list), `work:write`  | `change-report` |
+| `define_template` |    F     |      F      |     F      |     F     | `work:write`                      | `change-report` |
+| `milestones`      |    F     |    **T**    |     F      |     F     | `work:read` (list), `work:write`  | —               |
+| `people`          |    F     |      F      |     F      |     F     | `work:read` (find), `work:write`  | —               |
+| `comment`         |    F     |      F      |     F      |     F     | `work:write`                      | —               |
+| `report_status`   |    F     |      F      |     F      |     F     | `work:write`                      | —               |
+| `plan_day`        |    F     |      F      |     T      |     F     | `work:write` (mutations)          | —               |
+| `weekly_plan`     |    F     |      F      |     T      |     F     | `work:read` (reads), `work:write` | —               |
+| `day_loop`        |    F     |      F      |     T      |     F     | `work:read` (reads), `work:write` | —               |
+| `undo`            |    F     |    **T**    |     T      |     F     | `work:write`                      | —               |
+| `link_external`   |    F     |      F      |     T      |   **T**   | `connectors:link`                 | —               |
+| `run_agent`       |    F     |      F      |     F      |   **T**   | `agents:run`                      | —               |
+| `manage_session`  |    F     |    **T**    |     T      |     F     | `agents:run`                      | —               |
+| `next_work`       |    F     |      F      |     F      |     F     | `work:write`                      | —               |
+| `submit_work`     |    F     |      F      |     F      |     F     | `work:write`                      | —               |
+| `import_work`     |    F     |      F      |     F      |     F     | `work:write`                      | —               |
 
 `attach_session_context` (`work:write`) is registered only for a connected OAuth client, because only
 one holds work from the queue.
@@ -339,12 +341,13 @@ and cannot be widened through them.
 Four more belong to the planning canvas (`planning-canvas.md`). They act on a personal plan draft,
 so they too resolve only a user principal; a registered agent is told the plan does not exist.
 
-| Tool          | readOnly | destructive | idempotent | openWorld | Scope        | Widget          | Approval        |
-| ------------- | :------: | :---------: | :--------: | :-------: | ------------ | --------------- | --------------- |
-| `plan_start`  |    F     |      F      |     T      |     F     | `work:read`  | —               | `private_draft` |
-| `plan_read`   |  **T**   |      F      |     T      |     F     | `work:read`  | —               | —               |
-| `plan_draft`  |    F     |      F      |     T      |     F     | `work:read`  | —               | `private_draft` |
-| `plan_commit` |    F     |      F      |     T      |     F     | `work:write` | `change-report` | —               |
+| Tool          | readOnly | destructive | idempotent | openWorld | Scope                                 | Widget          | Approval        |
+| ------------- | :------: | :---------: | :--------: | :-------: | ------------------------------------- | --------------- | --------------- |
+| `plan_start`  |    F     |      F      |     T      |     F     | `work:read`                           | —               | `private_draft` |
+| `plan_read`   |  **T**   |      F      |     T      |     F     | `work:read`                           | —               | —               |
+| `plan_draft`  |    F     |      F      |     T      |     F     | `work:read`                           | —               | `private_draft` |
+| `plan_commit` |    F     |      F      |     T      |     F     | `work:write`                          | `change-report` | —               |
+| `plans`       |    F     |      F      |     T      |     F     | `work:read` (`archive`: `work:write`) | —               | —               |
 
 `plan_commit` is idempotent for the same reason `organize` is: it reuses the same reconciling
 placement, so confirming a part twice matches rather than duplicates.
@@ -439,10 +442,10 @@ to a project or program they matched rather than created, is recorded so `undo` 
 | ---------------- | ------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `blocks`         | task → task                          | `task_dependency`                          | `link`; `plan_draft` edge                                                                        |
 | `blocks`         | project → project                    | `project_dependency`                       | `link`; `plan_draft` edge                                                                        |
-| `relates_to`     | task ↔ task                          | `task_related_task` (canonical order)      | `link`                                                                                           |
+| `relates_to`     | task ↔ task                          | `task_related_task` (canonical order)      | `link`; `plan_draft` edge                                                                        |
 | `subtask_of`     | task → task (one parent)             | `task.parent_task_id`                      | `link` (linking to a new parent moves it); `organize` and `plan_draft` parent                    |
 | `contributes_to` | project or program → initiative      | `initiative_project`, `initiative_program` | `link`; `update` `set.initiatives` (add, remove, replace); `organize` and `plan_draft` placement |
-| `nested_under`   | initiative → initiative (one parent) | `initiative_hierarchy_link`                | `link` (nesting under a new parent moves it)                                                     |
+| `nested_under`   | initiative → initiative (one parent) | `initiative_hierarchy_link`                | `link` (nesting under a new parent moves it); `plan_draft` edge                                  |
 
 `link` works out which graph a `blocks` call writes from its endpoints: two task ids write the task
 graph, two projects (by id or name) the project graph. A pair a relation does not join — a task and

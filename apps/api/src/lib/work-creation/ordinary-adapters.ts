@@ -24,16 +24,21 @@ export async function commandForPlacedWork(
     },
     ...(item.labelIds === undefined ? {} : { labelIds: item.labelIds }),
   };
+  const command = {
+    caller,
+    invocation,
+    ...(input.blueprint ? { blueprint: input.blueprint } : {}),
+  };
   const body = placementBody(input);
   switch (item.kind) {
     case 'initiative':
-      return { caller, kind: item.kind, invocation, body: InitiativeCreate.parse(body) };
+      return { ...command, kind: item.kind, body: InitiativeCreate.parse(body) };
     case 'program':
-      return { caller, kind: item.kind, invocation, body: ProgramCreate.parse(body) };
+      return { ...command, kind: item.kind, body: ProgramCreate.parse(body) };
     case 'project':
-      return { caller, kind: item.kind, invocation, body: ProjectCreate.parse(body) };
+      return { ...command, kind: item.kind, body: ProjectCreate.parse(body) };
     case 'task':
-      return { caller, kind: item.kind, invocation, body: TaskCreate.parse(body) };
+      return { ...command, kind: item.kind, body: TaskCreate.parse(body) };
     case 'milestone':
       throw new Error('Milestone placement uses the existing milestone writer');
   }
@@ -51,20 +56,30 @@ function placementBody(input: PlaceInput) {
     title: item.title,
     ownerId: input.ownerId ?? undefined,
     leadId: input.leadId ?? undefined,
+    leadTeamId: input.leadTeamId ?? undefined,
     teamId: input.teamId,
     programId: at.programId ?? undefined,
     projectId: at.projectId ?? undefined,
     milestoneId: at.milestoneId ?? undefined,
+    cycleId: input.cycleId ?? undefined,
     parentTaskId: at.parentTaskId ?? undefined,
     assigneeId: input.assigneeId ?? undefined,
+    delegateId: input.delegateId ?? undefined,
+    relatedTaskIds: item.relatedTaskIds,
     health: item.health,
     priority: item.priority,
     status: item.status,
     state: input.state.state,
     updateCadence: item.updateCadence,
     visibility: item.visibility,
+    goal: item.goal,
+    startDate: item.startDate,
+    startDateResolution: item.startDateResolution,
     targetDate: item.targetDate,
+    targetDateResolution: item.targetDateResolution,
     dueDate: item.dueDate,
+    estimate: item.estimate,
+    estimateMinutes: item.estimateMinutes,
     labelIds: item.labelIds,
     labels: item.labelIds,
     initiativeIds: at.initiativeId ? [at.initiativeId] : [],

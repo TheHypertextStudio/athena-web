@@ -65,11 +65,13 @@ export const LabelDefinition = z.object({
 
 /** The MCP declaration for `define_labels`. */
 export const defineLabelsDefinition = {
-  title: 'Define labels',
+  title: 'Define or list labels',
   description:
-    'Create or edit label groups and labels in one call, matched by name. To put labels on work, use `update` with `set.labels`.\n\nGroups are applied first, so a label can join a group defined in the same call, and re-running the same call changes nothing. Creating a label needs contribute access; renaming, recoloring, regrouping or rescoping one, and any group change, needs manage access. An entry the caller may not write, or that clashes with an existing name, comes back in `skipped` with a reason while the rest still apply, and the whole call is reversible with `undo`.',
+    'List (`action: "list"`) or create/edit (`action: "define"`, default) label groups and labels. To put labels on work, use `update` with `set.labels`.\n\nGroups are applied first, so a label can join a group defined in the same call, and re-running the same call changes nothing. Listing needs work:read. Creating a label needs contribute access; renaming, recoloring, regrouping or rescoping one, and any group change, needs manage access. An entry the caller may not write, or that clashes with an existing name, comes back in `skipped` with a reason while the rest still apply, and the whole call is reversible with `undo`.',
   inputSchema: {
     orgId: orgIdParam,
+    action: z.enum(['define', 'list']).default('define'),
+    team: z.string().optional().describe('Optional team filter for action: "list".'),
     groups: z
       .array(GroupDefinition)
       .optional()
@@ -77,16 +79,13 @@ export const defineLabelsDefinition = {
     labels: z.array(LabelDefinition).optional().describe('Labels to create or edit.'),
   },
   outputSchema: {
-    changed: z.number().int().describe('How many groups and labels were created or edited.'),
-    listHref: z.string().describe('The labels settings page.'),
-    changes: z
-      .array(CatalogRowSchema)
-      .describe('Every entry the call wrote or matched, groups first, in call order.'),
-    skipped: z.array(CatalogSkipSchema).describe('Entries left alone, and why.'),
-    changeSetId: z
-      .string()
-      .nullable()
-      .describe('Pass to `undo` to take the whole call back. Null when nothing changed.'),
+    changed: z.number().int().optional(),
+    listHref: z.string().optional(),
+    changes: z.array(CatalogRowSchema).optional(),
+    skipped: z.array(CatalogSkipSchema).optional(),
+    changeSetId: z.string().nullable().optional(),
+    groups: z.array(z.unknown()).optional(),
+    labels: z.array(z.unknown()).optional(),
   },
   _meta: widgetMeta(WIDGET.changeReport),
   annotations: {

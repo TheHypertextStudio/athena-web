@@ -178,6 +178,7 @@ interface BuildProposalInput {
   readonly row: typeof dailyPlanDay.$inferSelect | undefined;
   readonly draft?: DailyPlanSnapshot | undefined;
   readonly expectedRevision?: number | undefined;
+  readonly maxPlannedMinutes?: number | undefined;
 }
 
 function existingSnapshot(input: BuildProposalInput): DailyPlanSnapshot | null {
@@ -285,6 +286,9 @@ export async function buildDailyProposal(
     ),
     windows: availability.windows,
     busy: [...availability.busy, ...external, ...activeBusy, ...recordedCommitments(actual)],
+    ...(input.maxPlannedMinutes !== undefined
+      ? { maxPlannedMinutes: input.maxPlannedMinutes }
+      : {}),
   });
   reportSlowProposal(started, times, candidates.length);
   return {

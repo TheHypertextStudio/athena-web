@@ -100,6 +100,88 @@ function recordOrganizeReceipt(
   });
 }
 
+interface OrganizeInput {
+  readonly orgId: string;
+  readonly items: readonly z.infer<typeof OrganizeItem>[];
+}
+
+async function executeOrganize(ctx: McpContext, input: OrganizeInput) {
+  const actorCtx = await scopedActor(ctx, input.orgId, 'work:write');
+  await authorize(actorCtx, 'contribute', {
+    kind: 'organization',
+    id: input.orgId,
+    orgId: input.orgId,
+  });
+  const ordered = inParentOrder([...input.items]);
+  assertPriorities(ordered);
+  const landing = await resolveLandingTarget(input.orgId, actorCtx.actorId);
+  if (!landing) throw new NotFoundError('No team to organize into');
+  const prepared = await prepareOrganizeItems(input.orgId, actorCtx.actorId, ordered, {
+    landing,
+    scopes: ctx.scopes,
+  });
+  if (!Array.isArray(prepared)) return prepared;
+  assertPriorities(prepared.map(({ item }) => item));
+  const result = await serializableTx(async (tx) => {
+    const forest = await createPlacementForest(tx, input.orgId, actorCtx.actorId);
+    for (const { item, refs, state, templateId } of prepared) {
+      const local = item.parent === undefined ? undefined : forest.byRef.get(item.parent);
+      await prepareForestItem(tx, forest, {
+        orgId: input.orgId,
+        actorId: actorCtx.actorId,
+        item,
+        templateId,
+        at: placementUnder(local, refs),
+        teamId: refs.teamId ?? landing.teamId,
+        leadTeamId: refs.leadTeamId,
+        cycleId: refs.cycleId,
+        state,
+        assigneeId: refs.assigneeId,
+        delegateId: refs.delegateId,
+        ownerId: refs.ownerId,
+        leadId: refs.leadId,
+      });
+    }
+    const mutation = await applyPlacementForest(tx, forest);
+    const settled = await settleCreationParents(tx, input.orgId, mutation.parentTaskIds);
+    const changes = [...mutation.changes, ...settled.changes];
+    const changeSetId = await recordOrganizeReceipt(tx, {
+      orgId: input.orgId,
+      actorId: actorCtx.actorId,
+      placed: mutation.placed,
+      changes,
+      links: [],
+      firstTitle: ordered[0]?.title,
+      createdCount: mutation.created.length,
+    });
+    await rememberBlueprintReceipt(tx, mutation.created, changeSetId);
+    return {
+      placed: [...mutation.placed],
+      changes,
+      effects: [...mutation.effects, ...settled.effects],
+      changeSetId,
+    };
+  });
+  const { placed, changes, changeSetId } = result;
+  deferWorkCreationEffects([
+    ...result.effects,
+    {
+      kind: 'tool-activity',
+      dedupeKey: `activity:${changeSetId ?? 'empty'}`,
+      orgId: input.orgId,
+      actorId: actorCtx.actorId,
+      changes,
+    },
+  ]);
+  const created = placed.filter((row) => row.created).length;
+  return jsonResult({
+    placed: await placedWithContainers(input.orgId, placed, refsByItem(prepared)),
+    created,
+    matched: placed.length - created,
+    changeSetId,
+  });
+}
+
 /** Register `organize` on `server`. */
 export function registerOrganizeTool(server: McpRegistrar, ctx: McpContext): void {
   server.registerTool(
@@ -128,94 +210,11 @@ export function registerOrganizeTool(server: McpRegistrar, ctx: McpContext): voi
       _meta: widgetMeta(WIDGET.changeReport),
       annotations: {
         readOnlyHint: false,
-        // It only creates and links; nothing existing is overwritten.
         destructiveHint: false,
-        // Reconciliation is what makes this true: a repeat run matches instead of duplicating.
         idempotentHint: true,
         openWorldHint: false,
       },
     },
-    (input) =>
-      runTool(async () => {
-        const actorCtx = await scopedActor(ctx, input.orgId, 'work:write');
-        await authorize(actorCtx, 'contribute', {
-          kind: 'organization',
-          id: input.orgId,
-          orgId: input.orgId,
-        });
-
-        const ordered = inParentOrder(input.items);
-        assertPriorities(ordered);
-        const landing = await resolveLandingTarget(input.orgId, actorCtx.actorId);
-        if (!landing) throw new NotFoundError('No team to organize into');
-
-        // Every descriptor and workflow state is resolved BEFORE the transaction opens. None of
-        // them depend on anything the plan writes, and resolving them inside would mean issuing
-        // reads on a connection the transaction already holds — which does not merely read stale
-        // data, it stalls. A bad name therefore fails before a single row is written.
-        const prepared = await prepareOrganizeItems(input.orgId, actorCtx.actorId, ordered, {
-          landing,
-          scopes: ctx.scopes,
-        });
-        if (!Array.isArray(prepared)) return prepared;
-        assertPriorities(prepared.map(({ item }) => item));
-
-        const result = await serializableTx(async (tx) => {
-          const forest = await createPlacementForest(tx, input.orgId, actorCtx.actorId);
-          for (const { item, refs, state, templateId } of prepared) {
-            const local = item.parent === undefined ? undefined : forest.byRef.get(item.parent);
-            await prepareForestItem(tx, forest, {
-              orgId: input.orgId,
-              actorId: actorCtx.actorId,
-              item,
-              templateId,
-              at: placementUnder(local, refs),
-              teamId: refs.teamId ?? landing.teamId,
-              state,
-              assigneeId: refs.assigneeId,
-              ownerId: refs.ownerId,
-              leadId: refs.leadId,
-            });
-          }
-          const mutation = await applyPlacementForest(tx, forest);
-          const settled = await settleCreationParents(tx, input.orgId, mutation.parentTaskIds);
-          const changes = [...mutation.changes, ...settled.changes];
-          const changeSetId = await recordOrganizeReceipt(tx, {
-            orgId: input.orgId,
-            actorId: actorCtx.actorId,
-            placed: mutation.placed,
-            changes,
-            links: [],
-            firstTitle: ordered[0]?.title,
-            createdCount: mutation.created.length,
-          });
-          await rememberBlueprintReceipt(tx, mutation.created, changeSetId);
-          return {
-            placed: [...mutation.placed],
-            changes,
-            effects: [...mutation.effects, ...settled.effects],
-            changeSetId,
-          };
-        });
-        const { placed, changes, changeSetId } = result;
-        deferWorkCreationEffects([
-          ...result.effects,
-          {
-            kind: 'tool-activity',
-            dedupeKey: `activity:${changeSetId ?? 'empty'}`,
-            orgId: input.orgId,
-            actorId: actorCtx.actorId,
-            changes,
-          },
-        ]);
-        const created = placed.filter((row) => row.created).length;
-
-        return jsonResult({
-          placed: await placedWithContainers(input.orgId, placed, refsByItem(prepared)),
-          created,
-          matched: placed.length - created,
-          changeSetId,
-        });
-      }),
+    (input) => runTool(() => executeOrganize(ctx, input)),
   );
 }

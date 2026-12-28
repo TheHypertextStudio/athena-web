@@ -46,14 +46,16 @@ export interface PersonField {
   readonly clearLabel: string;
 }
 
-/** The person field for a kind: owner, lead, or assignee. */
-export function personField(kind: PlanNode['kind']): PersonField {
+/** The person field for a kind: owner, lead, or assignee (none for milestone). */
+export function personField(kind: PlanNode['kind']): PersonField | null {
   switch (kind) {
     case 'initiative':
     case 'program':
       return { key: 'ownerId', label: 'Owner', placeholder: 'Set owner', clearLabel: 'No owner' };
     case 'project':
       return { key: 'leadId', label: 'Lead', placeholder: 'Set lead', clearLabel: 'No lead' };
+    case 'milestone':
+      return null;
     case 'task':
       return {
         key: 'assigneeId',
@@ -66,7 +68,7 @@ export function personField(kind: PlanNode['kind']): PersonField {
 
 /** Whether a kind carries an owning team. */
 export function carriesTeam(kind: PlanNode['kind']): boolean {
-  return kind === 'project' || kind === 'task';
+  return kind === 'project' || kind === 'program' || kind === 'task';
 }
 
 /** What {@link rosterPersonOptions} reads. */
@@ -78,31 +80,32 @@ export interface RosterPersonInput {
   readonly teamId: string | null;
   /** The person set now, kept in the list so the field still names them. */
   readonly currentId: string | null;
+  /** Optional actor kind filter (`human` for owners/leads/assignees, `agent` for delegates). */
+  readonly kindFilter?: 'human' | 'agent' | undefined;
 }
 
 /**
- * The people a node may name, as picker options: the roster's people, narrowed to the node's team
- * when one is set, each hinted with the teams they are on when the list is not narrowed.
- *
- * @returns options whose values are actor ids and whose labels are names; the member options
- *   alone while the roster has no people yet.
+ * The people or agents a node may name, as picker options.
  */
 export function rosterPersonOptions({
   roster,
   memberOptions,
   teamId,
   currentId,
+  kindFilter,
 }: RosterPersonInput): readonly PickerOption[] {
-  if (roster.people.length === 0) return memberOptions;
+  if (roster.people.length === 0) return kindFilter === 'agent' ? [] : memberOptions;
   const teamName = new Map(roster.teams.map((team) => [team.id, team.name]));
   const iconOf = new Map(memberOptions.map((option) => [option.value, option.icon]));
   return roster.people
-    .filter(
-      (person) =>
-        teamId === null ||
-        (person.teamIds as readonly string[]).includes(teamId) ||
-        person.actorId === currentId,
-    )
+    .filter((person) => {
+      if (person.actorId === currentId) return true;
+      const matchesKind =
+        kindFilter === undefined ||
+        (kindFilter === 'agent' ? person.kind === 'agent' : person.kind !== 'agent');
+      if (!matchesKind) return false;
+      return teamId === null || (person.teamIds as readonly string[]).includes(teamId);
+    })
     .map((person) => {
       const teams = person.teamIds
         .map((id) => teamName.get(id))
@@ -125,61 +128,126 @@ export interface PlanAssignmentFieldsProps {
   readonly setField: (fields: Record<string, unknown>) => void;
 }
 
-/** The team a node goes to, then the person on it. */
-export function PlanAssignmentFields({
+interface TeamFieldProps {
+  readonly roster: PlanRoster;
+  readonly teamId: string | null;
+  readonly canEdit: boolean;
+  readonly setField: (fields: Record<string, unknown>) => void;
+}
+
+function TeamField({ roster, teamId, canEdit, setField }: TeamFieldProps): JSX.Element {
+  const teamOptions = useMemo<readonly PickerOption[]>(
+    () => roster.teams.map((team) => ({ value: team.id, label: team.name })),
+    [roster.teams],
+  );
+  return (
+    <PlanFieldRow label="Team">
+      <EnumPicker
+        options={teamOptions}
+        value={teamId}
+        placeholder="Set team"
+        clearLabel="No team"
+        ariaLabel="Team"
+        disabled={!canEdit || teamOptions.length === 0}
+        triggerVariant="ghost"
+        triggerClassName={FIELD_TRIGGER}
+        onChange={(value) => {
+          setField({ teamId: value });
+        }}
+      />
+    </PlanFieldRow>
+  );
+}
+
+interface DelegateFieldProps {
+  readonly node: PlanNode;
+  readonly roster: PlanRoster;
+  readonly memberOptions: readonly PickerOption[];
+  readonly canEdit: boolean;
+  readonly setField: (fields: Record<string, unknown>) => void;
+}
+
+function DelegateField({
   node,
   roster,
   memberOptions,
   canEdit,
   setField,
-}: PlanAssignmentFieldsProps): JSX.Element {
+}: DelegateFieldProps): JSX.Element | null {
+  const delegateId = node.fields.delegateId ?? null;
+  const agents = useMemo(
+    () =>
+      rosterPersonOptions({
+        roster,
+        memberOptions,
+        teamId: null,
+        currentId: delegateId,
+        kindFilter: 'agent',
+      }),
+    [roster, memberOptions, delegateId],
+  );
+  if (node.kind !== 'task' || (agents.length === 0 && delegateId === null)) return null;
+  return (
+    <PlanFieldRow label="Delegate">
+      <ActorPicker
+        options={agents}
+        value={delegateId}
+        placeholder="Hand to agent"
+        clearLabel="No delegate"
+        ariaLabel="Delegate"
+        idleText="No agents"
+        disabled={!canEdit}
+        triggerVariant="ghost"
+        triggerClassName={FIELD_TRIGGER}
+        onChange={(value) => {
+          setField({ delegateId: value });
+        }}
+      />
+    </PlanFieldRow>
+  );
+}
+
+/** The team a node goes to, then the human owner/lead/assignee and optional task delegate. */
+export function PlanAssignmentFields(props: PlanAssignmentFieldsProps): JSX.Element {
+  const { node, roster, memberOptions, canEdit, setField } = props;
   const person = personField(node.kind);
   const withTeam = carriesTeam(node.kind);
   const teamId = withTeam ? (node.fields.teamId ?? null) : null;
-  const currentId = node.fields[person.key] ?? null;
-  const teamOptions = useMemo<readonly PickerOption[]>(
-    () => roster.teams.map((team) => ({ value: team.id, label: team.name })),
-    [roster.teams],
-  );
+  const currentId = person ? (node.fields[person.key] ?? null) : null;
   const people = useMemo(
-    () => rosterPersonOptions({ roster, memberOptions, teamId, currentId }),
+    () => rosterPersonOptions({ roster, memberOptions, teamId, currentId, kindFilter: 'human' }),
     [roster, memberOptions, teamId, currentId],
   );
   return (
     <>
       {withTeam ? (
-        <PlanFieldRow label="Team">
-          <EnumPicker
-            options={teamOptions}
-            value={teamId}
-            placeholder="Set team"
-            clearLabel="No team"
-            ariaLabel="Team"
-            disabled={!canEdit || teamOptions.length === 0}
+        <TeamField roster={roster} teamId={teamId} canEdit={canEdit} setField={setField} />
+      ) : null}
+      {person ? (
+        <PlanFieldRow label={person.label}>
+          <ActorPicker
+            options={people}
+            value={currentId}
+            placeholder={person.placeholder}
+            clearLabel={person.clearLabel}
+            ariaLabel={person.label}
+            idleText="Nobody on this team"
+            disabled={!canEdit}
             triggerVariant="ghost"
             triggerClassName={FIELD_TRIGGER}
             onChange={(value) => {
-              setField({ teamId: value });
+              setField({ [person.key]: value });
             }}
           />
         </PlanFieldRow>
       ) : null}
-      <PlanFieldRow label={person.label}>
-        <ActorPicker
-          options={people}
-          value={currentId}
-          placeholder={person.placeholder}
-          clearLabel={person.clearLabel}
-          ariaLabel={person.label}
-          idleText="Nobody on this team"
-          disabled={!canEdit}
-          triggerVariant="ghost"
-          triggerClassName={FIELD_TRIGGER}
-          onChange={(value) => {
-            setField({ [person.key]: value });
-          }}
-        />
-      </PlanFieldRow>
+      <DelegateField
+        node={node}
+        roster={roster}
+        memberOptions={memberOptions}
+        canEdit={canEdit}
+        setField={setField}
+      />
     </>
   );
 }

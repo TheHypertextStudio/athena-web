@@ -58,6 +58,7 @@ export async function prepareOrdinaryTask(
         ...transition,
         priority: body.priority ?? 'none',
         assigneeId: body.assigneeId,
+        delegateId: body.delegateId,
         projectId: body.projectId,
         milestoneId: body.milestoneId,
         cycleId: body.cycleId,
@@ -94,6 +95,7 @@ async function taskReferences(
   if (!teamRow) throw new NotFoundError('Team not found');
   await guardsInOrder([
     assertRefInOrg(actor, orgId, body.assigneeId, 'Assignee not found', tx),
+    assertRefInOrg(actor, orgId, body.delegateId, 'Delegate not found', tx),
     ...(prospectiveWorkReference(tx, command, context, 'project', body.projectId)
       ? []
       : [assertRefInOrg(project, orgId, body.projectId, 'Project not found', tx)]),

@@ -147,14 +147,17 @@ export function translateLegacyScheduleFieldTiming(
   validateScheduleFieldTiming(result, input.sourceMappings, dependencies);
   return result;
 }
+/** Legacy version1 timing constraint connecting a prerequisite to a target. */
+export interface V1ScheduleTimingEntry {
+  readonly target: WorkScheduleTimingRef;
+  readonly prerequisite: WorkScheduleTimingRef;
+  readonly offsetDays: number;
+}
+
 /** Immutable version1 root and timing projection; saved source documents remain byte-preserved. */
 export interface V1ScheduleTimingInput {
   readonly roots: readonly WorkScheduleTimingRef[];
-  readonly timing: readonly {
-    readonly target: WorkScheduleTimingRef;
-    readonly prerequisite: WorkScheduleTimingRef;
-    readonly offsetDays: number;
-  }[];
+  readonly timing: readonly V1ScheduleTimingEntry[];
   readonly selections: readonly ScheduleTimingSelection[];
   readonly dependencies?: readonly ScheduleTimingDependency[];
 }

@@ -200,9 +200,13 @@ function Metric({
   );
 }
 
+interface OrgQueueData {
+  readonly items: readonly AdminOrg[];
+}
+
 /** The shape of a retention-queue read, narrowed to what this screen needs. */
 interface OrgQueueQuery {
-  readonly data: { readonly items: readonly AdminOrg[] } | undefined;
+  readonly data: OrgQueueData | undefined;
   readonly isPending: boolean;
 }
 

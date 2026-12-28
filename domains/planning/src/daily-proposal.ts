@@ -49,16 +49,19 @@ export interface ProposalChange {
   readonly taskIds: readonly string[];
 }
 
+/** Task that could not be placed in a daily plan proposal and why. */
+export interface UnplacedProposalTask {
+  taskId: string;
+  remainingMinutes: number;
+  reason: 'blocked' | 'no_availability' | 'insufficient_time';
+}
+
 /** Proposed future time and the work that cannot fit. */
 export interface DailyProposalResult {
   readonly draft: DailyPlanSnapshot;
   readonly availableMinutes: number;
   readonly bufferMinutes: number;
-  readonly unplaced: readonly {
-    taskId: string;
-    remainingMinutes: number;
-    reason: 'blocked' | 'no_availability' | 'insufficient_time';
-  }[];
+  readonly unplaced: readonly UnplacedProposalTask[];
   readonly changes: readonly ProposalChange[];
 }
 

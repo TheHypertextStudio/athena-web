@@ -20,6 +20,43 @@ export interface NotificationAnnouncementDraft {
   readonly scheduledAt: string;
 }
 
+/** Single-user notification audience selector. */
+export interface NotificationUserAudience {
+  readonly type: 'user';
+  readonly userId: string;
+}
+
+/** Multi-user notification audience selector. */
+export interface NotificationUsersAudience {
+  readonly type: 'users';
+  readonly userIds: string[];
+}
+
+/** All-users notification audience selector. */
+export interface NotificationAllUsersAudience {
+  readonly type: 'all_users';
+}
+
+/** Segment-targeted notification audience selector. */
+export interface NotificationSegmentAudience {
+  readonly type: 'segment';
+  readonly segment: NotificationAudienceSegment;
+}
+
+/** Union of audience selectors accepted by the admin notification console. */
+export type NotificationAudience =
+  | NotificationUserAudience
+  | NotificationUsersAudience
+  | NotificationAllUsersAudience
+  | NotificationSegmentAudience;
+
+/** Shared plain-text body payload for a notification announcement. */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Type alias preserves implicit index-signature assignability to the admin notifications API body.
+export type NotificationAnnouncementBody = {
+  readonly text: string;
+  readonly webUrl?: string;
+};
+
 /** Create body sent to `/admin/notifications` by the staff console. */
 export interface NotificationIntentCreateBody {
   /** Staff creates service announcements from this console. */
@@ -29,17 +66,13 @@ export interface NotificationIntentCreateBody {
   /** Delivery urgency lane. */
   readonly priority: NotificationAnnouncementDraft['priority'];
   /** Audience selector. */
-  readonly audience:
-    | { readonly type: 'user'; readonly userId: string }
-    | { readonly type: 'users'; readonly userIds: string[] }
-    | { readonly type: 'all_users' }
-    | { readonly type: 'segment'; readonly segment: NotificationAudienceSegment };
+  readonly audience: NotificationAudience;
   /** Requested delivery channels. */
   readonly channels: NotificationAnnouncementDraft['channels'][number][];
   /** Shared notification title. */
   readonly subject: string;
   /** Shared plain-text notification body. */
-  readonly body: { readonly text: string; readonly webUrl?: string };
+  readonly body: NotificationAnnouncementBody;
   /** Reply routing behavior. */
   readonly replyPolicy: NotificationAnnouncementDraft['replyPolicy'];
   /** Optional scheduled send time. */

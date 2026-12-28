@@ -19,6 +19,19 @@ type SdkPropertySchema = SdkPropertySchemaMap[string];
 /** The property map accepted when an existing data source is updated. */
 type SdkUpdatePropertySchemaMap = NonNullable<UpdateDataSourceParameters['properties']>;
 
+interface NotionSelectOptionSchema {
+  name: string;
+}
+
+interface NotionSelectOptionsSchema {
+  options: NotionSelectOptionSchema[];
+}
+
+interface NotionRelationSchema {
+  data_source_id: string;
+  single_property: Record<string, never>;
+}
+
 /** The only property shapes Docket's mirror emits. */
 export type DocketPropertySchema =
   | { title: Record<string, never> }
@@ -30,9 +43,9 @@ export type DocketPropertySchema =
   | { email: Record<string, never> }
   | { people: Record<string, never> }
   | { status: Record<string, never> }
-  | { select: { options: { name: string }[] } }
-  | { multi_select: { options: { name: string }[] } }
-  | { relation: { data_source_id: string; single_property: Record<string, never> } };
+  | { select: NotionSelectOptionsSchema }
+  | { multi_select: NotionSelectOptionsSchema }
+  | { relation: NotionRelationSchema };
 
 /** Compile-time proof one schema builder is valid on both Notion write endpoints. */
 export type NotionSchemaIsSdkBacked = [

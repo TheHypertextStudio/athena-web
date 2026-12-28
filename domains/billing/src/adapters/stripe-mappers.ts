@@ -9,6 +9,35 @@ import {
   type SubscriptionStatus,
 } from '../contracts';
 
+/** Reference to an expanded Stripe object carrying only its id. */
+export interface StripeIdRef {
+  readonly id?: string;
+}
+
+/** Single Stripe subscription item holding the billing period end. */
+export interface StripeSubscriptionItemView {
+  readonly current_period_end?: number;
+}
+
+/** Collection envelope for Stripe subscription items. */
+export interface StripeSubscriptionItemsView {
+  readonly object?: string;
+  readonly data?: readonly StripeSubscriptionItemView[];
+  readonly has_more?: boolean;
+  readonly url?: string;
+}
+
+/** Discount source wrapper holding an optional coupon id or expanded coupon. */
+export interface StripeDiscountSourceView {
+  readonly coupon?: string | StripeIdRef | null;
+}
+
+/** Expanded Stripe discount entry attached to a subscription. */
+export interface StripeDiscountView {
+  readonly id?: string;
+  readonly source?: StripeDiscountSourceView | null;
+}
+
 /** The Stripe subscription fields Docket reads while normalizing billing state. */
 export interface StripeSubscriptionView {
   /** Stripe object discriminator. */
@@ -16,18 +45,13 @@ export interface StripeSubscriptionView {
   /** Stripe subscription id. */
   readonly id: string;
   /** Stripe customer id or expanded customer. */
-  readonly customer?: string | { readonly id?: string } | null;
+  readonly customer?: string | StripeIdRef | null;
   /** Raw Stripe subscription status. */
   readonly status: string;
   /** Docket reference metadata, when present. */
   readonly metadata?: Record<string, string> | null;
   /** Subscription items; dahlia stores the period end on the first item. */
-  readonly items?: {
-    readonly object?: string;
-    readonly data?: readonly { readonly current_period_end?: number }[];
-    readonly has_more?: boolean;
-    readonly url?: string;
-  };
+  readonly items?: StripeSubscriptionItemsView;
   /** Trial end unix timestamp, or null when absent. */
   readonly trial_end?: number | null;
   /** Whether cancellation is scheduled for the end of the current period. */
@@ -35,15 +59,18 @@ export interface StripeSubscriptionView {
   /** Explicit cancellation timestamp used by current Stripe portal cancellations. */
   readonly cancel_at?: number | null;
   /** Expanded provider discounts when subscription reconciliation requests them. */
-  readonly discounts?: readonly (
-    | string
-    | {
-        readonly id?: string;
-        readonly source?: {
-          readonly coupon?: string | { readonly id?: string } | null;
-        } | null;
-      }
-  )[];
+  readonly discounts?: readonly (string | StripeDiscountView)[];
+}
+
+/** Dahlia invoice parent subscription details carrying subscription metadata. */
+export interface StripeParentSubscriptionDetailsView {
+  readonly subscription?: string | StripeIdRef | null;
+  readonly metadata?: Record<string, string> | null;
+}
+
+/** Dahlia invoice parent wrapper carrying subscription details. */
+export interface StripeEventParentView {
+  readonly subscription_details?: StripeParentSubscriptionDetailsView | null;
 }
 
 /** Non-subscription Stripe event object fields Docket reads. */
@@ -57,16 +84,16 @@ export interface StripeEventObjectView {
   /** Checkout session client reference id. */
   readonly client_reference_id?: string | null;
   /** Stripe customer id or expanded customer. */
-  readonly customer?: string | { readonly id?: string } | null;
+  readonly customer?: string | StripeIdRef | null;
   /** Stripe subscription id or expanded subscription. */
-  readonly subscription?: string | { readonly id?: string } | null;
+  readonly subscription?: string | StripeIdRef | null;
   /** Dahlia invoice parent details that carry subscription metadata. */
-  readonly parent?: {
-    readonly subscription_details?: {
-      readonly subscription?: string | { readonly id?: string } | null;
-      readonly metadata?: Record<string, string> | null;
-    } | null;
-  } | null;
+  readonly parent?: StripeEventParentView | null;
+}
+
+/** Stripe event data envelope wrapping the normalized object view. */
+export interface StripeEventDataView {
+  readonly object: StripeSubscriptionView | StripeEventObjectView;
 }
 
 /** The Stripe event fields Docket maps into billing events. */
@@ -78,7 +105,7 @@ export interface StripeEventView {
   /** Event creation unix timestamp. */
   readonly created: number;
   /** Stripe event data envelope. */
-  readonly data: { readonly object: StripeSubscriptionView | StripeEventObjectView };
+  readonly data: StripeEventDataView;
 }
 
 function isSubscriptionObject(

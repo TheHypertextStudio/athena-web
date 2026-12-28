@@ -304,14 +304,17 @@ function reconcileSecrets(
   }
 }
 
+interface CloudRunMetadata {
+  readonly annotations?: Readonly<Record<string, string>>;
+}
+interface CloudRunTemplate {
+  readonly metadata?: CloudRunMetadata;
+}
+interface CloudRunSpec {
+  readonly template?: CloudRunTemplate;
+}
 interface CloudRunDescribePayload {
-  readonly spec?: {
-    readonly template?: {
-      readonly metadata?: {
-        readonly annotations?: Readonly<Record<string, string>>;
-      };
-    };
-  };
+  readonly spec?: CloudRunSpec;
 }
 
 function readMinScale(rawJson: string): string {

@@ -229,13 +229,18 @@ interface RosterPerson {
   readonly teamIds: readonly string[];
 }
 
+interface ScriptTeam {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** What the earlier tool calls in this conversation told the script. */
 interface ScriptContext {
   readonly orgId: string;
   readonly planId: string;
   readonly revision: number;
   readonly people: readonly RosterPerson[];
-  readonly teams: readonly { readonly id: string; readonly name: string }[];
+  readonly teams: readonly ScriptTeam[];
 }
 
 /** Every JSON tool result in the transcript, oldest first; unparseable results are skipped. */

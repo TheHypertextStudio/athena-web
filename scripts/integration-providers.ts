@@ -15,6 +15,7 @@ import process from 'node:process';
 import { fetchNotionWebhookToken } from './notion-webhook-token';
 import { GITHUB_PROVIDER_GROUP } from './integration-provider-github';
 import { appName, encodeApplePrivateKeyInput } from './integration-provider-inputs';
+import type { ProviderCredentialBundle } from './integration-provider-types';
 import { MAPBOX_PROVIDER_GROUP } from './integration-provider-mapbox';
 
 // ── environments ────────────────────────────────────────────────────────────────
@@ -159,11 +160,7 @@ export interface ProviderGroup {
    * contents), validates it against this environment's URLs, and returns registry variables. A
    * blank response falls back to the normal per-variable prompts.
    */
-  readonly credentialBundle?: {
-    readonly message: string;
-    readonly placeholder: string;
-    readonly parse: (raw: string, urls: SetupUrls) => Record<string, string>;
-  };
+  readonly credentialBundle?: ProviderCredentialBundle<SetupUrls>;
 }
 
 /** Resolve the variables a provider requires in the selected environment. */

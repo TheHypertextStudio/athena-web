@@ -29,13 +29,16 @@ export type GenerationAdvance =
   | { readonly state: 'wait' }
   | { readonly state: 'continue'; readonly next: ExecutionMessage };
 
+/** Event waiting options supported by the Workflow step surface. */
+export interface WorkflowWaitForEventOptions {
+  readonly type: string;
+  readonly timeout: '365 days';
+}
+
 /** Workflow step subset used by the deterministic orchestration loop. */
 export interface GenerationWorkflowStep {
   readonly do: <T>(name: string, callback: () => Promise<T>) => Promise<T>;
-  readonly waitForEvent: (
-    name: string,
-    options: { readonly type: string; readonly timeout: '365 days' },
-  ) => Promise<unknown>;
+  readonly waitForEvent: (name: string, options: WorkflowWaitForEventOptions) => Promise<unknown>;
 }
 
 /** Injectable effects around the durable Workflow state machine. */

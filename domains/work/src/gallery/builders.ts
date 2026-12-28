@@ -7,6 +7,12 @@ import { GALLERY_METADATA } from './metadata';
 import { GALLERY_IDENTITIES, type GallerySlug } from './identities';
 /** Authored action with a stable key, concrete checklist and optional parent-relative calendar day. */
 export type GalleryAction = readonly [key: string, title: string, checklist: string, days?: number];
+/** Dependency link between two blueprint steps in a gallery outline. */
+export interface GalleryStepDependency {
+  blockerStepKey: string;
+  blockedStepKey: string;
+}
+
 /** Authored catalog content; source IDs and canonical boilerplate are supplied centrally. */
 export interface GalleryOutline {
   readonly slug: GallerySlug;
@@ -18,7 +24,7 @@ export interface GalleryOutline {
   readonly actions?: readonly GalleryAction[];
   readonly fields?: readonly (readonly [heading: string, prompt: string])[];
   readonly steps?: readonly BlueprintStep[];
-  readonly dependencies?: readonly { blockerStepKey: string; blockedStepKey: string }[];
+  readonly dependencies?: readonly GalleryStepDependency[];
   readonly defaultSchedules?: readonly ProgramDefaultSchedule[];
   readonly labelSuggestions?: readonly string[];
   readonly offeringSuggestions?: readonly string[];

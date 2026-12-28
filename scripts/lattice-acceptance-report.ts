@@ -86,10 +86,17 @@ export function credentialTiming(value: unknown): CredentialTiming {
 }
 
 /** Runtime references that can be recorded without revealing environment values. */
+/** Single secret binding entry recorded for a runtime revision. */
+export interface RuntimeSecretBindingEntry {
+  environmentName: string;
+  secretName: string;
+  version: string;
+}
+
 export interface RuntimeSecretBindings {
   revision: string | null;
   url: string | null;
-  bindings: { environmentName: string; secretName: string; version: string }[];
+  bindings: RuntimeSecretBindingEntry[];
 }
 
 function secretBinding(value: unknown): RuntimeSecretBindings['bindings'] {

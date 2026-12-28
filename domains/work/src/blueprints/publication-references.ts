@@ -15,11 +15,15 @@ interface Discovery {
   readonly read: PublicationReferenceReader;
   readonly ids: Set<string>;
 }
+interface ReferenceBudget {
+  count: number;
+}
+
 interface Scope {
   readonly definition: WorkTemplateDefinition;
   readonly path: readonly string[];
   readonly ancestors: readonly string[];
-  readonly budget: { count: number };
+  readonly budget: ReferenceBudget;
 }
 function assertNewIdentity(id: string, scope: Scope, path: readonly string[]): void {
   if (scope.ancestors.includes(id))

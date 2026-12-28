@@ -23,14 +23,19 @@ export interface DailyExecutionActual {
   readonly endedAt: string | null;
 }
 
+/** Planned minute budget for one task in the daily plan. */
+export interface DailyTaskBudget {
+  readonly taskId: string;
+  readonly plannedMinutes: number;
+}
+
 /** Accepted sessions and current execution facts without mutable plan state. */
 export interface DailyExecutionInput {
   readonly sessions: readonly DailyPlanSession[];
   readonly actionableTaskIds: readonly string[];
   readonly now: number;
   /** Full daily intent, including work recorded before acceptance. */
-  readonly taskBudgets?:
-    readonly { readonly taskId: string; readonly plannedMinutes: number }[] | undefined;
+  readonly taskBudgets?: readonly DailyTaskBudget[] | undefined;
   readonly actual?: readonly DailyExecutionActual[] | undefined;
   readonly events?: readonly DailyExecutionEvent[] | undefined;
   readonly activeTaskId?: string | null | undefined;

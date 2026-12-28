@@ -23,12 +23,19 @@ export type BlueprintPath = readonly StepKey[];
 export type BlueprintDateField = 'startDate' | 'dueDate' | 'targetDate';
 /** Strict reusable starting values plus kind-specific optional overrides. */
 type WithoutTarget<T> = T extends { targetType: unknown } ? Omit<T, 'targetType'> : never;
+/** Reusable starting fields for a blueprint milestone. */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Type alias preserves implicit index-signature assignability to Record<string, unknown>.
+export type BlueprintMilestoneFields = {
+  readonly name: string;
+  readonly description?: string | undefined;
+};
+
 /** Ordinary reusable starting fields correlated with their concrete work kind. */
 export type BlueprintFieldsByKind = {
   readonly [K in WorkKind]: WithoutTarget<
     Extract<WorkTemplateDefinition['payload'], { targetType: K }>
   >;
-} & { readonly milestone: { readonly name: string; readonly description?: string | undefined } };
+} & { readonly milestone: BlueprintMilestoneFields };
 /** Distributive reusable-field union; no literal placement or actor references. */
 export type BlueprintFields = BlueprintFieldsByKind[BlueprintWorkKind];
 /** Concrete ordinary fields preserve nullable summary/health clears absent from reusable payloads. */
@@ -232,18 +239,21 @@ export interface ExistingBlueprintNode {
   readonly everStarted: boolean;
   readonly cancellable: boolean;
 }
+/** Proposed anchor change fed into blueprint date reflow. */
+export interface BlueprintAnchorChange {
+  readonly id?: string;
+  readonly path: BlueprintPath;
+  readonly field: BlueprintDateField;
+  readonly value: string | null;
+}
+
 /** Existing date graph plus proposed anchor/completion facts. */
 export interface BlueprintReflowInput {
   readonly nodes: readonly ExistingBlueprintNode[];
   /** Managed descendants to recompute; other nodes are read-only prerequisites. Omit for the full graph. */
   readonly affectedNodeIds?: ReadonlySet<string>;
   readonly context: BlueprintCreationContext;
-  readonly anchorChanges: readonly {
-    readonly id?: string;
-    readonly path: BlueprintPath;
-    readonly field: BlueprintDateField;
-    readonly value: string | null;
-  }[];
+  readonly anchorChanges: readonly BlueprintAnchorChange[];
 }
 /** Atomic derived write to one nonmanual, nonterminal date field. */
 export interface PlannedDateChange {
@@ -254,13 +264,16 @@ export interface PlannedDateChange {
   readonly binding: NonNullable<BlueprintDateBindings[BlueprintDateField]>;
   readonly unresolvedReason: 'missing_anchor' | 'waiting_completion' | null;
 }
+/** Existing path dependency annotated with service ownership state. */
+export interface ExistingBlueprintDependency extends BlueprintPathDependency {
+  readonly serviceOwned: boolean;
+}
+
 /** Selective child-update preview input; current rows are authorized snapshots. */
 export interface BlueprintDiffInput {
   readonly mode: 'change' | 'update';
   readonly current: readonly ExistingBlueprintNode[];
-  readonly currentDependencies: readonly (BlueprintPathDependency & {
-    readonly serviceOwned: boolean;
-  })[];
+  readonly currentDependencies: readonly ExistingBlueprintDependency[];
   readonly selected: ResolvedBlueprintInput;
 }
 /** Explicit independently selectable child change. */
@@ -299,14 +312,18 @@ export type BlueprintDifference =
       readonly id: string;
       readonly selectedByDefault: false;
     };
+/** Existing dependency identified by physical node ids instead of blueprint paths. */
+export interface ExistingBlueprintNodeDependency {
+  readonly blockerId: string;
+  readonly blockedId: string;
+}
+
 /** Authorized current tree for an independent inline Save-as snapshot. */
 export interface CapturableWorkTree {
   readonly name: string;
   readonly root: ExistingBlueprintNode;
   readonly nodes: readonly ExistingBlueprintNode[];
-  readonly dependencies: readonly (
-    BlueprintPathDependency | { readonly blockerId: string; readonly blockedId: string }
-  )[];
+  readonly dependencies: readonly (BlueprintPathDependency | ExistingBlueprintNodeDependency)[];
   readonly context: BlueprintCreationContext;
   readonly complete: boolean;
 }

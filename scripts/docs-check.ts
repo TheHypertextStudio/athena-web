@@ -6,14 +6,24 @@ import { fileURLToPath } from 'node:url';
 
 const PRIMARY_ORIGIN = 'https://clearthedocket.com';
 
+interface DocsNavbarPrimary {
+  readonly href?: string;
+}
+
+interface DocsNavbar {
+  readonly primary?: DocsNavbarPrimary;
+}
+
+interface DocsRedirect {
+  readonly source?: string;
+  readonly destination?: string;
+}
+
 interface DocsConfig {
   readonly name?: string;
   readonly navigation?: unknown;
-  readonly navbar?: { readonly primary?: { readonly href?: string } };
-  readonly redirects?: readonly {
-    readonly source?: string;
-    readonly destination?: string;
-  }[];
+  readonly navbar?: DocsNavbar;
+  readonly redirects?: readonly DocsRedirect[];
 }
 
 function addPageValue(value: unknown, pages: Set<string>): void {

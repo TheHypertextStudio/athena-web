@@ -28,6 +28,11 @@ export interface CanonicalizableLinkedTask {
   readonly role: string;
 }
 
+/** Calendar event permissions that affect canonical-source selection. */
+export interface CanonicalCalendarEventPermissions {
+  readonly canEditCore: boolean;
+}
+
 /** Calendar-item fields needed to select and merge a canonical occurrence. */
 export interface CanonicalizableCalendarItem {
   /** Stable Docket item id. */
@@ -39,7 +44,7 @@ export interface CanonicalizableCalendarItem {
   /** Recurring occurrence discriminator, or null for a non-recurring event. */
   readonly occurrenceIdentity: string | null;
   /** Permission fields that affect canonical-source selection. */
-  readonly permissions: { readonly canEditCore: boolean };
+  readonly permissions: CanonicalCalendarEventPermissions;
   /** Docket task links attached to this provider copy. */
   readonly linkedTasks: readonly CanonicalizableLinkedTask[];
 }

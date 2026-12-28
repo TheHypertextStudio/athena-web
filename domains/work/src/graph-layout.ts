@@ -105,10 +105,16 @@ export interface GraphLayoutDiagnostics {
   readonly packingDensity: number;
 }
 
+/** Top-left canvas coordinates for one measured object. */
+export interface GraphLayoutPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** Output of the shared pure layout boundary. */
 export interface GraphLayoutResult {
   /** Top-left position for each measured object. */
-  readonly positions: ReadonlyMap<string, { readonly x: number; readonly y: number }>;
+  readonly positions: ReadonlyMap<string, GraphLayoutPosition>;
   /** Weak components after packing. */
   readonly components: readonly GraphLayoutComponent[];
   /** Whole-graph bounds. */

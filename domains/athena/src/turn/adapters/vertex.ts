@@ -25,15 +25,27 @@ interface VertexTextPart {
   readonly text: string;
 }
 
+interface VertexFunctionCall {
+  readonly name: string;
+  readonly args?: unknown;
+}
+
 interface VertexFunctionCallPart {
-  readonly functionCall: { readonly name: string; readonly args?: unknown };
+  readonly functionCall: VertexFunctionCall;
+}
+
+interface VertexFunctionResponsePayload {
+  readonly content: string;
+  readonly isError: boolean;
+}
+
+interface VertexFunctionResponse {
+  readonly name: string;
+  readonly response: VertexFunctionResponsePayload;
 }
 
 interface VertexFunctionResponsePart {
-  readonly functionResponse: {
-    readonly name: string;
-    readonly response: { readonly content: string; readonly isError: boolean };
-  };
+  readonly functionResponse: VertexFunctionResponse;
 }
 
 type VertexPart = VertexTextPart | VertexFunctionCallPart | VertexFunctionResponsePart;
@@ -43,40 +55,61 @@ interface VertexContent {
   readonly parts: readonly VertexPart[];
 }
 
+/** System instruction content sent to Vertex. */
+export interface VertexSystemInstruction {
+  readonly parts: readonly VertexTextPart[];
+}
+
+/** Function tool declaration exposed to Vertex. */
+export interface VertexFunctionDeclaration {
+  readonly name: string;
+  readonly description: string;
+  readonly parametersJsonSchema: Record<string, unknown>;
+}
+
+/** Tool declaration wrapper sent to Vertex. */
+export interface VertexToolDeclaration {
+  readonly functionDeclarations: readonly VertexFunctionDeclaration[];
+}
+
+/** Generation configuration sent to Vertex. */
+export interface VertexGenerationConfig {
+  readonly maxOutputTokens: number;
+  readonly temperature: number;
+}
+
 /** Request shape sent to Vertex's generateContent method. */
 export interface VertexTurnRequest {
-  readonly systemInstruction: { readonly parts: readonly VertexTextPart[] };
+  readonly systemInstruction: VertexSystemInstruction;
   readonly contents: readonly VertexContent[];
-  readonly tools?: readonly [
-    {
-      readonly functionDeclarations: readonly {
-        readonly name: string;
-        readonly description: string;
-        readonly parametersJsonSchema: Record<string, unknown>;
-      }[];
-    },
-  ];
-  readonly generationConfig: {
-    readonly maxOutputTokens: number;
-    readonly temperature: number;
-  };
+  readonly tools?: readonly [VertexToolDeclaration];
+  readonly generationConfig: VertexGenerationConfig;
+}
+
+/** Candidate message content returned by Vertex. */
+export interface VertexCandidateContent {
+  readonly role?: string;
+  readonly parts?: readonly (VertexTextPart | VertexFunctionCallPart)[];
+}
+
+/** Single generation candidate returned by Vertex. */
+export interface VertexCandidate {
+  readonly finishReason?: string;
+  readonly content?: VertexCandidateContent;
+}
+
+/** Token usage metadata returned by Vertex. */
+export interface VertexUsageMetadata {
+  readonly promptTokenCount?: number;
+  readonly candidatesTokenCount?: number;
+  readonly cachedContentTokenCount?: number;
 }
 
 /** Minimal response surface Athena consumes from Vertex. */
 export interface VertexTurnResponse {
   readonly modelVersion?: string;
-  readonly candidates?: readonly {
-    readonly finishReason?: string;
-    readonly content?: {
-      readonly role?: string;
-      readonly parts?: readonly (VertexTextPart | VertexFunctionCallPart)[];
-    };
-  }[];
-  readonly usageMetadata?: {
-    readonly promptTokenCount?: number;
-    readonly candidatesTokenCount?: number;
-    readonly cachedContentTokenCount?: number;
-  };
+  readonly candidates?: readonly VertexCandidate[];
+  readonly usageMetadata?: VertexUsageMetadata;
 }
 
 /** Injectable authenticated Vertex request edge. */

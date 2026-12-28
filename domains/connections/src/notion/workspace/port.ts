@@ -10,10 +10,16 @@ export interface NotionWorkspaceSourcePage {
   readonly nextCursor: string | null;
 }
 
+/** Identity returned when verifying the connected Notion workspace. */
+export interface NotionWorkspaceIdentity {
+  workspaceId: string | null;
+  botId: string;
+}
+
 /** Read-only capabilities needed before the owner can review adoption. */
 export interface NotionWorkspacePort {
   /** Verify the connected workspace before reading work content. */
-  identifyWorkspace(): Promise<{ workspaceId: string | null; botId: string }>;
+  identifyWorkspace(): Promise<NotionWorkspaceIdentity>;
   /** Search available source identities, following the caller's opaque cursor. */
   listSources(cursor?: string): Promise<NotionWorkspaceSourcePage>;
   /** Discover one source, including known sources that search no longer returns. */

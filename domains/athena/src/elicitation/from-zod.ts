@@ -15,8 +15,12 @@ import type {
   ElicitationVariant,
 } from './grammar';
 
+interface ZodInternalsDef {
+  readonly def: Record<string, unknown>;
+}
+
 interface ZodInternals {
-  readonly _zod: { readonly def: Record<string, unknown> };
+  readonly _zod: ZodInternalsDef;
 }
 
 interface ConvertedField {

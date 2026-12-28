@@ -1,18 +1,31 @@
 import { isExecutionMessage, type ExecutionMessage } from '@docket/athena/execution-protocol';
 
+/** Status snapshot returned by an existing Workflow instance. */
+export interface WorkflowInstanceStatus {
+  readonly status: string;
+}
+
 /** Minimal Workflow instance surface required to resolve idempotent create conflicts. */
 export interface ExistingWorkflowInstance {
-  readonly status: () => Promise<{ readonly status: string }>;
+  readonly status: () => Promise<WorkflowInstanceStatus>;
   readonly restart: () => Promise<void>;
+}
+
+/** Options passed when creating an execution Workflow instance. */
+export interface CreateWorkflowOptions {
+  readonly id: string;
+  readonly params: ExecutionMessage;
 }
 
 /** Minimal generated Workflow binding surface used by the Queue consumer. */
 export interface ExecutionWorkflowBinding {
-  readonly create: (options: {
-    readonly id: string;
-    readonly params: ExecutionMessage;
-  }) => Promise<unknown>;
+  readonly create: (options: CreateWorkflowOptions) => Promise<unknown>;
   readonly get: (id: string) => Promise<ExistingWorkflowInstance>;
+}
+
+/** Options passed when retrying a queued execution message. */
+export interface QueueRetryOptions {
+  readonly delaySeconds?: number;
 }
 
 /** Queue message behavior used by the per-message retry-safe consumer. */
@@ -20,7 +33,7 @@ export interface ExecutionQueueMessage {
   readonly body: unknown;
   readonly attempts: number;
   readonly ack: () => void;
-  readonly retry: (options?: { readonly delaySeconds?: number }) => void;
+  readonly retry: (options?: QueueRetryOptions) => void;
 }
 
 /** Compute capped exponential retry delay from the delivery attempt number. */

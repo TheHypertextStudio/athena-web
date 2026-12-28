@@ -22,12 +22,17 @@ interface Binding {
   readonly worker?: string;
 }
 
+/** Asset routing settings read from a Cloudflare Worker config. */
+export interface OpenNextWorkerAssets {
+  readonly runWorkerFirst: boolean;
+}
+
 /** The parts of a `cloudflare.config.ts` Worker that this script reads. */
 export interface OpenNextWorker {
   readonly name: string;
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
-  readonly assets: { readonly runWorkerFirst: boolean };
+  readonly assets: OpenNextWorkerAssets;
   readonly env: Readonly<Record<string, Binding>>;
 }
 

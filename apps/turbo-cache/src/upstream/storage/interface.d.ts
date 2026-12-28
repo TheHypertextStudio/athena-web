@@ -1,10 +1,14 @@
+/** Artifact stream paired with its optional stored metadata. */
+export interface StorageReadWithMetadataResult {
+  data: ReadableStream | undefined;
+  metadata: Metadata | undefined;
+}
+
 /** Storage contract retained from the maintained Turbo cache implementation. */
 export interface StorageInterface {
   listWithMetadata: (options?: ListFilterOptions) => Promise<ListResultWithMetadata>;
   list: (options?: ListFilterOptions) => Promise<ListResult>;
-  readWithMetadata: (
-    key: string,
-  ) => Promise<{ data: ReadableStream | undefined; metadata: Metadata | undefined }>;
+  readWithMetadata: (key: string) => Promise<StorageReadWithMetadataResult>;
   read: (key: string) => Promise<ReadableStream | undefined>;
   write: (key: string, data: WritableValue, metadata?: Record<string, string>) => Promise<void>;
   delete: (key: string | string[]) => Promise<void>;
@@ -27,18 +31,26 @@ export interface ListResult {
   truncated: boolean;
 }
 
-/** A page of artifact keys. */
+/** Artifact key paired with its retained signature metadata. */
+export interface ListResultKeyWithMetadata {
+  key: string;
+  metadata: Metadata | undefined;
+}
+
 /** A page of artifact keys with retained signature metadata. */
 export interface ListResultWithMetadata {
-  keys: { key: string; metadata: Metadata | undefined }[];
+  keys: ListResultKeyWithMetadata[];
   cursor?: string | undefined;
   truncated: boolean;
 }
 
+/** System-managed metadata attached to an uploaded artifact. */
+export interface StaticMetadata {
+  createdAt: Date;
+}
+
 /** Object upload time and opaque client signature metadata. */
 export interface Metadata {
-  staticMetadata: {
-    createdAt: Date;
-  };
+  staticMetadata: StaticMetadata;
   customMetadata: Record<string, string>;
 }

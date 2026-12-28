@@ -11,6 +11,16 @@
  * recipients so this stays unit-testable.
  */
 
+/** Minimal Discord user reference embedded in message payloads. */
+export interface DiscordUserRef {
+  readonly id: string;
+}
+
+/** Minimal referenced message carried when a Discord message is a reply. */
+export interface DiscordReferencedMessage {
+  readonly author?: DiscordUserRef;
+}
+
 /** The subset of a Discord `MESSAGE_CREATE` `d` object the relay reads. */
 export interface DiscordMessage {
   /** The message snowflake (dedup id). */
@@ -22,13 +32,13 @@ export interface DiscordMessage {
   /** The message body (requires the MESSAGE_CONTENT intent). */
   readonly content?: string;
   /** The message author. */
-  readonly author?: { readonly id: string };
+  readonly author?: DiscordUserRef;
   /** Users directly `@`-mentioned in the message. */
-  readonly mentions?: readonly { readonly id: string }[];
+  readonly mentions?: readonly DiscordUserRef[];
   /** Role ids `@`-mentioned in the message. */
   readonly mention_roles?: readonly string[];
   /** The message this one replies to, when it is a reply. */
-  readonly referenced_message?: { readonly author?: { readonly id: string } } | null;
+  readonly referenced_message?: DiscordReferencedMessage | null;
 }
 
 /** How the relay resolves the mention kinds it can't read off the message alone. */

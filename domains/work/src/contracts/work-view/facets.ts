@@ -112,16 +112,22 @@ export const WorkViewFacetRequest = z.union([
 /** A validated work-view facet request. */
 export type WorkViewFacetRequest = z.infer<typeof WorkViewFacetRequest>;
 
+/** Selectable value entry inside a field facet bucket. */
+export interface WorkViewFacetOption<
+  TContract extends ViewContract,
+  TField extends FilterableFieldKey<TContract>,
+> {
+  readonly value: FieldOperandFor<TContract, TField>;
+  readonly label: string;
+  readonly icon?: z.infer<typeof EntityDisplayGlyph> | null;
+  readonly count: number;
+}
+
 /** One field-specific option bucket returned by the facet operation. */
 export type WorkViewFacetBucketFor<TContract extends ViewContract> = {
   [TField in FilterableFieldKey<TContract>]: {
     readonly field: TField;
-    readonly options: readonly {
-      readonly value: FieldOperandFor<TContract, TField>;
-      readonly label: string;
-      readonly icon?: z.infer<typeof EntityDisplayGlyph> | null;
-      readonly count: number;
-    }[];
+    readonly options: readonly WorkViewFacetOption<TContract, TField>[];
     readonly emptyCount: number;
     readonly nextCursor: string | null;
   };

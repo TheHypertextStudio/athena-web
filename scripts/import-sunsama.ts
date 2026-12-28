@@ -182,6 +182,25 @@ interface WorkspaceOutcome {
   readonly alreadyPresent: number;
 }
 
+interface RunReportRouting {
+  readonly label: string;
+  readonly fallbackWorkspace: string;
+  readonly expectedFallbackTaskCount: number;
+  readonly observedFallbackTaskCount: number;
+  readonly matchesDeclaration: boolean;
+  readonly unroutedCount: number;
+}
+interface RunReportMcpInvocation {
+  readonly capability: string;
+  readonly tool: string;
+  readonly input: Record<string, unknown>;
+  readonly taskCount: number;
+}
+interface RunReportPersistedCounts {
+  readonly startDate: number;
+  readonly estimateMinutes: number;
+  readonly childRows: number;
+}
 /** The committed run report. */
 interface RunReport {
   /** When the run happened. */
@@ -205,21 +224,9 @@ interface RunReport {
   /** Per-workspace routing/creation counts. */
   readonly workspaces: readonly WorkspaceOutcome[];
   /** The routing declaration this run was checked against. */
-  readonly routing: {
-    readonly label: string;
-    readonly fallbackWorkspace: string;
-    readonly expectedFallbackTaskCount: number;
-    readonly observedFallbackTaskCount: number;
-    readonly matchesDeclaration: boolean;
-    readonly unroutedCount: number;
-  };
+  readonly routing: RunReportRouting;
   /** The MCP tool calls the data came from. */
-  readonly mcpInvocations: readonly {
-    readonly capability: string;
-    readonly tool: string;
-    readonly input: Record<string, unknown>;
-    readonly taskCount: number;
-  }[];
+  readonly mcpInvocations: readonly RunReportMcpInvocation[];
   /** Capabilities the server did not advertise (so the report says what was not read). */
   readonly missingCapabilities: readonly string[];
   /** Which day window was swept for planned work. */
@@ -233,14 +240,7 @@ interface RunReport {
    * `ImportedItem`/`reconcileTasks` contract; the counts prove the closure on every run rather
    * than asserting it once.
    */
-  readonly persistedByReconciler?: {
-    /** Linked rows with a non-null `task.startDate` (Sunsama's planned day). */
-    readonly startDate: number;
-    /** Linked rows with a non-null `task.estimateMinutes`. */
-    readonly estimateMinutes: number;
-    /** Linked rows that are child rows (`task.parentTaskId` set) — one per Sunsama subtask. */
-    readonly childRows: number;
-  };
+  readonly persistedByReconciler?: RunReportPersistedCounts;
 }
 
 /** Read the Sunsama account for the chosen source. */
@@ -465,10 +465,14 @@ async function resolveFixtureProofScope(
   return { orgId: org.id, teamId: teamRow.id, actorId: actorRow.id, integrationRow };
 }
 
+interface ApplyWorkspaceCounts {
+  created: number;
+  alreadyPresent: number;
+}
 /** What applying the migration to Docket produced. */
 interface ApplyResult {
   /** Per-workspace created/already-present counts, keyed by workspace name. */
-  readonly countsByWorkspace: ReadonlyMap<string, { created: number; alreadyPresent: number }>;
+  readonly countsByWorkspace: ReadonlyMap<string, ApplyWorkspaceCounts>;
   /** Docket tasks that carry one of the source Sunsama ids after the run. */
   readonly docketMatchedCount: number;
   /** Sunsama ids with no Docket counterpart after the run. */
@@ -476,7 +480,7 @@ interface ApplyResult {
   /** Docket-linked-task ids/external ids carrying a Sunsama id the source no longer has. */
   readonly unmatchedDocketIds: readonly string[];
   /** DB-measured field persistence (see `RunReport.persistedByReconciler`). */
-  readonly persisted: { startDate: number; estimateMinutes: number; childRows: number };
+  readonly persisted: RunReportPersistedCounts;
 }
 
 /**

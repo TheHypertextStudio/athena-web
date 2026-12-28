@@ -58,24 +58,33 @@ export function resolveWorkViewDefinition<const TContract extends ViewContract>(
   };
 }
 
+/** Sort entry inside sparse personal view arrangement state. */
+export interface PersonalWorkViewOrderBy<TContract extends ViewContract> {
+  readonly field: SortableFieldKey<TContract>;
+  readonly direction: 'asc' | 'desc';
+}
+
+/** Grouping and ordering overrides for sparse personal view state. */
+export interface PersonalWorkViewArrangement<TContract extends ViewContract> {
+  readonly groupBy?: GroupableFieldKey<TContract> | null;
+  readonly subGroupBy?: GroupableFieldKey<TContract> | null;
+  readonly orderBy?: readonly PersonalWorkViewOrderBy<TContract>[];
+}
+
+/** Layout and display overrides for sparse personal view state. */
+export interface PersonalWorkViewPresentation<TContract extends ViewContract> {
+  readonly layout?: LayoutFor<TContract>;
+  readonly properties?: readonly DisplayableFieldKey<TContract>[];
+  readonly density?: 'comfortable' | 'compact';
+  readonly showEmptyGroups?: boolean;
+}
+
 /** Sparse personal state for one view contract. */
 export interface PersonalWorkViewStateFor<TContract extends ViewContract> {
   readonly instanceKey: ViewInstanceKey;
   readonly target: TContract['target'];
-  readonly arrangement?: {
-    readonly groupBy?: GroupableFieldKey<TContract> | null;
-    readonly subGroupBy?: GroupableFieldKey<TContract> | null;
-    readonly orderBy?: readonly {
-      readonly field: SortableFieldKey<TContract>;
-      readonly direction: 'asc' | 'desc';
-    }[];
-  };
-  readonly presentation?: {
-    readonly layout?: LayoutFor<TContract>;
-    readonly properties?: readonly DisplayableFieldKey<TContract>[];
-    readonly density?: 'comfortable' | 'compact';
-    readonly showEmptyGroups?: boolean;
-  };
+  readonly arrangement?: PersonalWorkViewArrangement<TContract>;
+  readonly presentation?: PersonalWorkViewPresentation<TContract>;
   readonly collapsedGroups: readonly string[];
   readonly hiddenBoardColumns: readonly string[];
   readonly favoriteViewIds: readonly z.infer<typeof SavedViewId>[];

@@ -54,6 +54,7 @@
 }
 
 .subpage-band .chapter-heading > p {
+  margin-top: 0;
   max-width: 60ch;
 }
 
@@ -631,10 +632,10 @@
     padding-block: 24px;
   }
   .subpage-hero-copy {
-    gap: 12px;
+    gap: 16px;
   }
   .subpage-hero-copy h1 {
-    line-height: 36px;
+    line-height: 40px;
   }
   .legal-eyebrow {
     line-height: 20px;
@@ -642,12 +643,16 @@
   .subpage-band {
     padding-block: 24px 48px;
   }
-  .subpage-hero + .subpage-band {
-    padding-top: 0;
-  }
   .subpage-band > .wrap {
     gap: 32px;
     clip-path: inset(-24px -100vw);
+  }
+  .subpage-band .chapter-heading {
+    gap: 16px;
+  }
+  .subpage-band .chapter-heading h2 {
+    font-size: var(--md-sys-typescale-headline-medium-size);
+    line-height: var(--md-sys-typescale-headline-medium-line-height);
   }
 }
 

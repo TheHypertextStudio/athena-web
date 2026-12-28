@@ -36,10 +36,15 @@ beforeAll(async () => {
 const MISSING_ULID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 
 /** The change part of one Activity entry, as the endpoint returns it. */
+interface ChangeRefOut {
+  readonly kind: string;
+  readonly id: string;
+}
+
 interface ChangeOut {
   readonly field: string;
-  readonly toRef?: { readonly kind: string; readonly id: string } | null;
-  readonly fromRef?: { readonly kind: string; readonly id: string } | null;
+  readonly toRef?: ChangeRefOut | null;
+  readonly fromRef?: ChangeRefOut | null;
 }
 
 describe('Task Activity value references', () => {

@@ -21,12 +21,16 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
+interface TemplateChangeRef {
+  id: string;
+}
+
 interface TemplateResult {
   changed: number;
   revision: number;
   publicationState: 'draft' | 'published' | 'archived';
   workTypeVersionId: string | null;
-  changes: { id: string }[];
+  changes: TemplateChangeRef[];
   changeSetId: string | null;
 }
 

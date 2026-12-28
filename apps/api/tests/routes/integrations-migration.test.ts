@@ -27,8 +27,13 @@ beforeAll(async () => {
   integrations = (await import('../../src/routes/integrations')).default;
 });
 
+interface MigratableProviderRes {
+  provider: string;
+  migratable: boolean;
+}
+
 interface DirectoryRes {
-  providers: { provider: string; migratable: boolean }[];
+  providers: MigratableProviderRes[];
 }
 
 describe('integrations migration defaults', () => {

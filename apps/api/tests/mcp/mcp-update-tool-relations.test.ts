@@ -37,10 +37,26 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
+interface UpdateFieldChange {
+  field: string;
+  from: string;
+  to: string;
+}
+
+interface UpdateChangeEntry {
+  id: string;
+  fields: UpdateFieldChange[];
+}
+
+interface UpdateSkippedEntry {
+  id: string;
+  reason: string;
+}
+
 interface UpdateResult {
   changed: number;
-  changes: { id: string; fields: { field: string; from: string; to: string }[] }[];
-  skipped: { id: string; reason: string }[];
+  changes: UpdateChangeEntry[];
+  skipped: UpdateSkippedEntry[];
   changeSetId: string | null;
 }
 

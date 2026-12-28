@@ -5,6 +5,12 @@ import type * as DbModule from '@docket/db';
 
 import type * as IntegrationSyncModule from '../../src/routes/integration-sync';
 import { appWithActor, clearDocketPro, getDb, seedBaseOrg } from '../support/routes-harness';
+import type {
+  ConfigBodyRes,
+  DirectoryProviderRes,
+  ImportedTaskProvenance,
+  IntegrationConnectionRes,
+} from './integrations-sync-test-types';
 import { assertDefined } from '@docket/test-utils';
 
 let schema!: typeof DbModule;
@@ -43,14 +49,7 @@ async function seedIntegration(orgId: string, actorId: string, provider: string)
 }
 
 interface DirectoryRes {
-  providers: {
-    provider: string;
-    name: string;
-    pattern: string;
-    roles: string[];
-    category: string;
-    syncable: boolean;
-  }[];
+  providers: DirectoryProviderRes[];
 }
 interface SyncRunRes {
   id: string;
@@ -69,7 +68,7 @@ interface IntegrationStateRes {
   lastSyncStatus: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
-  connection: { account?: string };
+  connection: IntegrationConnectionRes;
 }
 interface IntegrationRes {
   id: string;
@@ -84,13 +83,7 @@ interface ImportedTaskRes {
   title: string;
   teamId: string;
   assigneeId: string | null;
-  provenance: {
-    source: string;
-    sourceIntegrationId: string | null;
-    externalId: string | null;
-    externalUrl: string | null;
-    syncMode: string;
-  };
+  provenance: ImportedTaskProvenance;
 }
 
 describe('integrations directory', () => {
@@ -1014,7 +1007,7 @@ interface ConnectRes {
 
 /** Shape of a patched integration's `config`, for the teamMappings assertions below. */
 interface ConfigRes {
-  config: { teamMappings?: { externalTeamId: string; teamId: string }[] };
+  config: ConfigBodyRes;
 }
 
 describe('Slice 2: Linear on the Connections surface (directory pattern flip)', () => {

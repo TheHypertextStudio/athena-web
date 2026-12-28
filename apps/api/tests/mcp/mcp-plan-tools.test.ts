@@ -12,6 +12,7 @@ import type { registerTools as RegisterTools } from '../../src/mcp/tools';
 import { resetAuthMocks } from '../support/auth-mock';
 import { getMigratedDb } from '../support/db';
 import { seedStatuses, type StatusIdLookup } from '../support/routes-harness';
+import type { DayItem, UnplacedDayItem } from './mcp-plan-tools-test-types';
 import { assertDefined } from '@docket/test-utils';
 
 let schema!: typeof DbModule;
@@ -166,14 +167,7 @@ function payload(res: CallToolResult): Record<string, unknown> {
 
 interface Day {
   date: string;
-  items: {
-    taskId: string;
-    title: string;
-    status: string;
-    sort: number;
-    startsAt?: string;
-    endsAt?: string;
-  }[];
+  items: DayItem[];
   applied: number;
 }
 
@@ -581,7 +575,7 @@ const PLAN_DATE = '2026-07-27';
 
 interface AutoDay extends Day {
   autoPlanned: number;
-  unplaced: { taskId: string; title: string; reason: string }[];
+  unplaced: UnplacedDayItem[];
 }
 
 /** A task assigned to the caller and planned for {@link PLAN_DATE}. */

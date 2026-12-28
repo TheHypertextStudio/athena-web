@@ -40,12 +40,21 @@ interface OriginBody {
 }
 
 /** The part of an Activity entry these tests read. */
+interface EntrySessionRef {
+  readonly id: string;
+  readonly kind: string;
+}
+
+interface EntryCommentEditOrigin {
+  readonly origin: OriginBody | null;
+}
+
 interface EntryBody {
   readonly id: string;
   readonly type: string;
-  readonly session?: { readonly id: string; readonly kind: string } | null;
+  readonly session?: EntrySessionRef | null;
   readonly origin: OriginBody | null;
-  readonly commentEdit: { readonly origin: OriginBody | null } | null;
+  readonly commentEdit: EntryCommentEditOrigin | null;
 }
 
 /** Seconds past now for the next seeded row, so the feed order is fixed. */

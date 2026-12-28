@@ -28,13 +28,20 @@ function uniqueKey(): string {
 // A valid ULID-shaped id that no seeded row uses (passes branded-id validation, 404s on lookup).
 const MISSING_ULID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 
+interface TeamWorkflowStateBody {
+  key: string;
+  name: string;
+  type: string;
+  position: number;
+}
+
 interface TeamBody {
   id: string;
   actorId: string;
   name: string;
   key: string;
   description: string | null;
-  workflowStates: { key: string; name: string; type: string; position: number }[];
+  workflowStates: TeamWorkflowStateBody[];
   triageEnabled: boolean;
   cycleCadenceDays: number;
   cycleCadenceAnchor: string;

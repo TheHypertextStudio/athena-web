@@ -53,8 +53,15 @@ async function saveTemplate(
   if (!row) throw new Error('Template seed failed');
   return row.id;
 }
+interface CreatedTemplateItem {
+  id: string;
+  kind: string;
+  description: string | null;
+  created: boolean;
+}
+
 interface Created {
-  placed: { id: string; kind: string; description: string | null; created: boolean }[];
+  placed: CreatedTemplateItem[];
   changeSetId: string;
 }
 

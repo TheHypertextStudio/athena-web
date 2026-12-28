@@ -121,26 +121,51 @@ async function callError(client: Client, name: string, args: Record<string, unkn
   return (res.content[0] as { text: string }).text;
 }
 
+interface PlacedMilestoneItem {
+  ref: string;
+  kind: string;
+  id: string;
+  created: boolean;
+  projectId?: string;
+}
+
 interface Placed {
-  placed: { ref: string; kind: string; id: string; created: boolean; projectId?: string }[];
+  placed: PlacedMilestoneItem[];
+}
+
+interface MilestonesProjectOut {
+  id: string;
+  name: string;
+}
+
+interface MilestoneProgressOut {
+  total: number;
+  completed: number;
+}
+
+interface MilestoneEntryOut {
+  id: string;
+  name: string;
+  description: string | null;
+  targetDate: string | null;
+  sort: number;
+  progress: MilestoneProgressOut;
 }
 
 interface MilestonesOut {
-  project: { id: string; name: string };
-  milestones: {
-    id: string;
-    name: string;
-    description: string | null;
-    targetDate: string | null;
-    sort: number;
-    progress: { total: number; completed: number };
-  }[];
+  project: MilestonesProjectOut;
+  milestones: MilestoneEntryOut[];
   changeSetId: string | null;
+}
+
+interface SkippedMilestoneUpdate {
+  id: string;
+  reason: string;
 }
 
 interface UpdateOut {
   changed: number;
-  skipped: { id: string; reason: string }[];
+  skipped: SkippedMilestoneUpdate[];
   changeSetId: string | null;
 }
 

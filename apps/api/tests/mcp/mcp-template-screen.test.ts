@@ -23,15 +23,23 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
+interface TemplateFieldChange {
+  field: string;
+  from: string;
+  to: string;
+}
+
+interface TemplateChangeEntry {
+  id: string;
+  fields: TemplateFieldChange[];
+}
+
 interface TemplateResult {
   changed: number;
   revision: number;
   publicationState: 'draft' | 'published' | 'archived';
   workTypeVersionId: string | null;
-  changes: {
-    id: string;
-    fields: { field: string; from: string; to: string }[];
-  }[];
+  changes: TemplateChangeEntry[];
 }
 
 async function savedTemplate(id: string) {

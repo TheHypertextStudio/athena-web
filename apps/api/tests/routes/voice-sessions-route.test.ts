@@ -73,11 +73,15 @@ async function seedEntitledWorkspace(): Promise<string> {
   return orgId;
 }
 
+interface VoiceSessionCredentialWire {
+  transport: string;
+}
+
 interface VoiceSessionWire {
   readonly id: string;
   readonly conversationId: string;
   readonly channel: string;
-  readonly credential: { transport: string };
+  readonly credential: VoiceSessionCredentialWire;
 }
 
 describe('browser voice routes', () => {

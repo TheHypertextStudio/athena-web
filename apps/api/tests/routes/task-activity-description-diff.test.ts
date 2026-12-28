@@ -18,12 +18,14 @@ beforeAll(async () => {
   tasks = (await import('../../src/routes/tasks')).default;
 });
 
+interface ActivityEntryChange {
+  readonly field: string;
+  readonly from: string | null;
+  readonly to: string | null;
+}
+
 interface ActivityEntry {
-  readonly change: {
-    readonly field: string;
-    readonly from: string | null;
-    readonly to: string | null;
-  } | null;
+  readonly change: ActivityEntryChange | null;
 }
 
 describe('task activity description diffs', () => {

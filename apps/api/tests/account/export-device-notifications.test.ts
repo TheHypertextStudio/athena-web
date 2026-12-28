@@ -23,15 +23,34 @@ beforeAll(async () => {
   await exportModules();
 });
 
+interface ExportedSource {
+  id: string;
+  label: string;
+}
+
+interface ExportedMessage {
+  identity: string;
+}
+
+interface ExportedRemoval {
+  reason: string;
+}
+
+interface ExportedNotification {
+  id: string;
+  appId: string;
+  messages: ExportedMessage[];
+  removal: ExportedRemoval | null;
+}
+
+interface ExportedDeletion {
+  appId: string | null;
+}
+
 interface ExportedSection {
-  sources: { id: string; label: string }[];
-  notifications: {
-    id: string;
-    appId: string;
-    messages: { identity: string }[];
-    removal: { reason: string } | null;
-  }[];
-  deletions: { appId: string | null }[];
+  sources: ExportedSource[];
+  notifications: ExportedNotification[];
+  deletions: ExportedDeletion[];
 }
 
 describe('personal.deviceNotifications in the account export', () => {

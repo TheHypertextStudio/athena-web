@@ -35,14 +35,20 @@ afterEach(async () => {
 });
 
 type Seed = Awaited<ReturnType<typeof seedMcpUpdateOrg>>;
+interface CatalogTemplatePayload {
+  description?: string;
+}
+
+interface CatalogTemplateItem {
+  id: string;
+  name: string;
+  targetType: string;
+  isBase?: boolean;
+  payload: CatalogTemplatePayload;
+}
+
 interface CatalogPage {
-  templates: {
-    id: string;
-    name: string;
-    targetType: string;
-    isBase?: boolean;
-    payload: { description?: string };
-  }[];
+  templates: CatalogTemplateItem[];
   nextCursor: string | null;
 }
 

@@ -213,19 +213,35 @@ describe('programs detail (GET /:id with roll-up)', () => {
   });
 });
 
+interface WorkOutCycle {
+  id: string | null;
+  name?: string | null;
+  displayName?: string | null;
+  number?: number | null;
+}
+
+interface WorkOutProject {
+  id: string | null;
+  name?: string | null;
+}
+
+interface WorkOutTask {
+  id: string;
+  autoCompletedBySubtasks: boolean;
+}
+
+interface WorkOutSegment {
+  project: WorkOutProject;
+  tasks: WorkOutTask[];
+}
+
+interface WorkOutGroup {
+  cycle: WorkOutCycle;
+  segments: WorkOutSegment[];
+}
+
 interface WorkOut {
-  groups: {
-    cycle: {
-      id: string | null;
-      name?: string | null;
-      displayName?: string | null;
-      number?: number | null;
-    };
-    segments: {
-      project: { id: string | null; name?: string | null };
-      tasks: { id: string; autoCompletedBySubtasks: boolean }[];
-    }[];
-  }[];
+  groups: WorkOutGroup[];
 }
 
 describe('programs work view (GET /:id/work)', () => {

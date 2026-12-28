@@ -4,8 +4,12 @@ interface ComponentSchema {
   properties?: Record<string, unknown>;
 }
 
+interface PublicDocumentComponents {
+  schemas?: Record<string, ComponentSchema>;
+}
+
 interface PublicDocument {
-  components?: { schemas?: Record<string, ComponentSchema> };
+  components?: PublicDocumentComponents;
 }
 
 describe('public OpenAPI recursive schemas', () => {

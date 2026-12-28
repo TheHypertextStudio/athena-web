@@ -113,9 +113,15 @@ async function fixture(kind: Kind = 'project', startingTitle?: string) {
   return { ...f, kind, row, date, definition, template, selection, request };
 }
 
+interface PreviewChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
 interface Preview {
   previewToken: string;
-  changes: { field: string; before: unknown; after: unknown }[];
+  changes: PreviewChange[];
 }
 
 async function preview(f: Awaited<ReturnType<typeof fixture>>): Promise<Preview> {

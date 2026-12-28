@@ -43,10 +43,20 @@ interface PlanNodeOut {
   objectId: string | null;
 }
 
+interface PlanEdgeOut {
+  fromRef: string;
+  toRef: string;
+}
+
+interface PlanDocumentOut {
+  nodes: PlanNodeOut[];
+  edges: PlanEdgeOut[];
+}
+
 interface PlanOut {
   planId: string;
   revision: number;
-  document: { nodes: PlanNodeOut[]; edges: { fromRef: string; toRef: string }[] };
+  document: PlanDocumentOut;
 }
 
 const FREEFORM = 'This test confirms explicitly authored freeform work.';

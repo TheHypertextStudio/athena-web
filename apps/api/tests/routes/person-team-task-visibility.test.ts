@@ -102,22 +102,39 @@ async function grantTaskContribute(fixture: ProjectionFixture): Promise<void> {
   });
 }
 
+interface AssignedTaskSummary {
+  readonly id: string;
+  readonly title: string;
+}
+
 interface PersonProfile {
   readonly displayName: string;
-  readonly assignedTasks: readonly { readonly id: string; readonly title: string }[];
+  readonly assignedTasks: readonly AssignedTaskSummary[];
+}
+
+interface TeamMemberItem {
+  readonly actorId: string;
+  readonly openTaskCount: number;
 }
 
 interface TeamMembers {
-  readonly items: readonly { readonly actorId: string; readonly openTaskCount: number }[];
+  readonly items: readonly TeamMemberItem[];
+}
+
+interface TeamCapacityItem {
+  readonly type: string;
+  readonly taskCount: number;
+  readonly estimate: number;
+}
+
+interface TeamThroughputItem {
+  readonly pending: number;
+  readonly completed: number;
 }
 
 interface TeamActivity {
-  readonly capacity: readonly {
-    readonly type: string;
-    readonly taskCount: number;
-    readonly estimate: number;
-  }[];
-  readonly throughput: readonly { readonly pending: number; readonly completed: number }[];
+  readonly capacity: readonly TeamCapacityItem[];
+  readonly throughput: readonly TeamThroughputItem[];
 }
 
 /** Read the task-derived portions of all three public delivery projections. */

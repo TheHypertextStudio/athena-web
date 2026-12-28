@@ -32,18 +32,31 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
+interface RowFieldChange {
+  field: string;
+  from: string;
+  to: string;
+}
+
 interface Row {
   kind: string;
   id: string;
   title: string;
   note: string;
   matched: boolean;
-  fields: { field: string; from: string; to: string }[];
+  fields: RowFieldChange[];
 }
+
+interface SkippedLabelEntry {
+  kind: string;
+  title: string;
+  reason: string;
+}
+
 interface DefineResult {
   changed: number;
   changes: Row[];
-  skipped: { kind: string; title: string; reason: string }[];
+  skipped: SkippedLabelEntry[];
   changeSetId: string | null;
 }
 

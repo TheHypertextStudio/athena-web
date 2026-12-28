@@ -42,8 +42,12 @@ async function json<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
+interface PageItem {
+  id: string;
+}
+
 interface Page {
-  items: { id: string }[];
+  items: PageItem[];
   nextCursor?: string;
 }
 

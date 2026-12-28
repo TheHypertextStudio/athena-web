@@ -11,6 +11,7 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
+import type { ActivityEntryChange } from './task-activity-test-types';
 import { taskCreationEntryId } from '@docket/work/task-model';
 
 import {
@@ -45,12 +46,7 @@ interface ActivityEntry {
   readonly actorName: string | null;
   readonly type: string;
   readonly category?: string;
-  readonly change: {
-    readonly field: string;
-    readonly label: string;
-    readonly from: string | null;
-    readonly to: string | null;
-  } | null;
+  readonly change: ActivityEntryChange | null;
   readonly createdAt: string;
   readonly body?: string | null;
   readonly subjectTaskId?: string | null;

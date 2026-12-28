@@ -74,11 +74,16 @@ function fakeDatabase(rows: FakeRows): FakeDatabase {
 }
 
 /** Occurrence, cadence and document facts a test varies. */
+interface FactsSeedRoot {
+  readonly kind: string;
+  readonly id: string;
+}
+
 interface FactsSeed {
   readonly status?: string;
   readonly completedAt?: Date | null;
   readonly document?: Record<string, unknown>;
-  readonly roots?: readonly { readonly kind: string; readonly id: string }[];
+  readonly roots?: readonly FactsSeedRoot[];
   readonly seriesStatus?: string;
   readonly triggerKind?: string;
 }

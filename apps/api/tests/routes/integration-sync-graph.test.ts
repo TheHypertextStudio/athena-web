@@ -15,6 +15,7 @@ import { publicProblemTitle } from '../../src/contracts/errors';
 import { ConnectorError } from '@docket/integrations';
 import { ProviderError } from '@docket/connections/provider-error';
 
+import type { IntegrationConnectionRes } from './integration-sync-graph-test-types';
 import { problemTypeUrl } from '../../src/error';
 import { env } from '../../src/env';
 
@@ -129,12 +130,7 @@ interface IntegrationStateRes {
   status: string;
   writeBack: boolean;
   lastError: string | null;
-  connection: {
-    account?: string;
-    externalWorkspaceId?: string;
-    externalWorkspaceSlug?: string;
-    externalWorkspaceName?: string;
-  };
+  connection: IntegrationConnectionRes;
 }
 
 describe('runSync — work-graph branch (Linear)', () => {

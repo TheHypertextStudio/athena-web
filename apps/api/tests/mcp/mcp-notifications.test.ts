@@ -158,9 +158,18 @@ async function openSession(seed: Seed): Promise<string> {
 }
 
 /** One JSON-RPC reply, as returned by {@link rpc}. */
+interface RpcErrorBody {
+  readonly message: string;
+}
+
+interface RpcReplyMessage {
+  readonly result?: unknown;
+  readonly error?: RpcErrorBody;
+}
+
 interface RpcReply {
   readonly status: number;
-  readonly message: { readonly result?: unknown; readonly error?: { readonly message: string } };
+  readonly message: RpcReplyMessage;
 }
 
 /**

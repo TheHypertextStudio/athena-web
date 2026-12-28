@@ -147,22 +147,46 @@ interface RosterTeam {
   name: string;
 }
 
+interface StartNodeFields {
+  assigneeId?: string | null;
+  teamId?: string | null;
+}
+
+interface StartNodeOut {
+  ref: string;
+  status: string;
+  objectId: string | null;
+  fields: StartNodeFields;
+}
+
+interface StartDocumentOut {
+  nodes: StartNodeOut[];
+}
+
+interface StartObjectRef {
+  href: string;
+}
+
+interface StartTemplateRef {
+  id: string;
+  targetType: string;
+}
+
 interface StartOut {
   planId: string;
   href: string;
   revision: number;
-  document: {
-    nodes: {
-      ref: string;
-      status: string;
-      objectId: string | null;
-      fields: { assigneeId?: string | null; teamId?: string | null };
-    }[];
-  };
-  objects: Record<string, { href: string }>;
-  templates: { id: string; targetType: string }[];
+  document: StartDocumentOut;
+  objects: Record<string, StartObjectRef>;
+  templates: StartTemplateRef[];
   people: RosterPerson[];
   teams: RosterTeam[];
+}
+
+interface DraftCounts {
+  projects: number;
+  tasks: number;
+  draft: number;
 }
 
 interface DraftOut {
@@ -170,7 +194,23 @@ interface DraftOut {
   added: string[];
   changed: string[];
   removed: string[];
-  counts: { projects: number; tasks: number; draft: number };
+  counts: DraftCounts;
+}
+
+interface CommitPlacedItem {
+  ref: string;
+  kind: string;
+  id: string;
+  title: string;
+  href: string;
+  created: boolean;
+}
+
+interface CommitCreatedCounts {
+  initiatives: number;
+  projects: number;
+  tasks: number;
+  subtasks: number;
 }
 
 interface CommitOut {
@@ -178,17 +218,10 @@ interface CommitOut {
   href: string;
   status: string;
   revision: number;
-  placed: {
-    ref: string;
-    kind: string;
-    id: string;
-    title: string;
-    href: string;
-    created: boolean;
-  }[];
+  placed: CommitPlacedItem[];
   created: number;
   matched: number;
-  createdCounts: { initiatives: number; projects: number; tasks: number; subtasks: number };
+  createdCounts: CommitCreatedCounts;
   changeSetId: string | null;
 }
 

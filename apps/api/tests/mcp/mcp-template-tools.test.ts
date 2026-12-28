@@ -33,15 +33,23 @@ afterEach(async () => {
   resetAuthMocks();
 });
 
+interface TemplateFieldChange {
+  field: string;
+  from: string;
+  to: string;
+}
+
+interface TemplateChangeEntry {
+  id: string;
+  title: string;
+  note: string;
+  matched: boolean;
+  fields: TemplateFieldChange[];
+}
+
 interface TemplateResult {
   changed: number;
-  changes: {
-    id: string;
-    title: string;
-    note: string;
-    matched: boolean;
-    fields: { field: string; from: string; to: string }[];
-  }[];
+  changes: TemplateChangeEntry[];
   changeSetId: string | null;
 }
 

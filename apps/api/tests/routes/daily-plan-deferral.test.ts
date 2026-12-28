@@ -36,16 +36,26 @@ interface Planner {
   app: ReturnType<typeof appWithSession>;
 }
 
+interface DeferReason {
+  kind: string;
+  note?: string;
+}
+
 interface DeferBody {
   organizationId?: string;
   targetDate?: string;
-  reason?: { kind: string; note?: string };
+  reason?: DeferReason;
+}
+
+interface DeferFriction {
+  level: string;
+  heavyDays: number;
 }
 
 interface DeferOut {
   targetDate: string;
   planItemId: string;
-  friction: { level: string; heavyDays: number };
+  friction: DeferFriction;
 }
 
 /** A person with a workspace and `count` tasks estimated at `estimateMinutes`. */

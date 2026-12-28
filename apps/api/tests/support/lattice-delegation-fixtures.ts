@@ -7,12 +7,17 @@ import { getDb, one, seedStatuses } from './routes-harness';
 const ENABLED_SWEEP = { pollingEnabled: true, submissionsEnabled: true } as const;
 
 /** Owner-matched work and device used by durable delegation behavior tests. */
+/** Minimal entity identifier shape used across Lattice delegation test fixtures. */
+export interface LatticeFixtureEntityRef {
+  id: string;
+}
+
 export interface LatticeFixture {
-  owner: { id: string };
-  ownerActor: { id: string };
-  organization: { id: string };
-  project: { id: string };
-  targetTask: { id: string };
+  owner: LatticeFixtureEntityRef;
+  ownerActor: LatticeFixtureEntityRef;
+  organization: LatticeFixtureEntityRef;
+  project: LatticeFixtureEntityRef;
+  targetTask: LatticeFixtureEntityRef;
   connection: typeof DbModule.latticeConnection.$inferSelect;
   assignment: typeof DbModule.athenaAssignment.$inferSelect;
 }

@@ -128,14 +128,23 @@ async function events(p: Planner) {
     .where(eq(schema.planningEvent.hubId, p.hubId));
 }
 
+interface PlanningDayStat {
+  date: string;
+  planned: number;
+  completed: number;
+  deferred: number;
+}
+
+interface RepeatedlyDeferredTask {
+  taskId: string;
+  title: string | null;
+  deferrals: number;
+  dates: string[];
+}
+
 interface StatsBody {
-  days: { date: string; planned: number; completed: number; deferred: number }[];
-  repeatedlyDeferred: {
-    taskId: string;
-    title: string | null;
-    deferrals: number;
-    dates: string[];
-  }[];
+  days: PlanningDayStat[];
+  repeatedlyDeferred: RepeatedlyDeferredTask[];
 }
 
 async function readStats(p: Planner, days = 7): Promise<StatsBody> {

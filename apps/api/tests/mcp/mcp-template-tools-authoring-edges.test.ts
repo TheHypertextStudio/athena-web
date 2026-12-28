@@ -37,11 +37,21 @@ afterEach(async () => {
 });
 
 /** The parts of the tool result these tests compare. */
+interface TemplateChangeField {
+  field: string;
+}
+
+interface TemplateChangeEntry {
+  id: string;
+  matched: boolean;
+  fields: TemplateChangeField[];
+}
+
 interface TemplateResult {
   changed: number;
   revision: number;
   publicationState: string;
-  changes: { id: string; matched: boolean; fields: { field: string }[] }[];
+  changes: TemplateChangeEntry[];
   changeSetId: string | null;
 }
 

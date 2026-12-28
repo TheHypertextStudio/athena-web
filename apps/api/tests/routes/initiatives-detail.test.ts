@@ -17,6 +17,7 @@ import {
   seedUserWithHub,
 } from '../support/routes-harness';
 import type initiativesRouter from '../../src/routes/initiatives';
+import type { DetailChildMix, DetailDistribution } from './initiatives-detail-test-types';
 import { assertDefined } from '@docket/test-utils';
 
 let schema!: typeof DbModule;
@@ -123,8 +124,8 @@ async function seedProgram(
 
 interface Detail {
   id: string;
-  childMix: { programs: number; projects: number };
-  distribution: { onTrack: number; atRisk: number; offTrack: number; unknown: number };
+  childMix: DetailChildMix;
+  distribution: DetailDistribution;
   rolledUpHealth: 'on_track' | 'at_risk' | 'off_track' | null;
   status: 'proposed' | 'active' | 'completed' | 'canceled';
 }

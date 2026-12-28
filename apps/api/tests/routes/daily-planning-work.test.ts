@@ -17,8 +17,13 @@ beforeAll(async () => {
   router = (await import('../../src/routes/daily-plan')).default;
 });
 
+interface WorkPageItem {
+  id: string;
+  title: string;
+}
+
 interface WorkPage {
-  items: { id: string; title: string }[];
+  items: WorkPageItem[];
   nextCursor?: string;
 }
 async function readPage(response: Response): Promise<WorkPage> {

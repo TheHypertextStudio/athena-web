@@ -8,6 +8,10 @@ import type objectCommandsRouter from '../../src/routes/object-commands';
 import type projectsRouter from '../../src/routes/projects';
 import type timeRouter from '../../src/routes/time';
 import type { AppEnv } from '../../src/context';
+import type {
+  DirectionalReferenceKind,
+  DirectionalReferenceScenario,
+} from './object-commands-test-types';
 import { MAX_OBJECT_COMMAND_BYTES } from '../../src/lib/http-limits';
 import { idempotencyFor } from '../../src/lib/idempotency';
 import { flushDeferredWork } from '../../src/lib/after-response';
@@ -86,17 +90,6 @@ async function setOrgGrantCapability(
         eq(schema.grant.resourceId, seeded.orgId),
       ),
     );
-}
-
-type DirectionalReferenceKind = 'task' | 'project' | 'program' | 'team';
-
-interface DirectionalReferenceScenario {
-  readonly key: string;
-  readonly objectKind: 'task' | 'project';
-  readonly objectId: string;
-  readonly before: { readonly kind: DirectionalReferenceKind; readonly id: string };
-  readonly after: { readonly kind: DirectionalReferenceKind; readonly id: string };
-  readonly receipt: Record<string, unknown>;
 }
 
 async function seedDirectionalReferenceScenarios(): Promise<{

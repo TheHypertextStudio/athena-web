@@ -108,16 +108,19 @@ function appFor(userId: string) {
 }
 
 /** The overview fields these tests read. */
+interface OverviewCounts {
+  readonly needsYou: number;
+  readonly working: number;
+  readonly finished: number;
+}
+
+interface OverviewSessionRef {
+  readonly id: string;
+}
+
 interface OverviewBody {
-  readonly counts: {
-    readonly needsYou: number;
-    readonly working: number;
-    readonly finished: number;
-  };
-  readonly sessions: Record<
-    'needsYou' | 'working' | 'finished',
-    readonly { readonly id: string }[]
-  >;
+  readonly counts: OverviewCounts;
+  readonly sessions: Record<'needsYou' | 'working' | 'finished', readonly OverviewSessionRef[]>;
 }
 
 describe('personal Athena overview, scoped to a workspace', () => {

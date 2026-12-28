@@ -54,16 +54,30 @@ interface FindItem {
 }
 
 /** The `find` tool's structured output. */
+interface FindFacet {
+  field: string;
+}
+
 interface FindBody {
   items: FindItem[];
-  facets: { field: string }[];
+  facets: FindFacet[];
   nextCursor?: string;
 }
 
 /** The semantic read tools' structured output. */
+interface ReadBodyItem {
+  id: string;
+  href: string;
+}
+
+interface ReadBodyMissing {
+  ref: string;
+  reason: string;
+}
+
 interface ReadBody {
-  items: { id: string; href: string }[];
-  missing: { ref: string; reason: string }[];
+  items: ReadBodyItem[];
+  missing: ReadBodyMissing[];
 }
 
 /** Build a validated search engine row whose only meaningful fields are its route and text. */

@@ -45,12 +45,18 @@ interface ActiveWire {
   readonly record: TimeRecordOut | null;
 }
 
+interface BreakdownMeasuresWire {
+  readonly humanEffortMs: number;
+}
+
+interface BreakdownBucketWire {
+  readonly key: string;
+  readonly label: string;
+  readonly measures: BreakdownMeasuresWire;
+}
+
 interface BreakdownWire {
-  readonly buckets: readonly {
-    readonly key: string;
-    readonly label: string;
-    readonly measures: { readonly humanEffortMs: number };
-  }[];
+  readonly buckets: readonly BreakdownBucketWire[];
 }
 
 /** Return one serialized context by its durable row id. */

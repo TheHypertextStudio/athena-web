@@ -152,11 +152,29 @@ async function seedSessionActivity(
   return { agentId: assertDefined(ag).id, activityId: assertDefined(activity).id };
 }
 
+interface RollupTaskMilestone {
+  taskId: string;
+  milestoneId: string | null;
+}
+
+interface RollupLabel {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface RollupActivityItem {
+  id: string;
+  agentId: string;
+  type: string;
+  createdAt: string;
+}
+
 interface RollupBody {
-  taskMilestones: { taskId: string; milestoneId: string | null }[];
+  taskMilestones: RollupTaskMilestone[];
   initiativeIds: string[];
-  labels: { id: string; name: string; color: string }[];
-  recentActivity: { id: string; agentId: string; type: string; createdAt: string }[];
+  labels: RollupLabel[];
+  recentActivity: RollupActivityItem[];
 }
 
 describe('project roll-up (GET /:id/rollup)', () => {

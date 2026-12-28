@@ -963,7 +963,7 @@ describe('user-owned Athena loop', () => {
         .select({ body: schema.sessionActivity.body })
         .from(schema.sessionActivity)
         .where(eq(schema.sessionActivity.id, assertDefined(action).id));
-      expect((persisted?.body.action?.result as Record<string, unknown>)['presentation']).toEqual(
+      expect(persisted?.body.action?.result?.presentation).toEqual(
         expect.objectContaining({
           connectionId: 'connection-1',
           tool: 'weather_card',
@@ -973,11 +973,7 @@ describe('user-owned Athena loop', () => {
         .select({ body: schema.sessionActivity.body })
         .from(schema.sessionActivity)
         .where(eq(schema.sessionActivity.id, assertDefined(unavailableAction).id));
-      expect(
-        (persistedUnavailable?.body.action?.result as Record<string, unknown>)[
-          'presentationUnavailable'
-        ],
-      ).toBe(true);
+      expect(persistedUnavailable?.body.action?.result?.presentationUnavailable).toBe(true);
 
       await expect(executeApprovedActions(seed.orgId, seed.sessionId, lease)).resolves.toBe(
         'settled',

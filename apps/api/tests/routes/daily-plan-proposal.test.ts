@@ -19,20 +19,52 @@ function required<T>(row: T | undefined): T {
   return row;
 }
 
+interface ProposalDraftTask {
+  taskId: string;
+  plannedMinutes: number;
+  durationSource: string;
+}
+
+interface ProposalSessionAllocation {
+  taskId: string;
+  plannedMinutes: number;
+}
+
+interface ProposalDraftSession {
+  startsAt: string;
+  endsAt: string;
+  allocations: ProposalSessionAllocation[];
+}
+
+interface ProposalDraft {
+  tasks: ProposalDraftTask[];
+  sessions: ProposalDraftSession[];
+}
+
+interface ProposalTask {
+  taskId: string;
+  organizationId: string;
+  title: string;
+}
+
+interface ProposalUnplacedTask {
+  taskId: string;
+  reason: string;
+}
+
+interface ProposalFixedInterval {
+  id: string;
+  title: string;
+  kind: string;
+}
+
 interface ProposalBody {
-  draft: {
-    tasks: { taskId: string; plannedMinutes: number; durationSource: string }[];
-    sessions: {
-      startsAt: string;
-      endsAt: string;
-      allocations: { taskId: string; plannedMinutes: number }[];
-    }[];
-  };
-  tasks: { taskId: string; organizationId: string; title: string }[];
-  unplaced: { taskId: string; reason: string }[];
+  draft: ProposalDraft;
+  tasks: ProposalTask[];
+  unplaced: ProposalUnplacedTask[];
   revision: number;
   workScheduleMissing: boolean;
-  fixedIntervals: { id: string; title: string; kind: string }[];
+  fixedIntervals: ProposalFixedInterval[];
 }
 
 async function proposal(userId: string, body: object = {}): Promise<ProposalBody> {

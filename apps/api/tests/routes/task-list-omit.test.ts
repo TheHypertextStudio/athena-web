@@ -14,8 +14,13 @@ beforeAll(async () => {
   tasks = (await import('../../src/routes/tasks')).default;
 });
 
+interface TaskPageItem {
+  readonly id: string;
+  readonly description: string | null;
+}
+
 interface TaskPage {
-  readonly items: readonly { readonly id: string; readonly description: string | null }[];
+  readonly items: readonly TaskPageItem[];
   readonly nextCursor: string | null;
 }
 

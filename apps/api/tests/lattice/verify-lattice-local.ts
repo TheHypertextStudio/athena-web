@@ -70,10 +70,16 @@ interface Hop {
 }
 
 /** The mutable state the stand-ins share. */
+interface HarnessDevice {
+  name: string;
+  base: string;
+  model: string;
+}
+
 interface Harness {
   readonly hops: Hop[];
   deviceOnline: boolean;
-  readonly device: { name: string; base: string; model: string };
+  readonly device: HarnessDevice;
 }
 
 /** Read a request body as JSON or form-encoded. */

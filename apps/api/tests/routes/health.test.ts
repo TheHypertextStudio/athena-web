@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { createHealthRoutes } from '../../src/routes/health';
 
 /** The shape the liveness route answers with. */
+interface HealthDependencies {
+  readonly database: string;
+}
+
 interface HealthBody {
   readonly status: string;
-  readonly dependencies: { readonly database: string };
+  readonly dependencies: HealthDependencies;
 }
 
 describe('liveness probe', () => {

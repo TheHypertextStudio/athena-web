@@ -94,14 +94,24 @@ async function seedTask(seed: McpUpdateSeed, values: TaskSeed): Promise<string> 
   return taskId;
 }
 
+interface WorkContextItem {
+  text: string | null;
+}
+
+interface WorkAnsweredBlocker {
+  reason: string;
+  answer: string;
+  answeredBy: string | null;
+}
+
 interface Work {
   claimId: string;
   taskId: string;
   title: string;
   renewed: boolean;
   expiresAt: string;
-  context: { text: string | null }[];
-  answeredBlocker: { reason: string; answer: string; answeredBy: string | null } | null;
+  context: WorkContextItem[];
+  answeredBlocker: WorkAnsweredBlocker | null;
 }
 
 async function next(client: Client, orgId: string, capabilities?: string[]): Promise<Work | null> {

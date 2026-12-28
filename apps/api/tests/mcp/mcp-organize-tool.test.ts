@@ -136,8 +136,16 @@ function payload(res: CallToolResult): Record<string, unknown> {
   return JSON.parse((res.content[0] as { text: string }).text) as Record<string, unknown>;
 }
 
+interface OrganizedPlacement {
+  ref: string;
+  kind: string;
+  title: string;
+  id: string;
+  created: boolean;
+}
+
 interface OrganizeResult {
-  placed: { ref: string; kind: string; title: string; id: string; created: boolean }[];
+  placed: OrganizedPlacement[];
   created: number;
   matched: number;
   changeSetId: string | null;

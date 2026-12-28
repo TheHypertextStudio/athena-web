@@ -13,6 +13,13 @@ interface LinearAgentActivityInput {
 }
 
 /** Input for one current Linear `AgentSessionEventWebhookPayload` test fixture. */
+/** Issue metadata attached to a synthetic Linear agent webhook payload. */
+export interface LinearAgentWebhookIssue {
+  readonly id: string;
+  readonly title?: string;
+  readonly url?: string;
+}
+
 export interface LinearAgentWebhookInput {
   readonly action: 'created' | 'prompted';
   readonly organizationId: string;
@@ -22,7 +29,7 @@ export interface LinearAgentWebhookInput {
   readonly promptContext?: string;
   readonly guidance?: readonly string[];
   readonly commentId?: string;
-  readonly issue?: { readonly id: string; readonly title?: string; readonly url?: string };
+  readonly issue?: LinearAgentWebhookIssue;
   readonly activity?: LinearAgentActivityInput;
   readonly now?: Date;
 }

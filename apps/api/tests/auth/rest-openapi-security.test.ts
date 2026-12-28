@@ -7,22 +7,18 @@ import type { AdminInstance, AppInstance } from '../../src/app';
 import { openapiDocument } from '../../src/openapi';
 import { apiDoc } from '../../src/lib/openapi-route';
 
+interface SecurityComponents {
+  readonly securitySchemes: Readonly<Record<string, unknown>>;
+}
+
+interface SecurityOperation {
+  readonly security?: readonly Readonly<Record<string, readonly string[]>>[];
+}
+
 interface SecurityDocument {
   readonly security?: readonly Readonly<Record<string, readonly string[]>>[];
-  readonly components: {
-    readonly securitySchemes: Readonly<Record<string, unknown>>;
-  };
-  readonly paths: Readonly<
-    Record<
-      string,
-      Readonly<
-        Record<
-          string,
-          { readonly security?: readonly Readonly<Record<string, readonly string[]>>[] }
-        >
-      >
-    >
-  >;
+  readonly components: SecurityComponents;
+  readonly paths: Readonly<Record<string, Readonly<Record<string, SecurityOperation>>>>;
 }
 
 function route(summary: string, tag: string) {

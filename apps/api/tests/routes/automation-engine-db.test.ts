@@ -15,6 +15,7 @@ import { buildAutomationRegistry, type MailApplier } from '../../src/lib/automat
 import { defaultMailApplier, runAutomationsForEvent } from '../../src/lib/automation/runtime';
 import { loadEnabledRules, seedDefaultAutomationRules } from '../../src/lib/automation/rules-store';
 import { fireAutomationTestEvent } from './automation-test-event';
+import type { RecordedMail } from './automation-engine-db-test-types';
 import { assertDefined } from '@docket/test-utils';
 
 let schema!: typeof DbModule;
@@ -24,13 +25,6 @@ beforeAll(async () => {
   schema = await getDb();
   db = schema.db;
 });
-
-interface RecordedMail {
-  organizationId: string;
-  integrationId: string;
-  threadId: string;
-  action: { kind: string };
-}
 
 /** Seed an org with a Gmail integration, a task, and an email attachment on it. */
 async function seedTaskWithEmail() {

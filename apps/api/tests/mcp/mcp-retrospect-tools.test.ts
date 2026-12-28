@@ -20,9 +20,13 @@ const DAY = '2026-08-12';
 const NOW = new Date('2026-08-12T18:00:00.000Z');
 
 /** What a registered tool's handler returns, narrowed to the parts these tests read. */
+interface ToolResultContentItem {
+  readonly text?: string;
+}
+
 interface ToolResult {
   readonly isError?: boolean;
-  readonly content?: readonly { readonly text?: string }[];
+  readonly content?: readonly ToolResultContentItem[];
 }
 
 /** One registered tool. */

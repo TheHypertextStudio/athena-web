@@ -11,6 +11,7 @@
 import type * as DbModule from '@docket/db';
 import { PHONE_VERIFICATION_TTL_MS } from '@docket/athena/phone';
 import { CaptureSmsSender } from '@docket/integrations';
+import type { PhoneVerificationWire } from './phone-numbers-test-types';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -99,10 +100,7 @@ interface ChallengeWire {
 }
 
 interface PhoneNumberListWire {
-  readonly verification: {
-    readonly available: boolean;
-    readonly reason: 'rollout_restricted' | 'temporarily_unavailable' | null;
-  };
+  readonly verification: PhoneVerificationWire;
   readonly items: PhoneNumberWire[];
 }
 

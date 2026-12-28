@@ -2,8 +2,14 @@ import { vi } from 'vitest';
 
 import type * as AuthModule from '@docket/auth';
 
+interface TestSessionUser {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+}
+
 interface TestSession {
-  readonly user: { readonly id: string; readonly name: string; readonly email: string };
+  readonly user: TestSessionUser;
 }
 
 /** The minimal JWT payload shape `resolveBearerContext` reads (`sub` + `scope` claims). */

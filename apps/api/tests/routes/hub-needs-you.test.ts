@@ -47,8 +47,16 @@ let seq = 0;
 type Org = Awaited<ReturnType<typeof seedBaseOrg>>;
 
 /** The slice of the Today payload these tests read. */
+interface TodayApprovalRef {
+  readonly id: string;
+}
+
+interface TodayNeedsAttention {
+  readonly approvals: readonly TodayApprovalRef[];
+}
+
 interface TodayApprovals {
-  readonly needsAttention: { readonly approvals: readonly { readonly id: string }[] };
+  readonly needsAttention: TodayNeedsAttention;
 }
 
 /** The decision cards in a queue, in order. */

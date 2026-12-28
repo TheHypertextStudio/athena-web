@@ -14,6 +14,7 @@ import type * as DbModule from '@docket/db';
 
 import { appWithActor, getDb, seedBaseOrg, seedStatuses } from '../support/routes-harness';
 import type cyclesRouter from '../../src/routes/cycles';
+import type { CycleListStats } from './cycles-detail-test-types';
 import { assertDefined } from '@docket/test-utils';
 
 let schema!: typeof DbModule;
@@ -167,14 +168,7 @@ describe('cycle detail (GET /:id)', () => {
 
 interface CycleListItem {
   id: string;
-  stats: {
-    committed: number;
-    completed: number;
-    capacity: number;
-    completedCapacity: number;
-    scopeChange: number;
-    carryover: number;
-  };
+  stats: CycleListStats;
 }
 
 describe('cycle list (GET /) — inline stats', () => {

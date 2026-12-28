@@ -153,6 +153,11 @@ await test('a visitor can read every page and follow destinations without client
     assert.match(html, /<hypertext-studio-credit>/, page);
     assert.match(html, /src="\/studio-credit\/studio-credit\.mjs"/, page);
     assert.match(html, /href="mailto:support@clearthedocket\.com/, page);
+    assert.doesNotMatch(
+      html,
+      /\bthe\s+hypertext\s+studio\b/i,
+      `${page} used forbidden "the Hypertext Studio" phrasing`,
+    );
     assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙·]/u, page);
     assert.doesNotMatch(
       html,

@@ -35,10 +35,12 @@ const currentLabel = archived?.policy === 'terms' ? 'Current terms' : 'Current p
   <section class="subpage-hero wrap" aria-labelledby="legal-title">
     {archived && (
       <aside class="legal-archive-notice" aria-label="Archived policy">
-        <p class="legal-eyebrow">Archived policy</p>
+        <p class="legal-archive-copy">
+          <strong>Archived policy.</strong> This version is no longer current.
+        </p>
         <nav aria-label="Policy versions" class="legal-meta-links">
           <a class="text-link" href={LEGAL_HISTORY_PATH}>
-            Policy history
+            See history
           </a>
           <a class="text-link" href={currentHref}>
             {currentLabel}

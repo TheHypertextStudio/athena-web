@@ -88,15 +88,17 @@ await test('policy history links to complete dated archives and retains original
 
   const termsArchive = readPage('legal/history/terms-2026-08-28/index.html');
   assert.match(termsArchive, /Effective August 28, 2026/);
+  assert.match(termsArchive, /This version is no longer current\./);
   assert.match(termsArchive, /aria-label="Policy versions"/);
-  assert.match(termsArchive, /href="\/legal\/history\/"[^>]*>\s*Policy history/);
+  assert.match(termsArchive, /href="\/legal\/history\/"[^>]*>\s*See history/);
   assert.match(termsArchive, /href="\/terms\/"[^>]*>\s*Current terms/);
   assert.match(termsArchive, /secure, support, and improve the service/);
 
   const privacyArchive = readPage('legal/history/privacy-2026-09-08/index.html');
   assert.match(privacyArchive, /Effective September 8, 2026/);
+  assert.match(privacyArchive, /This version is no longer current\./);
   assert.match(privacyArchive, /aria-label="Policy versions"/);
-  assert.match(privacyArchive, /href="\/legal\/history\/"[^>]*>\s*Policy history/);
+  assert.match(privacyArchive, /href="\/legal\/history\/"[^>]*>\s*See history/);
   assert.match(privacyArchive, /href="\/privacy\/"[^>]*>\s*Current privacy policy/);
   assert.match(privacyArchive, /<h2[^>]*>Google user data<\/h2>/);
 });

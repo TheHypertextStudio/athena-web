@@ -100,6 +100,11 @@ await test('a visitor can read the product and follow destinations without clien
   assert.match(html, /action="https?:\/\/[^"]+\/v1\/public\/waitlist"/);
   assert.match(html, /name="email"[^>]+type="email"/);
   assert.match(html, /href="mailto:support@clearthedocket.com"/);
+  assert.doesNotMatch(
+    html,
+    /\bthe\s+hypertext\s+studio\b/i,
+    'index.html used forbidden "the Hypertext Studio" phrasing',
+  );
   assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙·]/u);
   assert.doesNotMatch(html, /theme-controls|data-appearance|appearance-init|siblings\/index/);
 });

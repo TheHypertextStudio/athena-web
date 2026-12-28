@@ -537,7 +537,7 @@ THE REMAINING hypertext.studio REFERENCES are recorded as cutover items in
 `packages/env/src/registry-vars-infra.ts:121` documents `MAIL_FROM` with the example
 `"Docket <no-reply@service.hypertext.studio>"` (another lane's file, so an item not an edit); and
 `packages/auth/tests/builder/auth.test.ts:1293`'s `usedocket.app` fixture is somebody else's live
-domain. Section 3.3 records what deliberately stays: 'Docket is operated by The Hypertext Studio'
+domain. Section 3.3 records what deliberately stays: 'Docket is operated by Hypertext Studio'
 is the legal operator's name, not a URL, and changing it would misstate who operates the service.
 
 **Artifacts:**

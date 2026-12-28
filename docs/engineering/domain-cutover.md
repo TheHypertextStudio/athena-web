@@ -242,7 +242,7 @@ curl -s https://<docket-apex>/robots.txt  | grep -o 'hypertext\.studio' | wc -l 
 
 ### 3.3 What deliberately stays
 
-- **"Docket is operated by The Hypertext Studio"** on the privacy and terms pages. That is the legal
+- **"Docket is operated by Hypertext Studio"** on the privacy and terms pages. That is the legal
   operator's name, not a URL. Changing it would misstate who operates the service.
 - **The interim Athena inbound-mail host**, if one is stood up before the final domain lands. GEN-25
   permits exactly this one exception, provided it appears only as an environment value and is listed

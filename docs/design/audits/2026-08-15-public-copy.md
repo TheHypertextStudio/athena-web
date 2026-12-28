@@ -134,7 +134,7 @@ Every cell is the complete binary result for that property. Mixed evidence would
 - **Pricing and billing:** Docket is free; Docket Pro is $8 per organization each month. Trial,
   renewal, cancellation, personal fallback, shared-workspace export, status, and management
   permission are stated beside the relevant action.
-- **About:** one product sentence, The Hypertext Studio operator identity, and contact information.
+- **About:** one product sentence, Hypertext Studio operator identity, and contact information.
 - **Privacy and Terms:** substantive legal meaning is preserved while current product and monthly
   organization billing terms replace obsolete product language. Product-owner review was recorded
   on 2026-08-15; release still follows the repository's legal review requirement.

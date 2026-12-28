@@ -51,6 +51,7 @@ describe('public copy gate', () => {
     'approved MCP clients',
     'allowed MCP clients',
     'supported MCP clients',
+    'the hypertext studio',
   ])('does not contain the generated-copy phrase %s', (phrase) => {
     expect(`${publicCopy}\n${offlineCopy}`.toLowerCase()).not.toContain(phrase.toLowerCase());
   });

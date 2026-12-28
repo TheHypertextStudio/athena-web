@@ -59,6 +59,9 @@ that contains any of these patterns:
   trial/cancellation promise that is not enforced by billing code.
 - Unnecessary reassurance: “rest assured,” “we've got you covered,” “nothing has been lost,” or
   vague error text without the failed action and recovery.
+- Studio name: always write **Hypertext Studio** or **Hypertext Studio, LLC**. Never write “the
+  Hypertext Studio” as a noun. Adjectival uses (such as “the Hypertext Studio Stripe account”) must
+  stay rare in internal operational docs and must not appear in customer-facing copy.
 
 ## Page gate
 

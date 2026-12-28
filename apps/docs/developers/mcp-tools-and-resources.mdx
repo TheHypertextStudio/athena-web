@@ -11,7 +11,7 @@ can change after consent or grant changes, so handle `notifications/tools/list_c
 The work and planning tools are `workspaces`, `find`, `list_work`, `list_resources`, `get_resources`, `brief`, `capture`, `organize`,
 `upload_resource`, `attach_resource`, `manage_upload`, `update`, `milestones`, `people`, `comment`, `report_status`, `link`, `archive`, `plan_day`, `undo`,
 `retrospect`, `view_work_graph`, `view_workload`, `define_process`, `schedule_process`, `repeat_task`, `define_labels`,
-`define_template`, `list_templates`, `browse_work_templates`, `copy_work_templates`, `list_work_schedules`, `manage_work_schedule`, `plan_start`, `plan_read`, `plan_draft`, `plan_commit`, `track`, `time_goal_progress`, and `time_goal_categories`.
+`define_template`, `list_templates`, `browse_work_templates`, `copy_work_templates`, `list_work_schedules`, `manage_work_schedule`, `plans`, `plan_start`, `plan_read`, `plan_draft`, `plan_commit`, `weekly_plan`, `day_loop`, `track`, `time_goal_progress`, and `time_goal_categories`.
 
 The agent, session, connector, and directive tools are `run_agent`, `manage_session`,
 `link_external`, `acknowledge_directive`, `pause_athena_assignment_trigger`, and
@@ -81,6 +81,9 @@ availability.
     | `link` | Links Docket work to Docket work. |
     | `archive` | Archives work. |
     | `plan_day` | Creates the day's plan. |
+    | `plans` | Lists or archives personal planning drafts. |
+    | `weekly_plan` | Reads or updates weekly focus, scheduling preferences, and auto-scheduled weeks. |
+    | `day_loop` | Runs start-of-day proposals, check-ins, remaining-day reorganize, and evening review. |
     | `undo` | Reverses a change set. |
 
     **Work edits in this table record an undoable change set.** Call `undo` once and Docket reverses forty

@@ -459,6 +459,12 @@
   color: var(--ink);
 }
 
+.legal-archive-notice .text-link {
+  font-size: 14px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
 .legal-document {
   display: grid;
   grid-template-columns: round(down, calc((100% - 48px) * 0.25), 24px) minmax(0, 1fr);
@@ -619,8 +625,17 @@
 
 @media (max-width: 700px) {
   .legal-archive-notice {
-    padding: 8px 16px;
-    gap: 4px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 16px 4px;
+    gap: 0;
+  }
+  .legal-archive-copy {
+    white-space: nowrap;
+  }
+  .legal-archive-notice .legal-meta-links {
+    flex-wrap: nowrap;
+    gap: 0 16px;
   }
   .subpage-card-muted .text-link {
     white-space: normal;

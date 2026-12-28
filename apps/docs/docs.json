@@ -4,7 +4,7 @@
     "default": "system"
   },
   "colors": {
-    "dark": "#234858",
+    "dark": "#557d94",
     "light": "#86b9d4",
     "primary": "#255e7a"
   },
@@ -169,7 +169,9 @@
         "tab": "Developers"
       },
       {
-        "pages": ["changelog"],
+        "pages": [
+          "changelog"
+        ],
         "tab": "Changelog"
       }
     ]

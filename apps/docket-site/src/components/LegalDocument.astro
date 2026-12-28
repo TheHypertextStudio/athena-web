@@ -71,14 +71,28 @@ const currentLabel = archived?.policy === 'terms' ? 'Current terms' : 'Current p
     <div class="wrap">
       <article class="legal-document">
         <nav class="legal-toc" aria-label="Sections">
-          <p class="legal-toc-title">On this page</p>
-          <ol>
-            {sections.map((section) => (
-              <li>
-                <a href={`#${section.id}`}>{section.title}</a>
-              </li>
-            ))}
-          </ol>
+          <div class="legal-toc-desktop">
+            <p class="legal-toc-title">On this page</p>
+            <ol>
+              {sections.map((section) => (
+                <li>
+                  <a href={`#${section.id}`}>{section.title}</a>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <details class="legal-toc-mobile" data-legal-toc>
+            <summary class="legal-toc-summary">
+              <span>On this page</span>
+            </summary>
+            <ol>
+              {sections.map((section) => (
+                <li>
+                  <a href={`#${section.id}`}>{section.title}</a>
+                </li>
+              ))}
+            </ol>
+          </details>
         </nav>
         <div class="legal-sections">
           <slot />

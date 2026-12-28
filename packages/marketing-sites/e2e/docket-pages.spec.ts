@@ -115,3 +115,23 @@ test('Docket homepage routes across the five-link Astro navigation cleanly', asy
     'Build against the work graph.',
   );
 });
+
+test('Legal table of contents collapses on mobile and stays expanded on desktop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`${DOCKET_ORIGIN}/terms/`);
+  const mobileToc = page.locator('[data-legal-toc]');
+  const desktopToc = page.locator('.legal-toc-desktop');
+  await expect(mobileToc).toBeVisible();
+  await expect(desktopToc).toBeHidden();
+  await expect(mobileToc).not.toHaveAttribute('open');
+  await mobileToc.locator('summary').click();
+  await expect(mobileToc).toHaveAttribute('open', '');
+  await mobileToc.getByRole('link', { name: 'Billing and refunds' }).click();
+  await expect(mobileToc).not.toHaveAttribute('open');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(desktopToc).toBeVisible();
+  await expect(mobileToc).toBeHidden();
+});

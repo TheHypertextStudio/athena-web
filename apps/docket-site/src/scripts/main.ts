@@ -202,3 +202,10 @@ if (footer && wordmark) {
   reducedMotion.addEventListener('change', applyMotion);
   compactViewport.addEventListener('change', applyMotion);
 }
+
+const legalToc = document.querySelector<HTMLDetailsElement>('[data-legal-toc]');
+legalToc?.addEventListener('click', (event) => {
+  if (event.target instanceof window.Element && event.target.closest('a')) {
+    legalToc.open = false;
+  }
+});

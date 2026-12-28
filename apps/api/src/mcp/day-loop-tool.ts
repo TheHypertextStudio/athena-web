@@ -222,7 +222,7 @@ export function registerDayLoopTool(server: McpRegistrar, ctx: McpContext): void
       description:
         'Start-of-day proposals, check-ins, remaining-day reorganize, and evening review.',
       inputSchema: DayLoopInputShape,
-      outputSchema: z.record(z.string(), z.unknown()),
+      outputSchema: z.looseObject({}),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

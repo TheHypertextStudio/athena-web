@@ -272,7 +272,7 @@ export function registerPlanTools(server: McpRegistrar, ctx: McpContext): void {
       description:
         'Read, propose, save draft, confirm, defer, or edit a day plan. Legacy edits on accepted days return accepted_plan_requires_revision.\n\nUse mode for canonical daily planning (`read`, `propose`, `save_draft`, `confirm`, `defer`, `undo_defer`) across workspaces. Pass availableHours to cap proposed minutes. Omit mode for legacy org-scoped read/autoPlan/edits.',
       inputSchema: PlanDayInputShape,
-      outputSchema: z.record(z.string(), z.unknown()),
+      outputSchema: z.looseObject({}),
       _meta: widgetMeta(WIDGET.plan),
       annotations: {
         readOnlyHint: false,

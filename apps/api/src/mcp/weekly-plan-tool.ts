@@ -241,7 +241,7 @@ export function registerWeeklyPlanTool(server: McpRegistrar, ctx: McpContext): v
       title: 'Weekly plan and scheduling',
       description: 'Read or update weekly focus, scheduling preferences, and auto-scheduled weeks.',
       inputSchema: WeeklyInputShape,
-      outputSchema: z.record(z.string(), z.unknown()),
+      outputSchema: z.looseObject({}),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

@@ -7,6 +7,11 @@ on:
         description: Validated commit to deploy.
         required: true
         type: string
+      allow_rollback:
+        description: Allow releasing a commit that does not contain the live API revision.
+        required: false
+        default: false
+        type: boolean
 
 env:
   REGION: ${{ vars.GCP_REGION }}
@@ -27,6 +32,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: google-github-actions/auth@v3
@@ -102,6 +108,22 @@ jobs:
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: amd64
+
+      # Refuse stale deploys before touching the production database or Cloud Run.
+      - name: Refuse a release older than the live API revision
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          ALLOW_ROLLBACK: ${{ inputs.allow_rollback }}
+          API_HEALTH_URL: ${{ vars.API_URL }}/v1/health
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--release-sha "$RELEASE_SHA")
+          if [[ "$ALLOW_ROLLBACK" == "true" ]]; then
+            args+=(--allow-rollback)
+          fi
+          git show "$GITHUB_SHA:scripts/verify-release-monotonicity.ts" > "$RUNNER_TEMP/verify-release-monotonicity.ts"
+          node "$RUNNER_TEMP/verify-release-monotonicity.ts" "${args[@]}"
 
       # Built by the `build-images` workflow, which ci.yml starts at t=0 alongside the gates
       # rather than after them. `docker run` below pulls this tag; it is no longer in the local
@@ -293,6 +315,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: google-github-actions/auth@v3

@@ -16,6 +16,8 @@ export interface RunnerHttpEnv {
   readonly DOCKET_API_URL: string;
   /** Verifies inbound requests Docket signs (the other direction of the HMAC pair). */
   readonly DOCKET_TO_CLOUDFLARE_HMAC_SECRET: string;
+  /** Commit SHA embedded at deploy time so releases can verify runner/API parity. */
+  readonly DOCKET_BUILD_REVISION?: string;
 }
 
 /** Injectable network boundary used to persist replay nonces in Docket. */
@@ -113,11 +115,16 @@ async function dispatchExecution(
  * @param url - Its parsed URL.
  * @returns a response when the request is answered here, `null` when it should continue.
  */
-function earlyResponse(request: Request, url: URL): Response | null {
+function earlyResponse(request: Request, url: URL, env: RunnerHttpEnv): Response | null {
   // Liveness, deliberately unsigned: a health probe holds neither HMAC secret, and the answer
   // ("this Worker is running") is not information worth authenticating.
   if (request.method === 'GET' && url.pathname === '/healthz') {
-    return Response.json({ status: 'ok', service: 'docket-athena-runner' });
+    const trimmed = env.DOCKET_BUILD_REVISION?.trim();
+    const revision = trimmed !== undefined && trimmed.length > 0 ? trimmed : 'unknown';
+    return Response.json(
+      { status: 'ok', service: 'docket-athena-runner', revision },
+      { headers: { 'docket-revision': revision } },
+    );
   }
   if (request.method !== 'POST' || (url.pathname !== '/enqueue' && url.pathname !== '/wake')) {
     return Response.json({ error: 'not_found' }, { status: 404 });
@@ -131,7 +138,7 @@ export function createRunnerFetchHandler(
 ): (request: Request, env: RunnerHttpEnv) => Promise<Response> {
   return async (request, env) => {
     const url = new URL(request.url);
-    const early = earlyResponse(request, url);
+    const early = earlyResponse(request, url, env);
     if (early) return early;
 
     const body = await readBoundedBody(request);

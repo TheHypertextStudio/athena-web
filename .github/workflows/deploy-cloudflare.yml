@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      allow_rollback:
+        description: Allow releasing a commit that does not contain the live API revision.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -77,11 +82,25 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.release_sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: ./.github/actions/setup
         with:
           filter: '--filter @docket/db...'
+
+      - name: Refuse a release older than the live API revision
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          ALLOW_ROLLBACK: ${{ inputs.allow_rollback }}
+        run: |
+          set -euo pipefail
+          args=(--release-sha "$RELEASE_SHA")
+          if [[ "$ALLOW_ROLLBACK" == "true" ]]; then
+            args+=(--allow-rollback)
+          fi
+          git show "$GITHUB_SHA:scripts/verify-release-monotonicity.ts" > "$RUNNER_TEMP/verify-release-monotonicity.ts"
+          node "$RUNNER_TEMP/verify-release-monotonicity.ts" "${args[@]}"
 
       - name: Run Drizzle migrations against production Postgres
         env:
@@ -187,10 +206,61 @@ jobs:
           cat /tmp/api-health.json || true
           exit 1
 
+  deploy-runner:
+    name: Deploy Athena runner Worker to Cloudflare
+    needs: [verify, deploy-api]
+    if: ${{ needs.deploy-api.result == 'success' && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          filter: '--filter @docket/runner...'
+
+      - name: Deploy docket-athena-runner Worker
+        working-directory: apps/runner
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DOCKET_BUILD_REVISION: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN secret first.}"
+          pnpm exec cf deploy
+
+      - name: Verify live runner health and revision match the API
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          RUNNER_URL: ${{ vars.CLOUDFLARE_ATHENA_RUNNER_URL }}
+        run: |
+          set -euo pipefail
+          : "${RUNNER_URL:?Configure CLOUDFLARE_ATHENA_RUNNER_URL repository variable first.}"
+          health_url="${RUNNER_URL%/}/healthz"
+          for attempt in $(seq 1 12); do
+            headers="$(curl --silent --show-error --dump-header - --output /tmp/runner-health.json \
+              --max-time 20 "$health_url" || true)"
+            status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
+            revision="$(printf '%s' "$headers" | awk -F': ' 'tolower($1)=="docket-revision" { gsub(/\r/,"",$2); print $2 }' | tail -n 1)"
+            echo "Attempt $attempt: HTTP $status docket-revision=$revision"
+            if [[ "$status" == "200" && "$revision" == "$RELEASE_SHA" ]]; then
+              cat /tmp/runner-health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::Production runner did not converge to the dispatched commit revision.'
+          cat /tmp/runner-health.json || true
+          exit 1
+
   deploy-web:
     name: Deploy web Worker to Cloudflare
-    needs: [verify, deploy-api]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && (needs.deploy-api.result == 'success' || (inputs.web_only && needs.deploy-api.result == 'skipped')) && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
+    needs: [verify, deploy-api, deploy-runner]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && ((needs.deploy-api.result == 'success' && needs.deploy-runner.result == 'success') || (inputs.web_only && needs.deploy-api.result == 'skipped' && needs.deploy-runner.result == 'skipped')) && github.repository == 'TheHypertextStudio/athena-web' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'TheHypertextStudio/athena-web/.github/workflows/deploy-cloudflare.yml@refs/heads/main' }}
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 30
     environment: production

@@ -20,7 +20,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "clean": "rm -rf dist .turbo .wrangler .cloudflare *.tsbuildinfo",
-    "deploy": "cf deploy",
+    "deploy": "node ../../scripts/verify-release-monotonicity.ts --release-sha HEAD && DOCKET_BUILD_REVISION=$(git rev-parse HEAD) cf deploy",
     "deploy:check": "cf deploy --dry-run",
     "cf:types": "cf workers types"
   },

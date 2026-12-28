@@ -17,6 +17,11 @@ on:
         description: Brief evidence reference and the staging journey observed for this commit.
         required: true
         type: string
+      allow_rollback:
+        description: Allow releasing a commit that does not contain the live API revision.
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: deploy-main
@@ -87,6 +92,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       release_sha: ${{ inputs.release_sha }}
+      allow_rollback: ${{ inputs.allow_rollback }}
     secrets: inherit
 
   # Observe the current public documentation after the backend release. Frontend publication

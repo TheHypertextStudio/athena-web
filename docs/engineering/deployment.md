@@ -616,12 +616,18 @@ difference fails. The same check runs in `deploy.yml` before the rollout.
 ### Releasing the live API and web app on Cloudflare
 
 `app.clearthedocket.com` and `api.clearthedocket.com` run on Cloudflare Workers. The manual workflow **Deploy
-Docket Cloudflare production** (`deploy-cloudflare.yml`) releases a commit from `main` whose CI passed. It applies the
-migrations, then releases the API, then the web app.
+Docket Cloudflare production** (`deploy-cloudflare.yml`) releases a commit from `main` whose CI passed. It refuses
+commits that do not contain the live `docket-revision` unless `allow_rollback` is set, then applies the migrations,
+releases the API, releases `docket-athena-runner`, verifies the runner matches the API revision, and releases the web
+app.
 
-Turn on `web_only` when a commit changes only the web app. The workflow then skips the migrations and the API, and it
-stops if the live API lacks code from that commit. To undo a web release, run it again with `web_only` and the
+Turn on `web_only` when a commit changes only the web app. The workflow then skips the migrations, API, and runner, and
+it stops if the live API lacks code from that commit. To undo a web release, run it again with `web_only` and the
 previous commit.
+
+Turn on `allow_rollback` only for an intentional rollback to a commit missing live changes. The monotonicity guard
+(`scripts/verify-release-monotonicity.ts`) otherwise prints every live commit missing from the candidate and exits
+before changing production.
 
 An API release needs `CLOUDFLARE_API_TOKEN` in the `production` environment to have the account permissions Workers
 Scripts Edit and Containers Edit. The workflow checks Containers before it changes anything.
@@ -630,17 +636,23 @@ A web release fills the page cache first. `WEB_CACHE_R2_ACCESS_KEY_ID` and `WEB_
 environment, hold an R2 key that can only read and write objects in `docket-web-production-cache`.
 
 To release from a computer instead, apply the [migrations](#production-migrations), sign in with
-`pnpm exec cf auth login`, then build and deploy:
+`pnpm exec cf auth login`, then build and deploy through the guarded package scripts:
 
 ```bash
 DOCKET_BUILD_REVISION=$(git rev-parse HEAD) pnpm turbo run build --filter=@docket/api
-(cd apps/api && pnpm exec cf deploy --provision=false)
+pnpm --filter @docket/api deploy      # checks monotonicity; use deploy:rollback to override
+pnpm --filter @docket/runner deploy   # checks monotonicity and embeds DOCKET_BUILD_REVISION
 
 pnpm turbo run build:worker --filter=@docket/web    # with the production NEXT_PUBLIC_* values set
 pnpm --filter @docket/web run deploy:worker production
 ```
 
-`GET https://api.clearthedocket.com/v1/health` names the live commit in its `docket-revision` header.
+`GET https://api.clearthedocket.com/v1/health` and `GET https://docket-athena-runner.hypertext-studio.workers.dev/healthz`
+both name the live commit in their `docket-revision` header.
+
+Microsoft sign-in is enabled when `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` are set on
+`docket-api-production`. Set `MICROSOFT_TENANT_ID` to restrict sign-in to one Entra ID tenant; leave it unset to use
+`common` for personal and work/school accounts.
 
 Deploying an earlier Worker version does not undo an API release, because the API's code is in its container image.
 Name the previous release's image instead. `pnpm exec cf containers applications list` shows the image in use, so

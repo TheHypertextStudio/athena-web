@@ -3,6 +3,7 @@ import { bindings, defineConfig, exports, triggers } from 'cf/config';
 const name = 'docket-athena-runner';
 const runs = 'docket-athena-runs';
 const execution = 'docket-athena-execution';
+const buildRevision = process.env['DOCKET_BUILD_REVISION'] ?? 'dev';
 
 /** The Athena runner: takes runs from a queue, executes each as a Workflow, and dispatches Docket's schedules. */
 export default defineConfig({
@@ -31,6 +32,7 @@ export default defineConfig({
       }),
     ],
     env: {
+      DOCKET_BUILD_REVISION: bindings.text(buildRevision),
       ATHENA_RUN_QUEUE: bindings.queue({ name: runs }),
       ATHENA_WORKFLOW: bindings.workflow({
         name: execution,

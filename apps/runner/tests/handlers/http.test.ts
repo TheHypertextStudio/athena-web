@@ -51,10 +51,35 @@ describe('signed runner HTTP ingress', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok', service: 'docket-athena-runner' });
+    expect(response.headers.get('docket-revision')).toBe('unknown');
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      service: 'docket-athena-runner',
+      revision: 'unknown',
+    });
     // Liveness reaches no binding: it answers whether this Worker is running, nothing more.
     expect(env.ATHENA_RUN_QUEUE.send).not.toHaveBeenCalled();
     expect(env.ATHENA_WORKFLOW.get).not.toHaveBeenCalled();
+  });
+
+  it('reports the embedded build revision on /healthz body and header', async () => {
+    const { env } = runnerEnv();
+    const handler = createRunnerFetchHandler({ fetch: vi.fn() });
+
+    const response = await handler(
+      new Request('https://runner.example/healthz', { method: 'GET' }),
+      { ...env, DOCKET_BUILD_REVISION: '0123456789abcdef0123456789abcdef01234567' },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('docket-revision')).toBe(
+      '0123456789abcdef0123456789abcdef01234567',
+    );
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      service: 'docket-athena-runner',
+      revision: '0123456789abcdef0123456789abcdef01234567',
+    });
   });
 
   it('leaves the signed ingress closed to an unsigned request on any other path', async () => {

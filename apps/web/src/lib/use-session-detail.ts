@@ -19,6 +19,13 @@ import {
 import { readProblemError } from './problem';
 import { startViewTransition } from './view-transition';
 
+/** Display identity for the agent backing a session detail view. */
+export interface SessionDetailAgentActor {
+  name: string;
+  kind: 'human' | 'agent' | 'team';
+  avatarUrl?: string | null | undefined;
+}
+
 /** SessionDetailState describes the use session detail data contract shared by the hook or component. */
 export interface SessionDetailState {
   session: AgentSessionDetailOut | null;
@@ -34,11 +41,7 @@ export interface SessionDetailState {
   pendingActivityId: string | null;
   controlPending: boolean;
   directory: ActorDirectory;
-  agentActor: {
-    name: string;
-    kind: 'human' | 'agent' | 'team';
-    avatarUrl?: string | null | undefined;
-  };
+  agentActor: SessionDetailAgentActor;
   ownerName: string | null;
   initiatorName: string | null;
   changes: readonly ChangeReceiptItem[];

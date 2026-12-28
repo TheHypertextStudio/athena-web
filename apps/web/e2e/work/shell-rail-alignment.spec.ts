@@ -15,10 +15,19 @@ import { apiJson } from '../helpers/net';
 
 const DESKTOP_VIEWPORTS = [1024, 1280, 1440, 1920, 2560, 3840] as const;
 
+interface VerticalBounds {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+interface MainRect extends VerticalBounds {
+  readonly width: number;
+}
+
 interface ShellRects {
-  readonly main: { readonly top: number; readonly bottom: number; readonly width: number };
-  readonly aside: { readonly top: number; readonly bottom: number };
-  readonly activity: { readonly top: number; readonly bottom: number };
+  readonly main: MainRect;
+  readonly aside: VerticalBounds;
+  readonly activity: VerticalBounds;
 }
 
 /** Read the visible desktop shell rectangles from the running product. */

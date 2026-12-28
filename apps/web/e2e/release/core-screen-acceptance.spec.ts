@@ -14,12 +14,14 @@ interface ScreenCase {
   readonly surface?: 'dialog' | 'main';
 }
 
+interface LoadedControlTarget {
+  readonly name: string;
+  readonly role: 'heading' | 'textbox';
+}
+
 interface DetailCase extends ScreenCase {
   readonly aggregatePath: string;
-  readonly loadedControl: {
-    readonly name: string;
-    readonly role: 'heading' | 'textbox';
-  };
+  readonly loadedControl: LoadedControlTarget;
 }
 
 const FAILURE_COPY =

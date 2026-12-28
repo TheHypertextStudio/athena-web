@@ -18,16 +18,30 @@ export interface PlanningContext {
 
 export { planningTimezone } from './planning-timezone';
 
+/** A snapshot wrapper stored on an accepted daily plan. */
+interface AcceptedPlanSnapshot {
+  snapshot: DailyPlanSnapshot;
+}
+
+/** Accepted plan state returned by the daily-planning API. */
+interface AcceptedDayRead {
+  original: AcceptedPlanSnapshot;
+  current: AcceptedPlanSnapshot;
+  history: unknown[];
+}
+
+/** Actual recorded minutes for one task (or unlinked time) in a day read. */
+interface DayReadActualEntry {
+  taskId: string | null;
+  recordedMinutes: number;
+}
+
 /** Saved planning state observed through the authenticated API. */
 export interface DayRead {
   revision: number;
   draft: DailyPlanSnapshot | null;
-  accepted: {
-    original: { snapshot: DailyPlanSnapshot };
-    current: { snapshot: DailyPlanSnapshot };
-    history: unknown[];
-  } | null;
-  actual: { taskId: string | null; recordedMinutes: number }[];
+  accepted: AcceptedDayRead | null;
+  actual: DayReadActualEntry[];
 }
 /** Every weekday, so a fixture has work hours on whatever day the suite runs. */
 const FIXTURE_WEEK = [0, 1, 2, 3, 4, 5, 6];

@@ -25,24 +25,37 @@ export interface MobileAuditFixture {
   readonly agentSessionId: string;
 }
 
+interface EntityIdRef {
+  readonly id: string;
+}
+
 interface OrgCreateResult {
-  readonly organization: { readonly id: string };
-  readonly defaultTeam: { readonly id: string };
+  readonly organization: EntityIdRef;
+  readonly defaultTeam: EntityIdRef;
   readonly ownerActorId: string;
 }
 
+interface BillingProductState {
+  readonly productKey: string;
+  readonly status: string;
+}
+
 interface BillingState {
-  readonly products: readonly { readonly productKey: string; readonly status: string }[];
+  readonly products: readonly BillingProductState[];
 }
 
 interface CurrentCycleWindow {
-  readonly current: { readonly id: string } | null;
+  readonly current: EntityIdRef | null;
+}
+
+interface RecurringTaskOccurrence {
+  readonly task: EntityIdRef;
 }
 
 interface RecurringTaskCreated {
-  readonly series: { readonly id: string };
-  readonly firstTask: { readonly id: string } | null;
-  readonly occurrences: readonly { readonly task: { readonly id: string } }[];
+  readonly series: EntityIdRef;
+  readonly firstTask: EntityIdRef | null;
+  readonly occurrences: readonly RecurringTaskOccurrence[];
 }
 
 interface AgentSessionDetail {

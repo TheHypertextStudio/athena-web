@@ -150,17 +150,18 @@ function describeTaskFieldChanges(input: Readonly<Record<string, unknown>>): rea
   );
 }
 
+/** Optional raw tool-call metadata attached to a work-log activity. */
+export interface ToolActivityTechnical {
+  readonly toolName?: string | undefined;
+  readonly input?: unknown;
+}
+
 /** The pieces of a work-log tool activity {@link describeToolActivity} needs. */
 export interface ToolActivityLike {
   /** The humanised action Athena reported, e.g. `"update task"`. */
   readonly action: string;
   /** The raw tool call, when the activity carried one through. */
-  readonly technical?:
-    | {
-        readonly toolName?: string | undefined;
-        readonly input?: unknown;
-      }
-    | undefined;
+  readonly technical?: ToolActivityTechnical | undefined;
 }
 
 /** Whether a call's own summary was written for it, rather than being just the tool's name. */

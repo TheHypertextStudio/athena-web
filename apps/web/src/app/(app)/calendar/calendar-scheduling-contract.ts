@@ -14,6 +14,12 @@ export type CalendarCanvasRegionSelection = CalendarTimedRegionSelection & {
   readonly canvasRegion: ScheduleRegionSelection;
 };
 
+/** Visible date range emitted by the calendar scheduling canvas. */
+export interface CalendarVisibleDateRange {
+  readonly startDate: string;
+  readonly endDate: string;
+}
+
 /** Props for the shared canvas and its axis-specific status affordances. */
 export interface CalendarSchedulingSurfaceProps {
   readonly axis: CalendarAxis;
@@ -29,10 +35,7 @@ export interface CalendarSchedulingSurfaceProps {
   readonly selectedRegion?: ScheduleRegionSelection | null | undefined;
   readonly selectedRegionAnchorRef?: SchedulingCanvasProps['selectedRegionAnchorRef'] | undefined;
   readonly onVisibleLaneCountChange: (count: number) => void;
-  readonly onVisibleDateRangeChange: (range: {
-    readonly startDate: string;
-    readonly endDate: string;
-  }) => void;
+  readonly onVisibleDateRangeChange: (range: CalendarVisibleDateRange) => void;
   readonly onReachBoundary: (direction: 'previous' | 'next') => void;
   readonly onSelectRegion: (selection: CalendarCanvasRegionSelection) => void;
   readonly onOpenItem: (itemId: string, anchor: HTMLElement | null) => void;

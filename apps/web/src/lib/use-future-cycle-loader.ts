@@ -22,6 +22,11 @@ interface TeamCyclePolicy {
   readonly cycleCadenceProviderOwned: boolean;
 }
 
+interface CycleDateRange {
+  fromDate: string;
+  throughDate: string;
+}
+
 interface EnsureFutureCyclesInput {
   readonly date: string;
   readonly schedule: CycleSchedule;
@@ -29,7 +34,7 @@ interface EnsureFutureCyclesInput {
   readonly cadenceDays?: number | undefined;
   readonly needsSchedule: boolean;
   readonly loadTeam: () => Promise<TeamCyclePolicy | undefined>;
-  readonly ensureRange: (range: { fromDate: string; throughDate: string }) => Promise<void>;
+  readonly ensureRange: (range: CycleDateRange) => Promise<void>;
   readonly refreshCycles: () => Promise<readonly CycleOut[]>;
 }
 

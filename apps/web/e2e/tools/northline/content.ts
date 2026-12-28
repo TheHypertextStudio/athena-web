@@ -280,6 +280,12 @@ export const ATHENA_WORK = {
   ],
 } as const;
 
+/** One selectable answer offered by an Athena question request. */
+export interface AthenaRequestOption {
+  readonly value: string;
+  readonly label: string;
+}
+
 /** One change Athena proposes, or one question it asks, on a task from {@link PLAN_PROJECTS}. */
 export type AthenaRequest = {
   readonly task: string;
@@ -298,7 +304,7 @@ export type AthenaRequest = {
       readonly kind: 'question';
       readonly question: string;
       readonly actionSummary: string;
-      readonly options: readonly { readonly value: string; readonly label: string }[];
+      readonly options: readonly AthenaRequestOption[];
     }
 );
 

@@ -9,16 +9,20 @@ import { apiJson } from '../helpers/net';
 const STARTS_AT = '2026-07-13T17:00:00.000Z';
 const ENDS_AT = '2026-07-13T17:30:00.000Z';
 
+interface CalendarRangeLinkedTask {
+  readonly taskId: string;
+  readonly role: string;
+}
+
+interface CalendarRangeItem {
+  readonly title: string;
+  readonly startsAt: string | null;
+  readonly endsAt: string | null;
+  readonly linkedTasks: readonly CalendarRangeLinkedTask[];
+}
+
 interface CalendarRange {
-  readonly items: readonly {
-    readonly title: string;
-    readonly startsAt: string | null;
-    readonly endsAt: string | null;
-    readonly linkedTasks: readonly {
-      readonly taskId: string;
-      readonly role: string;
-    }[];
-  }[];
+  readonly items: readonly CalendarRangeItem[];
 }
 
 /** Create one task through the real organization API. */

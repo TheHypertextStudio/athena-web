@@ -51,19 +51,23 @@ export function linkPlaceResolution(
   return place ? { id: change.id, resolution: { action: 'link_place', placeId: place.id } } : null;
 }
 
+interface PlaceUpdateInput {
+  readonly id: WorkPlaceOut['id'];
+  readonly patch: WorkPlaceUpdate;
+}
+
+interface ScheduleChangeResolveInput {
+  readonly id: WorkScheduleChangeOut['id'];
+  readonly resolution: WorkScheduleChangeResolution;
+}
+
 interface SavePlaceHandlerInput {
   readonly editingPlace: WorkPlaceOut | null;
   readonly creatingForChange: WorkScheduleChangeOut | null;
   readonly enableAutomatic: boolean;
   readonly create: (value: PlaceEditorValue) => Promise<WorkPlaceMutationOut>;
-  readonly update: (input: {
-    readonly id: WorkPlaceOut['id'];
-    readonly patch: WorkPlaceUpdate;
-  }) => Promise<unknown>;
-  readonly resolve: (input: {
-    readonly id: WorkScheduleChangeOut['id'];
-    readonly resolution: WorkScheduleChangeResolution;
-  }) => void;
+  readonly update: (input: PlaceUpdateInput) => Promise<unknown>;
+  readonly resolve: (input: ScheduleChangeResolveInput) => void;
   readonly clearCreatingForChange: () => void;
   readonly enableAutomaticLocation: () => void;
 }

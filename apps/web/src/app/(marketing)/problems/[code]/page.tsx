@@ -7,9 +7,13 @@ import type { JSX } from 'react';
 
 import { PUBLIC_PROBLEM_RECOVERY } from '@/lib/problem-recovery';
 
+interface ProblemPageParams {
+  code: string;
+}
+
 interface ProblemPageProps {
   /** The stable, public problem code supplied by the route. */
-  params: Promise<{ code: string }>;
+  params: Promise<ProblemPageParams>;
 }
 
 /** Pre-render every closed problem type so stable API links remain available without a database. */

@@ -71,12 +71,18 @@ function toProjectPatchBody(patch: ProjectPatch): ProjectUpdate {
   };
 }
 
+/** Optional label metadata passed when updating a project's linked initiatives. */
+export interface ProjectInitiativeOption {
+  value: string;
+  label: string;
+}
+
 /** Stable callbacks + pending/error state for all project-detail writes. */
 export interface ProjectMutations {
   patchProject: (patch: ProjectPatch) => void;
   setInitiatives: (
     initiativeIds: readonly string[],
-    options?: readonly { value: string; label: string }[],
+    options?: readonly ProjectInitiativeOption[],
   ) => void;
   /** Post an update; the promise settles with the write so the composer can clear only on success. */
   postUpdate: (body: string) => Promise<void>;

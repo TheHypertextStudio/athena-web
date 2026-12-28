@@ -15,16 +15,28 @@ const rosterPaths = [
   'apps/web/src/components/work-views/work-list.tsx',
 ];
 
+interface JSXOpeningElementName {
+  type: string;
+  name?: string;
+}
+
 interface JSXOpeningElement {
   type: 'JSXOpeningElement';
-  name: { type: string; name?: string };
+  name: JSXOpeningElementName;
+}
+
+interface RosterRuleSourceCode {
+  getScope(node: JSXOpeningElement): Scope.Scope;
+}
+
+interface MissingOwnerReportDescriptor {
+  node: AST.Program;
+  messageId: 'missingOwner';
 }
 
 interface RosterRuleContext {
-  sourceCode: {
-    getScope(node: JSXOpeningElement): Scope.Scope;
-  };
-  report(descriptor: { node: AST.Program; messageId: 'missingOwner' }): void;
+  sourceCode: RosterRuleSourceCode;
+  report(descriptor: MissingOwnerReportDescriptor): void;
 }
 
 function resolvesToSharedEntityTable(

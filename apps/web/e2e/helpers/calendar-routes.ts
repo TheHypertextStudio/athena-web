@@ -47,6 +47,12 @@ export interface CalendarRelationPostRecord {
   readonly input: CalendarItemRelationCreateType;
 }
 
+/** A forced non-success response returned by a calendar route stub. */
+export interface CalendarRouteFailure {
+  readonly status: number;
+  readonly body: unknown;
+}
+
 /** Mutable state shared between route handlers and one test. */
 export interface CalendarRouteState {
   layers: CalendarLayerOut[];
@@ -54,9 +60,9 @@ export interface CalendarRouteState {
   relations: CalendarItemRelationOut[];
   preferences?: HubPreferences;
   nextCreatedItemId?: CalendarItemOut['id'];
-  rangeFailure?: { readonly status: number; readonly body: unknown };
+  rangeFailure?: CalendarRouteFailure;
   agendaResponse?: AgendaOut;
-  agendaFailure?: { readonly status: number; readonly body: unknown };
+  agendaFailure?: CalendarRouteFailure;
   comparisonResponse?: ScheduleComparisonOut;
   readonly itemCreates: CalendarItemCreateType[];
   readonly itemPatches: CalendarItemPatchRecord[];

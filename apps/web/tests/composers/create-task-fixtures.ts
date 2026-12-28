@@ -1,3 +1,7 @@
+interface TaskTemplateFixturePayload {
+  readonly targetType: 'task';
+}
+
 interface TaskTemplateFixture {
   readonly id: string;
   readonly organizationId: string;
@@ -7,7 +11,7 @@ interface TaskTemplateFixture {
   readonly scope: 'organization' | 'personal' | 'team';
   readonly ownerActorId: string | null;
   readonly teamId: string | null;
-  readonly payload: { readonly targetType: 'task' };
+  readonly payload: TaskTemplateFixturePayload;
   readonly isSeed: boolean;
   readonly createdAt: string;
 }

@@ -18,11 +18,16 @@ import { CalendarDrawerClose } from '@/components/calendar/calendar-drawer-close
 import { formatScheduleInstantRange } from '@/components/scheduling/scheduling-time-label';
 import { formatCalendarDate } from '@/lib/format-date';
 
+/** Discriminant narrowing a comparison item to one whose details are shared. */
+interface SharedDetailsAccessFilter {
+  access: 'details';
+}
+
 /** A details-shared comparison item paired with its already-authorized person metadata. */
 export interface SharedCalendarItemDetail {
   readonly personName: string;
   readonly personTimezone: string | null;
-  readonly item: Extract<ScheduleComparisonItemOut, { access: 'details' }>;
+  readonly item: Extract<ScheduleComparisonItemOut, SharedDetailsAccessFilter>;
 }
 
 /** Props for the read-only workspace-shared calendar detail dialog. */

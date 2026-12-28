@@ -45,13 +45,38 @@ export async function signalCurrentPasskeyUser(
   await signalUser(details, rpId);
 }
 
+/** Basic account identity returned by a passkey sign-in response. */
+export interface PasskeyCeremonyUser {
+  readonly email: string;
+  readonly name: string;
+}
+
+/** Payload attached to a successful passkey sign-in result. */
+export interface PasskeyCeremonyData {
+  readonly user?: PasskeyCeremonyUser;
+}
+
+/** Authenticator assertion payload carrying the optional user handle. */
+export interface PasskeyAssertionResponse {
+  readonly userHandle?: string;
+}
+
+/** Serialized WebAuthn credential response fields inspected by the Signal API. */
+export interface PasskeyWebAuthnResponse {
+  readonly id: string;
+  readonly response: PasskeyAssertionResponse;
+}
+
+/** WebAuthn metadata envelope returned alongside a passkey ceremony result. */
+export interface PasskeyWebAuthnEnvelope {
+  readonly response: PasskeyWebAuthnResponse;
+}
+
 /** The parts of a passkey sign-in result that the Signal API needs. */
 export interface PasskeyCeremonyResult {
   readonly error?: unknown;
-  readonly data?: { readonly user?: { readonly email: string; readonly name: string } } | null;
-  readonly webauthn?: {
-    readonly response: { readonly id: string; readonly response: { readonly userHandle?: string } };
-  };
+  readonly data?: PasskeyCeremonyData | null;
+  readonly webauthn?: PasskeyWebAuthnEnvelope;
 }
 
 /**

@@ -24,16 +24,19 @@ export type AthenaApiSessionDetail = AthenaSessionDetailOut;
 /** Grouped personal queue DTO owned by the shared platform contract. */
 export type AthenaApiOverview = AthenaOverviewOut;
 
+/** Queue lanes containing personal Athena sessions grouped for display. */
+export interface AdaptedAthenaSessionGroups {
+  readonly needsYou: readonly PersonalAthenaSessionSummary[];
+  readonly working: readonly PersonalAthenaSessionSummary[];
+  readonly finished: readonly PersonalAthenaSessionSummary[];
+}
+
 /** Presentation-ready grouped queue. */
 export interface AdaptedAthenaOverview {
   readonly counts: AthenaApiOverview['counts'];
   readonly nextCursors?: AthenaApiOverview['nextCursors'];
   readonly currentChat: PersonalAthenaSessionSummary | null;
-  readonly sessions: {
-    readonly needsYou: readonly PersonalAthenaSessionSummary[];
-    readonly working: readonly PersonalAthenaSessionSummary[];
-    readonly finished: readonly PersonalAthenaSessionSummary[];
-  };
+  readonly sessions: AdaptedAthenaSessionGroups;
 }
 
 function record(value: unknown): Readonly<Record<string, unknown>> | null {

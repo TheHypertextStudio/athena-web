@@ -13,9 +13,13 @@ function testClient(): QueryClient {
   });
 }
 
+interface ObservedQueryResult {
+  source: string;
+}
+
 interface ObservedQuery {
   queryKey: readonly unknown[];
-  queryFn: ReturnType<typeof vi.fn<() => Promise<{ source: string }>>>;
+  queryFn: ReturnType<typeof vi.fn<() => Promise<ObservedQueryResult>>>;
 }
 
 function observeSeededQueries(

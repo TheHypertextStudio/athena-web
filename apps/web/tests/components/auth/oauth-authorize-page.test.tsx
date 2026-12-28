@@ -26,10 +26,23 @@ import { OAUTH_SCOPE_COPY } from '@/lib/oauth-scope-copy';
  * the page distinguishes "the server said you have no session" from "the server never answered", and
  * a mock that omitted `error` would let a regression in that distinction pass unnoticed.
  */
+interface MockSessionUser {
+  email: string;
+  id: string;
+}
+
+interface MockSessionData {
+  user: MockSessionUser;
+}
+
+interface MockSessionError {
+  status: number;
+}
+
 interface MockSession {
-  data: { user: { email: string; id: string } } | null;
+  data: MockSessionData | null;
   isPending: boolean;
-  error: { status: number } | null;
+  error: MockSessionError | null;
 }
 
 const { fetchMock, metadataGet, replace, useSession, signOut } = vi.hoisted(() => ({

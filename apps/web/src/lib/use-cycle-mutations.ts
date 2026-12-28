@@ -17,14 +17,17 @@ import type { CycleDetailData } from './fetch-cycle-detail';
 import { queryKeys, unwrap, useApiMutation } from './query';
 import type { CategoryOfState } from './work-category';
 
+/** Partial cycle update accepted by {@link CycleMutations.patchCycle}. */
+export interface CyclePatchInput {
+  status?: CycleStatus | undefined;
+  startsAt?: string | undefined;
+  endsAt?: string | undefined;
+  name?: string | undefined;
+}
+
 /** CycleMutations describes the use cycle mutations data contract shared by the hook or component. */
 export interface CycleMutations {
-  patchCycle: (patch: {
-    status?: CycleStatus | undefined;
-    startsAt?: string | undefined;
-    endsAt?: string | undefined;
-    name?: string | undefined;
-  }) => void;
+  patchCycle: (patch: CyclePatchInput) => void;
   propsPending: boolean;
   dialogOpen: boolean;
   setDialogOpen: (open: boolean) => void;

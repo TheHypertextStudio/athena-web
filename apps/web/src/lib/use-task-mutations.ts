@@ -77,6 +77,11 @@ export interface TaskPatch {
   labels?: readonly string[] | undefined;
 }
 
+/** Optional completion callbacks for archiving a task. */
+export interface DeleteTaskOptions {
+  onSuccess?: (() => void) | undefined;
+}
+
 /** Stable mutation callbacks + pending/error state returned by {@link useTaskMutations}. */
 export interface TaskMutations {
   setState: (stateKey: string) => Promise<void>;
@@ -89,7 +94,7 @@ export interface TaskMutations {
    * Archive (soft-delete) the task. Fires the DELETE mutation and invalidates the org task list;
    * the caller supplies `onSuccess` to close its confirm dialog and navigate away.
    */
-  deleteTask: (options?: { onSuccess?: (() => void) | undefined }) => void;
+  deleteTask: (options?: DeleteTaskOptions) => void;
   statusPending: boolean;
   priorityPending: boolean;
   /** Whether the delete/archive request is in flight (disables the confirm affordance). */

@@ -3,7 +3,16 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Listener = (event: { lngLat: { lng: number; lat: number } }) => void;
+interface FakeMapLngLat {
+  lng: number;
+  lat: number;
+}
+
+interface FakeMapEvent {
+  lngLat: FakeMapLngLat;
+}
+
+type Listener = (event: FakeMapEvent) => void;
 
 const runtime = vi.hoisted(() => ({
   dark: false,

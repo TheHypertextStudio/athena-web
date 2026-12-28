@@ -31,6 +31,12 @@ const SESSION_RANK: Record<SessionStatus, number> = {
   canceled: 0,
 };
 
+/** Task counts for the My Work tabs. */
+export interface MyWorkCounts {
+  mine: number;
+  delegated: number;
+}
+
 /** MyWorkState describes the use my work data contract shared by the hook or component. */
 export interface MyWorkState {
   tasks: readonly TaskOut[];
@@ -39,7 +45,7 @@ export interface MyWorkState {
   /** The task read's failure, when it did not arrive; null otherwise. */
   loadError: unknown;
   myActorId: string | null;
-  counts: { mine: number; delegated: number };
+  counts: MyWorkCounts;
   pendingApprovals: number;
   visibleTasks: (tab: 'mine' | 'delegated') => readonly TaskOut[];
   /** Resolve a human, agent, or team actor name for search and other list metadata. */

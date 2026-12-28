@@ -132,9 +132,14 @@ function row(overrides: Partial<ComposerDraftOut> = {}): ComposerDraftOut {
   } as ComposerDraftOut;
 }
 
+interface DraftWriteJson {
+  readonly payload: ComposerDraftPayload;
+  readonly revision?: number;
+}
+
 /** The wire body a drafts write was called with. */
 interface DraftWrite {
-  readonly json: { readonly payload: ComposerDraftPayload; readonly revision?: number };
+  readonly json: DraftWriteJson;
 }
 
 /** Answer a create with a row carrying the payload that was sent. */

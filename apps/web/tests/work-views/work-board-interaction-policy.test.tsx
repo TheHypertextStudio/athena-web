@@ -130,19 +130,29 @@ function menuRegistry() {
   return registry;
 }
 
+interface DndDragSource {
+  readonly data: unknown;
+}
+
+interface DndDropTarget {
+  readonly id: string;
+}
+
+interface DndInputData {
+  readonly kind?: string;
+  readonly path?: readonly string[];
+  readonly effectLabel?: string | null;
+  readonly canDrop?: boolean;
+  readonly target?: DndDropTarget;
+}
+
 interface DndInput {
   readonly id: string;
   readonly type: string;
   readonly disabled?: boolean;
-  readonly accept?: (source: { readonly data: unknown }) => boolean;
+  readonly accept?: (source: DndDragSource) => boolean;
   readonly collisionPriority?: number;
-  readonly data?: {
-    readonly kind?: string;
-    readonly path?: readonly string[];
-    readonly effectLabel?: string | null;
-    readonly canDrop?: boolean;
-    readonly target?: { readonly id: string };
-  };
+  readonly data?: DndInputData;
 }
 
 function inputs(type: string): readonly DndInput[] {

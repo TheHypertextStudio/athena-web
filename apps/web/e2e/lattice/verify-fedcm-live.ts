@@ -11,10 +11,15 @@
 import { chromium, type Page, type CDPSession, type BrowserContext } from '@playwright/test';
 import { isProviderConsentUrl } from './consent-policy';
 
+interface NativeDialogAccount {
+  readonly email: string;
+  readonly idpConfigUrl: string;
+}
+
 interface NativeDialog {
   readonly dialogId: string;
   readonly dialogType: string;
-  readonly accounts: readonly { readonly email: string; readonly idpConfigUrl: string }[];
+  readonly accounts: readonly NativeDialogAccount[];
 }
 
 /** Wait for the real application to be signed in before starting an authorization attempt. */

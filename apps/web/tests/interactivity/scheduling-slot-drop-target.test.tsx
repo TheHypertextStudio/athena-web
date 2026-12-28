@@ -39,24 +39,47 @@ const slot: ObjectRef = {
   title: '10:00 AM',
 };
 
+interface Point2D {
+  readonly x: number;
+  readonly y: number;
+}
+
+interface DroppableShape {
+  readonly center: Point2D;
+  readonly containsPoint: () => boolean;
+}
+
+interface DroppableTarget {
+  readonly id: string;
+  readonly shape: DroppableShape;
+}
+
+interface DragOperationSource {
+  readonly data: unknown;
+}
+
+interface DragOperationPosition {
+  readonly current: Point2D;
+}
+
+interface DragOperationSnapshot {
+  readonly source: DragOperationSource | null;
+  readonly position: DragOperationPosition;
+}
+
 interface CollisionInput {
-  readonly droppable: {
-    readonly id: string;
-    readonly shape: {
-      readonly center: { readonly x: number; readonly y: number };
-      readonly containsPoint: () => boolean;
-    };
-  };
-  readonly dragOperation: {
-    readonly source: { readonly data: unknown } | null;
-    readonly position: { readonly current: { readonly x: number; readonly y: number } };
-  };
+  readonly droppable: DroppableTarget;
+  readonly dragOperation: DragOperationSnapshot;
+}
+
+interface CollisionScore {
+  readonly priority: number;
 }
 
 interface DroppableInput {
   readonly id: string;
   readonly collisionPriority?: number;
-  readonly collisionDetector?: (input: CollisionInput) => { readonly priority: number } | null;
+  readonly collisionDetector?: (input: CollisionInput) => CollisionScore | null;
 }
 
 function collisionPriorityFor(source: { readonly data: unknown } | null): number | undefined {

@@ -95,9 +95,14 @@ function renderPersistence(initial: HarnessProps) {
   return { ...hook, updateDraft };
 }
 
+interface DraftWriteJson {
+  readonly payload: ComposerDraftPayload;
+  readonly revision?: number;
+}
+
 /** The wire payload an RPC mock was called with. */
 interface DraftWrite {
-  readonly json: { readonly payload: ComposerDraftPayload; readonly revision?: number };
+  readonly json: DraftWriteJson;
 }
 
 /** Answer a create with a row carrying the payload that was sent, as the server would. */

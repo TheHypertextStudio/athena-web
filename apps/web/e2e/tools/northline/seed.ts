@@ -43,16 +43,28 @@ import {
 } from './local-api';
 import { OTHER_PROJECTS, PLAN_PROJECTS } from './projects';
 
+interface EntityIdRef {
+  readonly id: string;
+}
+
 interface OrgCreated {
-  readonly organization: { readonly id: string };
-  readonly defaultTeam: { readonly id: string };
+  readonly organization: EntityIdRef;
+  readonly defaultTeam: EntityIdRef;
   readonly ownerActorId: string;
+}
+
+interface PlanDocumentNode {
+  readonly ref: string;
+}
+
+interface PlanDocumentRef {
+  readonly nodes: readonly PlanDocumentNode[];
 }
 
 interface PlanOut {
   readonly id: string;
   readonly revision: number;
-  readonly document: { readonly nodes: readonly { readonly ref: string }[] };
+  readonly document: PlanDocumentRef;
 }
 
 /** What every seeding step shares once the workspace exists. */

@@ -51,9 +51,13 @@ vi.mock('../../../src/components/canvas/task-graph-panel', () => ({
   default: () => <div data-testid="task-graph" />,
 }));
 
+interface StubResolvedActor {
+  readonly name: string;
+}
+
 interface StubListProps {
   readonly tasks: readonly MilestoneTask[];
-  readonly resolveActor: (actorId: string | null | undefined) => { readonly name: string };
+  readonly resolveActor: (actorId: string | null | undefined) => StubResolvedActor;
   readonly canEdit: boolean;
   readonly onCreate: () => void;
   readonly onQuickAdd: (title: string) => Promise<void>;

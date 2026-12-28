@@ -270,19 +270,21 @@ function renderComposer(overrides: Partial<Parameters<typeof CreateTaskDialog>[0
   return { onCreated, onOpenChange };
 }
 
+interface GlobalTaskHarnessDestination {
+  readonly workspaceResolved?: boolean;
+  readonly loading?: boolean;
+  readonly loadError?: string | null;
+  readonly canContribute?: boolean;
+  readonly permissionsLoading?: boolean;
+}
+
 interface GlobalTaskHarnessProps {
   readonly teams?: readonly TeamOut[];
   readonly request?: Record<string, unknown>;
   /** Start on the ready target while the provider has not frozen the opening workspace. */
   readonly delayedOpening?: boolean;
   /** Override destination readiness facts for submit-gate coverage. */
-  readonly destination?: {
-    readonly workspaceResolved?: boolean;
-    readonly loading?: boolean;
-    readonly loadError?: string | null;
-    readonly canContribute?: boolean;
-    readonly permissionsLoading?: boolean;
-  };
+  readonly destination?: GlobalTaskHarnessDestination;
 }
 
 /** Destination states that must never enable a Task mutation. */

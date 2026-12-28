@@ -16,9 +16,13 @@ interface MockLinkProps {
   readonly children: ReactNode;
 }
 
+interface MockObjectListRowObject {
+  readonly title: string;
+}
+
 interface MockObjectListRowProps {
   readonly href: string;
-  readonly object: { readonly title: string };
+  readonly object: MockObjectListRowObject;
   readonly description?: ReactNode;
 }
 

@@ -15,9 +15,13 @@ const FRAME_LABELS = [
   '390x600-dark',
 ] as const;
 
+interface CaptureViewport {
+  readonly label: string;
+}
+
 interface CaptureRecord {
   readonly caseId: string;
-  readonly viewport: { readonly label: string };
+  readonly viewport: CaptureViewport;
   readonly colorScheme: 'light' | 'dark';
   readonly file: string;
 }

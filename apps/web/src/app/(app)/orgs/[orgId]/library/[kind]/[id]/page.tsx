@@ -9,9 +9,15 @@ import { dehydrate, getServerApi, getServerQueryClient } from '@/lib/query-serve
 
 import LibraryItemRouteClient from './library-item-client';
 
+interface LibraryItemRouteParams {
+  orgId: string;
+  kind: string;
+  id: string;
+}
+
 /** Props for {@link LibraryItemPage}. */
 interface LibraryItemPageProps {
-  readonly params: Promise<{ orgId: string; kind: string; id: string }>;
+  readonly params: Promise<LibraryItemRouteParams>;
 }
 
 /** The full page for one link or file. A failed prefetch leaves the client to load it. */

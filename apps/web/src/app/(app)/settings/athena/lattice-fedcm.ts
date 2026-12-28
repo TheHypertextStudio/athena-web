@@ -1,36 +1,46 @@
 /** Browser-only active FedCM transport for a Docket Lattice authorization attempt. */
 
+/** OAuth authorization parameters forwarded through active FedCM. */
+export interface LatticeFedCMParams {
+  readonly purpose: 'oauth_authorization';
+  readonly redirect_uri: string;
+  readonly resource: string;
+  readonly scope: string;
+  readonly state: string;
+  readonly code_challenge: string;
+  readonly code_challenge_method: 'S256';
+}
+
+/** Provider descriptor returned with a Lattice authorization start response. */
+export interface LatticeFedCMConfig {
+  readonly configUrl: string;
+  readonly clientId: string;
+  readonly params: LatticeFedCMParams;
+}
+
 /** The start response fields consumed by the browser ceremony. */
 export interface LatticeAuthorizationStart {
   readonly attemptId: string;
   readonly expiresAt: string;
   readonly authorizationUrl: string;
-  readonly fedcm: {
-    readonly configUrl: string;
-    readonly clientId: string;
-    readonly params: {
-      readonly purpose: 'oauth_authorization';
-      readonly redirect_uri: string;
-      readonly resource: string;
-      readonly scope: string;
-      readonly state: string;
-      readonly code_challenge: string;
-      readonly code_challenge_method: 'S256';
-    };
-  };
+  readonly fedcm: LatticeFedCMConfig;
+}
+
+interface ActiveFedCMProvider {
+  readonly configURL: string;
+  readonly clientId: string;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+interface ActiveFedCMIdentityOptions {
+  readonly mode: 'active';
+  readonly providers: readonly ActiveFedCMProvider[];
 }
 
 /** Minimal request shape missing from some TypeScript DOM library versions. */
 interface ActiveFedCMRequest {
   readonly signal: AbortSignal;
-  readonly identity: {
-    readonly mode: 'active';
-    readonly providers: readonly {
-      readonly configURL: string;
-      readonly clientId: string;
-      readonly params: Readonly<Record<string, string>>;
-    }[];
-  };
+  readonly identity: ActiveFedCMIdentityOptions;
 }
 
 interface FedCMModeProbeRequest {
@@ -41,13 +51,16 @@ interface FedCMCredentials {
   get(options: ActiveFedCMRequest | FedCMModeProbeRequest): Promise<unknown>;
 }
 
+/** Navigator slice used by the FedCM capability check and ceremony. */
+export interface LatticeFedCMNavigator {
+  readonly credentials?: FedCMCredentials;
+}
+
 /** Injectable browser boundary for deterministic capability and ceremony tests. */
 export interface LatticeFedCMEnvironment {
   readonly IdentityCredential?: unknown;
   readonly activeFedCMModeSupported?: boolean;
-  readonly navigator?: {
-    readonly credentials?: FedCMCredentials;
-  };
+  readonly navigator?: LatticeFedCMNavigator;
 }
 
 /** The UI action selected by one explicit Connect click. */

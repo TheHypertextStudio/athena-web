@@ -24,9 +24,13 @@ import {
 const ORIGIN = 'https://docket.test';
 const SERVER_URL = 'https://bsky.social/oauth/authorize?x=1';
 
+interface FakePopupLocation {
+  href: string;
+}
+
 interface FakePopup {
   closed: boolean;
-  location: { href: string };
+  location: FakePopupLocation;
   close: () => void;
 }
 

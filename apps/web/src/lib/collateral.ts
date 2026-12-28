@@ -35,9 +35,13 @@ type CollateralEvent =
   | { readonly event: 'beat'; readonly id: string }
   | { readonly event: 'done'; readonly status: 'ok' | 'error'; readonly error?: string };
 
+interface CollateralTimestamp {
+  readonly ts: number;
+}
+
 interface CollateralGlobals {
   __HYPERTEXT_COLLATERAL__?: unknown;
-  __HYPERTEXT_COLLATERAL_EMIT__?: (event: CollateralEvent & { readonly ts: number }) => void;
+  __HYPERTEXT_COLLATERAL_EMIT__?: (event: CollateralEvent & CollateralTimestamp) => void;
 }
 
 function globals(): CollateralGlobals {

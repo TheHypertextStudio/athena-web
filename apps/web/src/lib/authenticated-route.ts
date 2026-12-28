@@ -90,11 +90,20 @@ export type AuthenticatedRouteMatch =
   | { readonly kind: 'invalid'; readonly pattern: AuthenticatedRoutePattern }
   | { readonly kind: 'unmatched' };
 
+interface RuntimeParamParseSuccess {
+  readonly success: true;
+  readonly data: unknown;
+}
+
+interface RuntimeParamParseFailure {
+  readonly success: false;
+}
+
+type RuntimeParamParseResult = RuntimeParamParseSuccess | RuntimeParamParseFailure;
+
 interface RuntimeParamSchema {
   parse(value: unknown): unknown;
-  safeParse(
-    value: unknown,
-  ): { readonly success: true; readonly data: unknown } | { readonly success: false };
+  safeParse(value: unknown): RuntimeParamParseResult;
 }
 
 const fallbackParam: RuntimeParamSchema = {

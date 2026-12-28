@@ -38,12 +38,20 @@ export function taskDetailDef(orgId: string, taskId: string) {
   );
 }
 
+/** Viewer permission flags resolved by the task detail aggregate. */
+export interface TaskDetailCapabilities {
+  comment: boolean;
+  contribute: boolean;
+  assign: boolean;
+  manage: boolean;
+}
+
 /** All data slices exposed by {@link useTaskDetail}. */
 export interface TaskDetailData {
   task: TaskDetail | null;
   workflowStates: readonly WorkflowState[] | null;
   /** Permissions resolved by the aggregate, without an organization-role roster. */
-  capabilities: { comment: boolean; contribute: boolean; assign: boolean; manage: boolean } | null;
+  capabilities: TaskDetailCapabilities | null;
   /** The authenticated actor who edits this Task's document. */
   currentActorId: string | null;
   /** The bounded snapshot that replaces the local navigation snapshot after reconciliation. */

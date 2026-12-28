@@ -40,18 +40,30 @@ export type PersonalAthenaStatus =
 /** The three user-facing queue lanes. */
 export type AthenaQueueState = 'needs_you' | 'working' | 'finished';
 
+/** Organization summary attached to a personal Athena session row. */
+export interface AthenaWorkspaceRef {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** A compact personal work row returned by `/v1/me/athena`. */
 export interface PersonalAthenaSessionSummary {
   readonly id: string;
   readonly objective: string;
   readonly status: PersonalAthenaStatus;
   readonly queueState?: AthenaQueueState;
-  readonly workspace?: { readonly id: string; readonly name: string } | null;
+  readonly workspace?: AthenaWorkspaceRef | null;
   readonly context?: PersonalAthenaContext | null;
   /** The assignment this is the latest run of, which can be set to run again. */
   readonly assignmentId?: string | undefined;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+/** Selectable option presented on an Athena approval or question decision. */
+export interface AthenaDecisionOption {
+  readonly id: string;
+  readonly label: string;
 }
 
 /** A choice Athena is waiting for the owner to make. */
@@ -61,7 +73,19 @@ export interface PersonalAthenaDecision {
   readonly title: string;
   readonly description?: string;
   readonly private?: boolean;
-  readonly options: readonly { readonly id: string; readonly label: string }[];
+  readonly options: readonly AthenaDecisionOption[];
+}
+
+/** Optional technical details retained for a tool activity row. */
+export interface AthenaToolTechnicalMetadata {
+  readonly toolName?: string;
+  readonly connection?: string;
+  /** Owner-safe native content, separate from bounded diagnostic input. */
+  readonly commentPreview?: unknown;
+  readonly input?: unknown;
+  readonly output?: unknown;
+  /** The change set the call wrote, which Undo reverses. */
+  readonly changeSetId?: string;
 }
 
 /** One API activity beat. Reasoning is accepted only so the presenter can explicitly discard it. */
@@ -94,17 +118,21 @@ export type PersonalAthenaActivity =
       readonly applied?: boolean;
       /** The saved approval gate state, when this action went through review. */
       readonly approvalStatus?: NonNullable<SessionActivityOut['approvalStatus']>;
-      readonly technical?: {
-        readonly toolName?: string;
-        readonly connection?: string;
-        /** Owner-safe native content, separate from bounded diagnostic input. */
-        readonly commentPreview?: unknown;
-        readonly input?: unknown;
-        readonly output?: unknown;
-        /** The change set the call wrote, which Undo reverses. */
-        readonly changeSetId?: string;
-      };
+      readonly technical?: AthenaToolTechnicalMetadata;
     };
+
+/** One label/value entry in a completed Athena session receipt. */
+export interface AthenaSessionReceiptItem {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** Final outcome summary stored on a completed Athena session. */
+export interface AthenaSessionResult {
+  readonly title: string;
+  readonly summary: string;
+  readonly receipt?: readonly AthenaSessionReceiptItem[];
+}
 
 /** The selected personal work item returned by `/v1/me/athena/sessions/:id`. */
 export interface PersonalAthenaSessionDetail extends PersonalAthenaSessionSummary {
@@ -113,14 +141,7 @@ export interface PersonalAthenaSessionDetail extends PersonalAthenaSessionSummar
   readonly activityNextCursor?: string | undefined;
   /** Set when the computer the work was sent to is holding it up or stopped it. */
   readonly deviceFailure?: AthenaDeviceFailureOut | undefined;
-  readonly result?:
-    | {
-        readonly title: string;
-        readonly summary: string;
-        readonly receipt?: readonly { readonly label: string; readonly value: string }[];
-      }
-    | null
-    | undefined;
+  readonly result?: AthenaSessionResult | null | undefined;
 }
 
 /** A single user-facing work-log row. */
@@ -137,16 +158,7 @@ export interface AthenaActivityPresentation {
   /** The saved approval gate state, when this action went through review. */
   readonly approvalStatus?:
     'proposed' | 'approved' | 'rejected' | 'applied' | 'failed' | 'superseded' | 'expired';
-  readonly technical?: {
-    readonly toolName?: string;
-    readonly connection?: string;
-    /** Owner-safe native content, separate from bounded diagnostic input. */
-    readonly commentPreview?: unknown;
-    readonly input?: unknown;
-    readonly output?: unknown;
-    /** The change set the call wrote, which Undo reverses. */
-    readonly changeSetId?: string;
-  };
+  readonly technical?: AthenaToolTechnicalMetadata;
 }
 
 /** Map a lifecycle state to its queue lane. */

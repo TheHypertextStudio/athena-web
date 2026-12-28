@@ -287,7 +287,9 @@ function placeRows(projectId: string, rows: readonly Node[]): Node[] {
 export function orientPlanEdges(edges: readonly Edge[], orientation: PlanOrientation): Edge[] {
   const handle = PLAN_LINK_HANDLE[orientation];
   return edges.map((edge) =>
-    edge.type === PLAN_EDGE_TYPE.link ? { ...edge, targetHandle: handle } : edge,
+    edge.type === PLAN_EDGE_TYPE.link && edge.sourceHandle === undefined
+      ? { ...edge, targetHandle: handle }
+      : edge,
   );
 }
 

@@ -35,6 +35,7 @@ const NODE: PlanProjectNodeData = {
   lead: null,
   targetDate: null,
   taskCount: TASKS.length,
+  milestoneCount: 0,
   tasks: TASKS,
   expanded: false,
   alsoIn: [],

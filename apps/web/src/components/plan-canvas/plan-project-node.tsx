@@ -35,6 +35,11 @@ function projectLabel(node: PlanProjectNodeData): string {
     node.status === 'draft' ? 'draft' : 'created',
     `${String(node.taskCount)} ${node.taskCount === 1 ? 'task' : 'tasks'}`,
   ];
+  if (node.milestoneCount > 0) {
+    parts.push(
+      `${String(node.milestoneCount)} ${node.milestoneCount === 1 ? 'milestone' : 'milestones'}`,
+    );
+  }
   if (node.checkCount > 0) parts.push(PLAN_CHECK_LABEL.toLowerCase());
   return parts.join(', ');
 }

@@ -66,6 +66,21 @@ export interface PlanProjectHeaderProps {
   readonly onToggleTasks?: (() => void) | undefined;
 }
 
+/** The human-readable row counts for a project or program container. */
+function containerCountLabel(node: PlanProjectNodeData): string {
+  const parts: string[] = [];
+  if (node.kind === 'program') parts.push('Program');
+  if (node.taskCount > 0 || node.milestoneCount === 0) {
+    parts.push(`${String(node.taskCount)} ${node.taskCount === 1 ? 'task' : 'tasks'}`);
+  }
+  if (node.milestoneCount > 0) {
+    parts.push(
+      `${String(node.milestoneCount)} ${node.milestoneCount === 1 ? 'milestone' : 'milestones'}`,
+    );
+  }
+  return parts.join(' · ');
+}
+
 /** The header band: identity row, then the meta row. */
 export function PlanProjectHeader({
   node,
@@ -73,7 +88,7 @@ export function PlanProjectHeader({
   onToggleTasks,
 }: PlanProjectHeaderProps): JSX.Element {
   const target = formatCalendarDate(node.targetDate, { month: 'short', year: 'numeric' });
-  const count = `${String(node.taskCount)} ${node.taskCount === 1 ? 'task' : 'tasks'}`;
+  const count = containerCountLabel(node);
   return (
     <div
       style={{ height: PLAN_PROJECT_HEADER }}

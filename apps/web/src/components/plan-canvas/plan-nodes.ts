@@ -142,7 +142,8 @@ export interface PlanProjectNodeData extends PlanNodeBaseData {
   readonly lead: PlanActor | null;
   readonly targetDate: string | null;
   readonly taskCount: number;
-  /** The tasks in document order, for the miniature list a collapsed container shows. */
+  readonly milestoneCount: number;
+  /** The tasks and milestones in document order, for the miniature list a collapsed container shows. */
   readonly tasks: readonly PlanMiniTask[];
   /** Whether the container shows its task rows; collapsed, it shows the miniature list. */
   readonly expanded: boolean;
@@ -337,12 +338,15 @@ function projectNode(
   plan: PlanDraftOut,
   options: ProjectPlanOptions,
   byRef: ReadonlyMap<string, PlanNode>,
-  tasks: readonly PlanMiniTask[],
+  rows: readonly PlanTaskRow[],
 ): Node<PlanProjectNodeData> {
   const alsoIn = [
     ...node.initiativeRefs.map((ref) => byRef.get(ref)?.fields.title ?? null),
     ...node.initiativeIds.map((id) => options.initiativeName(id)),
   ].filter((name): name is string => name !== null);
+  const taskCount = rows.filter((row) => row.node.kind === 'task').length;
+  const milestoneCount = rows.filter((row) => row.node.kind === 'milestone').length;
+  const tasks = miniTasks(plan, rows);
   return {
     id: node.ref,
     type: PLAN_NODE_TYPE.project,
@@ -353,7 +357,8 @@ function projectNode(
       summary: node.fields.summary ?? null,
       lead: actorOf(node.kind === 'program' ? node.fields.ownerId : node.fields.leadId, options),
       targetDate: node.fields.targetDate ?? null,
-      taskCount: tasks.length,
+      taskCount,
+      milestoneCount,
       tasks,
       expanded: options.expandedRefs.has(node.ref),
       alsoIn,
@@ -440,7 +445,7 @@ export function projectPlan(
     }
     if (!isContainerKind(node.kind)) continue;
     const rows = rowsByProject.get(node.ref) ?? [];
-    projects.push(projectNode(node, plan, options, byRef, miniTasks(plan, rows)));
+    projects.push(projectNode(node, plan, options, byRef, rows));
     links.push(...linkEdges(node, byRef));
     tasks.push(...rows.map((row) => taskNode(row, plan, options)));
   }
@@ -461,9 +466,9 @@ function miniTasks(plan: PlanDraftOut, rows: readonly PlanTaskRow[]): PlanMiniTa
     }));
 }
 
-/** The membership edges from every initiative a project belongs to. */
+/** The membership edges from every initiative (or parent program) a container belongs to. */
 function linkEdges(node: PlanNode, byRef: ReadonlyMap<string, PlanNode>): Edge[] {
-  return projectInitiativeRefs(node)
+  const initiativeLinks: Edge[] = projectInitiativeRefs(node)
     .filter((initiativeRef) => byRef.get(initiativeRef)?.kind === 'initiative')
     .map((initiativeRef) => ({
       id: `link:${initiativeRef}>${node.ref}`,
@@ -476,6 +481,25 @@ function linkEdges(node: PlanNode, byRef: ReadonlyMap<string, PlanNode>): Edge[]
       focusable: false,
       data: { kind: 'link' },
     }));
+  if (
+    node.kind === 'project' &&
+    node.parentRef !== null &&
+    byRef.get(node.parentRef)?.kind === 'program'
+  ) {
+    initiativeLinks.push({
+      id: `link:${node.parentRef}>${node.ref}`,
+      source: node.parentRef,
+      target: node.ref,
+      type: PLAN_EDGE_TYPE.link,
+      sourceHandle: 'dep-out',
+      targetHandle: 'dep-in',
+      selectable: false,
+      deletable: false,
+      focusable: false,
+      data: { kind: 'link' },
+    });
+  }
+  return initiativeLinks;
 }
 
 /** The relationship edges whose two ends are both on the canvas. */

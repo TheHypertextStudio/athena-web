@@ -22,6 +22,7 @@ import { formatCalendarDate } from '@/lib/format-date';
 import { usePlanCanvasActions } from './plan-canvas-context';
 import { PLAN_INITIATIVE_SIZE, PLAN_SPINE_X, type PlanInitiativeNodeData } from './plan-nodes';
 import {
+  PlanDependencyHandle,
   PlanField,
   PlanOpenLink,
   PlanStateChip,
@@ -122,6 +123,7 @@ function PlanInitiativeNodeComponent({
         planCardClasses(node.entered, selected, dragging ? 'lifted' : 'raised'),
       )}
     >
+      <PlanDependencyHandle id="dep-in" type="target" position={Position.Top} size="!size-2" />
       {actions?.canEdit ? (
         <PlanInitiativeToolbar
           onAddProject={() => {
@@ -158,6 +160,7 @@ function PlanInitiativeNodeComponent({
         style={sourcePosition === Position.Bottom ? { left: PLAN_SPINE_X } : undefined}
         className={planHandleClasses('!size-2')}
       />
+      <PlanDependencyHandle id="dep-out" type="source" position={Position.Bottom} size="!size-2" />
     </div>
   );
 }

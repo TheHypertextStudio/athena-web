@@ -16,6 +16,8 @@ import DependencyEdge, { type DependencyRoute } from '@/components/canvas/depend
 
 /** How far left of the outermost row the line runs. It has to stay inside the container's inset. */
 const RUN_OFFSET = 6;
+/** How far left of vertically stacked initiative cards a `nested_under` edge runs. */
+const NESTED_RUN_OFFSET = 18;
 /** The radius of the two corners, capped by half the distance between the rows. */
 const CORNER_RADIUS = 4;
 
@@ -30,10 +32,11 @@ interface RowSide {
  *
  * @param from - The left side of the row the dependency starts at.
  * @param to - The left side of the row it points into.
+ * @param offset - Horizontal clearance left of the outer card or row edge.
  * @returns the path and where its remove control sits.
  */
-export function rowSideRoute(from: RowSide, to: RowSide): DependencyRoute {
-  const run = Math.min(from.x, to.x) - RUN_OFFSET;
+export function rowSideRoute(from: RowSide, to: RowSide, offset = RUN_OFFSET): DependencyRoute {
+  const run = Math.min(from.x, to.x) - offset;
   const radius = Math.min(CORNER_RADIUS, Math.abs(to.y - from.y) / 2);
   const turn = to.y > from.y ? radius : -radius;
   return {
@@ -58,11 +61,17 @@ function leftSide(node: InternalNode): RowSide | null {
   return { x, y: y + height / 2 };
 }
 
-/** The side route when both ends are rows of the same container, otherwise nothing. */
+/** The side route for rows of one container or stacked `nested_under` initiatives. */
 function routeBetween(
   source: InternalNode | undefined,
   target: InternalNode | undefined,
+  edgeKind: unknown,
 ): DependencyRoute | undefined {
+  if (edgeKind === 'nested_under' && source !== undefined && target !== undefined) {
+    const from = leftSide(source);
+    const to = leftSide(target);
+    return from === null || to === null ? undefined : rowSideRoute(from, to, NESTED_RUN_OFFSET);
+  }
   if (source?.parentId === undefined || source.parentId !== target?.parentId) return undefined;
   const from = leftSide(source);
   const to = leftSide(target);
@@ -72,7 +81,8 @@ function routeBetween(
 function PlanDependencyEdgeComponent(props: EdgeProps): JSX.Element {
   const source = useInternalNode(props.source);
   const target = useInternalNode(props.target);
-  return <DependencyEdge {...props} route={routeBetween(source, target)} />;
+  const edgeKind = (props.data as { kind?: unknown } | undefined)?.kind;
+  return <DependencyEdge {...props} route={routeBetween(source, target, edgeKind)} />;
 }
 
 /** Memoised so an edit elsewhere on the board does not redraw every edge. */

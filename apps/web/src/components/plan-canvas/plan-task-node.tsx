@@ -15,7 +15,7 @@
  * into another container; a created row stays where its real record says it is.
  */
 import { ActorAvatar } from '@docket/ui/components';
-import { ChevronDown, ChevronRight, Plus } from '@docket/ui/icons';
+import { ChevronDown, ChevronRight, Flag, Plus } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import { Button, surfaceToneColor } from '@docket/ui/primitives';
 import { type NodeProps, Position } from '@xyflow/react';
@@ -65,6 +65,13 @@ interface SubtaskToggleProps {
 
 /** The chevron that folds a feature task's subtasks, or a spacer that keeps titles aligned. */
 function SubtaskToggle({ node, id, actions }: SubtaskToggleProps): JSX.Element | null {
+  if (node.kind === 'milestone') {
+    return (
+      <span className="inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+        <Flag aria-hidden="true" className="text-on-surface-variant size-3.5" />
+      </span>
+    );
+  }
   if (node.depth === 1) return <span aria-hidden="true" className="w-1 shrink-0" />;
   if (node.subtaskCount === 0 || actions === null) {
     return <span aria-hidden="true" className="size-5 shrink-0" />;
@@ -137,7 +144,9 @@ function PlanTaskNodeComponent({ id, data, selected, dragging }: NodeProps): JSX
         planCardClasses(node.entered, selected, dragging ? 'lifted' : 'flat'),
       )}
     >
-      <PlanDependencyHandle id="dep-in" type="target" position={Position.Top} size="!size-1.5" />
+      {node.kind === 'milestone' ? null : (
+        <PlanDependencyHandle id="dep-in" type="target" position={Position.Top} size="!size-1.5" />
+      )}
       <SubtaskToggle node={node} id={id} actions={actions} />
       <PlanField
         changed={changed.has('title')}
@@ -173,12 +182,14 @@ function PlanTaskNodeComponent({ id, data, selected, dragging }: NodeProps): JSX
           {due}
         </PlanField>
       ) : null}
-      <PlanDependencyHandle
-        id="dep-out"
-        type="source"
-        position={Position.Bottom}
-        size="!size-1.5"
-      />
+      {node.kind === 'milestone' ? null : (
+        <PlanDependencyHandle
+          id="dep-out"
+          type="source"
+          position={Position.Bottom}
+          size="!size-1.5"
+        />
+      )}
     </div>
   );
 }

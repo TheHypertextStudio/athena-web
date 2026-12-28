@@ -22,6 +22,7 @@ const NODE: PlanProjectNodeData = {
   lead: { kind: 'human', name: 'Sam Rivera', avatarUrl: null },
   targetDate: '2026-04-30',
   taskCount: 3,
+  milestoneCount: 0,
   tasks: [
     { ref: 't1', title: 'Segment lapsed donors', status: 'draft' },
     { ref: 't2', title: 'Write the appeal letter', status: 'draft' },
@@ -38,6 +39,16 @@ describe('PlanProjectHeader', () => {
     expect(screen.queryByRole('img', { name: 'Needs attention' })).not.toBeInTheDocument();
     rerender(<PlanProjectHeader node={{ ...NODE, checkCount: 2 }} changed={new Set()} />);
     expect(screen.getByRole('img', { name: 'Needs attention' })).toBeInTheDocument();
+  });
+
+  it('labels a program container and separates milestone counts from tasks', () => {
+    render(
+      <PlanProjectHeader
+        node={{ ...NODE, kind: 'program', taskCount: 2, milestoneCount: 1 }}
+        changed={new Set()}
+      />,
+    );
+    expect(screen.getByText(/Program · 2 tasks · 1 milestone/)).toBeInTheDocument();
   });
 
   it('shows the lead as an avatar with their name, the target, and the count', () => {

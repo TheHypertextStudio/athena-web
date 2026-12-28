@@ -158,6 +158,18 @@ await test('a visitor can read every page and follow destinations without client
       /\bthe\s+hypertext\s+studio\b/i,
       `${page} used forbidden "the Hypertext Studio" phrasing`,
     );
+    const mainMatch = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html);
+    if (mainMatch && /\bHypertext Studio\b/.test(mainMatch[1])) {
+      const studioLinks =
+        mainMatch[1].match(
+          /<a\b[^>]*href="https:\/\/hypertext\.studio\/?"[^>]*>Hypertext Studio(?:,\s*LLC)?<\/a>/g,
+        ) ?? [];
+      assert.equal(
+        studioLinks.length,
+        1,
+        `${page} must link its first Hypertext Studio mention in <main> exactly once`,
+      );
+    }
     assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙·]/u, page);
     assert.doesNotMatch(
       html,

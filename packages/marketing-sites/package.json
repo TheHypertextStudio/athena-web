@@ -9,6 +9,7 @@
     "./config": "./src/config.ts",
     "./astro-config": "./src/astro-config.ts",
     "./navigation": "./src/navigation.ts",
+    "./studio-links": "./src/studio-links.ts",
     "./experiments": "./src/experiments/index.ts",
     "./experiments-worker": "./src/experiments/worker.ts",
     "./tokens.css": "./src/styles/tokens.css",

@@ -30,6 +30,7 @@ await test('terms of service preserves billing rules, prospective dates, contact
   assert.match(html, /Effective November 13, 2026\./i);
   assert.match(html, /href="\/legal\/history\/"[^>]*>\s*Prior policy versions/i);
   assert.match(html, /href="mailto:legal@hypertext\.studio"/);
+  assert.match(html, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
   assert.match(html, /<h2[^>]*>Governing law<\/h2>/);
   assert.match(html, /If you used Docket before October 14, 2026/);
   assert.match(html, /prior terms apply until then/);
@@ -45,6 +46,7 @@ await test('privacy policy preserves contacts, hosted processing disclosures, re
   assert.match(html, /href="mailto:contact@clearthedocket\.com"/);
   assert.match(html, /href="mailto:support@clearthedocket\.com"/);
   assert.match(html, /href="mailto:legal@hypertext\.studio"/);
+  assert.match(html, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
   assert.match(html, /href="\/legal\/history\/"[^>]*>\s*Prior policy versions/i);
   assert.match(html, /<h2[^>]*>Local and hosted processing<\/h2>/);
   assert.match(html, /<h2[^>]*>Recipients and AI<\/h2>/);
@@ -93,6 +95,7 @@ await test('policy history links to complete dated archives and retains original
   assert.match(termsArchive, /href="\/legal\/history\/"[^>]*>\s*See history/);
   assert.match(termsArchive, /href="\/terms\/"[^>]*>\s*Current terms/);
   assert.match(termsArchive, /secure, support, and improve the service/);
+  assert.match(termsArchive, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
 
   const privacyArchive = readPage('legal/history/privacy-2026-09-08/index.html');
   assert.match(privacyArchive, /Effective September 8, 2026/);
@@ -101,6 +104,7 @@ await test('policy history links to complete dated archives and retains original
   assert.match(privacyArchive, /href="\/legal\/history\/"[^>]*>\s*See history/);
   assert.match(privacyArchive, /href="\/privacy\/"[^>]*>\s*Current privacy policy/);
   assert.match(privacyArchive, /<h2[^>]*>Google user data<\/h2>/);
+  assert.match(privacyArchive, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
 });
 
 await test('about page routes inquiries, product help, and privacy requests to separate mailboxes', () => {
@@ -108,4 +112,5 @@ await test('about page routes inquiries, product help, and privacy requests to s
   assert.match(html, /href="mailto:contact@clearthedocket\.com"/);
   assert.match(html, /href="mailto:support@clearthedocket\.com"/);
   assert.match(html, /href="mailto:legal@hypertext\.studio"/);
+  assert.match(html, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
 });

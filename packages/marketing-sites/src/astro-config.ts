@@ -8,6 +8,7 @@ import { defineConfig } from 'astro/config';
 import { build as viteBuild } from 'vite';
 import { assertPublicUrls, resolveAndroidPlayStoreUrl, webUrl } from './config.ts';
 import { MIME_TYPES } from './mime-types.ts';
+import { linkFirstStudioMentionInDir } from './studio-links.ts';
 
 /** Marketing site product identifier supported by the shared Astro config builder. */
 export type MarketingProduct = 'athena' | 'docket';
@@ -270,6 +271,7 @@ function marketingOutput(cwd: string, siteEnv: MarketingSiteEnv): AstroIntegrati
       'astro:build:done': async ({ dir }) => {
         const distDir = fileURLToPath(dir);
         copySharedAssets(SHARED_ASSETS_DIR, distDir);
+        linkFirstStudioMentionInDir(distDir);
         finalizeHeadersFile(distDir, siteEnv);
         if (isPublic) {
           const sitemapChunk = resolve(distDir, 'sitemap-0.xml');

@@ -61,7 +61,10 @@ that contains any of these patterns:
   vague error text without the failed action and recovery.
 - Studio name: always write **Hypertext Studio** or **Hypertext Studio, LLC**. Never write “the
   Hypertext Studio” as a noun. Adjectival uses (such as “the Hypertext Studio Stripe account”) must
-  stay rare in internal operational docs and must not appear in customer-facing copy.
+  stay rare in internal operational docs and must not appear in customer-facing copy. Link the first
+  mention of Hypertext Studio (or Hypertext Studio, LLC) in a page's main body copy to
+  `https://hypertext.studio` using normal same-tab navigation, and leave later mentions on the same
+  page as plain text.
 
 ## Page gate
 

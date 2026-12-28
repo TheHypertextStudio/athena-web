@@ -33,20 +33,20 @@ const currentLabel = archived?.policy === 'terms' ? 'Current terms' : 'Current p
 
 <DocketLayout title={title} description={description} path={path}>
   <section class="subpage-hero wrap" aria-labelledby="legal-title">
+    {archived && (
+      <aside class="legal-archive-notice" aria-label="Archived policy">
+        <p class="legal-eyebrow">Archived policy</p>
+        <nav aria-label="Policy versions" class="legal-meta-links">
+          <a class="text-link" href={LEGAL_HISTORY_PATH}>
+            Policy history
+          </a>
+          <a class="text-link" href={currentHref}>
+            {currentLabel}
+          </a>
+        </nav>
+      </aside>
+    )}
     <div class="subpage-hero-copy">
-      {archived && (
-        <aside class="legal-archive-notice" aria-label="Archived policy">
-          <p class="legal-eyebrow">Archived policy</p>
-          <nav aria-label="Policy versions" class="legal-meta-links">
-            <a class="text-link" href={LEGAL_HISTORY_PATH}>
-              Policy history
-            </a>
-            <a class="text-link" href={currentHref}>
-              {currentLabel}
-            </a>
-          </nav>
-        </aside>
-      )}
       <p class="legal-eyebrow">{eyebrow}</p>
       <h1 id="legal-title">{heading}</h1>
       <div class="legal-dates">

@@ -202,10 +202,17 @@ export function LabelChip({
   );
 }
 
+/** Label item rendered inside {@link LabelChipRow}. */
+export interface LabelChipItem {
+  id: string;
+  name: string;
+  color?: string | null;
+}
+
 /** Props for {@link LabelChipRow}. */
 export interface LabelChipRowProps {
   /** The labels to render, already in display order. */
-  labels: readonly { id: string; name: string; color?: string | null }[];
+  labels: readonly LabelChipItem[];
   /**
    * How many chips to show before collapsing the rest into a `+N`. Defaults to 2, which is what
    * a list row's metadata band can carry without crowding out the title.

@@ -26,13 +26,8 @@ import {
   toLinearPriority,
 } from '../../src/linear';
 import type { ExternalPriority } from '../../src/work-graph';
+import type { RecordedCall } from './linear-test-types';
 import { assertDefined } from '@docket/test-utils';
-
-/** One recorded HTTP call: the URL and the parsed JSON request body. */
-interface RecordedCall {
-  readonly url: string;
-  readonly body: { readonly query: string; readonly variables?: Record<string, unknown> };
-}
 
 /** A fake {@link HttpClient} that records calls (with parsed bodies) and returns scripted responses. */
 function fakeHttp(responses: Response[]): {

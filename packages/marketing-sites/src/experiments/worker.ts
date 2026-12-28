@@ -36,10 +36,15 @@ export interface WorkerEnv {
   readonly EXP_ANALYTICS?: AnalyticsEngineDataset;
 }
 
+/** Options passed to {@link HtmlRewriterElement.setInnerContent}. */
+export interface HtmlRewriterSetContentOptions {
+  readonly html?: boolean;
+}
+
 /** Subset of the Cloudflare HTMLRewriter element interface used for headline swaps. */
 export interface HtmlRewriterElement {
   setAttribute(name: string, value: string): HtmlRewriterElement;
-  setInnerContent(content: string, options?: { readonly html?: boolean }): HtmlRewriterElement;
+  setInnerContent(content: string, options?: HtmlRewriterSetContentOptions): HtmlRewriterElement;
 }
 
 /** Element handler callback for HTMLRewriter. */

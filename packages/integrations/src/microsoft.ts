@@ -52,6 +52,20 @@ interface GraphMe {
   mail?: string;
   userPrincipalName?: string;
 }
+interface GraphEmailAddress {
+  name?: string;
+  address?: string;
+}
+
+interface GraphRecipient {
+  emailAddress?: GraphEmailAddress;
+}
+
+interface GraphMessageHeader {
+  name?: string;
+  value?: string;
+}
+
 /** One Graph message resource (the `$select`ed subset). */
 interface GraphMessage {
   id: string;
@@ -63,9 +77,9 @@ interface GraphMessage {
   internetMessageId?: string;
   isRead?: boolean;
   categories?: string[];
-  from?: { emailAddress?: { name?: string; address?: string } };
-  toRecipients?: { emailAddress?: { name?: string; address?: string } }[];
-  internetMessageHeaders?: { name?: string; value?: string }[];
+  from?: GraphRecipient;
+  toRecipients?: GraphRecipient[];
+  internetMessageHeaders?: GraphMessageHeader[];
   /** Present on delta responses for removed items; such entries are skipped. */
   '@removed'?: unknown;
 }

@@ -36,10 +36,15 @@ export interface HomeNavigationDescriptor {
   readonly href: string;
 }
 
+/** Vocabulary-keyed label descriptor for a workspace navigation destination. */
+export interface WorkspaceNavigationVocabularyLabel {
+  readonly vocabulary: NavigationVocabularyKey;
+}
+
 /** Shared semantic metadata for one workspace navigation destination. */
 export interface WorkspaceNavigationDescriptor {
   readonly key: WorkspaceNavKey;
-  readonly label: string | { readonly vocabulary: NavigationVocabularyKey };
+  readonly label: string | WorkspaceNavigationVocabularyLabel;
   readonly description: string;
   readonly aliases: readonly string[];
   readonly icon: LucideIcon;

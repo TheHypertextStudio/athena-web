@@ -66,13 +66,18 @@ export interface EmptyStateCta {
   readonly disabled?: boolean;
 }
 
+/** Icon component accepted by {@link EmptyState}. */
+export interface EmptyStateIconProps {
+  className?: string;
+}
+
 /** Props for {@link EmptyState}. */
 export interface EmptyStateProps {
   /**
    * The leading glyph (a `@docket/ui/icons` MUI component) shown in the toned disc. Optional —
    * defaults to a neutral `Inbox` glyph so an omitted icon still reads as an intentional surface.
    */
-  readonly icon?: React.ComponentType<{ className?: string }>;
+  readonly icon?: React.ComponentType<EmptyStateIconProps>;
   /** The empty-state headline. */
   readonly title: string;
   /** Optional one-line supporting copy below the title. */

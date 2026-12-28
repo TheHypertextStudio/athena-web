@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { SpecSourceExtension, SpecSourceFile } from './mcp-apps-conformance-types';
 import { fileURLToPath } from 'node:url';
 
 /** Repository-root-relative path to the vendored spec directory. */
@@ -21,12 +22,8 @@ export const VENDOR_DIR = join(
 /** Provenance committed alongside the vendored specifications. */
 export interface SpecSources {
   readonly retrievedAt: string;
-  readonly files: Readonly<
-    Record<string, { url: string; version: string; sha256: string; retrievedAt: string }>
-  >;
-  readonly extensions: Readonly<
-    Record<string, { version: string; landingPage: string; specFile: string; typesFile: string }>
-  >;
+  readonly files: Readonly<Record<string, SpecSourceFile>>;
+  readonly extensions: Readonly<Record<string, SpecSourceExtension>>;
 }
 
 /** Read `sources.json` from the vendored spec directory. */

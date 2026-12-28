@@ -213,11 +213,14 @@ export interface McpUpdateTaskResult {
   readonly resultType: typeof MCP_COMPLETE_RESULT_TYPE;
 }
 
+/** Notification filter payload for task subscription messages. */
+export interface McpTaskNotificationFilter {
+  readonly taskIds?: readonly string[];
+}
+
 /** `params` for a `subscriptions/listen` request scoped to task status notifications. */
 export interface McpSubscriptionsListenParams {
-  readonly notifications: {
-    readonly taskIds?: readonly string[];
-  };
+  readonly notifications: McpTaskNotificationFilter;
 }
 
 /** The empty acknowledgement `subscriptions/listen` returns as its RPC result. */
@@ -225,9 +228,7 @@ export type McpSubscriptionsListenResult = Record<string, never>;
 
 /** `params` for the `notifications/subscriptions/acknowledged` push. */
 export interface McpSubscriptionsAcknowledgedParams {
-  readonly notifications: {
-    readonly taskIds?: readonly string[];
-  };
+  readonly notifications: McpTaskNotificationFilter;
 }
 
 /**

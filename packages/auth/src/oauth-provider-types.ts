@@ -94,16 +94,19 @@ export interface VerificationRecord {
   readonly expiresAt: Date;
 }
 
+/** Stored authorization request parameters captured with a verification code. */
+export interface VerificationQuerySnapshot {
+  readonly client_id: string;
+  readonly resource: string;
+  readonly scope?: string;
+  readonly redirect_uri?: string;
+  readonly code_challenge?: string;
+  readonly code_challenge_method?: 'S256';
+}
+
 /** Immutable authorization facts recovered from a stored code before exchange. */
 export interface VerificationSnapshot {
-  readonly query: {
-    readonly client_id: string;
-    readonly resource: string;
-    readonly scope?: string;
-    readonly redirect_uri?: string;
-    readonly code_challenge?: string;
-    readonly code_challenge_method?: 'S256';
-  };
+  readonly query: VerificationQuerySnapshot;
   readonly userId: string;
   readonly sessionId: string;
   readonly referenceId?: string | null;
@@ -238,15 +241,18 @@ export interface RefreshSnapshot {
   readonly record: OAuthRefreshRecord;
 }
 
+/** JWT revocation record written inside an active savepoint. */
+export interface JwtRevocationRecord {
+  readonly tokenDigest: string;
+  readonly expiresAt: Date;
+  readonly revokedAt: Date;
+}
+
 /** Transaction operations that must use the active Drizzle savepoint or row lock. */
 export interface SavepointHandle {
   readonly run: <T>(callback: (adapter: DBTransactionAdapter) => Promise<T>) => Promise<T>;
   readonly lockClient: (clientId: string) => Promise<boolean>;
-  readonly recordJwtRevocation: (record: {
-    readonly tokenDigest: string;
-    readonly expiresAt: Date;
-    readonly revokedAt: Date;
-  }) => Promise<void>;
+  readonly recordJwtRevocation: (record: JwtRevocationRecord) => Promise<void>;
 }
 
 /** The request-local client lock shared by nested authorization callbacks. */

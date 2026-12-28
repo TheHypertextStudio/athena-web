@@ -34,14 +34,23 @@ export const STATE_PREFIX = 'atproto-oauth-state:';
 /** Identifier prefix for token-session rows. */
 export const SESSION_PREFIX = 'atproto-oauth-session:';
 
+/** Payload passed when inserting a verification record. */
+export interface VerificationValueInput {
+  identifier: string;
+  value: string;
+  expiresAt: Date;
+}
+
+/** Stored verification record returned by lookup. */
+export interface StoredVerificationValue {
+  value: string;
+  expiresAt: Date;
+}
+
 /** The subset of Better Auth's internal adapter the stores use. */
 export interface VerificationAdapter {
-  createVerificationValue(data: {
-    identifier: string;
-    value: string;
-    expiresAt: Date;
-  }): Promise<unknown>;
-  findVerificationValue(identifier: string): Promise<{ value: string; expiresAt: Date } | null>;
+  createVerificationValue(data: VerificationValueInput): Promise<unknown>;
+  findVerificationValue(identifier: string): Promise<StoredVerificationValue | null>;
   deleteVerificationByIdentifier(identifier: string): Promise<void>;
 }
 

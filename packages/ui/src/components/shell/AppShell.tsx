@@ -293,6 +293,12 @@ export interface AppShellRailRequest {
   readonly version: number;
 }
 
+/** Resolved rail panel selection and expansion state emitted by {@link AppShell}. */
+export interface AppShellRailState {
+  readonly activePanelId: string | null;
+  readonly expanded: boolean;
+  readonly visible: boolean;
+}
 /** Props for {@link AppShell}. */
 export interface AppShellProps {
   /** The single integrated navigation {@link Sidebar} (host-wired). */
@@ -358,13 +364,7 @@ export interface AppShellProps {
    */
   railRequest?: AppShellRailRequest | undefined;
   /** Report the resolved panel and whether its desktop host is expanded to the host application. */
-  onRailStateChange?:
-    | ((state: {
-        readonly activePanelId: string | null;
-        readonly expanded: boolean;
-        readonly visible: boolean;
-      }) => void)
-    | undefined;
+  onRailStateChange?: ((state: AppShellRailState) => void) | undefined;
   /** Extra class names for the root shell element. */
   className?: string | undefined;
   /** The main-area content. */

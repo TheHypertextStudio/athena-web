@@ -61,15 +61,17 @@ let taskBareId!: string;
 let client: PGlite | undefined;
 let statusId!: (entityType: 'task' | 'project' | 'program' | 'initiative', key: string) => string;
 
+interface ExplicitGrantParityExpected {
+  readonly allow: boolean;
+  readonly effectiveCapability: 'view' | 'contribute' | null;
+  readonly reason: 'allow' | 'no_grant';
+}
+
 interface ExplicitGrantParityCase {
   readonly capabilities: readonly ('view' | 'contribute' | 'manage')[];
   readonly cascades: boolean;
   readonly effect: 'allow';
-  readonly expected: {
-    readonly allow: boolean;
-    readonly effectiveCapability: 'view' | 'contribute' | null;
-    readonly reason: 'allow' | 'no_grant';
-  };
+  readonly expected: ExplicitGrantParityExpected;
   readonly expiresAt: Date | null;
   readonly label: string;
   readonly resourceKind: 'task' | 'team';

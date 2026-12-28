@@ -301,6 +301,13 @@ export function verifySunsamaRouting(
   };
 }
 
+/** Child subtask projected from a normalized Sunsama task. */
+export interface MappedSunsamaChildTask {
+  id: string | null;
+  title: string;
+  completed: boolean;
+}
+
 /** What one Sunsama task becomes in Docket, before any database write. */
 export interface MappedSunsamaTask {
   /** The destination workspace. */
@@ -326,7 +333,7 @@ export interface MappedSunsamaTask {
   /** The provenance URL, when Sunsama's integration string was one. */
   readonly externalUrl: string | null;
   /** Child tasks, one per Sunsama subtask (`id` is Sunsama's own, when it supplied one). */
-  readonly children: readonly { id: string | null; title: string; completed: boolean }[];
+  readonly children: readonly MappedSunsamaChildTask[];
   /** Every source field with no Docket destination, kept for the run report. */
   readonly preserved: Readonly<Record<string, unknown>>;
 }

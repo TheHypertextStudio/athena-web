@@ -10,8 +10,13 @@ import { expect, it } from 'vitest';
 import { fullSchema } from '../../src/client';
 import { migrateWithWorkTemplateCheckpoint } from '../../src/migrate-work-templates';
 
+interface JournalEntry {
+  tag: string;
+  when: number;
+}
+
 interface Journal {
-  entries: { tag: string; when: number }[];
+  entries: JournalEntry[];
 }
 
 it('applies both expansion/data/enforcement boundaries before the remaining SQL journal', async () => {

@@ -71,6 +71,13 @@ export interface GitHubDiscussionRef extends ExternalRef {
   readonly pullRequestHeadSha?: string;
 }
 
+/** Action button exposed on a GitHub check run. */
+export interface GitHubCheckRunAction {
+  readonly label: string;
+  readonly description: string;
+  readonly identifier: string;
+}
+
 /** Native GitHub comment or check-run projection. */
 export type GitHubAgentOutput =
   | { readonly kind: 'comment'; readonly body: string }
@@ -80,12 +87,13 @@ export type GitHubAgentOutput =
       readonly status: 'in_progress' | 'completed';
       readonly conclusion?: 'success' | 'failure' | 'neutral' | 'cancelled';
       readonly summary: string;
-      readonly actions?: readonly {
-        readonly label: string;
-        readonly description: string;
-        readonly identifier: string;
-      }[];
+      readonly actions?: readonly GitHubCheckRunAction[];
     };
+
+/** Command context captured on a GitHub external-agent invocation. */
+export interface GitHubNativeContext {
+  readonly commandName: string;
+}
 
 /** GitHub's external-agent wire family. */
 export interface GitHubSurfaceTypes extends SurfaceTypeFamily<'github'> {
@@ -95,7 +103,7 @@ export interface GitHubSurfaceTypes extends SurfaceTypeFamily<'github'> {
   readonly workspaceRef: ExternalRef;
   readonly sessionRef: GitHubDiscussionRef;
   readonly actorRef: ExternalRef;
-  readonly nativeContext: { readonly commandName: string };
+  readonly nativeContext: GitHubNativeContext;
   readonly outbound: GitHubAgentOutput;
   readonly receipt: ExternalRef;
 }

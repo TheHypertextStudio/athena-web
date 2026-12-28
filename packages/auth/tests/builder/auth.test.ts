@@ -8,6 +8,11 @@ import type { Mailer, OutboundMessage } from '@docket/mail';
 import { SESSION_OWNER_HEADER } from '@docket/identity-access/session-contract';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type {
+  AuthenticationAfterVerificationArgs,
+  RegistrationAfterVerificationArgs,
+  ResolveUserArgs,
+} from './auth-test-types';
 import { assertDefined } from '@docket/test-utils';
 
 const SECRET = 'test-secret-at-least-32-characters-long';
@@ -1351,19 +1356,9 @@ describe('buildAuthOptions env-gating', () => {
     const { buildAuthOptions } = await import('../../src/index');
     const opts = buildAuthOptions(baseEnv, MAILER_DEPS);
     const pk = (opts.plugins ?? []).find((plugin) => plugin.id === 'passkey');
-    type AfterVerification = (args: {
-      ctx: { headers: Headers };
-      verification: {
-        registrationInfo: {
-          aaguid: string;
-          userVerified: boolean;
-          credentialDeviceType: 'singleDevice' | 'multiDevice';
-          credentialBackedUp: boolean;
-        };
-      };
-      user: { id: string; name: string };
-      clientData: { response: { transports?: string[] } };
-    }) => Promise<{ name?: string } | undefined>;
+    type AfterVerification = (
+      args: RegistrationAfterVerificationArgs,
+    ) => Promise<{ name?: string } | undefined>;
     const registration = (
       pk as { options?: { registration?: { afterVerification?: AfterVerification } } }
     ).options?.registration;
@@ -1466,11 +1461,7 @@ describe('buildAuthOptions env-gating', () => {
     const passkeyId = assertDefined(stored).id;
     const opts = buildAuthOptions(baseEnv, MAILER_DEPS);
     const plugin = (opts.plugins ?? []).find((candidate) => candidate.id === 'passkey');
-    type AfterVerification = (args: {
-      ctx: unknown;
-      verification: { authenticationInfo: { userVerified: boolean } };
-      clientData: { id: string };
-    }) => Promise<void>;
+    type AfterVerification = (args: AuthenticationAfterVerificationArgs) => Promise<void>;
     const authentication = (
       plugin as { options?: { authentication?: { afterVerification?: AfterVerification } } }
     ).options?.authentication;
@@ -1667,10 +1658,7 @@ describe('buildAuthOptions env-gating', () => {
     const { buildAuthOptions } = await import('../../src/index');
     const opts = buildAuthOptions(baseEnv, MAILER_DEPS);
     const pk = (opts.plugins ?? []).find((p) => p.id === 'passkey');
-    type ResolveUser = (args: {
-      ctx: { context: { internalAdapter: unknown } };
-      context: string;
-    }) => Promise<{ id: string; name: string }>;
+    type ResolveUser = (args: ResolveUserArgs) => Promise<{ id: string; name: string }>;
     const registration = (pk as { options?: { registration?: { resolveUser?: ResolveUser } } })
       .options?.registration;
     if (!registration?.resolveUser) {

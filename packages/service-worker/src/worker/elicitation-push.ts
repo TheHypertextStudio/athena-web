@@ -19,6 +19,12 @@
 /** The prefix an action id carries when it encodes an answer. Mirrors `@docket/notifications`. */
 export const ANSWER_ACTION_PREFIX = 'answer:';
 
+/** Notification action button carried by an elicitation push payload. */
+export interface ElicitationPushAction {
+  readonly action: string;
+  readonly title: string;
+}
+
 /** The payload the server sends inside a push message. */
 export interface ElicitationPushPayload {
   readonly title: string;
@@ -26,7 +32,7 @@ export interface ElicitationPushPayload {
   readonly tag: string;
   readonly url: string;
   readonly requireInteraction: boolean;
-  readonly actions: readonly { readonly action: string; readonly title: string }[];
+  readonly actions: readonly ElicitationPushAction[];
   readonly data: Record<string, unknown>;
 }
 

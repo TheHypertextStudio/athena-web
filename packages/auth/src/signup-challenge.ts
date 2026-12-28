@@ -100,12 +100,14 @@ export interface SignupChallengeDeps {
   readonly verifyEmailProof?: EmailProofVerifier;
 }
 
+interface SignupIntentVerificationData {
+  identifier: string;
+  value: string;
+  expiresAt: Date;
+}
+
 interface MintSignupIntentInput {
-  createVerificationValue: (data: {
-    identifier: string;
-    value: string;
-    expiresAt: Date;
-  }) => Promise<unknown>;
+  createVerificationValue: (data: SignupIntentVerificationData) => Promise<unknown>;
 }
 
 /** Mint and persist a single-use verified-intent token proving the given email and name. */

@@ -50,6 +50,12 @@ export interface JiraA2AInstall extends JiraA2AVerification {
 /** A2A task reference. */
 export type A2ATaskRef = ExternalRef;
 
+/** Choice presented on an A2A input-required prompt. */
+export interface A2AInputChoice {
+  readonly label: string;
+  readonly value: string;
+}
+
 /** Native A2A message, status, input request, or artifact. */
 export type A2AMessageOrArtifact =
   | { readonly kind: 'message'; readonly text: string }
@@ -61,9 +67,14 @@ export type A2AMessageOrArtifact =
   | {
       readonly kind: 'input_required';
       readonly text: string;
-      readonly choices?: readonly { readonly label: string; readonly value: string }[];
+      readonly choices?: readonly A2AInputChoice[];
       readonly url?: string;
     };
+
+/** Context identifier captured on an A2A external-agent invocation. */
+export interface JiraA2ANativeContext {
+  readonly contextId: string;
+}
 
 /** Jira Rovo's A2A wire family. */
 export interface JiraA2ASurfaceTypes extends SurfaceTypeFamily<'jira_a2a'> {
@@ -73,7 +84,7 @@ export interface JiraA2ASurfaceTypes extends SurfaceTypeFamily<'jira_a2a'> {
   readonly workspaceRef: ExternalRef;
   readonly sessionRef: A2ATaskRef;
   readonly actorRef: ExternalRef;
-  readonly nativeContext: { readonly contextId: string };
+  readonly nativeContext: JiraA2ANativeContext;
   readonly outbound: A2AMessageOrArtifact;
   readonly receipt: ExternalRef;
 }

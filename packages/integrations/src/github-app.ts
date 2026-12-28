@@ -96,9 +96,13 @@ interface InstallationTokenResponse {
   readonly expires_at?: string;
 }
 
+interface InstallationAccount {
+  readonly login?: string;
+}
+
 /** The `GET /app/installations/{id}` response shape Docket reads. */
 interface InstallationResponse {
-  readonly account?: { readonly login?: string } | null;
+  readonly account?: InstallationAccount | null;
 }
 
 /** Common config for the app-authenticated calls (id + key + optional transport). */

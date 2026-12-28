@@ -10,6 +10,13 @@
  * in this package knows what a message *means* or who it belongs to.
  */
 
+/** Validated private attachment encoded as base64 bytes. */
+export interface OutboundAttachment {
+  filename: string;
+  content: string;
+  content_type: string;
+}
+
 /** An outbound email message. */
 export interface OutboundMessage {
   /** Sender override for an authorized channel identity. */
@@ -21,7 +28,7 @@ export interface OutboundMessage {
   /** Provider transport deduplication key; never a message body field. */
   readonly idempotencyKey?: string;
   /** Base64 bytes of validated private attachments, never URLs or local file paths. */
-  readonly attachments?: readonly { filename: string; content: string; content_type: string }[];
+  readonly attachments?: readonly OutboundAttachment[];
   /** Recipient address. */
   readonly to: string;
   /** Subject line. */

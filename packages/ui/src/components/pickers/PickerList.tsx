@@ -97,6 +97,19 @@ function pickerRowKey<TValue extends string>(row: PickerRow<TValue>): string {
   return row.option ? `value-${encodeURIComponent(row.option.value)}` : row.kind;
 }
 
+/** Optional clear/none affordance rendered at the top of a single-select {@link PickerList}. */
+export interface PickerClearAction {
+  label: string;
+  onClear: () => void;
+}
+/** Optional inline creation row rendered at the bottom of {@link PickerList}. */
+export interface PickerCreateAction<TValue extends string = string> {
+  render: (query: string) => string;
+  canCreate: (query: string, options: readonly PickerOption<TValue>[]) => boolean;
+  onCreate: (query: string) => void;
+  /** Keep the query while a nested creation confirmation is active. */
+  preserveQuery?: boolean;
+}
 /** Props for {@link PickerList}. */
 export interface PickerListProps<TValue extends string = string> {
   /** The full set of choices (already vocabulary-skinned / resolved by the caller). */
@@ -156,7 +169,7 @@ export interface PickerListProps<TValue extends string = string> {
    * An optional "clear / none" affordance rendered at the top of the list (single-select):
    * its label and the callback to invoke when chosen (e.g. "No lead", "No project").
    */
-  clear?: { label: string; onClear: () => void } | null | undefined;
+  clear?: PickerClearAction | null | undefined;
   /**
    * An optional "create what you just typed" row, rendered last.
    *
@@ -170,16 +183,7 @@ export interface PickerListProps<TValue extends string = string> {
    * case-insensitive existence check here so typing `Bug` when `bug` exists offers the existing
    * label instead of a near-duplicate beside it.
    */
-  create?:
-    | {
-        render: (query: string) => string;
-        canCreate: (query: string, options: readonly PickerOption<TValue>[]) => boolean;
-        onCreate: (query: string) => void;
-        /** Keep the query while a nested creation confirmation is active. */
-        preserveQuery?: boolean;
-      }
-    | null
-    | undefined;
+  create?: PickerCreateAction<TValue> | null | undefined;
   /** Accessible label for the listbox. */
   ariaLabel?: string | undefined;
 }

@@ -53,12 +53,14 @@ function safeMigrationHandler<T extends EndpointContext, R>(
 /** The library call's input, narrowed to the result fields the plugin consumes. */
 type Narrowed<F extends (input: never) => unknown, R> = (input: Parameters<F>[0]) => Promise<R>;
 
+interface AuthenticationInfo {
+  readonly newCounter: number;
+  readonly userVerified: boolean;
+}
+
 interface AuthenticationVerification {
   readonly verified: boolean;
-  readonly authenticationInfo: {
-    readonly newCounter: number;
-    readonly userVerified: boolean;
-  };
+  readonly authenticationInfo: AuthenticationInfo;
 }
 
 /** Injectable WebAuthn boundary for deterministic security tests. */

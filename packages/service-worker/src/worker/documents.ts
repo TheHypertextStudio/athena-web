@@ -72,6 +72,11 @@ export function documentCacheKey(origin: string, path: string, userId: string): 
   return `${origin}${path}?__docket_u=${encodeURIComponent(userId)}`;
 }
 
+/** Minimal header reader required from a document response. */
+export interface DocumentResponseHeaders {
+  get(name: string): string | null;
+}
+
 /** The minimal response shape {@link isCacheableDocument} needs, so tests need no real `Response`. */
 export interface DocumentResponseShape {
   /** Whether the response succeeded. An `opaqueredirect` reports `false`. */
@@ -81,7 +86,7 @@ export interface DocumentResponseShape {
   /** Whether the request followed a redirect to get here. */
   readonly redirected?: boolean;
   /** Response headers. */
-  readonly headers: { get(name: string): string | null };
+  readonly headers: DocumentResponseHeaders;
 }
 
 /**

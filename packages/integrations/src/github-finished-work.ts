@@ -13,11 +13,17 @@
  */
 import { asRecord, str } from './json';
 
+/** Merged pull request or pushed commit metadata for finished work. */
+export interface FinishedWorkChange {
+  readonly title: string;
+  readonly url: string;
+}
+
 /** One task a landed change finishes, and the change that says so. */
 export interface FinishedWork {
   readonly taskId: string;
   /** The merged pull request or pushed commit. */
-  readonly change: { readonly title: string; readonly url: string };
+  readonly change: FinishedWorkChange;
 }
 
 const TASK_ID = '[0-9A-HJKMNP-TV-Z]{26}';

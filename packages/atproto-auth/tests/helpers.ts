@@ -51,10 +51,15 @@ export interface FakeAccount {
   displayName?: string;
 }
 
+/** Token scope payload returned by the fake session spy. */
+export interface FakeSessionTokenInfo {
+  scope: string;
+}
+
 /** The spies behind a fake session, kept apart so tests need not detach its methods. */
 export interface FakeSessionMocks {
   readonly fetchHandler: Mock<(path: string) => Promise<Response>>;
-  readonly getTokenInfo: Mock<() => Promise<{ scope: string }>>;
+  readonly getTokenInfo: Mock<() => Promise<FakeSessionTokenInfo>>;
   readonly signOut: Mock<() => Promise<void>>;
 }
 

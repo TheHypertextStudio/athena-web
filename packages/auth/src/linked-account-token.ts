@@ -33,15 +33,18 @@ export interface LinkedAccountToken {
   readonly accessToken?: string | null;
 }
 
+/** Account selection passed to {@link LinkedAccountTokenSource.getAccessToken}. */
+export interface LinkedAccountTokenSelection {
+  readonly accountId: string;
+  readonly userId: string;
+}
+
 /** The slice of the Better Auth instance the fetcher uses. */
 export interface LinkedAccountTokenSource {
   /** List every account linked to a user. */
   findAccounts(userId: string): Promise<readonly LinkedAccountRow[]>;
   /** Better Auth's `getAccessToken`, given the account's row id. */
-  getAccessToken(selection: {
-    readonly accountId: string;
-    readonly userId: string;
-  }): Promise<LinkedAccountToken>;
+  getAccessToken(selection: LinkedAccountTokenSelection): Promise<LinkedAccountToken>;
 }
 
 /** Thrown when the request names no account, or more than one, for the user. */

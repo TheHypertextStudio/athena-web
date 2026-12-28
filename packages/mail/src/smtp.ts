@@ -176,6 +176,13 @@ export function smtpConfigFromEnv(env: SmtpEnv): SmtpMailerConfig | null {
   };
 }
 
+/** Validated inert attachment buffer sent through SMTP. */
+export interface SmtpAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+}
+
 /**
  * The subset of `nodemailer.SendMailOptions` {@link SmtpMailer} produces.
  *
@@ -185,7 +192,7 @@ export function smtpConfigFromEnv(env: SmtpEnv): SmtpMailerConfig | null {
  */
 export interface SendMailOptions {
   /** Validated inert private file bytes. */
-  readonly attachments?: { filename: string; content: Buffer; contentType: string }[];
+  readonly attachments?: SmtpAttachment[];
   /** Address used for replies. */
   readonly replyTo?: string;
   /** RFC message headers, including thread references. */
@@ -240,6 +247,12 @@ export function toSendMailOptions(from: string, message: OutboundMessage): SendM
   };
 }
 
+/** Result returned after an SMTP server accepts or rejects a message. */
+export interface SmtpSendMailResult {
+  readonly messageId?: string;
+  readonly rejected?: readonly unknown[];
+}
+
 /**
  * A `nodemailer`-shaped transporter: the single method {@link SmtpMailer} calls.
  *
@@ -250,9 +263,7 @@ export function toSendMailOptions(from: string, message: OutboundMessage): SendM
  */
 export interface SmtpTransport {
   /** Send one message; resolves once the SMTP server accepts (or rejects) it. */
-  sendMail(
-    options: SendMailOptions,
-  ): Promise<{ readonly messageId?: string; readonly rejected?: readonly unknown[] }>;
+  sendMail(options: SendMailOptions): Promise<SmtpSendMailResult>;
 }
 
 /** Factory that builds a {@link SmtpTransport} from a validated config. */

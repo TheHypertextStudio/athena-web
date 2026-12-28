@@ -14,17 +14,20 @@ import { organization } from './identity';
 import { blueprintInvocation } from './work-template-blueprint';
 import { invocationHead } from './work-template-invocation-head';
 
+/** Projected step entry stored inside an invocation revision. */
+export interface InvocationRevisionProjectionStep {
+  readonly alias: string;
+  readonly key: string;
+  readonly rootKey: string;
+  readonly path: readonly string[];
+  readonly kind: 'project' | 'milestone' | 'task';
+  readonly sort: number;
+}
+
 /** Original source aliases and independently proved ordering; never physical generated-work identities. */
 export interface InvocationRevisionProjection {
   readonly revision: 1;
-  readonly steps: readonly {
-    readonly alias: string;
-    readonly key: string;
-    readonly rootKey: string;
-    readonly path: readonly string[];
-    readonly kind: 'project' | 'milestone' | 'task';
-    readonly sort: number;
-  }[];
+  readonly steps: readonly InvocationRevisionProjectionStep[];
 }
 /** Immutable private authored-revision registry; a revision number is independent of head metadata CAS. */
 export const invocationRevision = pgTable(

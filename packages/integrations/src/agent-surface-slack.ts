@@ -72,6 +72,11 @@ export interface SlackAgentMessageInput {
   readonly blocks?: readonly Record<string, unknown>[];
 }
 
+/** Bot user identity captured on a Slack external-agent invocation. */
+export interface SlackNativeContext {
+  readonly botUserId: string;
+}
+
 /** Slack's external-agent wire family. */
 export interface SlackSurfaceTypes extends SurfaceTypeFamily<'slack'> {
   readonly verification: SlackAgentVerification;
@@ -80,7 +85,7 @@ export interface SlackSurfaceTypes extends SurfaceTypeFamily<'slack'> {
   readonly workspaceRef: ExternalRef;
   readonly sessionRef: SlackThreadRef;
   readonly actorRef: ExternalRef;
-  readonly nativeContext: { readonly botUserId: string };
+  readonly nativeContext: SlackNativeContext;
   readonly outbound: SlackAgentMessageInput;
   readonly receipt: ExternalRef;
 }

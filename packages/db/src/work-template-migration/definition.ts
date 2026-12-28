@@ -1,11 +1,20 @@
+/** Symbol icon entry on a frozen0151 work template definition. */
+export interface HistoricalSymbolIcon {
+  readonly kind: 'symbol';
+  readonly name: string;
+}
+
+/** Emoji icon entry on a frozen0151 work template definition. */
+export interface HistoricalEmojiIcon {
+  readonly kind: 'emoji';
+  readonly hexcode: string;
+}
+
 /** Frozen0151 JSON format; future domain defaults must never alter historical publications. */
 export interface HistoricalTemplateDefinition {
   readonly name: string;
   readonly description: string | null;
-  readonly icon:
-    | { readonly kind: 'symbol'; readonly name: string }
-    | { readonly kind: 'emoji'; readonly hexcode: string }
-    | null;
+  readonly icon: HistoricalSymbolIcon | HistoricalEmojiIcon | null;
   readonly defaultStatusKey: string | null;
   readonly payload: HistoricalTemplatePayload;
 }

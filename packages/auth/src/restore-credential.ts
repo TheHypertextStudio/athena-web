@@ -44,37 +44,47 @@ function safeRestoreHandler<T extends EndpointContext, R>(
 /** The library call's input, with only the fields this plugin reads on the way back. */
 type Narrowed<F extends (input: never) => unknown, R> = (input: Parameters<F>[0]) => Promise<R>;
 
+interface RegistrationCredential {
+  readonly id: string;
+  readonly publicKey: Uint8Array;
+  readonly counter: number;
+  readonly transports?: readonly string[] | undefined;
+}
+
+interface RegistrationInfo {
+  readonly credential: RegistrationCredential;
+  readonly credentialDeviceType: string;
+  readonly credentialBackedUp: boolean;
+  readonly aaguid?: string | undefined;
+}
+
 interface RegistrationVerification {
   readonly verified: boolean;
-  readonly registrationInfo?:
-    | {
-        readonly credential: {
-          readonly id: string;
-          readonly publicKey: Uint8Array;
-          readonly counter: number;
-          readonly transports?: readonly string[] | undefined;
-        };
-        readonly credentialDeviceType: string;
-        readonly credentialBackedUp: boolean;
-        readonly aaguid?: string | undefined;
-      }
-    | undefined;
+  readonly registrationInfo?: RegistrationInfo | undefined;
+}
+
+interface AuthenticationInfo {
+  readonly newCounter: number;
 }
 
 interface AuthenticationVerification {
   readonly verified: boolean;
-  readonly authenticationInfo: { readonly newCounter: number };
+  readonly authenticationInfo: AuthenticationInfo;
+}
+
+interface ChallengeOptions {
+  readonly challenge: string;
 }
 
 /** Injectable WebAuthn boundary used by Restore Credentials and its deterministic tests. */
 export interface RestoreWebAuthn {
   readonly generateRegistrationOptions: Narrowed<
     typeof generateRegistrationOptions,
-    { readonly challenge: string }
+    ChallengeOptions
   >;
   readonly generateAuthenticationOptions: Narrowed<
     typeof generateAuthenticationOptions,
-    { readonly challenge: string }
+    ChallengeOptions
   >;
   readonly verifyRegistrationResponse: Narrowed<
     typeof verifyRegistrationResponse,

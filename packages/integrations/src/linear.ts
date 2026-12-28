@@ -22,6 +22,13 @@ import type {
   WorkItemPushFields,
   WorkItemPushOp,
 } from './work-graph';
+import type {
+  GraphQLError,
+  RawIdRef,
+  RawIssueRelations,
+  RawNodeList,
+  RawPageInfo,
+} from './linear-types';
 import type { ResolvedAccount, WorkGraphProviderClient } from './provider-client';
 import type { ProviderHttp } from './provider-http';
 import { MAX_IMPORT_PAGES, logConnectorTruncation } from './connector-log';
@@ -152,20 +159,10 @@ export function mapLinearProjectState(value: string): ExternalProjectState {
   return value as ExternalProjectState;
 }
 
-/** One `{ id }` reference node as Linear returns for a related entity. */
-interface RawIdRef {
-  readonly id: string;
-}
-
-/** A `{ nodes: [...] }` sub-connection (no pagination), e.g. an issue's labels. */
-interface RawNodeList<N> {
-  readonly nodes?: readonly N[];
-}
-
 /** A paginated Linear GraphQL connection: its page of `nodes` plus the `pageInfo` cursor. */
 interface RawConnection<N> {
   readonly nodes?: readonly N[];
-  readonly pageInfo?: { readonly hasNextPage: boolean; readonly endCursor?: string };
+  readonly pageInfo?: RawPageInfo;
 }
 
 /** Raw Linear `User` node from the users query. */
@@ -245,11 +242,7 @@ interface RawIssueNode {
   readonly project?: RawIdRef | null;
   readonly cycle?: RawIdRef | null;
   readonly parent?: RawIdRef | null;
-  readonly relations?: RawNodeList<{
-    readonly id: string;
-    readonly type: string;
-    readonly relatedIssue: RawIdRef;
-  }> & { readonly pageInfo?: { readonly hasNextPage: boolean } };
+  readonly relations?: RawIssueRelations;
   readonly team?: RawIdRef | null;
 }
 
@@ -384,7 +377,7 @@ export function toExternalWorkItem(node: RawIssueNode): ExternalWorkItem {
 /** A Linear GraphQL envelope: the typed `data` payload, plus any `errors[]`. */
 interface GraphQLResponse<T> {
   readonly data?: T;
-  readonly errors?: { readonly message: string }[];
+  readonly errors?: GraphQLError[];
 }
 
 /** The `viewer` + `organization` identity query used at verify time. */

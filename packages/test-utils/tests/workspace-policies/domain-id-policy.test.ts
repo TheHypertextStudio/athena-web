@@ -23,8 +23,12 @@ const INVALID_IDS = [
   '550e8400-e29b-41d4-a716-446655440000',
 ] as const;
 
+interface RuntimeSchemaParseResult {
+  success: boolean;
+}
+
 interface RuntimeSchema {
-  safeParse(value: unknown): { success: boolean };
+  safeParse(value: unknown): RuntimeSchemaParseResult;
 }
 
 function isRuntimeSchema(value: unknown): value is RuntimeSchema {

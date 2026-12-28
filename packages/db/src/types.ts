@@ -253,36 +253,96 @@ export type {
 // it, so the resumed conversation can never drift from what the runtime emitted.
 export type { TurnContentBlock, TurnMessage } from '@docket/athena/turn-protocol';
 
+/** Retirement metadata explaining why a proposal left the approval queue undecided. */
+export interface SessionActivityRetired {
+  readonly reason: 'superseded' | 'expired';
+  readonly at: string;
+  /** For `superseded`: the newer Athena session that proposed on the same Task. */
+  readonly bySessionId?: string | undefined;
+}
+
+/** Optional canonical source object that opened an Athena session. */
+export interface SessionActivityContextSource {
+  /** Supported ambient entry-point kind. */
+  readonly type: 'task' | 'project' | 'initiative' | 'program' | 'calendar_item' | 'stream_event';
+  /** Canonical source row id. */
+  readonly id: string;
+}
+
+/** Caller-validated focus attached to a user-authored personal Athena message. */
+export interface SessionActivityContext {
+  /** Workspace focus; context never grants authority. */
+  readonly workspaceId?: string | undefined;
+  /** Optional canonical source object that opened Athena. */
+  readonly source?: SessionActivityContextSource | undefined;
+}
+
+/** Persisted, executable tool call backing a gated session action. */
+export interface SessionActivityToolCall {
+  /** Toolbox connection key (`docket`, or a remote integration alias). */
+  readonly connection: string;
+  /** The raw (un-namespaced) tool name on that connection. */
+  readonly tool: string;
+  /** The tool input as proposed (editable until approved). */
+  readonly input: unknown;
+  /** The provider `tool_use` block id this call answers. */
+  readonly toolUseId: string;
+}
+
+/** Execution result recorded after a gated session action runs. */
+export interface SessionActivityActionResult {
+  /** Serialized result content. */
+  readonly content: string;
+  /** Whether execution failed. */
+  readonly isError: boolean;
+  /** Durable interactive UI captured during the original remote tool call. */
+  readonly presentation?: McpAppPresentation | undefined;
+  /** The remote tool declared UI that could not be safely retained. */
+  readonly presentationUnavailable?: boolean | undefined;
+  /**
+   * The card's latest `ui/update-model-context`, overwritten on each update per the
+   * MCP Apps extension. Internal to the API — serializers strip it before a body
+   * leaves the process, and the agent loop folds it into the next user turn.
+   */
+  readonly modelContext?: McpAppModelContext | undefined;
+  /** Whether the stored context already reached the model on a past turn. */
+  readonly modelContextDelivered?: boolean | undefined;
+}
+
+/** Proposed change and approval linkage for an `action` session activity row. */
+export interface SessionActivityAction {
+  /** Action kind (e.g. `update_task`). */
+  readonly kind: string;
+  /** Human-readable summary of the proposed change. */
+  readonly summary: string;
+  /** Optional structured diff. */
+  readonly diff?: unknown;
+  /**
+   * The persisted, executable tool call behind a gated action.
+   *
+   * @remarks
+   * What approval executes: the toolbox connection (`docket` or a remote alias),
+   * the raw tool name, its input, and the provider `tool_use` id so the result can
+   * be paired back into the transcript. Absent on legacy narration-only actions.
+   */
+  readonly toolCall?: SessionActivityToolCall | undefined;
+  /** The execution result once applied (also fed back as the `tool_result`). */
+  readonly result?: SessionActivityActionResult | undefined;
+  /**
+   * How the gate treated this action: a `proposal` executes on approval; a
+   * `suggestion` (suggest-only policy) is recorded and never executes.
+   */
+  readonly mode?: 'proposal' | 'suggestion' | undefined;
+}
+
 /** A session Activity payload; `action` rows carry the proposed change. */
 export interface SessionActivityBody {
   /** Free text (thought/response/elicitation/error). */
   readonly text?: string | undefined;
   /** Why a proposal left the approval queue undecided (`superseded` or `expired`), and when. */
-  readonly retired?:
-    | {
-        readonly reason: 'superseded' | 'expired';
-        readonly at: string;
-        /** For `superseded`: the newer Athena session that proposed on the same Task. */
-        readonly bySessionId?: string | undefined;
-      }
-    | undefined;
+  readonly retired?: SessionActivityRetired | undefined;
   /** The caller-validated focus attached to a user-authored personal Athena message. */
-  readonly context?:
-    | {
-        /** Workspace focus; context never grants authority. */
-        readonly workspaceId?: string | undefined;
-        /** Optional canonical source object that opened Athena. */
-        readonly source?:
-          | {
-              /** Supported ambient entry-point kind. */
-              readonly type:
-                'task' | 'project' | 'initiative' | 'program' | 'calendar_item' | 'stream_event';
-              /** Canonical source row id. */
-              readonly id: string;
-            }
-          | undefined;
-      }
-    | undefined;
+  readonly context?: SessionActivityContext | undefined;
   /** Application attribution for human-authored response rows. */
   readonly author?: 'user' | 'athena' | undefined;
   /** Durable question activity answered by this participant response. */
@@ -304,62 +364,7 @@ export interface SessionActivityBody {
   /** Display identity of a non-principal author, e.g. the sending email address. */
   readonly origin?: string | undefined;
   /** For `action` activities: the proposed change + its approval linkage. */
-  readonly action?:
-    | {
-        /** Action kind (e.g. `update_task`). */
-        readonly kind: string;
-        /** Human-readable summary of the proposed change. */
-        readonly summary: string;
-        /** Optional structured diff. */
-        readonly diff?: unknown;
-        /**
-         * The persisted, executable tool call behind a gated action.
-         *
-         * @remarks
-         * What approval executes: the toolbox connection (`docket` or a remote alias),
-         * the raw tool name, its input, and the provider `tool_use` id so the result can
-         * be paired back into the transcript. Absent on legacy narration-only actions.
-         */
-        readonly toolCall?:
-          | {
-              /** Toolbox connection key (`docket`, or a remote integration alias). */
-              readonly connection: string;
-              /** The raw (un-namespaced) tool name on that connection. */
-              readonly tool: string;
-              /** The tool input as proposed (editable until approved). */
-              readonly input: unknown;
-              /** The provider `tool_use` block id this call answers. */
-              readonly toolUseId: string;
-            }
-          | undefined;
-        /** The execution result once applied (also fed back as the `tool_result`). */
-        readonly result?:
-          | {
-              /** Serialized result content. */
-              readonly content: string;
-              /** Whether execution failed. */
-              readonly isError: boolean;
-              /** Durable interactive UI captured during the original remote tool call. */
-              readonly presentation?: McpAppPresentation | undefined;
-              /** The remote tool declared UI that could not be safely retained. */
-              readonly presentationUnavailable?: boolean | undefined;
-              /**
-               * The card's latest `ui/update-model-context`, overwritten on each update per the
-               * MCP Apps extension. Internal to the API — serializers strip it before a body
-               * leaves the process, and the agent loop folds it into the next user turn.
-               */
-              readonly modelContext?: McpAppModelContext | undefined;
-              /** Whether the stored context already reached the model on a past turn. */
-              readonly modelContextDelivered?: boolean | undefined;
-            }
-          | undefined;
-        /**
-         * How the gate treated this action: a `proposal` executes on approval; a
-         * `suggestion` (suggest-only policy) is recorded and never executes.
-         */
-        readonly mode?: 'proposal' | 'suggestion' | undefined;
-      }
-    | undefined;
+  readonly action?: SessionActivityAction | undefined;
   /** Additional fields. */
   readonly [key: string]: unknown;
 }

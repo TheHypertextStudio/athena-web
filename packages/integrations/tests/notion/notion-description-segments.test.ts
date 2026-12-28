@@ -3,9 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { notionPushProperties, readNotionSchema } from '../../src/notion-mapping';
 import { TASKS_TRACKER_DATA_SOURCE, TASKS_TRACKER_PROPERTIES } from './notion-fixtures';
 
+interface RichTextBody {
+  readonly content: string;
+}
+
+interface RichTextSegment {
+  readonly text: RichTextBody;
+}
+
 /** The rich-text value `notionPushProperties` writes to a Description property. */
 interface DescriptionValue {
-  readonly rich_text: readonly { readonly text: { readonly content: string } }[];
+  readonly rich_text: readonly RichTextSegment[];
 }
 
 const trackerSchema = readNotionSchema(

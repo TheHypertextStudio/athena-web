@@ -77,10 +77,15 @@ export interface LinearAgentInstall extends LinearAgentVerification {
 /** Linear Agent session reference. */
 export type LinearAgentSessionRef = ExternalRef;
 
+interface LinearSelectOption {
+  readonly label: string;
+  readonly value: string;
+}
+
 type LinearAgentSurfaceSignal =
   | {
       readonly type: 'select';
-      readonly options: readonly { readonly label: string; readonly value: string }[];
+      readonly options: readonly LinearSelectOption[];
     }
   | { readonly type: 'auth'; readonly url: string; readonly userId: string }
   | { readonly type: 'stop'; readonly value: string };

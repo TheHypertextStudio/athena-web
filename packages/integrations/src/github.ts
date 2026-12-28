@@ -51,6 +51,10 @@ type GitHubIssuesResponse = GitHubIssue[] | GitHubErrorBody | undefined;
 const GITHUB_SEARCH_MAX_PER_PAGE = 100;
 
 /** One `GET /search/issues` hit, narrowed to the pull-request fields the activity pull reads. */
+interface GitHubPullRequestRef {
+  readonly merged_at?: string | null;
+}
+
 interface GitHubSearchItem {
   readonly id: number;
   /** The GraphQL global id — stable across renames, so the preferred external id. */
@@ -62,7 +66,7 @@ interface GitHubSearchItem {
   readonly closed_at?: string | null;
   readonly draft?: boolean;
   /** Present on pull-request hits; `merged_at` is the only reliable merge signal. */
-  readonly pull_request?: { readonly merged_at?: string | null };
+  readonly pull_request?: GitHubPullRequestRef;
 }
 
 /** The `GET /search/issues` response envelope. */

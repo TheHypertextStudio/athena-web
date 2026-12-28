@@ -78,15 +78,18 @@ export interface CanonicalExternalActor {
   readonly displayName?: string;
 }
 
+/** External work item context passed into an agent prompt. */
+export interface CanonicalPromptWorkItem {
+  readonly externalId: string;
+  readonly title?: string;
+  readonly url?: string;
+}
+
 /** Provider content that Athena may use as the prompt envelope. */
 export interface CanonicalPromptContext {
   readonly prompt: string;
   readonly guidance: readonly string[];
-  readonly workItem?: {
-    readonly externalId: string;
-    readonly title?: string;
-    readonly url?: string;
-  };
+  readonly workItem?: CanonicalPromptWorkItem;
   readonly references: readonly ExternalRef[];
 }
 
@@ -149,10 +152,16 @@ export type CanonicalAgentControl =
       readonly stopToken: string;
     };
 
+/** Execution result payload rendered on an external agent action. */
+export interface CanonicalActionResult {
+  readonly content: string;
+  readonly isError?: boolean;
+}
+
 /** The structured action result needed by external renderers. */
 export interface CanonicalActionBody {
   readonly summary?: string;
-  readonly result?: { readonly content: string; readonly isError?: boolean };
+  readonly result?: CanonicalActionResult;
 }
 
 /** The provider-neutral activity body projected from `session_activity`. */

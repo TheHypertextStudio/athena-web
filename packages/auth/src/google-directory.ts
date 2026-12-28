@@ -84,9 +84,13 @@ export function staticGoogleDirectory(
   };
 }
 
+interface TransitiveGroupKey {
+  readonly id?: string;
+}
+
 /** One membership entry in a `searchTransitiveGroups` response. */
 interface TransitiveGroupMembership {
-  readonly groupKey?: { readonly id?: string } | undefined;
+  readonly groupKey?: TransitiveGroupKey | undefined;
 }
 
 /** The shape of a `searchTransitiveGroups` page. */

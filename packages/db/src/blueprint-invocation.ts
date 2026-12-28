@@ -21,31 +21,37 @@ export interface BlueprintInvocationStep {
   readonly sourceVersionId: string | null;
 }
 
+/** Dependency link between two steps inside a blueprint invocation manifest. */
+export interface BlueprintInvocationDependency {
+  readonly blockerStepId: string;
+  readonly blockedStepId: string;
+}
+
 /** Immutable forest selection; unpublished retained drafts have no executable publication. */
 export interface BlueprintInvocationManifest {
   readonly kind: 'published' | 'pending_draft';
   readonly legacyProcessRevisionId: string;
   readonly roots: readonly BlueprintInvocationRoot[];
   readonly steps: readonly BlueprintInvocationStep[];
-  readonly dependencies: readonly {
-    readonly blockerStepId: string;
-    readonly blockedStepId: string;
-  }[];
+  readonly dependencies: readonly BlueprintInvocationDependency[];
 }
 /** Stored private document discriminators; original retained envelopes remain unchanged and separately narrowed. */
 export type StoredBlueprintInvocationManifest =
   BlueprintInvocationManifest | WorkScheduleForest | CanonicalPrivateWorkDefinition;
+
+/** Retained timing rule on a blueprint invocation step override. */
+export interface BlueprintInvocationOverrideTiming {
+  readonly kind: 'on_trigger' | 'relative_to_trigger' | 'after_step_completion';
+  readonly offsetDays: number | null;
+  readonly afterStepId: string | null;
+}
 
 /** Location-specific source fields, preserved privately without publishing literal references. */
 export interface BlueprintInvocationOverride {
   readonly sourceStepId: string;
   readonly kind: 'project' | 'milestone' | 'task';
   readonly fields: Readonly<Record<string, string | number | null | readonly string[]>>;
-  readonly timing: {
-    readonly kind: 'on_trigger' | 'relative_to_trigger' | 'after_step_completion';
-    readonly offsetDays: number | null;
-    readonly afterStepId: string | null;
-  };
+  readonly timing: BlueprintInvocationOverrideTiming;
 }
 
 /** Exact initially accepted work identity at a publication-qualified blueprint path. */

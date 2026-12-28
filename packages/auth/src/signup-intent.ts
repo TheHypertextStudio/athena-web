@@ -29,9 +29,15 @@ export interface SignupIntent {
   readonly email: string;
 }
 
+/** Stored verification value returned by {@link SignupIntentStore.findVerificationValue}. */
+export interface SignupIntentVerificationValue {
+  value: string;
+  expiresAt: Date;
+}
+
 /** The verification storage {@link consumeSignupIntent} reads and deletes from. */
 export interface SignupIntentStore {
-  findVerificationValue(identifier: string): Promise<{ value: string; expiresAt: Date } | null>;
+  findVerificationValue(identifier: string): Promise<SignupIntentVerificationValue | null>;
   deleteVerificationByIdentifier(identifier: string): Promise<void>;
 }
 

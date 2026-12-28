@@ -32,7 +32,6 @@ import {
   type McpUiHostCapabilities,
   type McpUiHostContext,
   type McpUiResourceCsp,
-  type McpUiResourceMeta,
   type McpUiResourcePermissions,
   type McpUiUpdateModelContextRequest,
   McpUiOpenLinkRequestSchema,
@@ -51,6 +50,27 @@ import {
   type JSONRPCMessage,
 } from '@modelcontextprotocol/sdk/types.js';
 
+import type {
+  HostToolResult,
+  JsonRpcError,
+  JsonRpcId,
+  JsonRpcMessage,
+  McpAppHostInfo,
+  McpAppResource,
+  McpAppToolDefinition,
+  McpAppViewSize,
+} from './mcp-apps-host-types';
+export type {
+  HostToolResult,
+  JsonRpcError,
+  JsonRpcId,
+  JsonRpcMessage,
+  McpAppHostInfo,
+  McpAppResource,
+  McpAppToolDefinition,
+  McpAppViewSize,
+};
+
 /** JSON-RPC 2.0 reserved error codes this bridge emits. */
 export const JSON_RPC_ERROR = {
   /** The method is not one the host serves for a view. */
@@ -63,47 +83,6 @@ export const JSON_RPC_ERROR = {
   refused: -32000,
 } as const;
 
-/** A JSON-RPC id as it may appear on the wire. */
-export type JsonRpcId = string | number;
-
-/**
- * A read-only view of a JSON-RPC message travelling across the compatibility facade.
- *
- * @remarks
- * Runtime parsing remains owned by the SDK's {@link JSONRPCMessageSchema}. Optional fields here
- * let adapters inspect a recording containing requests, notifications, and responses without
- * repeatedly narrowing the official discriminated union.
- */
-export interface JsonRpcMessage {
-  readonly jsonrpc: '2.0';
-  readonly id?: JsonRpcId | undefined;
-  readonly method?: string | undefined;
-  readonly params?: unknown;
-  readonly result?: unknown;
-  readonly error?:
-    { readonly code: number; readonly message: string; readonly data?: unknown } | undefined;
-}
-
-/** The `CallToolResult` shape the host relays to a view. */
-export interface HostToolResult {
-  readonly content?: readonly ContentBlock[];
-  readonly structuredContent?: Readonly<Record<string, unknown>>;
-  readonly isError?: boolean;
-  readonly [key: string]: unknown;
-}
-
-/** A UI resource the host has fetched and is about to render. */
-export interface McpAppResource {
-  /** The `ui://` uri the tool pointed at. */
-  readonly uri: string;
-  /** Must be {@link MCP_UI_MIME_TYPE} for this revision of the extension. */
-  readonly mimeType: string;
-  /** The HTML document. */
-  readonly text: string;
-  /** The resource's own `_meta.ui`, carrying its CSP and permission declarations. */
-  readonly meta?: McpUiResourceMeta;
-}
-
 /** The tool call that instantiated a view. */
 export interface McpAppToolInvocation {
   readonly name: string;
@@ -111,7 +90,7 @@ export interface McpAppToolInvocation {
   /** The JSON-RPC id of the originating `tools/call`, surfaced to the view as `toolInfo.id`. */
   readonly requestId?: JsonRpcId;
   /** The tool definition, so the view can read its schema without a second round trip. */
-  readonly definition?: { readonly name: string; readonly [key: string]: unknown };
+  readonly definition?: McpAppToolDefinition;
 }
 
 /** Whether a view may invoke a given tool, and why not when it may not. */
@@ -121,7 +100,7 @@ export type McpAppToolDecision =
 /** Everything the host needs in order to serve one view. */
 export interface McpAppHostOptions {
   /** Host identity reported in the `ui/initialize` result. */
-  readonly hostInfo: { readonly name: string; readonly version: string };
+  readonly hostInfo: McpAppHostInfo;
   /** The resource being rendered. */
   readonly resource: McpAppResource;
   /** The tool call that produced it, when there is one. */
@@ -175,7 +154,7 @@ export interface McpAppHostOptions {
   /** Record a view's `notifications/message` log line. */
   readonly log?: (params: unknown) => void;
   /** The view reported its rendered size. */
-  readonly onSizeChanged?: (size: { width?: number; height?: number }) => void;
+  readonly onSizeChanged?: (size: McpAppViewSize) => void;
   /** The view asked to be torn down. */
   readonly onRequestTeardown?: () => void;
   /** Every inbound view→host request, for the audit trail the spec asks hosts to keep. */

@@ -12,51 +12,87 @@ export interface RetainedGraph {
   readonly projectLabels: readonly RetainedRow[];
   readonly dependencies: readonly RetainedRow[];
 }
+/** Frozen optionality flag for a converted blueprint step. */
+export interface ConvertedStepOptional {
+  readonly enabled: false;
+  readonly selectedByDefault: true;
+}
+
+/** Frozen pinned template selection for a converted blueprint step. */
+export interface ConvertedStepTemplateSelection {
+  readonly kind: 'pinned';
+  readonly workTypeVersionId: string;
+}
+
+/** Frozen template reference for a converted blueprint step. */
+export interface ConvertedStepTemplate {
+  readonly workTypeId: string;
+  readonly selection: ConvertedStepTemplateSelection;
+}
+
 /** Frozen reusable step projection shape, independent of later domain defaults. */
 export interface ConvertedStep {
   readonly key: string;
   readonly kind: 'project' | 'milestone' | 'task';
   readonly parentStepKey: string | null;
   readonly sort: number;
-  readonly optional: { readonly enabled: false; readonly selectedByDefault: true };
-  readonly template: null | {
-    readonly workTypeId: string;
-    readonly selection: { readonly kind: 'pinned'; readonly workTypeVersionId: string };
-  };
+  readonly optional: ConvertedStepOptional;
+  readonly template: null | ConvertedStepTemplate;
   readonly teamRule: 'creation_team';
   readonly actorRule: 'unassigned';
   readonly cycleRule?: 'none';
   readonly fields: Readonly<Record<string, string | number | readonly string[]>>;
   readonly dates: Readonly<Record<string, FrozenDateRule>>;
 }
+/** Frozen parent anchor for a converted date rule. */
+export interface FrozenDateRuleParentAnchor {
+  readonly kind: 'parent';
+}
+/** Frozen calendar day offset for a converted date rule. */
+export interface FrozenDateRuleOffset {
+  readonly days: number;
+  readonly unit: 'calendar';
+}
 /** Frozen timing format; literal trigger/cross-root timing remains restricted context. */
 export type FrozenDateRule =
   | {
       readonly kind: 'anchor';
-      readonly anchor: { readonly kind: 'parent' };
-      readonly offset: { readonly days: number; readonly unit: 'calendar' };
+      readonly anchor: FrozenDateRuleParentAnchor;
+      readonly offset: FrozenDateRuleOffset;
     }
   | {
       readonly kind: 'after_completion';
       readonly stepKeys: readonly string[];
-      readonly offset: { readonly days: number; readonly unit: 'calendar' };
+      readonly offset: FrozenDateRuleOffset;
     };
+/** Frozen Project payload for a converted definition. */
+export interface ConvertedProjectPayload {
+  readonly targetType: 'project';
+  readonly name: string;
+}
+/** Frozen Task payload for a converted definition. */
+export interface ConvertedTaskPayload {
+  readonly targetType: 'task';
+  readonly title: string;
+}
+/** Frozen dependency link inside a converted blueprint definition. */
+export interface ConvertedBlueprintDependency {
+  readonly blockerStepKey: string;
+  readonly blockedStepKey: string;
+}
+/** Frozen blueprint container inside a converted definition. */
+export interface ConvertedBlueprint {
+  readonly steps: readonly ConvertedStep[];
+  readonly dependencies: readonly ConvertedBlueprintDependency[];
+}
 /** Immutable converted Project definition. */
 export interface ConvertedDefinition {
   readonly name: string;
   readonly description: null;
   readonly icon: null;
   readonly defaultStatusKey: null;
-  readonly payload:
-    | { readonly targetType: 'project'; readonly name: string }
-    | { readonly targetType: 'task'; readonly title: string };
-  readonly blueprint: {
-    readonly steps: readonly ConvertedStep[];
-    readonly dependencies: readonly {
-      readonly blockerStepKey: string;
-      readonly blockedStepKey: string;
-    }[];
-  };
+  readonly payload: ConvertedProjectPayload | ConvertedTaskPayload;
+  readonly blueprint: ConvertedBlueprint;
 }
 /** Required retained identifier/text with a safe error independent of private source values. */
 export function required(row: RetainedRow, key: string): string {

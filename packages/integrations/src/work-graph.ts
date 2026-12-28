@@ -244,6 +244,11 @@ export interface WorkItemPushFields {
   readonly blockingExternalIds?: readonly string[];
 }
 
+/** Fields accepted when creating a provider work item (requires `title`). */
+export interface WorkItemCreateFields extends WorkItemPushFields {
+  readonly title: string;
+}
+
 /**
  * One write operation pushed back to a work-graph-capable provider.
  *
@@ -260,7 +265,7 @@ export type WorkItemPushOp =
       readonly externalTeamId: string;
       /** Stable provider entity id used to make a retried create idempotent, when supported. */
       readonly idempotencyKey?: string;
-      readonly fields: WorkItemPushFields & { readonly title: string };
+      readonly fields: WorkItemCreateFields;
     };
 
 /**

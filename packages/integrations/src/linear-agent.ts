@@ -333,10 +333,13 @@ export function verifyLinearAgentWebhookSignature(
 // Authenticated GraphQL calls (agentActivityCreate / agentSessionUpdate)
 // ---------------------------------------------------------------------------
 
+interface LinearAgentGraphQLError {
+  readonly message: string;
+}
 /** A Linear GraphQL envelope: the typed `data` payload, plus any `errors[]` (mirrors `linear.ts`). */
 interface LinearAgentGraphQLResponse<T> {
   readonly data?: T;
-  readonly errors?: { readonly message: string }[];
+  readonly errors?: LinearAgentGraphQLError[];
 }
 
 /**
@@ -444,6 +447,18 @@ export async function resolveLinearAgentInstallation(
  */
 export type LinearAgentActivityType = SessionActivityType;
 
+interface LinearAuthSignalMetadata {
+  readonly url: string;
+  readonly userId?: string;
+  readonly providerName?: string;
+}
+interface LinearSelectSignalOption {
+  readonly label?: string;
+  readonly value: string;
+}
+interface LinearSelectSignalMetadata {
+  readonly options: readonly LinearSelectSignalOption[];
+}
 interface AgentActivityCreateBase {
   readonly agentSessionId: string;
   /** Ephemeral activities (e.g. progress ticks) are not persisted in the session's history. */
@@ -451,15 +466,7 @@ interface AgentActivityCreateBase {
   /** Optional provider-native elicitation signal. */
   readonly signal?: 'auth' | 'select';
   /** Provider-native metadata paired with {@link signal}. */
-  readonly signalMetadata?:
-    | {
-        readonly url: string;
-        readonly userId?: string;
-        readonly providerName?: string;
-      }
-    | {
-        readonly options: readonly { readonly label?: string; readonly value: string }[];
-      };
+  readonly signalMetadata?: LinearAuthSignalMetadata | LinearSelectSignalMetadata;
 }
 
 /** Input to {@link agentActivityCreate}, paired to Linear's content union by `type`. */
@@ -593,6 +600,11 @@ export async function agentSessionUpdate(
 // Uniform port — so a caller can hold either the real or mock client without branching
 // ---------------------------------------------------------------------------
 
+/** Created agent activity identifier returned by Linear. */
+export interface LinearAgentActivityCreateResult {
+  id: string;
+}
+
 /**
  * The capability surface a session-runner/relay caller actually needs, satisfied identically
  * by {@link RealLinearAgentPort} and `MockLinearAgent` (`./mock-linear-agent`).
@@ -607,7 +619,7 @@ export async function agentSessionUpdate(
  * needs an adapter.
  */
 export interface LinearAgentPort {
-  agentActivityCreate(input: AgentActivityCreateInput): Promise<{ id: string }>;
+  agentActivityCreate(input: AgentActivityCreateInput): Promise<LinearAgentActivityCreateResult>;
   agentSessionUpdate(input: AgentSessionUpdateInput): Promise<void>;
 }
 

@@ -30,13 +30,18 @@ import * as React from 'react';
 
 import { cn } from '../lib/utils';
 
+/** Props accepted by glyph components rendered inside {@link DecorativeIcon}. */
+export interface DecorativeIconGlyphProps {
+  className?: string;
+}
+
 /** Props for {@link DecorativeIcon}. */
 export interface DecorativeIconProps {
   /**
    * The glyph component (a `@docket/ui/icons` MUI icon) to frame. Provide this or
    * {@link DecorativeIconProps.children}; when both are given, `icon` wins.
    */
-  readonly icon?: React.ComponentType<{ className?: string }>;
+  readonly icon?: React.ComponentType<DecorativeIconGlyphProps>;
   /** The glyph element to frame, when not using {@link DecorativeIconProps.icon}. */
   readonly children?: React.ReactNode;
   /** An inline glyph shares a content grid; the default owns a toned frame. */

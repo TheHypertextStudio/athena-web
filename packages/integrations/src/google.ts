@@ -41,9 +41,13 @@ import { MAX_IMPORT_PAGES, logConnectorTruncation } from './connector-log';
 
 /** The Google products served by the per-product clients in this module + `./gmail`. */
 export type GoogleProduct = Extract<ConnectorProvider, 'gmail' | 'calendar' | 'gtasks' | 'drive'>;
+interface TaskListItem {
+  id?: string;
+  title?: string;
+}
 /** Google Tasks list-collection payload (used for identity + container enumeration). */
 interface TaskListsPayload {
-  items?: { id?: string; title?: string }[];
+  items?: TaskListItem[];
 }
 /** Calendar primary-calendar identity payload. */
 interface CalendarPrimary {
@@ -351,6 +355,9 @@ export class GoogleTasksProviderClient implements WritableConnectorProviderClien
   }
 }
 
+interface DriveFileOwner {
+  displayName?: string;
+}
 /** A Drive file as the `files` API returns it, restricted to the fields the picker asks for. */
 interface DriveFile {
   id?: string;
@@ -360,7 +367,7 @@ interface DriveFile {
   iconLink?: string;
   webViewLink?: string;
   modifiedTime?: string;
-  owners?: { displayName?: string }[];
+  owners?: DriveFileOwner[];
 }
 
 /** Drive's `files.list` response. */

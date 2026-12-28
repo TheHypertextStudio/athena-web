@@ -18,9 +18,14 @@ export const PENDING_PREFIX = 'atproto-pending:';
 /** How long a parked identity waits for sign-up to finish (30 minutes). */
 export const PENDING_TTL_MS = 30 * 60 * 1000;
 
+/** Stored verification value returned when consuming a pending ATProto request. */
+export interface ConsumedVerificationValue {
+  value: string;
+}
+
 /** The adapter subset consumption needs: Better Auth's atomic single-use read. */
 export interface ConsumingVerificationAdapter extends VerificationAdapter {
-  consumeVerificationValue(identifier: string): Promise<{ value: string } | null>;
+  consumeVerificationValue(identifier: string): Promise<ConsumedVerificationValue | null>;
 }
 
 /** Whether a string has the shape of a pending-identity token. */

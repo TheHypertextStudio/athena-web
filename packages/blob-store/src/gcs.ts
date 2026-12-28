@@ -12,20 +12,32 @@ export interface GcsBlobConfig {
   readonly uploadOrigin?: string;
 }
 
+/** Metadata stored alongside a Google Cloud Storage object. */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Type alias preserves implicit index-signature assignability to GCS ConfigMetadata.
+export type GcsSaveMetadata = {
+  readonly contentType?: string;
+  readonly cacheControl: string;
+};
+
+/** Upload options passed to {@link GcsObject.save}. */
+export interface GcsSaveOptions {
+  readonly resumable: false;
+  readonly metadata: GcsSaveMetadata;
+}
+
+/** Delete options passed to {@link GcsObject.delete}. */
+export interface GcsDeleteOptions {
+  readonly ignoreNotFound: true;
+}
+
 /** Object operations used at the Google Cloud Storage provider boundary. */
 export interface GcsObject extends TransferObject {
   /** Store bytes and metadata, replacing any existing object at this key. */
-  save(
-    data: Buffer,
-    options: {
-      readonly resumable: false;
-      readonly metadata: { readonly contentType?: string; readonly cacheControl: string };
-    },
-  ): Promise<unknown>;
+  save(data: Buffer, options: GcsSaveOptions): Promise<unknown>;
   /** Download all bytes; missing objects reject with provider code 404. */
   download(): Promise<[Uint8Array]>;
   /** Delete the object without failing when it is already absent. */
-  delete(options: { readonly ignoreNotFound: true }): Promise<unknown>;
+  delete(options: GcsDeleteOptions): Promise<unknown>;
 }
 
 /** Bucket operations needed by the adapter, injectable at the external IO edge. */

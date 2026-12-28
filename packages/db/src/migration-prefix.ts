@@ -2,16 +2,18 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+interface MigrationJournalEntry {
+  idx: number;
+  version: string;
+  when: number;
+  tag: string;
+  breakpoints: boolean;
+}
+
 interface MigrationJournal {
   readonly version: string;
   readonly dialect: string;
-  readonly entries: readonly {
-    idx: number;
-    version: string;
-    when: number;
-    tag: string;
-    breakpoints: boolean;
-  }[];
+  readonly entries: readonly MigrationJournalEntry[];
 }
 
 /** Run the normal migrator through a checkpoint using unchanged SQL and its original journal. */

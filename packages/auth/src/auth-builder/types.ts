@@ -99,10 +99,22 @@ export interface FindUserByEmailOptions {
   includeAccounts: boolean;
 }
 
+/** Minimal user record returned by {@link PasskeyUserAdapter.findUserByEmail}. */
+export interface PasskeyLookupUser {
+  id: string;
+  name: string;
+  did?: string | null;
+}
+
+/** Minimal linked account entry returned by {@link PasskeyUserAdapter.findUserByEmail}. */
+export interface PasskeyLookupAccount {
+  providerId: string;
+}
+
 /** Account lookup result returned by {@link PasskeyUserAdapter.findUserByEmail}. */
 export interface PasskeyUserLookupResult {
-  user: { id: string; name: string; did?: string | null };
-  accounts?: readonly { providerId: string }[];
+  user: PasskeyLookupUser;
+  accounts?: readonly PasskeyLookupAccount[];
 }
 
 /** Input required to create a verified user during passwordless passkey sign-up. */
@@ -141,7 +153,12 @@ export interface PasskeyUserAdapter {
 export type SocialProvider =
   'google' | 'github' | 'linear' | 'notion' | 'apple' | 'discord' | 'microsoft';
 
+/** Minimal user identity embedded in {@link GoogleCallbackSession}. */
+export interface GoogleCallbackSessionUser {
+  id: string;
+}
+
 /** Minimal freshly-minted session payload forwarded to {@link syncStaffOnGoogleCallback}. */
 export interface GoogleCallbackSession {
-  user: { id: string };
+  user: GoogleCallbackSessionUser;
 }

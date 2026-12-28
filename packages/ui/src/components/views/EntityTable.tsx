@@ -72,19 +72,22 @@ export interface EntityTableRowAria {
   readonly expanded?: boolean;
 }
 
+/** Selection and data-attribute props injected onto an {@link EntityTable} row. */
+export interface EntityTableRowProps extends Omit<
+  React.HTMLAttributes<HTMLElement>,
+  'aria-activedescendant' | 'onKeyDown' | 'role' | 'tabIndex'
+> {
+  readonly 'aria-selected': boolean;
+  readonly 'data-selected': boolean;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+}
+
 /** Pointer, selection, and drag/drop props an application can inject without taking focus. */
 export interface EntityTableRowInteraction {
   readonly selected: boolean;
   /** Register drag/drop behavior without supplying a focus-management ref. */
   readonly interactionRef?: ((element: HTMLElement | null) => void) | undefined;
-  readonly rowProps: Omit<
-    React.HTMLAttributes<HTMLElement>,
-    'aria-activedescendant' | 'onKeyDown' | 'role' | 'tabIndex'
-  > & {
-    readonly 'aria-selected': boolean;
-    readonly 'data-selected': boolean;
-    readonly [key: `data-${string}`]: string | number | boolean | undefined;
-  };
+  readonly rowProps: EntityTableRowProps;
   /** State classes contributed by the interaction (selection/drop preview). */
   readonly className?: string;
 }
@@ -93,6 +96,14 @@ export interface EntityTableRowInteraction {
 export interface EntityTableRowInteractionProps<T> {
   readonly row: T;
   readonly children: (interaction: EntityTableRowInteraction) => React.ReactNode;
+}
+
+/** Non-keyboard props and ref merged onto the {@link EntityTable} grid container. */
+export interface EntityTableContainerInteraction extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'aria-activedescendant' | 'onKeyDown' | 'role' | 'tabIndex'
+> {
+  readonly ref?: ((element: HTMLElement | null) => void) | undefined;
 }
 
 /** Props for {@link EntityTable}. */
@@ -151,14 +162,7 @@ export interface EntityTableProps<T> {
   /** Restrict `rowHref` navigation to this column instead of making the whole row a link. */
   rowLinkColumnKey?: string | undefined;
   /** Application-owned non-keyboard props/ref merged onto the grid container. */
-  containerInteraction?:
-    | (Omit<
-        React.HTMLAttributes<HTMLDivElement>,
-        'aria-activedescendant' | 'onKeyDown' | 'role' | 'tabIndex'
-      > & {
-        readonly ref?: ((element: HTMLElement | null) => void) | undefined;
-      })
-    | undefined;
+  containerInteraction?: EntityTableContainerInteraction | undefined;
   /** The currently selected row keys (controlled). */
   selected?: ReadonlySet<string> | undefined;
   /** Toggle a row's selection (controlled). */

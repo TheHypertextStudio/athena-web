@@ -86,9 +86,17 @@ interface GmailThreadListEntry {
   id: string;
   snippet?: string;
 }
+interface GmailMessageRef {
+  threadId?: string;
+}
+
+interface GmailMessageAdded {
+  message?: GmailMessageRef;
+}
+
 /** One `history.list` record (only the message-added shape is consumed). */
 interface GmailHistoryRecord {
-  messagesAdded?: { message?: { threadId?: string } }[];
+  messagesAdded?: GmailMessageAdded[];
 }
 /** The `history.list` response envelope. */
 interface GmailHistoryResponse {

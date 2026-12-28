@@ -20,6 +20,13 @@ export interface OAuthBearerGrantState {
   readonly legacyBefore: Date | null;
 }
 
+/** Stored consent entry evaluated alongside an OAuth bearer grant. */
+export interface OAuthBearerConsentState {
+  readonly id: string;
+  readonly referenceId: string | null;
+  readonly scopes: readonly string[];
+}
+
 /** Current persistence state used by all Docket bearer authorization surfaces. */
 export interface OAuthBearerLiveState<User = unknown> {
   readonly user: User;
@@ -29,11 +36,7 @@ export interface OAuthBearerLiveState<User = unknown> {
   readonly clientScopes: readonly string[];
   readonly clientLegacyBefore: Date | null;
   readonly grant: OAuthBearerGrantState | null;
-  readonly consents: readonly {
-    readonly id: string;
-    readonly referenceId: string | null;
-    readonly scopes: readonly string[];
-  }[];
+  readonly consents: readonly OAuthBearerConsentState[];
   readonly tokenRevoked: boolean;
 }
 

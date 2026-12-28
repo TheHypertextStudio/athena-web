@@ -48,14 +48,18 @@ export async function planningPatterns(
   };
 }
 
-/** Record the planning event a successful `remove` or `complete` edit represents. */
+const EDIT_EVENT_KIND = {
+  add: 'added',
+  remove: 'removed',
+  complete: 'completed',
+  reopen: 'reopened',
+  timebox: 'timeboxed',
+  reorder: null,
+} as const;
+
+/** Record the planning event a successful `plan_day` edit represents. */
 export async function recordEditEvent(input: PlanEditRecord): Promise<void> {
-  const kind =
-    input.edit.action === 'remove'
-      ? 'removed'
-      : input.edit.action === 'complete'
-        ? 'completed'
-        : null;
+  const kind = EDIT_EVENT_KIND[input.edit.action];
   if (!kind) return;
   await recordPlanningEvents(db, [
     {

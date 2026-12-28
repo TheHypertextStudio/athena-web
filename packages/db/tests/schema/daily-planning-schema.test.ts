@@ -1,7 +1,12 @@
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
-import { dailyPlanDay, dailyPlanReview, planningEvent } from '../../src/schema';
+import {
+  PLANNING_EVENT_KINDS,
+  dailyPlanDay,
+  dailyPlanReview,
+  planningEvent,
+} from '../../src/schema';
 
 describe('daily planning storage', () => {
   it('keeps one draft per day and one decision per unfinished item', () => {
@@ -31,6 +36,15 @@ describe('daily planning storage', () => {
     expect(events.indexes.map((index) => index.config.name).sort()).toEqual([
       'planning_event_hub_date_idx',
       'planning_event_hub_task_idx',
+    ]);
+    expect(PLANNING_EVENT_KINDS).toEqual([
+      'deferred',
+      'removed',
+      'carried_over',
+      'completed',
+      'added',
+      'reopened',
+      'timeboxed',
     ]);
   });
 });

@@ -279,4 +279,32 @@ describe('planning usage data', () => {
     expect((await deferTask(owner, owner.today, ownerTask, owner.today)).status).toBe(422);
     expect((await events(other)).length).toBe(0);
   });
+
+  it('persists added, reopened, and timeboxed plan_day edit events without skewing stats', async () => {
+    const p = await seedPlanner('Editor', 1);
+    const [taskId] = p.taskIds as [string];
+    const { recordEditEvent } = await import('../../src/mcp/plan-patterns');
+    const base = { hubId: p.hubId, userId: p.userId, orgId: p.orgId, date: p.today };
+
+    await recordEditEvent({ ...base, edit: { action: 'add', taskId } });
+    await recordEditEvent({
+      ...base,
+      edit: {
+        action: 'timebox',
+        taskId,
+        startsAt: `${p.today}T14:00:00.000Z`,
+        endsAt: `${p.today}T15:00:00.000Z`,
+      },
+    });
+    await recordEditEvent({ ...base, edit: { action: 'reopen', taskId } });
+    await recordEditEvent({ ...base, edit: { action: 'reorder', taskId, sort: 0 } });
+
+    expect((await events(p)).map((event) => event.kind).sort()).toEqual([
+      'added',
+      'reopened',
+      'timeboxed',
+    ]);
+    const day = (await readStats(p)).days.find((entry) => entry.date === p.today);
+    expect(day).toEqual({ date: p.today, planned: 1, completed: 0, deferred: 0 });
+  });
 });

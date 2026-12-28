@@ -42,8 +42,17 @@ function required<T>(value: T | undefined): T {
 async function assertAcceptedMutationGuard(
   app: ReturnType<typeof appWithSession>,
   itemId: string,
+  orgId: string,
+  taskId: string,
 ): Promise<void> {
   const before = await (await app.request(`/day/${date}`)).json();
+  const addition = await app.request('/', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ date, refOrganizationId: orgId, refTaskId: taskId }),
+  });
+  expect(addition.status).toBe(409);
+  expect(await addition.json()).toMatchObject({ code: 'accepted_plan_requires_revision' });
   for (const body of [{ timeboxStartsAt: '2026-09-22T17:00:00.000Z' }, { timeboxEndsAt: null }]) {
     const response = await app.request(`/${itemId}`, {
       method: 'PATCH',
@@ -354,7 +363,7 @@ describe('daily planning draft and accepted history', () => {
           entry.kind === 'task_timebox' && entry.taskId === taskId,
       ),
     ).toHaveLength(2);
-    await assertAcceptedMutationGuard(app, required(items[0]).id);
+    await assertAcceptedMutationGuard(app, required(items[0]).id, orgId, taskId);
   });
 
   it('returns unfinished work from several earlier days in one review', async () => {

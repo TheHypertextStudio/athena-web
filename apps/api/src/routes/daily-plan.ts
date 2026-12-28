@@ -269,7 +269,7 @@ Session-only, no capability. Returns 401 when unauthenticated and 404 when the c
       tag: 'DailyPlan',
       summary: 'Add a daily-plan item',
       response: DailyPlanItemOut,
-      description: `Add a visible task to the caller's daily plan for \`date\`. Supply \`refOrganizationId\` and \`refTaskId\`, plus an optional sort position and timebox. The caller must be an active member of the task's organization and must be able to view the task. Docket returns 404 when any of those conditions is not met.
+      description: `Add a visible task to the caller's daily plan for \`date\`. Supply \`refOrganizationId\` and \`refTaskId\`, plus an optional sort position and timebox. The caller must be an active member of the task's organization and must be able to view the task. Docket returns 404 when any of those conditions is not met. An accepted daily plan requires a previewed revision and returns **409 (\`accepted_plan_requires_revision\`)**.
 
 The new item starts with status \`planned\` and appears in \`GET /daily-plan\` and \`GET /v1/hub/today\`. The authenticated user owns the item; the request cannot choose another owner.`,
     }),
@@ -283,6 +283,7 @@ The new item starts with status \`planned\` and appears in \`GET /daily-plan\` a
       await requireViewableTasks(session.user.id, [
         { organizationId: body.refOrganizationId, taskId: body.refTaskId },
       ]);
+      await requireLegacyPlanMutation(db, hubId, body.date);
 
       const inserted = await db
         .insert(dailyPlanItem)

@@ -55,13 +55,21 @@ export const dailyPlanReview = pgTable(
 );
 
 /** What happened to planned work on a day; the closed set of `planning_event.kind` values. */
-export const PLANNING_EVENT_KINDS = ['deferred', 'removed', 'carried_over', 'completed'] as const;
+export const PLANNING_EVENT_KINDS = [
+  'deferred',
+  'removed',
+  'carried_over',
+  'completed',
+  'added',
+  'reopened',
+  'timeboxed',
+] as const;
 /** One {@link PLANNING_EVENT_KINDS} value. */
 export type PlanningEventKind = (typeof PLANNING_EVENT_KINDS)[number];
 
 /**
- * One person's decision about one planned task on one day: deferred to another date, removed from
- * the plan, carried over from an earlier day, or completed.
+ * One person's decision about one planned task on one day: deferred, removed, carried over,
+ * completed, added, reopened, or timeboxed.
  *
  * @remarks
  * Private to the person whose Hub owns it. Planning reads these rows to see deferral patterns

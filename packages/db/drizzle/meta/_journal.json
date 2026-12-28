@@ -1548,6 +1548,13 @@
       "when": 1793107000029,
       "tag": "0220_composer_drafts_do_not_expire",
       "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1793107000030,
+      "tag": "0221_planning_event_kinds",
+      "breakpoints": true
     }
   ]
 }

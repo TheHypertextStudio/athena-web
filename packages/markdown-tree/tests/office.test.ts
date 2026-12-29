@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
+import { compareNumberedPartNames, decodeXmlEntities, readXmlAttribute } from '../src/office/xml';
 import {
   extractSpreadsheetText,
   parseDelimited,
@@ -132,5 +133,148 @@ describe('office parsers', () => {
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       ),
     ).toThrow();
+  });
+
+  it('covers xml helpers, ordered lists, heading levels, and italic runs in docx', () => {
+    expect(decodeXmlEntities('A &amp; B &#65; &#x42; &#0; &#99999999;')).toBe('A & B A B  ');
+    expect(readXmlAttribute(`<t attr='val'>`, 'attr')).toBe('val');
+    expect(readXmlAttribute('<t other="1">', 'missing')).toBeNull();
+    expect(compareNumberedPartNames('a.xml', 'b.xml')).toBeLessThan(0);
+    expect(compareNumberedPartNames('slide2.xml', 'slide10.xml')).toBeLessThan(0);
+
+    const emptyDoc = parseDocxDocument(zipSync({ 'other.xml': strToU8('<x/>') }));
+    expect(emptyDoc.blocks).toEqual([]);
+    const noBody = parseDocxDocument(zipSync({ 'word/document.xml': strToU8('<w:document/>') }));
+    expect(noBody.blocks).toEqual([]);
+
+    const richDoc = parseDocxDocument(
+      zipSync({
+        'word/numbering.xml': strToU8(
+          '<w:numbering>' +
+            '<w:abstractNum w:abstractNumId="1"><w:lvl><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>' +
+            '<w:abstractNum w:abstractNumId="2"><w:lvl><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum>' +
+            '<w:num w:numId="10"><w:abstractNumId w:val="1"/></w:num>' +
+            '<w:num w:numId="20"><w:abstractNumId w:val="2"/></w:num>' +
+            '</w:numbering>',
+        ),
+        'word/document.xml': strToU8(
+          '<w:document><w:body>' +
+            '<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Doc Title</w:t></w:r></w:p>' +
+            '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Sub Two</w:t></w:r></w:p>' +
+            '<w:p><w:pPr><w:pStyle w:val="Heading4"/></w:pPr><w:r><w:t>Sub Deep</w:t></w:r></w:p>' +
+            '<w:p><w:pPr><w:pStyle w:val="Heading0"/></w:pPr><w:r><w:t>Sub Zero</w:t></w:r></w:p>' +
+            '<w:p><w:r><w:rPr><w:i w:val="true"/></w:rPr><w:t>Note</w:t></w:r><w:r><w:t></w:t></w:r></w:p>' +
+            '<w:p><w:pPr><w:numPr><w:numId w:val="10"/></w:numPr></w:pPr><w:r><w:t>First</w:t></w:r></w:p>' +
+            '<w:p><w:r><w:t>   </w:t></w:r></w:p>' +
+            '<w:p><w:pPr><w:numPr><w:numId w:val="10"/></w:numPr></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>' +
+            '<w:p><w:pPr><w:numPr><w:numId w:val="20"/></w:numPr></w:pPr><w:r><w:t>Bullet</w:t></w:r></w:p>' +
+            '<w:tbl><w:tr><w:tc><w:p><w:r><w:t></w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+            '</w:body></w:document>',
+        ),
+      }),
+    );
+    expect(richDoc.blocks.slice(0, 4)).toEqual([
+      { kind: 'heading', level: 1, text: 'Doc Title' },
+      { kind: 'heading', level: 2, text: 'Sub Two' },
+      { kind: 'heading', level: 3, text: 'Sub Deep' },
+      { kind: 'heading', level: 1, text: 'Sub Zero' },
+    ]);
+    expect(richDoc.blocks[4]).toEqual({
+      kind: 'paragraph',
+      runs: [{ text: 'Note', italic: true }],
+    });
+    expect(richDoc.blocks[5]).toEqual({ kind: 'list', ordered: true, items: ['First', 'Second'] });
+    expect(richDoc.blocks[6]).toEqual({ kind: 'list', ordered: false, items: ['Bullet'] });
+  });
+
+  it('covers pptx shapeless slides, promoted titles, paragraphs, levels, and empty notes', () => {
+    const deck = parseSlideDeck(
+      zipSync({
+        'ppt/slides/slide1.xml': strToU8(
+          '<p:sld><a:p><a:t>Standalone Title</a:t></a:p><a:p><a:pPr lvl="2"/><a:t>Indented</a:t></a:p><a:p><a:t>   </a:t></a:p></p:sld>',
+        ),
+        'ppt/slides/slide2.xml': strToU8(
+          '<p:sld><p:sp><a:p><a:pPr><a:buNone/></a:pPr><a:t>Body text</a:t></a:p></p:sp></p:sld>',
+        ),
+        'ppt/slides/slide3.xml': strToU8('<p:sld/>'),
+        'ppt/notesSlides/notesSlide1.xml': strToU8('<p:notes><a:p><a:t>1</a:t></a:p></p:notes>'),
+      }),
+    );
+    expect(deck.slides[0]).toEqual({
+      index: 1,
+      title: 'Standalone Title',
+      blocks: [{ kind: 'bullet', text: 'Indented', level: 2 }],
+      notes: null,
+    });
+    expect(deck.slides[1]?.title).toBe('Body text');
+    expect(deck.slides[2]?.title).toBe('Slide 3');
+  });
+
+  it('covers spreadsheet custom dates, TSV, truncation, fallbacks, and shared-string text extraction', () => {
+    const tsv = parseSpreadsheet(strToU8('\uFEFFA\tB\n1\t2\n'), 'text/tab-separated-values', {
+      maxRows: 1,
+      maxCols: 1,
+    });
+    expect(tsv.sheets[0]?.rows).toEqual([['1']]);
+
+    const sharedOnly = zipSync({
+      'xl/sharedStrings.xml': strToU8(
+        '<sst><si><r><t>Hello</t></r><r><t> World</t></r></si><si>Plain</si></sst>',
+      ),
+      'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData/></worksheet>'),
+    });
+    expect(extractSpreadsheetText(sharedOnly)).toBe('Hello World\nPlain');
+
+    const edgeXlsx = zipSync({
+      'xl/workbook.xml': strToU8(
+        '<workbook><sheets><sheet name="Missing" r:id="rMissing"/><sheet name="Edge" r:id="rEdge"/><sheet r:id="rNoName"/></sheets></workbook>',
+      ),
+      'xl/_rels/workbook.xml.rels': strToU8(
+        '<Relationships><Relationship Id="rEdge" Target="/xl/worksheets/sheet1.xml"/></Relationships>',
+      ),
+      'xl/styles.xml': strToU8(
+        '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts>' +
+          '<cellXfs><xf numFmtId="164"/><xf/></cellXfs></styleSheet>',
+      ),
+      'xl/worksheets/sheet1.xml': strToU8(
+        '<worksheet><sheetData>' +
+          '<row r="1"><c r="A1" t="str"><v>FormulaStr</v></c><c r="B1" t="e"><v>#DIV/0!</v></c><c r="C1" t="s"><v>99</v></c><c r="D1" t="inlineStr"><t>BareInline</t></c></row>' +
+          '<row r="2"><c r="AA2" s="0"><v>999999999</v></c><c r="B2" s="0"><v>not-a-num</v></c><c r="C2"><v>42</v></c><c r="D2"/></row>' +
+          '<row r="3"><c><v>10</v></c></row>' +
+          '</sheetData></worksheet>',
+      ),
+    });
+    const parsed = parseSpreadsheet(
+      edgeXlsx,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      { maxRows: 1, maxCols: 28 },
+    );
+    expect(parsed.sheets[0]?.truncated).toBe(true);
+    expect(parsed.sheets[0]?.headers.slice(0, 4)).toEqual([
+      'FormulaStr',
+      '#DIV/0!',
+      '',
+      'BareInline',
+    ]);
+    expect(parsed.sheets[0]?.rows[0]?.[26]).toBe('999999999');
+
+    const fallbackXlsx = zipSync({
+      'xl/workbook.xml': strToU8('<workbook><sheets><sheet name="NoRel"/></sheets></workbook>'),
+      'xl/styles.xml': strToU8('<styleSheet/>'),
+      'xl/worksheets/sheet10.xml': strToU8(
+        '<worksheet><sheetData><row><c><v>1</v></c></row></sheetData></worksheet>',
+      ),
+      'xl/worksheets/sheet2.xml': strToU8(
+        '<worksheet><sheetData><row><c><v>2</v></c></row></sheetData></worksheet>',
+      ),
+    });
+    expect(
+      parseSpreadsheet(
+        fallbackXlsx,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      ).sheets.map((s) => s.name),
+    ).toEqual(['Sheet 1', 'Sheet 2']);
+    expect(extractSpreadsheetText(fallbackXlsx)).toContain('Sheet 1');
+    expect(parseDelimited('a,b\n')).toEqual([['a', 'b']]);
   });
 });

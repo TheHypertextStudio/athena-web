@@ -145,9 +145,12 @@ const STUDIO_CACHE_REFERENCE = new RegExp(
 );
 
 /** Each footer credits the parent studio by linking its homepage, which is not a product host. */
-const STUDIO_HOMEPAGE_PATHS: readonly string[] = ['apps/docket-site/src/data/navigation.ts'];
+const STUDIO_HOMEPAGE_PATHS: readonly string[] = [
+  'apps/docket-site/src/data/navigation.ts',
+  'packages/marketing-sites/src/studio-links.ts',
+];
 const STUDIO_HOMEPAGE_REFERENCE = new RegExp(
-  `(['"\x60])https://${LEGACY_APEX.replaceAll('.', '\\.')}/\\1`,
+  `(['"\x60])https://${LEGACY_APEX.replaceAll('.', '\\.')}/?\\1`,
   'gu',
 );
 
@@ -240,8 +243,13 @@ describe('Studio cache infrastructure boundary', () => {
 describe('Studio homepage link boundary', () => {
   it.each(STUDIO_HOMEPAGE_PATHS)('allows only the exact studio homepage link in %s', (path) => {
     const source = `{ label: 'Hypertext Studio', href: 'https://${LEGACY_APEX}/' },`;
+    const noSlash = `export const STUDIO_URL = 'https://${LEGACY_APEX}';`;
+    const backticked = `link to \`https://${LEGACY_APEX}\``;
     expect(legacyReferenceLines(source, path)).toEqual([]);
+    expect(legacyReferenceLines(noSlash, path)).toEqual([]);
+    expect(legacyReferenceLines(backticked, path)).toEqual([]);
     expect(legacyReferenceLines(source, 'apps/web/src/page.ts')).toEqual([1]);
+    expect(legacyReferenceLines(noSlash, 'apps/web/src/page.ts')).toEqual([1]);
     expect(legacyReferenceLines(`href: 'https://${LEGACY_APEX}/privacy'`, path)).toEqual([1]);
     expect(legacyReferenceLines(`href: 'https://docket.${LEGACY_APEX}/'`, path)).toEqual([1]);
   });

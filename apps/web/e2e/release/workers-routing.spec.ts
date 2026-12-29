@@ -39,7 +39,7 @@ test('preserves service-worker freshness and native association JSON', async ({ 
 test('retains native Images negotiation and the existing four-hour cache lifetime', async ({
   request,
 }) => {
-  const image = await request.get('/_next/image?url=%2Fmarketing%2Ftoday.jpg&w=640&q=75', {
+  const image = await request.get('/_next/image?url=%2Ficons%2Ficon-512.png&w=640&q=75', {
     headers: { Accept: 'image/webp' },
   });
   expect(image.status()).toBe(200);

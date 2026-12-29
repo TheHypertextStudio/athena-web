@@ -15,7 +15,8 @@ function requestUrl(input: string | URL | Request): string {
 
 describe('production verification', () => {
   it('checks the primary app, docs, API contract, auth metadata, and immutable assets', async () => {
-    const app = 'https://clearthedocket.com';
+    const app = 'https://app.clearthedocket.com';
+    const marketing = 'https://clearthedocket.com';
     const api = 'https://api.clearthedocket.com';
     const fetcher = vi.fn(async (input: string | URL | Request) => {
       const url = requestUrl(input);
@@ -26,7 +27,7 @@ describe('production verification', () => {
           app,
         ),
         [`${app}/docs`]: response(
-          `<head><title>What Docket is</title><link rel="canonical" href="${app}/docs/guides/what-docket-is"></head>`,
+          `<head><title>What Docket is</title><link rel="canonical" href="${marketing}/docs/guides/what-docket-is"></head>`,
           { status: 200 },
           `${app}/docs/guides/what-docket-is`,
         ),

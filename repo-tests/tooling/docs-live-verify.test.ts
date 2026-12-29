@@ -17,7 +17,8 @@ import {
 } from '../../scripts/docs-live-verify';
 import { checkDocs, DOCS_CHECK_NAMES } from '../../scripts/production-verify';
 
-const APP = 'https://clearthedocket.com';
+const APP = 'https://app.clearthedocket.com';
+const MARKETING = 'https://clearthedocket.com';
 const API = 'https://api.clearthedocket.com';
 
 function response(body: string, init: ResponseInit, url: string): Response {
@@ -139,14 +140,18 @@ describe('documentation gating list', () => {
 });
 
 describe('public documentation canonical identity', () => {
-  it.each([`${APP}/docs`, `${APP}/docs/guides/what-docket-is`])(
-    'accepts the real guide served at %s',
-    async (responseUrl) => {
+  it.each([
+    [`${APP}/docs`, `${APP}/docs/guides/what-docket-is`],
+    [`${APP}/docs/guides/what-docket-is`, `${APP}/docs/guides/what-docket-is`],
+    [`${APP}/docs`, `${MARKETING}/docs/guides/what-docket-is`],
+  ])(
+    'accepts the real guide served at %s with canonical %s',
+    async (responseUrl, canonicalHref) => {
       const checks = await checkDocs(
         fetcherWith((url) =>
           url === `${APP}/docs`
             ? response(
-                `<head><link href="${APP}/docs/guides/what-docket-is" rel="canonical"></head>`,
+                `<head><link href="${canonicalHref}" rel="canonical"></head>`,
                 { status: 200 },
                 responseUrl,
               )
@@ -161,6 +166,7 @@ describe('public documentation canonical identity', () => {
     '<head><title>Gateway error</title></head>',
     `<head><link rel="canonical" href="https://docket.mintlify.dev/docs/guide"></head>`,
     `<head><link rel="canonical" href="https://docket.hypertext.studio/docs/guide"></head>`,
+    `<head><link rel="canonical" href="https://evil.example/docs/guide"></head>`,
     `<head><link rel="canonical" href="${APP}/docs"></head>`,
     `<head><link rel="canonical" href="${APP}/docs/"></head>`,
     `<head><link rel="canonical" href="${APP}/docs/demo"></head>`,

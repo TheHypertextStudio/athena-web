@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const APP_ORIGIN = 'https://clearthedocket.com';
+const APP_ORIGIN = 'https://app.clearthedocket.com';
+const MARKETING_ORIGIN = 'https://clearthedocket.com';
 const API_ORIGIN = 'https://api.clearthedocket.com';
 
 /** Fetch implementation a verification pass reads production through. */
@@ -98,7 +99,7 @@ export const DOCS_CHECK_NAMES: readonly string[] = ['docs', 'llms', 'llms-full']
 function isPublicDocsGuide(url: URL): boolean {
   const pathname = decodeURIComponent(url.pathname);
   return (
-    url.origin === APP_ORIGIN &&
+    (url.origin === APP_ORIGIN || url.origin === MARKETING_ORIGIN) &&
     pathname.startsWith('/docs/') &&
     pathname !== '/docs/' &&
     !/\/demo(?:\/|$)/i.test(pathname)

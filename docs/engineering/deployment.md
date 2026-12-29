@@ -122,7 +122,7 @@ repository variables, logs, or Cloud Run-only `API_SECRET_BINDINGS`:
   `mail.clearthedocket.com` or decouple Athena outbound mail from `buildMailerFromEnv` before
   binding `RESEND_API_KEY`.
 
-Store each value with `cf workers secrets update <NAME> --worker docket-api-production` (or pass it
+Store each value with `cf workers secrets update <NAME> --worker docket-api-production --type secret_text` (or pass it
 over stdin/prompt without shell history), then release `docket-api-production` so running containers
 load the new secrets. Webhook authentication and sender authentication remain separate: a valid
 provider signature alone does not authorize a message to act as the account owner. Preserve the
@@ -687,7 +687,7 @@ environment `DATABASE_URL` secret), rotate all targets in one planned window:
 1. Reset `neondb_owner`'s password in Neon Console (`Branches` → `production` → `Roles`). Never
    paste the password or connection URI into chat, tickets, or committed files.
 2. Update the Worker secret on `docket-api-production` with
-   `cf workers secrets update DATABASE_URL --worker docket-api-production --text "$NEW_DATABASE_URL"`.
+   `cf workers secrets update DATABASE_URL --worker docket-api-production --type secret_text --text "$NEW_DATABASE_URL"`.
 3. Update GitHub's `Production` environment secret with
    `printf '%s' "$NEW_DATABASE_URL" | gh secret set DATABASE_URL --repo TheHypertextStudio/athena-web --env Production`.
 4. Dispatch `deploy-cloudflare.yml` for the current `main` commit so running API containers start

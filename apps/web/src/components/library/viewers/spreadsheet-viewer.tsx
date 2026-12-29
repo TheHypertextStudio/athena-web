@@ -16,6 +16,7 @@ import {
   ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
+import { useViewerHost } from './viewer-host-context';
 
 /** Props for {@link SpreadsheetViewer}. */
 export interface SpreadsheetViewerProps {
@@ -39,6 +40,7 @@ export function SpreadsheetViewer({
   fileName,
 }: SpreadsheetViewerProps): JSX.Element {
   const { state, sheetIndex, setSheetIndex } = useSpreadsheetWorkbook(downloadUrl, mimeType);
+  const { bleed } = useViewerHost();
 
   if (state.kind === 'loading') return <ArtifactLoading label={`Loading ${title}`} />;
   if (state.kind === 'error') {
@@ -76,7 +78,11 @@ export function SpreadsheetViewer({
       }
       controls={
         multiSheet ? (
-          <span className="text-on-surface-variant text-label-medium hidden font-mono tabular-nums @md:inline">
+          <span
+            className={`text-on-surface-variant text-label-medium hidden font-mono tabular-nums ${
+              bleed ? '@5xl:inline' : '@md:inline'
+            }`}
+          >
             {rowCountLabel}
           </span>
         ) : undefined
@@ -93,7 +99,7 @@ export function SpreadsheetViewer({
         ) : undefined
       }
     >
-      <SheetGrid sheet={activeSheet} />
+      <SheetGrid sheet={activeSheet} bleed={bleed} />
     </ArtifactFrame>
   );
 }
@@ -160,18 +166,23 @@ function SheetTabs({ sheets, activeIndex, onSelect }: SheetTabsProps): JSX.Eleme
 
 interface SheetGridProps {
   readonly sheet: ParsedSheet;
+  readonly bleed: boolean;
 }
 
-function SheetGrid({ sheet }: SheetGridProps): JSX.Element {
+function SheetGrid({ sheet, bleed }: SheetGridProps): JSX.Element {
   if (sheet.headers.length === 0) {
     return (
-      <Surface tone="page" className="text-on-surface-variant text-body-medium p-6">
+      <Surface tone="page" shape="none" className="text-on-surface-variant text-body-medium p-4">
         This sheet is empty.
       </Surface>
     );
   }
   return (
-    <Surface tone="page" className="max-h-[75dvh] overflow-auto">
+    <Surface
+      tone="page"
+      shape="none"
+      className={bleed ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[75dvh] overflow-auto'}
+    >
       <table className="text-body-small w-full border-collapse text-left">
         <thead className="sticky top-0 z-10" style={{ backgroundColor: surfaceToneColor('card') }}>
           <tr>

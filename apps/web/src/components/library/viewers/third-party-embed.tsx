@@ -7,6 +7,7 @@ import { type JSX, useState } from 'react';
 
 import { ArtifactFrame } from './artifact-frame';
 import type { ApprovedEmbed } from './embed-registry';
+import { useViewerHost } from './viewer-host-context';
 
 /** Props for {@link ThirdPartyEmbed}. */
 export interface ThirdPartyEmbedProps {
@@ -27,20 +28,32 @@ export interface ThirdPartyEmbedProps {
  */
 export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedProps): JSX.Element {
   const [loaded, setLoaded] = useState(false);
+  const { bleed } = useViewerHost();
   if (!loaded) {
-    return (
+    const facade = (
       <EmbedFacade
         embed={embed}
         title={title}
         thumbnailUrl={thumbnailUrl}
+        bleed={bleed}
         onLoad={() => {
           setLoaded(true);
         }}
       />
     );
+    return bleed ? (
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
+        {facade}
+      </div>
+    ) : (
+      facade
+    );
   }
-  const frameClass =
-    embed.aspect === 'video' ? 'aspect-video w-full' : 'h-[480px] min-h-[420px] w-full';
+  const frameClass = bleed
+    ? 'min-h-[420px] flex-1 w-full'
+    : embed.aspect === 'video'
+      ? 'aspect-video w-full'
+      : 'h-[480px] min-h-[420px] w-full';
   return (
     <ArtifactFrame
       ariaLabel={`${embed.providerLabel} embedded preview: ${title}`}
@@ -87,17 +100,22 @@ interface EmbedFacadeProps {
   readonly embed: ApprovedEmbed;
   readonly title: string;
   readonly thumbnailUrl?: string | null | undefined;
+  readonly bleed: boolean;
   readonly onLoad: () => void;
 }
 
-function EmbedFacade({ embed, title, thumbnailUrl, onLoad }: EmbedFacadeProps): JSX.Element {
+function EmbedFacade({ embed, title, thumbnailUrl, bleed, onLoad }: EmbedFacadeProps): JSX.Element {
   return (
     <Surface
       as="section"
       tone="card"
-      shape="medium"
+      shape={bleed ? 'small' : 'medium'}
       aria-label={`${embed.providerLabel} embed: ${title}`}
-      className="flex min-w-0 flex-col gap-2.5 p-3.5"
+      className={
+        bleed
+          ? 'flex w-full max-w-lg min-w-0 flex-col gap-2.5 p-4'
+          : 'flex min-w-0 flex-col gap-2.5 p-3.5'
+      }
     >
       {thumbnailUrl ? (
         <img src={thumbnailUrl} alt="" className="max-h-56 w-full rounded-md object-cover" />

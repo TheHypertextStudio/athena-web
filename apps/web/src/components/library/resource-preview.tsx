@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 
 import { StaticMarkdown } from '@/components/editor/static-markdown';
 import { workResourceFileHref } from '@/lib/use-work-resources';
+import { Surface } from '@docket/ui/primitives';
 
 import type { LibraryFileMetadata, LibraryItem } from './resource-item-data';
 import { DocxViewer } from './viewers/docx-viewer';
@@ -14,6 +15,7 @@ import { PdfViewer } from './viewers/pdf-viewer';
 import { SlideDeckViewer } from './viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from './viewers/spreadsheet-viewer';
 import { ThirdPartyEmbed } from './viewers/third-party-embed';
+import { useViewerHost } from './viewers/viewer-host-context';
 
 /** The media types the API streams for viewing; everything else is downloaded. */
 const MEDIA = {
@@ -34,30 +36,84 @@ export interface ResourcePreviewProps {
   readonly title: string;
 }
 
+function wrapBleedMedia(node: JSX.Element, bleed: boolean, paddingClass = 'p-3'): JSX.Element {
+  if (!bleed) return node;
+  return (
+    <div
+      className={`flex min-h-0 flex-1 items-center justify-center overflow-auto ${paddingClass}`}
+    >
+      {node}
+    </div>
+  );
+}
+
+function renderExternalResource(
+  metadata: Extract<LibraryItem['metadata'], { canonicalUrl: string }>,
+  title: string,
+  bleed: boolean,
+): JSX.Element | null {
+  const embed = resolveApprovedEmbed(metadata.canonicalUrl);
+  if (embed) {
+    return <ThirdPartyEmbed embed={embed} title={title} thumbnailUrl={metadata.thumbnailUrl} />;
+  }
+  if (!metadata.thumbnailUrl) return null;
+  return wrapBleedMedia(
+    <img src={metadata.thumbnailUrl} alt="" className="max-h-full w-full object-contain" />,
+    bleed,
+  );
+}
+
 /** Preview one item, or render nothing when there is nothing to show of it. */
 export function ResourcePreview({ item, title }: ResourcePreviewProps): JSX.Element | null {
   const { metadata } = item;
-  if ('canonicalUrl' in metadata) {
-    const embed = resolveApprovedEmbed(metadata.canonicalUrl);
-    if (embed) {
-      return <ThirdPartyEmbed embed={embed} title={title} thumbnailUrl={metadata.thumbnailUrl} />;
-    }
-    return metadata.thumbnailUrl ? (
-      <img src={metadata.thumbnailUrl} alt="" className="w-full rounded-lg object-contain" />
-    ) : null;
-  }
+  const { bleed } = useViewerHost();
+  if ('canonicalUrl' in metadata) return renderExternalResource(metadata, title, bleed);
   if (metadata.kind === 'url' && item.sourceUrl) {
     const embed = resolveApprovedEmbed(item.sourceUrl);
     if (embed) return <ThirdPartyEmbed embed={embed} title={title} />;
   }
   const mimeType = (metadata.mimeType ?? '').toLowerCase();
   if (metadata.kind === 'file') {
-    const filePreview = renderFilePreview(item, metadata, mimeType, title);
+    const filePreview = renderFilePreview(item, metadata, mimeType, title, bleed);
     if (filePreview) return filePreview;
   }
   return item.excerpt ? (
-    <Excerpt text={item.excerpt} markdown={isMarkdownFile(mimeType, metadata.fileName ?? '')} />
+    <Excerpt
+      text={item.excerpt}
+      markdown={isMarkdownFile(mimeType, metadata.fileName ?? '')}
+      bleed={bleed}
+    />
   ) : null;
+}
+
+function renderMediaPreview(
+  src: string,
+  mimeType: string,
+  title: string,
+  bleed: boolean,
+): JSX.Element | null {
+  if (MEDIA.image.test(mimeType)) {
+    const imgClass = bleed
+      ? 'max-h-full max-w-full object-contain'
+      : 'max-h-[80dvh] rounded-lg object-contain';
+    return wrapBleedMedia(<img src={src} alt={title} className={imgClass} />, bleed);
+  }
+  if (MEDIA.audio.test(mimeType)) {
+    const player = <audio controls src={src} aria-label={title} className="w-full" />;
+    return wrapBleedMedia(
+      bleed ? <div className="w-full max-w-xl">{player}</div> : player,
+      bleed,
+      'p-4',
+    );
+  }
+  if (MEDIA.video.test(mimeType)) {
+    const videoClass = bleed ? 'max-h-full max-w-full' : 'max-h-[80dvh] w-full rounded-lg';
+    return wrapBleedMedia(
+      <video controls src={src} aria-label={title} className={videoClass} />,
+      bleed,
+    );
+  }
+  return null;
 }
 
 function renderFilePreview(
@@ -65,25 +121,10 @@ function renderFilePreview(
   metadata: LibraryFileMetadata,
   mimeType: string,
   title: string,
+  bleed: boolean,
 ): JSX.Element | null {
-  if (MEDIA.image.test(mimeType)) {
-    return (
-      <img src={mediaHref(item)} alt={title} className="max-h-[80dvh] rounded-lg object-contain" />
-    );
-  }
-  if (MEDIA.audio.test(mimeType)) {
-    return <audio controls src={mediaHref(item)} aria-label={title} className="w-full" />;
-  }
-  if (MEDIA.video.test(mimeType)) {
-    return (
-      <video
-        controls
-        src={mediaHref(item)}
-        aria-label={title}
-        className="max-h-[80dvh] w-full rounded-lg"
-      />
-    );
-  }
+  const media = renderMediaPreview(mediaHref(item), mimeType, title, bleed);
+  if (media) return media;
   const fileName = metadata.fileName ?? title;
   if (mimeType === 'application/pdf') {
     const openUrl = inlinePdfUrl(item, metadata);
@@ -161,17 +202,28 @@ function mediaHref(item: LibraryItem): string {
 interface ExcerptProps {
   readonly text: string;
   readonly markdown: boolean;
+  readonly bleed: boolean;
 }
 
 /** The opening text of a file. */
-function Excerpt({ text, markdown }: ExcerptProps): JSX.Element {
+function Excerpt({ text, markdown, bleed }: ExcerptProps): JSX.Element {
   return (
-    <div className="bg-surface-container text-on-surface text-body-medium rounded-lg p-4 wrap-anywhere">
-      {markdown ? (
-        <StaticMarkdown value={text} />
-      ) : (
-        <p className="max-w-[75ch] whitespace-pre-wrap">{text}</p>
-      )}
-    </div>
+    <Surface
+      tone={bleed ? 'page' : 'card'}
+      shape={bleed ? 'none' : 'small'}
+      className={
+        bleed
+          ? 'text-on-surface text-body-medium min-h-0 flex-1 overflow-y-auto px-4 py-4 wrap-anywhere @2xl:px-8'
+          : 'text-on-surface text-body-medium p-3 wrap-anywhere'
+      }
+    >
+      <div className={bleed ? 'mx-auto max-w-[75ch]' : ''}>
+        {markdown ? (
+          <StaticMarkdown value={text} />
+        ) : (
+          <p className="max-w-[75ch] whitespace-pre-wrap">{text}</p>
+        )}
+      </div>
+    </Surface>
   );
 }

@@ -130,7 +130,7 @@ function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderO
     /\.([a-z0-9]{1,8})$/i.exec(media.fileName)?.[1]?.toUpperCase() ?? media.kind.toUpperCase();
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
-      <Surface tone="card" shape="medium" className="flex flex-col gap-2 p-3">
+      <Surface tone="page" shape="small" className="flex flex-col gap-2 p-2.5">
         {media.kind === 'video' ? (
           <video
             controls

@@ -20,6 +20,7 @@ import {
   ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
+import { useViewerHost } from './viewer-host-context';
 
 /** Props for {@link PdfViewer}. */
 export interface PdfViewerProps {
@@ -48,6 +49,7 @@ export function PdfViewer({
 }: PdfViewerProps): JSX.Element {
   const { state, pdfRef } = usePdfDocument(src);
   const viewer = usePdfViewState(src, state.kind === 'ready' ? state.pageCount : 1);
+  const { bleed } = useViewerHost();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageWidth = useStageWidth(stageRef, state.kind);
@@ -66,11 +68,7 @@ export function PdfViewer({
   if (state.kind === 'error' || viewer.renderError) {
     return (
       <ArtifactFallback
-        title={
-          state.kind === 'error' && state.reason === 'too_large'
-            ? 'This PDF is too large to preview here.'
-            : 'Could not render this PDF inline.'
-        }
+        title={pdfErrorMessage(state)}
         downloadUrl={downloadUrl ?? openUrl ?? src}
         fileName={fileName}
       />
@@ -88,18 +86,23 @@ export function PdfViewer({
         <PdfZoomButtons
           zoom={viewer.zoom}
           fitWidth={viewer.fitWidth}
-          openUrl={openUrl}
+          openUrl={bleed ? null : openUrl}
           onZoomStep={viewer.stepZoom}
           onFitWidth={viewer.resetFitWidth}
         />
       }
     >
-      <div ref={stageRef} className="min-w-0">
+      <div ref={stageRef} className={bleed ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'min-w-0'}>
         <Surface
           tone="well"
-          className="flex max-h-[78dvh] min-h-60 items-start justify-center overflow-auto p-1.5 @md:p-3"
+          shape="none"
+          className={
+            bleed
+              ? 'flex min-h-0 flex-1 items-start justify-center overflow-auto p-2 @2xl:p-4'
+              : 'flex max-h-[78dvh] min-h-60 items-start justify-center overflow-auto p-2'
+          }
         >
-          <Surface tone="page" shape="small" elevation="raised" className="overflow-hidden">
+          <Surface tone="page" shape="none" elevation="raised" className="overflow-hidden">
             <canvas
               ref={canvasRef}
               aria-label={`${title}, page ${viewer.page} of ${state.pageCount}`}
@@ -110,6 +113,12 @@ export function PdfViewer({
       </div>
     </ArtifactFrame>
   );
+}
+
+function pdfErrorMessage(state: PdfLoadState): string {
+  return state.kind === 'error' && state.reason === 'too_large'
+    ? 'This PDF is too large to preview here.'
+    : 'Could not render this PDF inline.';
 }
 
 interface PdfViewport {

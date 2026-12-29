@@ -54,10 +54,10 @@ export function MermaidBlock({ code }: MermaidBlockProps): JSX.Element {
   return (
     <Surface
       as="section"
-      tone="card"
-      shape="medium"
+      tone="page"
+      shape="small"
       aria-label="Mermaid diagram"
-      className="my-3 overflow-hidden"
+      className="my-2.5 overflow-hidden"
     >
       <MermaidHeader
         showSource={showSource}
@@ -70,7 +70,7 @@ export function MermaidBlock({ code }: MermaidBlockProps): JSX.Element {
       />
       <Separator />
       {state.kind === 'error' ? (
-        <div className="p-3 pb-0">
+        <div className="px-2.5 pt-2">
           <InlineBanner
             tone="critical"
             density="compact"
@@ -107,7 +107,7 @@ function MermaidHeader({
   onCopy,
 }: MermaidHeaderProps): JSX.Element {
   return (
-    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+    <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-2.5 py-1">
       <span className="text-on-surface-variant text-label-medium font-mono">Mermaid</span>
       <div className="flex items-center gap-1">
         <Button
@@ -156,23 +156,22 @@ interface MermaidBodyProps {
 function MermaidBody({ showSource, state, code }: MermaidBodyProps): JSX.Element {
   if (showSource) {
     return (
-      <pre className="text-body-small text-on-surface m-0 overflow-x-auto p-4 font-mono">
+      <pre className="text-body-small text-on-surface m-0 overflow-x-auto px-3 py-2.5 font-mono">
         <code>{code}</code>
       </pre>
     );
   }
   if (state.kind === 'loading') {
     return (
-      <div className="p-4">
+      <div className="p-3">
         <Skeleton className="h-36 w-full rounded-md" />
       </div>
     );
   }
   if (state.kind === 'error') return <></>;
   return (
-    <Surface
-      tone="page"
-      className="flex justify-center overflow-x-auto p-4 [&_svg]:h-auto [&_svg]:max-w-full"
+    <div
+      className="flex justify-center overflow-x-auto p-2.5 [&_svg]:h-auto [&_svg]:max-w-full"
       dangerouslySetInnerHTML={{ __html: state.svg }}
     />
   );

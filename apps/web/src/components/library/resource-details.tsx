@@ -4,7 +4,13 @@
 import { RESOURCE_PROVIDER_LABEL } from '@docket/connections/resource-provider-contract';
 import { formatBytes } from '@docket/ui';
 import { Download, OpenInNew } from '@docket/ui/icons';
-import { Button } from '@docket/ui/primitives';
+import {
+  Button,
+  Popover,
+  PopoverBody,
+  PopoverContent,
+  PopoverTrigger,
+} from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import {
@@ -79,18 +85,24 @@ export interface ResourceDetailsProps {
 interface OpenActionProps {
   readonly href: string;
   readonly primary: boolean;
+  readonly compact: boolean;
 }
 
 /** Open the item where it lives: another Docket record here, anything else in a new tab. */
-function OpenAction({ href, primary }: OpenActionProps): JSX.Element {
+function OpenAction({ href, primary, compact }: OpenActionProps): JSX.Element {
+  const variant = compact ? 'ghost' : primary ? 'secondary' : 'ghost';
+  const label = compact ? <span className="hidden @2xl:inline">Open</span> : 'Open';
   return (
-    <Button asChild variant={primary ? 'secondary' : 'ghost'} size="sm">
+    <Button asChild variant={variant} size="sm">
       {href.startsWith('/orgs/') ? (
-        <Link href={href}>Open</Link>
+        <Link href={href} aria-label="Open">
+          {compact ? <OpenInNew aria-hidden className="size-4" /> : null}
+          {label}
+        </Link>
       ) : (
-        <a href={href} target="_blank" rel="noopener noreferrer">
+        <a href={href} target="_blank" rel="noopener noreferrer" aria-label="Open">
           <OpenInNew aria-hidden className="size-4" />
-          Open
+          {label}
         </a>
       )}
     </Button>
@@ -102,21 +114,117 @@ export function ResourceFacts({ item }: ResourceItemProps): JSX.Element {
   return <p className="text-on-surface-variant text-body-small">{factsOf(item).join(' · ')}</p>;
 }
 
-/** Open, or download, the item itself with calm, compact actions. */
-export function ResourceActions({ item }: ResourceItemProps): JSX.Element | null {
-  const file = 'canonicalUrl' in item.metadata ? null : item.metadata;
-  const openHref = (file ? pdfHref(item, file) : null) ?? item.sourceUrl;
-  if (!openHref && !file?.downloadUrl) return null;
+/** Props for {@link ResourceActions}. */
+export interface ResourceActionsProps {
+  readonly item: LibraryItem;
+  /** Icon-first ghost actions for the unified surface header bar. */
+  readonly compact?: boolean | undefined;
+}
+
+interface DownloadActionProps {
+  readonly href: string;
+  readonly fileName: string | null | undefined;
+  readonly hasOpen: boolean;
+  readonly compact: boolean;
+}
+
+function DownloadAction({ href, fileName, hasOpen, compact }: DownloadActionProps): JSX.Element {
+  const variant = compact || hasOpen ? 'ghost' : 'secondary';
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {openHref ? <OpenAction href={openHref} primary /> : null}
-      {file?.downloadUrl ? (
-        <Button asChild variant={openHref ? 'ghost' : 'secondary'} size="sm">
-          <a href={file.downloadUrl} download={file.fileName ?? true} data-native-navigation="">
-            <Download aria-hidden className="size-4" />
-            Download
-          </a>
-        </Button>
+    <Button asChild variant={variant} size="sm">
+      <a href={href} download={fileName ?? true} data-native-navigation="" aria-label="Download">
+        <Download aria-hidden className="size-4" />
+        {compact ? <span className="hidden @2xl:inline">Download</span> : 'Download'}
+      </a>
+    </Button>
+  );
+}
+
+function resourceActionTargets(item: LibraryItem): {
+  readonly openHref: string | null;
+  readonly downloadUrl: string | null;
+  readonly fileName: string | null | undefined;
+} {
+  const file = 'canonicalUrl' in item.metadata ? null : item.metadata;
+  return {
+    openHref: (file ? pdfHref(item, file) : null) ?? item.sourceUrl,
+    downloadUrl: file?.downloadUrl ?? null,
+    fileName: file?.fileName,
+  };
+}
+
+/** Open, or download, the item itself with calm, compact actions. */
+export function ResourceActions({
+  item,
+  compact = false,
+}: ResourceActionsProps): JSX.Element | null {
+  const { openHref, downloadUrl, fileName } = resourceActionTargets(item);
+  if (!openHref && !downloadUrl) return null;
+  return (
+    <div className={compact ? 'flex items-center gap-0.5' : 'flex flex-wrap items-center gap-1.5'}>
+      {openHref ? <OpenAction href={openHref} primary compact={compact} /> : null}
+      {downloadUrl ? (
+        <DownloadAction
+          href={downloadUrl}
+          fileName={fileName}
+          hasOpen={Boolean(openHref)}
+          compact={compact}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Compact single-line `Used in` link (plus overflow popover) for the bottom status bar. */
+export function ResourceUsedInInline({ item }: ResourceItemProps): JSX.Element | null {
+  const uses = usesOf(item);
+  const first = uses[0];
+  if (!first) return null;
+  const firstKind = searchKindNamed(first.kind, 'task');
+  const FirstIcon = SEARCH_KIND_ICON[firstKind];
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      <Link
+        href={first.href}
+        className="hover:text-on-surface text-on-surface-variant inline-flex min-w-0 items-center gap-1.5"
+      >
+        <FirstIcon aria-hidden className="size-3.5 shrink-0" />
+        <span className="truncate">{first.title}</span>
+      </Link>
+      {uses.length > 1 ? (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="ghost" size="sm" className="shrink-0 font-mono">
+              +{uses.length - 1}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" width="md">
+            <PopoverBody>
+              <ul className="flex flex-col gap-0.5">
+                {uses.map((use) => {
+                  const kind = searchKindNamed(use.kind, 'task');
+                  const Icon = SEARCH_KIND_ICON[kind];
+                  return (
+                    <li key={`${use.kind}:${use.id}`}>
+                      <Link
+                        href={use.href}
+                        className="hover:bg-surface-container-highest flex min-h-9 items-center gap-2 rounded-md px-2 py-1"
+                      >
+                        <Icon aria-hidden className="text-on-surface-variant size-4 shrink-0" />
+                        <span className="text-on-surface text-body-small min-w-0 flex-1 truncate">
+                          {use.title}
+                        </span>
+                        <span className="text-on-surface-variant text-label-medium shrink-0">
+                          {SEARCH_KIND_LABEL[kind]}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </PopoverBody>
+          </PopoverContent>
+        </Popover>
       ) : null}
     </div>
   );

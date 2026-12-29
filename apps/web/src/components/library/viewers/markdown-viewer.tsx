@@ -14,6 +14,7 @@ import {
   ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
+import { useViewerHost } from './viewer-host-context';
 
 /** Props for {@link MarkdownViewer}. */
 export interface MarkdownViewerProps {
@@ -38,6 +39,7 @@ export function isMarkdownFile(mimeType: string, fileName: string): boolean {
 /** Render an uploaded Markdown document inside the shared Library ArtifactFrame. */
 export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerProps): JSX.Element {
   const state = useMarkdownSource(downloadUrl);
+  const { bleed } = useViewerHost();
   const [mode, setMode] = useState<'preview' | 'source'>('preview');
   const {
     state: copyState,
@@ -65,7 +67,11 @@ export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerP
       meta={<MarkdownModeToggle mode={mode} onModeChange={setMode} />}
       controls={
         <>
-          <span className="text-on-surface-variant text-label-medium hidden font-mono tabular-nums @md:inline">
+          <span
+            className={`text-on-surface-variant text-label-medium hidden font-mono tabular-nums ${
+              bleed ? '@5xl:inline' : '@md:inline'
+            }`}
+          >
             {statsLabel}
           </span>
           <Button
@@ -90,7 +96,7 @@ export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerP
         ) : undefined
       }
     >
-      <MarkdownBody mode={mode} text={displayText} />
+      <MarkdownBody mode={mode} text={displayText} bleed={bleed} />
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </p>
@@ -148,19 +154,28 @@ function MarkdownModeToggle({ mode, onModeChange }: MarkdownModeToggleProps): JS
 interface MarkdownBodyProps {
   readonly mode: 'preview' | 'source';
   readonly text: string;
+  readonly bleed: boolean;
 }
 
-function MarkdownBody({ mode, text }: MarkdownBodyProps): JSX.Element {
+function MarkdownBody({ mode, text, bleed }: MarkdownBodyProps): JSX.Element {
   if (text.trim().length === 0) {
     return (
-      <Surface tone="page" className="text-on-surface-variant text-body-medium p-6">
+      <Surface tone="page" shape="none" className="text-on-surface-variant text-body-medium p-4">
         This Markdown document is empty.
       </Surface>
     );
   }
   if (mode === 'source') {
     return (
-      <Surface tone="page" className="max-h-[78dvh] overflow-auto p-3.5">
+      <Surface
+        tone="page"
+        shape="none"
+        className={
+          bleed
+            ? 'min-h-0 flex-1 overflow-auto p-3.5 @2xl:px-6 @2xl:py-4'
+            : 'max-h-[78dvh] overflow-auto p-3.5'
+        }
+      >
         <pre className="text-body-small text-on-surface m-0 font-mono break-words whitespace-pre-wrap">
           <code>{text}</code>
         </pre>
@@ -168,7 +183,15 @@ function MarkdownBody({ mode, text }: MarkdownBodyProps): JSX.Element {
     );
   }
   return (
-    <Surface tone="page" className="max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-7 @lg:py-5">
+    <Surface
+      tone="page"
+      shape="none"
+      className={
+        bleed
+          ? 'min-h-0 flex-1 overflow-y-auto px-4 py-4 @2xl:px-8 @2xl:py-5'
+          : 'max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-6'
+      }
+    >
       <article className="mx-auto max-w-[75ch]">
         <StaticMarkdown value={text} />
       </article>

@@ -9,6 +9,7 @@ import { isMarkdownFile, MarkdownViewer } from '@/components/library/viewers/mar
 import { SlideDeckViewer } from '@/components/library/viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from '@/components/library/viewers/spreadsheet-viewer';
 import { ResourceDetails } from '@/components/library/resource-details';
+import { ResourceSurface } from '@/components/library/resource-surface';
 import type { LibraryItem } from '@/components/library/resource-item-data';
 
 afterEach(() => {
@@ -209,5 +210,47 @@ describe('artifact viewers', () => {
       'href',
       '/v1/orgs/org1/broken.md',
     );
+  });
+
+  it('portals viewer controls into the unified ResourceSurface header without nested rounded cards', async () => {
+    mockBytesResponse(strToU8('# Unified Spec\n\nFull bleed body.'));
+    const item = {
+      orgId: 'org_1',
+      id: 'att_md',
+      title: 'Unified-Spec.md',
+      sourceUrl: null,
+      description: null,
+      updatedAt: new Date().toISOString(),
+      usedIn: [{ kind: 'project', id: 'p1', title: 'Platform Launch' }],
+      usedBy: { total: 0, groups: [] },
+      excerpt: null,
+      metadata: {
+        kind: 'file',
+        subjectType: 'project',
+        subjectId: 'p1',
+        fileName: 'Unified-Spec.md',
+        mimeType: 'text/markdown',
+        byteSize: 32,
+        downloadUrl: '/v1/orgs/org1/unified.md',
+      },
+    } as unknown as LibraryItem;
+
+    const { container } = render(
+      <TooltipProvider>
+        <ResourceSurface item={item} Heading="h1" />
+      </TooltipProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Unified Spec' })).toBeInTheDocument();
+    const header = container.querySelector('header');
+    expect(header).toHaveTextContent('Unified-Spec.md');
+    expect(header).toHaveTextContent('Preview');
+    expect(header).toHaveTextContent('Source');
+    const footer = container.querySelector('footer');
+    expect(footer).toHaveTextContent('MD');
+    expect(footer).toHaveTextContent('Platform Launch');
+    const viewerSection = screen.getByRole('region', { name: 'Markdown preview: Unified-Spec.md' });
+    expect(viewerSection.className).not.toContain('rounded-xl');
+    expect(viewerSection.querySelector('.rounded-xl')).toBeNull();
   });
 });

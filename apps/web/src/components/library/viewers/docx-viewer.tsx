@@ -17,6 +17,7 @@ import {
   ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
+import { useViewerHost } from './viewer-host-context';
 
 /** Props for {@link DocxViewer}. */
 export interface DocxViewerProps {
@@ -33,6 +34,7 @@ const MAX_DOCX_BYTES = 15 * 1024 * 1024;
 /** Render an uploaded Word document with headings, styled paragraphs, lists, and tables. */
 export function DocxViewer({ downloadUrl, title, fileName }: DocxViewerProps): JSX.Element {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const { bleed } = useViewerHost();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -63,7 +65,15 @@ export function DocxViewer({ downloadUrl, title, fileName }: DocxViewerProps): J
   const { blocks } = state.doc;
   return (
     <ArtifactFrame ariaLabel={`Document preview: ${title}`}>
-      <Surface tone="page" className="max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-7 @lg:py-6">
+      <Surface
+        tone="page"
+        shape="none"
+        className={
+          bleed
+            ? 'min-h-0 flex-1 overflow-y-auto px-4 py-4 @2xl:px-8 @2xl:py-5'
+            : 'max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-6'
+        }
+      >
         {blocks.length === 0 ? (
           <p className="text-on-surface-variant text-body-medium">
             No readable text was found in this document.

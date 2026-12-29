@@ -5,6 +5,9 @@ import { InlineBanner } from '@docket/ui/components';
 import { Download } from '@docket/ui/icons';
 import { Button, Separator, Skeleton, Surface } from '@docket/ui/primitives';
 import type { JSX, KeyboardEventHandler, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+import { useViewerHost } from './viewer-host-context';
 
 /** Error raised when an artifact exceeds the inline viewer byte ceiling. */
 export class ArtifactTooLargeError extends Error {
@@ -41,15 +44,12 @@ export interface ArtifactFallbackProps {
 }
 
 /** Render the uniform compact utility bar + content surface shared by every artifact viewer. */
-export function ArtifactFrame({
-  meta,
-  controls,
-  children,
-  footer,
-  ariaLabel,
-  onKeyDown,
-}: ArtifactFrameProps): JSX.Element {
+export function ArtifactFrame(props: ArtifactFrameProps): JSX.Element {
+  const { meta, controls, children, footer, ariaLabel, onKeyDown } = props;
+  const host = useViewerHost();
+  if (host.bleed) return <BleedArtifactFrame {...props} toolbarSlot={host.toolbarSlot} />;
   const showHeader = Boolean(meta) || Boolean(controls);
+
   return (
     <Surface
       as="section"
@@ -90,6 +90,15 @@ export interface ArtifactLoadingProps {
 
 /** Layout-matched skeleton shown while artifact bytes download or parse. */
 export function ArtifactLoading({ label }: ArtifactLoadingProps): JSX.Element {
+  const { bleed } = useViewerHost();
+  if (bleed) {
+    return (
+      <div role="status" aria-label={label} className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="min-h-60 w-full flex-1 rounded-md" />
+      </div>
+    );
+  }
   return (
     <Surface
       tone="card"
@@ -140,4 +149,53 @@ export async function fetchArtifactBytes(
   const buffer = await response.arrayBuffer();
   if (buffer.byteLength > maxBytes) throw new ArtifactTooLargeError();
   return new Uint8Array(buffer);
+}
+
+interface BleedArtifactFrameProps extends ArtifactFrameProps {
+  readonly toolbarSlot: HTMLDivElement | null;
+}
+
+function BleedArtifactFrame({
+  meta,
+  controls,
+  children,
+  footer,
+  ariaLabel,
+  onKeyDown,
+  toolbarSlot,
+}: BleedArtifactFrameProps): JSX.Element {
+  const showHeader = Boolean(meta) || Boolean(controls);
+  const portaledControls =
+    showHeader && toolbarSlot
+      ? createPortal(
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-2 @2xl:flex-initial @2xl:justify-end">
+            {meta ? (
+              <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-1">
+                {meta}
+              </div>
+            ) : null}
+            {controls ? <div className="flex flex-wrap items-center gap-1">{controls}</div> : null}
+          </div>,
+          toolbarSlot,
+        )
+      : null;
+  return (
+    <section
+      aria-label={ariaLabel}
+      tabIndex={onKeyDown ? 0 : undefined}
+      onKeyDown={onKeyDown}
+      className="focus-visible:ring-primary @container flex min-h-0 min-w-0 flex-1 flex-col outline-none focus-visible:ring-2"
+    >
+      {portaledControls}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+      {footer ? (
+        <>
+          <Separator />
+          <div className="text-on-surface-variant text-label-medium shrink-0 px-3 py-2 @2xl:px-4">
+            {footer}
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
 }

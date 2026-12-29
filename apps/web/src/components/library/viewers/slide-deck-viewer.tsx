@@ -18,6 +18,7 @@ import {
   ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
+import { useViewerHost } from './viewer-host-context';
 
 /** Props for {@link SlideDeckViewer}. */
 export interface SlideDeckViewerProps {
@@ -38,6 +39,7 @@ export function SlideDeckViewer({
   fileName,
 }: SlideDeckViewerProps): JSX.Element {
   const { state, slideIndex, setSlideIndex, notesOpen, toggleNotes } = useSlideDeck(downloadUrl);
+  const { bleed } = useViewerHost();
 
   if (state.kind === 'loading') return <ArtifactLoading label={`Loading ${title}`} />;
   if (state.kind === 'error') {
@@ -103,7 +105,7 @@ export function SlideDeckViewer({
         ) : undefined
       }
     >
-      <SlideStage slide={active} />
+      <SlideStage slide={active} bleed={bleed} />
     </ArtifactFrame>
   );
 }
@@ -190,16 +192,25 @@ function SlideStepper({ slideIndex, slideCount, onChange }: SlideStepperProps): 
 
 interface SlideStageProps {
   readonly slide: ParsedSlide;
+  readonly bleed: boolean;
 }
 
-function SlideStage({ slide }: SlideStageProps): JSX.Element {
+function SlideStage({ slide, bleed }: SlideStageProps): JSX.Element {
   return (
-    <Surface tone="well" className="p-2 @md:p-3">
+    <Surface
+      tone="well"
+      shape="none"
+      className={
+        bleed
+          ? 'flex min-h-0 flex-1 items-center justify-center overflow-auto p-2 @2xl:p-5'
+          : 'p-2 @md:p-3'
+      }
+    >
       <Surface
         tone="page"
         shape="small"
         elevation="raised"
-        className="flex min-h-56 w-full flex-col justify-start gap-3 overflow-y-auto p-4 sm:aspect-video @md:p-6"
+        className="flex min-h-56 w-full max-w-4xl flex-col justify-start gap-3 overflow-y-auto p-4 sm:aspect-video @md:p-6"
       >
         <h3 className="text-headline-small text-on-surface">{slide.title}</h3>
         {slide.blocks.length > 0 ? (

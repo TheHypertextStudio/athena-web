@@ -16,9 +16,9 @@ import Link from '@/components/docket-link';
 import { QueryLoadFailure } from '@/components/feedback';
 import { useApiQuery } from '@/lib/query';
 
-import { libraryItemTitle, ResourceDetails } from './resource-details';
 import { libraryItemDef } from './resource-item-data';
 import { resourcePageHref, type ResourceRef } from './resource-ref';
+import { ResourceSurface } from './resource-surface';
 
 /** Props for {@link ResourcePanel}. */
 export interface ResourcePanelProps {
@@ -62,7 +62,7 @@ function PanelExpandButton({ expanded, onToggle, className }: PanelExpandButtonP
   );
 }
 
-/** The panel's header and details. The caller supplies the surface around it. */
+/** The panel's header and full-bleed surface. The caller supplies the container around it. */
 export function ResourcePanel({
   resource,
   title,
@@ -73,47 +73,51 @@ export function ResourcePanel({
   onClose,
 }: ResourcePanelProps): JSX.Element {
   const itemQ = useApiQuery(libraryItemDef(resource));
-  const heading = itemQ.data ? libraryItemTitle(itemQ.data) : title;
-  // placeholder: the item's facts, preview and the records that use it.
+  const panelControls = (
+    <>
+      {onToggleExpanded ? (
+        <PanelExpandButton
+          expanded={expanded}
+          onToggle={onToggleExpanded}
+          className={expandClassName}
+        />
+      ) : null}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button asChild variant="ghost" size="sm" iconOnly>
+            <Link href={resourcePageHref(resource)} aria-label="Open full page">
+              <OpenInNew aria-hidden className="size-4" />
+            </Link>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Open full page</TooltipContent>
+      </Tooltip>
+      <IconButton label="Close" variant="ghost" size="sm" onClick={onClose}>
+        <X aria-hidden className="size-4" />
+      </IconButton>
+    </>
+  );
+
+  if (itemQ.data) {
+    return <ResourceSurface item={itemQ.data} Heading={Heading} headerControls={panelControls} />;
+  }
+
   return (
     <div className="@container flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
       <div className="flex items-center gap-1">
-        <Heading className="text-title-medium text-on-surface min-w-0 flex-1 wrap-anywhere">
-          {heading ?? (itemQ.error ? 'Item' : 'Loading')}
+        <Heading className="text-title-medium text-on-surface min-w-0 flex-1 truncate">
+          {title ?? (itemQ.error ? 'Item' : 'Loading')}
         </Heading>
-        {onToggleExpanded ? (
-          <PanelExpandButton
-            expanded={expanded}
-            onToggle={onToggleExpanded}
-            className={expandClassName}
-          />
-        ) : null}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button asChild variant="ghost" size="sm" iconOnly>
-              <Link href={resourcePageHref(resource)} aria-label="Open full page">
-                <OpenInNew aria-hidden className="size-4" />
-              </Link>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Open full page</TooltipContent>
-        </Tooltip>
-        <IconButton label="Close" variant="ghost" size="sm" onClick={onClose}>
-          <X aria-hidden className="size-4" />
-        </IconButton>
+        {panelControls}
       </div>
-      <div className={expanded ? 'mx-auto w-full max-w-5xl sm:px-2' : 'w-full'}>
-        {itemQ.data ? (
-          <ResourceDetails item={itemQ.data} />
-        ) : itemQ.error ? (
-          <QueryLoadFailure size="panel" title="This item" query={itemQ} />
-        ) : (
-          <div className="flex flex-col gap-2" aria-hidden="true">
-            <Skeleton className="h-5 w-2/3" />
-            <Skeleton className="h-40 w-full" />
-          </div>
-        )}
-      </div>
+      {itemQ.error ? (
+        <QueryLoadFailure size="panel" title="This item" query={itemQ} />
+      ) : (
+        <div className="flex flex-col gap-2" aria-hidden="true">
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      )}
     </div>
   );
 }

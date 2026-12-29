@@ -97,6 +97,32 @@ describe('collectPrecacheAssets', () => {
     ]);
   });
 
+  it('leaves optional MapLibre CSS/JS, PDF.js, and Mermaid runtime chunks out of the offline install', () => {
+    const root = fakeStatic({
+      'chunks/app.js': 'export const app = true;',
+      'chunks/mermaid-host.js': 'const id = "docket-mermaid-1"; const cfg = { useMaxWidth: true };',
+      'chunks/editor-host.js': 'const p = "ProseMirror"; const s = "mermaidAPI";',
+      'chunks/pdf-host.js': 'import "pdfjs-dist"; pdfjs.GlobalWorkerOptions.workerSrc = "";',
+      'chunks/maplibre.js': 'class MapLibreMap {} class MapLibreEvent {}',
+      'chunks/pdfjs-runtime.js': 'export class PDFDocumentProxy {}',
+      'chunks/pdfjs-worker-helper.js': 'export const x = "PDFWorker"; pdfjsLib.getDocument();',
+      'chunks/mermaid-core.js': 'export const mermaidAPI = {};',
+      'chunks/mermaid-diagram.js': 'const opt = { useMaxWidth: true, themeVariables: {} };',
+      'chunks/mermaid-ast.js': 'const AstIds = {}; const NO_AST_ID = "";',
+      'media/maplibre-gl.abc123.css': '.maplibregl-map {}',
+      'media/pdf.worker.min.abc123.mjs': '/* pdf worker */',
+      'media/plex.woff2': 1,
+    });
+
+    expect(collectPrecacheAssets(root).map((asset) => asset.url)).toEqual([
+      '/_next/static/chunks/app.js',
+      '/_next/static/chunks/editor-host.js',
+      '/_next/static/chunks/mermaid-host.js',
+      '/_next/static/chunks/pdf-host.js',
+      '/_next/static/media/plex.woff2',
+    ]);
+  });
+
   it('is byte-stable across builds, so an unchanged manifest produces an unchanged worker', () => {
     const files = { 'chunks/b.js': 1, 'chunks/a.js': 1, 'media/c.woff2': 1 };
 
@@ -163,6 +189,6 @@ describe('totalBytes and formatBytes', () => {
   });
 
   it('keeps headroom above the split public and authenticated application graphs', () => {
-    expect(PRECACHE_BUDGET_BYTES).toBe(32 * 1024 * 1024);
+    expect(PRECACHE_BUDGET_BYTES).toBe(36 * 1024 * 1024);
   });
 });

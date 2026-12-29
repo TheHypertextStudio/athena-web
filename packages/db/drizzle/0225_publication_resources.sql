@@ -7,7 +7,7 @@ CREATE TABLE "public"."publication_resource" (
   "resource_kind" text NOT NULL,
   "resource_id" text NOT NULL,
   "created_by" text,
-  "created_at" timestamp DEFAULT now() NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "publication_resource_kind_check" CHECK (
     "resource_kind" IN ('attachment', 'external_resource')
   )

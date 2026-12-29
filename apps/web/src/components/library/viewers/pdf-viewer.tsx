@@ -17,6 +17,7 @@ import {
   ArtifactFallback,
   ArtifactFrame,
   ArtifactLoading,
+  ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
 
@@ -365,7 +366,7 @@ function usePdfDocument(src: string): {
       })
       .catch((error: unknown) => {
         if (!active || controller.signal.aborted) return;
-        const tooLarge = error instanceof Error && error.message === 'artifact_too_large';
+        const tooLarge = error instanceof ArtifactTooLargeError;
         setState({ kind: 'error', reason: tooLarge ? 'too_large' : 'failed' });
       });
 

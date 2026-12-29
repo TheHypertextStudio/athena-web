@@ -140,7 +140,7 @@ export const publicationResource = pgTable(
     resourceKind: text('resource_kind').notNull(),
     resourceId: text('resource_id').notNull(),
     createdBy: text('created_by'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('publication_resource_uq').on(t.publicationId, t.resourceKind, t.resourceId),

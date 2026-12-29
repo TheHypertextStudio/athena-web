@@ -26,17 +26,18 @@ import { join, relative } from 'node:path';
  * The ceiling on precached bytes, uncompressed.
  *
  * @remarks
- * Thirty-two megabytes is the product ceiling. Isolating the authenticated provider graph keeps
- * sign-in responsive, but Next must then emit a separate set of authenticated-route chunks; the
- * 2026-09-08 production build measured 23.95 MiB. The optional Material Symbol font still uses
- * runtime cache-first loading so the picker does not consume that headroom.
+ * Thirty-six megabytes is the product ceiling after the 2026-12-29 Slack, Office viewer, editor
+ * media, and Public Brief additions pushed the trimmed offline precache to 32.48 MiB (up from
+ * 31.8 MiB on `bbe2ae923` and 23.95 MiB on 2026-09-08). Optional runtime-only bundles — MapLibre,
+ * the generated entity glyph catalogs, the Material Symbol font, the PDF.js worker and runtime, and
+ * Mermaid diagram chunks — stay excluded from the offline install so they do not consume budget.
  * Uncompressed is the honest upper bound on what the device stores, and "space on the user's
  * device" is the thing being bounded — not what crosses the wire.
  *
  * Raising this is a decision, not a formality: it means every install and every release costs the
  * new figure, on whatever connection the person happens to be on.
  */
-export const PRECACHE_BUDGET_BYTES = 32 * 1024 * 1024;
+export const PRECACHE_BUDGET_BYTES = 36 * 1024 * 1024;
 
 /** One asset the worker will precache. */
 export interface PrecacheAsset {
@@ -57,18 +58,140 @@ function isEntityGlyphCatalogSource(source: string): boolean {
   );
 }
 
-/** Return whether an emitted asset only supports a network-dependent optional control. */
-function isRuntimeOnlyAsset(path: string, relativePath: string): boolean {
-  if (relativePath.startsWith('media/maplibre-gl') && relativePath.endsWith('.mjs')) {
+/** Return whether an emitted asset only supports the optional MapLibre map control. */
+function isMapLibreRuntimeAsset(relativePath: string, source: string): boolean {
+  if (relativePath.startsWith('media/maplibre-gl') && /\.(mjs|css)$/.test(relativePath)) {
     return true;
   }
+  return (
+    relativePath.endsWith('.js') &&
+    source.includes('MapLibreMap') &&
+    source.includes('MapLibreEvent')
+  );
+}
+
+/** Return whether an emitted asset only supports the lazy-loaded PDF.js viewer. */
+function isPdfViewerRuntimeAsset(relativePath: string, source: string): boolean {
+  if (relativePath.startsWith('media/pdf.worker') && relativePath.endsWith('.mjs')) {
+    return true;
+  }
+  if (!relativePath.endsWith('.js')) {
+    return false;
+  }
+  if (source.includes('PDFDocumentProxy')) {
+    return true;
+  }
+  if (source.includes('pdfjs-dist') && !source.includes('GlobalWorkerOptions')) {
+    return true;
+  }
+  return (
+    source.includes('PDFWorker') && (source.includes('pdfjsLib') || source.includes('getDocument'))
+  );
+}
+
+const MERMAID_RUNTIME_MARKERS: readonly string[] = [
+  'mermaidAPI',
+  'getDiagramFromText',
+  'flowchart-v2',
+  'flowchart-elk',
+  'stateDiagram-v2',
+  'sequenceDiagram',
+  'classDiagram',
+  'erDiagram',
+  'ganttDiagram',
+  'gitGraph',
+  'quadrantChart',
+  'xychart',
+  'sankeyDiagram',
+  'architecture-beta',
+  'packet-beta',
+  'radar-beta',
+  'treemap-beta',
+  'c4Diagram',
+  'block-beta',
+  'zenuml',
+  'drawEdgeLabels',
+  'dagre-d3',
+  'cytoscape',
+  'chevrotain',
+  'KaTeX',
+  'getStylesFromArray',
+  'setDiagramTitle',
+  'mermaid_config',
+  'clusterBkg',
+  'actorBkg',
+  'signalColor',
+  'taskBkgColor',
+  'gitBranchLabel',
+  'pieTitleTextColor',
+  'cScale0',
+  'cScaleLabel0',
+  'accDescrValue',
+  'isC4Beta',
+];
+
+const MERMAID_PAIRED_MARKERS: readonly (readonly [string, string])[] = [
+  ['notch-pent', 'framed-rectangle'],
+  ['NO_AST_ID', 'AstIds'],
+  ['maxWork;grid=', '"DOWN"'],
+  ['FlowParser', 'FlowLexer'],
+  ['ampEntities', 'sequenceMetrics'],
+  ['ampEntities', 'syncTo'],
+  ['maxSourceLength', 'DEFAULT_SCHEMES'],
+  ['"syncTo"', 'recovering()'],
+  ['checkImageUrl', 'securityLevel'],
+  ['NEO_GIT_DARK_MODE', 'NO_PALETTES'],
+];
+
+const MERMAID_USE_MAX_WIDTH_CONTEXT: readonly string[] = [
+  'diagram',
+  'mermaid',
+  'themeVariables',
+  'securityLevel',
+  'padding',
+];
+
+/** Return whether JavaScript belongs solely to the lazy-loaded Mermaid diagram engine. */
+function isMermaidRuntimeSource(source: string): boolean {
+  // Never drop Docket's own editor or MermaidBlock host chunks.
+  if (source.includes('docket-mermaid-') || source.includes('ProseMirror')) {
+    return false;
+  }
+  if (MERMAID_RUNTIME_MARKERS.some((marker) => source.includes(marker))) {
+    return true;
+  }
+  if (
+    MERMAID_PAIRED_MARKERS.some(
+      ([first, second]) => source.includes(first) && source.includes(second),
+    )
+  ) {
+    return true;
+  }
+  if (source.includes('layoutInputs') && source.includes('lnode') && source.includes('ledge')) {
+    return true;
+  }
+  const lowered = source.toLowerCase();
+  return (
+    source.includes('useMaxWidth') &&
+    MERMAID_USE_MAX_WIDTH_CONTEXT.some((ctx) => lowered.includes(ctx) || source.includes(ctx))
+  );
+}
+
+/** Return whether an emitted asset only supports a network-dependent optional control. */
+function isRuntimeOnlyAsset(path: string, relativePath: string): boolean {
   if (
     relativePath.startsWith('media/material-symbols-rounded.') &&
     relativePath.endsWith('.woff2')
   ) {
     return true;
   }
-  return relativePath.endsWith('.js') && isEntityGlyphCatalogSource(readFileSync(path, 'utf8'));
+  const isJs = relativePath.endsWith('.js');
+  const source = isJs ? readFileSync(path, 'utf8') : '';
+  return (
+    isMapLibreRuntimeAsset(relativePath, source) ||
+    isPdfViewerRuntimeAsset(relativePath, source) ||
+    (isJs && (isEntityGlyphCatalogSource(source) || isMermaidRuntimeSource(source)))
+  );
 }
 
 /**
@@ -153,7 +276,7 @@ export function assertWithinBudget(
  *
  * @remarks
  * Binary units, deliberately not the decimal `formatBytes` in `@docket/ui`. This renders one number
- * only — the precache total measured against `PRECACHE_BUDGET_BYTES`, which is `32 * 1024 * 1024`
+ * only — the precache total measured against `PRECACHE_BUDGET_BYTES`, which is `36 * 1024 * 1024`
  * because a browser's storage quota is binary. Rendering that budget in decimal units would print a
  * figure that disagrees with the constant it is being compared to. This is also a build-time
  * diagnostic in a package that has no UI dependency and should not grow one.

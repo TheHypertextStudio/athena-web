@@ -6,6 +6,14 @@ import { Download } from '@docket/ui/icons';
 import { Button, Separator, Skeleton, Surface } from '@docket/ui/primitives';
 import type { JSX, KeyboardEventHandler, ReactNode } from 'react';
 
+/** Error raised when an artifact exceeds the inline viewer byte ceiling. */
+export class ArtifactTooLargeError extends Error {
+  constructor() {
+    super('artifact_too_large');
+    this.name = 'ArtifactTooLargeError';
+  }
+}
+
 /** Props for {@link ArtifactFrame}. */
 export interface ArtifactFrameProps {
   /** Short format or position telemetry shown in Plex Mono on the left side of the utility bar. */
@@ -123,8 +131,8 @@ export async function fetchArtifactBytes(
   const response = await fetch(url, { credentials: 'include', signal });
   if (!response.ok) throw new Error('artifact_fetch_failed');
   const declared = Number(response.headers.get('content-length') ?? '');
-  if (Number.isFinite(declared) && declared > maxBytes) throw new Error('artifact_too_large');
+  if (Number.isFinite(declared) && declared > maxBytes) throw new ArtifactTooLargeError();
   const buffer = await response.arrayBuffer();
-  if (buffer.byteLength > maxBytes) throw new Error('artifact_too_large');
+  if (buffer.byteLength > maxBytes) throw new ArtifactTooLargeError();
   return new Uint8Array(buffer);
 }

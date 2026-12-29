@@ -14,6 +14,7 @@ import {
   ArtifactFallback,
   ArtifactFrame,
   ArtifactLoading,
+  ArtifactTooLargeError,
   fetchArtifactBytes,
 } from './artifact-frame';
 
@@ -43,7 +44,7 @@ export function DocxViewer({ downloadUrl, title, fileName }: DocxViewerProps): J
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        const tooLarge = error instanceof Error && error.message === 'artifact_too_large';
+        const tooLarge = error instanceof ArtifactTooLargeError;
         setState({ kind: 'error', reason: tooLarge ? 'too_large' : 'failed' });
       });
     return () => {

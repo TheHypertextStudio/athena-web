@@ -26,7 +26,7 @@ import {
   parseSecurityEventAudiences,
   type SecurityEventProviderProfile,
   type SecurityEventTokenSubject,
-} from './vendor/security-events/index.js';
+} from './vendor/security-events';
 
 export { SECURITY_EVENTS_WEBHOOK_BASE_PATH };
 

@@ -20,12 +20,6 @@ import { ConnectorError } from '@docket/integrations';
 
 import { createConnectorGateway, type ConnectorGateway } from './connector-gateway';
 
-/** How long resolved metadata is trusted before it is worth refetching. */
-const FRESH_MS = 24 * 60 * 60 * 1000;
-
-/** Give up after this many failed attempts; matches `unfurl-sweep.ts`. */
-const MAX_ATTEMPTS = 5;
-
 /** Default deadline for eager post-commit resolution so saving prose stays fast. */
 export const EAGER_UNFURL_DEADLINE_MS = 1_500;
 
@@ -69,6 +63,116 @@ export function connectorProviderForResource(
   if (provider === 'notion') return 'notion';
   return undefined;
 }
+
+/**
+ * Resolve one credentialed `external_resource` row using only its disclosing actor's credential.
+ *
+ * @param row - The stored resource row to resolve.
+ * @param options - Optional gateway, clock, deadline, and retry backoff overrides.
+ * @returns The resolution outcome written back to `external_resource`.
+ */
+export async function resolveCredentialedResourceRow(
+  row: CredentialedResourceRow,
+  options: CredentialedUnfurlOptions = {},
+): Promise<CredentialedUnfurlOutcome> {
+  const now = options.now ?? new Date();
+  const connectorProvider =
+    row.provider === 'web' ? undefined : connectorProviderForResource(row.provider);
+  if (row.createdBy === null || row.externalId === null || connectorProvider === undefined) {
+    await markUnresolved(row.id, 'requires_connection', now);
+    return 'requires_connection';
+  }
+
+  // Query integration rows before asking the gateway: in local/test mode the token resolver returns
+  // a mock token even when no integration row exists for this actor.
+  const connection = await findDisclosingActorConnection(
+    row.organizationId,
+    row.createdBy,
+    connectorProvider,
+  );
+  if (connection === undefined) {
+    await markUnresolved(row.id, 'requires_connection', now);
+    return 'requires_connection';
+  }
+
+  const gateway = options.gateway ?? createConnectorGateway();
+  const access = await gateway.openResourceSearch(row.createdBy, connectorProvider);
+  if (!access.ok) {
+    await markUnresolved(row.id, 'requires_connection', now);
+    return 'requires_connection';
+  }
+
+  try {
+    const resource = await withDeadline(
+      access.search.resolveResource({ externalId: row.externalId }),
+      options.deadlineMs,
+    );
+    if (resource === undefined) {
+      await markUnresolved(row.id, 'forbidden', now);
+      return 'forbidden';
+    }
+    await saveResolvedMetadata(row.id, connection.id, resource, now);
+    return 'ok';
+  } catch (err) {
+    return recordCredentialedFailure(row, err, now, options.backoffMs);
+  }
+}
+
+/**
+ * Re-authorize an unresolved credentialed row when a connected actor discloses it, and eagerly
+ * resolve its metadata under a tight deadline.
+ *
+ * @remarks
+ * Leaves freshly created rows in `pending` when the disclosing actor has no active integration so
+ * unconfigured workspaces incur zero unnecessary updates or provider calls.
+ *
+ * @param row - Newly inserted or existing `external_resource` row.
+ * @param actorId - The disclosing actor saving the reference, or null when unknown.
+ * @param options - Optional gateway, clock, and deadline overrides.
+ * @returns True when `external_resource` changed status or metadata and search should re-index.
+ */
+export async function resolveIfActorConnected(
+  row: CredentialedResourceRow,
+  actorId: string | null,
+  options: CredentialedUnfurlOptions = {},
+): Promise<boolean> {
+  const connectorProvider = eligibleConnectorForEager(row, actorId);
+  if (actorId === null || connectorProvider === undefined || !canAttemptEagerUnfurl(row)) {
+    return false;
+  }
+  const connection = await findDisclosingActorConnection(
+    row.organizationId,
+    actorId,
+    connectorProvider,
+  );
+  if (connection === undefined) return false;
+
+  const now = options.now ?? new Date();
+  if (isRetryableStatus(row) || row.createdBy !== actorId) {
+    const schema = await import('@docket/db');
+    await schema.db
+      .update(schema.externalResource)
+      .set({ createdBy: actorId, unfurlStatus: 'pending', unfurlAfter: now, unfurlError: null })
+      .where(eq(schema.externalResource.id, row.id));
+  }
+
+  try {
+    const outcome = await resolveCredentialedResourceRow(
+      { ...row, createdBy: actorId, unfurlAttempts: Math.max(1, row.unfurlAttempts) },
+      { ...options, now, deadlineMs: options.deadlineMs ?? EAGER_UNFURL_DEADLINE_MS },
+    );
+    return outcome !== 'failed';
+  } catch {
+    // Eager resolution is best-effort; transient errors leave the row pending for the sweep.
+    return false;
+  }
+}
+
+/** How long resolved metadata is trusted before it is worth refetching. */
+const FRESH_MS = 24 * 60 * 60 * 1000;
+
+/** Give up after this many failed attempts; matches `unfurl-sweep.ts`. */
+const MAX_ATTEMPTS = 5;
 
 /** Compute exponential backoff matching `unfurl-sweep.ts` and search index processing. */
 function defaultBackoffMs(attempts: number): number {
@@ -219,111 +323,7 @@ function isRetryableStatus(row: CredentialedResourceRow): boolean {
   );
 }
 
-/**
- * Resolve one credentialed `external_resource` row using only its disclosing actor's credential.
- *
- * @param row - The stored resource row to resolve.
- * @param options - Optional gateway, clock, deadline, and retry backoff overrides.
- * @returns The resolution outcome written back to `external_resource`.
- */
-export async function resolveCredentialedResourceRow(
-  row: CredentialedResourceRow,
-  options: CredentialedUnfurlOptions = {},
-): Promise<CredentialedUnfurlOutcome> {
-  const now = options.now ?? new Date();
-  const connectorProvider =
-    row.provider === 'web' ? undefined : connectorProviderForResource(row.provider);
-  if (row.createdBy === null || row.externalId === null || connectorProvider === undefined) {
-    await markUnresolved(row.id, 'requires_connection', now);
-    return 'requires_connection';
-  }
-
-  // Query integration rows before asking the gateway: in local/test mode the token resolver returns
-  // a mock token even when no integration row exists for this actor.
-  const connection = await findDisclosingActorConnection(
-    row.organizationId,
-    row.createdBy,
-    connectorProvider,
-  );
-  if (connection === undefined) {
-    await markUnresolved(row.id, 'requires_connection', now);
-    return 'requires_connection';
-  }
-
-  const gateway = options.gateway ?? createConnectorGateway();
-  const access = await gateway.openResourceSearch(row.createdBy, connectorProvider);
-  if (!access.ok) {
-    await markUnresolved(row.id, 'requires_connection', now);
-    return 'requires_connection';
-  }
-
-  try {
-    const resource = await withDeadline(
-      access.search.resolveResource({ externalId: row.externalId }),
-      options.deadlineMs,
-    );
-    if (resource === undefined) {
-      await markUnresolved(row.id, 'forbidden', now);
-      return 'forbidden';
-    }
-    await saveResolvedMetadata(row.id, connection.id, resource, now);
-    return 'ok';
-  } catch (err) {
-    return recordCredentialedFailure(row, err, now, options.backoffMs);
-  }
-}
-
 /** Check whether `row` can be re-authorized under a connected actor right now. */
 function canAttemptEagerUnfurl(row: CredentialedResourceRow): boolean {
   return row.unfurlStatus === undefined || row.unfurlStatus === 'pending' || isRetryableStatus(row);
-}
-
-/**
- * Re-authorize an unresolved credentialed row when a connected actor discloses it, and eagerly
- * resolve its metadata under a tight deadline.
- *
- * @remarks
- * Leaves freshly created rows in `pending` when the disclosing actor has no active integration so
- * unconfigured workspaces incur zero unnecessary updates or provider calls.
- *
- * @param row - Newly inserted or existing `external_resource` row.
- * @param actorId - The disclosing actor saving the reference, or null when unknown.
- * @param options - Optional gateway, clock, and deadline overrides.
- * @returns True when `external_resource` changed status or metadata and search should re-index.
- */
-export async function resolveIfActorConnected(
-  row: CredentialedResourceRow,
-  actorId: string | null,
-  options: CredentialedUnfurlOptions = {},
-): Promise<boolean> {
-  const connectorProvider = eligibleConnectorForEager(row, actorId);
-  if (actorId === null || connectorProvider === undefined || !canAttemptEagerUnfurl(row)) {
-    return false;
-  }
-  const connection = await findDisclosingActorConnection(
-    row.organizationId,
-    actorId,
-    connectorProvider,
-  );
-  if (connection === undefined) return false;
-
-  const now = options.now ?? new Date();
-  if (isRetryableStatus(row) || row.createdBy !== actorId) {
-    const schema = await import('@docket/db');
-    await schema.db
-      .update(schema.externalResource)
-      .set({ createdBy: actorId, unfurlStatus: 'pending', unfurlAfter: now, unfurlError: null })
-      .where(eq(schema.externalResource.id, row.id));
-  }
-
-  try {
-    const outcome = await resolveCredentialedResourceRow(
-      { ...row, createdBy: actorId, unfurlAttempts: Math.max(1, row.unfurlAttempts) },
-      { ...options, now, deadlineMs: options.deadlineMs ?? EAGER_UNFURL_DEADLINE_MS },
-    );
-    return outcome !== 'failed';
-  } catch {
-    // Eager resolution is best-effort; transient errors leave the row pending for the sweep.
-    return false;
-  }
 }

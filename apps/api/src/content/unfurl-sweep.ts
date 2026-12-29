@@ -22,94 +22,11 @@ import {
   type CredentialedResourceRow,
 } from './credentialed-unfurl';
 
-/** How many rows one sweep pass claims. Bounded so a backlog drains steadily rather than in bursts. */
-const BATCH = 25;
-
-/** Give up after this many attempts; a URL that has failed five times is not about to succeed. */
-const MAX_ATTEMPTS = 5;
-
-/** How long a claimed row stays claimed before another worker may reclaim it. */
-const LEASE_MS = 60_000;
-
-/** How long resolved metadata is trusted before it is worth refetching. */
-const FRESH_MS = 24 * 60 * 60 * 1000;
-
-/** Exponential backoff, capped, matching `search/process-jobs.ts`. */
-function backoffMs(attempts: number): number {
-  return Math.min(60_000, 1000 * 2 ** Math.max(0, attempts - 1));
-}
-
 /** Outcome counts for one sweep pass, returned so the cron response is inspectable. */
 export interface UnfurlSweepResult {
   readonly claimed: number;
   readonly resolved: number;
   readonly failed: number;
-}
-
-/** Claimed `external_resource` fields needed to resolve either a connector or web URL. */
-interface ClaimedUnfurlRow extends CredentialedResourceRow {
-  readonly canonicalUrl: string;
-}
-
-/** Resolve one claimed row via either its owning connector API or the generic HTTP unfurler. */
-async function resolveClaimedRow(
-  row: ClaimedUnfurlRow,
-  unfurler: Unfurler,
-  gateway: ConnectorGateway,
-  now: Date,
-): Promise<'ok' | 'failed' | 'deferred'> {
-  const schema = await import('@docket/db');
-  // A source that needs a credential is resolved through its own API, never fetched over plain
-  // HTTP: an unauthenticated GET of a Drive, SharePoint, or Notion URL returns that product's
-  // sign-in page, which would title every such file "Sign in".
-  const definition = row.provider === 'web' ? undefined : resourceProviderById(row.provider);
-  if (definition?.resolution === 'credentialed') {
-    const outcome = await resolveCredentialedResourceRow(row, {
-      gateway,
-      now,
-      backoffMs: backoffMs(row.unfurlAttempts),
-    });
-    return outcome === 'ok' || outcome === 'failed' ? outcome : 'deferred';
-  }
-
-  const outcome = await unfurler.unfurl(row.canonicalUrl);
-  if (outcome.status === 'ok') {
-    await schema.db
-      .update(schema.externalResource)
-      .set({
-        unfurlStatus: 'ok',
-        title: outcome.metadata.title ?? null,
-        description: outcome.metadata.description ?? null,
-        siteName: outcome.metadata.siteName ?? null,
-        iconUrl: outcome.metadata.iconUrl ?? null,
-        thumbnailUrl: outcome.metadata.thumbnailUrl ?? null,
-        resourceType: outcome.metadata.resourceType,
-        unfurlError: null,
-        unfurlLeaseToken: null,
-        unfurlLeaseExpiresAt: null,
-        fetchedAt: now,
-        staleAfter: new Date(now.getTime() + FRESH_MS),
-      })
-      .where(eq(schema.externalResource.id, row.id));
-    return 'ok';
-  }
-
-  const exhausted = outcome.status === 'unsupported' || row.unfurlAttempts >= MAX_ATTEMPTS;
-  await schema.db
-    .update(schema.externalResource)
-    .set({
-      unfurlStatus: exhausted
-        ? outcome.status === 'unsupported'
-          ? 'unsupported'
-          : 'failed'
-        : 'pending',
-      unfurlError: outcome.status === 'failed' ? outcome.reason : 'unsupported',
-      unfurlAfter: new Date(now.getTime() + backoffMs(row.unfurlAttempts)),
-      unfurlLeaseToken: null,
-      unfurlLeaseExpiresAt: null,
-    })
-    .where(eq(schema.externalResource.id, row.id));
-  return 'failed';
 }
 
 /**
@@ -177,4 +94,87 @@ export async function sweepResourceUnfurls(
   );
 
   return { claimed: claimed.length, resolved, failed };
+}
+
+/** How many rows one sweep pass claims. Bounded so a backlog drains steadily rather than in bursts. */
+const BATCH = 25;
+
+/** Give up after this many attempts; a URL that has failed five times is not about to succeed. */
+const MAX_ATTEMPTS = 5;
+
+/** How long a claimed row stays claimed before another worker may reclaim it. */
+const LEASE_MS = 60_000;
+
+/** How long resolved metadata is trusted before it is worth refetching. */
+const FRESH_MS = 24 * 60 * 60 * 1000;
+
+/** Claimed `external_resource` fields needed to resolve either a connector or web URL. */
+interface ClaimedUnfurlRow extends CredentialedResourceRow {
+  readonly canonicalUrl: string;
+}
+
+/** Exponential backoff, capped, matching `search/process-jobs.ts`. */
+function backoffMs(attempts: number): number {
+  return Math.min(60_000, 1000 * 2 ** Math.max(0, attempts - 1));
+}
+
+/** Resolve one claimed row via either its owning connector API or the generic HTTP unfurler. */
+async function resolveClaimedRow(
+  row: ClaimedUnfurlRow,
+  unfurler: Unfurler,
+  gateway: ConnectorGateway,
+  now: Date,
+): Promise<'ok' | 'failed' | 'deferred'> {
+  const schema = await import('@docket/db');
+  // A source that needs a credential is resolved through its own API, never fetched over plain
+  // HTTP: an unauthenticated GET of a Drive, SharePoint, or Notion URL returns that product's
+  // sign-in page, which would title every such file "Sign in".
+  const definition = row.provider === 'web' ? undefined : resourceProviderById(row.provider);
+  if (definition?.resolution === 'credentialed') {
+    const outcome = await resolveCredentialedResourceRow(row, {
+      gateway,
+      now,
+      backoffMs: backoffMs(row.unfurlAttempts),
+    });
+    return outcome === 'ok' || outcome === 'failed' ? outcome : 'deferred';
+  }
+
+  const outcome = await unfurler.unfurl(row.canonicalUrl);
+  if (outcome.status === 'ok') {
+    await schema.db
+      .update(schema.externalResource)
+      .set({
+        unfurlStatus: 'ok',
+        title: outcome.metadata.title ?? null,
+        description: outcome.metadata.description ?? null,
+        siteName: outcome.metadata.siteName ?? null,
+        iconUrl: outcome.metadata.iconUrl ?? null,
+        thumbnailUrl: outcome.metadata.thumbnailUrl ?? null,
+        resourceType: outcome.metadata.resourceType,
+        unfurlError: null,
+        unfurlLeaseToken: null,
+        unfurlLeaseExpiresAt: null,
+        fetchedAt: now,
+        staleAfter: new Date(now.getTime() + FRESH_MS),
+      })
+      .where(eq(schema.externalResource.id, row.id));
+    return 'ok';
+  }
+
+  const exhausted = outcome.status === 'unsupported' || row.unfurlAttempts >= MAX_ATTEMPTS;
+  await schema.db
+    .update(schema.externalResource)
+    .set({
+      unfurlStatus: exhausted
+        ? outcome.status === 'unsupported'
+          ? 'unsupported'
+          : 'failed'
+        : 'pending',
+      unfurlError: outcome.status === 'failed' ? outcome.reason : 'unsupported',
+      unfurlAfter: new Date(now.getTime() + backoffMs(row.unfurlAttempts)),
+      unfurlLeaseToken: null,
+      unfurlLeaseExpiresAt: null,
+    })
+    .where(eq(schema.externalResource.id, row.id));
+  return 'failed';
 }

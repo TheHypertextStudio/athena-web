@@ -25,69 +25,6 @@ import type {
   StoredResource,
 } from './mention-ports';
 
-/** Collect the named Markdown columns of a loaded row. */
-function readProse(
-  row: Readonly<Record<string, unknown>>,
-  fields: readonly string[],
-): Record<string, string> {
-  const prose: Record<string, string> = {};
-  for (const field of fields) {
-    const value = row[field];
-    if (typeof value === 'string') prose[field] = value;
-  }
-  return prose;
-}
-
-/** Save a link and eagerly resolve credentialed metadata when the disclosing actor is connected. */
-async function findOrCreateResource(
-  draft: ResourceDraft,
-  gateway?: ConnectorGateway,
-): Promise<string | undefined> {
-  const schema = await import('@docket/db');
-  const inserted = await schema.db
-    .insert(schema.externalResource)
-    .values({
-      organizationId: draft.organizationId,
-      createdBy: draft.createdBy,
-      provider: draft.provider,
-      canonicalKey: draft.canonicalKey,
-      canonicalUrl: draft.canonicalUrl,
-      externalId: draft.externalId ?? null,
-      resourceType: draft.resourceType,
-    })
-    .onConflictDoNothing({
-      target: [schema.externalResource.organizationId, schema.externalResource.canonicalKey],
-    })
-    .returning();
-
-  const row =
-    inserted[0] ??
-    (
-      await schema.db
-        .select()
-        .from(schema.externalResource)
-        .where(
-          and(
-            eq(schema.externalResource.organizationId, draft.organizationId),
-            eq(schema.externalResource.canonicalKey, draft.canonicalKey),
-          ),
-        )
-        .limit(1)
-    )[0];
-  if (!row) return undefined;
-
-  const updated = await resolveIfActorConnected(
-    row,
-    draft.createdBy,
-    gateway ? { gateway } : undefined,
-  );
-  // Saved metadata belongs in the Library even while provider resolution is pending.
-  if (inserted[0] || updated) {
-    await enqueueSearchUpsert(draft.organizationId, 'external_resource', row.id);
-  }
-  return row.id;
-}
-
 /** Optional overrides when building Drizzle mention storage. */
 export interface DrizzleMentionStorageOptions {
   /** Override for the connector gateway used by eager credentialed unfurling in tests. */
@@ -177,6 +114,69 @@ export function createDrizzleMentionStorage(
     resources: createExternalResourceRepo(gateway),
     subjects: createSubjectReader(),
   };
+}
+
+/** Collect the named Markdown columns of a loaded row. */
+function readProse(
+  row: Readonly<Record<string, unknown>>,
+  fields: readonly string[],
+): Record<string, string> {
+  const prose: Record<string, string> = {};
+  for (const field of fields) {
+    const value = row[field];
+    if (typeof value === 'string') prose[field] = value;
+  }
+  return prose;
+}
+
+/** Save a link and eagerly resolve credentialed metadata when the disclosing actor is connected. */
+async function findOrCreateResource(
+  draft: ResourceDraft,
+  gateway?: ConnectorGateway,
+): Promise<string | undefined> {
+  const schema = await import('@docket/db');
+  const inserted = await schema.db
+    .insert(schema.externalResource)
+    .values({
+      organizationId: draft.organizationId,
+      createdBy: draft.createdBy,
+      provider: draft.provider,
+      canonicalKey: draft.canonicalKey,
+      canonicalUrl: draft.canonicalUrl,
+      externalId: draft.externalId ?? null,
+      resourceType: draft.resourceType,
+    })
+    .onConflictDoNothing({
+      target: [schema.externalResource.organizationId, schema.externalResource.canonicalKey],
+    })
+    .returning();
+
+  const row =
+    inserted[0] ??
+    (
+      await schema.db
+        .select()
+        .from(schema.externalResource)
+        .where(
+          and(
+            eq(schema.externalResource.organizationId, draft.organizationId),
+            eq(schema.externalResource.canonicalKey, draft.canonicalKey),
+          ),
+        )
+        .limit(1)
+    )[0];
+  if (!row) return undefined;
+
+  const updated = await resolveIfActorConnected(
+    row,
+    draft.createdBy,
+    gateway ? { gateway } : undefined,
+  );
+  // Saved metadata belongs in the Library even while provider resolution is pending.
+  if (inserted[0] || updated) {
+    await enqueueSearchUpsert(draft.organizationId, 'external_resource', row.id);
+  }
+  return row.id;
 }
 
 /** Create the Drizzle-backed external-resource repository. */

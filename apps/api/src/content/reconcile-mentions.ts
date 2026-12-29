@@ -43,11 +43,6 @@ export const MARKDOWN_FIELDS: Readonly<Record<MentionSubjectType, readonly strin
   team: ['description'],
 };
 
-/** Whether a source table carries prose the reconciler knows how to read. */
-function mentionSubjectFor(sourceTable: string): MentionSubjectType | undefined {
-  return sourceTable in MARKDOWN_FIELDS ? (sourceTable as MentionSubjectType) : undefined;
-}
-
 /** Re-deriving the references written in an entity's prose. */
 export interface MentionReconciler {
   /** Make the edges for one subject match its committed prose. */
@@ -61,6 +56,9 @@ export interface MentionReconciler {
   deleteForSubject(sourceTable: string, entityId: string): Promise<void>;
 }
 
+/** A reference the reconciler resolved, re-exported for the storage port's benefit. */
+export type { MentionRef };
+
 /**
  * Build a reconciler over the given storage.
  *
@@ -68,16 +66,6 @@ export interface MentionReconciler {
  * @returns The reconciler.
  */
 export function createMentionReconciler(storage: MentionStorage): MentionReconciler {
-  /**
-   * Resolve a `docket:` marker into an entity reference, refusing anything cross-tenant.
-   *
-   * @remarks
-   * Anyone who can write a description can write a marker naming another organization's task id.
-   * Creating that edge would make the hydrate endpoint an existence oracle for ids the author
-   * cannot see, so the target must be proven to live in the writing organization *before* the edge
-   * exists. Hydrate re-checks visibility independently at read time, because a grant can be revoked
-   * after the prose is written — neither gate alone is sufficient.
-   */
   async function entityTargetExists(
     organizationId: string,
     entityKind: MentionEntityKind,
@@ -86,13 +74,6 @@ export function createMentionReconciler(storage: MentionStorage): MentionReconci
     return storage.subjects.entityExists(organizationId, entityKind, entityId);
   }
 
-  /**
-   * Find or create the shared resource row for an external URL.
-   *
-   * @remarks
-   * Makes no network call. A brand-new row lands `pending` and the unfurl sweep resolves its
-   * metadata later, so writing a description never waits on a third party.
-   */
   async function resolveExternalResource(
     organizationId: string,
     createdBy: string | null,
@@ -111,7 +92,6 @@ export function createMentionReconciler(storage: MentionStorage): MentionReconci
     });
   }
 
-  /** Turn one authored link into an edge, or undefined when it is not a reference we can keep. */
   async function resolveLink(
     organizationId: string,
     createdBy: string | null,
@@ -120,16 +100,11 @@ export function createMentionReconciler(storage: MentionStorage): MentionReconci
     position: number,
   ): Promise<MentionDraft | undefined> {
     const marked = parseMentionMarker(link.href, link.title);
-
-    // A deliberate entity mention: verify the target is real and in-tenant, or drop the edge.
     if (marked?.kind === 'entity') {
       const exists = await entityTargetExists(organizationId, marked.entityKind, marked.entityId);
       if (!exists) return undefined;
       return { field, position, label: link.label, ref: marked, externalResourceId: undefined };
     }
-
-    // Everything else pointing outward is a reference, marker or not. That is what makes a plainly
-    // pasted URL carry metadata and appear in the Resources tab alongside chips.
     const url = marked?.kind === 'external' ? marked.url : link.href;
     const externalResourceId = await resolveExternalResource(organizationId, createdBy, url);
     if (externalResourceId === undefined) return undefined;
@@ -175,5 +150,7 @@ export function createMentionReconciler(storage: MentionStorage): MentionReconci
   };
 }
 
-/** A reference the reconciler resolved, re-exported for the storage port's benefit. */
-export type { MentionRef };
+/** Whether a source table carries prose the reconciler knows how to read. */
+function mentionSubjectFor(sourceTable: string): MentionSubjectType | undefined {
+  return sourceTable in MARKDOWN_FIELDS ? (sourceTable as MentionSubjectType) : undefined;
+}

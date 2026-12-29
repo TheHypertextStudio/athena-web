@@ -27,66 +27,18 @@ import { queryKeys } from '@/lib/query-keys';
 /** An external picker result, narrowed from the mention item union. */
 export type ExternalMentionItem = Extract<MentionItem, { origin: 'external' }>;
 
-/** The external card shape carried by {@link MentionCard}. */
-type ExternalMentionCard = Extract<MentionCard, { kind: 'external' }>;
-
-/**
- * Project a connected `@`-picker choice into an optimistic client-side mention card.
- *
- * @remarks
- * Keeps unsaved selections previewable in the active editor with zero server writes before the
- * author commits the prose.
- *
- * @param item - The external item selected in the picker.
- * @param orgId - The active organization id.
- * @returns An external mention card carrying the picker's metadata.
- */
-export function mentionCardFromExternalChoice(
-  item: ExternalMentionItem,
-  orgId: string,
-): ExternalMentionCard {
-  return {
-    kind: 'external',
-    url: item.url,
-    resource: {
-      id: item.id as ExternalMentionCard['resource']['id'],
-      organizationId: orgId as ExternalMentionCard['resource']['organizationId'],
-      provider: item.provider,
-      canonicalKey: item.id,
-      canonicalUrl: item.url,
-      externalId: null,
-      resourceType: item.resourceType,
-      title: item.title,
-      description: null,
-      siteName: null,
-      iconUrl: item.iconUrl,
-      thumbnailUrl: null,
-      mimeType: null,
-      ownerLabel: item.subtitle,
-      externalUpdatedAt: item.modifiedAt,
-      unfurlStatus: 'ok',
-      fetchedAt: null,
-    },
-  };
-}
-
-/** The batched hydrate response, as the RPC returns it. */
-type MentionHydrateResponse = Readonly<MentionHydrateOut>;
-
-/** What the provider exposes to the chips beneath it. */
-interface MentionHydrationValue {
-  readonly cards: ReadonlyMap<string, MentionCard>;
-  readonly register: (ref: MentionRef) => void;
-  readonly seed: (ref: MentionRef, card: MentionCard) => void;
-  readonly pending: boolean;
-}
-
-const MentionHydrationContext = createContext<MentionHydrationValue | undefined>(undefined);
-
 /** Props for {@link MentionHydrationProvider}. */
 export interface MentionHydrationProviderProps {
   readonly orgId: string;
   readonly children: React.ReactNode;
+}
+
+/** What a chip knows about its own preview. */
+export interface MentionCardState {
+  /** The resolved card, once the batch has answered. */
+  readonly card: MentionCard | undefined;
+  /** True while the surrounding batch is still in flight. */
+  readonly pending: boolean;
 }
 
 /**
@@ -156,14 +108,6 @@ export default function MentionHydrationProvider({
   );
 }
 
-/** What a chip knows about its own preview. */
-export interface MentionCardState {
-  /** The resolved card, once the batch has answered. */
-  readonly card: MentionCard | undefined;
-  /** True while the surrounding batch is still in flight. */
-  readonly pending: boolean;
-}
-
 /**
  * Read one reference's resolved card, registering it for the next batch if it is new.
  *
@@ -194,6 +138,62 @@ export function useSeedMentionCard(): (ref: MentionRef, card: MentionCard) => vo
   const context = useContext(MentionHydrationContext);
   return context?.seed ?? noopSeed;
 }
+
+/**
+ * Project a connected `@`-picker choice into an optimistic client-side mention card.
+ *
+ * @remarks
+ * Keeps unsaved selections previewable in the active editor with zero server writes before the
+ * author commits the prose.
+ *
+ * @param item - The external item selected in the picker.
+ * @param orgId - The active organization id.
+ * @returns An external mention card carrying the picker's metadata.
+ */
+export function mentionCardFromExternalChoice(
+  item: ExternalMentionItem,
+  orgId: string,
+): ExternalMentionCard {
+  return {
+    kind: 'external',
+    url: item.url,
+    resource: {
+      id: item.id as ExternalMentionCard['resource']['id'],
+      organizationId: orgId as ExternalMentionCard['resource']['organizationId'],
+      provider: item.provider,
+      canonicalKey: item.id,
+      canonicalUrl: item.url,
+      externalId: null,
+      resourceType: item.resourceType,
+      title: item.title,
+      description: null,
+      siteName: null,
+      iconUrl: item.iconUrl,
+      thumbnailUrl: null,
+      mimeType: null,
+      ownerLabel: item.subtitle,
+      externalUpdatedAt: item.modifiedAt,
+      unfurlStatus: 'ok',
+      fetchedAt: null,
+    },
+  };
+}
+
+/** The external card shape carried by {@link MentionCard}. */
+type ExternalMentionCard = Extract<MentionCard, { kind: 'external' }>;
+
+/** The batched hydrate response, as the RPC returns it. */
+type MentionHydrateResponse = Readonly<MentionHydrateOut>;
+
+/** What the provider exposes to the chips beneath it. */
+interface MentionHydrationValue {
+  readonly cards: ReadonlyMap<string, MentionCard>;
+  readonly register: (ref: MentionRef) => void;
+  readonly seed: (ref: MentionRef, card: MentionCard) => void;
+  readonly pending: boolean;
+}
+
+const MentionHydrationContext = createContext<MentionHydrationValue | undefined>(undefined);
 
 function noop(): void {
   // A chip outside a hydration provider renders from its stored label and never previews.

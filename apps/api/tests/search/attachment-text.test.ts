@@ -130,4 +130,14 @@ describe('attachmentText', () => {
     const oversized = await stored(strToU8('big'), 'text/plain');
     expect(await attachmentText({ ...oversized, byteSize: 26 * 1024 * 1024 })).toBeNull();
   });
+
+  it('decodes .md files uploaded as application/octet-stream', async () => {
+    const md = await stored(
+      strToU8('# Runbook\n\nRotate keys quarterly.'),
+      'application/octet-stream',
+    );
+    const text = await attachmentText({ ...md, fileName: 'runbook.md' });
+    expect(text).toContain('# Runbook');
+    expect(text).toContain('Rotate keys quarterly.');
+  });
 });

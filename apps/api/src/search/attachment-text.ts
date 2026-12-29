@@ -16,6 +16,7 @@ const MAX_READ_BYTES = 25 * 1024 * 1024;
 const SPARSE_PAGE_CHARS = 500;
 
 const PLAIN_TEXT = /^(text\/|application\/(json|xml|x-yaml|yaml|x-ndjson)\b)/;
+const MARKDOWN_EXT = /\.(?:md|markdown|mdx)$/i;
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 /** The parts of each non-spreadsheet Office format that hold its words. */
 const OFFICE_PARTS: Readonly<Record<string, RegExp>> = {
@@ -61,9 +62,12 @@ async function pdfText(bytes: Uint8Array, limit: number): Promise<string> {
 async function fileText(
   bytes: Uint8Array,
   mimeType: string,
+  fileName: string,
   limit: number,
 ): Promise<string | null> {
-  if (PLAIN_TEXT.test(mimeType)) return new TextDecoder().decode(bytes);
+  if (PLAIN_TEXT.test(mimeType) || MARKDOWN_EXT.test(fileName)) {
+    return new TextDecoder().decode(bytes);
+  }
   if (mimeType === 'application/pdf') return pdfText(bytes, limit);
   if (mimeType === XLSX_MIME) return extractSpreadsheetText(bytes, MAX_PART_BYTES);
   const parts = OFFICE_PARTS[mimeType];
@@ -89,7 +93,12 @@ export async function attachmentText(
   if (file.status !== 'available') return null;
   let text: string | null;
   try {
-    text = await fileText(file.bytes, (row.mimeType ?? '').toLowerCase(), limit);
+    text = await fileText(
+      file.bytes,
+      (row.mimeType ?? '').toLowerCase(),
+      row.fileName ?? '',
+      limit,
+    );
   } catch {
     return null;
   }

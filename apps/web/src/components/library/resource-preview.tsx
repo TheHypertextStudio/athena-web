@@ -9,6 +9,7 @@ import { workResourceFileHref } from '@/lib/use-work-resources';
 import type { LibraryFileMetadata, LibraryItem } from './resource-item-data';
 import { DocxViewer } from './viewers/docx-viewer';
 import { resolveApprovedEmbed } from './viewers/embed-registry';
+import { isMarkdownFile, MarkdownViewer } from './viewers/markdown-viewer';
 import { PdfViewer } from './viewers/pdf-viewer';
 import { SlideDeckViewer } from './viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from './viewers/spreadsheet-viewer';
@@ -55,7 +56,7 @@ export function ResourcePreview({ item, title }: ResourcePreviewProps): JSX.Elem
     if (filePreview) return filePreview;
   }
   return item.excerpt ? (
-    <Excerpt text={item.excerpt} markdown={mimeType.startsWith('text/markdown')} />
+    <Excerpt text={item.excerpt} markdown={isMarkdownFile(mimeType, metadata.fileName ?? '')} />
   ) : null;
 }
 
@@ -108,6 +109,9 @@ function renderDocumentViewer(
   fileName: string,
   title: string,
 ): JSX.Element | null {
+  if (isMarkdownFile(mimeType, fileName)) {
+    return <MarkdownViewer downloadUrl={downloadUrl} title={title} fileName={fileName} />;
+  }
   if (isSpreadsheet(mimeType, fileName)) {
     const normalizedMime =
       mimeType || (fileName.toLowerCase().endsWith('.csv') ? 'text/csv' : XLSX_MIME);

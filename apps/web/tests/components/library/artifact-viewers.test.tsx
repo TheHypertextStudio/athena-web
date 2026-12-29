@@ -5,6 +5,7 @@ import { strToU8, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DocxViewer } from '@/components/library/viewers/docx-viewer';
+import { isMarkdownFile, MarkdownViewer } from '@/components/library/viewers/markdown-viewer';
 import { SlideDeckViewer } from '@/components/library/viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from '@/components/library/viewers/spreadsheet-viewer';
 import { ResourceDetails } from '@/components/library/resource-details';
@@ -164,6 +165,45 @@ describe('artifact viewers', () => {
     expect(screen.getByRole('link', { name: /Open/i })).toHaveAttribute(
       'href',
       '/v1/orgs/org_1/deliverables/att_1/preview',
+    );
+  });
+
+  it('renders full .md files past 4000 chars with Preview/Source toggle and octet-stream detection', async () => {
+    expect(isMarkdownFile('application/octet-stream', 'handbook.md')).toBe(true);
+    expect(isMarkdownFile('text/plain', 'notes.MARKDOWN')).toBe(true);
+    expect(isMarkdownFile('text/plain', 'readme.txt')).toBe(false);
+
+    const padding = 'Paragraph body line. '.repeat(220);
+    const markdown = `# Handbook\n\n${padding}\n\n## Tail Section\n\nVisible past four thousand characters.`;
+    mockBytesResponse(strToU8(markdown));
+
+    render(
+      <MarkdownViewer
+        downloadUrl="/v1/orgs/org1/handbook.md"
+        title="Handbook"
+        fileName="handbook.md"
+      />,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Handbook' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tail Section' })).toBeInTheDocument();
+    expect(screen.getByText('Visible past four thousand characters.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Source' }));
+    expect(screen.getByText(/## Tail Section/)).toBeInTheDocument();
+  });
+
+  it('shows a download fallback when Markdown fails to load', async () => {
+    mockBytesResponse(strToU8('nope'), 500);
+    render(
+      <MarkdownViewer downloadUrl="/v1/orgs/org1/broken.md" title="Broken" fileName="broken.md" />,
+    );
+    expect(
+      await screen.findByText('Could not preview this Markdown document.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Download/i })).toHaveAttribute(
+      'href',
+      '/v1/orgs/org1/broken.md',
     );
   });
 });

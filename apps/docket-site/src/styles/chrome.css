@@ -472,7 +472,6 @@
   );
   --footer-mark-width: calc(var(--footer-left) - 2 * var(--footer-panel-padding-inline));
   --footer-mark-height: round(up, calc(var(--footer-mark-width) * 0.248851), 24px);
-  --footer-copy-gap: 8px;
   --footer-action-gap: 40px;
   --footer-brand-gap: round(down, clamp(48px, 8svh, 96px), 24px);
   --footer-outer-clearance: round(down, clamp(24px, 6svh, 72px), 24px);
@@ -556,20 +555,12 @@
 
 .footer-copy {
   display: grid;
-  gap: var(--footer-copy-gap);
 }
 
 .footer-invitation h2 {
   font-size: clamp(28px, 4.2vw, 60px);
   line-height: 72px;
   max-width: none;
-}
-
-.footer-copy > p {
-  margin: 0;
-  color: var(--footer-muted);
-  max-width: 34ch;
-  line-height: 24px;
 }
 
 .footer-invitation .button {
@@ -806,7 +797,6 @@
       calc(var(--footer-width) + 24px - 2 * var(--footer-panel-padding-inline)),
       528px
     );
-    --footer-copy-gap: 0px;
     --footer-action-gap: 24px;
     --footer-logo-clearance: round(down, clamp(48px, 7svh, 96px), 24px);
     --footer-brand-gap: round(down, clamp(24px, 5svh, 48px), 24px);

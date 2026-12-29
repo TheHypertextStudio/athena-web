@@ -80,9 +80,21 @@ The Quick Capture modal contains these ordered fields:
 2. **Destination:** Show workspace, team, and optional project or parent pickers pre-filled from the channel's binding when one exists. Render every label through `Organization.vocabulary`.
 3. **Owner and timing:** Provide an assignee picker (defaulting to the capturing user or left unassigned), priority, and an optional target date.
 4. **Add to Today:** Include an unchecked-by-default toggle that adds the created Task to today's unaccepted or accepted daily plan.
-5. **Attached context preview:** Show a compact read-only summary with channel name, message author, timestamp, and permalink for the `slack_thread` attachment created alongside the Task.
+5. **Also post card to `#<channel>`:** Show a checkbox pre-selected by the contextual broadcast rules below with one short reason line underneath (for example, `Checked: fresh request in bound channel`, `Unchecked: personal workspace`, `Unchecked: captured inside a thread`, or `Unchecked: burst cooldown active`). Disable the checkbox when a hard privacy block applies. Otherwise let the user flip it before submitting.
+6. **Attached context preview:** Show a compact read-only summary with channel name, message author, timestamp, and permalink for the `slack_thread` attachment created alongside the Task.
 
-On submission, Docket commits the Task, creates the `slack_thread` attachment, records unlinked Slack authors as `source-person` references, and posts one compact Live Anchor Card in the originating thread. The Anchor Card carries the Task key, title, workflow state dot, assignee, target date, and an `Open in Docket` button plus a compact overflow menu (`Assign to me`, `Change status`, `Add to Today`, `Start timer`). Rapid edits inside Docket coalesce over a 15-to-30-second debounce window before updating the Anchor Card via `chat.update`. When the Task completes, the Automations engine adds a `:white_check_mark:` reaction to the source message (`slack.react`) and updates the Anchor Card to Done with an optional one-line completion receipt.
+On submission, Docket commits the Task, creates the `slack_thread` attachment, records unlinked Slack authors as `source-person` references, and posts one compact Live Anchor Card in the originating thread (optionally broadcast into the channel with `reply_broadcast: true`). The Anchor Card carries the Task key, title, workflow state dot, assignee, target date, and an `Open in Docket` button plus a compact overflow menu (`Assign to me`, `Change status`, `Add to Today`, `Start timer`). Rapid edits inside Docket coalesce over a 15-to-30-second debounce window before updating the Anchor Card via `chat.update` without adding new messages. When the Task completes, the Automations engine adds a `:white_check_mark:` reaction to the source message (`slack.react`) and updates the Anchor Card to Done with an optional one-line completion receipt. Teams can also configure a lifecycle automation rule (`slack.replyThread` with `reply_broadcast: true`) to broadcast one concise completion receipt when a bound-channel task closes with an attached deliverable.
+
+Docket decides the initial `Also post card to #<channel>` state with a deterministic six-step cascade evaluated from top to bottom with zero model calls:
+
+| Order | Rule                             | Condition                                                                                                                                                                           | Placement                                                                              |
+| ----- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 1     | Privacy block                    | Destination is a personal workspace, a private-visibility record, or an org that does not match the channel's linked org                                                            | Ephemeral confirmation or private thread reply (never broadcast; checkbox disabled)    |
+| 2     | Channel admin override           | Bound channel sets `Always thread` or `Always broadcast`                                                                                                                            | Follow channel setting (still subject to Rule 1)                                       |
+| 3     | Thread depth and staleness guard | Source message is inside an existing thread, is older than 2 hours, or already has 5 or more newer channel messages below it                                                        | Thread reply so Docket never drops an out-of-context card at the bottom of the channel |
+| 4     | Burst cooldown                   | Docket already broadcast 2 or more Anchor Cards in the same channel during the last 10 minutes                                                                                      | Thread reply so post-meeting triage never floods the room                              |
+| 5     | Contextual broadcast             | Fresh top-level shared org message where the channel is bound to the destination object, the Task is assigned to someone other than the capturer, or priority is `high` or `urgent` | Channel broadcast (`reply_broadcast: true`)                                            |
+| 6     | Default fallback                 | Self-assigned `medium`, `low`, or `none` priority capture in an unbound channel                                                                                                     | Thread reply                                                                           |
 
 ### 4.2 Opt-in bidirectional bound threads
 
@@ -141,7 +153,7 @@ Close the gap documented in [`task-activity-sessions.md`](../../engineering/spec
 
 Preserve the existing three-owner personal settings separation (`Work schedule`, `Places`, `Connected accounts`).
 
-- **Org Settings → Connections → Slack** owns the workspace bot install, channel-to-work-object bindings, default capture emoji (any standard or custom emoji), Focus status privacy ceiling, public unfurl visibility rules, Canvas refresh toggle, and workspace Slack automation rules.
+- **Org Settings → Connections → Slack** owns the workspace bot install, channel-to-work-object bindings, per-channel Anchor Card broadcast mode (`Contextual (default)`, `Always broadcast`, `Always thread`), default capture emoji (any standard or custom emoji), Focus status privacy ceiling, public unfurl visibility rules, Canvas refresh toggle, and workspace Slack automation rules.
 - **Personal Settings → Connections → Slack** owns the user's `xoxp-` link, Focus/timebox status toggle, DND snooze toggle, status privacy level (bounded by the org ceiling), personal-workspace title disclosure toggle, Work Schedule/Place sync toggle, personal capture emoji override, and the opt-in Personal Capture/Stream tier.
 - **Personal Settings → Notifications** registers the user's Slack DM as a `contact_point` inside [`notification-service.md`](../../engineering/specs/notification-service.md), obeying quiet hours, Focus suppression, and durable `notification_delivery` tracking.
 
@@ -180,7 +192,7 @@ Athena features stay out of Phases 1 through 3 so the team ships a fast, determi
 
 1. **Single Slack app manifest.** Keep room in the same app manifest to add `assistant:write`, `assistant_thread_started`, `assistant_thread_context_changed`, and streaming message APIs (`chat.startStream`, `chat.appendStream`, `chat.stopStream`) later without splitting bot and user installs.
 2. **Dormant adapter preserved.** Leave [`agent-surface-slack.ts`](../../../packages/integrations/src/agent-surface-slack.ts) registered inside `agentSurfaceAdapters` behind its current fail-closed publisher in [`external-agent-publisher.ts`](../../../apps/api/src/lib/external-agent-publisher.ts). Phase 4 will reuse the same `xoxb-` install, Better Auth identity link, signed control tokens, and `inbound_event` WAL defined in [`athena-agent.md`](../../engineering/specs/athena-agent.md).
-3. **Explicit UI slots.** Reserve a secondary `Draft with Athena` slot next to `Create` in the Quick Capture modal (creating pending Suggestions rather than auto-tasks), an `Ask Athena for context` button beside teammate context delegation in App Home `Needs you`, and a top-slot card in the Today strip for Directive Posture checks from [`curfew-integration.md`](../../engineering/specs/curfew-integration.md).
+3. **Explicit UI slots.** Reserve a secondary `Draft with Athena` slot next to `Create` in the Quick Capture modal (creating pending Suggestions rather than auto-tasks), an `Ask Athena for context` button beside teammate context delegation in App Home `Needs you`, and a top-slot card in the Today strip for Directive Posture checks from [`curfew-integration.md`](../../engineering/specs/curfew-integration.md). In Phase 4, thread synthesis can also pass a team-commitment or personal-note hint into the `Also post card to #<channel>` pre-selection while keeping the privacy block (Rule 1) and burst cooldown (Rule 4) as server-enforced hard guards.
 4. **Untrusted content and external-send safety.** Treat every fetched Slack payload as untrusted text behind provenance wrappers now. When Phase 4 adds Huddle note synthesis and Slack Connect channels, apply the exact approval-gated outbound boundary from [`athena-inbound-mail.md`](../../engineering/athena-inbound-mail.md) so external replies always require human approval of the exact message snapshot inside Docket.
 
 ## 8. Phased rollout and acceptance metrics
@@ -215,15 +227,12 @@ Measure success with five concrete behavioral metrics rather than raw install co
 - **Unfurl safety rate:** Zero confirmed cross-tenant or private-title disclosures in production and automated security tests.
 - **Focus sync adoption:** Share of active Immersive Focus users who enable presence/DND sync and keep it enabled after 14 days.
 
-## 9. Decisions and open question
+## 9. Settled decisions
 
-Four product decisions are settled as of 2026-12-28:
+All five product decisions are settled as of 2026-12-28. The brief is ready for the Phase 1 engineering specification.
 
 1. **Capture emoji.** Workspaces and users pick any standard or custom Slack emoji for reaction capture.
 2. **Focus presence privacy default.** Focus sync supports all three levels (`Focusing`, project name, exact task title), defaults to the highest level the org privacy ceiling permits for org work, and defaults to generic (`Focusing`) for personal-workspace work unless the user opts in.
 3. **Slack Marketplace launch target.** Target App Directory release at the end of January 2027 so Marketplace rate tiers are live at launch.
 4. **Plan gating.** Free includes Capture, `slack_thread` attachments, Live Anchor Cards, Link Unfurling, App Home, presence sync, and slash commands. Paid includes living Canvases, Workflow Builder steps, opt-in bound threads, and Phase 4 Athena features.
-
-One decision remains open before engineering writes the Phase 1 implementation spec:
-
-1. **Anchor Card placement on top-level captures.** Choose whether capturing a top-level message posts its Live Anchor Card as a thread reply (quieter channel feed), broadcasts it into the main channel via `reply_broadcast: true` (inline visibility between messages), or defaults to a thread reply with a `Post card to channel` toggle inside the Quick Capture modal.
+5. **Contextual Anchor Card placement.** Evaluate the six-step deterministic cascade in Section 4.1 (privacy block, channel admin override, thread-depth and staleness guard, burst cooldown, contextual broadcast triggers, and thread-reply fallback) to pre-select the `Also post card to #<channel>` modal checkbox with one plain-language reason line. Org admins can override each bound channel to `Contextual (default)`, `Always broadcast`, or `Always thread`.

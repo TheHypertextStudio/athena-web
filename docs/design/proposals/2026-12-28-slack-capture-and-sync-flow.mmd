@@ -11,11 +11,11 @@ sequenceDiagram
     Edge ->> Edge: Verify v0 signature and append inbound_event row
     Edge -->> Slack: Return HTTP 200 within 3 seconds
     Edge ->> Slack: Open Quick Capture modal with channel binding defaults
-    SlackUser ->> Slack: Confirm title, destination, and optional Add to Today
+    SlackUser ->> Slack: Confirm title, destination, Add to Today, and broadcast toggle
     Slack ->> Edge: Submit modal payload
     Edge ->> Core: Commit Task, slack_thread attachment, and source-person author
     Core -->> Edge: Return canonical Task ID and current state
-    Edge ->> Slack: Post one compact Live Anchor Card in the thread (chat.postMessage)
+    Edge ->> Slack: Post Live Anchor Card as thread reply or contextual channel broadcast (chat.postMessage)
 
     WebUser ->> Core: Update status, assignee, or target date in Docket
     Core ->> Edge: Emit canonical task change event

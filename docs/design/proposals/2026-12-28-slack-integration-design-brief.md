@@ -72,7 +72,7 @@ Six Slack surfaces cover capture, live visibility, Hub decisions, team alignment
 
 ### 4.1 Capture and Live Anchor Cards
 
-A person can turn any Slack message into Docket work through a Message Shortcut (`Create in Docket`) or an opt-in capture reaction configured per workspace or user. Both triggers run the sequence in [`2026-12-28-slack-capture-and-sync-flow.mmd`](2026-12-28-slack-capture-and-sync-flow.mmd).
+A person can turn any Slack message into Docket work through a Message Shortcut (`Create in Docket`) or a capture reaction. Workspaces and individual users choose any standard or custom Slack emoji for reaction capture rather than locking to one forced default. Both triggers run the sequence in [`2026-12-28-slack-capture-and-sync-flow.mmd`](2026-12-28-slack-capture-and-sync-flow.mmd).
 
 The Quick Capture modal contains these ordered fields:
 
@@ -121,7 +121,7 @@ Org admins bind a Slack channel to one Docket Project, Initiative, Program, or T
 
 Personal presence sync maps Docket's existing time and schedule state directly to Slack without letting Slack edit Docket:
 
-- **Focus and timebox sync.** Starting an Immersive Focus session or entering a pinned block sets Slack status with an explicit `status_expiration` timestamp and optionally enables `dnd.setSnooze` for the block's duration. Users choose one of three privacy levels: generic (`Focusing`), project name (`Focusing · Q1 Launch`), or exact task title.
+- **Focus and timebox sync.** Starting an Immersive Focus session or entering a pinned block sets Slack status with an explicit `status_expiration` timestamp and optionally enables `dnd.setSnooze` for the block's duration. Users choose among three privacy levels: generic (`Focusing`), project name (`Focusing · Q1 Launch`), or exact task title. Org admins set an org-level privacy ceiling (`Generic only`, `Up to project name`, or `Allow task titles`). For work in that org, Focus sync defaults to the highest detail level the org ceiling permits. Tasks from a personal workspace default to generic (`Focusing`) unless the user opts in to showing personal titles in a work Slack.
 - **Work Schedule and Places sync.** Dated days off and active saved Places from [`work-schedule.md`](../../core/work-schedule.md) set matching OOO or working-location Slack statuses (for example, `Working from Studio` or `Mobile`). Manual Slack status edits never alter Docket's canonical schedule.
 - **Slash command grammar.** Register `/docket` with six fast subcommands: `/docket capture [title]`, `/docket now`, `/docket focus [minutes]`, `/docket pause`, `/docket done`, and `/docket link`. Personal commands invoked inside public channels reply ephemerally so private schedules stay private.
 
@@ -141,8 +141,8 @@ Close the gap documented in [`task-activity-sessions.md`](../../engineering/spec
 
 Preserve the existing three-owner personal settings separation (`Work schedule`, `Places`, `Connected accounts`).
 
-- **Org Settings → Connections → Slack** owns the workspace bot install, channel-to-work-object bindings, default capture emoji, public unfurl visibility rules, Canvas refresh toggle, and workspace Slack automation rules.
-- **Personal Settings → Connections → Slack** owns the user's `xoxp-` link, Focus/timebox status toggle, DND snooze toggle, status privacy tier, Work Schedule/Place sync toggle, personal capture reaction, and the opt-in Personal Capture/Stream tier.
+- **Org Settings → Connections → Slack** owns the workspace bot install, channel-to-work-object bindings, default capture emoji (any standard or custom emoji), Focus status privacy ceiling, public unfurl visibility rules, Canvas refresh toggle, and workspace Slack automation rules.
+- **Personal Settings → Connections → Slack** owns the user's `xoxp-` link, Focus/timebox status toggle, DND snooze toggle, status privacy level (bounded by the org ceiling), personal-workspace title disclosure toggle, Work Schedule/Place sync toggle, personal capture emoji override, and the opt-in Personal Capture/Stream tier.
 - **Personal Settings → Notifications** registers the user's Slack DM as a `contact_point` inside [`notification-service.md`](../../engineering/specs/notification-service.md), obeying quiet hours, Focus suppression, and durable `notification_delivery` tracking.
 
 ### 5.4 People, Focus, Inbox, and Android coexistence
@@ -194,6 +194,19 @@ Ship four vertical waves so every phase delivers standalone value and tests real
 | Phase 3: Team and Org Velocity        | Channel-to-work-object bindings, living read-only Canvases, opt-in bound threads, `source: 'slack'` automation projections, `task.route`, `process.start`, `slack.postMessage`, `slack.react`, `slack.replyThread`, Workflow Builder steps, Android `com.Slack` dedup | Repeated thread events converge onto one `inbound_task_route` row; zero duplicate triage rows when Android and Slack both observe one workspace; Canvas updates remain strictly read-only |
 | Phase 4: Athena Activation (deferred) | AI Assistant split-pane, dynamic suggested prompts, streaming responses, Block Kit `proposalGroupId` editing, thread-to-suggestion synthesis, Huddle follow-ups, Directive Posture DMs, approval-gated Slack Connect                                                  | Passes untrusted-content injection tests and human-approval gating regardless of autonomy dial                                                                                            |
 
+Target Slack Marketplace (App Directory) release for the end of January 2027. Prepare App Directory review artifacts and final scope lists during Phases 1 and 2 so higher Marketplace `conversations.history` rate tiers are active at launch.
+
+### Plan gating
+
+Free and Paid tiers split along individual source-of-truth workflows versus team-wide automation and assistant features:
+
+| Tier | Included capabilities                                                                                                                                                                                                                                    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free | Quick Capture (Message Shortcut and chosen capture emoji), `slack_thread` attachments, Live Anchor Cards, permission-safe Link Unfurling, App Home (`Today`, `Needs you`, `Working`, `Since`), Focus and Work Schedule presence sync, and slash commands |
+| Paid | Living read-only Channel Canvases, Slack Workflow Builder custom steps, opt-in bidirectional bound threads, and Phase 4 Athena assistant capabilities                                                                                                    |
+
+### Success metrics
+
 Measure success with five concrete behavioral metrics rather than raw install counts:
 
 - **Capture-to-open ratio:** Share of Tasks created from Slack that are opened in Docket within 48 hours.
@@ -202,12 +215,15 @@ Measure success with five concrete behavioral metrics rather than raw install co
 - **Unfurl safety rate:** Zero confirmed cross-tenant or private-title disclosures in production and automated security tests.
 - **Focus sync adoption:** Share of active Immersive Focus users who enable presence/DND sync and keep it enabled after 14 days.
 
-## 9. Open decisions
+## 9. Decisions and open question
 
-Five product decisions remain open before engineering writes the Phase 1 implementation spec:
+Four product decisions are settled as of 2026-12-28:
 
-1. **Default capture emoji.** Decide whether workspaces install a custom `:docket:` emoji by default or require choosing an existing emoji such as `:pushpin:` (which risks colliding with Slack channel pinning).
-2. **Anchor Card placement on top-level captures.** Decide whether capturing a top-level message posts its Anchor Card as a thread reply (quieter) or broadcasts it into the main channel (higher team visibility).
-3. **Default Focus presence privacy level.** Choose whether initial Focus sync defaults to generic (`Focusing`) or project name (`Focusing · <Project>`).
-4. **Slack Marketplace listing timing.** Decide whether to submit for App Directory review during Phase 2 so higher `conversations.history` rate tiers are active before Phase 3 bound-thread and thread-drawer volume grows.
-5. **Plan gating boundary.** Confirm which capabilities ship on Free plans (proposed: Capture, `slack_thread` attachments, Anchor Cards, Link Unfurling, App Home) and which require Paid plans (proposed: living Canvases, Workflow Builder steps, opt-in bound threads, Phase 4 Athena features).
+1. **Capture emoji.** Workspaces and users pick any standard or custom Slack emoji for reaction capture.
+2. **Focus presence privacy default.** Focus sync supports all three levels (`Focusing`, project name, exact task title), defaults to the highest level the org privacy ceiling permits for org work, and defaults to generic (`Focusing`) for personal-workspace work unless the user opts in.
+3. **Slack Marketplace launch target.** Target App Directory release at the end of January 2027 so Marketplace rate tiers are live at launch.
+4. **Plan gating.** Free includes Capture, `slack_thread` attachments, Live Anchor Cards, Link Unfurling, App Home, presence sync, and slash commands. Paid includes living Canvases, Workflow Builder steps, opt-in bound threads, and Phase 4 Athena features.
+
+One decision remains open before engineering writes the Phase 1 implementation spec:
+
+1. **Anchor Card placement on top-level captures.** Choose whether capturing a top-level message posts its Live Anchor Card as a thread reply (quieter channel feed), broadcasts it into the main channel via `reply_broadcast: true` (inline visibility between messages), or defaults to a thread reply with a `Post card to channel` toggle inside the Quick Capture modal.

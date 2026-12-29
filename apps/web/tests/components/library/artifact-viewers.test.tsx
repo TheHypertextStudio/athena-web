@@ -1,0 +1,169 @@
+import { TooltipProvider } from '@docket/ui/primitives';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { strToU8, zipSync } from 'fflate';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { DocxViewer } from '@/components/library/viewers/docx-viewer';
+import { SlideDeckViewer } from '@/components/library/viewers/slide-deck-viewer';
+import { SpreadsheetViewer } from '@/components/library/viewers/spreadsheet-viewer';
+import { ResourceDetails } from '@/components/library/resource-details';
+import type { LibraryItem } from '@/components/library/resource-item-data';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function mockBytesResponse(bytes: Uint8Array, status = 200): void {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(new Uint8Array(bytes), {
+      status,
+      headers: { 'content-length': String(bytes.byteLength) },
+    }),
+  );
+}
+
+describe('artifact viewers', () => {
+  it('renders a multi-sheet xlsx workbook and switches between sheets', async () => {
+    const xlsx = zipSync({
+      'xl/workbook.xml': strToU8(
+        '<workbook><sheets><sheet name="Summary" r:id="rId1"/><sheet name="Costs" r:id="rId2"/></sheets></workbook>',
+      ),
+      'xl/_rels/workbook.xml.rels': strToU8(
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>',
+      ),
+      'xl/worksheets/sheet1.xml': strToU8(
+        '<worksheet><sheetData>' +
+          '<row r="1"><c r="A1" t="inlineStr"><is><t>Quarter</t></is></c><c r="B1" t="inlineStr"><is><t>Revenue</t></is></c></row>' +
+          '<row r="2"><c r="A2" t="inlineStr"><is><t>Q1</t></is></c><c r="B2"><v>425000</v></c></row>' +
+          '</sheetData></worksheet>',
+      ),
+      'xl/worksheets/sheet2.xml': strToU8(
+        '<worksheet><sheetData>' +
+          '<row r="1"><c r="A1" t="inlineStr"><is><t>Item</t></is></c><c r="B1" t="inlineStr"><is><t>Amount</t></is></c></row>' +
+          '<row r="2"><c r="A2" t="inlineStr"><is><t>Infra</t></is></c><c r="B2"><v>12000</v></c></row>' +
+          '</sheetData></worksheet>',
+      ),
+    });
+    mockBytesResponse(xlsx);
+    render(
+      <SpreadsheetViewer
+        downloadUrl="/v1/orgs/org1/file"
+        mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        title="Budget"
+        fileName="budget.xlsx"
+      />,
+    );
+    expect(await screen.findByText('425000')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Costs' }));
+    expect(await screen.findByText('12000')).toBeInTheDocument();
+  });
+
+  it('renders a csv file as a grid and shows a fallback download banner on fetch error', async () => {
+    mockBytesResponse(strToU8('Metric,Value\nLatency,42\n'));
+    const { rerender } = render(
+      <SpreadsheetViewer
+        downloadUrl="/v1/orgs/org1/metrics.csv"
+        mimeType="text/csv"
+        title="Metrics"
+        fileName="metrics.csv"
+      />,
+    );
+    expect(await screen.findByText('Latency')).toBeInTheDocument();
+    expect(screen.getByText('42')).toBeInTheDocument();
+
+    mockBytesResponse(new Uint8Array(), 500);
+    rerender(
+      <SpreadsheetViewer
+        downloadUrl="/v1/orgs/org1/broken.csv"
+        mimeType="text/csv"
+        title="Broken"
+        fileName="broken.csv"
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Could not preview this spreadsheet.')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: /Download/i })).toHaveAttribute(
+      'href',
+      '/v1/orgs/org1/broken.csv',
+    );
+  });
+
+  it('navigates pptx slides and toggles speaker notes', async () => {
+    const pptx = zipSync({
+      'ppt/slides/slide1.xml': strToU8(
+        '<p:sld><p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><a:p><a:t>Overview</a:t></a:p></p:sp></p:sld>',
+      ),
+      'ppt/slides/slide2.xml': strToU8(
+        '<p:sld><p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><a:p><a:t>Roadmap</a:t></a:p></p:sp></p:sld>',
+      ),
+      'ppt/notesSlides/notesSlide1.xml': strToU8(
+        '<p:notes><a:p><a:t>Open with retention numbers.</a:t></a:p></p:notes>',
+      ),
+    });
+    mockBytesResponse(pptx);
+    render(
+      <TooltipProvider>
+        <SlideDeckViewer
+          downloadUrl="/v1/orgs/org1/deck.pptx"
+          title="Board deck"
+          fileName="deck.pptx"
+        />
+      </TooltipProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Speaker notes/i }));
+    expect(screen.getByText('Open with retention numbers.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(screen.getByRole('heading', { name: 'Roadmap' })).toBeInTheDocument();
+  });
+
+  it('renders formatted docx sections and tables', async () => {
+    const docx = zipSync({
+      'word/document.xml': strToU8(
+        '<w:document><w:body>' +
+          '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Architecture Memo</w:t></w:r></w:p>' +
+          '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Key finding</w:t></w:r></w:p>' +
+          '</w:body></w:document>',
+      ),
+    });
+    mockBytesResponse(docx);
+    render(<DocxViewer downloadUrl="/v1/orgs/org1/memo.docx" title="Memo" fileName="memo.docx" />);
+    expect(await screen.findByRole('heading', { name: 'Architecture Memo' })).toBeInTheDocument();
+    expect(screen.getByText('Key finding').tagName).toBe('STRONG');
+  });
+
+  it('exposes inline PDF Open link for comment and update deliverables', () => {
+    const item = {
+      orgId: 'org_1',
+      id: 'att_1',
+      title: 'Review.pdf',
+      sourceUrl: null,
+      description: null,
+      updatedAt: new Date().toISOString(),
+      usedIn: [],
+      usedBy: { total: 0, groups: [] },
+      excerpt: null,
+      metadata: {
+        kind: 'file',
+        subjectType: 'comment',
+        subjectId: 'cmt_1',
+        fileName: 'Review.pdf',
+        mimeType: 'application/pdf',
+        byteSize: 2048,
+        downloadUrl: '/v1/orgs/org_1/deliverables/att_1/download',
+      },
+    } as unknown as LibraryItem;
+
+    render(
+      <TooltipProvider>
+        <ResourceDetails item={item} />
+      </TooltipProvider>,
+    );
+    expect(screen.getByRole('link', { name: /Open/i })).toHaveAttribute(
+      'href',
+      '/v1/orgs/org_1/deliverables/att_1/preview',
+    );
+  });
+});

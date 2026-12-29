@@ -1,5 +1,6 @@
 /** `@docket/api` — the words inside an uploaded file, for the search index. */
 import type { attachment } from '@docket/db';
+import { extractSpreadsheetText } from '@docket/markdown-tree/office';
 import { strFromU8, unzipSync } from 'fflate';
 import { extractText, getDocumentProxy } from 'unpdf';
 
@@ -15,11 +16,11 @@ const MAX_READ_BYTES = 25 * 1024 * 1024;
 const SPARSE_PAGE_CHARS = 500;
 
 const PLAIN_TEXT = /^(text\/|application\/(json|xml|x-yaml|yaml|x-ndjson)\b)/;
-/** The parts of each Office format that hold its words. */
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+/** The parts of each non-spreadsheet Office format that hold its words. */
 const OFFICE_PARTS: Readonly<Record<string, RegExp>> = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
     /^word\/(document|footnotes|endnotes)\.xml$/,
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': /^xl\/sharedStrings\.xml$/,
   'application/vnd.openxmlformats-officedocument.presentationml.presentation':
     /^ppt\/(slides|notesSlides)\/[^/]+\.xml$/,
 };
@@ -64,6 +65,7 @@ async function fileText(
 ): Promise<string | null> {
   if (PLAIN_TEXT.test(mimeType)) return new TextDecoder().decode(bytes);
   if (mimeType === 'application/pdf') return pdfText(bytes, limit);
+  if (mimeType === XLSX_MIME) return extractSpreadsheetText(bytes, MAX_PART_BYTES);
   const parts = OFFICE_PARTS[mimeType];
   return parts ? officeText(bytes, parts) : null;
 }

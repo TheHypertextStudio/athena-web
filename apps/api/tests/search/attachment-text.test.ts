@@ -93,4 +93,41 @@ describe('attachmentText', () => {
     expect(text).toHaveLength(INDEXED_TEXT_LIMIT);
     expect(text?.startsWith('ab ')).toBe(true);
   });
+
+  it('indexes numeric-only, multi-sheet, date, boolean, inline string, and cached formula xlsx cells', async () => {
+    const bytes = zipSync({
+      'xl/workbook.xml': strToU8(
+        '<workbook><sheets><sheet name="Budget" r:id="rId1"/><sheet name="Totals" r:id="rId2"/></sheets></workbook>',
+      ),
+      'xl/_rels/workbook.xml.rels': strToU8(
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>',
+      ),
+      'xl/styles.xml': strToU8(
+        '<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>',
+      ),
+      'xl/worksheets/sheet1.xml': strToU8(
+        '<worksheet><sheetData>' +
+          '<row r="1"><c r="A1"><v>987654</v></c><c r="B1" s="1"><v>46023</v></c><c r="C1" t="b"><v>1</v></c></row>' +
+          '<row r="2"><c r="A2" t="inlineStr"><is><t>Northline</t></is></c><c r="B2"><f>A1*2</f><v>1975308</v></c></row>' +
+          '</sheetData></worksheet>',
+      ),
+      'xl/worksheets/sheet2.xml': strToU8(
+        '<worksheet><sheetData><row r="1"><c r="A1"><v>42</v></c></row></sheetData></worksheet>',
+      ),
+    });
+    const text = await attachmentText(await stored(bytes, `${OFFICE}.spreadsheetml.sheet`));
+    expect(text).toContain('987654');
+    expect(text).toContain('2026-01-01');
+    expect(text).toContain('TRUE');
+    expect(text).toContain('Northline');
+    expect(text).toContain('1975308');
+    expect(text).toContain('42');
+  });
+
+  it('returns null for malformed xlsx archives and oversized attachments', async () => {
+    const malformed = await stored(strToU8('corrupt'), `${OFFICE}.spreadsheetml.sheet`);
+    expect(await attachmentText(malformed)).toBeNull();
+    const oversized = await stored(strToU8('big'), 'text/plain');
+    expect(await attachmentText({ ...oversized, byteSize: 26 * 1024 * 1024 })).toBeNull();
+  });
 });

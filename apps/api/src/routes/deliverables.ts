@@ -114,7 +114,7 @@ export const deliverableRoutes = new Hono<AppEnv>()
       const row = await readableDeliverable(orgId, actorId, c.req.valid('param').id);
       const mimeType = row.mimeType?.toLowerCase() ?? '';
       if (
-        !/^(image\/(?:jpeg|png|gif|webp)|audio\/(?:mpeg|mp4|ogg|wav|webm)|video\/(?:mp4|ogg|webm))$/u.test(
+        !/^(application\/pdf|image\/(?:jpeg|png|gif|webp)|audio\/(?:mpeg|mp4|ogg|wav|webm)|video\/(?:mp4|ogg|webm))$/u.test(
           mimeType,
         )
       )

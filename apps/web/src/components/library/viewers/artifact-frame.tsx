@@ -1,0 +1,130 @@
+'use client';
+
+/** Shared frame, utility bar, loading skeleton, and fallback states for inline artifact viewers. */
+import { InlineBanner } from '@docket/ui/components';
+import { Download } from '@docket/ui/icons';
+import { Button, Separator, Skeleton, Surface } from '@docket/ui/primitives';
+import type { JSX, KeyboardEventHandler, ReactNode } from 'react';
+
+/** Props for {@link ArtifactFrame}. */
+export interface ArtifactFrameProps {
+  /** Short format or position telemetry shown in Plex Mono on the left side of the utility bar. */
+  readonly meta: ReactNode;
+  /** Controls placed on the right side of the utility bar (pagination, zoom, open, toggle). */
+  readonly controls?: ReactNode;
+  /** Main viewer viewport content. */
+  readonly children: ReactNode;
+  /** Optional footer note for honest truncation or metadata. */
+  readonly footer?: ReactNode;
+  /** Accessible label identifying this viewer region. */
+  readonly ariaLabel: string;
+  /** Optional keyboard handler for pager navigation when focused. */
+  readonly onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
+}
+
+/** Props for {@link ArtifactFallback}. */
+export interface ArtifactFallbackProps {
+  /** Application-owned summary sentence explaining why preview is unavailable. */
+  readonly title: string;
+  /** Optional download URL so the reader can always reach the original bytes. */
+  readonly downloadUrl?: string | null | undefined;
+  /** Suggested filename for the download anchor. */
+  readonly fileName?: string | null | undefined;
+}
+
+/** Render the uniform 40px utility bar + content surface shared by every artifact viewer. */
+export function ArtifactFrame({
+  meta,
+  controls,
+  children,
+  footer,
+  ariaLabel,
+  onKeyDown,
+}: ArtifactFrameProps): JSX.Element {
+  return (
+    <Surface
+      as="section"
+      tone="card"
+      shape="medium"
+      aria-label={ariaLabel}
+      tabIndex={onKeyDown ? 0 : undefined}
+      onKeyDown={onKeyDown}
+      className="focus-visible:ring-primary flex min-w-0 flex-col overflow-hidden outline-none focus-visible:ring-2"
+    >
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+        <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-2 font-mono tabular-nums">
+          {meta}
+        </div>
+        {controls ? <div className="flex flex-wrap items-center gap-1">{controls}</div> : null}
+      </div>
+      <Separator />
+      <div className="min-w-0 flex-1">{children}</div>
+      {footer ? (
+        <>
+          <Separator />
+          <div className="text-on-surface-variant text-label-medium px-3 py-1.5">{footer}</div>
+        </>
+      ) : null}
+    </Surface>
+  );
+}
+
+/** Props for {@link ArtifactLoading}. */
+export interface ArtifactLoadingProps {
+  /** Accessible label describing what is loading. */
+  readonly label: string;
+}
+
+/** Layout-matched skeleton shown while artifact bytes download or parse. */
+export function ArtifactLoading({ label }: ArtifactLoadingProps): JSX.Element {
+  return (
+    <Surface
+      tone="card"
+      shape="medium"
+      role="status"
+      aria-label={label}
+      className="flex flex-col gap-3 p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-6 w-24" />
+      </div>
+      <Skeleton className="h-64 w-full rounded-md" />
+    </Surface>
+  );
+}
+
+/** Recoverable error or unsupported-content state with a direct download escape hatch. */
+export function ArtifactFallback({
+  title,
+  downloadUrl,
+  fileName,
+}: ArtifactFallbackProps): JSX.Element {
+  return (
+    <InlineBanner tone="critical" density="compact" title={title}>
+      {downloadUrl ? (
+        <Button asChild variant="secondary" size="sm">
+          <a href={downloadUrl} download={fileName ?? true} data-native-navigation="">
+            <Download aria-hidden className="size-4" />
+            Download
+          </a>
+        </Button>
+      ) : null}
+    </InlineBanner>
+  );
+}
+
+/** Fetch an authenticated artifact into a bounded byte buffer for client-side parsing. */
+export async function fetchArtifactBytes(
+  url: string,
+  maxBytes: number,
+  signal: AbortSignal,
+): Promise<Uint8Array> {
+  const response = await fetch(url, { credentials: 'include', signal });
+  if (!response.ok) throw new Error('artifact_fetch_failed');
+  const declared = Number(response.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > maxBytes) throw new Error('artifact_too_large');
+  const buffer = await response.arrayBuffer();
+  if (buffer.byteLength > maxBytes) throw new Error('artifact_too_large');
+  return new Uint8Array(buffer);
+}

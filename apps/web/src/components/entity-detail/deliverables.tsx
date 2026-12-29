@@ -2,7 +2,7 @@
 
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import { InlineBanner } from '@docket/ui/components';
-import { FileText, Paperclip, X } from '@docket/ui/icons';
+import { FileText, OpenInNew, Paperclip, X } from '@docket/ui/icons';
 import {
   Button,
   Surface,
@@ -71,7 +71,7 @@ export function DeliverableList({
               className="max-h-80 max-w-full self-start rounded-md"
             />
           ) : null}
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
             <FileText
               aria-hidden="true"
               className="text-on-surface-variant size-4 shrink-0 self-center"
@@ -83,9 +83,20 @@ export function DeliverableList({
             >
               {file.title}
             </a>
-            <span className="text-on-surface-variant text-body-medium shrink-0">
+            <span className="text-on-surface-variant text-body-medium shrink-0 tabular-nums">
               {fileSize(file.byteSize)}
             </span>
+            {file.previewUrl && file.mimeType.toLowerCase() === 'application/pdf' ? (
+              <a
+                href={file.previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`text-primary text-label-medium inline-flex shrink-0 items-center gap-1 underline-offset-2 hover:underline ${focusRing}`}
+              >
+                <OpenInNew aria-hidden="true" className="size-3.5" />
+                Open
+              </a>
+            ) : null}
           </div>
         </Surface>
       ))}

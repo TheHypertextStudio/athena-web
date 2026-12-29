@@ -49,7 +49,7 @@ export function draftOwnerWhere(owner: DraftOwner): SQL | undefined {
 export function deliverableOut(row: AttachmentRow): DeliverableOut {
   const mimeType = row.mimeType ?? 'application/octet-stream';
   const previewable =
-    /^(image\/(?:jpeg|png|gif|webp)|audio\/(?:mpeg|mp4|ogg|wav|webm)|video\/(?:mp4|ogg|webm))$/u.test(
+    /^(application\/pdf|image\/(?:jpeg|png|gif|webp)|audio\/(?:mpeg|mp4|ogg|wav|webm)|video\/(?:mp4|ogg|webm))$/u.test(
       mimeType.toLowerCase(),
     );
   return DeliverableOut.parse({

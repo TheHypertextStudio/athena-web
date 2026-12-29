@@ -1,0 +1,488 @@
+'use client';
+
+/** Interactive inline PDF viewer backed by `pdfjs-dist` with page and zoom controls. */
+import { ChevronLeft, ChevronRight, FitScreen, OpenInNew, ZoomIn, ZoomOut } from '@docket/ui/icons';
+import { Button, IconButton, Surface } from '@docket/ui/primitives';
+import {
+  type JSX,
+  type KeyboardEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  ArtifactFallback,
+  ArtifactFrame,
+  ArtifactLoading,
+  fetchArtifactBytes,
+} from './artifact-frame';
+
+/** Props for {@link PdfViewer}. */
+export interface PdfViewerProps {
+  /** Authorized URL returning the PDF bytes inline or as a download. */
+  readonly src: string;
+  /** Optional inline browser-tab URL for the "Open in tab" escape hatch. */
+  readonly openUrl?: string | null | undefined;
+  /** Optional download URL for fallback when rendering fails. */
+  readonly downloadUrl?: string | null | undefined;
+  /** Accessible document title. */
+  readonly title: string;
+  /** Original filename for download fallbacks. */
+  readonly fileName?: string | null | undefined;
+}
+
+const MAX_PDF_BYTES = 25 * 1024 * 1024;
+const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2] as const;
+
+/** Render an uploaded PDF inline with pagination, zoom, keyboard navigation, and download fallback. */
+export function PdfViewer({
+  src,
+  openUrl,
+  downloadUrl,
+  title,
+  fileName,
+}: PdfViewerProps): JSX.Element {
+  const { state, pdfRef } = usePdfDocument(src);
+  const viewer = usePdfViewState(src, state.kind === 'ready' ? state.pageCount : 1);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageWidth = useStageWidth(stageRef, state.kind);
+
+  usePdfPageRender({
+    active: state.kind === 'ready',
+    pdfRef,
+    canvasRef,
+    page: viewer.page,
+    fitWidthPx: viewer.fitWidth ? stageWidth : null,
+    zoom: viewer.zoom,
+    onError: viewer.setRenderError,
+  });
+
+  if (state.kind === 'loading') return <ArtifactLoading label={`Loading ${title}`} />;
+  if (state.kind === 'error' || viewer.renderError) {
+    return (
+      <ArtifactFallback
+        title={
+          state.kind === 'error' && state.reason === 'too_large'
+            ? 'This PDF is too large to preview here.'
+            : 'Could not render this PDF inline.'
+        }
+        downloadUrl={downloadUrl ?? openUrl ?? src}
+        fileName={fileName}
+      />
+    );
+  }
+
+  return (
+    <ArtifactFrame
+      ariaLabel={`PDF preview: ${title}`}
+      onKeyDown={viewer.onKeyDown}
+      meta={
+        <span>
+          PDF · Page {viewer.page} / {state.pageCount}
+        </span>
+      }
+      controls={
+        <PdfControls
+          page={viewer.page}
+          pageCount={state.pageCount}
+          zoom={viewer.zoom}
+          fitWidth={viewer.fitWidth}
+          openUrl={openUrl}
+          onPageChange={viewer.goTo}
+          onZoomStep={viewer.stepZoom}
+          onFitWidth={viewer.resetFitWidth}
+        />
+      }
+    >
+      <div ref={stageRef} className="min-w-0">
+        <Surface
+          tone="well"
+          className="flex max-h-[75dvh] min-h-60 items-start justify-center overflow-auto p-3"
+        >
+          <Surface tone="page" shape="small" elevation="raised" className="overflow-hidden">
+            <canvas
+              ref={canvasRef}
+              aria-label={`${title}, page ${viewer.page} of ${state.pageCount}`}
+              className="block max-w-none"
+            />
+          </Surface>
+        </Surface>
+      </div>
+    </ArtifactFrame>
+  );
+}
+
+interface PdfViewport {
+  readonly width: number;
+  readonly height: number;
+}
+
+interface PdfViewportParams {
+  readonly scale: number;
+}
+
+interface PdfRenderParams {
+  readonly canvas: HTMLCanvasElement;
+  readonly canvasContext: CanvasRenderingContext2D;
+  readonly viewport: PdfViewport;
+}
+
+interface PdfRenderTask {
+  readonly promise: Promise<void>;
+  cancel(): void;
+}
+
+interface PdfDocumentHandle {
+  readonly numPages: number;
+  getPage(pageNumber: number): Promise<PdfPageHandle>;
+  destroy(): Promise<void>;
+}
+
+interface PdfPageHandle {
+  getViewport(params: PdfViewportParams): PdfViewport;
+  render(params: PdfRenderParams): PdfRenderTask;
+}
+
+type PdfLoadState =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'ready'; readonly pageCount: number }
+  | { readonly kind: 'error'; readonly reason: 'too_large' | 'failed' };
+
+interface PdfControlsProps {
+  readonly page: number;
+  readonly pageCount: number;
+  readonly zoom: number;
+  readonly fitWidth: boolean;
+  readonly openUrl?: string | null | undefined;
+  readonly onPageChange: (page: number) => void;
+  readonly onZoomStep: (direction: -1 | 1) => void;
+  readonly onFitWidth: () => void;
+}
+
+function PdfControls({
+  page,
+  pageCount,
+  zoom,
+  fitWidth,
+  openUrl,
+  onPageChange,
+  onZoomStep,
+  onFitWidth,
+}: PdfControlsProps): JSX.Element {
+  return (
+    <>
+      <PdfPageButtons page={page} pageCount={pageCount} onPageChange={onPageChange} />
+      <PdfZoomButtons
+        zoom={zoom}
+        fitWidth={fitWidth}
+        onZoomStep={onZoomStep}
+        onFitWidth={onFitWidth}
+      />
+      {openUrl ? (
+        <Button asChild variant="ghost" size="sm" iconOnly>
+          <a
+            href={openUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open PDF in new tab"
+          >
+            <OpenInNew aria-hidden className="size-4" />
+          </a>
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+interface PdfPageButtonsProps {
+  readonly page: number;
+  readonly pageCount: number;
+  readonly onPageChange: (page: number) => void;
+}
+
+function PdfPageButtons({ page, pageCount, onPageChange }: PdfPageButtonsProps): JSX.Element {
+  return (
+    <>
+      <IconButton
+        label="Previous page"
+        variant="ghost"
+        size="sm"
+        disabled={page <= 1}
+        onClick={() => {
+          onPageChange(page - 1);
+        }}
+      >
+        <ChevronLeft aria-hidden className="size-4" />
+      </IconButton>
+      <IconButton
+        label="Next page"
+        variant="ghost"
+        size="sm"
+        disabled={page >= pageCount}
+        onClick={() => {
+          onPageChange(page + 1);
+        }}
+      >
+        <ChevronRight aria-hidden className="size-4" />
+      </IconButton>
+    </>
+  );
+}
+
+interface PdfZoomButtonsProps {
+  readonly zoom: number;
+  readonly fitWidth: boolean;
+  readonly onZoomStep: (direction: -1 | 1) => void;
+  readonly onFitWidth: () => void;
+}
+
+function PdfZoomButtons({
+  zoom,
+  fitWidth,
+  onZoomStep,
+  onFitWidth,
+}: PdfZoomButtonsProps): JSX.Element {
+  return (
+    <>
+      <IconButton
+        label="Zoom out"
+        variant="ghost"
+        size="sm"
+        disabled={!fitWidth && zoom <= ZOOM_STEPS[0]}
+        onClick={() => {
+          onZoomStep(-1);
+        }}
+      >
+        <ZoomOut aria-hidden className="size-4" />
+      </IconButton>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-label={fitWidth ? 'Fit width active' : 'Fit to width'}
+        aria-pressed={fitWidth}
+        className="font-mono tabular-nums"
+        onClick={onFitWidth}
+      >
+        {fitWidth ? <FitScreen aria-hidden className="size-4" /> : `${Math.round(zoom * 100)}%`}
+      </Button>
+      <IconButton
+        label="Zoom in"
+        variant="ghost"
+        size="sm"
+        disabled={!fitWidth && zoom >= (ZOOM_STEPS.at(-1) ?? 2)}
+        onClick={() => {
+          onZoomStep(1);
+        }}
+      >
+        <ZoomIn aria-hidden className="size-4" />
+      </IconButton>
+    </>
+  );
+}
+
+function usePdfViewState(src: string, pageCount: number) {
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState<number>(1);
+  const [fitWidth, setFitWidth] = useState(true);
+  const [renderError, setRenderError] = useState(false);
+
+  useEffect(() => {
+    setPage(1);
+    setRenderError(false);
+  }, [src]);
+
+  const goTo = useCallback(
+    (next: number): void => {
+      setPage(Math.min(pageCount, Math.max(1, next)));
+    },
+    [pageCount],
+  );
+  const stepZoom = useCallback((direction: -1 | 1): void => {
+    setFitWidth(false);
+    setZoom((current) => nextZoomStep(current, direction));
+  }, []);
+  const resetFitWidth = useCallback((): void => {
+    setFitWidth(true);
+    setZoom(1);
+  }, []);
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>): void => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goTo(page - 1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goTo(page + 1);
+      }
+    },
+    [goTo, page],
+  );
+
+  return {
+    page,
+    zoom,
+    fitWidth,
+    renderError,
+    setRenderError,
+    goTo,
+    stepZoom,
+    resetFitWidth,
+    onKeyDown,
+  };
+}
+
+function usePdfDocument(src: string): {
+  readonly state: PdfLoadState;
+  readonly pdfRef: RefObject<PdfDocumentHandle | null>;
+} {
+  const [state, setState] = useState<PdfLoadState>({ kind: 'loading' });
+  const pdfRef = useRef<PdfDocumentHandle | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    let loadedDoc: PdfDocumentHandle | null = null;
+    setState({ kind: 'loading' });
+
+    void loadPdfDocument(src, controller.signal)
+      .then((doc) => {
+        if (!active) {
+          void doc.destroy();
+          return;
+        }
+        loadedDoc = doc;
+        pdfRef.current = doc;
+        setState({ kind: 'ready', pageCount: Math.max(1, doc.numPages) });
+      })
+      .catch((error: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        const tooLarge = error instanceof Error && error.message === 'artifact_too_large';
+        setState({ kind: 'error', reason: tooLarge ? 'too_large' : 'failed' });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+      if (loadedDoc) {
+        void loadedDoc.destroy();
+        if (pdfRef.current === loadedDoc) pdfRef.current = null;
+      }
+    };
+  }, [src]);
+
+  return { state, pdfRef };
+}
+
+function useStageWidth(
+  stageRef: RefObject<HTMLDivElement | null>,
+  key: PdfLoadState['kind'],
+): number {
+  const [stageWidth, setStageWidth] = useState(640);
+  const update = useCallback((): void => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const next = Math.max(240, Math.floor(stage.clientWidth - 24));
+    setStageWidth((current) => (Math.abs(current - next) > 8 ? next : current));
+  }, [stageRef]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === 'undefined') return undefined;
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    return () => {
+      observer.disconnect();
+    };
+  }, [key, stageRef, update]);
+
+  return stageWidth;
+}
+
+interface PdfPageRenderOptions {
+  readonly active: boolean;
+  readonly pdfRef: RefObject<PdfDocumentHandle | null>;
+  readonly canvasRef: RefObject<HTMLCanvasElement | null>;
+  readonly page: number;
+  readonly fitWidthPx: number | null;
+  readonly zoom: number;
+  readonly onError: (failed: boolean) => void;
+}
+
+function usePdfPageRender(options: PdfPageRenderOptions): void {
+  const { active, pdfRef, canvasRef, page, fitWidthPx, zoom, onError } = options;
+  useEffect(() => {
+    if (!active) return undefined;
+    const doc = pdfRef.current;
+    const canvas = canvasRef.current;
+    if (!doc || !canvas) return undefined;
+    let cancelled = false;
+    let cancelRender: (() => void) | null = null;
+    void renderPdfPage({ doc, pageNumber: page, canvas, fitWidthPx, zoom })
+      .then((cancel) => {
+        if (cancelled) cancel();
+        else cancelRender = cancel;
+        if (!cancelled) onError(false);
+      })
+      .catch(() => {
+        if (!cancelled) onError(true);
+      });
+    return () => {
+      cancelled = true;
+      cancelRender?.();
+    };
+  }, [active, canvasRef, fitWidthPx, onError, page, pdfRef, zoom]);
+}
+
+function nextZoomStep(currentZoom: number, direction: -1 | 1): number {
+  const index = ZOOM_STEPS.findIndex((step) => step >= currentZoom - 0.01);
+  const current = index === -1 ? 1 : index;
+  const clamped = Math.min(ZOOM_STEPS.length - 1, Math.max(0, current + direction));
+  return ZOOM_STEPS[clamped] ?? 1;
+}
+
+async function loadPdfDocument(src: string, signal: AbortSignal): Promise<PdfDocumentHandle> {
+  const bytes = await fetchArtifactBytes(src, MAX_PDF_BYTES, signal);
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url,
+  ).toString();
+  const task = pdfjs.getDocument({ data: bytes });
+  return (await task.promise) as unknown as PdfDocumentHandle;
+}
+
+interface RenderPdfPageArgs {
+  readonly doc: PdfDocumentHandle;
+  readonly pageNumber: number;
+  readonly canvas: HTMLCanvasElement;
+  readonly fitWidthPx: number | null;
+  readonly zoom: number;
+}
+
+async function renderPdfPage(args: RenderPdfPageArgs): Promise<() => void> {
+  const page = await args.doc.getPage(args.pageNumber);
+  const baseViewport = page.getViewport({ scale: 1 });
+  const cssScale =
+    args.fitWidthPx !== null && baseViewport.width > 0
+      ? args.fitWidthPx / baseViewport.width
+      : args.zoom;
+  const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  const viewport = page.getViewport({ scale: cssScale * dpr });
+  const context = args.canvas.getContext('2d');
+  if (!context) throw new Error('canvas_context_unavailable');
+  args.canvas.width = Math.max(1, Math.floor(viewport.width));
+  args.canvas.height = Math.max(1, Math.floor(viewport.height));
+  args.canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
+  args.canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
+  const renderTask = page.render({ canvas: args.canvas, canvasContext: context, viewport });
+  await renderTask.promise;
+  return () => {
+    renderTask.cancel();
+  };
+}

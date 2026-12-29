@@ -6,7 +6,8 @@
   "license": "MIT",
   "description": "Shared marked token-tree primitives — childTokensOf and the excerpt skip-list every plain/reduced-fidelity Markdown walker builds on.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./office": "./src/office/index.ts"
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -20,6 +21,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "marked": "catalog:"
   },
   "devDependencies": {

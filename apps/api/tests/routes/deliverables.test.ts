@@ -245,6 +245,7 @@ describe('deliverables on posts', () => {
   it.each([
     ['audio/mpeg', 'voice-note.mp3'],
     ['video/mp4', 'demo.mp4'],
+    ['application/pdf', 'spec.pdf'],
   ] as const)('previews supported media type %s', async (mimeType, fileName) => {
     const f = await fixture();
     const media = DeliverableOut.parse(
@@ -258,6 +259,7 @@ describe('deliverables on posts', () => {
     expect(preview.status).toBe(200);
     expect(preview.headers.get('content-type')).toBe(mimeType);
     expect(preview.headers.get('content-disposition')).toContain('inline;');
+    expect(preview.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('does not preview active SVG content inline', async () => {

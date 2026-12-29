@@ -53,8 +53,12 @@ const INLINE_PDF_SUBJECTS = ['task', 'project', 'program', 'initiative'] as cons
 
 /** Where a PDF opens in the browser's own viewer, or null when it can only be downloaded. */
 function pdfHref(item: LibraryItem, metadata: LibraryFileMetadata): string | null {
+  if (metadata.mimeType?.toLowerCase() !== 'application/pdf') return null;
+  if (metadata.subjectType === 'comment' || metadata.subjectType === 'update') {
+    return `/v1/orgs/${encodeURIComponent(item.orgId)}/deliverables/${encodeURIComponent(item.id)}/preview`;
+  }
   const subject = INLINE_PDF_SUBJECTS.find((kind) => kind === metadata.subjectType);
-  if (metadata.mimeType !== 'application/pdf' || !subject) return null;
+  if (!subject) return null;
   return workResourceFileHref(item.orgId, subject, metadata.subjectId, item.id, true);
 }
 

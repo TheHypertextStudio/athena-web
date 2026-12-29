@@ -290,12 +290,12 @@ export const SlackConnectUrlSchema = z.object({ url: z.url() });
 /** OAuth authorize URL response shape. */
 export type SlackConnectUrl = z.infer<typeof SlackConnectUrlSchema>;
 
-/** Request a signed workspace bot install URL from `GET /v1/orgs/:orgId/integrations/slack/install`. */
+/** Request a signed workspace bot install URL from `GET /v1/orgs/:orgId/integrations/slack/install-url`. */
 export async function fetchSlackOrgInstallUrl(orgId: string): Promise<SlackConnectUrl> {
   return unwrap(
     () =>
       slackRequest(
-        `/v1/orgs/${encodeURIComponent(orgId)}/integrations/slack/install`,
+        `/v1/orgs/${encodeURIComponent(orgId)}/integrations/slack/install-url`,
         SlackConnectUrlSchema,
       ),
     'Could not start the Slack workspace connection.',

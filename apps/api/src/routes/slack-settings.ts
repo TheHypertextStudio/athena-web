@@ -160,7 +160,7 @@ async function resolvePersonalSlackTarget(
 /** Org Settings → Connections → Slack routes (mount at `/:orgId/integrations/slack`). */
 export const slackOrgSettingsRoutes = new Hono<AppEnv>()
   .get(
-    '/install',
+    '/install-url',
     capabilityGuard('manage'),
     apiDoc({
       tag: 'Integrations',

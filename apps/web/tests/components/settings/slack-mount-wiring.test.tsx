@@ -124,7 +124,7 @@ describe('Slack UI mount wiring', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = requestUrl(input);
       if (url.endsWith('/integrations/slack/settings')) return jsonResponse(ORG_SETTINGS);
-      if (url.endsWith('/integrations/slack/install')) {
+      if (url.endsWith('/integrations/slack/install-url')) {
         return jsonResponse({ error: 'conflict', title: 'raw internal text' }, 409);
       }
       return jsonResponse({}, 404);
@@ -139,7 +139,7 @@ describe('Slack UI mount wiring', () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        '/v1/orgs/org-1/integrations/slack/install',
+        '/v1/orgs/org-1/integrations/slack/install-url',
         expect.any(Object),
       );
     });

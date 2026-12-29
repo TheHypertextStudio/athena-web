@@ -28,7 +28,7 @@ export interface ConnectedSlackPersonalSectionProps {
   readonly orgId?: string | undefined;
 }
 
-/** Workspace Slack bot settings and channel bindings wired to `/install`. */
+/** Workspace Slack bot settings and channel bindings wired to `/install-url`. */
 export function ConnectedSlackOrgSection({
   orgId,
   canManage,

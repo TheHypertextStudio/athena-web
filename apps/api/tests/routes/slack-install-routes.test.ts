@@ -87,19 +87,19 @@ async function seedMemberOrg(): Promise<{ orgId: string; actorId: string; userId
 }
 
 describe('Slack OAuth install and connect initiation', () => {
-  it('GET /orgs/:orgId/integrations/slack/install creates a Slack integration and returns a bot authorize URL', async () => {
+  it('GET /orgs/:orgId/integrations/slack/install-url creates a Slack integration and returns a bot authorize URL', async () => {
     const { orgId, actorId, userId } = await seedMemberOrg();
     const app = mountOrgApp(
       { orgId, actorId, roleId: 'owner', capabilities: ['manage', 'contribute', 'view'] },
       userId,
     );
 
-    const res = await app.request(`/${orgId}/integrations/slack/install`);
+    const res = await app.request(`/${orgId}/integrations/slack/install-url`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { url: string };
     expect(body.url).toContain('/internal/integrations/slack/callback');
 
-    const secondRes = await app.request(`/${orgId}/integrations/slack/install`);
+    const secondRes = await app.request(`/${orgId}/integrations/slack/install-url`);
     expect(secondRes.status).toBe(200);
     const rows = await db
       .select()
@@ -108,17 +108,17 @@ describe('Slack OAuth install and connect initiation', () => {
     expect(rows.filter((row) => row.provider === 'slack')).toHaveLength(1);
   });
 
-  it('GET /orgs/:orgId/integrations/slack/install rejects callers without manage capability', async () => {
+  it('GET /orgs/:orgId/integrations/slack/install-url rejects callers without manage capability', async () => {
     const { orgId, actorId, userId } = await seedMemberOrg();
     const app = mountOrgApp(
       { orgId, actorId, roleId: 'member', capabilities: ['contribute', 'view'] },
       userId,
     );
-    const res = await app.request(`/${orgId}/integrations/slack/install`);
+    const res = await app.request(`/${orgId}/integrations/slack/install-url`);
     expect(res.status).toBe(403);
   });
 
-  it('returns 409 from /install and /connect when Slack credentials are unset in production', async () => {
+  it('returns 409 from /install-url and /connect when Slack credentials are unset in production', async () => {
     const { orgId, actorId, userId } = await seedMemberOrg();
     mutableEnv.APP_MODE = 'production';
     mutableEnv.SLACK_CLIENT_ID = undefined;
@@ -128,7 +128,7 @@ describe('Slack OAuth install and connect initiation', () => {
       { orgId, actorId, roleId: 'owner', capabilities: ['manage', 'contribute', 'view'] },
       userId,
     );
-    const orgRes = await orgApp.request(`/${orgId}/integrations/slack/install`);
+    const orgRes = await orgApp.request(`/${orgId}/integrations/slack/install-url`);
     expect(orgRes.status).toBe(409);
 
     const personalApp = mountPersonalApp(userId);

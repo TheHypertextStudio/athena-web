@@ -118,8 +118,21 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/today?view=list');
   harness.item = file();
   vi.clearAllMocks();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response('The deposit is due on March 3.', {
+          status: 200,
+          headers: { 'content-type': 'text/markdown' },
+        }),
+    ),
+  );
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('the Library side panel', () => {
   it('opens over the page with the item, its opening text and where it is used', async () => {
@@ -128,8 +141,8 @@ describe('the Library side panel', () => {
 
     const panel = await screen.findByRole('dialog', { name: 'Venue contract' });
     expect(window.location.search).toBe(`?view=list&resource=${PEEK}`);
-    expect(within(panel).getByText('The deposit is due on March 3.')).toBeInTheDocument();
-    expect(within(panel).getByText('MD file')).toBeInTheDocument();
+    expect(await within(panel).findByText('The deposit is due on March 3.')).toBeInTheDocument();
+    expect(within(panel).getByText(/MD · 2\.0 KB/)).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /Book the venue/ })).toHaveAttribute(
       'href',
       `/orgs/${ORG_ID}/tasks/${TASK_ID}`,

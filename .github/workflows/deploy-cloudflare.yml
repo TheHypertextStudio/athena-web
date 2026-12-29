@@ -183,23 +183,30 @@ jobs:
         run: |
           set -euo pipefail
           : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN secret first.}"
-          pnpm exec cf deploy --provision=false --containers-rollout immediate
+          pnpm exec cf deploy --provision=false
 
       - name: Verify live production API health and revision
         env:
           RELEASE_SHA: ${{ inputs.release_sha }}
         run: |
           set -euo pipefail
-          # Immediate container rollouts plus cold start take ~90-120s, so poll for up to 3 minutes.
-          for attempt in $(seq 1 36); do
+          # Gradual [50, 100] container rollouts replace slots in two stages; poll up to 6 minutes
+          # and require two consecutive matching 200 responses before declaring convergence.
+          consecutive_ok=0
+          for attempt in $(seq 1 72); do
             headers="$(curl --silent --show-error --dump-header - --output /tmp/api-health.json \
               --max-time 20 'https://api.clearthedocket.com/v1/health' || true)"
             status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"
             revision="$(printf '%s' "$headers" | awk -F': ' 'tolower($1)=="docket-revision" { gsub(/\r/,"",$2); print $2 }' | tail -n 1)"
             echo "Attempt $attempt: HTTP $status docket-revision=$revision"
             if [[ "$status" == "200" && "$revision" == "$RELEASE_SHA" ]]; then
-              cat /tmp/api-health.json
-              exit 0
+              consecutive_ok=$((consecutive_ok + 1))
+              if [[ "$consecutive_ok" -ge 2 ]]; then
+                cat /tmp/api-health.json
+                exit 0
+              fi
+            else
+              consecutive_ok=0
             fi
             sleep 5
           done

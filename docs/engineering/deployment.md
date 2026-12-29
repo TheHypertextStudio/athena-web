@@ -644,6 +644,11 @@ commits that do not contain the live `docket-revision` unless `allow_rollback` i
 releases the API, releases `docket-athena-runner`, verifies the runner matches the API revision, and releases the web
 app.
 
+`docket-api-production` uses a gradual `[50, 100]` container rollout with automatic `primary` to `standby` failover
+during replacement. Normal traffic hits only `primary` (which stays warm for 10 minutes), while `standby` boots only
+during rollout gaps and shuts down after 3 minutes of idleness so deploys do not drop traffic or increase steady-state
+container count.
+
 Turn on `web_only` when a commit changes only the web app. The workflow then skips the migrations, API, and runner, and
 it stops if the live API lacks code from that commit. To undo a web release, run it again with `web_only` and the
 previous commit.
@@ -707,7 +712,7 @@ note it before each release:
 ```bash
 cd apps/api
 DOCKET_API_IMAGE=registry.cloudflare.com/<account>/docket-api-production-docketapicontainer@sha256:<digest> \
-  pnpm exec cf deploy --provision=false --containers-rollout immediate
+  pnpm exec cf deploy --provision=false
 ```
 
 ### Rolling back

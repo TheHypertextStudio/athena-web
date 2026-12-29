@@ -70,6 +70,10 @@ const container = defineContainer({
     : { dockerfile: './cloudflare/Dockerfile', buildContext: './dist' },
   instanceType: 'basic',
   maxInstances: 4,
+  rollout: {
+    stepPercentage: [50, 100],
+    activeGracePeriod: 0,
+  },
 });
 
 /** The production API: a Worker that passes each request to the Node container it runs. */

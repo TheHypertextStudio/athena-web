@@ -758,6 +758,11 @@
   gap: 32px;
 }
 
+.about-studio-copy {
+  display: grid;
+  gap: 24px;
+}
+
 .about-records-group {
   display: grid;
   gap: 12px;

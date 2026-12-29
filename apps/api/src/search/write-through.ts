@@ -11,6 +11,7 @@
  * dependency of the seam — and the next one would have made it a fourth.
  */
 import { getEntityWriteBus } from '../events/entity-write-registry';
+import { currentActorForOrg } from '../permissions/actor-scope';
 
 /** Announce that an entity was written, and wait for the derived state to catch up. */
 export async function enqueueSearchUpsert(
@@ -23,6 +24,7 @@ export async function enqueueSearchUpsert(
     sourceTable,
     entityId,
     operation: 'upsert',
+    actorId: currentActorForOrg(organizationId),
   });
 }
 

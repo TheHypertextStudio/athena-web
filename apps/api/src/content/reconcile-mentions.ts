@@ -51,7 +51,12 @@ function mentionSubjectFor(sourceTable: string): MentionSubjectType | undefined 
 /** Re-deriving the references written in an entity's prose. */
 export interface MentionReconciler {
   /** Make the edges for one subject match its committed prose. */
-  reconcile(organizationId: string, sourceTable: string, entityId: string): Promise<void>;
+  reconcile(
+    organizationId: string,
+    sourceTable: string,
+    entityId: string,
+    actorId?: string | null,
+  ): Promise<void>;
   /** Drop every edge for a subject that no longer exists. */
   deleteForSubject(sourceTable: string, entityId: string): Promise<void>;
 }
@@ -138,35 +143,28 @@ export function createMentionReconciler(storage: MentionStorage): MentionReconci
   }
 
   return {
-    async reconcile(organizationId: string, sourceTable: string, entityId: string): Promise<void> {
+    async reconcile(orgId, sourceTable, entityId, actorId): Promise<void> {
       const subjectType = mentionSubjectFor(sourceTable);
       if (subjectType === undefined) return;
-
-      const subject = { organizationId, subjectType, subjectId: entityId } as const;
+      const subject = { organizationId: orgId, subjectType, subjectId: entityId } as const;
       const fields = MARKDOWN_FIELDS[subjectType];
-      const row = await storage.subjects.read(subjectType, entityId, organizationId, fields);
+      const row = await storage.subjects.read(subjectType, entityId, orgId, fields);
       if (row === undefined) {
         await storage.mentions.deleteForSubject(subjectType, entityId);
         return;
       }
-
+      const authorId = actorId ?? row.createdBy;
       const desired: MentionDraft[] = [];
       for (const field of fields) {
         const markdown = row.prose[field];
         if (markdown === undefined) continue;
         for (const link of extractMarkdownLinks(markdown)) {
-          const resolved = await resolveLink(
-            organizationId,
-            row.createdBy,
-            field,
-            link,
-            desired.filter((draft) => draft.field === field).length,
-          );
+          const position = desired.filter((draft) => draft.field === field).length;
+          const resolved = await resolveLink(orgId, authorId, field, link, position);
           if (resolved !== undefined) desired.push(resolved);
         }
       }
-
-      await storage.mentions.replaceForSubject(subject, row.createdBy, desired);
+      await storage.mentions.replaceForSubject(subject, authorId, desired);
     },
 
     async deleteForSubject(sourceTable: string, entityId: string): Promise<void> {

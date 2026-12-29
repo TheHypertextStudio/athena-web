@@ -7,6 +7,7 @@ import { CapabilityError } from '../error';
 import { serializableTx } from '../lib/serializable-tx';
 import { loadCreationActor } from '../lib/work-creation/context';
 import { originFor } from '../lib/provenance/context';
+import { runWithActorScope } from '../permissions/actor-scope';
 import { explicitBlueprintDatePatch } from '../lib/work-template-blueprints/date-ownership';
 import {
   prepareBlueprintReflow,
@@ -191,22 +192,24 @@ export async function executeUpdateBatch(
   rows: readonly Record<string, unknown>[],
   prepare: PrepareRow,
 ): Promise<UpdateBatchResult> {
-  const result = await serializableTx(async (tx) => {
-    const prepared = await prepareRows(tx, rc, rows, prepare);
-    const written = await writeBatch(tx, rc, prepared);
-    const changed = written.report.filter((row) => row.fields.length);
-    const changeSetId = await recordChangeSetInTransaction(tx, {
-      orgId: rc.orgId,
-      actorId: rc.actorCtx.actorId,
-      origin: originFor('update'),
-      summary:
-        changed.length === 1 && changed[0]
-          ? `Updated "${changed[0].title}"`
-          : `Updated ${changed.length} ${rc.entity}s`,
-      changes: written.changes,
+  return runWithActorScope({ orgId: rc.orgId, actorId: rc.actorCtx.actorId }, async () => {
+    const result = await serializableTx(async (tx) => {
+      const prepared = await prepareRows(tx, rc, rows, prepare);
+      const written = await writeBatch(tx, rc, prepared);
+      const changed = written.report.filter((row) => row.fields.length);
+      const changeSetId = await recordChangeSetInTransaction(tx, {
+        orgId: rc.orgId,
+        actorId: rc.actorCtx.actorId,
+        origin: originFor('update'),
+        summary:
+          changed.length === 1 && changed[0]
+            ? `Updated "${changed[0].title}"`
+            : `Updated ${changed.length} ${rc.entity}s`,
+        changes: written.changes,
+      });
+      return { ...written, changeSetId };
     });
-    return { ...written, changeSetId };
+    for (const finish of result.finish) await finish();
+    return result;
   });
-  for (const finish of result.finish) await finish();
-  return result;
 }

@@ -26,6 +26,8 @@ export interface EntityWriteEvent {
   readonly entityId: string;
   /** Whether the row was written or removed. */
   readonly operation: 'upsert' | 'delete';
+  /** The actor who performed this write when known, for disclosing-actor attribution. */
+  readonly actorId?: string | null;
 }
 
 /** Something that reacts to an entity write. */

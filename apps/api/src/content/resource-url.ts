@@ -1,6 +1,8 @@
 import { db, externalResource } from '@docket/db';
 import { canonicalizeResourceUrl } from '@docket/connections/resource-contract';
 import { and, eq, isNull } from 'drizzle-orm';
+import { enqueueSearchUpsert } from '../search/write-through';
+import { resolveIfActorConnected } from './credentialed-unfurl';
 import { invalidResourceField } from './resource-validation';
 import type { ResourceMaterial } from './resource-write-input';
 
@@ -37,6 +39,10 @@ export async function linkedResourceMaterial(
     )
     .limit(1);
   if (!row) invalidResourceField('url');
+  const updated = await resolveIfActorConnected(row, actorId);
+  if (updated) {
+    await enqueueSearchUpsert(orgId, 'external_resource', row.id);
+  }
   return {
     kind: 'url',
     title,

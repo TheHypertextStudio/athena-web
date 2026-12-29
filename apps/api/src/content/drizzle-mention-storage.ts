@@ -9,6 +9,8 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { enqueueSearchUpsert } from '../search/write-through';
 import type { MentionEntityKind, MentionSubjectType } from '../contracts/mention';
+import type { ConnectorGateway } from './connector-gateway';
+import { resolveIfActorConnected } from './credentialed-unfurl';
 
 import type {
   ExternalResourceRepository,
@@ -36,8 +38,11 @@ function readProse(
   return prose;
 }
 
-/** Save a link and announce its pending metadata independently of provider unfurling. */
-async function findOrCreateResource(draft: ResourceDraft): Promise<string | undefined> {
+/** Save a link and eagerly resolve credentialed metadata when the disclosing actor is connected. */
+async function findOrCreateResource(
+  draft: ResourceDraft,
+  gateway?: ConnectorGateway,
+): Promise<string | undefined> {
   const schema = await import('@docket/db');
   const inserted = await schema.db
     .insert(schema.externalResource)
@@ -53,27 +58,47 @@ async function findOrCreateResource(draft: ResourceDraft): Promise<string | unde
     .onConflictDoNothing({
       target: [schema.externalResource.organizationId, schema.externalResource.canonicalKey],
     })
-    .returning({ id: schema.externalResource.id });
-  // Saved metadata belongs in the Library even while provider resolution is pending.
-  if (inserted[0]) {
-    await enqueueSearchUpsert(draft.organizationId, 'external_resource', inserted[0].id);
-  }
+    .returning();
 
-  const rows = await schema.db
-    .select({ id: schema.externalResource.id })
-    .from(schema.externalResource)
-    .where(
-      and(
-        eq(schema.externalResource.organizationId, draft.organizationId),
-        eq(schema.externalResource.canonicalKey, draft.canonicalKey),
-      ),
-    )
-    .limit(1);
-  return rows[0]?.id;
+  const row =
+    inserted[0] ??
+    (
+      await schema.db
+        .select()
+        .from(schema.externalResource)
+        .where(
+          and(
+            eq(schema.externalResource.organizationId, draft.organizationId),
+            eq(schema.externalResource.canonicalKey, draft.canonicalKey),
+          ),
+        )
+        .limit(1)
+    )[0];
+  if (!row) return undefined;
+
+  const updated = await resolveIfActorConnected(
+    row,
+    draft.createdBy,
+    gateway ? { gateway } : undefined,
+  );
+  // Saved metadata belongs in the Library even while provider resolution is pending.
+  if (inserted[0] || updated) {
+    await enqueueSearchUpsert(draft.organizationId, 'external_resource', row.id);
+  }
+  return row.id;
+}
+
+/** Optional overrides when building Drizzle mention storage. */
+export interface DrizzleMentionStorageOptions {
+  /** Override for the connector gateway used by eager credentialed unfurling in tests. */
+  readonly gateway?: ConnectorGateway;
 }
 
 /** Build the slice's storage over the app database. */
-export function createDrizzleMentionStorage(): MentionStorage {
+export function createDrizzleMentionStorage(
+  options: DrizzleMentionStorageOptions = {},
+): MentionStorage {
+  const { gateway } = options;
   const mentions: MentionRepository = {
     async listForSubject(subject: MentionSubject): Promise<readonly StoredMention[]> {
       const schema = await import('@docket/db');
@@ -147,13 +172,21 @@ export function createDrizzleMentionStorage(): MentionStorage {
     },
   };
 
-  const resources: ExternalResourceRepository = {
-    findOrCreate: findOrCreateResource,
+  return {
+    mentions,
+    resources: createExternalResourceRepo(gateway),
+    subjects: createSubjectReader(),
+  };
+}
 
+/** Create the Drizzle-backed external-resource repository. */
+function createExternalResourceRepo(gateway?: ConnectorGateway): ExternalResourceRepository {
+  return {
+    findOrCreate: (draft) => findOrCreateResource(draft, gateway),
     async findByIds(organizationId, ids): Promise<readonly StoredResource[]> {
       if (ids.length === 0) return [];
       const schema = await import('@docket/db');
-      const rows = await schema.db
+      return schema.db
         .select()
         .from(schema.externalResource)
         .where(
@@ -162,13 +195,11 @@ export function createDrizzleMentionStorage(): MentionStorage {
             inArray(schema.externalResource.id, [...ids]),
           ),
         );
-      return rows;
     },
-
     async findByKeys(organizationId, keys): Promise<readonly StoredResource[]> {
       if (keys.length === 0) return [];
       const schema = await import('@docket/db');
-      const rows = await schema.db
+      return schema.db
         .select()
         .from(schema.externalResource)
         .where(
@@ -177,11 +208,13 @@ export function createDrizzleMentionStorage(): MentionStorage {
             inArray(schema.externalResource.canonicalKey, [...keys]),
           ),
         );
-      return rows;
     },
   };
+}
 
-  const subjects: MentionSubjectReader = {
+/** Create the Drizzle-backed subject prose reader. */
+function createSubjectReader(): MentionSubjectReader {
+  return {
     async read(
       subjectType: MentionSubjectType,
       entityId: string,
@@ -206,15 +239,11 @@ export function createDrizzleMentionStorage(): MentionStorage {
         .limit(1);
       const row = rows[0];
       if (!row) return undefined;
-      // `team` is the one subject that predates `auditColumns()` and so records no creator. The
-      // field is nullable precisely for cases like this, and inventing an author would be worse
-      // than admitting there isn't one.
       return {
         createdBy: 'createdBy' in row ? row.createdBy : null,
         prose: readProse(row, fields),
       };
     },
-
     async entityExists(
       organizationId: string,
       entityKind: MentionEntityKind,
@@ -243,6 +272,4 @@ export function createDrizzleMentionStorage(): MentionStorage {
       return rows.length > 0;
     },
   };
-
-  return { mentions, resources, subjects };
 }

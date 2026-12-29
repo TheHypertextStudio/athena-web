@@ -23,6 +23,7 @@ import { api } from '@/lib/api';
 import { readStoredJson, writeStoredJson } from '@docket/ui/lib/browser-storage';
 
 import { MENTION_NODE, attributesFromRef } from './mention-extension';
+import { mentionCardFromExternalChoice, useSeedMentionCard } from './mention-hydration';
 import { decideTrigger, type MentionTrigger } from './mention-trigger';
 import { stepActiveKey } from './mention-merge';
 
@@ -79,6 +80,7 @@ export interface MentionControllerOptions {
  * @returns The controller.
  */
 export function useMentionController(input: MentionControllerOptions): MentionController {
+  const seedMentionCard = useSeedMentionCard();
   const [trigger, setTrigger] = useState<MentionTrigger | undefined>(undefined);
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined);
   const [hasArrowed, setHasArrowed] = useState(false);
@@ -191,12 +193,10 @@ export function useMentionController(input: MentionControllerOptions): MentionCo
       const to = from + 1 + active.query.length;
 
       insertPersonMention(editor, { from, to }, ref, item.title, href);
-
-      rememberMention(ref);
-      trackMentionUsage(input.orgId, ref);
+      recordMentionSelection(seedMentionCard, input.orgId, item);
       close();
     },
-    [close, input.orgId],
+    [close, input.orgId, seedMentionCard],
   );
 
   const handleKeyDown = useCallback(
@@ -347,6 +347,19 @@ function insertPersonMention(
     ])
     .run();
 }
+/** Seed an optimistic preview card, remember recency, and record mention usage. */
+function recordMentionSelection(
+  seed: ReturnType<typeof useSeedMentionCard>,
+  orgId: string | undefined,
+  item: Exclude<MentionChoice, { readonly origin: 'create-person' }>,
+): void {
+  if (item.origin === 'external' && orgId !== undefined) {
+    seed(item.ref, mentionCardFromExternalChoice(item, orgId));
+  }
+  rememberMention(item.ref);
+  trackMentionUsage(orgId, item.ref);
+}
+
 /** Fire-and-forget usage tracking so ranked mention suggestions reflect team/user recency. */
 function trackMentionUsage(orgId: string | undefined, ref: MentionRef): void {
   if (orgId === undefined) return;

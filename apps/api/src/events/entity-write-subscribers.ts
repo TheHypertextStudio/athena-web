@@ -65,7 +65,12 @@ export function mentionReconcileSubscriber(reconciler: MentionReconciler): Entit
         await reconciler.deleteForSubject(event.sourceTable, event.entityId);
         return;
       }
-      await reconciler.reconcile(event.organizationId, event.sourceTable, event.entityId);
+      await reconciler.reconcile(
+        event.organizationId,
+        event.sourceTable,
+        event.entityId,
+        event.actorId,
+      );
     },
   };
 }

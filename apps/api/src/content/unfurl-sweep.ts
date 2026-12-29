@@ -16,6 +16,11 @@ import type { Unfurler } from '@docket/integrations';
 import { resourceProviderById } from '@docket/connections/resource-provider-contract';
 
 import { enqueueSearchUpsert } from '../search/write-through';
+import { createConnectorGateway, type ConnectorGateway } from './connector-gateway';
+import {
+  resolveCredentialedResourceRow,
+  type CredentialedResourceRow,
+} from './credentialed-unfurl';
 
 /** How many rows one sweep pass claims. Bounded so a backlog drains steadily rather than in bursts. */
 const BATCH = 25;
@@ -41,16 +46,84 @@ export interface UnfurlSweepResult {
   readonly failed: number;
 }
 
+/** Claimed `external_resource` fields needed to resolve either a connector or web URL. */
+interface ClaimedUnfurlRow extends CredentialedResourceRow {
+  readonly canonicalUrl: string;
+}
+
+/** Resolve one claimed row via either its owning connector API or the generic HTTP unfurler. */
+async function resolveClaimedRow(
+  row: ClaimedUnfurlRow,
+  unfurler: Unfurler,
+  gateway: ConnectorGateway,
+  now: Date,
+): Promise<'ok' | 'failed' | 'deferred'> {
+  const schema = await import('@docket/db');
+  // A source that needs a credential is resolved through its own API, never fetched over plain
+  // HTTP: an unauthenticated GET of a Drive, SharePoint, or Notion URL returns that product's
+  // sign-in page, which would title every such file "Sign in".
+  const definition = row.provider === 'web' ? undefined : resourceProviderById(row.provider);
+  if (definition?.resolution === 'credentialed') {
+    const outcome = await resolveCredentialedResourceRow(row, {
+      gateway,
+      now,
+      backoffMs: backoffMs(row.unfurlAttempts),
+    });
+    return outcome === 'ok' || outcome === 'failed' ? outcome : 'deferred';
+  }
+
+  const outcome = await unfurler.unfurl(row.canonicalUrl);
+  if (outcome.status === 'ok') {
+    await schema.db
+      .update(schema.externalResource)
+      .set({
+        unfurlStatus: 'ok',
+        title: outcome.metadata.title ?? null,
+        description: outcome.metadata.description ?? null,
+        siteName: outcome.metadata.siteName ?? null,
+        iconUrl: outcome.metadata.iconUrl ?? null,
+        thumbnailUrl: outcome.metadata.thumbnailUrl ?? null,
+        resourceType: outcome.metadata.resourceType,
+        unfurlError: null,
+        unfurlLeaseToken: null,
+        unfurlLeaseExpiresAt: null,
+        fetchedAt: now,
+        staleAfter: new Date(now.getTime() + FRESH_MS),
+      })
+      .where(eq(schema.externalResource.id, row.id));
+    return 'ok';
+  }
+
+  const exhausted = outcome.status === 'unsupported' || row.unfurlAttempts >= MAX_ATTEMPTS;
+  await schema.db
+    .update(schema.externalResource)
+    .set({
+      unfurlStatus: exhausted
+        ? outcome.status === 'unsupported'
+          ? 'unsupported'
+          : 'failed'
+        : 'pending',
+      unfurlError: outcome.status === 'failed' ? outcome.reason : 'unsupported',
+      unfurlAfter: new Date(now.getTime() + backoffMs(row.unfurlAttempts)),
+      unfurlLeaseToken: null,
+      unfurlLeaseExpiresAt: null,
+    })
+    .where(eq(schema.externalResource.id, row.id));
+  return 'failed';
+}
+
 /**
  * Claim and resolve a batch of pending resources.
  *
  * @param unfurler - The outbound boundary; the mock double in local and test runs.
  * @param now - The clock, injected so tests need no real timers.
+ * @param gateway - How credentialed sources are reached; injected for tests.
  * @returns What the pass did.
  */
 export async function sweepResourceUnfurls(
   unfurler: Unfurler,
   now: Date = new Date(),
+  gateway: ConnectorGateway = createConnectorGateway(),
 ): Promise<UnfurlSweepResult> {
   const schema = await import('@docket/db');
   const leaseToken = `lease_${now.getTime()}_${Math.floor(now.getTime() % 100000)}`;
@@ -86,63 +159,9 @@ export async function sweepResourceUnfurls(
   let failed = 0;
 
   for (const row of claimed) {
-    // A source that needs a credential is resolved through its own API, never fetched over plain
-    // HTTP: an unauthenticated GET of a Drive, SharePoint, or Notion URL returns that product's
-    // sign-in page, which would title every such file "Sign in". The registry declares which
-    // sources those are, so this stays true as sources are added.
-    const definition = row.provider === 'web' ? undefined : resourceProviderById(row.provider);
-    if (definition?.resolution === 'credentialed') {
-      await schema.db
-        .update(schema.externalResource)
-        .set({
-          unfurlStatus: 'requires_connection',
-          unfurlLeaseToken: null,
-          unfurlLeaseExpiresAt: null,
-          fetchedAt: now,
-        })
-        .where(eq(schema.externalResource.id, row.id));
-      continue;
-    }
-
-    const outcome = await unfurler.unfurl(row.canonicalUrl);
-    if (outcome.status === 'ok') {
-      resolved += 1;
-      await schema.db
-        .update(schema.externalResource)
-        .set({
-          unfurlStatus: 'ok',
-          title: outcome.metadata.title ?? null,
-          description: outcome.metadata.description ?? null,
-          siteName: outcome.metadata.siteName ?? null,
-          iconUrl: outcome.metadata.iconUrl ?? null,
-          thumbnailUrl: outcome.metadata.thumbnailUrl ?? null,
-          resourceType: outcome.metadata.resourceType,
-          unfurlError: null,
-          unfurlLeaseToken: null,
-          unfurlLeaseExpiresAt: null,
-          fetchedAt: now,
-          staleAfter: new Date(now.getTime() + FRESH_MS),
-        })
-        .where(eq(schema.externalResource.id, row.id));
-      continue;
-    }
-
-    failed += 1;
-    const exhausted = outcome.status === 'unsupported' || row.unfurlAttempts >= MAX_ATTEMPTS;
-    await schema.db
-      .update(schema.externalResource)
-      .set({
-        unfurlStatus: exhausted
-          ? outcome.status === 'unsupported'
-            ? 'unsupported'
-            : 'failed'
-          : 'pending',
-        unfurlError: outcome.status === 'failed' ? outcome.reason : 'unsupported',
-        unfurlAfter: new Date(now.getTime() + backoffMs(row.unfurlAttempts)),
-        unfurlLeaseToken: null,
-        unfurlLeaseExpiresAt: null,
-      })
-      .where(eq(schema.externalResource.id, row.id));
+    const status = await resolveClaimedRow(row, unfurler, gateway, now);
+    if (status === 'ok') resolved += 1;
+    else if (status === 'failed') failed += 1;
   }
 
   // Every claimed row was rewritten by one of the branches above — resolved, deferred to a

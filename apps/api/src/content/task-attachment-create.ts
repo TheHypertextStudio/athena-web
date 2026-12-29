@@ -7,6 +7,7 @@ import type { z } from 'zod';
 
 import { recordTaskChanges } from '../lib/task-audit';
 import { enqueueSearchUpsert } from '../search/write-through';
+import { resolveIfActorConnected } from './credentialed-unfurl';
 
 /** Minimal task identifier and title for attachment creation. */
 export interface TaskAttachmentTarget {
@@ -50,7 +51,7 @@ async function resolveAttachmentResource(
       target: [externalResource.organizationId, externalResource.canonicalKey],
     });
   const rows = await db
-    .select({ id: externalResource.id })
+    .select()
     .from(externalResource)
     .where(
       and(
@@ -59,7 +60,13 @@ async function resolveAttachmentResource(
       ),
     )
     .limit(1);
-  return rows[0]?.id ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  const updated = await resolveIfActorConnected(row, createdBy);
+  if (updated) {
+    await enqueueSearchUpsert(organizationId, 'external_resource', row.id);
+  }
+  return row.id;
 }
 
 /**

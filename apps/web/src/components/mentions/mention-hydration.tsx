@@ -12,12 +12,63 @@
  * path of *seeing* a mention — only of seeing its preview.
  */
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import type { MentionCard, MentionHydrateOut, MentionRef } from '../../lib/contracts/mention';
+import type {
+  MentionCard,
+  MentionHydrateOut,
+  MentionItem,
+  MentionRef,
+} from '../../lib/contracts/mention';
 import { mentionRefKey } from '../../lib/contracts/mention';
 
 import { api } from '@/lib/api';
 import { apiQueryOptions, STALE, useApiQuery } from '@/lib/query';
 import { queryKeys } from '@/lib/query-keys';
+
+/** An external picker result, narrowed from the mention item union. */
+export type ExternalMentionItem = Extract<MentionItem, { origin: 'external' }>;
+
+/** The external card shape carried by {@link MentionCard}. */
+type ExternalMentionCard = Extract<MentionCard, { kind: 'external' }>;
+
+/**
+ * Project a connected `@`-picker choice into an optimistic client-side mention card.
+ *
+ * @remarks
+ * Keeps unsaved selections previewable in the active editor with zero server writes before the
+ * author commits the prose.
+ *
+ * @param item - The external item selected in the picker.
+ * @param orgId - The active organization id.
+ * @returns An external mention card carrying the picker's metadata.
+ */
+export function mentionCardFromExternalChoice(
+  item: ExternalMentionItem,
+  orgId: string,
+): ExternalMentionCard {
+  return {
+    kind: 'external',
+    url: item.url,
+    resource: {
+      id: item.id as ExternalMentionCard['resource']['id'],
+      organizationId: orgId as ExternalMentionCard['resource']['organizationId'],
+      provider: item.provider,
+      canonicalKey: item.id,
+      canonicalUrl: item.url,
+      externalId: null,
+      resourceType: item.resourceType,
+      title: item.title,
+      description: null,
+      siteName: null,
+      iconUrl: item.iconUrl,
+      thumbnailUrl: null,
+      mimeType: null,
+      ownerLabel: item.subtitle,
+      externalUpdatedAt: item.modifiedAt,
+      unfurlStatus: 'ok',
+      fetchedAt: null,
+    },
+  };
+}
 
 /** The batched hydrate response, as the RPC returns it. */
 type MentionHydrateResponse = Readonly<MentionHydrateOut>;
@@ -26,6 +77,7 @@ type MentionHydrateResponse = Readonly<MentionHydrateOut>;
 interface MentionHydrationValue {
   readonly cards: ReadonlyMap<string, MentionCard>;
   readonly register: (ref: MentionRef) => void;
+  readonly seed: (ref: MentionRef, card: MentionCard) => void;
   readonly pending: boolean;
 }
 
@@ -47,6 +99,7 @@ export default function MentionHydrationProvider({
   children,
 }: MentionHydrationProviderProps): React.JSX.Element {
   const [refs, setRefs] = useState<readonly MentionRef[]>([]);
+  const [seededCards, setSeededCards] = useState<ReadonlyMap<string, MentionCard>>(() => new Map());
 
   const register = useCallback((ref: MentionRef) => {
     setRefs((current) =>
@@ -54,6 +107,15 @@ export default function MentionHydrationProvider({
         ? current
         : [...current, ref],
     );
+  }, []);
+
+  const seed = useCallback((ref: MentionRef, card: MentionCard) => {
+    const key = mentionRefKey(ref);
+    setSeededCards((current) => {
+      const next = new Map(current);
+      next.set(key, card);
+      return next;
+    });
   }, []);
 
   // Sorted, so two surfaces holding the same references in different orders share one cache entry
@@ -74,16 +136,20 @@ export default function MentionHydrationProvider({
   );
 
   const value = useMemo<MentionHydrationValue>(() => {
-    const cards = new Map<string, MentionCard>();
+    const cards = new Map<string, MentionCard>(seededCards);
     for (const card of hydrateQ.data?.items ?? []) {
       const ref: MentionRef =
         card.kind === 'entity'
           ? { kind: 'entity', entityKind: card.entityKind, entityId: card.entityId }
           : { kind: 'external', url: card.url };
-      cards.set(mentionRefKey(ref), card);
+      const key = mentionRefKey(ref);
+      // Keep an optimistic picker preview until the server returns resolved metadata.
+      if (!cards.has(key) || card.kind === 'entity' || card.resource.unfurlStatus === 'ok') {
+        cards.set(key, card);
+      }
     }
-    return { cards, register, pending: hydrateQ.isPending && refs.length > 0 };
-  }, [hydrateQ.data, hydrateQ.isPending, refs.length, register]);
+    return { cards, register, seed, pending: hydrateQ.isPending && refs.length > 0 };
+  }, [hydrateQ.data, hydrateQ.isPending, refs.length, register, seed, seededCards]);
 
   return (
     <MentionHydrationContext.Provider value={value}>{children}</MentionHydrationContext.Provider>
@@ -123,6 +189,16 @@ export function useRegisterMention(): (ref: MentionRef) => void {
   return context?.register ?? noop;
 }
 
+/** Seed an optimistic card into the surrounding provider. Safe to call with no provider. */
+export function useSeedMentionCard(): (ref: MentionRef, card: MentionCard) => void {
+  const context = useContext(MentionHydrationContext);
+  return context?.seed ?? noopSeed;
+}
+
 function noop(): void {
   // A chip outside a hydration provider renders from its stored label and never previews.
+}
+
+function noopSeed(): void {
+  // An editor outside a hydration provider simply skips optimistic hovercard previews.
 }

@@ -72,6 +72,8 @@ export const authServer = {
   BETTER_AUTH_PASSKEY_NATIVE_ORIGINS: nativePasskeyOrigins.optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Optional comma-separated Google OAuth client IDs accepted as RISC SET `aud`. */
+  GOOGLE_RISC_CLIENT_IDS: z.string().optional(),
   /** Microsoft Entra ID application (client) id for Sign in with Microsoft (absent → provider hidden). */
   MICROSOFT_CLIENT_ID: z.string().optional(),
   /** Microsoft Entra ID client secret — paired with `MICROSOFT_CLIENT_ID`. */

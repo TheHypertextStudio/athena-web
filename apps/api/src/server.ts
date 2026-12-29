@@ -16,7 +16,12 @@ import type { Duplex } from 'node:stream';
 
 import { uploadBytesRoutes } from './routes/uploads';
 import { serve } from '@hono/node-server';
-import { auth, pruneUndecryptableJwks } from '@docket/auth';
+import {
+  auth,
+  SECURITY_EVENTS_WEBHOOK_BASE_PATH,
+  handleDocketSecurityEvent,
+  pruneUndecryptableJwks,
+} from '@docket/auth';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { requestId } from 'hono/request-id';
@@ -110,6 +115,11 @@ registerPublicApiBoundary(server, trustedOrigins);
 // Domain ownership is public deployment metadata. Serve it before session resolution so a
 // verifier never needs account access or a database lookup to fetch the configured proof.
 server.route('/', createOpenaiAppsChallengeRoutes(env.OPENAI_APPS_CHALLENGE));
+// Provider-agnostic RFC 8417/8935 security-event push webhook (e.g. Google RISC at /google).
+// Authenticated cryptographically by the signed SET itself, so it runs before session resolution.
+server.post(`${SECURITY_EVENTS_WEBHOOK_BASE_PATH}/:provider`, (c) =>
+  handleDocketSecurityEvent(c.req.param('provider'), c.req.raw, env),
+);
 
 // Root middleware resolves identity before reading reviewer bodies, so rejected traffic cannot
 // consume the ordinary upload allowance. The REST ceiling also covers root-mounted downloads/streams.

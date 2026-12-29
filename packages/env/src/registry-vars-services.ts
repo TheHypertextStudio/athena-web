@@ -483,4 +483,15 @@ export const SERVICE_VARS: readonly VarSpec[] = [
       'Shared Slack app signing secret — verifies Events API webhooks, Block Kit interactions, and slash commands',
     sensitive: true,
   },
+  {
+    name: 'GOOGLE_RISC_CLIENT_IDS',
+    slice: 'auth',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: authServer.GOOGLE_RISC_CLIENT_IDS,
+    where:
+      'Optional CSV of Google OAuth client IDs accepted as RISC SET aud (defaults to GOOGLE_CLIENT_ID)',
+    sensitive: false,
+  },
 ] as const;

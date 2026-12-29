@@ -12,6 +12,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/a
 import { and, eq, inArray, ne } from 'drizzle-orm';
 
 import { passkeyAddedEmail, recoveryCodeUsedEmail } from '../emails';
+import { isProviderIdentityDisabled, isUserProviderDisabled } from '../security-events';
 import { dispatchSecurityNotice, isReturnedObject } from '../security-notices';
 import {
   adminGoogleSsoEnabled,
@@ -270,9 +271,39 @@ export function buildDatabaseHooks(): DatabaseHooks {
       },
     },
     account: {
+      create: {
+        before: async (createdAccount) => {
+          if (
+            typeof createdAccount.providerId === 'string' &&
+            typeof createdAccount.accountId === 'string' &&
+            (await isProviderIdentityDisabled(createdAccount.providerId, createdAccount.accountId))
+          ) {
+            return false;
+          }
+          return true;
+        },
+      },
       delete: {
         after: async (deletedAccount) => {
           await demoteConnectorsForUnlinkedAccount(deletedAccount);
+        },
+      },
+    },
+    session: {
+      create: {
+        before: async (createdSession, context) => {
+          const request = context?.request instanceof Request ? context.request : null;
+          const callbackMatch = request
+            ? /^\/api\/auth\/callback\/([a-z0-9_-]+)$/i.exec(new URL(request.url).pathname)
+            : null;
+          const callbackProvider = callbackMatch?.[1];
+          if (
+            callbackProvider &&
+            (await isUserProviderDisabled(createdSession.userId, callbackProvider))
+          ) {
+            return false;
+          }
+          return true;
         },
       },
     },

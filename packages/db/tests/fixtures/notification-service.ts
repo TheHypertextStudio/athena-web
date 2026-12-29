@@ -20,7 +20,7 @@ export const notificationServiceEnumFixtures = {
     'marketing',
   ],
   priorities: ['low', 'normal', 'high', 'urgent'],
-  channels: ['web', 'email', 'sms', 'push'],
+  channels: ['web', 'email', 'sms', 'push', 'slack'],
   intentStatuses: [
     'draft',
     'scheduled',
@@ -45,7 +45,7 @@ export const notificationServiceEnumFixtures = {
     'bounced',
     'complained',
   ],
-  contactPointTypes: ['email', 'phone', 'push_token'],
+  contactPointTypes: ['email', 'phone', 'push_token', 'slack_dm'],
   contactPointStatuses: ['pending', 'active', 'disabled', 'bounced', 'unsubscribed'],
   inboundEventKinds: [
     'delivered',

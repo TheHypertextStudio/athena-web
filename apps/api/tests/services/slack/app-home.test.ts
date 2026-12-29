@@ -40,7 +40,7 @@ afterEach(() => {
 describe('Slack App Home', () => {
   it('mirrors all 4 sections with canonical server counts and all 5 Needs you kinds in urgency order', async () => {
     const ws = await seedSlackWorkspace(db, schema, 'hm1');
-    const now = new Date('2026-12-29T16:00:00.000Z');
+    const now = new Date();
     await seedAllFiveNeedsYouKinds(db, schema, ws, now);
 
     const claimedTaskId = await seedSlackTask(db, schema, ws, 'Live External Claim Task');
@@ -148,7 +148,7 @@ describe('Slack App Home', () => {
 
   it('writes blocked modal reply straight back to task claim so next_work agent resumes', async () => {
     const ws = await seedSlackWorkspace(db, schema, 'hm2');
-    const now = new Date('2026-12-29T16:00:00.000Z');
+    const now = new Date();
     const seeded = await seedAllFiveNeedsYouKinds(db, schema, ws, now);
     const slack = new MockSlackClient();
 
@@ -203,7 +203,7 @@ describe('Slack App Home', () => {
 
   it('opens a private deferral reason modal on the 3rd deferral (409 defer_reason_required)', async () => {
     const ws = await seedSlackWorkspace(db, schema, 'hm3');
-    const now = new Date('2026-12-29T16:00:00.000Z');
+    const now = new Date();
     const seeded = await seedAllFiveNeedsYouKinds(db, schema, ws, now);
     const slack = new MockSlackClient();
 
@@ -280,7 +280,7 @@ describe('Slack App Home', () => {
 
   it('delegates context to a teammate via DM without transferring approval authority', async () => {
     const ws = await seedSlackWorkspace(db, schema, 'hm4');
-    const now = new Date('2026-12-29T16:00:00.000Z');
+    const now = new Date();
     const seeded = await seedAllFiveNeedsYouKinds(db, schema, ws, now);
     const slack = new MockSlackClient();
 
@@ -334,8 +334,8 @@ describe('Slack App Home', () => {
 
   it('advances hub.since_seen_through when clicking Mark caught up', async () => {
     const ws = await seedSlackWorkspace(db, schema, 'hm5');
-    const now = new Date('2026-12-29T16:00:00.000Z');
-    const newest = '2026-12-29T15:55:00.000Z';
+    const now = new Date();
+    const newest = new Date(now.getTime() - 5 * 60_000).toISOString();
     const slack = new MockSlackClient();
 
     const token = signAppHomeToken(

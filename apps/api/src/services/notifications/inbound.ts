@@ -154,6 +154,11 @@ export interface SlackDmInboundOptions {
   readonly receivedAt?: Date;
 }
 
+const SLACK_UNSUBSCRIBE_EVENTS = new Set(['app_uninstalled', 'tokens_revoked', 'stop']);
+const SLACK_FAILED_EVENTS = new Set(['failed', 'undelivered']);
+const SLACK_REPLY_EVENTS = new Set(['message', 'reply', 'replied']);
+const SLACK_DELIVERED_EVENTS = new Set(['delivered', 'delivery']);
+
 /**
  * Normalize an inbound Slack DM reply or action into a notification inbound event.
  *
@@ -166,33 +171,22 @@ export function normalizeSlackDmPayload(
   ownBotUserId?: string,
 ): NormalizedNotificationProviderEvent | null {
   if (isSlackBotEvent(payload, ownBotUserId)) return null;
-  const inner = innerSlackEvent(payload);
-  const source = inner ?? payload;
+  const source = innerSlackEvent(payload) ?? payload;
   const event = eventName(source);
-  const kind = slackKind(event);
-  const isUnsubscribe =
-    event === 'app_uninstalled' || event === 'tokens_revoked' || event === 'stop';
-  const from = stringField(source, 'user') ?? stringField(source, 'from');
-  const eventId =
-    stringField(payload, 'event_id') ??
-    stringField(source, 'client_msg_id') ??
-    providerEventId(source);
+  const teamId = stringField(payload, 'team_id');
   return {
-    providerEventId: eventId,
+    providerEventId:
+      stringField(payload, 'event_id') ??
+      stringField(source, 'client_msg_id') ??
+      providerEventId(source),
     channel: 'slack',
-    kind,
+    kind: slackKind(event),
     notificationId: stringField(payload, 'notificationId') ?? stringField(source, 'notificationId'),
     deliveryId: stringField(payload, 'deliveryId') ?? stringField(source, 'deliveryId'),
-    from,
-    payload: withEvent(
-      {
-        ...source,
-        ...(stringField(payload, 'team_id') ? { team_id: stringField(payload, 'team_id') } : {}),
-      },
-      event,
-    ),
-    ...(isUnsubscribe ? { contactPointStatus: 'disabled' } : {}),
-    ...(event === 'failed' || event === 'undelivered' ? { deliveryStatus: 'failed' } : {}),
+    from: stringField(source, 'user') ?? stringField(source, 'from'),
+    payload: withEvent(teamId ? { ...source, team_id: teamId } : source, event),
+    ...(SLACK_UNSUBSCRIBE_EVENTS.has(event) ? { contactPointStatus: 'disabled' } : {}),
+    ...(SLACK_FAILED_EVENTS.has(event) ? { deliveryStatus: 'failed' } : {}),
   };
 }
 
@@ -219,19 +213,20 @@ function innerSlackEvent(payload: Record<string, unknown>): Record<string, unkno
 }
 
 function isSlackBotEvent(payload: Record<string, unknown>, ownBotUserId?: string): boolean {
-  if (isSlackBotEcho(payload, ownBotUserId)) return true;
-  if (typeof payload['bot_id'] === 'string' && payload['bot_id'].length > 0) return true;
-  if (payload['subtype'] === 'bot_message') return true;
-  if (ownBotUserId && payload['user'] === ownBotUserId) return true;
-  return false;
+  const hasBotId = Boolean(stringField(payload, 'bot_id'));
+  const isOwnBot = Boolean(ownBotUserId && payload['user'] === ownBotUserId);
+  return (
+    isSlackBotEcho(payload, ownBotUserId) ||
+    hasBotId ||
+    payload['subtype'] === 'bot_message' ||
+    isOwnBot
+  );
 }
 
 function slackKind(event: string): NotificationInboundEventKind {
-  if (event === 'message' || event === 'reply' || event === 'replied') return 'replied';
-  if (event === 'delivered' || event === 'delivery') return 'delivered';
-  if (event === 'app_uninstalled' || event === 'tokens_revoked' || event === 'stop') {
-    return 'unsubscribed';
-  }
+  if (SLACK_REPLY_EVENTS.has(event)) return 'replied';
+  if (SLACK_DELIVERED_EVENTS.has(event)) return 'delivered';
+  if (SLACK_UNSUBSCRIBE_EVENTS.has(event)) return 'unsubscribed';
   return 'action';
 }
 

@@ -91,20 +91,43 @@ matching CI and staging deployment records before invoking the production releas
 
 ### Native Athena email readiness
 
-Native email uses a dedicated Resend receiving and sending subdomain. Keep its MX, DKIM and SPF
-records separate from account-verification mail. Configure `ATHENA_INBOUND_MAIL_HOST` only after
-the provider verifies the domain; the production workflow reads the matching environment variable.
-Set `RESEND_RECEIVING_API_KEY` to a dedicated credential that can retrieve received messages.
-Keep the transactional `RESEND_API_KEY` and `MAIL_FROM` bindings separate; the sending key must
-allow Athena's verified sending domain. A sending-only credential cannot hydrate inbound mail.
-Store credentials in Secret Manager and include their bindings in `API_SECRET_BINDINGS`; never put
-values in repository variables or logs.
+Native Athena email runs on the dedicated Resend subdomain `mail.clearthedocket.com` (verified on
+Resend in North Virginia `us-east-1`, provider Cloudflare). Keep its MX, DKIM and SPF records
+separate from account-verification mail on `clearthedocket.com`, which uses Cloudflare Email Service.
+`apps/api/cloudflare.config.ts` sets `ATHENA_INBOUND_MAIL_HOST` to `mail.clearthedocket.com`.
 
-Register the API's `/webhooks/mail/inbound` endpoint for `email.received`, `email.delivered` and
-`email.bounced`, with `RESEND_INBOUND_WEBHOOK_SECRET` bound to that endpoint's signing secret.
-Webhook authentication and sender authentication are separate: a valid provider signature alone
-does not authorize a message to act as the account owner. Preserve the normal API deployment,
-migration and scheduler gates. Receiving must continue independently of browser connections.
+Resend already holds the required provider resources for `Hypertext Studio`:
+
+- Domain `mail.clearthedocket.com`: verified for sending (Resend Forge active) and receiving
+  (currently on legacy MX `inbound-smtp.us-east-1.amazonaws.com`; Forge receiving migration is
+  available in the Resend dashboard).
+- Webhook `https://api.clearthedocket.com/webhooks/mail/inbound`: enabled and subscribed to
+  `email.received`, `email.delivered`, `email.bounced` and `email.sent`.
+- API key `Athena Receiving (Production)`: full access across all domains, capable of retrieving
+  received messages.
+
+Bind runtime credentials directly as Worker secrets on `docket-api-production` rather than in
+repository variables, logs, or Cloud Run-only `API_SECRET_BINDINGS`:
+
+- `RESEND_RECEIVING_API_KEY`: set to `Athena Receiving (Production)` so the API can hydrate inbound
+  messages.
+- `RESEND_INBOUND_WEBHOOK_SECRET`: set to the `whsec_…` signing secret from the
+  `/webhooks/mail/inbound` webhook detail page.
+- `RESEND_API_KEY`: **do not bind this while `MAIL_FROM` uses `@clearthedocket.com`.**
+  `buildMailerFromEnv` in `packages/mail/src/transport.ts` switches all transactional email from
+  Cloudflare Email Service to Resend whenever `RESEND_API_KEY` is present. Because
+  `clearthedocket.com` carries `v=DMARC1; p=reject;` and is verified only on Cloudflare (not
+  Resend), setting `RESEND_API_KEY` with `MAIL_FROM=Docket <no-reply@clearthedocket.com>` breaks
+  passwordless verification and account emails. Either move `MAIL_FROM` to
+  `mail.clearthedocket.com` or decouple Athena outbound mail from `buildMailerFromEnv` before
+  binding `RESEND_API_KEY`.
+
+Store each value with `cf workers secrets update <NAME> --worker docket-api-production` (or pass it
+over stdin/prompt without shell history), then release `docket-api-production` so running containers
+load the new secrets. Webhook authentication and sender authentication remain separate: a valid
+provider signature alone does not authorize a message to act as the account owner. Preserve the
+normal API deployment, migration and scheduler gates. Receiving must continue independently of
+browser connections.
 
 Accept the channel only after the owner explicitly enables it in Athena's inbox, sends a harmless
 request from the enrolled verified address, and receives a real response with every Docket client
@@ -650,9 +673,32 @@ pnpm --filter @docket/web run deploy:worker production
 `GET https://api.clearthedocket.com/v1/health` and `GET https://docket-athena-runner.hypertext-studio.workers.dev/healthz`
 both name the live commit in their `docket-revision` header.
 
-Microsoft sign-in is enabled when `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` are set on
-`docket-api-production`. Set `MICROSOFT_TENANT_ID` to restrict sign-in to one Entra ID tenant; leave it unset to use
-`common` for personal and work/school accounts.
+See [Microsoft Entra ID](#microsoft-entra-id) under OAuth connector providers for configuring
+`MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, and optional `MICROSOFT_TENANT_ID`.
+
+### Rotating the production Neon database password
+
+Production Postgres runs in Neon project `Project Athena` (`rough-star-51665397`, AWS US East 2,
+Postgres 18), default branch `production` (`br-ancient-resonance-ajik94yn`), database `neondb`,
+role `neondb_owner`. Because the API container reads `DATABASE_URL` from Cloudflare Worker secrets
+at startup and `deploy-cloudflare.yml` reads `NEON_API_KEY` (falling back to GitHub's `Production`
+environment `DATABASE_URL` secret), rotate all targets in one planned window:
+
+1. Reset `neondb_owner`'s password in Neon Console (`Branches` → `production` → `Roles`). Never
+   paste the password or connection URI into chat, tickets, or committed files.
+2. Update the Worker secret on `docket-api-production` with
+   `cf workers secrets update DATABASE_URL --worker docket-api-production --text "$NEW_DATABASE_URL"`.
+3. Update GitHub's `Production` environment secret with
+   `printf '%s' "$NEW_DATABASE_URL" | gh secret set DATABASE_URL --repo TheHypertextStudio/athena-web --env Production`.
+4. Dispatch `deploy-cloudflare.yml` for the current `main` commit so running API containers start
+   with the new secret, verify `GET https://api.clearthedocket.com/v1/health` returns
+   `{"status":"ok","dependencies":{"database":"ok"}}`, and confirm the old password fails to
+   authenticate.
+
+Check Neon `Monitoring` → `Metrics` and `Query performance` when compute charges spike. On
+December 28, 2026, primary compute `ep-lingering-forest-aj9x5x83` stayed `ACTIVE` continuously for
+7 days despite `Scale to 0 after 5 minutes`, accruing `$32.65` against the organization's `$10`
+spending limit due to periodic queries (`mcp_session`, `task`, `search_index_job`, and `account`).
 
 Deploying an earlier Worker version does not undo an API release, because the API's code is in its container image.
 Name the previous release's image instead. `pnpm exec cf containers applications list` shows the image in use, so
@@ -768,11 +814,43 @@ request for its scopes. A connection that already exists keeps syncing, can rene
 be disconnected. To offer a connector, remove its id, restore its rows in the guides and release the
 API.
 
-Keep the external consent screen in **Testing**, list `willieechalmers@gmail.com` as a test user,
-and keep `GOOGLE_OAUTH_PUBLIC=false` until brand, sensitive-scope, restricted-scope, and required
-security-assessment reviews are approved. The public home, privacy, and terms URLs must be entered
-in Google Cloud. Existing plaintext Google bearer tokens are invalidated by migration `0029` and
-surface as needs-reauth; the next consent stores encrypted tokens.
+Production already binds `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on `docket-api-production`
+and sets `GOOGLE_OAUTH_PUBLIC=true` with `CONNECTORS_WITHHELD=gmail,drive` in
+`apps/api/cloudflare.config.ts`. That combination serves Google sign-in publicly while exposing
+only Calendar and Tasks until Google approves Gmail and Drive. In Google Cloud Auth Platform
+(`athena-services`), maintain:
+
+- **Branding**: app name (`Docket`), support email, logo, authorized domains, home page
+  (`https://clearthedocket.com`), privacy policy (`https://clearthedocket.com/privacy`), and terms
+  (`https://clearthedocket.com/terms`).
+- **Clients**: Web client (with `https://app.clearthedocket.com/api/auth/callback/google`), Android
+  client (final application ID and release signing SHA-1), and Apple client (matching
+  `studio.hypertext.docket`).
+- **Data Access & Verification Center**: request only `openid email profile`, Calendar, and Tasks
+  scopes for the initial review; add Drive and Gmail only after their verification and any required
+  security assessment pass.
+
+#### Microsoft Entra ID
+
+Microsoft sign-in is optional and hidden automatically when `MICROSOFT_CLIENT_ID` and
+`MICROSOFT_CLIENT_SECRET` are unset. To enable it in production, register an app in Microsoft Entra
+ID:
+
+1. Create an app registration named `Docket` with supported account types set to multitenant
+   Entra ID directories and personal Microsoft accounts. Leave `MICROSOFT_TENANT_ID` unset to use
+   `common`, or set it to one tenant ID to restrict sign-in.
+2. Under **Authentication**, add both Web redirect URIs:
+   - `https://app.clearthedocket.com/api/auth/callback/microsoft`
+   - `https://api.clearthedocket.com/api/auth/callback/microsoft`
+3. Under **API permissions**, add delegated Microsoft Graph permissions `openid`, `email`,
+   `profile`, `offline_access`, and `https://graph.microsoft.com/Mail.ReadWrite` (matching
+   `packages/auth/src/auth-builder/social-providers.ts`).
+4. Under **Branding & properties**, set Home page URL (`https://clearthedocket.com`), Terms of
+   service (`https://clearthedocket.com/terms`), and Privacy statement
+   (`https://clearthedocket.com/privacy`), and complete publisher domain verification.
+5. Store `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, and optional `MICROSOFT_TENANT_ID` on
+   `docket-api-production` with `cf workers secrets update`, then release the API so running
+   containers pick up the new secrets.
 
 Linear's OAuth application webhook is separate from its OAuth credential. Configure it to send at
 least Issue events to `https://api.clearthedocket.com/internal/ingest/linear`, then store the signing

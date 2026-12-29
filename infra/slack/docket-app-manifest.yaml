@@ -1,43 +1,95 @@
-# The shared Docket Slack app — create it at https://api.slack.com/apps → "Create New App" →
-# "From a manifest" (run `pnpm integrations` for a walkthrough that fills in your URLs).
+# Unified dual-grant Docket Slack app manifest.
 #
-# Pure user-token design: NO bot user and NO bot scopes. The product requirement is "messages
-# that mention ME, DM ME, or reply in threads I'M in", and only user-scope event subscriptions
-# deliver every message the authorizing user can see (a bot only sees channels it was invited
-# to, and no DMs). End users install it with one click ("Connect Slack" in Docket settings).
+# Create or update the app at https://api.slack.com/apps -> "Create New App" -> "From a manifest".
+# Substitute:
+#   <api-host>  Public API hostname (use separate dev/prod Slack apps; Slack allows one Events URL per app).
+#   <web-host>  Public Docket web hostname allowed for permission-safe link unfurling.
 #
-# Substitute <api-host> with the deployment's public API hostname, including the public tunnel
-# hostname when testing locally. Slack allows ONE events request URL per app, so
-# prod and dev need separate apps from this same manifest. Slack verifies the request URL live
-# at save time (POST /internal/ingest/slack answers the url_verification challenge), so deploy
-# the API before creating/updating the app.
+# Deploy the API before saving this manifest because Slack verifies POST /internal/ingest/slack
+# with a live url_verification challenge. Upload app icons (512x512 to 2000x2000 PNG) in the
+# Slack App UI under Basic Information; Slack's manifest schema does not accept icon fields.
 #
-# token_rotation stays OFF: xoxp user tokens then never expire, so Docket needs no refresh
-# machinery; revocation surfaces via API errors (and a future tokens_revoked subscription).
+# token_rotation_enabled stays false so xoxp- user tokens do not expire without refresh logic.
+# Revocation and uninstall are handled immediately via tokens_revoked and app_uninstalled events.
+#
+# Phase 4 reserved Athena seams (NOT enabled in Phases 1-3):
+#   - Bot scope: assistant:write
+#   - Bot events: assistant_thread_started, assistant_thread_context_changed
+#   - App feature: features.assistant_view
+#   - Streaming APIs: chat.startStream, chat.appendStream, chat.stopStream
+# Keep bot and user grants in this single app so Phase 4 activates without a second install.
 display_information:
   name: Docket
-  description: Surfaces the Slack messages that concern you in your Docket Stream.
+  description: Capture and track Docket in Slack.
   background_color: '#1a1a2e'
+  long_description: Docket connects Slack conversations to structured work without turning channels into a second task tracker. Capture messages as tasks with attached threads, keep Live Anchor Cards updated in place, review Needs you items in App Home, sync Focus status, and bind channels to read-only Canvases.
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: Docket
+    always_online: false
+  shortcuts:
+    - name: Create in Docket
+      type: message
+      callback_id: docket_quick_capture
+      description: Capture this message into Docket with the Slack thread attached.
+  slash_commands:
+    - command: /docket
+      url: https://<api-host>/internal/integrations/slack/commands
+      description: Capture work, check today's focus, and link Slack threads to Docket.
+      usage_hint: '[capture [title] | now | focus [minutes] | pause | done | link]'
+      should_escape: false
+  unfurl_domains:
+    - <web-host>
 oauth_config:
   redirect_urls:
     - https://<api-host>/internal/integrations/slack/callback
   scopes:
+    bot:
+      - commands # /docket slash command and Create in Docket message shortcut
+      - chat:write # Anchor Cards, bound thread updates, completion receipts, DM notifications
+      - reactions:read # Capture emoji trigger detection (reaction_added)
+      - reactions:write # Completion checkmark reaction (slack.react)
+      - links:read # Detect pasted Docket URLs via link_shared
+      - links:write # Permission-safe channel and ephemeral link unfurling (chat.unfurl)
+      - canvases:read # Read bound channel Canvas metadata before updating in place
+      - canvases:write # Create and update living read-only Canvases in bound channels
+      - channels:read # Resolve public channel names and list bindable channels
+      - groups:read # Resolve private channel names where the bot is a member
+      - users:read # Resolve Slack display names and source-person attribution
+      - im:write # Open DM channels for App Home notifications and context_request cards
     user:
-      - channels:history # message.channels events — public channels the user is in
-      - groups:history # message.groups events — private channels the user is in
-      - im:history # message.im events — the user's DMs
-      - mpim:history # message.mpim events — the user's group DMs
-      - users:read # resolve display names for actor/participant enrichment
+      # Presence tier (requested when a user enables Focus / Work Schedule sync):
+      - users.profile:write # Set Focus, timebox, OOO, and working-location status with expiration
+      - dnd:write # Enable and clear DND snooze during active Focus blocks
+      # Capture tier (optional, requested only when a user opts into personal Stream capture):
+      - channels:history # message.channels user events in public channels the user belongs to
+      - groups:history # message.groups user events in private channels the user belongs to
+      - im:history # message.im user events for the user's direct messages
+      - mpim:history # message.mpim user events for the user's group direct messages
+      - authorizations:read # Verify DM visibility via apps.event.authorizations.list
 settings:
   event_subscriptions:
     request_url: https://<api-host>/internal/ingest/slack
+    bot_events:
+      - app_home_opened
+      - link_shared
+      - reaction_added
+      - tokens_revoked
+      - app_uninstalled
+      - message.channels
+      - message.groups
     user_events:
       - message.channels
       - message.groups
       - message.im
       - message.mpim
   interactivity:
-    is_enabled: false
+    is_enabled: true
+    request_url: https://<api-host>/internal/integrations/slack/interactions
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false

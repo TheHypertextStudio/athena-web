@@ -28,7 +28,10 @@ import { RouteTaskParams, routeInboundItemToTask } from './route-task';
 import { materializeOccurrence } from '../recurrence/materialize';
 import { loadRecurrenceSeries, seriesRevisionAt } from '../recurrence/series';
 
+import { registerSlackAutomationActions, type SlackClientResolver } from './slack-handlers';
+
 export type { AutomationEvent } from './event';
+export type { SlackClientResolver, SlackIntegrationRef } from './slack-handlers';
 
 /** Applies one mailbox action to a thread of a given integration (wraps the connector). */
 export type MailApplier = (input: {
@@ -41,6 +44,7 @@ export type MailApplier = (input: {
 /** Services the handlers close over (injected so the registry is testable offline). */
 export interface HandlerDeps {
   readonly mailApplier: MailApplier;
+  readonly slackClientResolver?: SlackClientResolver;
 }
 
 /** Builds the concrete {@link MailAction} for a handler from the rule's `then` params. */
@@ -138,6 +142,11 @@ async function userIdOfActor(orgId: string, actorId: string): Promise<string | u
     .where(and(eq(actor.id, actorId), eq(actor.organizationId, orgId)))
     .limit(1);
   return rows[0]?.userId ?? undefined;
+}
+
+function registerAdditionalActions(registry: Registry, deps: HandlerDeps): void {
+  registerCycleAssignAction(registry);
+  registerSlackAutomationActions(registry, deps);
 }
 
 /**
@@ -238,8 +247,8 @@ export function buildAutomationRegistry(deps: HandlerDeps): Registry {
     },
   });
 
-  // task.assignToCycle — registered from its own module; see handlers-cycle.ts.
-  registerCycleAssignAction(registry);
+  // task.assignToCycle and slack.* — registered from sibling modules.
+  registerAdditionalActions(registry, deps);
 
   // task.setPriority — set the firing task's priority.
   registry.register({

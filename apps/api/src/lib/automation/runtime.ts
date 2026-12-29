@@ -22,14 +22,15 @@
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { db, integration } from '@docket/db';
-import type { ConnectorProvider } from '@docket/integrations';
+import { account, db, integration } from '@docket/db';
+import { MockSlackClient, RealSlackClient, type ConnectorProvider } from '@docket/integrations';
 import { and, eq } from 'drizzle-orm';
 
+import { unsealCredential } from '../credentials';
 import { connectorFor, resolveConnectorToken } from '../../routes/integration-provider';
 import { runAutomations } from './engine';
 import type { AutomationEvent } from './event';
-import { buildAutomationRegistry, type MailApplier } from './handlers';
+import { buildAutomationRegistry, type MailApplier, type SlackClientResolver } from './handlers';
 import type { Registry } from './registry';
 import { loadEnabledRules } from './rules-store';
 
@@ -99,9 +100,44 @@ export const defaultMailApplier: MailApplier = async ({
  */
 let defaultRegistry: Registry | undefined;
 
+/**
+ * Default Slack client resolver for outbound automation actions.
+ * Looks up the sealed `xoxb-` bot token scoped to the org's integration owner.
+ */
+export const defaultSlackClientResolver: SlackClientResolver = async ({
+  organizationId,
+  teamId,
+  createdBy,
+}) => {
+  if (!createdBy) return null;
+  const [row] = await db
+    .select({ accessToken: account.accessToken })
+    .from(account)
+    .where(
+      and(
+        eq(account.userId, createdBy),
+        eq(account.providerId, 'slack'),
+        eq(account.accountId, `bot:${teamId}`),
+      ),
+    )
+    .limit(1);
+  if (!row?.accessToken) {
+    console.warn('[automation] slack action skipped: bot token unavailable', {
+      organizationId,
+      teamId,
+    });
+    return null;
+  }
+  const token = unsealCredential(row.accessToken);
+  return token === 'mock' ? new MockSlackClient() : new RealSlackClient({ token });
+};
+
 /** The lazily-built shared registry (see {@link defaultRegistry}). */
 function builtDefaultRegistry(): Registry {
-  defaultRegistry ??= buildAutomationRegistry({ mailApplier: defaultMailApplier });
+  defaultRegistry ??= buildAutomationRegistry({
+    mailApplier: defaultMailApplier,
+    slackClientResolver: defaultSlackClientResolver,
+  });
   return defaultRegistry;
 }
 

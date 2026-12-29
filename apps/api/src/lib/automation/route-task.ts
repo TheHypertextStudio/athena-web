@@ -57,7 +57,7 @@ import { enqueueSearchUpsert } from '../../search/write-through';
 import { recordCreatedRow } from '../provenance/record-created';
 import { resolveLandingTarget } from '../task-landing';
 import { setTaskState } from '../task-state';
-import type { AutomationEvent } from './event';
+import { extractSlackThreadKeyFromDetail, isSlackThreadKey, type AutomationEvent } from './event';
 import { resolveTaskStatus } from '../work-status';
 
 /**
@@ -187,17 +187,32 @@ async function mailItem(event: AutomationEvent): Promise<InboundItem | null> {
   };
 }
 
+/**
+ * Resolve the stable `teamId:channelId:threadTs` key for a Slack event.
+ * Rejects bare delivery ids so repeated events in the same thread converge on one route row.
+ */
+function resolveSlackSourceKey(event: AutomationEvent): string | null {
+  const fromDetail = extractSlackThreadKeyFromDetail(event.detail);
+  if (fromDetail !== null) return fromDetail;
+  if (event.externalId !== undefined && isSlackThreadKey(event.externalId)) {
+    return event.externalId;
+  }
+  return null;
+}
+
 /** Resolve the webhook item behind an external event, or `null` if it carries no identity. */
 function externalItem(event: AutomationEvent): InboundItem | null {
   const source = SourceSystemKind.safeParse(event.source);
   if (!source.success || source.data === 'docket') return null;
-  if (event.externalId === undefined) return null;
+  const sourceKey =
+    source.data === 'slack' ? resolveSlackSourceKey(event) : (event.externalId ?? null);
+  if (sourceKey === null) return null;
   return {
     sourceSystem: source.data,
-    sourceKey: event.externalId,
+    sourceKey,
     sourceUrl: event.externalUrl ?? null,
     integrationId: null,
-    title: event.subjectTitle ?? `${source.data} item ${event.externalId}`,
+    title: event.subjectTitle ?? `${source.data} item ${sourceKey}`,
     description: null,
     priority: null,
     dueDate: null,
@@ -414,7 +429,7 @@ export async function routeInboundItemToTask(
     if (event.subjectType === 'email_suggestion') {
       return { kind: 'skipped', reason: 'suggestion_unavailable' };
     }
-    if (event.source !== 'docket' && event.externalId === undefined) {
+    if (event.source !== 'docket') {
       return { kind: 'skipped', reason: 'no_source_key' };
     }
     return { kind: 'skipped', reason: 'not_inbound' };

@@ -53,7 +53,14 @@ export type WorkResourceSubjectType = z.infer<typeof WorkResourceSubjectType>;
  * (an integration-backed Gmail pointer) because the two live in different stores with different
  * lifetimes — see `packages/db/src/schema/athena-mail.ts`.
  */
-export const AttachmentKind = z.enum(['email', 'url', 'calendar_event', 'file', 'athena_email']);
+export const AttachmentKind = z.enum([
+  'email',
+  'url',
+  'calendar_event',
+  'file',
+  'athena_email',
+  'slack_thread',
+]);
 /** Attachment kind value. */
 export type AttachmentKind = z.infer<typeof AttachmentKind>;
 

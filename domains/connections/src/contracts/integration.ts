@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
 import { IntegrationId } from '../ids';
-import { CONNECTOR_PROVIDER_IDS, DIRECTORY_PROVIDER_IDS } from './provider-catalog';
+import { DIRECTORY_PROVIDER_IDS } from './provider-catalog';
 import {
   NotionLinkedContentAccess,
   NotionLinkedContentKept,
@@ -277,9 +277,9 @@ export type ConnectorResourceListOut = z.infer<typeof ConnectorResourceListOut>;
 export const IntegrationCreate = z
   .object({
     provider: z
-      .enum(CONNECTOR_PROVIDER_IDS)
+      .enum(DIRECTORY_PROVIDER_IDS)
       .describe(
-        'The provider id to connect — one of `gmail`, `gtasks`, `calendar`, `github`, or `linear` from `GET /directory`.',
+        'The provider id to connect — one of `gmail`, `gtasks`, `calendar`, `drive`, `github`, `linear`, `notion`, or `slack` from `GET /directory`.',
       ),
     pattern: IntegrationPattern.describe(
       'Whether this is a `migration` (one-time replace) or `connector` (ongoing complement).',

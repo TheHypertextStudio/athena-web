@@ -22,8 +22,8 @@ describe('provider catalog', () => {
       'linear',
       'notion',
     ]);
-    expect(DIRECTORY_PROVIDER_IDS).toEqual([...CONNECTOR_PROVIDER_IDS]);
-    expect(WEBHOOK_PROVIDER_IDS).toEqual(['github', 'linear', 'notion']);
+    expect(DIRECTORY_PROVIDER_IDS).toEqual([...CONNECTOR_PROVIDER_IDS, 'slack']);
+    expect(WEBHOOK_PROVIDER_IDS).toEqual(['github', 'linear', 'notion', 'slack']);
   });
 
   test('identifies the providers whose import returns only rows changed since a cursor', () => {
@@ -47,6 +47,7 @@ describe('provider catalog', () => {
     expect(providerSourceSystem('calendar')).toBe('google_calendar');
     expect(providerSourceSystem('gtasks')).toBeNull();
     expect(providerSourceSystem('drive')).toBe('google_drive');
+    expect(providerSourceSystem('slack')).toBe('slack');
   });
 
   test('maps connector and source ids to their linked identity providers', () => {

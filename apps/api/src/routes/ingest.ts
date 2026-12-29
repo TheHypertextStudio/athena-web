@@ -2,53 +2,199 @@
  * `@docket/api` — the ambient-intelligence ingestion edge (mounted OUTSIDE the RPC `AppType`).
  *
  * @remarks
- * `POST /internal/ingest/{linear,github}` receive provider webhooks and record
+ * `POST /internal/ingest/{linear,github,notion,slack}` receive provider webhooks and record
  * them in the durable write-ahead inbox ({@link inboundEvent}) — the "persist incoming data as
  * fast as possible" invariant. It is non-RPC (an untyped external edge), so it lives in
  * `server.ts` alongside `/internal/billing` and `/internal/cron`.
  *
- * Both routes share one handler: read the **raw** body (the HMAC is computed over the exact
- * bytes), verify it via the resolved {@link Observer}, parse + route it to extract the provider's
- * workspace id (Linear workspace / GitHub installation) and a per-delivery event id, map that to
- * the connected {@link integration} (and thus the org), then write one `inbound_event` row and ACK
- * 200. No normalization or task/observation writes happen here — the lease-guarded drain cron
- * ({@link sweepInboundEvents}) does that asynchronously. Dedup against webhook retries is the
- * unique `(provider, external_event_id)` index.
+ * The Slack edge additionally answers `url_verification` challenges after verifying the `v0=`
+ * HMAC signature, drops bot-echo events (`bot_id`, `subtype: 'bot_message'`, or Docket's own bot
+ * user id), and flips connected integrations to `status: 'error'` immediately on `tokens_revoked`
+ * and `app_uninstalled` lifecycle events while still recording the WAL row.
  */
 import { db, inboundEvent, integration } from '@docket/db';
-import type { ObserverProvider } from '@docket/integrations';
+import { RealSlackObserver, type ObserverProvider } from '@docket/integrations';
 import { and, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { buildObserver } from '../container';
+import { env } from '../env';
 import { requestNotionMirrorSweep } from '../events/notion-mirror-dispatch';
+import {
+  SLACK_DISCONNECTED_COPY,
+  isSlackBotEcho,
+  isSlackMockMode,
+  slackSigningConfigured,
+  verifySlackRequestSignature,
+} from '../lib/slack-app';
 import { wakeNotionMirror } from './notion-mirror-wake';
+
+const SLACK_ROUTER = new RealSlackObserver({ signingSecret: '' });
+
+interface RoutedMatch {
+  readonly organizationId: string;
+  readonly integrationId: string;
+  readonly externalEventId: string;
+  readonly appActorId?: string;
+}
+
+const SLACK_REVOCATION_EVENTS: ReadonlySet<string> = new Set(['tokens_revoked', 'app_uninstalled']);
 
 /** Narrow a routed payload to the record drizzle stores in the `payload` jsonb column. */
 function asPayload(value: unknown): Record<string, unknown> {
-  // `observer.route(...)` returned non-null, so the body is a JSON object.
   return value as Record<string, unknown>;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+async function resolveIntegrationMatches(
+  provider: ObserverProvider,
+  externalWorkspaceId: string | undefined,
+  externalEventId: string,
+): Promise<RoutedMatch[]> {
+  if (!externalWorkspaceId) return [];
+  const rows = await db
+    .select({
+      id: integration.id,
+      organizationId: integration.organizationId,
+      connection: integration.connection,
+    })
+    .from(integration)
+    .where(
+      and(
+        eq(integration.provider, provider),
+        sql`${integration.connection}->>'externalWorkspaceId' = ${externalWorkspaceId}`,
+      ),
+    );
+
+  if (provider === 'linear' || provider === 'slack') {
+    const byOrg = new Map<string, RoutedMatch>();
+    for (const row of rows) {
+      if (!byOrg.has(row.organizationId)) {
+        const appActorId =
+          typeof row.connection.appActorId === 'string' ? row.connection.appActorId : undefined;
+        byOrg.set(row.organizationId, {
+          organizationId: row.organizationId,
+          integrationId: row.id,
+          externalEventId: `${externalEventId}:${row.organizationId}`,
+          ...(appActorId ? { appActorId } : {}),
+        });
+      }
+    }
+    return [...byOrg.values()];
+  }
+
+  const first = rows[0];
+  if (!first) return [];
+  return [
+    {
+      organizationId: first.organizationId,
+      integrationId: first.id,
+      externalEventId,
+    },
+  ];
+}
+
+async function ingestSlack(c: Context): Promise<Response> {
+  const rawBody = await c.req.text();
+  const headers = c.req.header();
+  const signatureOk =
+    isSlackMockMode() && !slackSigningConfigured()
+      ? true
+      : Boolean(
+          env.SLACK_SIGNING_SECRET &&
+          verifySlackRequestSignature({
+            rawBody,
+            headers,
+            signingSecret: env.SLACK_SIGNING_SECRET,
+          }),
+        );
+
+  if (!signatureOk) {
+    return c.json({ error: 'signature verification failed' }, 400);
+  }
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return c.json({ error: 'invalid json' }, 400);
+  }
+
+  const envelope = asRecord(payload);
+  if (envelope?.['type'] === 'url_verification' && typeof envelope['challenge'] === 'string') {
+    return c.json({ challenge: envelope['challenge'] });
+  }
+
+  if (isSlackBotEcho(payload)) {
+    return c.json({ received: true, ignored: 'bot_echo' });
+  }
+
+  const routing = SLACK_ROUTER.route(payload);
+  if (!routing) return c.json({ error: 'unrecognized payload' }, 400);
+
+  const matches = await resolveIntegrationMatches(
+    'slack',
+    routing.externalWorkspaceId,
+    routing.externalEventId,
+  );
+
+  // Suppress echoes from Docket's own bot user id before persisting to the WAL.
+  if (matches.some((m) => Boolean(m.appActorId) && isSlackBotEcho(payload, m.appActorId))) {
+    return c.json({ received: true, ignored: 'bot_echo' });
+  }
+
+  const targets =
+    matches.length > 0
+      ? matches
+      : [{ organizationId: null, integrationId: null, externalEventId: routing.externalEventId }];
+
+  const isRevocation = SLACK_REVOCATION_EVENTS.has(routing.eventType);
+  for (const target of targets) {
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(inboundEvent)
+        .values({
+          organizationId: target.organizationId,
+          integrationId: target.integrationId,
+          provider: 'slack',
+          externalEventId: target.externalEventId,
+          eventType: routing.eventType,
+          payload: asPayload(payload),
+          signatureVerified: true,
+        })
+        .onConflictDoNothing({
+          target: [inboundEvent.provider, inboundEvent.externalEventId],
+        });
+
+      if (isRevocation && target.integrationId !== null) {
+        await tx
+          .update(integration)
+          .set({
+            status: 'error',
+            lastError: SLACK_DISCONNECTED_COPY,
+            lastErrorKind: 'auth',
+            lastErrorAt: new Date(),
+          })
+          .where(eq(integration.id, target.integrationId));
+      }
+    });
+  }
+
+  return c.json({ received: true, routed: matches.length > 0 });
 }
 
 /**
  * Handle one inbound provider webhook: verify → route → map to integration → write-ahead → ACK.
- *
- * @remarks
- * Provider-agnostic — the bound {@link Observer} owns the signature header and payload shape; the
- * only per-provider input is which `observerProvider` to resolve and which `integration.provider`
- * rows to map the workspace/installation against.
- *
- * @param c - The Hono request context.
- * @param provider - The provider this route ingests (`linear` | `github`).
  */
 async function ingestWebhook(c: Context, provider: ObserverProvider): Promise<Response> {
-  // Read the RAW bytes first: the signature is an HMAC over the exact request body.
   const rawBody = await c.req.text();
   const observer = buildObserver(provider);
 
-  // Authenticate before trusting any payload (the mock trusts the local path; see MockObserver).
-  // Pass all headers through — the observer owns which signature header matters per provider.
   if (!(await observer.verifySignature({ rawBody, headers: c.req.header() }))) {
     return c.json({ error: 'signature verification failed' }, 400);
   }
@@ -63,47 +209,12 @@ async function ingestWebhook(c: Context, provider: ObserverProvider): Promise<Re
   const routing = observer.route(payload);
   if (!routing) return c.json({ error: 'unrecognized payload' }, 400);
 
-  // Map the provider workspace/installation to the connected integration(s) (→ orgs). An event
-  // for a workspace Docket doesn't have connected is acknowledged (200) but recorded unrouted,
-  // so a missing integration never 500s a third-party retry storm.
-  //
-  const matches: { organizationId: string; integrationId: string; externalEventId: string }[] = [];
-  if (routing.externalWorkspaceId) {
-    const rows = await db
-      .select({ id: integration.id, organizationId: integration.organizationId })
-      .from(integration)
-      .where(
-        and(
-          eq(integration.provider, provider),
-          sql`${integration.connection}->>'externalWorkspaceId' = ${routing.externalWorkspaceId}`,
-        ),
-      );
-    if (provider === 'linear') {
-      const byOrg = new Map<string, string>();
-      for (const row of rows) {
-        if (!byOrg.has(row.organizationId)) byOrg.set(row.organizationId, row.id);
-      }
-      for (const [organizationId, integrationId] of byOrg) {
-        matches.push({
-          organizationId,
-          integrationId,
-          // The inbox dedupe index is provider-global, while one Linear workspace may be
-          // intentionally connected by different Docket organizations. Keep one durable inbox
-          // row per routed org so every org's native-task mirror gets the delivery.
-          externalEventId: `${routing.externalEventId}:${organizationId}`,
-        });
-      }
-    } else if (rows[0]) {
-      matches.push({
-        organizationId: rows[0].organizationId,
-        integrationId: rows[0].id,
-        externalEventId: routing.externalEventId,
-      });
-    }
-  }
+  const matches = await resolveIntegrationMatches(
+    provider,
+    routing.externalWorkspaceId,
+    routing.externalEventId,
+  );
 
-  // Write-ahead (one row per routed org; one unrouted row when no org matched), then ACK. The
-  // unique (provider, external_event_id) index makes a retried delivery a no-op insert.
   const targets =
     matches.length > 0
       ? matches
@@ -150,6 +261,7 @@ async function ingestWebhook(c: Context, provider: ObserverProvider): Promise<Re
 const ingest = new Hono()
   .post('/linear', (c) => ingestWebhook(c, 'linear'))
   .post('/notion', (c) => ingestWebhook(c, 'notion'))
-  .post('/github', (c) => ingestWebhook(c, 'github'));
+  .post('/github', (c) => ingestWebhook(c, 'github'))
+  .post('/slack', (c) => ingestSlack(c));
 
 export default ingest;

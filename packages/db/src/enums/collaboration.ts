@@ -59,6 +59,7 @@ export const attachmentKind = pgEnum('attachment_kind', [
   'calendar_event',
   'file',
   'athena_email',
+  'slack_thread',
 ]);
 
 /**

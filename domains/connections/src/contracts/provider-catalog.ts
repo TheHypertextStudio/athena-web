@@ -24,7 +24,7 @@ export const CONNECTOR_PROVIDER_IDS = [
 export type ConnectorProviderId = (typeof CONNECTOR_PROVIDER_IDS)[number];
 
 /** Provider ids that expose an inbound webhook observer. */
-export const WEBHOOK_PROVIDER_IDS = ['github', 'linear', 'notion'] as const;
+export const WEBHOOK_PROVIDER_IDS = ['github', 'linear', 'notion', 'slack'] as const;
 /** Webhook-provider id value. */
 export type WebhookProviderId = (typeof WEBHOOK_PROVIDER_IDS)[number];
 
@@ -68,7 +68,7 @@ export function importsChangedRowsOnly(provider: string): boolean {
 }
 
 /** Provider ids shown in the Connections directory. */
-export const DIRECTORY_PROVIDER_IDS = [...CONNECTOR_PROVIDER_IDS] as const;
+export const DIRECTORY_PROVIDER_IDS = [...CONNECTOR_PROVIDER_IDS, 'slack'] as const;
 /** Directory-provider id value. */
 export type DirectoryProviderId = (typeof DIRECTORY_PROVIDER_IDS)[number];
 
@@ -216,6 +216,21 @@ export const PROVIDER_CATALOG = {
     // service of drafts nothing renders — see `observer-notion.ts`.
     sourceSystem: null,
     connectorIdentityProvider: 'notion',
+    sourceIdentityProvider: null,
+  },
+  slack: {
+    id: 'slack',
+    name: 'Slack',
+    connector: false,
+    webhook: true,
+    activity: false,
+    directory: true,
+    migratable: false,
+    pattern: 'connector',
+    roles: ['signal'],
+    category: 'communication',
+    sourceSystem: 'slack',
+    connectorIdentityProvider: null,
     sourceIdentityProvider: null,
   },
 } as const satisfies Record<DirectoryProviderId, ProviderCatalogEntry>;

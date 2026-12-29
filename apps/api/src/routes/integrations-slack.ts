@@ -1,150 +1,261 @@
 /**
- * `@docket/api` — the Slack OAuth connect callback (mounted OUTSIDE the RPC `AppType`).
+ * `@docket/api` — Slack OAuth callback, interactive payloads, and slash-command edges.
  *
  * @remarks
- * Slack redirects the user's browser here after they authorize the shared Docket app:
- * `GET /internal/integrations/slack/callback?code=…&state=…` (or `?error=access_denied` when
- * they cancel). Like the GitHub install callback it is a top-level browser navigation, so it
- * lives on `server` rather than the typed router, and the flow context (org + integration +
- * connecting user) arrives in the tamper-proof `state` — the callback itself has no session.
- *
- * The handler verifies the state, exchanges the code for the **user** grant (`xoxp-` token via
- * `oauth.v2.access`; short-circuited to fixtures in local/test), stores the token — sealed via
- * `sealCredential` (this raw Drizzle write bypasses Better Auth's own `encryptOAuthTokens`, so it
- * must encrypt itself) — as a Better Auth `account` row (`providerId='slack'`, credential by
- * reference only), and records the workspace on the integration:
- * `connection.externalWorkspaceId = team_id` is the routing key `/internal/ingest/slack` matches
- * inbound events against, and `externalAccountId = U…` is the identity the relevance resolver
- * matches mentions/DMs/threads against.
- *
- * Failures never 500 a browser redirect: they bounce back to settings with `?slack=error` and
- * the integration is left `error` with a real reason.
+ * Mounted outside the typed RPC `AppType` at `/internal/integrations/slack`:
+ * - `GET /callback` — completes dual-grant OAuth v2 for workspace bot installs (`xoxb-`) and
+ *   optional personal user tiers (`xoxp-`: Presence and Capture). Every token is sealed via
+ *   `sealCredential` before writing to Better Auth `account` (`providerId='slack'`). Failures
+ *   record application-owned copy only — never raw provider error codes.
+ * - `POST /interactions` — verifies Slack's `v0=` HMAC-SHA256 signature over the raw body
+ *   (including `application/x-www-form-urlencoded` `payload=`), then delegates to the Wave 2
+ *   interaction handler seam.
+ * - `POST /commands` — verifies Slack's `v0=` HMAC-SHA256 signature over the raw body and
+ *   delegates `/docket` slash commands to the Wave 2 command handler seam.
  */
 import { account, db, integration } from '@docket/db';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
+import { env } from '../env';
 import { sealCredential } from '../lib/credentials';
 import { webAppOrigin } from '../lib/github-app';
-import { exchangeSlackCode, verifySlackConnectState } from '../lib/slack-app';
+import {
+  dispatchSlackCommand,
+  dispatchSlackInteraction,
+  exchangeSlackCode,
+  isSlackMockMode,
+  slackSigningConfigured,
+  verifySlackConnectState,
+  verifySlackRequestSignature,
+  type SlackCommandPayload,
+  type SlackConnectState,
+} from '../lib/slack-app';
 
-/**
- * Build the redirect back to the org's Connections settings page with a status flag.
- *
- * @remarks
- * Settings are org-scoped (`/orgs/:orgId/settings/connections` is where `IntegrationsTab`
- * reads the `?slack=` return param); with no org recoverable from the state the redirect
- * falls back to the web root, which routes a signed-in user home.
- */
 function settingsRedirect(orgId: string | null, status: 'connected' | 'error'): string {
   const base = webAppOrigin();
   if (!orgId) return `${base}/?slack=${status}`;
   return `${base}/orgs/${orgId}/settings/connections?slack=${status}`;
 }
 
-/** The Slack OAuth connect callback edge. */
-const integrationsSlack = new Hono().get('/callback', async (c) => {
-  const code = c.req.query('code');
-  const state = c.req.query('state');
+function callbackErrorCopy(rawError: string | undefined): string {
+  if (rawError === 'access_denied') {
+    return 'Slack authorization was canceled before finishing.';
+  }
+  return 'Slack authorization could not be completed. Try reconnecting from Settings.';
+}
 
-  // A tamper-proof state is required: it binds this grant to the org/integration/user that
-  // started the flow (and is the CSRF guard). No valid state → bounce to settings as an error.
-  const decoded = state ? verifySlackConnectState(state) : null;
-  if (!decoded) return c.redirect(settingsRedirect(null, 'error'));
+function verifyEdgeSignature(
+  rawBody: string,
+  headers: Readonly<Record<string, string | undefined>>,
+): boolean {
+  if (isSlackMockMode() && !slackSigningConfigured()) return true;
+  if (!env.SLACK_SIGNING_SECRET) return false;
+  return verifySlackRequestSignature({
+    rawBody,
+    headers,
+    signingSecret: env.SLACK_SIGNING_SECRET,
+  });
+}
 
-  // The integration must still exist under the org the state claims (existence-hiding guard).
-  const [row] = await db
-    .select()
-    .from(integration)
+async function upsertSlackAccountToken(
+  userId: string,
+  accountId: string,
+  token: string,
+  scope: string,
+): Promise<void> {
+  const sealedAccessToken = sealCredential(token);
+  const [existing] = await db
+    .select({ id: account.id })
+    .from(account)
     .where(
       and(
-        eq(integration.id, decoded.integrationId),
-        eq(integration.organizationId, decoded.orgId),
-        eq(integration.provider, 'slack'),
+        eq(account.userId, userId),
+        eq(account.providerId, 'slack'),
+        eq(account.accountId, accountId),
       ),
     )
     .limit(1);
-  if (!row) return c.redirect(settingsRedirect(decoded.orgId, 'error'));
-
-  // The user clicked Cancel on Slack's consent screen (`?error=access_denied`) or no code came
-  // back — a clean decline, recorded truthfully rather than treated as an exchange failure.
-  if (!code) {
+  if (existing) {
     await db
-      .update(integration)
-      .set({
-        status: 'error',
-        lastError: c.req.query('error') ?? 'Slack authorization was not completed',
-        lastErrorAt: new Date(),
-      })
-      .where(eq(integration.id, row.id));
-    return c.redirect(settingsRedirect(decoded.orgId, 'error'));
+      .update(account)
+      .set({ accessToken: sealedAccessToken, scope })
+      .where(eq(account.id, existing.id));
+    return;
+  }
+  await db.insert(account).values({
+    accountId,
+    providerId: 'slack',
+    userId,
+    accessToken: sealedAccessToken,
+    scope,
+  });
+}
+
+function parseInteractionPayload(
+  rawBody: string,
+  contentType: string,
+): Record<string, unknown> | null {
+  try {
+    const rawJson = contentType.includes('application/x-www-form-urlencoded')
+      ? new URLSearchParams(rawBody).get('payload')
+      : rawBody;
+    if (!rawJson) return null;
+    const parsed: unknown = JSON.parse(rawJson);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function parseCommandPayload(rawBody: string): SlackCommandPayload | null {
+  const params = new URLSearchParams(rawBody);
+  const command = params.get('command');
+  const teamId = params.get('team_id');
+  const channelId = params.get('channel_id');
+  const userId = params.get('user_id');
+  if (!command || !teamId || !channelId || !userId) return null;
+  return {
+    command,
+    text: params.get('text') ?? '',
+    teamId,
+    channelId,
+    userId,
+    triggerId: params.get('trigger_id') ?? '',
+    responseUrl: params.get('response_url') ?? '',
+  };
+}
+
+async function persistSlackGrant(
+  row: typeof integration.$inferSelect,
+  decoded: SlackConnectState,
+  code: string,
+): Promise<void> {
+  const grant = await exchangeSlackCode(code, decoded.userId, decoded.tier);
+  const isBotOnly = decoded.tier === 'bot';
+
+  if (grant.botToken) {
+    await upsertSlackAccountToken(
+      decoded.userId,
+      `bot:${grant.teamId}`,
+      grant.botToken,
+      grant.botScope ?? grant.scope,
+    );
   }
 
-  try {
-    const grant = await exchangeSlackCode(code, decoded.userId);
+  if (!isBotOnly) {
+    await upsertSlackAccountToken(
+      decoded.userId,
+      grant.slackUserId,
+      grant.accessToken,
+      grant.scope,
+    );
+  }
 
-    // Store the xoxp- user token as a Better Auth account row (credential by reference —
-    // the integration carries only a credentialsRef). One row per (user, slack account).
-    // Sealed (AES-256-GCM, `credentials.ts`) before it ever touches the DB: writing here bypasses
-    // Better Auth's own `encryptOAuthTokens` (that only fires inside Better Auth's own handlers),
-    // so this raw Drizzle write must encrypt itself rather than land the token in plaintext. Any
-    // future reader of `account.accessToken` for `providerId: 'slack'` MUST call
-    // `unsealCredential` first — there is no current production reader to keep in sync with.
-    const sealedAccessToken = sealCredential(grant.accessToken);
-    const [existing] = await db
-      .select({ id: account.id })
-      .from(account)
+  const credentialsRef = isBotOnly
+    ? `account:slack:bot:${grant.teamId}`
+    : `account:slack:${grant.slackUserId}`;
+
+  await db
+    .update(integration)
+    .set({
+      status: 'connected',
+      lastError: null,
+      lastErrorKind: null,
+      lastErrorAt: null,
+      externalAccountId: isBotOnly ? (grant.botUserId ?? grant.slackUserId) : grant.slackUserId,
+      connection: {
+        ...row.connection,
+        externalWorkspaceId: grant.teamId,
+        account: grant.teamName,
+        credentialsRef,
+        ...(grant.botUserId ? { appActorId: grant.botUserId } : {}),
+      },
+    })
+    .where(eq(integration.id, row.id));
+}
+
+/** The Slack OAuth callback, interaction, and slash-command HTTP edge. */
+const integrationsSlack = new Hono()
+  .get('/callback', async (c) => {
+    const code = c.req.query('code');
+    const state = c.req.query('state');
+
+    const decoded = state ? verifySlackConnectState(state) : null;
+    if (!decoded) return c.redirect(settingsRedirect(null, 'error'));
+
+    const [row] = await db
+      .select()
+      .from(integration)
       .where(
         and(
-          eq(account.userId, decoded.userId),
-          eq(account.providerId, 'slack'),
-          eq(account.accountId, grant.slackUserId),
+          eq(integration.id, decoded.integrationId),
+          eq(integration.organizationId, decoded.orgId),
+          eq(integration.provider, 'slack'),
         ),
       )
       .limit(1);
-    if (existing) {
+    if (!row) return c.redirect(settingsRedirect(decoded.orgId, 'error'));
+
+    if (!code) {
       await db
-        .update(account)
-        .set({ accessToken: sealedAccessToken, scope: grant.scope })
-        .where(eq(account.id, existing.id));
-    } else {
-      await db.insert(account).values({
-        accountId: grant.slackUserId,
-        providerId: 'slack',
-        userId: decoded.userId,
-        accessToken: sealedAccessToken,
-        scope: grant.scope,
-      });
+        .update(integration)
+        .set({
+          status: 'error',
+          lastError: callbackErrorCopy(c.req.query('error')),
+          lastErrorKind: 'auth',
+          lastErrorAt: new Date(),
+        })
+        .where(eq(integration.id, row.id));
+      return c.redirect(settingsRedirect(decoded.orgId, 'error'));
     }
 
-    await db
-      .update(integration)
-      .set({
-        status: 'connected',
-        lastError: null,
-        lastErrorAt: null,
-        externalAccountId: grant.slackUserId,
-        connection: {
-          ...row.connection,
-          externalWorkspaceId: grant.teamId,
-          account: grant.teamName,
-          credentialsRef: `account:slack:${grant.slackUserId}`,
-        },
-      })
-      .where(eq(integration.id, row.id));
-
-    return c.redirect(settingsRedirect(decoded.orgId, 'connected'));
-  } catch (err) {
-    // The partial unique (org, provider, externalAccountId) surfaces "this Slack account is
-    // already connected in this org" here — recorded truthfully like any exchange failure.
-    const message =
-      err instanceof Error ? err.message : 'Slack authorization could not be completed';
-    await db
-      .update(integration)
-      .set({ status: 'error', lastError: message, lastErrorAt: new Date() })
-      .where(eq(integration.id, row.id));
-    return c.redirect(settingsRedirect(decoded.orgId, 'error'));
-  }
-});
+    try {
+      await persistSlackGrant(row, decoded, code);
+      return c.redirect(settingsRedirect(decoded.orgId, 'connected'));
+    } catch {
+      await db
+        .update(integration)
+        .set({
+          status: 'error',
+          lastError: callbackErrorCopy(undefined),
+          lastErrorKind: 'auth',
+          lastErrorAt: new Date(),
+        })
+        .where(eq(integration.id, row.id));
+      return c.redirect(settingsRedirect(decoded.orgId, 'error'));
+    }
+  })
+  .post('/interactions', async (c) => {
+    const rawBody = await c.req.text();
+    if (!verifyEdgeSignature(rawBody, c.req.header())) {
+      return c.json({ error: 'signature verification failed' }, 401);
+    }
+    const payload = parseInteractionPayload(rawBody, c.req.header('content-type') ?? '');
+    if (!payload) return c.json({ error: 'invalid interaction payload' }, 400);
+    const result = await dispatchSlackInteraction({
+      payload,
+      rawBody,
+      receivedAt: new Date(),
+    });
+    const status = (result.status ?? 200) as ContentfulStatusCode;
+    return c.json(result.body ?? { ok: true }, status);
+  })
+  .post('/commands', async (c) => {
+    const rawBody = await c.req.text();
+    if (!verifyEdgeSignature(rawBody, c.req.header())) {
+      return c.json({ error: 'signature verification failed' }, 401);
+    }
+    const command = parseCommandPayload(rawBody);
+    if (!command) return c.json({ error: 'invalid command payload' }, 400);
+    const result = await dispatchSlackCommand(command);
+    return c.json({
+      response_type: result.responseType ?? 'ephemeral',
+      text: result.text,
+      ...(result.blocks ? { blocks: result.blocks } : {}),
+    });
+  });
 
 export default integrationsSlack;

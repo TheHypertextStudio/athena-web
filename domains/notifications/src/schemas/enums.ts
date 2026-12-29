@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Channels the notification service can deliver through. */
-export const NotificationChannel = z.enum(['web', 'email', 'sms', 'push']);
+export const NotificationChannel = z.enum(['web', 'email', 'sms', 'push', 'slack']);
 /** Notification-channel value. */
 export type NotificationChannel = z.infer<typeof NotificationChannel>;
 
@@ -94,7 +94,7 @@ export const NotificationDeliveryStatus = z.enum([
 export type NotificationDeliveryStatus = z.infer<typeof NotificationDeliveryStatus>;
 
 /** User-owned destination kind. */
-export const ContactPointType = z.enum(['email', 'phone', 'push_token']);
+export const ContactPointType = z.enum(['email', 'phone', 'push_token', 'slack_dm']);
 /** Contact-point-type value. */
 export type ContactPointType = z.infer<typeof ContactPointType>;
 

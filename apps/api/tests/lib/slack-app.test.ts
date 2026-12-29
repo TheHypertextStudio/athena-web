@@ -254,4 +254,154 @@ describe('exchangeSlackCode', () => {
       'Slack token exchange returned no user grant',
     );
   });
+
+  it('builds bot, presence, and capture authorize URLs and exchanges bot grants', async () => {
+    env.APP_MODE = 'production';
+    env.SLACK_CLIENT_ID = 'slack-client-id-123';
+    env.SLACK_CLIENT_SECRET = 'slack-client-secret-456';
+
+    const botUrl = new URL(assertDefined(mod.buildSlackAuthorizeUrl('s', { tier: 'bot' })));
+    expect(botUrl.searchParams.get('scope')).toBe(mod.SLACK_BOT_SCOPES.join(','));
+    expect(botUrl.searchParams.get('user_scope')).toBeNull();
+
+    const presenceUrl = new URL(
+      assertDefined(mod.buildSlackAuthorizeUrl('s', { tier: 'user_presence' })),
+    );
+    expect(presenceUrl.searchParams.get('user_scope')).toBe(
+      mod.SLACK_USER_PRESENCE_SCOPES.join(','),
+    );
+
+    const captureUrl = new URL(
+      assertDefined(mod.buildSlackAuthorizeUrl('s', { tier: 'user_capture' })),
+    );
+    expect(captureUrl.searchParams.get('user_scope')).toBe(mod.SLACK_USER_CAPTURE_SCOPES.join(','));
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ok: true,
+              access_token: 'xoxb-bot-token',
+              scope: 'commands,chat:write',
+              bot_user_id: 'U_BOT_1',
+              team: { id: 'T1', name: 'Acme' },
+              authed_user: { id: 'U_ADMIN_1' },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    const botGrant = await mod.exchangeSlackCode('code', 'user_1', 'bot');
+    expect(botGrant).toMatchObject({
+      teamId: 'T1',
+      teamName: 'Acme',
+      accessToken: 'xoxb-bot-token',
+      botToken: 'xoxb-bot-token',
+      botUserId: 'U_BOT_1',
+      botScope: 'commands,chat:write',
+      tier: 'bot',
+    });
+  });
+});
+
+describe('verifySlackRequestSignature and isSlackBotEcho', () => {
+  it('accepts a fresh valid signature and rejects stale or tampered requests', async () => {
+    const { createHmac } = await import('node:crypto');
+    const secret = 'signing-secret-123';
+    const rawBody = 'payload=%7B%22type%22%3A%22block_actions%22%7D';
+    const nowMs = 1_750_000_000_000;
+    const ts = String(Math.floor(nowMs / 1000));
+    const sig = `v0=${createHmac('sha256', secret).update(`v0:${ts}:${rawBody}`, 'utf8').digest('hex')}`;
+
+    expect(
+      mod.verifySlackRequestSignature({
+        rawBody,
+        headers: { 'x-slack-signature': sig, 'x-slack-request-timestamp': ts },
+        signingSecret: secret,
+        nowMs,
+      }),
+    ).toBe(true);
+
+    expect(
+      mod.verifySlackRequestSignature({
+        rawBody,
+        headers: { 'x-slack-signature': sig, 'x-slack-request-timestamp': ts },
+        signingSecret: secret,
+        nowMs: nowMs + 301_000,
+      }),
+    ).toBe(false);
+
+    expect(
+      mod.verifySlackRequestSignature({
+        rawBody: `${rawBody}&tampered=1`,
+        headers: { 'x-slack-signature': sig, 'x-slack-request-timestamp': ts },
+        signingSecret: secret,
+        nowMs,
+      }),
+    ).toBe(false);
+  });
+
+  it('detects bot_id, bot_message subtype, and own bot user id echoes', () => {
+    expect(mod.isSlackBotEcho({ event: { type: 'message', bot_id: 'B1', text: 'hi' } })).toBe(true);
+    expect(
+      mod.isSlackBotEcho({ event: { type: 'message', subtype: 'bot_message', text: 'hi' } }),
+    ).toBe(true);
+    expect(
+      mod.isSlackBotEcho({ event: { type: 'message', user: 'U_BOT', text: 'hi' } }, 'U_BOT'),
+    ).toBe(true);
+    expect(
+      mod.isSlackBotEcho({ event: { type: 'message', user: 'U_HUMAN', text: 'hi' } }, 'U_BOT'),
+    ).toBe(false);
+  });
+});
+
+describe('Wave 2 dispatch seams', () => {
+  it('registers, invokes, and resets interaction and command handlers', async () => {
+    mod.resetSlackInteractionHandler();
+    mod.resetSlackCommandHandler();
+
+    await expect(
+      mod.dispatchSlackInteraction({ payload: {}, rawBody: '{}', receivedAt: new Date() }),
+    ).resolves.toEqual({ status: 200, body: { ok: true, handled: false } });
+    await expect(
+      mod.dispatchSlackCommand({
+        command: '/docket',
+        text: 'now',
+        teamId: 'T1',
+        channelId: 'C1',
+        userId: 'U1',
+        triggerId: 'trg',
+        responseUrl: 'https://hooks.slack.test/r',
+      }),
+    ).resolves.toMatchObject({ responseType: 'ephemeral' });
+
+    mod.registerSlackInteractionHandler(async () => ({
+      status: 200,
+      body: { response_action: 'clear' },
+    }));
+    mod.registerSlackCommandHandler(async (cmd) => ({
+      responseType: 'ephemeral',
+      text: `Handled ${cmd.text}`,
+    }));
+
+    await expect(
+      mod.dispatchSlackInteraction({ payload: {}, rawBody: '{}', receivedAt: new Date() }),
+    ).resolves.toEqual({ status: 200, body: { response_action: 'clear' } });
+    await expect(
+      mod.dispatchSlackCommand({
+        command: '/docket',
+        text: 'now',
+        teamId: 'T1',
+        channelId: 'C1',
+        userId: 'U1',
+        triggerId: 'trg',
+        responseUrl: 'https://hooks.slack.test/r',
+      }),
+    ).resolves.toEqual({ responseType: 'ephemeral', text: 'Handled now' });
+
+    mod.resetSlackInteractionHandler();
+    mod.resetSlackCommandHandler();
+  });
 });

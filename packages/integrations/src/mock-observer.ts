@@ -36,6 +36,7 @@ const SIGNATURE_HEADERS = [
   'linear-signature',
   'x-hub-signature-256',
   'x-signature-ed25519',
+  'x-slack-signature',
 ] as const;
 
 /** A deterministic, offline {@link Observer} backed by the request payload itself. */

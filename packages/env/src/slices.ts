@@ -201,10 +201,12 @@ export const authServer = {
    * categorically different Linear feature from the data-sync webhooks that secret verifies.
    */
   LINEAR_AGENT_WEBHOOK_SECRET: z.string().optional(),
-  /** Shared Slack app OAuth client id for the dormant user-token connect flow. */
+  /** Shared Slack app OAuth client id for the dual-grant Slack integration. */
   SLACK_CLIENT_ID: z.string().optional(),
-  /** Shared Slack app OAuth client secret for the dormant user-token connect flow. */
+  /** Shared Slack app OAuth client secret for the dual-grant Slack integration. */
   SLACK_CLIENT_SECRET: z.string().optional(),
+  /** Shared Slack app signing secret for verifying Events API, interactions, and slash commands. */
+  SLACK_SIGNING_SECRET: z.string().optional(),
   /**
    * Apple **Services ID** (e.g. `com.docket.web`) — the OAuth `client_id` for "Sign in with Apple"
    * and the `sub` of the client-secret JWT. Unlike the other providers, Apple's client secret is

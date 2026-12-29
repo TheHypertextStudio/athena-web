@@ -472,4 +472,15 @@ export const SERVICE_VARS: readonly VarSpec[] = [
     where: 'Secret paired with the scoped Twilio Verify API key',
     sensitive: true,
   },
+  {
+    name: 'SLACK_SIGNING_SECRET',
+    slice: 'auth',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: authServer.SLACK_SIGNING_SECRET,
+    where:
+      'Shared Slack app signing secret — verifies Events API webhooks, Block Kit interactions, and slash commands',
+    sensitive: true,
+  },
 ] as const;

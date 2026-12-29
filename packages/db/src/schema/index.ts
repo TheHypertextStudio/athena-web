@@ -77,4 +77,5 @@ export * from './ai-call-usage';
 export * from './resource-write';
 
 export * from './file-upload';
+export * from './slack';
 export * from './waitlist';

@@ -475,7 +475,7 @@ export const CORE_VARS: readonly VarSpec[] = [
     targets: ['api'],
     required: false,
     zod: authServer.SLACK_CLIENT_ID,
-    where: 'Shared Slack app OAuth client id for the dormant user-token connect flow',
+    where: 'Shared Slack app OAuth client id for the dual-grant Slack integration',
   },
   {
     name: 'SLACK_CLIENT_SECRET',
@@ -484,7 +484,7 @@ export const CORE_VARS: readonly VarSpec[] = [
     targets: ['api'],
     required: false,
     zod: authServer.SLACK_CLIENT_SECRET,
-    where: 'Shared Slack app OAuth client secret for the dormant user-token connect flow',
+    where: 'Shared Slack app OAuth client secret for the dual-grant Slack integration',
     sensitive: true,
   },
   {

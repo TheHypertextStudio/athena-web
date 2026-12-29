@@ -66,6 +66,7 @@ import streamSse from './routes/stream-sse';
 import integrationsGithub from './routes/integrations-github';
 import integrationsLinearAgentOAuth from './routes/integrations-linear-agent-oauth';
 import integrationsMcpOAuth from './routes/integrations-mcp-oauth';
+import integrationsSlack from './routes/integrations-slack';
 import latticeOAuth from './routes/lattice-oauth';
 import { latticeClientMetadata } from './routes/lattice-client-metadata';
 import { createOpenaiAppsChallengeRoutes } from './routes/openai-apps-challenge';
@@ -196,6 +197,7 @@ server.route('/internal/athena/execution', internalAthenaExecution);
 server.route('/internal/integrations/github', integrationsGithub);
 server.route('/internal/integrations/linear-agent', integrationsLinearAgentOAuth);
 server.route('/internal/integrations/mcp', integrationsMcpOAuth);
+server.route('/internal/integrations/slack', integrationsSlack);
 server.route('/internal/integrations/lattice', latticeOAuth);
 // Inbound telephony. A machine edge like the others: self-authed by the Twilio request
 // signature, outside `/v1`, and never session-gated — the caller is a telephone.

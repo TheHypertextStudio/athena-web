@@ -43,6 +43,7 @@ export const NotificationAudienceEstimateOut = z
       email: NotificationChannelEstimate,
       sms: NotificationChannelEstimate,
       push: NotificationChannelEstimate,
+      slack: NotificationChannelEstimate.optional(),
     }),
     suppressions: z.array(NotificationSuppressionEstimate),
     approvalRequired: z.boolean(),

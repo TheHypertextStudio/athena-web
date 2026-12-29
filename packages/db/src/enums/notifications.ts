@@ -49,7 +49,13 @@ export const notificationPriority = pgEnum('notification_priority', [
 ]);
 
 /** Cross-platform delivery channel. */
-export const notificationChannel = pgEnum('notification_channel', ['web', 'email', 'sms', 'push']);
+export const notificationChannel = pgEnum('notification_channel', [
+  'web',
+  'email',
+  'sms',
+  'push',
+  'slack',
+]);
 
 /** Durable notification intent lifecycle. */
 export const notificationIntentStatus = pgEnum('notification_intent_status', [
@@ -115,7 +121,12 @@ export const notificationDeliveryStatus = pgEnum('notification_delivery_status',
 ]);
 
 /** User-owned notification destination kind. */
-export const contactPointType = pgEnum('contact_point_type', ['email', 'phone', 'push_token']);
+export const contactPointType = pgEnum('contact_point_type', [
+  'email',
+  'phone',
+  'push_token',
+  'slack_dm',
+]);
 
 /** User-owned notification destination state. */
 export const contactPointStatus = pgEnum('contact_point_status', [

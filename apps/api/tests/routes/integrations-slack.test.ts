@@ -3,16 +3,20 @@
  * exchange (deterministic T-MOCK fixtures), account-row + integration stamping, and truthful
  * error recording. (The authorize-URL/exchange internals are unit-tested in slack-app.test.ts.)
  */
+import { createHmac } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type * as DbModule from '@docket/db';
 
+import { env } from '../../src/env';
 import { getDb, one, seedBaseOrg, seedUserWithHub } from '../support/routes-harness';
 
 import { unsealCredential } from '../../src/lib/credentials';
 import type * as SlackApp from '../../src/lib/slack-app';
 import { assertDefined } from '@docket/test-utils';
+
+const mutableEnv = env as { SLACK_SIGNING_SECRET: string | undefined };
 
 vi.hoisted(() => {
   process.env['CREDENTIALS_ENCRYPTION_KEY'] = Buffer.from('0'.repeat(32)).toString('base64');
@@ -21,13 +25,21 @@ vi.hoisted(() => {
 let schema!: typeof DbModule;
 let db!: typeof DbModule.db;
 let app!: { request: (path: string, init?: RequestInit) => Response | Promise<Response> };
+let slackApp!: typeof SlackApp;
 let signSlackConnectState!: typeof SlackApp.signSlackConnectState;
 
 beforeAll(async () => {
   schema = await getDb();
   db = schema.db;
   app = (await import('../../src/routes/integrations-slack')).default;
-  ({ signSlackConnectState } = await import('../../src/lib/slack-app'));
+  slackApp = await import('../../src/lib/slack-app');
+  ({ signSlackConnectState } = slackApp);
+});
+
+afterEach(() => {
+  mutableEnv.SLACK_SIGNING_SECRET = undefined;
+  slackApp.resetSlackInteractionHandler();
+  slackApp.resetSlackCommandHandler();
 });
 
 /** Seed a pending Slack integration owned by a fresh org + user; returns all the ids. */
@@ -99,7 +111,7 @@ describe('GET /internal/integrations/slack/callback', () => {
         .where(eq(schema.integration.id, integrationId)),
     );
     expect(row.status).toBe('error');
-    expect(row.lastError).toBe('access_denied');
+    expect(row.lastError).toBe('Slack authorization was canceled before finishing.');
   });
 
   it('connects the integration and stores the user grant on the happy (mock) path', async () => {
@@ -148,5 +160,117 @@ describe('GET /internal/integrations/slack/callback', () => {
       .from(schema.account)
       .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, 'slack')));
     expect(rows).toHaveLength(1);
+  });
+
+  it('stores a sealed workspace bot token on the bot install tier', async () => {
+    const { orgId, userId, integrationId } = await seedPendingSlack();
+    const state = signSlackConnectState({ integrationId, orgId, userId, tier: 'bot' });
+    const res = await app.request(`/callback?code=mock&state=${encodeURIComponent(state)}`);
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toContain(
+      `/orgs/${orgId}/settings/connections?slack=connected`,
+    );
+
+    const row = one(
+      await db.select().from(schema.integration).where(eq(schema.integration.id, integrationId)),
+    );
+    expect(row.status).toBe('connected');
+    expect(row.connection.credentialsRef).toBe('account:slack:bot:T-MOCK');
+    expect(row.connection.appActorId).toBe('U-MOCK-BOT');
+
+    const acct = one(
+      await db
+        .select({ accessToken: schema.account.accessToken, scope: schema.account.scope })
+        .from(schema.account)
+        .where(
+          and(
+            eq(schema.account.userId, userId),
+            eq(schema.account.providerId, 'slack'),
+            eq(schema.account.accountId, 'bot:T-MOCK'),
+          ),
+        ),
+    );
+    expect(unsealCredential(assertDefined(acct.accessToken))).toBe('mock-bot');
+    expect(acct.scope).toContain('canvases:write');
+  });
+});
+
+function signSlackEdgeBody(rawBody: string, secret: string): Record<string, string> {
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sig = `v0=${createHmac('sha256', secret).update(`v0:${ts}:${rawBody}`, 'utf8').digest('hex')}`;
+  return { 'x-slack-signature': sig, 'x-slack-request-timestamp': ts };
+}
+
+describe('POST /internal/integrations/slack/interactions', () => {
+  it('verifies HMAC over form-urlencoded payload= and delegates to the interaction seam', async () => {
+    const secret = 'slack-edge-secret-0123456789abcdef';
+    mutableEnv.SLACK_SIGNING_SECRET = secret;
+    const rawBody = new URLSearchParams({
+      payload: JSON.stringify({ type: 'block_actions', user: { id: 'U1' } }),
+    }).toString();
+
+    const rejected = await app.request('/interactions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        'x-slack-signature': 'v0=bad',
+        'x-slack-request-timestamp': String(Math.floor(Date.now() / 1000)),
+      },
+      body: rawBody,
+    });
+    expect(rejected.status).toBe(401);
+
+    let capturedType: unknown;
+    slackApp.registerSlackInteractionHandler(async (input) => {
+      capturedType = input.payload['type'];
+      return { status: 200, body: { ok: true, handled: true } };
+    });
+
+    const accepted = await app.request('/interactions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        ...signSlackEdgeBody(rawBody, secret),
+      },
+      body: rawBody,
+    });
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toEqual({ ok: true, handled: true });
+    expect(capturedType).toBe('block_actions');
+  });
+});
+
+describe('POST /internal/integrations/slack/commands', () => {
+  it('verifies HMAC and delegates /docket commands to the command seam', async () => {
+    const secret = 'slack-cmd-secret-0123456789abcdef';
+    mutableEnv.SLACK_SIGNING_SECRET = secret;
+    const rawBody = new URLSearchParams({
+      command: '/docket',
+      text: 'now',
+      team_id: 'T1',
+      channel_id: 'C1',
+      user_id: 'U1',
+      trigger_id: 'trg_1',
+      response_url: 'https://hooks.slack.test/r',
+    }).toString();
+
+    slackApp.registerSlackCommandHandler(async (cmd) => ({
+      responseType: 'ephemeral',
+      text: `Active task for ${cmd.userId}`,
+    }));
+
+    const res = await app.request('/commands', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        ...signSlackEdgeBody(rawBody, secret),
+      },
+      body: rawBody,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      response_type: 'ephemeral',
+      text: 'Active task for U1',
+    });
   });
 });

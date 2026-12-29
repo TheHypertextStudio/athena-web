@@ -34,6 +34,7 @@ import {
   RealGitHubObserver,
   RealNotionObserver,
   RealLinearObserver,
+  RealSlackObserver,
   RealSmsSender,
   RealUnfurler,
   pushConfigFromEnv,
@@ -104,6 +105,7 @@ export interface AppRuntimeEnv {
   readonly LINEAR_WEBHOOK_SECRET?: string;
   readonly NOTION_WEBHOOK_TOKEN?: string;
   readonly GITHUB_APP_WEBHOOK_SECRET?: string;
+  readonly SLACK_SIGNING_SECRET?: string;
   readonly RESEND_API_KEY?: string;
   readonly RESEND_RECEIVING_API_KEY?: string;
   readonly RESEND_INBOUND_WEBHOOK_SECRET?: string;
@@ -344,6 +346,10 @@ export function buildObserver(
     case 'notion':
       return new RealNotionObserver({
         verificationToken: required('NOTION_WEBHOOK_TOKEN', runtimeEnv.NOTION_WEBHOOK_TOKEN),
+      });
+    case 'slack':
+      return new RealSlackObserver({
+        signingSecret: required('SLACK_SIGNING_SECRET', runtimeEnv.SLACK_SIGNING_SECRET),
       });
     default:
       throw new Error(`No active observer implementation for legacy provider: ${provider}`);

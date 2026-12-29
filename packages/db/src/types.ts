@@ -100,7 +100,7 @@ export interface NotificationBody {
 }
 
 /** Delivery channels supported by the notification service. */
-export type NotificationServiceChannel = 'web' | 'email' | 'sms' | 'push';
+export type NotificationServiceChannel = 'web' | 'email' | 'sms' | 'push' | 'slack';
 /** Notification-service categories that drive policy and preferences. */
 export type NotificationServiceCategory =
   'security' | 'account' | 'service_announcement' | 'workflow' | 'digest' | 'billing' | 'marketing';
@@ -165,6 +165,7 @@ export interface NotificationChannelPreference {
   readonly email?: boolean | undefined;
   readonly sms?: boolean | undefined;
   readonly push?: boolean | undefined;
+  readonly slack?: boolean | undefined;
   readonly locked?: boolean | undefined;
 }
 

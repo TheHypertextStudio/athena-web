@@ -10,6 +10,7 @@ import {
   PROVIDER_CATALOG,
   WEBHOOK_PROVIDER_IDS,
   connectorIdentityProvider,
+  type DirectoryProviderId,
   type WebhookProviderId,
 } from '@docket/connections/provider-catalog-contract';
 import { IdentityProvider as IdentityProviderSchema } from '@docket/identity-access/identity-contract';
@@ -52,7 +53,7 @@ export const WRITE_BACK_PROVIDERS: ReadonlySet<string> = WRITE_BACK_CAPABLE_PROV
 /**
  * Every provider the connect wizard can offer.
  */
-export const DIRECTORY_PROVIDERS: readonly ConnectorProvider[] = [...DIRECTORY_PROVIDER_IDS];
+export const DIRECTORY_PROVIDERS: readonly DirectoryProviderId[] = [...DIRECTORY_PROVIDER_IDS];
 
 /**
  * The connect-wizard directory entry for each connectable provider.
@@ -62,7 +63,7 @@ export const DIRECTORY_PROVIDERS: readonly ConnectorProvider[] = [...DIRECTORY_P
  * pattern *complements* one.
  */
 export const PROVIDER_DIRECTORY: Readonly<
-  Record<ConnectorProvider, Omit<IntegrationDirectoryProvider, 'provider' | 'syncable'>>
+  Record<DirectoryProviderId, Omit<IntegrationDirectoryProvider, 'provider' | 'syncable'>>
 > = Object.fromEntries(
   DIRECTORY_PROVIDERS.map((provider) => {
     const entry = PROVIDER_CATALOG[provider];
@@ -77,7 +78,7 @@ export const PROVIDER_DIRECTORY: Readonly<
       },
     ];
   }),
-) as Record<ConnectorProvider, Omit<IntegrationDirectoryProvider, 'provider' | 'syncable'>>;
+) as Record<DirectoryProviderId, Omit<IntegrationDirectoryProvider, 'provider' | 'syncable'>>;
 
 /**
  * Resolve normalized write fields for `POST /` on the integrations router.

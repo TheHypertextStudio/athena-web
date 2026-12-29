@@ -49,5 +49,6 @@ export * from './observer-slack';
 export * from './provider-client';
 export * from './push';
 export * from './real-connector';
+export * from './slack-client';
 export * from './sms';
 export * from './work-graph';

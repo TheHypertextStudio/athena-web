@@ -36,7 +36,7 @@ import type { WebhookProviderId } from '@docket/connections/provider-catalog-con
  * observer providers.
  */
 /** Webhook ids retained only for dormant observers and historical event routing. */
-export type LegacyObserverProvider = 'slack' | 'discord';
+export type LegacyObserverProvider = 'discord';
 /** Active webhook ids accepted by the application catalog. */
 export type ObserverProvider = WebhookProviderId | LegacyObserverProvider;
 

@@ -1555,6 +1555,13 @@
       "when": 1793107000030,
       "tag": "0221_planning_event_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1793107000031,
+      "tag": "0222_slack_integration",
+      "breakpoints": true
     }
   ]
 }

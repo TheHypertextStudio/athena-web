@@ -75,7 +75,8 @@ export class AdminNotificationService {
       });
 
       for (const decision of decisions) {
-        channelCounts[decision.channel][decision.decision] += 1;
+        const counts = channelCounts[decision.channel];
+        if (counts) counts[decision.decision] += 1;
         recordSuppression(suppressions, decision);
       }
     }
@@ -226,6 +227,7 @@ function emptyChannelCounts(): ChannelCounts {
     email: { send: 0, delay: 0, suppress: 0 },
     sms: { send: 0, delay: 0, suppress: 0 },
     push: { send: 0, delay: 0, suppress: 0 },
+    slack: { send: 0, delay: 0, suppress: 0 },
   };
 }
 

@@ -9,6 +9,7 @@ export const NotificationChannelPreference = z
     email: z.boolean().optional(),
     sms: z.boolean().optional(),
     push: z.boolean().optional(),
+    slack: z.boolean().optional(),
     locked: z.boolean().optional(),
   })
   .meta({ id: 'NotificationChannelPreference', description: 'Per-channel preference values.' });

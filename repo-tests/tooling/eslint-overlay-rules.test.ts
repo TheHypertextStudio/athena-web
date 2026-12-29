@@ -1,9 +1,13 @@
 /** Rule-level enforcement for shared UI ownership. */
+import { fileURLToPath } from 'node:url';
+
 import { Linter, RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import {
+  baseConfig,
+  complexityDebtConfig,
   INVERTED_PYRAMID_MODULE_ORDER,
   NO_NESTED_INLINE_OBJECT_TYPE,
   perfectionistPlugin as perfectionist,
@@ -333,5 +337,25 @@ describe('perfectionist/sort-modules inverted-pyramid ordering', () => {
     expect(fixed.output).toBe(
       'export default function Main() { return helper(); }\nconst helper = () => 1;\n',
     );
+  });
+});
+
+describe('debt config basePath anchoring', () => {
+  const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+  it('anchors debt exemption globs to the repository root for package-local configs', () => {
+    const inlineParamDebtEntry = baseConfig.find(
+      (entry) => entry.rules?.['docket-ui/no-inline-param-type'] === 'off',
+    );
+    const invertedPyramidDebtEntry = baseConfig.find(
+      (entry) => entry.rules?.['perfectionist/sort-modules'] === 'off',
+    );
+
+    expect(inlineParamDebtEntry?.basePath).toBe(repositoryRoot);
+    expect(invertedPyramidDebtEntry?.basePath).toBe(repositoryRoot);
+    expect(complexityDebtConfig.length).toBeGreaterThan(0);
+    for (const entry of complexityDebtConfig) {
+      expect(entry.basePath).toBe(repositoryRoot);
+    }
   });
 });

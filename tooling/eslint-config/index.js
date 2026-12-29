@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import js from '@eslint/js';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -11,6 +12,8 @@ import uiOwnershipPlugin from './plugin.js';
 function escapeGlob(path) {
   return path.replace(/[*?[\]{}!]/g, (character) => `\\${character}`);
 }
+
+const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 const inlineParamTypeDebt = JSON.parse(
   readFileSync(new URL('./inline-param-type-debt.json', import.meta.url), 'utf8'),
@@ -105,6 +108,7 @@ export const baseConfig = tseslint.config(
   ...(inlineParamTypeDebt.length > 0
     ? [
         {
+          basePath: repositoryRoot,
           files: inlineParamTypeDebt.map(escapeGlob),
           rules: { 'docket-ui/no-inline-param-type': 'off' },
         },
@@ -113,6 +117,7 @@ export const baseConfig = tseslint.config(
   ...(invertedPyramidDebt.length > 0
     ? [
         {
+          basePath: repositoryRoot,
           files: invertedPyramidDebt.map(escapeGlob),
           rules: { 'perfectionist/sort-modules': 'off' },
         },
@@ -610,7 +615,11 @@ export const complexityDebtConfig = (() => {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, files]) => {
       const [rule, limit] = key.split(' ');
-      return { files: files.sort(), rules: { [rule]: complexityRuleEntry(rule, Number(limit)) } };
+      return {
+        basePath: repositoryRoot,
+        files: files.sort(),
+        rules: { [rule]: complexityRuleEntry(rule, Number(limit)) },
+      };
     });
 })();
 

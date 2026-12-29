@@ -43,4 +43,6 @@ export default [
   ]),
   ...complexityConfig,
   ...complexityDebtConfig,
+  // Vendored verbatim from TheHypertextStudio/product-standards until GitHub Packages quota is raised.
+  { ignores: ['packages/auth/src/vendor/**'] },
 ];

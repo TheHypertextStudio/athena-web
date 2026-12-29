@@ -9,7 +9,7 @@ import {
   GOOGLE_RISC_EVENT_TYPES,
   SecurityEventTokenVerifier,
   createGoogleRiscProfile,
-} from '../src/vendor/security-events/index.js';
+} from '../src/vendor/security-events';
 
 const CLIENT_ID = '987654321-docket.apps.googleusercontent.com';
 

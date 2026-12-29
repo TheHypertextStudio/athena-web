@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import lighthouse, { type Result } from 'lighthouse';
+import { auditRouteWithRetry, budgetFailures, type BudgetResult } from './lighthouse-budgets.ts';
 import { startStaticServer } from './static-server.ts';
 
 interface AuditTarget {
@@ -12,37 +13,7 @@ interface AuditTarget {
   routes: readonly string[];
 }
 
-interface BudgetResult {
-  target: string;
-  performance: number;
-  accessibility: number;
-  bestPractices: number;
-  seo: number;
-  lcpMs: number;
-  cls: number;
-  tbtMs: number;
-}
-
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
-
-/** One Studio budget. Scores must reach a `min`, and timings must stay within a `max`. */
-interface Budget {
-  readonly metric: Exclude<keyof BudgetResult, 'target'>;
-  readonly label: string;
-  readonly bound: 'min' | 'max';
-  readonly limit: number;
-  readonly unit: string;
-}
-
-const BUDGETS: readonly Budget[] = [
-  { metric: 'performance', label: 'performance', bound: 'min', limit: 95, unit: '' },
-  { metric: 'accessibility', label: 'accessibility', bound: 'min', limit: 100, unit: '' },
-  { metric: 'bestPractices', label: 'best-practices', bound: 'min', limit: 100, unit: '' },
-  { metric: 'seo', label: 'seo', bound: 'min', limit: 100, unit: '' },
-  { metric: 'lcpMs', label: 'LCP', bound: 'max', limit: 2500, unit: 'ms' },
-  { metric: 'cls', label: 'CLS', bound: 'max', limit: 0.1, unit: '' },
-  { metric: 'tbtMs', label: 'TBT', bound: 'max', limit: 200, unit: 'ms' },
-];
 
 /** Prefer Cloudflare prebuilt assets so audits inspect the exact deployed directory. */
 function resolveOutputRoot(appDir: string): string {
@@ -97,39 +68,39 @@ function summarize(target: string, lhr: Result): BudgetResult {
   };
 }
 
-/** List every budget that a route misses. */
-function budgetFailures(summary: BudgetResult): string[] {
-  return BUDGETS.flatMap(({ metric, label, bound, limit, unit }) => {
-    const value = summary[metric];
-    const missed = bound === 'min' ? value < limit : value > limit;
-    if (!missed) return [];
-    return [
-      `${summary.target} ${label} ${value}${unit} ${bound === 'min' ? '<' : '>'} ${limit}${unit}`,
-    ];
-  });
+/** Format one route sample line for CI logs. */
+function formatSummary(summary: BudgetResult): string {
+  return `${summary.target} perf=${summary.performance} a11y=${summary.accessibility} bp=${summary.bestPractices} seo=${summary.seo} lcp=${summary.lcpMs}ms cls=${summary.cls} tbt=${summary.tbtMs}ms`;
 }
 
-/** Audit every route of one built site. */
+/** Audit every route of one built site, retrying timing-sensitive misses with a median of 3. */
 async function auditSite(target: AuditTarget, port: number): Promise<BudgetResult[]> {
   const server = await startStaticServer(target.root);
   const summaries: BudgetResult[] = [];
   try {
     for (const route of target.routes) {
-      const run = await lighthouse(`${server.url}${route}`, {
-        port,
-        output: 'json',
-        logLevel: 'error',
-        onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
-        formFactor: 'desktop',
-        screenEmulation: { disabled: true },
-        throttlingMethod: 'provided',
+      const outcome = await auditRouteWithRetry(async () => {
+        const run = await lighthouse(`${server.url}${route}`, {
+          port,
+          output: 'json',
+          logLevel: 'error',
+          onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'],
+          formFactor: 'desktop',
+          screenEmulation: { disabled: true },
+          throttlingMethod: 'provided',
+        });
+        if (!run?.lhr) throw new Error(`Lighthouse returned no result for ${target.site}${route}`);
+        return summarize(`${target.site}:${route}`, run.lhr);
       });
-      if (!run?.lhr) throw new Error(`Lighthouse returned no result for ${target.site}${route}`);
-      const summary = summarize(`${target.site}:${route}`, run.lhr);
-      summaries.push(summary);
-      console.log(
-        `${summary.target} perf=${summary.performance} a11y=${summary.accessibility} bp=${summary.bestPractices} seo=${summary.seo} lcp=${summary.lcpMs}ms cls=${summary.cls} tbt=${summary.tbtMs}ms`,
-      );
+      if (outcome.samples.length === 1) {
+        console.log(formatSummary(outcome.summary));
+      } else {
+        for (const [index, sample] of outcome.samples.entries()) {
+          console.log(`${formatSummary(sample)} [sample ${index + 1}/${outcome.samples.length}]`);
+        }
+        console.log(`${formatSummary(outcome.summary)} [median]`);
+      }
+      summaries.push(outcome.summary);
     }
   } finally {
     await server.close();

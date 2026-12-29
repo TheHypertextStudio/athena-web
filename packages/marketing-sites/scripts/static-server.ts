@@ -74,6 +74,8 @@ export function startStaticServer(root: string, port = 0): Promise<StaticServer>
         url: `http://127.0.0.1:${address.port}`,
         close: () =>
           new Promise<void>((closeResolve, closeReject) => {
+            // Destroy keep-alive sockets so server.close() cannot deadlock before browser.close().
+            server.closeAllConnections();
             server.close((error) => {
               if (error) closeReject(error);
               else closeResolve();

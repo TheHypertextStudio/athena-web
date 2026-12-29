@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { cn } from '../lib/utils';
 import { focusRing } from './focus';
-import { CONTROL, useControlSize } from './control';
+import { COARSE_FLOOR, CONTROL, useControlSize } from './control';
 import { typeClass } from './text';
 
 /** One mutually exclusive setting, rather than a destination with a content panel. */
@@ -83,8 +83,10 @@ export function ExclusiveChoice({
             'inline-flex shrink-0 items-center justify-center rounded-md whitespace-nowrap disabled:opacity-50',
             fill && 'flex-1',
             metrics.minHeight,
+            COARSE_FLOOR.growable,
             metrics.paddingX,
             metrics.gap,
+            metrics.iconApply,
             typeClass(metrics.labelToken),
             focusRing,
             item.value === value

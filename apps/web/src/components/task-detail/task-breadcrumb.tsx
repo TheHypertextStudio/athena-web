@@ -8,7 +8,7 @@
  * names each of those and links to it, project first. It states place only; the task's own title
  * is the page heading below it.
  */
-import { ChevronLeft, ChevronRight } from '@docket/ui/icons';
+import { ChevronLeft } from '@docket/ui/icons';
 import { focusRing } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -41,9 +41,9 @@ function ParentLink({
   return (
     <Link
       href={`/orgs/${orgId}/tasks/${parentTaskId}`}
-      className="hover:text-on-surface min-w-0 truncate"
+      className={`${focusRing} hover:text-on-surface inline-flex min-h-5 min-w-0 items-center pointer-coarse:min-h-10`}
     >
-      {parent.data?.title ?? 'Parent task'}
+      <span className="truncate">{parent.data?.title ?? 'Parent task'}</span>
     </Link>
   );
 }
@@ -75,7 +75,9 @@ export function TaskBreadcrumb({
       </Link>
       {parentTaskId ? (
         <>
-          <ChevronRight className="size-4 shrink-0" aria-hidden />
+          <span aria-hidden className="text-on-surface-variant/60">
+            /
+          </span>
           <ParentLink orgId={orgId} parentTaskId={parentTaskId} />
         </>
       ) : null}

@@ -109,6 +109,14 @@ describe('InlineBanner', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toHaveClass('col-start-2');
   });
 
+  it('renders a default error icon for critical banners when icon is omitted', () => {
+    render(<InlineBanner tone="critical" title="Save failed" />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(alert.querySelector('.text-error')).not.toBeNull();
+  });
+
   it('offers no dismissal without a handler for it', () => {
     render(
       <InlineBanner tone="info" title="Heads up" dismissLabel="Dismiss">

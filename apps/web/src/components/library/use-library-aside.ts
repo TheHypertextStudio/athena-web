@@ -95,10 +95,15 @@ export function useLibraryAside({
         close();
         return;
       }
+      if (openedId !== null) {
+        if (openedHereRef.current !== null) openedHereRef.current = resourceId;
+        setSearchParam('resourceId', resourceId);
+        return;
+      }
       openedHereRef.current = resourceId;
       pushSearchParams({ q: getQuery().trim() || null, resourceId });
     },
-    [close, getQuery, pushSearchParams],
+    [close, getQuery, openedId, pushSearchParams, setSearchParam],
   );
 
   const toggleExpanded = useCallback((): void => {

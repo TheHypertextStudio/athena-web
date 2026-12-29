@@ -353,6 +353,29 @@ describe('LibraryClient cursor and presentation behavior', () => {
     expect(harness.setSearchParam).not.toHaveBeenCalledWith('resourceId', null);
   });
 
+  it('replaces the history entry when switching items so Close returns to the Library list', () => {
+    harness.queryResult = queryResult([page([resource('one'), resource('two')])]);
+    const rendered = render(<LibraryFixture />);
+
+    expect(document.querySelector('main')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'one' }));
+    expect(harness.pushSearchParams).toHaveBeenCalledTimes(1);
+    expect(harness.pushSearchParams).toHaveBeenCalledWith({ q: null, resourceId: 'one' });
+
+    harness.search = 'resourceId=one';
+    rendered.rerender(<LibraryFixture />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'two' }));
+    expect(harness.pushSearchParams).toHaveBeenCalledTimes(1);
+    expect(harness.setSearchParam).toHaveBeenCalledWith('resourceId', 'two');
+
+    harness.search = 'resourceId=two';
+    rendered.rerender(<LibraryFixture />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(harness.router.back).toHaveBeenCalledTimes(1);
+  });
+
   it('clears a deep-linked item in place instead of navigating back out of Docket', () => {
     harness.search = 'resourceId=one';
     harness.queryResult = queryResult([page([resource('one')])]);

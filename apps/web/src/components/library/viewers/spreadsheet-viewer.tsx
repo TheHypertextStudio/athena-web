@@ -8,7 +8,7 @@ import {
 } from '@docket/markdown-tree/office';
 import { TableRows } from '@docket/ui/icons';
 import { focusRing, Surface, surfaceToneColor } from '@docket/ui/primitives';
-import { type JSX, useEffect, useState } from 'react';
+import { type JSX, type KeyboardEvent, useEffect, useState } from 'react';
 
 import {
   ArtifactFallback,
@@ -146,10 +146,34 @@ interface SheetTabsProps {
 }
 
 function SheetTabs({ sheets, activeIndex, onSelect }: SheetTabsProps): JSX.Element {
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key) || sheets.length === 0) return;
+    const tabs = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    );
+    if (tabs.length === 0) return;
+    const current = tabs.findIndex((tab) => tab === document.activeElement);
+    const startIndex = current >= 0 ? current : activeIndex;
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    let next: number;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else if (event.key === 'ArrowRight')
+      next = (startIndex + (rtl ? -1 : 1) + tabs.length) % tabs.length;
+    else next = (startIndex + (rtl ? 1 : -1) + tabs.length) % tabs.length;
+    const target = tabs[next];
+    if (!target) return;
+    event.preventDefault();
+    target.focus();
+    onSelect(next);
+  };
+
   return (
     <div
       role="tablist"
       aria-label="Workbook sheets"
+      onKeyDown={handleKeyDown}
       className="bg-surface-container flex max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-lg p-0.5"
     >
       {sheets.map((sheet, index) => {
@@ -160,7 +184,8 @@ function SheetTabs({ sheets, activeIndex, onSelect }: SheetTabsProps): JSX.Eleme
             type="button"
             role="tab"
             aria-selected={selected}
-            className={`text-label-large inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 whitespace-nowrap transition-colors ${focusRing} ${
+            tabIndex={selected ? 0 : -1}
+            className={`text-label-large coarse:h-10 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 whitespace-nowrap transition-colors ${focusRing} ${
               selected
                 ? 'bg-secondary-container text-on-secondary-container'
                 : 'text-on-surface hover:bg-on-surface/8'

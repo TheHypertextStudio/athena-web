@@ -186,7 +186,7 @@ export function ResourceUsedInInline({ item }: ResourceItemProps): JSX.Element |
     <div className="flex min-w-0 items-center gap-1.5">
       <Link
         href={first.href}
-        className="hover:text-on-surface text-on-surface-variant inline-flex min-w-0 items-center gap-1.5"
+        className="hover:text-on-surface text-on-surface-variant inline-flex min-h-6 min-w-0 items-center gap-1.5 pointer-coarse:min-h-10"
       >
         <FirstIcon aria-hidden className="size-3.5 shrink-0" />
         <span className="truncate">{first.title}</span>

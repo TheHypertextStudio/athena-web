@@ -8,7 +8,7 @@
  * A caller chooses the outside inset by placing this component in its layout. Keeping that split
  * prevents nested padding and negative offsets from clipping content in narrow navigation sheets.
  */
-import { X } from '../../icons';
+import { CircleAlert, X } from '../../icons';
 import { Button } from '../../primitives/button';
 import { Surface } from '../../primitives/surface';
 import type { ReactNode } from 'react';
@@ -61,6 +61,15 @@ function BannerMessage({ children }: { readonly children: ReactNode }): React.JS
   return <div className="text-on-surface-variant text-body-medium mt-0.5 min-w-0">{children}</div>;
 }
 
+/** Resolve the leading icon, defaulting critical banners to an error glyph. */
+function resolveBannerIcon(
+  tone: InlineBannerTone,
+  icon: ReactNode | undefined,
+): ReactNode | undefined {
+  if (icon !== undefined) return icon;
+  return tone === 'critical' ? <CircleAlert aria-hidden="true" className="size-4" /> : undefined;
+}
+
 /**
  * An inline status region with independently reachable action and dismissal controls.
  *
@@ -79,6 +88,11 @@ export function InlineBanner({
 }: InlineBannerProps): React.JSX.Element {
   const canDismiss = dismissLabel !== undefined && onDismiss !== undefined;
   const compact = density === 'compact';
+  const resolvedIcon = resolveBannerIcon(tone, icon);
+  const contentSpan = resolvedIcon ? 'min-w-0' : 'col-span-2 min-w-0';
+  const actionSpan = resolvedIcon
+    ? 'col-start-2 justify-self-start px-0'
+    : 'col-span-2 justify-self-start px-0';
 
   return (
     <Surface
@@ -94,8 +108,10 @@ export function InlineBanner({
       role={tone === 'critical' ? 'alert' : 'status'}
       className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5"
     >
-      {icon ? <span className={`mt-0.5 shrink-0 ${TONE_CLASS[tone]}`}>{icon}</span> : null}
-      <div className={icon ? 'min-w-0' : 'col-span-2 min-w-0'}>
+      {resolvedIcon ? (
+        <span className={`mt-0.5 shrink-0 ${TONE_CLASS[tone]}`}>{resolvedIcon}</span>
+      ) : null}
+      <div className={contentSpan}>
         <p className="text-label-large text-on-surface">{title}</p>
         <BannerMessage>{children}</BannerMessage>
       </div>
@@ -119,9 +135,7 @@ export function InlineBanner({
           controlSize={compact ? 'sm' : 'md'}
           aria-label={action.ariaLabel}
           onClick={action.onSelect}
-          className={
-            icon ? 'col-start-2 justify-self-start px-0' : 'col-span-2 justify-self-start px-0'
-          }
+          className={actionSpan}
         >
           {action.label}
         </Button>

@@ -102,7 +102,9 @@ export function SlideDeckViewer({
       }
       footer={
         active.notes && notesOpen ? (
-          <p className="text-on-surface text-body-small whitespace-pre-wrap">{active.notes}</p>
+          <p className="text-on-surface text-body-small max-h-36 overflow-y-auto whitespace-pre-wrap">
+            {active.notes}
+          </p>
         ) : undefined
       }
     >
@@ -211,7 +213,7 @@ function SlideStage({ slide, bleed }: SlideStageProps): JSX.Element {
         tone="page"
         shape="small"
         elevation="raised"
-        className="flex min-h-56 w-full max-w-4xl flex-col justify-start gap-3 overflow-y-auto p-4 sm:aspect-video @md:p-6"
+        className="flex min-h-56 w-full max-w-4xl flex-col justify-start gap-3 overflow-y-auto p-4 @sm:aspect-video @md:p-6"
       >
         <h3 className="text-headline-small text-on-surface">{slide.title}</h3>
         {slide.blocks.length > 0 ? (

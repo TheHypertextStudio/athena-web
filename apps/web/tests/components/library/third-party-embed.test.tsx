@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
 import { ThirdPartyEmbed } from '@/components/library/viewers/third-party-embed';
+import { ViewerHostContext } from '@/components/library/viewers/viewer-host-context';
 
 describe('resolveApprovedEmbed', () => {
   it('resolves allowlisted Figma, Google Workspace, Loom, and YouTube URLs', () => {
@@ -56,5 +57,25 @@ describe('ThirdPartyEmbed', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Unload preview/i }));
     expect(screen.queryByTitle('Sprint demo walkthrough')).toBeNull();
+  });
+
+  it('omits duplicate Open externally control in bleed mode once loaded', async () => {
+    const embed = resolveApprovedEmbed('https://www.loom.com/share/a1b2c3d4e5f60718293a4b5c');
+    if (!embed) throw new Error('expected approved embed');
+
+    const slot = document.createElement('div');
+    document.body.append(slot);
+    try {
+      render(
+        <ViewerHostContext.Provider value={{ bleed: true, toolbarSlot: slot, actionsSlot: null }}>
+          <ThirdPartyEmbed embed={embed} title="Sprint demo bleed" />
+        </ViewerHostContext.Provider>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: /Load preview/i }));
+      expect(screen.getByTitle('Sprint demo bleed')).toBeInTheDocument();
+      expect(slot.querySelector('a')).toBeNull();
+    } finally {
+      slot.remove();
+    }
   });
 });

@@ -66,33 +66,6 @@ import { openProjectRecord } from '@/lib/local-first-navigation';
 type TabId = 'overview' | 'projects' | 'work' | 'updates' | 'resources';
 const PROGRAM_TABS = ['overview', 'projects', 'work', 'updates', 'resources'] as const;
 
-const PROGRAM_TAB_ITEMS: readonly TabsItem[] = [
-  {
-    value: 'overview',
-    label: 'Overview',
-    icon: <FileText aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'projects',
-    label: 'Projects',
-    icon: <FolderKanban aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'work',
-    label: 'Work',
-    icon: <ListChecks aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'updates',
-    label: 'Updates',
-    icon: <MessagesSquare aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'resources',
-    label: 'Resources',
-    icon: <Library aria-hidden className="size-3.5 shrink-0" />,
-  },
-];
 /** ProgramDetailPage renders the authenticated program page. */
 export default function ProgramDetailPage(): JSX.Element {
   const router = useAppRouter();
@@ -105,6 +78,8 @@ export default function ProgramDetailPage(): JSX.Element {
   const programPlural = useVocabulary('program', { plural: true });
   const refreshTitle = `Could not refresh this ${programLabel.toLowerCase()}`;
   const projectNounCased = useVocabulary('project');
+  const projectPlural = useVocabulary('project', { plural: true });
+  const tabItems = useMemo(() => buildProgramTabItems(projectPlural), [projectPlural]);
 
   const aggregateDef = programDetailAggregateDef(orgId, programId);
   const detailKey = aggregateDef.queryKey;
@@ -392,7 +367,7 @@ export default function ProgramDetailPage(): JSX.Element {
             setTab(value as TabId);
           }}
           label={`${programLabel} sections`}
-          items={PROGRAM_TAB_ITEMS}
+          items={tabItems}
         />
       }
     >
@@ -529,4 +504,17 @@ function ProgramNotFound({ label }: ProgramNotFoundProps): JSX.Element {
       </p>
     </PageContainer>
   );
+}
+
+function buildProgramTabItems(projectPlural: string): readonly TabsItem[] {
+  const icon = (Icon: typeof FileText): JSX.Element => (
+    <Icon aria-hidden className="size-3.5 shrink-0" />
+  );
+  return [
+    { value: 'overview', label: 'Overview', icon: icon(FileText) },
+    { value: 'projects', label: projectPlural, icon: icon(FolderKanban) },
+    { value: 'work', label: 'Work', icon: icon(ListChecks) },
+    { value: 'updates', label: 'Updates', icon: icon(MessagesSquare) },
+    { value: 'resources', label: 'Resources', icon: icon(Library) },
+  ];
 }

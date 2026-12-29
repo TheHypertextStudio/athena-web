@@ -100,6 +100,7 @@ it('exposes exclusive choices as radios without claiming content panels', async 
   render(<Choice />);
   const task = screen.getByRole('radio', { name: 'Task' });
   expect(task).toHaveAttribute('aria-checked', 'true');
+  expect(task).toHaveClass('coarse:min-h-10');
   task.focus();
   await user.keyboard('{ArrowRight}');
   expect(screen.getByRole('radio', { name: 'Athena' })).toHaveAttribute('aria-checked', 'true');

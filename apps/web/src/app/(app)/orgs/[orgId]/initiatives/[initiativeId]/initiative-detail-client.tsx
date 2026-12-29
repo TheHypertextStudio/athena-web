@@ -75,33 +75,23 @@ import * as orgPages from '@/lib/org-collection-pages';
 type TabId = 'overview' | 'subinitiatives' | 'work' | 'updates' | 'resources';
 const INITIATIVE_TABS = ['overview', 'subinitiatives', 'work', 'updates', 'resources'] as const;
 
-const INITIATIVE_TAB_ITEMS: readonly TabsItem[] = [
-  {
-    value: 'overview',
-    label: 'Overview',
-    icon: <FileText aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'subinitiatives',
-    label: 'Sub-initiatives',
-    icon: <Target aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'work',
-    label: 'Connected work',
-    icon: <Layers aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'updates',
-    label: 'Updates',
-    icon: <MessagesSquare aria-hidden className="size-3.5 shrink-0" />,
-  },
-  {
-    value: 'resources',
-    label: 'Resources',
-    icon: <Library aria-hidden className="size-3.5 shrink-0" />,
-  },
-];
+const tabIcon = (Icon: typeof FileText): JSX.Element => (
+  <Icon aria-hidden className="size-3.5 shrink-0" />
+);
+
+function buildInitiativeTabItems(initiativePlural: string): readonly TabsItem[] {
+  return [
+    { value: 'overview', label: 'Overview', icon: tabIcon(FileText) },
+    {
+      value: 'subinitiatives',
+      label: `Sub-${initiativePlural.toLowerCase()}`,
+      icon: tabIcon(Target),
+    },
+    { value: 'work', label: 'Connected work', icon: tabIcon(Layers) },
+    { value: 'updates', label: 'Updates', icon: tabIcon(MessagesSquare) },
+    { value: 'resources', label: 'Resources', icon: tabIcon(Library) },
+  ];
+}
 
 /** The tabs that read the deferred relationship sections. */
 const RELATIONSHIP_TABS: readonly TabId[] = ['overview', 'subinitiatives', 'work'];
@@ -149,6 +139,7 @@ export default function InitiativeDetailPage(): JSX.Element {
   const initiativeNoun = useVocabulary('initiative');
   const refreshTitle = `Could not refresh this ${initiativeNoun.toLowerCase()}`;
   const initiativePlural = useVocabulary('initiative', { plural: true });
+  const tabItems = useMemo(() => buildInitiativeTabItems(initiativePlural), [initiativePlural]);
   const programNoun = useVocabulary('program');
   const projectNoun = useVocabulary('project');
   const projectPlural = useVocabulary('project', { plural: true });
@@ -389,7 +380,6 @@ export default function InitiativeDetailPage(): JSX.Element {
       icon={
         <EntityIconPicker
           display={entityDisplay.display}
-
           workspaceId={orgId}
           entityName={detail.name}
           editable={canEdit}
@@ -532,7 +522,7 @@ export default function InitiativeDetailPage(): JSX.Element {
             setTab(value as TabId);
           }}
           label={`${initiativeNoun} sections`}
-          items={INITIATIVE_TAB_ITEMS}
+          items={tabItems}
         />
       }
     >

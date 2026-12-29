@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import mermaid from 'mermaid';
 import { MermaidBlock } from '@/components/editor/mermaid-block';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
 
@@ -34,6 +35,35 @@ describe('MermaidBlock', () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText('BROKEN diagram')).toBeInTheDocument();
+  });
+
+  it('respects explicit light data-theme even when OS prefers dark', async () => {
+    document.documentElement.dataset['theme'] = 'light';
+    const mediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query.includes('dark'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const initSpy = vi.mocked(mermaid.initialize);
+    initSpy.mockClear();
+
+    try {
+      render(<MermaidBlock code="flowchart LR\n  X --> Y" />);
+      expect(await screen.findByText('Ship')).toBeInTheDocument();
+      expect(initSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          theme: 'neutral',
+        }),
+      );
+    } finally {
+      delete document.documentElement.dataset['theme'];
+      mediaSpy.mockRestore();
+    }
   });
 });
 

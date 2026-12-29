@@ -205,11 +205,65 @@ function handleTabKey(
   if (tab.dataset['value'] !== undefined) onChange(tab.dataset['value'], 'keyboard');
 }
 
-/** Fit up to four tabs; compact lanes use content widths, while comfortable lanes use equal widths. */
-export function TabList({ label, className, children }: TabListProps): React.JSX.Element {
-  const { value, variant, layout, density, onValueChange } = useTabsContext();
-  const ref = React.useRef<HTMLDivElement>(null);
+interface TabScrollEdges {
+  readonly start: boolean;
+  readonly end: boolean;
+}
+
+function TabListScrollFades({
+  scrollable,
+  edges,
+}: {
+  readonly scrollable: boolean;
+  readonly edges: TabScrollEdges;
+}): React.JSX.Element | null {
+  if (!scrollable) return null;
+  return (
+    <>
+      {edges.start ? (
+        <span
+          aria-hidden="true"
+          data-tab-fade="start"
+          className="from-surface pointer-events-none absolute inset-y-0 start-0 w-6 bg-gradient-to-r to-transparent"
+        />
+      ) : null}
+      {edges.end ? (
+        <span
+          aria-hidden="true"
+          data-tab-fade="end"
+          className="from-surface pointer-events-none absolute inset-y-0 end-0 w-6 bg-gradient-to-l to-transparent"
+        />
+      ) : null}
+    </>
+  );
+}
+
+function useTabListOverflow(
+  ref: React.RefObject<HTMLDivElement | null>,
+  deps: {
+    readonly children: React.ReactNode;
+    readonly layout: TabsLayout;
+    readonly variant: TabsVariant;
+    readonly density: 'comfortable' | 'compact';
+    readonly value: string;
+  },
+): {
+  readonly scrollable: boolean;
+  readonly edges: TabScrollEdges;
+  readonly syncEdges: () => void;
+} {
+  const { children, layout, variant, density, value } = deps;
   const [scrollable, setScrollable] = React.useState(layout === 'scrollable');
+  const [edges, setEdges] = React.useState<TabScrollEdges>({ start: false, end: false });
+  const syncEdges = React.useCallback((): void => {
+    const list = ref.current;
+    if (!list) return;
+    const start = list.scrollLeft > 1;
+    const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 1;
+    setEdges((current) =>
+      current.start === start && current.end === end ? current : { start, end },
+    );
+  }, [ref]);
   React.useLayoutEffect(() => {
     const list = ref.current;
     if (!list) return;
@@ -231,18 +285,34 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
           ? widths.reduce((total, width) => total + width, 0)
           : Math.max(0, ...widths) * tabs.length;
       setScrollable(layout === 'scrollable' || tabs.length > 4 || required > available);
+      syncEdges();
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(list);
     list.querySelectorAll('[data-tab-content]').forEach((content) => observer?.observe(content));
     return () => observer?.disconnect();
-  }, [children, layout, variant, density]);
+  }, [children, layout, variant, density, ref, syncEdges]);
   React.useLayoutEffect(() => {
     const list = ref.current;
     const selected = list?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (list && selected) revealTab(list, selected);
-  }, [value, scrollable]);
+    syncEdges();
+  }, [value, scrollable, ref, syncEdges]);
+  return { scrollable, edges, syncEdges };
+}
+
+/** Fit up to four tabs; compact lanes use content widths, while comfortable lanes use equal widths. */
+export function TabList({ label, className, children }: TabListProps): React.JSX.Element {
+  const { value, variant, layout, density, onValueChange } = useTabsContext();
+  const ref = React.useRef<HTMLDivElement>(null);
+  const { scrollable, edges, syncEdges } = useTabListOverflow(ref, {
+    children,
+    layout,
+    variant,
+    density,
+    value,
+  });
   return (
     <div className="relative w-full min-w-0">
       <div
@@ -252,6 +322,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
         // Roving focus lives on the tabs; -1 keeps the list itself out of the tab order.
         tabIndex={-1}
         data-layout={scrollable ? 'scrollable' : 'fixed'}
+        onScroll={syncEdges}
         onKeyDown={(event) => {
           handleTabKey(event, onValueChange);
         }}
@@ -275,6 +346,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
       >
         {children}
       </div>
+      <TabListScrollFades scrollable={scrollable} edges={edges} />
       {variant === 'contained' ? null : (
         <Separator className="pointer-events-none absolute inset-x-0 bottom-0" />
       )}

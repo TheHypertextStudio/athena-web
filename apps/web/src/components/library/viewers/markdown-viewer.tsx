@@ -70,7 +70,6 @@ export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerP
 
   const { fullText, displayText, lineCount, wordCount, truncated } = state.doc;
   const statsLabel = `${lineCount} ${lineCount === 1 ? 'line' : 'lines'} · ${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
-  const copyLabel = copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy';
   return (
     <ArtifactFrame
       ariaLabel={`Markdown preview: ${title}`}
@@ -78,36 +77,19 @@ export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerP
       controls={
         <span
           className={`text-on-surface-variant text-label-medium hidden font-mono tabular-nums ${
-            bleed ? '@sm:inline @2xl:hidden @5xl:inline' : '@md:inline'
+            bleed ? '@5xl:inline' : '@md:inline'
           }`}
         >
           {statsLabel}
         </span>
       }
       actions={
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label="Copy Markdown source"
-              onClick={() => {
-                void copyText(fullText);
-              }}
-            >
-              {copyState === 'copied' ? (
-                <Check aria-hidden className="size-4" />
-              ) : (
-                <Copy aria-hidden className="size-4" />
-              )}
-              <span className="hidden @2xl:inline">{copyLabel}</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {copyLabel === 'Copy' ? 'Copy Markdown source' : copyLabel}
-          </TooltipContent>
-        </Tooltip>
+        <MarkdownCopyAction
+          copyState={copyState}
+          onCopy={() => {
+            void copyText(fullText);
+          }}
+        />
       }
       footer={
         truncated ? (
@@ -138,6 +120,31 @@ type LoadState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'ready'; readonly doc: ParsedMarkdownDoc }
   | { readonly kind: 'error'; readonly reason: 'too_large' | 'failed' };
+
+interface MarkdownCopyActionProps {
+  readonly copyState: 'idle' | 'copied' | 'failed';
+  readonly onCopy: () => void;
+}
+
+function MarkdownCopyAction({ copyState, onCopy }: MarkdownCopyActionProps): JSX.Element {
+  const copyLabel = copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy';
+  const ariaLabel = copyState === 'copied' ? 'Copied Markdown source' : 'Copy Markdown source';
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button type="button" variant="ghost" size="sm" aria-label={ariaLabel} onClick={onCopy}>
+          {copyState === 'copied' ? (
+            <Check aria-hidden className="size-4" />
+          ) : (
+            <Copy aria-hidden className="size-4" />
+          )}
+          <span className="hidden @2xl:inline">{copyLabel}</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{copyLabel === 'Copy' ? 'Copy Markdown source' : copyLabel}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 interface MarkdownModeToggleProps {
   readonly mode: 'preview' | 'source';

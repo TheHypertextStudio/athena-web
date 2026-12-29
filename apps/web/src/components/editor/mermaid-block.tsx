@@ -200,21 +200,37 @@ function MermaidBody({ showSource, state, code }: MermaidBodyProps): JSX.Element
   );
 }
 
+function resolveDarkTheme(): boolean {
+  const attribute = document.documentElement.dataset['theme'];
+  if (attribute === 'dark' || attribute === 'light') return attribute === 'dark';
+  if (document.documentElement.classList.contains('dark')) return true;
+  if (document.documentElement.classList.contains('light')) return false;
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+}
+
 function useDarkThemeFlag(): boolean {
   const [dark, setDark] = useState(false);
   useEffect(() => {
     const syncTheme = (): void => {
-      const rootDark = document.documentElement.classList.contains('dark');
-      const mediaDark =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setDark(rootDark || mediaDark);
+      setDark(resolveDarkTheme());
     };
     syncTheme();
     const observer = new MutationObserver(syncTheme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+    const media =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    media?.addEventListener('change', syncTheme);
     return () => {
       observer.disconnect();
+      media?.removeEventListener('change', syncTheme);
     };
   }, []);
   return dark;

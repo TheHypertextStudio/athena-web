@@ -98,16 +98,17 @@ import { invalidateWorkTargetQueries } from '@/lib/work-target-invalidation';
 type TabId = 'overview' | 'tasks' | 'updates' | 'resources';
 const PROJECT_TABS = ['overview', 'tasks', 'updates', 'resources'] as const;
 
-const tabIcon = (Icon: typeof FileText): JSX.Element => (
-  <Icon aria-hidden className="size-3.5 shrink-0" />
-);
-
-const PROJECT_TAB_ITEMS: readonly TabsItem[] = [
-  { value: 'overview', label: 'Overview', icon: tabIcon(FileText) },
-  { value: 'tasks', label: 'Tasks', icon: tabIcon(ListChecks) },
-  { value: 'updates', label: 'Updates', icon: tabIcon(MessagesSquare) },
-  { value: 'resources', label: 'Resources', icon: tabIcon(Library) },
-];
+function buildProjectTabItems(taskPlural: string): readonly TabsItem[] {
+  const icon = (Icon: typeof FileText): JSX.Element => (
+    <Icon aria-hidden className="size-3.5 shrink-0" />
+  );
+  return [
+    { value: 'overview', label: 'Overview', icon: icon(FileText) },
+    { value: 'tasks', label: taskPlural, icon: icon(ListChecks) },
+    { value: 'updates', label: 'Updates', icon: icon(MessagesSquare) },
+    { value: 'resources', label: 'Resources', icon: icon(Library) },
+  ];
+}
 
 /** Render the recovery control that follows a restored Project redirect. */
 export function ProjectRestorePrimaryAction({
@@ -190,6 +191,8 @@ export default function ProjectDetailPage(): JSX.Element {
   const refreshTitle = `Could not refresh this ${projectNoun.toLowerCase()}`;
   const workTitle = `${projectNoun} work could not load`;
   const taskNoun = useVocabulary('task').toLowerCase();
+  const taskPlural = useVocabulary('task', { plural: true });
+  const tabItems = useMemo(() => buildProjectTabItems(taskPlural), [taskPlural]);
   const subject = ProjectSubjectRef.parse({ subjectType: 'project', subjectId: projectId });
   const navigationSnapshot = useNavigationSnapshot('project', projectId);
   const aggregateDef = projectDetailAggregateDef(orgId, projectId);
@@ -671,7 +674,6 @@ export default function ProjectDetailPage(): JSX.Element {
                 <span className="text-body-medium">Icon</span>
                 <EntityIconPicker
                   display={entityDisplay.display}
-
                   workspaceId={orgId}
                   entityName={project.name}
                   editable={canEdit}
@@ -720,7 +722,7 @@ export default function ProjectDetailPage(): JSX.Element {
             setTab(value as TabId);
           }}
           label="Project sections"
-          items={PROJECT_TAB_ITEMS}
+          items={tabItems}
         />
       }
     >
@@ -845,15 +847,13 @@ export default function ProjectDetailPage(): JSX.Element {
         hidden={!(tab === 'resources')}
         value="resources"
         render={() => (
-          <>
-            <WorkResourcesPanel
-              orgId={orgId}
-              subjectType="project"
-              subjectId={projectId}
-              canEdit={canEdit}
-              description={project.description}
-            />
-          </>
+          <WorkResourcesPanel
+            orgId={orgId}
+            subjectType="project"
+            subjectId={projectId}
+            canEdit={canEdit}
+            description={project.description}
+          />
         )}
       />
       <ConfirmDestructiveDialog

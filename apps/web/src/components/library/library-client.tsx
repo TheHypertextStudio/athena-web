@@ -3,7 +3,13 @@
 /** The workspace Library: full-corpus resource search and work-context browsing. */
 import type { ExternalResourceType } from '@docket/connections/resource-provider-contract';
 import type { SearchDocumentKind, SearchOut, SearchResult } from '../../lib/contracts/search';
-import { type Column, EntityTable, type EntityTableGroup, EmptyState } from '@docket/ui/components';
+import {
+  type Column,
+  EntityTable,
+  type EntityTableGroup,
+  EmptyState,
+  useOwnPageScroll,
+} from '@docket/ui/components';
 import { Library, Link as LinkIcon, RefreshCw, type LucideIcon } from '@docket/ui/icons';
 import { Separator, Skeleton } from '@docket/ui/primitives';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
@@ -111,6 +117,7 @@ function LibraryGlyph({ icon: Icon }: LibraryGlyphProps): JSX.Element {
 
 /** Render the Library. */
 export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Element {
+  useOwnPageScroll();
   const { state, setFilters, setGroupBy, setSort, setSearchParam, pushSearchParams } =
     useViewState(LIBRARY_VIEW_DEFAULTS);
   const router = useRouter();
@@ -340,7 +347,7 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
     openedId !== null ? (aside.expanded ? 'hidden' : 'hidden @4xl:flex') : '';
 
   return (
-    <main className="@container flex h-full min-h-0 w-full flex-1 overflow-hidden">
+    <div className="@container flex h-full min-h-0 w-full flex-1 overflow-hidden">
       <section
         className={`flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3 @2xl:gap-4 @2xl:p-4 ${listPaneVisibility}`}
       >
@@ -458,6 +465,6 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
           />
         </>
       )}
-    </main>
+    </div>
   );
 }

@@ -68,8 +68,21 @@ describe('artifact viewers', () => {
       />,
     );
     expect(await screen.findByText('425000')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Costs' }));
+    const summaryTab = screen.getByRole('tab', { name: 'Summary' });
+    const costsTab = screen.getByRole('tab', { name: 'Costs' });
+    expect(summaryTab).toHaveAttribute('tabindex', '0');
+    expect(costsTab).toHaveAttribute('tabindex', '-1');
+    expect(summaryTab).toHaveClass('coarse:h-10');
+    summaryTab.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(costsTab).toHaveFocus();
+    expect(costsTab).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('12000')).toBeInTheDocument();
+    await userEvent.keyboard('{Home}');
+    expect(summaryTab).toHaveFocus();
+    expect(await screen.findByText('425000')).toBeInTheDocument();
+    await userEvent.keyboard('{End}');
+    expect(costsTab).toHaveFocus();
   });
 
   it('renders a csv file as a grid and shows a fallback download banner on fetch error', async () => {

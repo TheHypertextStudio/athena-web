@@ -77,12 +77,14 @@ export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedP
             <X aria-hidden className="size-4" />
             Unload preview
           </Button>
-          <Button asChild variant="ghost" size="sm">
-            <a href={embed.externalUrl} target="_blank" rel="noopener noreferrer">
-              <OpenInNew aria-hidden className="size-4" />
-              Open externally
-            </a>
-          </Button>
+          {bleed ? null : (
+            <Button asChild variant="ghost" size="sm">
+              <a href={embed.externalUrl} target="_blank" rel="noopener noreferrer">
+                <OpenInNew aria-hidden className="size-4" />
+                Open externally
+              </a>
+            </Button>
+          )}
         </>
       }
     >

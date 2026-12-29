@@ -2,7 +2,7 @@
 
 /** Interactive inline PDF viewer backed by `pdfjs-dist` with page and zoom controls. */
 import { ChevronLeft, ChevronRight, FitScreen, OpenInNew, ZoomIn, ZoomOut } from '@docket/ui/icons';
-import { Button, IconButton, Surface } from '@docket/ui/primitives';
+import { Button, focusRing, IconButton, Surface } from '@docket/ui/primitives';
 import {
   type JSX,
   type KeyboardEvent,
@@ -54,7 +54,7 @@ export function PdfViewer({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageWidth = useStageWidth(stageRef, state.kind);
 
-  usePdfPageRender({
+  const rendering = usePdfPageRender({
     active: state.kind === 'ready',
     pdfRef,
     canvasRef,
@@ -102,11 +102,16 @@ export function PdfViewer({
               : 'flex max-h-[78dvh] min-h-60 items-start justify-center overflow-auto p-2'
           }
         >
-          <Surface tone="page" shape="none" elevation="raised" className="overflow-hidden">
+          <Surface
+            tone="page"
+            shape="none"
+            elevation="raised"
+            className="ring-outline-variant/40 overflow-hidden ring-1"
+          >
             <canvas
               ref={canvasRef}
               aria-label={`${title}, page ${viewer.page} of ${state.pageCount}`}
-              className="block max-w-none"
+              className={`block max-w-none transition-opacity ${rendering ? 'opacity-75' : 'opacity-100'}`}
             />
           </Surface>
         </Surface>
@@ -168,6 +173,23 @@ interface PdfPageStepperProps {
 }
 
 function PdfPageStepper({ page, pageCount, onPageChange }: PdfPageStepperProps): JSX.Element {
+  const [draft, setDraft] = useState(String(page));
+
+  useEffect(() => {
+    setDraft(String(page));
+  }, [page]);
+
+  const commitDraft = (): void => {
+    const parsed = Number.parseInt(draft, 10);
+    if (!Number.isFinite(parsed)) {
+      setDraft(String(page));
+      return;
+    }
+    const clamped = Math.min(pageCount, Math.max(1, parsed));
+    setDraft(String(clamped));
+    if (clamped !== page) onPageChange(clamped);
+  };
+
   return (
     <>
       <IconButton
@@ -181,8 +203,33 @@ function PdfPageStepper({ page, pageCount, onPageChange }: PdfPageStepperProps):
       >
         <ChevronLeft aria-hidden className="size-4" />
       </IconButton>
-      <span className="font-mono whitespace-nowrap tabular-nums">
-        {page} / {pageCount}
+      <span className="inline-flex items-center gap-1 font-mono whitespace-nowrap tabular-nums">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={pageCount}
+          aria-label="Page number"
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onBlur={commitDraft}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              commitDraft();
+              event.currentTarget.blur();
+            } else if (event.key === 'Escape') {
+              setDraft(String(page));
+              event.currentTarget.blur();
+            } else {
+              event.stopPropagation();
+            }
+          }}
+          className={`bg-surface-container-low text-on-surface text-label-medium coarse:h-9 coarse:w-12 h-6 w-11 [appearance:textfield] rounded-md px-1 text-center font-mono tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${focusRing}`}
+        />
+        <span>/ {pageCount}</span>
       </span>
       <IconButton
         label="Next page"
@@ -394,19 +441,24 @@ interface PdfPageRenderOptions {
   readonly onError: (failed: boolean) => void;
 }
 
-function usePdfPageRender(options: PdfPageRenderOptions): void {
+function usePdfPageRender(options: PdfPageRenderOptions): boolean {
   const { active, pdfRef, canvasRef, page, fitWidthPx, zoom, onError } = options;
   const activeTaskRef = useRef<PdfRenderTask | null>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const [rendering, setRendering] = useState(false);
 
   useEffect(() => {
-    if (!active) return undefined;
+    if (!active) {
+      setRendering(false);
+      return undefined;
+    }
     const doc = pdfRef.current;
     const canvas = canvasRef.current;
     if (!doc || !canvas) return undefined;
 
     const state = { cancelled: false };
     const isCancelled = (): boolean => state.cancelled;
+    setRendering(true);
     activeTaskRef.current?.cancel();
     const run = queueRef.current
       .catch(() => undefined)
@@ -421,11 +473,15 @@ function usePdfPageRender(options: PdfPageRenderOptions): void {
           activeTaskRef,
           isCancelled,
         });
-        if (!isCancelled()) onError(false);
+        if (!isCancelled()) {
+          setRendering(false);
+          onError(false);
+        }
       })
       .catch((error: unknown) => {
         if (isCancelled()) return;
         if (error instanceof Error && error.name === 'RenderingCancelledException') return;
+        setRendering(false);
         onError(true);
       });
     queueRef.current = run;
@@ -435,6 +491,8 @@ function usePdfPageRender(options: PdfPageRenderOptions): void {
       activeTaskRef.current?.cancel();
     };
   }, [active, canvasRef, fitWidthPx, onError, page, pdfRef, zoom]);
+
+  return rendering;
 }
 
 function nextZoomStep(currentZoom: number, direction: -1 | 1): number {

@@ -1,7 +1,7 @@
 'use client';
 
 /** One Library item in a panel, with expand/collapse and full-page controls. */
-import { ArrowLeft, Maximize, Minimize, OpenInNew, X } from '@docket/ui/icons';
+import { ArrowLeft, ArrowRight, Maximize, Minimize, X } from '@docket/ui/icons';
 import { cn } from '@docket/ui';
 import {
   Button,
@@ -179,7 +179,7 @@ function PanelControls({
         <TooltipTrigger asChild>
           <Button asChild variant="ghost" size="sm" iconOnly>
             <Link href={resourcePageHref(resource)} aria-label="Open full page">
-              <OpenInNew aria-hidden className="size-4" />
+              <ArrowRight aria-hidden className="size-4" />
             </Link>
           </Button>
         </TooltipTrigger>

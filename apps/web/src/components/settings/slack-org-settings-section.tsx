@@ -27,6 +27,7 @@ import { useApiMutation, useApiQuery } from '@/lib/query';
 
 import { CardNote } from './card-note';
 import { SettingRow } from './setting-row';
+import { SETTINGS_NODES } from './settings-capabilities';
 import { SettingsGroup } from './settings-group';
 import { SlackChannelBindingsSection } from './slack-channel-bindings-section';
 import {
@@ -264,7 +265,7 @@ function OrgSettingsAction({ status, canManage, onConnect }: OrgSettingsActionPr
 function OrgSettingsSkeleton(): JSX.Element {
   return (
     <SettingsGroup
-      title="Slack"
+      capability={SETTINGS_NODES.connectionsSlack}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description="Workspace bot connection for Anchor Cards, link previews, and capture defaults."
       body="rows"
@@ -298,7 +299,7 @@ export function SlackOrgSettingsSection({
   if (settingsQ.isError) {
     return (
       <SettingsGroup
-        title="Slack"
+        capability={SETTINGS_NODES.connectionsSlack}
         icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
         body="padded"
       >
@@ -315,7 +316,7 @@ export function SlackOrgSettingsSection({
   return (
     <div className="flex flex-col gap-6">
       <SettingsGroup
-        title="Slack"
+        capability={SETTINGS_NODES.connectionsSlack}
         icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
         description={description}
         action={

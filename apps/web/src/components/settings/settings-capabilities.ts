@@ -367,6 +367,27 @@ export const SETTINGS_NODES = {
     'Rules',
     'Manage rules that watch for events and take actions.',
   ),
+  connectionsSlack: workspaceNode(
+    'connections-slack',
+    'connections',
+    'Slack',
+    'Workspace bot for Anchor Cards, link previews, and capture defaults.',
+    ['slack', 'anchor card', 'unfurl'],
+  ),
+  connectionsSlackBindings: workspaceNode(
+    'connections-slack-bindings',
+    'connections',
+    'Channel bindings',
+    'Bind Slack channels to Docket work objects for Quick Capture defaults, Anchor Cards, and read-only Canvases.',
+    ['slack', 'canvas', 'binding'],
+  ),
+  connectedAccountsSlackPresence: personalNode(
+    'connected-accounts-slack-presence',
+    'connected-accounts',
+    'Slack presence',
+    'Sync Immersive Focus, Work Schedule, and saved Places to your Slack status.',
+    ['slack', 'focus', 'presence', 'dnd'],
+  ),
   publishingAddresses: workspaceNode(
     'publishing-addresses',
     'publishing',

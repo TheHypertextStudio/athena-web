@@ -26,6 +26,7 @@ import { useApiMutation, useApiQuery } from '@/lib/query';
 
 import { CardNote } from './card-note';
 import { SettingRow } from './setting-row';
+import { SETTINGS_NODES } from './settings-capabilities';
 import { SettingsGroup } from './settings-group';
 import {
   COMMON_CAPTURE_EMOJIS,
@@ -347,7 +348,7 @@ function PersonalSettingsFooter({ view }: PersonalSettingsFooterProps): JSX.Elem
 function PersonalSettingsSkeleton(): JSX.Element {
   return (
     <SettingsGroup
-      title="Slack presence"
+      capability={SETTINGS_NODES.connectedAccountsSlackPresence}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description="Sync Immersive Focus, Work Schedule, and saved Places to your Slack status."
       body="rows"
@@ -388,7 +389,7 @@ export function SlackPersonalSettingsSection({
   if (settingsQ.isError) {
     return (
       <SettingsGroup
-        title="Slack presence"
+        capability={SETTINGS_NODES.connectedAccountsSlackPresence}
         icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
         body="padded"
       >
@@ -409,7 +410,7 @@ export function SlackPersonalSettingsSection({
 
   return (
     <SettingsGroup
-      title="Slack presence"
+      capability={SETTINGS_NODES.connectedAccountsSlackPresence}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description={description}
       action={<PersonalSettingsAction view={view} onLinkAccount={onLinkAccount} />}

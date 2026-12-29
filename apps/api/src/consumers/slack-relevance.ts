@@ -55,6 +55,14 @@ export interface ResolveSlackRecipientsOptions {
   readonly eventContext?: string;
 }
 
+function extractAuthorizedSlackIds(body: Record<string, unknown>): string[] {
+  const authorizations = Array.isArray(body['authorizations']) ? body['authorizations'] : [];
+  return authorizations.flatMap((entry) => {
+    const id = str(asRecord(entry), 'user_id');
+    return id ? [id] : [];
+  });
+}
+
 /**
  * Extract {@link SlackMessageFacts} from a raw inbound Slack payload (the `event_callback`
  * envelope).
@@ -68,14 +76,6 @@ export interface ResolveSlackRecipientsOptions {
  * @param payload - The raw inbound event payload.
  * @returns the facts, or `null` when the payload doesn't describe a Slack message in a channel.
  */
-function extractAuthorizedSlackIds(body: Record<string, unknown>): string[] {
-  const authorizations = Array.isArray(body['authorizations']) ? body['authorizations'] : [];
-  return authorizations.flatMap((entry) => {
-    const id = str(asRecord(entry), 'user_id');
-    return id ? [id] : [];
-  });
-}
-
 export function slackMessageFacts(payload: unknown): SlackMessageFacts | null {
   const body = asRecord(payload);
   const teamId = str(body, 'team_id');

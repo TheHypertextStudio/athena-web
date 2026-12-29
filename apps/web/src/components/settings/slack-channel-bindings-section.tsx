@@ -20,6 +20,7 @@ import { useApiMutation, useApiQuery } from '@/lib/query';
 import { CardNote } from './card-note';
 import { ProductRequiredNotice } from './product-required-notice';
 import { SettingRow } from './setting-row';
+import { SETTINGS_NODES } from './settings-capabilities';
 import { SettingsGroup } from './settings-group';
 import { AddBindingForm } from './slack-channel-binding-form';
 import {
@@ -173,7 +174,7 @@ function BindingRow(props: BindingRowProps): JSX.Element {
 function BindingsSkeleton(): JSX.Element {
   return (
     <SettingsGroup
-      title="Channel bindings"
+      capability={SETTINGS_NODES.connectionsSlackBindings}
       icon={<DecorativeIcon icon={MessageSquare} />}
       description="Bind Slack channels to a Project, Initiative, Program, or Team."
       body="rows"
@@ -299,7 +300,7 @@ export function SlackChannelBindingsSection({
   if (bindingsQ.isError) {
     return (
       <SettingsGroup
-        title="Channel bindings"
+        capability={SETTINGS_NODES.connectionsSlackBindings}
         icon={<DecorativeIcon icon={MessageSquare} />}
         body="padded"
       >
@@ -314,7 +315,7 @@ export function SlackChannelBindingsSection({
 
   return (
     <SettingsGroup
-      title="Channel bindings"
+      capability={SETTINGS_NODES.connectionsSlackBindings}
       icon={<DecorativeIcon icon={MessageSquare} />}
       description="Each Slack channel binds to one Docket work object for Quick Capture defaults, Anchor Card placement, and optional read-only Canvases."
       body="rows"

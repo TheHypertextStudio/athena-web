@@ -1348,17 +1348,17 @@
     display: grid;
     align-content: center;
     margin: 0 clamp(10px, 3.5vw, 16px) 0 0;
-    padding: clamp(22px, 5.5vw, 28px) clamp(18px, 4.5vw, 24px) clamp(36px, 8vw, 44px);
+    padding: clamp(32px, 8vw, 40px) clamp(20px, 5vw, 24px) clamp(48px, 11vw, 56px);
   }
   .footer-identity {
-    gap: clamp(12px, 3.5vw, 18px);
+    gap: 24px;
   }
   .constructed-word {
     width: min(76%, 224px);
     height: auto;
   }
   .footer-invitation {
-    gap: clamp(12px, 3vw, 16px);
+    gap: 20px;
   }
   .footer-invitation h2 {
     font-size: clamp(26px, 7.5vw, 34px);

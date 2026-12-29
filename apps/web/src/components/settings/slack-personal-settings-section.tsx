@@ -294,7 +294,7 @@ interface PersonalBadgeDescriptor {
 
 function personalBadge(view: SlackPersonalSettingsView): PersonalBadgeDescriptor {
   if (view.status === 'error') return { variant: 'destructive', label: 'Disconnected' };
-  if (!view.hasPersonalToken) return { variant: 'secondary', label: 'Not linked' };
+  if (!view.hasPersonalLink) return { variant: 'secondary', label: 'Not linked' };
   return { variant: 'default', label: view.settings.paused ? 'Paused' : 'Linked' };
 }
 
@@ -315,7 +315,7 @@ function PersonalSettingsAction({ view, onLinkAccount }: PersonalActionProps): J
           controlSize="sm"
           onClick={onLinkAccount}
         >
-          {view.hasPersonalToken ? 'Reconnect' : 'Link Slack'}
+          {view.hasPersonalLink ? 'Reconnect' : 'Link Slack'}
         </Button>
       ) : null}
     </div>
@@ -334,7 +334,7 @@ function PersonalSettingsFooter({ view }: PersonalSettingsFooterProps): JSX.Elem
       </CardNote>
     );
   }
-  if (!view.hasPersonalToken) {
+  if (!view.hasPersonalLink) {
     return (
       <CardNote tone="muted">
         Link your personal Slack account to sync Focus status, DND snooze, and Work Schedule
@@ -400,10 +400,7 @@ export function SlackPersonalSettingsSection({
 
   const view = settingsQ.data;
   const disabled =
-    !view.hasPersonalToken ||
-    view.status === 'error' ||
-    update.isPending ||
-    pauseMutation.isPending;
+    !view.hasPersonalLink || view.status === 'error' || update.isPending || pauseMutation.isPending;
   const description = view.workspaceName
     ? `Personal link for ${view.workspaceName}.`
     : 'Sync Immersive Focus, Work Schedule, and saved Places to your Slack status.';

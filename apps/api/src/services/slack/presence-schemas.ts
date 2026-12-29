@@ -89,7 +89,7 @@ export type SlackOrgSettingsView = z.infer<typeof SlackOrgSettingsViewSchema>;
 /** Full response contract for `GET /v1/me/slack/settings`. */
 export const SlackPersonalSettingsViewSchema = z.object({
   status: SlackConnectionStatusSchema,
-  hasPersonalToken: z.boolean(),
+  hasPersonalLink: z.boolean(),
   workspaceName: z.string().nullable(),
   teamId: z.string().nullable(),
   organizationId: z.string().nullable(),

@@ -110,8 +110,8 @@ export const slackPersonalSettingsRoutes = new Hono<AppEnv>()
       return ok(c, SlackPresenceSnapshotSchema, await loadSlackPresenceSnapshot(userId));
     },
   )
-  .post(
-    '/presence/pause',
+  .patch(
+    '/presence',
     apiDoc({
       tag: 'Integrations',
       summary: 'Pause or resume Slack presence sync',

@@ -104,6 +104,7 @@ describe('integrations directory', () => {
       'gtasks',
       'linear',
       'notion',
+      'slack',
     ]);
 
     const github = assertDefined(dir.providers.find((p) => p.provider === 'github'));

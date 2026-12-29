@@ -97,9 +97,9 @@ describe('SlackPresenceIndicator', () => {
 
     expect(await screen.findByText('Slack · Sync paused')).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/v1/me/slack/presence/pause',
+      '/v1/me/slack/presence',
       expect.objectContaining({
-        method: 'POST',
+        method: 'PATCH',
         body: JSON.stringify({ paused: true }),
       }),
     );
@@ -107,9 +107,9 @@ describe('SlackPresenceIndicator', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resume sync' }));
     expect(await screen.findByText('Slack · Focusing until 15:30 · DND on')).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/v1/me/slack/presence/pause',
+      '/v1/me/slack/presence',
       expect.objectContaining({
-        method: 'POST',
+        method: 'PATCH',
         body: JSON.stringify({ paused: false }),
       }),
     );

@@ -73,7 +73,7 @@ export const slackChannelBindingRoutes = new Hono<AppEnv>()
     },
   )
   .put(
-    '/bindings',
+    '/bindings/:channelId',
     capabilityGuard('manage'),
     apiDoc({
       tag: 'Integrations',
@@ -86,12 +86,13 @@ export const slackChannelBindingRoutes = new Hono<AppEnv>()
     zJson(SlackChannelBindingUpsertBodySchema),
     async (c) => {
       const { orgId, actorId } = c.get('actorCtx');
+      const channelId = c.req.param('channelId');
       const body = c.req.valid('json');
       const binding = await upsertChannelBinding({
         organizationId: orgId,
         integrationId: body.integrationId,
         teamId: body.teamId,
-        channelId: body.channelId,
+        channelId,
         channelName: body.channelName,
         targetKind: body.targetKind,
         targetId: body.targetId,

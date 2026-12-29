@@ -265,10 +265,10 @@ function readActivePresenceFields(
 }
 
 function resolveEffectivePersonalStatus(
-  hasPersonalToken: boolean,
+  hasPersonalLink: boolean,
   rawStatus: SlackConnectionStatus,
 ): SlackConnectionStatus {
-  return hasPersonalToken && rawStatus === 'disconnected' ? 'connected' : rawStatus;
+  return hasPersonalLink && rawStatus === 'disconnected' ? 'connected' : rawStatus;
 }
 
 function buildPersonalSettingsView(
@@ -281,12 +281,12 @@ function buildPersonalSettingsView(
   const preferred = prefs.privacyLevel ?? ctx.presence?.privacyLevel ?? null;
   const allowPersonalTitles =
     prefs.allowPersonalTitles || ctx.presence?.allowPersonalTitles === true;
-  const hasPersonalToken = hasUsablePersonalToken(ctx.slackAccount);
+  const hasPersonalLink = hasUsablePersonalToken(ctx.slackAccount);
   const identity = resolveContextIdentity(ctx);
   const ceiling = orgSettings.privacyCeiling;
   return {
-    status: resolveEffectivePersonalStatus(hasPersonalToken, rawStatus),
-    hasPersonalToken,
+    status: resolveEffectivePersonalStatus(hasPersonalLink, rawStatus),
+    hasPersonalLink,
     ...identity,
     orgCeiling: ceiling,
     effectiveOrgPrivacyLevel: clampPrivacyLevel(preferred ?? ceiling, ceiling),

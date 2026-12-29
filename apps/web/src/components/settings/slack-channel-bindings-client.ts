@@ -192,14 +192,18 @@ export function listTargetsQuery(orgId: string) {
   );
 }
 
-/** Send `PUT /v1/orgs/:orgId/integrations/slack/bindings`. */
+/** Send `PUT /v1/orgs/:orgId/integrations/slack/bindings/:channelId`. */
 export async function putBinding(orgId: string, body: UpsertBindingPayload): Promise<BindingView> {
   return unwrap(
     () =>
-      bindingRequest(`/v1/orgs/${orgId}/integrations/slack/bindings`, BindingViewSchema, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      }),
+      bindingRequest(
+        `/v1/orgs/${orgId}/integrations/slack/bindings/${encodeURIComponent(body.channelId)}`,
+        BindingViewSchema,
+        {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        },
+      ),
     'Could not save the Slack channel binding.',
   );
 }

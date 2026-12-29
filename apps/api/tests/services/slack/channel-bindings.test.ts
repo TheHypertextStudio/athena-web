@@ -402,7 +402,7 @@ describe('slack channel bindings service', () => {
     const readRes = await memberApp.request('/bindings');
     expect(readRes.status).toBe(200);
 
-    const putDenied = await memberApp.request('/bindings', {
+    const putDenied = await memberApp.request('/bindings/C_HTTP', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -416,7 +416,7 @@ describe('slack channel bindings service', () => {
     });
     expect(putDenied.status).toBe(403);
 
-    const putOk = await ownerApp.request('/bindings', {
+    const putOk = await ownerApp.request('/bindings/C_HTTP', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

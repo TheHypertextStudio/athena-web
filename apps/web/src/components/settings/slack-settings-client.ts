@@ -85,7 +85,7 @@ export interface SlackPersonalSettingsPatch {
 /** Response body for `GET`/`PATCH /v1/me/slack/settings`. */
 export const SlackPersonalSettingsViewSchema = z.object({
   status: SlackConnectionStatusSchema,
-  hasPersonalToken: z.boolean(),
+  hasPersonalLink: z.boolean(),
   workspaceName: z.string().nullable(),
   teamId: z.string().nullable(),
   organizationId: z.string().nullable(),
@@ -272,12 +272,12 @@ export function slackPresenceQuery() {
   );
 }
 
-/** Send `POST /v1/me/slack/presence/pause`. */
+/** Send `PATCH /v1/me/slack/presence`. */
 export async function postSlackPresencePause(paused: boolean): Promise<SlackPresenceSnapshot> {
   return unwrap(
     () =>
-      slackRequest('/v1/me/slack/presence/pause', SlackPresenceSnapshotSchema, {
-        method: 'POST',
+      slackRequest('/v1/me/slack/presence', SlackPresenceSnapshotSchema, {
+        method: 'PATCH',
         body: JSON.stringify({ paused }),
       }),
     paused ? 'Could not pause Slack sync.' : 'Could not resume Slack sync.',

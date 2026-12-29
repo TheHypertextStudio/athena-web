@@ -25,6 +25,15 @@ export {
   type RecoveryCodeStatus,
 } from './backup-codes';
 export { pruneUndecryptableJwks } from './jwks-recovery';
+export {
+  SECURITY_EVENTS_WEBHOOK_BASE_PATH,
+  handleDocketSecurityEvent,
+  isProviderIdentityDisabled,
+  isUserProviderDisabled,
+  type DocketSecurityEventEnv,
+  type DocketSecurityEventOptions,
+  type DocketSecurityEventStore,
+} from './security-events';
 /**
  * Locally verify an OAuth Bearer access token (JWT, `jose`-based signature, audience and issuer
  * check against the AS's own `/jwks` endpoint — no DB round-trip). It rejects a DPoP-bound token,

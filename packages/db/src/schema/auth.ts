@@ -26,6 +26,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -622,4 +623,40 @@ export const rateLimit = pgTable(
     lastRequest: bigint('last_request', { mode: 'number' }),
   },
   (t) => [index('rate_limit_key_idx').on(t.key)],
+);
+
+/**
+ * Processed identity-provider Security Event Token `(provider_id, jti)` records
+ * retained for bounded 30-day deduplication.
+ */
+export const securityEventDedup = pgTable(
+  'security_event_dedup',
+  {
+    providerId: text('provider_id').notNull(),
+    jti: text('jti').notNull(),
+    eventTypes: text('event_types').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.providerId, t.jti] }),
+    index('security_event_dedup_expires_at_idx').on(t.expiresAt),
+  ],
+);
+
+/**
+ * Provider-scoped sign-in hold state keyed by `(provider_id, provider_subject)`,
+ * toggled by security events such as `account-disabled` and `account-enabled`.
+ */
+export const identityProviderSecurityState = pgTable(
+  'identity_provider_security_state',
+  {
+    providerId: text('provider_id').notNull(),
+    providerSubject: text('provider_subject').notNull(),
+    signinDisabled: boolean('signin_disabled').notNull().default(false),
+    disabledReason: text('disabled_reason'),
+    disabledAt: timestamp('disabled_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.providerId, t.providerSubject] })],
 );

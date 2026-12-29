@@ -1,0 +1,128 @@
+'use client';
+
+/** Click-to-load, sandboxed embed facade for approved third-party documents, designs, and videos. */
+import { OpenInNew, Play } from '@docket/ui/icons';
+import { Button, Surface } from '@docket/ui/primitives';
+import { type JSX, useState } from 'react';
+
+import { ArtifactFrame } from './artifact-frame';
+import type { ApprovedEmbed } from './embed-registry';
+
+/** Props for {@link ThirdPartyEmbed}. */
+export interface ThirdPartyEmbedProps {
+  /** Strictly allowlisted embed descriptor produced by {@link resolveApprovedEmbed}. */
+  readonly embed: ApprovedEmbed;
+  /** Human-readable title displayed on the facade before the iframe loads. */
+  readonly title: string;
+  /** Optional thumbnail already available on the resource row. */
+  readonly thumbnailUrl?: string | null | undefined;
+}
+
+/**
+ * Render an approved third-party embed behind a click-to-load privacy facade.
+ *
+ * @remarks
+ * No request reaches the third-party provider until the reader explicitly clicks "Load preview".
+ * Once loaded, the iframe stays sandboxed away from Docket cookies, origin, and top navigation.
+ */
+export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedProps): JSX.Element {
+  const [loaded, setLoaded] = useState(false);
+  if (!loaded) {
+    return (
+      <EmbedFacade
+        embed={embed}
+        title={title}
+        thumbnailUrl={thumbnailUrl}
+        onLoad={() => {
+          setLoaded(true);
+        }}
+      />
+    );
+  }
+  const frameClass =
+    embed.aspect === 'video' ? 'aspect-video w-full' : 'h-[480px] min-h-[420px] w-full';
+  return (
+    <ArtifactFrame
+      ariaLabel={`${embed.providerLabel} embedded preview: ${title}`}
+      meta={
+        <span>
+          {embed.providerLabel} · {embed.host}
+        </span>
+      }
+      controls={
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setLoaded(false);
+            }}
+          >
+            Unload preview
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <a href={embed.externalUrl} target="_blank" rel="noopener noreferrer">
+              <OpenInNew aria-hidden className="size-4" />
+              Open externally
+            </a>
+          </Button>
+        </>
+      }
+    >
+      <iframe
+        src={embed.embedUrl}
+        title={title}
+        sandbox="allow-scripts allow-same-origin allow-presentation"
+        allow="fullscreen"
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        className={`${frameClass} border-0`}
+      />
+    </ArtifactFrame>
+  );
+}
+
+interface EmbedFacadeProps {
+  readonly embed: ApprovedEmbed;
+  readonly title: string;
+  readonly thumbnailUrl?: string | null | undefined;
+  readonly onLoad: () => void;
+}
+
+function EmbedFacade({ embed, title, thumbnailUrl, onLoad }: EmbedFacadeProps): JSX.Element {
+  return (
+    <Surface
+      as="section"
+      tone="card"
+      shape="medium"
+      aria-label={`${embed.providerLabel} embed: ${title}`}
+      className="flex min-w-0 flex-col gap-3 p-4"
+    >
+      {thumbnailUrl ? (
+        <img src={thumbnailUrl} alt="" className="max-h-56 w-full rounded-md object-cover" />
+      ) : null}
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-on-surface-variant text-label-medium font-mono">
+          {embed.providerLabel} · {embed.host}
+        </p>
+        <p className="text-on-surface text-title-small wrap-anywhere">{title}</p>
+        <p className="text-on-surface-variant text-body-small">
+          Loads embedded content from {embed.providerLabel}.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" onClick={onLoad}>
+          <Play aria-hidden className="size-4" />
+          Load preview
+        </Button>
+        <Button asChild variant="secondary" size="sm">
+          <a href={embed.externalUrl} target="_blank" rel="noopener noreferrer">
+            <OpenInNew aria-hidden className="size-4" />
+            Open externally
+          </a>
+        </Button>
+      </div>
+    </Surface>
+  );
+}

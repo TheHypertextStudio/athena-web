@@ -116,6 +116,15 @@ export const resourceProvider = pgEnum('resource_provider', [
   'box',
   'figma',
   'confluence',
+  'jira',
+  'github',
+  'linear',
+  'loom',
+  'youtube',
+  'miro',
+  'canva',
+  'coda',
+  'airtable',
 ]);
 
 /**

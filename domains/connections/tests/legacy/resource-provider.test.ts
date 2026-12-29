@@ -61,6 +61,10 @@ describe('providerForHost', () => {
     expect(providerForHost('sharepoint.com.attacker.example')).toBeUndefined();
     expect(providerForHost('notdropbox.com')).toBeUndefined();
     expect(providerForHost('docs.google.com.evil.test')).toBeUndefined();
+    expect(providerForHost('github.com.attacker.example')).toBeUndefined();
+    expect(providerForHost('atlassian.net.evil.example')).toBeUndefined();
+    expect(providerForHost('youtube.com.evil.example')).toBeUndefined();
+    expect(providerForHost('loom.com.evil.example')).toBeUndefined();
   });
 
   it('is case-insensitive about the host', () => {
@@ -94,6 +98,43 @@ describe('matchProviderResourceUrl across sources', () => {
       'confluence',
       '4815162342',
       'page',
+    ],
+    ['https://acme.atlassian.net/browse/DOC-412', 'jira', 'DOC-412', 'issue'],
+    [
+      'https://acme.atlassian.net/jira/software/projects/DOC/boards/1?selectedIssue=DOC-88',
+      'jira',
+      'DOC-88',
+      'issue',
+    ],
+    [
+      'https://github.com/TheHypertextStudio/athena-web/pull/142',
+      'github',
+      'TheHypertextStudio/athena-web/pull/142',
+      'issue',
+    ],
+    [
+      'https://github.com/TheHypertextStudio/athena-web/issues/99',
+      'github',
+      'TheHypertextStudio/athena-web/issues/99',
+      'issue',
+    ],
+    ['https://linear.app/hypertext/issue/HT-204/inline-viewers', 'linear', 'HT-204', 'issue'],
+    [
+      'https://www.loom.com/share/a1b2c3d4e5f60718293a4b5c',
+      'loom',
+      'a1b2c3d4e5f60718293a4b5c',
+      'video',
+    ],
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ', 'video'],
+    ['https://youtu.be/dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ', 'video'],
+    ['https://miro.com/app/board/uXjVNaAbCdE=/', 'miro', 'uXjVNaAbCdE=', 'image'],
+    ['https://www.canva.com/design/DAFv12345/view', 'canva', 'DAFv12345', 'presentation'],
+    ['https://coda.io/d/Roadmap_dAb12Cd34', 'coda', 'Roadmap_dAb12Cd34', 'document'],
+    [
+      'https://airtable.com/appAbc123/tblXyz789/viw001',
+      'airtable',
+      'appAbc123/tblXyz789',
+      'spreadsheet',
     ],
   ])('recognizes %s', (url, provider, externalId, resourceType) => {
     expect(matchProviderResourceUrl(url)).toEqual({ provider, externalId, resourceType });

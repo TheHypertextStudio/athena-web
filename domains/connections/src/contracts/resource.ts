@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 import { ExternalResourceId } from '../ids';
 import { OrganizationId } from '@docket/identity-access/ids';
-import { ExternalResourceType, ResourceProvider, providerForHost } from './resource-provider';
+import { ExternalResourceType, ResourceProvider, providersForHost } from './resource-provider';
 import type { ResourceProviderId } from './resource-provider';
 
 export {
@@ -23,6 +23,7 @@ export {
   RESOURCE_PROVIDERS,
   ResourceProvider,
   providerForHost,
+  providersForHost,
   resourceProviderById,
   type ResourceProviderDefinition,
   type ResourceProviderId,
@@ -236,14 +237,14 @@ export function matchProviderResourceUrl(raw: string): ProviderResourceMatch | u
   // https only: a downgraded link must never be treated as belonging to a credentialed source.
   if (url.protocol !== 'https:') return undefined;
 
-  const provider = providerForHost(url.hostname);
-  if (provider === undefined) return undefined;
-
-  for (const { pattern, resourceType, includeSearch } of provider.patterns) {
-    const target = includeSearch === true ? `${url.pathname}${url.search}` : url.pathname;
-    const externalId = pattern.exec(target)?.[1];
-    if (externalId !== undefined && externalId !== '') {
-      return { provider: provider.id, externalId, resourceType };
+  const providers = providersForHost(url.hostname);
+  for (const provider of providers) {
+    for (const { pattern, resourceType, includeSearch } of provider.patterns) {
+      const target = includeSearch === true ? `${url.pathname}${url.search}` : url.pathname;
+      const externalId = pattern.exec(target)?.[1];
+      if (externalId !== undefined && externalId !== '') {
+        return { provider: provider.id, externalId, resourceType };
+      }
     }
   }
   return undefined;

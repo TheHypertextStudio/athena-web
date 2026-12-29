@@ -170,6 +170,96 @@ export const RESOURCE_PROVIDERS: readonly ResourceProviderDefinition[] = [
     patterns: [{ pattern: /^\/wiki\/spaces\/[^/]+\/pages\/([0-9]+)/, resourceType: 'page' }],
     resolution: 'credentialed',
   },
+  {
+    id: 'jira',
+    label: 'Jira',
+    hosts: ['atlassian.net'],
+    patterns: [
+      { pattern: /^\/browse\/([A-Za-z][A-Za-z0-9_]*-\d+)/, resourceType: 'issue' },
+      {
+        pattern: /^\/jira\/.*\?(?:.*&)?selectedIssue=([A-Za-z][A-Za-z0-9_]*-\d+)/i,
+        resourceType: 'issue',
+        includeSearch: true,
+      },
+    ],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    hosts: ['github.com'],
+    patterns: [
+      { pattern: /^\/([^/]+\/[^/]+\/pull\/\d+)/, resourceType: 'issue' },
+      { pattern: /^\/([^/]+\/[^/]+\/issues\/\d+)/, resourceType: 'issue' },
+      { pattern: /^\/([^/]+\/[^/]+\/discussions\/\d+)/, resourceType: 'message' },
+      { pattern: /^\/([^/]+\/[^/]+\/blob\/[^?#]+)/, resourceType: 'document' },
+    ],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'linear',
+    label: 'Linear',
+    hosts: ['linear.app'],
+    patterns: [
+      { pattern: /^\/[^/]+\/issue\/([A-Za-z][A-Za-z0-9_]*-\d+)/, resourceType: 'issue' },
+      { pattern: /^\/[^/]+\/project\/([^/?#]+)/, resourceType: 'page' },
+      { pattern: /^\/[^/]+\/document\/([^/?#]+)/, resourceType: 'document' },
+    ],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'loom',
+    label: 'Loom',
+    hosts: ['loom.com', 'www.loom.com'],
+    patterns: [{ pattern: /^\/(?:share|embed)\/([a-f0-9]{16,64})/i, resourceType: 'video' }],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    hosts: ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'],
+    patterns: [
+      {
+        pattern: /^\/watch\?(?:.*&)?v=([A-Za-z0-9_-]{6,})/,
+        resourceType: 'video',
+        includeSearch: true,
+      },
+      { pattern: /^\/(?:embed|shorts)\/([A-Za-z0-9_-]{6,})/, resourceType: 'video' },
+      { pattern: /^\/([A-Za-z0-9_-]{11})$/, resourceType: 'video' },
+    ],
+    resolution: 'public',
+  },
+  {
+    id: 'miro',
+    label: 'Miro',
+    hosts: ['miro.com', 'www.miro.com'],
+    patterns: [{ pattern: /^\/app\/board\/([^/?#]+)/, resourceType: 'image' }],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'canva',
+    label: 'Canva',
+    hosts: ['canva.com', 'www.canva.com'],
+    patterns: [{ pattern: /^\/design\/([^/?#]+)/, resourceType: 'presentation' }],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'coda',
+    label: 'Coda',
+    hosts: ['coda.io', 'www.coda.io'],
+    patterns: [{ pattern: /^\/d\/([^/?#]+)/, resourceType: 'document' }],
+    resolution: 'credentialed',
+  },
+  {
+    id: 'airtable',
+    label: 'Airtable',
+    hosts: ['airtable.com', 'www.airtable.com'],
+    patterns: [
+      { pattern: /^\/(app[A-Za-z0-9]+\/tbl[A-Za-z0-9]+)/, resourceType: 'spreadsheet' },
+      { pattern: /^\/(app[A-Za-z0-9]+)/, resourceType: 'spreadsheet' },
+    ],
+    resolution: 'credentialed',
+  },
 ];
 
 /**
@@ -189,6 +279,15 @@ export const ResourceProvider = z.enum([
   'box',
   'figma',
   'confluence',
+  'jira',
+  'github',
+  'linear',
+  'loom',
+  'youtube',
+  'miro',
+  'canva',
+  'coda',
+  'airtable',
 ]);
 /** Resource-provider value. */
 export type ResourceProvider = z.infer<typeof ResourceProvider>;
@@ -213,12 +312,17 @@ function hostMatches(host: string, owned: string): boolean {
   return host === owned || host.endsWith(`.${owned}`);
 }
 
-/** Find the provider that owns a host, if any. */
-export function providerForHost(host: string): ResourceProviderDefinition | undefined {
+/** Return every provider that claims a host, preserving registry order for shared hosts. */
+export function providersForHost(host: string): readonly ResourceProviderDefinition[] {
   const lower = host.toLowerCase();
-  return RESOURCE_PROVIDERS.find((provider) =>
+  return RESOURCE_PROVIDERS.filter((provider) =>
     provider.hosts.some((owned) => hostMatches(lower, owned)),
   );
+}
+
+/** Find the first provider that owns a host, if any. */
+export function providerForHost(host: string): ResourceProviderDefinition | undefined {
+  return providersForHost(host)[0];
 }
 
 /** Look up one provider by id. */

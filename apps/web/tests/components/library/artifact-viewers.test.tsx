@@ -1,3 +1,13 @@
+import {
+  FileGeneric,
+  FileImage,
+  FilePdf,
+  FilePresentation,
+  FileSpreadsheet,
+  FileText,
+  FileVideo,
+  SoundWave,
+} from '@docket/ui/icons';
 import { TooltipProvider } from '@docket/ui/primitives';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,6 +19,7 @@ import { isMarkdownFile, MarkdownViewer } from '@/components/library/viewers/mar
 import { SlideDeckViewer } from '@/components/library/viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from '@/components/library/viewers/spreadsheet-viewer';
 import { ResourceDetails } from '@/components/library/resource-details';
+import { fileFormatIcon } from '@/components/library/resource-icon';
 import { ResourceSurface } from '@/components/library/resource-surface';
 import type { LibraryItem } from '@/components/library/resource-item-data';
 
@@ -183,18 +194,20 @@ describe('artifact viewers', () => {
     mockBytesResponse(strToU8(markdown));
 
     render(
-      <MarkdownViewer
-        downloadUrl="/v1/orgs/org1/handbook.md"
-        title="Handbook"
-        fileName="handbook.md"
-      />,
+      <TooltipProvider>
+        <MarkdownViewer
+          downloadUrl="/v1/orgs/org1/handbook.md"
+          title="Handbook"
+          fileName="handbook.md"
+        />
+      </TooltipProvider>,
     );
 
     expect(await screen.findByRole('heading', { name: 'Handbook' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tail Section' })).toBeInTheDocument();
     expect(screen.getByText('Visible past four thousand characters.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Source' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Source' }));
     expect(screen.getByText(/## Tail Section/)).toBeInTheDocument();
   });
 
@@ -237,7 +250,15 @@ describe('artifact viewers', () => {
 
     const { container } = render(
       <TooltipProvider>
-        <ResourceSurface item={item} Heading="h1" />
+        <ResourceSurface
+          item={item}
+          Heading="h1"
+          leadingNavigation={
+            <a href="/orgs/org_1/library" aria-label="Back to Library">
+              Back
+            </a>
+          }
+        />
       </TooltipProvider>,
     );
 
@@ -246,11 +267,36 @@ describe('artifact viewers', () => {
     expect(header).toHaveTextContent('Unified-Spec.md');
     expect(header).toHaveTextContent('Preview');
     expect(header).toHaveTextContent('Source');
+    expect(screen.getByRole('button', { name: 'Copy Markdown source' })).toBeInTheDocument();
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Copy Markdown source' }));
+    expect(header?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    const backLink = screen.getByRole('link', { name: 'Back to Library' });
+    const titleHeading = screen.getByRole('heading', { name: 'Unified-Spec.md' });
+    expect(
+      backLink.compareDocumentPosition(titleHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const footer = container.querySelector('footer');
     expect(footer).toHaveTextContent('MD');
     expect(footer).toHaveTextContent('Platform Launch');
     const viewerSection = screen.getByRole('region', { name: 'Markdown preview: Unified-Spec.md' });
     expect(viewerSection.className).not.toContain('rounded-xl');
     expect(viewerSection.querySelector('.rounded-xl')).toBeNull();
+  });
+
+  it('maps MIME types and filename extensions to canonical file-format icons', () => {
+    expect(fileFormatIcon('application/pdf', 'spec.pdf')).toBe(FilePdf);
+    expect(fileFormatIcon('application/octet-stream', 'deck.pptx')).toBe(FilePresentation);
+    expect(fileFormatIcon('text/csv', 'metrics.csv')).toBe(FileSpreadsheet);
+    expect(fileFormatIcon('application/octet-stream', 'handbook.md')).toBe(FileText);
+    expect(
+      fileFormatIcon(
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'memo.docx',
+      ),
+    ).toBe(FileText);
+    expect(fileFormatIcon('image/png', 'diagram.png')).toBe(FileImage);
+    expect(fileFormatIcon('video/mp4', 'demo.mp4')).toBe(FileVideo);
+    expect(fileFormatIcon('audio/wav', 'note.wav')).toBe(SoundWave);
+    expect(fileFormatIcon('application/zip', 'archive.zip')).toBe(FileGeneric);
   });
 });

@@ -147,3 +147,24 @@ it('keeps an enabled tab in the keyboard sequence when validation disables the s
   expect(screen.getByRole('tab', { name: 'Basics' })).toHaveAttribute('tabindex', '0');
   expect(screen.getByRole('tab', { name: 'Work' })).toHaveAttribute('aria-selected', 'true');
 });
+
+it('renders a decorative leading icon without altering the accessible tab name', () => {
+  render(
+    <Tabs
+      label="Detail sections"
+      value="overview"
+      onValueChange={() => undefined}
+      items={[
+        {
+          value: 'overview',
+          label: 'Overview',
+          icon: <svg data-testid="overview-icon" />,
+        },
+        { value: 'resources', label: 'Resources' },
+      ]}
+    />,
+  );
+  const overviewTab = screen.getByRole('tab', { name: 'Overview' });
+  const icon = within(overviewTab).getByTestId('overview-icon');
+  expect(icon.parentElement).toHaveAttribute('aria-hidden', 'true');
+});

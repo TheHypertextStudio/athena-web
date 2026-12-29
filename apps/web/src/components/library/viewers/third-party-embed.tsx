@@ -1,7 +1,7 @@
 'use client';
 
 /** Click-to-load, sandboxed embed facade for approved third-party documents, designs, and videos. */
-import { OpenInNew, Play } from '@docket/ui/icons';
+import { FileVideo, Globe, OpenInNew, Play, X } from '@docket/ui/icons';
 import { Button, Surface } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
@@ -49,6 +49,7 @@ export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedP
       facade
     );
   }
+  const ProviderIcon = embed.aspect === 'video' ? FileVideo : Globe;
   const frameClass = bleed
     ? 'min-h-[420px] flex-1 w-full'
     : embed.aspect === 'video'
@@ -58,7 +59,8 @@ export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedP
     <ArtifactFrame
       ariaLabel={`${embed.providerLabel} embedded preview: ${title}`}
       meta={
-        <span className="font-mono tabular-nums">
+        <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+          <ProviderIcon aria-hidden className="size-3.5 shrink-0" />
           {embed.providerLabel} · {embed.host}
         </span>
       }
@@ -72,6 +74,7 @@ export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedP
               setLoaded(false);
             }}
           >
+            <X aria-hidden className="size-4" />
             Unload preview
           </Button>
           <Button asChild variant="ghost" size="sm">
@@ -105,6 +108,7 @@ interface EmbedFacadeProps {
 }
 
 function EmbedFacade({ embed, title, thumbnailUrl, bleed, onLoad }: EmbedFacadeProps): JSX.Element {
+  const ProviderIcon = embed.aspect === 'video' ? FileVideo : Globe;
   return (
     <Surface
       as="section"
@@ -121,7 +125,8 @@ function EmbedFacade({ embed, title, thumbnailUrl, bleed, onLoad }: EmbedFacadeP
         <img src={thumbnailUrl} alt="" className="max-h-56 w-full rounded-md object-cover" />
       ) : null}
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-on-surface-variant text-label-medium font-mono">
+        <p className="text-on-surface-variant text-label-medium inline-flex items-center gap-1.5 font-mono">
+          <ProviderIcon aria-hidden className="size-3.5 shrink-0" />
           {embed.providerLabel} · {embed.host}
         </p>
         <p className="text-on-surface text-title-small wrap-anywhere">{title}</p>

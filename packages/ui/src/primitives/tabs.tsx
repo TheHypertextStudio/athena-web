@@ -78,6 +78,7 @@ export function TabPanel({
 export interface TabsItem {
   readonly value: string;
   readonly label: React.ReactNode;
+  readonly icon?: React.ReactNode | undefined;
   readonly ariaLabel?: string;
   readonly count?: number;
   readonly emphasis?: boolean;
@@ -218,7 +219,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
         const content = tab.querySelector<HTMLElement>('[data-tab-content]');
         return (
           (content?.getBoundingClientRect().width ?? 0) +
-          (density === 'compact' ? 24 : variant === 'contained' ? 32 : 48)
+          (density === 'compact' ? 16 : variant === 'contained' ? 32 : 48)
         );
       });
       const selected = list.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -260,7 +261,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
         }}
         className={cn(
           'relative flex w-full min-w-0 shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden outline-none',
-          density === 'compact' ? 'h-10 gap-1' : 'h-12',
+          density === 'compact' ? 'h-10 gap-0.5' : 'h-12',
           scrollable
             ? '[&>[role=tab]]:flex-none'
             : density === 'compact'
@@ -284,6 +285,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
 /** Props for a single content-tab trigger. */
 export interface TabProps {
   readonly value: string;
+  readonly icon?: React.ReactNode | undefined;
   readonly count?: number | undefined;
   readonly emphasis?: boolean | undefined;
   readonly ariaLabel?: string | undefined;
@@ -306,9 +308,68 @@ function accessibleTabName(
   return label === undefined ? undefined : count === undefined ? label : `${label} ${count}`;
 }
 
+interface TabContentProps {
+  readonly icon: React.ReactNode;
+  readonly children: React.ReactNode;
+  readonly count: number | undefined;
+  readonly emphasis: boolean | undefined;
+  readonly selected: boolean;
+  readonly variant: TabsVariant;
+  readonly density: 'comfortable' | 'compact';
+}
+
+function TabContent({
+  icon,
+  children,
+  count,
+  emphasis,
+  selected,
+  variant,
+  density,
+}: TabContentProps): React.JSX.Element {
+  return (
+    <span data-tab-content="" className="inline-flex h-full items-center gap-1">
+      <span
+        className={cn(
+          'relative inline-flex h-full items-center',
+          density === 'compact' ? 'gap-1' : 'gap-1.5',
+        )}
+      >
+        {icon ? (
+          <span aria-hidden="true" className="inline-flex shrink-0 items-center">
+            {icon}
+          </span>
+        ) : null}
+        {children}
+        {selected && variant === 'primary' ? (
+          <span
+            aria-hidden="true"
+            data-tab-indicator="primary"
+            className="bg-primary absolute bottom-0 left-1/2 z-10 h-[3px] w-[calc(100%-4px)] min-w-6 -translate-x-1/2 rounded-t-full"
+          />
+        ) : null}
+      </span>
+      {count === undefined ? null : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'text-label-medium inline-flex min-w-4 items-center justify-center rounded-full px-1',
+            emphasis
+              ? 'bg-error text-on-error'
+              : 'bg-surface-container-high text-on-surface-variant',
+          )}
+        >
+          {tabBadgeCount(count)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Render a tab with its chosen indicator or contained selected surface. */
 export function Tab({
   value,
+  icon,
   count,
   emphasis,
   ariaLabel,
@@ -337,37 +398,22 @@ export function Tab({
       className={cn(
         'text-title-small hover:bg-on-surface/8 active:bg-on-surface/12 relative inline-flex h-full min-w-0 shrink-0 items-center justify-center px-6 whitespace-nowrap transition-colors disabled:opacity-50',
         context.variant === 'contained' && 'rounded-full px-4',
-        context.density === 'compact' && 'min-w-max px-3',
+        context.density === 'compact' && 'min-w-max px-2',
         selected ? SELECTED_TAB_CLASSES[context.variant] : 'text-on-surface-variant',
         focusRingInset,
         className,
       )}
     >
-      <span data-tab-content="" className="inline-flex h-full items-center gap-1">
-        <span className="relative inline-flex h-full items-center">
-          {children}
-          {selected && context.variant === 'primary' ? (
-            <span
-              aria-hidden="true"
-              data-tab-indicator="primary"
-              className="bg-primary absolute bottom-0 left-1/2 z-10 h-[3px] w-[calc(100%-4px)] min-w-6 -translate-x-1/2 rounded-t-full"
-            />
-          ) : null}
-        </span>
-        {count === undefined ? null : (
-          <span
-            aria-hidden="true"
-            className={cn(
-              'text-label-medium inline-flex min-w-4 items-center justify-center rounded-full px-1',
-              emphasis
-                ? 'bg-error text-on-error'
-                : 'bg-surface-container-high text-on-surface-variant',
-            )}
-          >
-            {tabBadgeCount(count)}
-          </span>
-        )}
-      </span>
+      <TabContent
+        icon={icon}
+        count={count}
+        emphasis={emphasis}
+        selected={selected}
+        variant={context.variant}
+        density={context.density}
+      >
+        {children}
+      </TabContent>
       {selected && context.variant === 'secondary' ? (
         <span
           aria-hidden="true"

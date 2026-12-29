@@ -23,6 +23,8 @@ export interface ArtifactFrameProps {
   readonly meta?: ReactNode;
   /** Controls placed on the right side of the utility bar (pagination, zoom, open, toggle). */
   readonly controls?: ReactNode;
+  /** Item-level actions (such as Copy) portaled into the host's trailing action cluster when bleed is active. */
+  readonly actions?: ReactNode;
   /** Main viewer viewport content. */
   readonly children: ReactNode;
   /** Optional footer note for honest truncation or metadata. */
@@ -45,10 +47,18 @@ export interface ArtifactFallbackProps {
 
 /** Render the uniform compact utility bar + content surface shared by every artifact viewer. */
 export function ArtifactFrame(props: ArtifactFrameProps): JSX.Element {
-  const { meta, controls, children, footer, ariaLabel, onKeyDown } = props;
+  const { meta, controls, actions, children, footer, ariaLabel, onKeyDown } = props;
   const host = useViewerHost();
-  if (host.bleed) return <BleedArtifactFrame {...props} toolbarSlot={host.toolbarSlot} />;
-  const showHeader = Boolean(meta) || Boolean(controls);
+  if (host.bleed) {
+    return (
+      <BleedArtifactFrame
+        {...props}
+        toolbarSlot={host.toolbarSlot}
+        actionsSlot={host.actionsSlot}
+      />
+    );
+  }
+  const showHeader = Boolean(meta) || Boolean(controls) || Boolean(actions);
 
   return (
     <Surface
@@ -66,7 +76,12 @@ export function ArtifactFrame(props: ArtifactFrameProps): JSX.Element {
             <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-1.5">
               {meta}
             </div>
-            {controls ? <div className="flex flex-wrap items-center gap-1">{controls}</div> : null}
+            {controls || actions ? (
+              <div className="flex flex-wrap items-center gap-1">
+                {controls}
+                {actions}
+              </div>
+            ) : null}
           </div>
           <Separator />
         </>
@@ -153,16 +168,19 @@ export async function fetchArtifactBytes(
 
 interface BleedArtifactFrameProps extends ArtifactFrameProps {
   readonly toolbarSlot: HTMLDivElement | null;
+  readonly actionsSlot: HTMLDivElement | null;
 }
 
 function BleedArtifactFrame({
   meta,
   controls,
+  actions,
   children,
   footer,
   ariaLabel,
   onKeyDown,
   toolbarSlot,
+  actionsSlot,
 }: BleedArtifactFrameProps): JSX.Element {
   const showHeader = Boolean(meta) || Boolean(controls);
   const portaledControls =
@@ -179,6 +197,7 @@ function BleedArtifactFrame({
           toolbarSlot,
         )
       : null;
+  const portaledActions = actions && actionsSlot ? createPortal(actions, actionsSlot) : null;
   return (
     <section
       aria-label={ariaLabel}
@@ -187,6 +206,7 @@ function BleedArtifactFrame({
       className="focus-visible:ring-primary @container flex min-h-0 min-w-0 flex-1 flex-col outline-none focus-visible:ring-2"
     >
       {portaledControls}
+      {portaledActions}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
       {footer ? (
         <>

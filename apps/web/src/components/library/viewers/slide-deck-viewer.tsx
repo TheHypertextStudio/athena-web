@@ -7,7 +7,7 @@ import {
   type ParsedSlideDeck,
   type SlideBlock,
 } from '@docket/markdown-tree/office';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from '@docket/ui/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, NotePen } from '@docket/ui/icons';
 import { Button, IconButton, Surface } from '@docket/ui/primitives';
 import { type JSX, type KeyboardEvent, useEffect, useState } from 'react';
 
@@ -89,13 +89,14 @@ export function SlideDeckViewer({
             aria-expanded={notesOpen}
             onClick={toggleNotes}
           >
+            <NotePen aria-hidden className="size-4" />
+            <span className="hidden @sm:inline">Speaker notes</span>
+            <span className="@sm:hidden">Notes</span>
             {notesOpen ? (
               <ChevronUp aria-hidden className="size-4" />
             ) : (
               <ChevronDown aria-hidden className="size-4" />
             )}
-            <span className="hidden @sm:inline">Speaker notes</span>
-            <span className="@sm:hidden">Notes</span>
           </Button>
         ) : undefined
       }

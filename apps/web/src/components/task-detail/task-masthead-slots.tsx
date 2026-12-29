@@ -10,6 +10,7 @@
  */
 import type { MemberOut } from '@docket/identity-access/member-contract';
 import type { TaskDetail } from '@docket/work/task-model';
+import { FileText, Library, Workflow } from '@docket/ui/icons';
 import { Tabs, type TabsItem } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -34,10 +35,17 @@ const TASK_TAB_LABEL: Readonly<Record<TaskTab, string>> = {
   graph: 'Graph',
 };
 
+const TASK_TAB_ICON: Readonly<Record<TaskTab, JSX.Element>> = {
+  overview: <FileText aria-hidden className="size-3.5 shrink-0" />,
+  resources: <Library aria-hidden className="size-3.5 shrink-0" />,
+  graph: <Workflow aria-hidden className="size-3.5 shrink-0" />,
+};
+
 /** The content destinations in stable tab order. */
 const TASK_TAB_ITEMS: readonly TabsItem[] = TASK_TABS.map((value) => ({
   value,
   label: TASK_TAB_LABEL[value],
+  icon: TASK_TAB_ICON[value],
 }));
 
 /** Props for {@link TaskIcon}. */

@@ -6,7 +6,8 @@ import {
   type ParsedSheet,
   type ParsedSpreadsheet,
 } from '@docket/markdown-tree/office';
-import { Button, Surface, surfaceToneColor } from '@docket/ui/primitives';
+import { TableRows } from '@docket/ui/icons';
+import { focusRing, Surface, surfaceToneColor } from '@docket/ui/primitives';
 import { type JSX, useEffect, useState } from 'react';
 
 import {
@@ -73,7 +74,10 @@ export function SpreadsheetViewer({
         multiSheet ? (
           <SheetTabs sheets={sheets} activeIndex={sheetIndex} onSelect={setSheetIndex} />
         ) : (
-          <span className="font-mono tabular-nums">{rowCountLabel}</span>
+          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+            <TableRows aria-hidden className="size-3.5 shrink-0" />
+            {rowCountLabel}
+          </span>
         )
       }
       controls={
@@ -143,23 +147,33 @@ interface SheetTabsProps {
 
 function SheetTabs({ sheets, activeIndex, onSelect }: SheetTabsProps): JSX.Element {
   return (
-    <div role="tablist" aria-label="Workbook sheets" className="flex gap-1 overflow-x-auto">
-      {sheets.map((sheet, index) => (
-        <Button
-          key={`${sheet.name}-${index}`}
-          type="button"
-          role="tab"
-          aria-selected={index === activeIndex}
-          variant={index === activeIndex ? 'secondary' : 'ghost'}
-          size="sm"
-          className="shrink-0 whitespace-nowrap"
-          onClick={() => {
-            onSelect(index);
-          }}
-        >
-          {sheet.name}
-        </Button>
-      ))}
+    <div
+      role="tablist"
+      aria-label="Workbook sheets"
+      className="bg-surface-container flex max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-lg p-0.5"
+    >
+      {sheets.map((sheet, index) => {
+        const selected = index === activeIndex;
+        return (
+          <button
+            key={`${sheet.name}-${index}`}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            className={`text-label-large inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 whitespace-nowrap transition-colors ${focusRing} ${
+              selected
+                ? 'bg-secondary-container text-on-secondary-container'
+                : 'text-on-surface hover:bg-on-surface/8'
+            }`}
+            onClick={() => {
+              onSelect(index);
+            }}
+          >
+            <TableRows aria-hidden className="size-3.5 shrink-0" />
+            {sheet.name}
+          </button>
+        );
+      })}
     </div>
   );
 }

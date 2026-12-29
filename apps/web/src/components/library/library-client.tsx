@@ -5,7 +5,7 @@ import type { ExternalResourceType } from '@docket/connections/resource-provider
 import type { SearchDocumentKind, SearchOut, SearchResult } from '../../lib/contracts/search';
 import { type Column, EntityTable, type EntityTableGroup, EmptyState } from '@docket/ui/components';
 import { Library, Link as LinkIcon, RefreshCw, type LucideIcon } from '@docket/ui/icons';
-import { Skeleton } from '@docket/ui/primitives';
+import { Separator, Skeleton } from '@docket/ui/primitives';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import {
   type JSX,
@@ -26,7 +26,7 @@ import { RESOURCE_TYPE_ICON } from '@/components/mentions/mention-glyphs';
 import { relativeTime } from '@/components/project-detail/format-time';
 import { applyView, EMPTY_GROUP_ID } from '@/components/views/apply-view';
 import { FilterToolbar } from '@/components/views/filter-toolbar';
-import { ListPageLayout } from '@/components/views/page-layout';
+import { PageHeader, PageHeading, PageTitle } from '@/components/views/page-layout';
 import { type UseViewStateDefaults, useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
 import { useAppSearchParams } from '@/lib/app-location';
@@ -40,7 +40,8 @@ import {
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 import { buildLibrarySearchQuery, libraryQueryKeyPart, mergeLibraryPages } from './library-data';
-import { LibraryAside, libraryGridClass, libraryListClass } from './library-aside';
+import { LibraryAside, libraryListClass } from './library-aside';
+import { fileFormatIcon } from './resource-icon';
 import { useLibraryAside } from './use-library-aside';
 import { resourcePageHref } from './resource-ref';
 import { LibraryRowLink, refForRow } from './resource-row-link';
@@ -70,7 +71,10 @@ function glyphFor(row: SearchResult): LucideIcon {
     return RESOURCE_TYPE_ICON[resourceType as ExternalResourceType];
   }
   if (libraryTypesOf(row).includes('document')) return RESOURCE_TYPE_ICON.document;
-  if (row.facets['attachmentKind'] === 'file') return RESOURCE_TYPE_ICON.file;
+  if (row.facets['attachmentKind'] === 'file') {
+    const mimeType = typeof row.facets['mimeType'] === 'string' ? row.facets['mimeType'] : null;
+    return fileFormatIcon(mimeType, row.title);
+  }
   return SEARCH_KIND_ICON[row.kind];
 }
 
@@ -332,56 +336,64 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
       </PartialLoadBanner>
     ) : undefined;
 
-  // placeholder: the library's resources, which the current filters decide, and the fields of
-  // whichever entry is opened beside them.
+  const listPaneVisibility =
+    openedId !== null ? (aside.expanded ? 'hidden' : 'hidden @4xl:flex') : '';
+
   return (
-    <ListPageLayout
-      title="Library"
-      fill
-      toolbar={
-        <div className="flex min-w-0 flex-col gap-3">
-          {findOpen ? (
-            <InPageSearchField
-              inputRef={searchInputRef}
-              value={draft}
-              onValueChange={setDraft}
-              onEscapeEmpty={() => {
-                setFindOpen(false);
-                restoreFocus();
-              }}
-              label="Search the Library"
-              placeholder="Search Library"
-              resultCount={applied.rows.length}
-              pending={draft.trim() !== query || resourcesQ.isFetching}
+    <main className="@container flex h-full min-h-0 w-full flex-1 overflow-hidden">
+      <section
+        className={`flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3 @2xl:gap-4 @2xl:p-4 ${listPaneVisibility}`}
+      >
+        <div className="flex shrink-0 flex-col gap-3 @2xl:gap-4">
+          <PageHeader>
+            <PageHeading>
+              <PageTitle>Library</PageTitle>
+            </PageHeading>
+          </PageHeader>
+          <div className="flex min-w-0 flex-col gap-3">
+            {findOpen ? (
+              <InPageSearchField
+                inputRef={searchInputRef}
+                value={draft}
+                onValueChange={setDraft}
+                onEscapeEmpty={() => {
+                  setFindOpen(false);
+                  restoreFocus();
+                }}
+                label="Search the Library"
+                placeholder="Search Library"
+                resultCount={applied.rows.length}
+                pending={draft.trim() !== query || resourcesQ.isFetching}
+              />
+            ) : null}
+            <FilterToolbar
+              catalog={catalog}
+              state={state}
+              onFiltersChange={setFilters}
+              onGroupByChange={setGroupBy}
+              onSortChange={setSort}
+              saveSlot={<InPageFindButton onClick={openSearch} />}
             />
-          ) : null}
-          <FilterToolbar
-            catalog={catalog}
-            state={state}
-            onFiltersChange={setFilters}
-            onGroupByChange={setGroupBy}
-            onSortChange={setSort}
-            saveSlot={<InPageFindButton onClick={openSearch} />}
-          />
+          </div>
         </div>
-      }
-    >
-      {resourcesQ.isPending ? (
-        <div className="flex flex-col gap-1" aria-hidden="true">
-          {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} className="h-10 w-full" />
-          ))}
-        </div>
-      ) : initialError ? (
-        <QueryLoadFailure title="Library" query={resourcesQ} />
-      ) : applied.rows.length === 0 &&
-        !refillingSparsePage &&
-        !displayedSearchActive &&
-        !filtered ? (
-        <EmptyState icon={Library} title="Nothing referenced yet" />
-      ) : (
-        <div className={libraryGridClass(openedId !== null, aside.expanded)}>
-          <div ref={gridRef} className={libraryListClass(openedId !== null, aside.expanded)}>
+        {resourcesQ.isPending ? (
+          <div className="flex flex-col gap-1" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, index) => (
+              <Skeleton key={index} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : initialError ? (
+          <QueryLoadFailure title="Library" query={resourcesQ} />
+        ) : applied.rows.length === 0 &&
+          !refillingSparsePage &&
+          !displayedSearchActive &&
+          !filtered ? (
+          <EmptyState icon={Library} title="Nothing referenced yet" />
+        ) : (
+          <div
+            ref={gridRef}
+            className={`${libraryListClass(openedId !== null, aside.expanded)} flex-1`}
+          >
             <EntityTable
               columns={columns}
               {...(displayedSearchActive ? { rows: applied.rows } : { groups })}
@@ -428,18 +440,24 @@ export default function LibraryClient({ orgId }: LibraryClientProps): JSX.Elemen
               </div>
             ) : null}
           </div>
-          {openedId === null ? null : (
-            <LibraryAside
-              orgId={orgId}
-              row={opened}
-              pending={deepLinkQ.isPending}
-              expanded={aside.expanded}
-              onToggleExpanded={aside.toggleExpanded}
-              onClose={aside.close}
-            />
-          )}
-        </div>
+        )}
+      </section>
+      {openedId === null ? null : (
+        <>
+          <Separator
+            orientation="vertical"
+            className={aside.expanded ? 'hidden' : 'hidden @4xl:block'}
+          />
+          <LibraryAside
+            orgId={orgId}
+            row={opened}
+            pending={deepLinkQ.isPending}
+            expanded={aside.expanded}
+            onToggleExpanded={aside.toggleExpanded}
+            onClose={aside.close}
+          />
+        </>
       )}
-    </ListPageLayout>
+    </main>
   );
 }

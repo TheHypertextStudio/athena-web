@@ -2,7 +2,15 @@
 
 /** Client-only Mermaid diagram renderer with strict sanitization and source fallback. */
 import { InlineBanner } from '@docket/ui/components';
-import { Button, Separator, Skeleton, Surface } from '@docket/ui/primitives';
+import { Blueprint, Check, Code, Copy, Workflow } from '@docket/ui/icons';
+import {
+  Button,
+  ControlGroup,
+  ExclusiveChoice,
+  Separator,
+  Skeleton,
+  Surface,
+} from '@docket/ui/primitives';
 import { type JSX, useEffect, useId, useState } from 'react';
 
 import { useCopyFeedback } from '@/lib/use-copy-feedback';
@@ -107,32 +115,42 @@ function MermaidHeader({
   onCopy,
 }: MermaidHeaderProps): JSX.Element {
   return (
-    <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-2.5 py-1">
-      <span className="text-on-surface-variant text-label-medium font-mono">Mermaid</span>
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant={!showSource ? 'secondary' : 'ghost'}
-          size="sm"
-          aria-pressed={!showSource}
-          disabled={hasError}
-          onClick={() => {
-            onModeChange('diagram');
-          }}
-        >
-          Diagram
-        </Button>
-        <Button
-          type="button"
-          variant={showSource ? 'secondary' : 'ghost'}
-          size="sm"
-          aria-pressed={showSource}
-          onClick={() => {
-            onModeChange('source');
-          }}
-        >
-          Source
-        </Button>
+    <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
+      <span className="text-on-surface-variant text-label-medium inline-flex items-center gap-1.5 font-mono">
+        <Blueprint aria-hidden className="size-4 shrink-0" />
+        Mermaid
+      </span>
+      <div className="flex items-center gap-1.5">
+        <ControlGroup controlSize="sm">
+          <ExclusiveChoice
+            label="Mermaid view"
+            value={showSource ? 'source' : 'diagram'}
+            onValueChange={(next) => {
+              onModeChange(next as 'diagram' | 'source');
+            }}
+            items={[
+              {
+                value: 'diagram',
+                label: (
+                  <>
+                    <Workflow aria-hidden className="size-3.5" />
+                    Diagram
+                  </>
+                ),
+                disabled: hasError,
+              },
+              {
+                value: 'source',
+                label: (
+                  <>
+                    <Code aria-hidden className="size-3.5" />
+                    Source
+                  </>
+                ),
+              },
+            ]}
+          />
+        </ControlGroup>
         <Button
           type="button"
           variant="ghost"
@@ -140,6 +158,11 @@ function MermaidHeader({
           aria-label="Copy diagram source"
           onClick={onCopy}
         >
+          {copyState === 'copied' ? (
+            <Check aria-hidden className="size-4" />
+          ) : (
+            <Copy aria-hidden className="size-4" />
+          )}
           {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy'}
         </Button>
       </div>

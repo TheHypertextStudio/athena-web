@@ -2,10 +2,11 @@
 
 /** One Library item as a full page. The offline route table mounts this module on its own. */
 import { EmptyState, useOwnPageScroll } from '@docket/ui/components';
-import { Library } from '@docket/ui/icons';
-import { Skeleton } from '@docket/ui/primitives';
+import { ArrowLeft, Library } from '@docket/ui/icons';
+import { Button, Skeleton, Tooltip, TooltipContent, TooltipTrigger } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
+import Link from '@/components/docket-link';
 import { QueryLoadFailure } from '@/components/feedback';
 import { libraryItemDef } from '@/components/library/resource-item-data';
 import { type ResourceRef, resourceFromRoute } from '@/components/library/resource-ref';
@@ -13,6 +14,55 @@ import { ResourceSurface } from '@/components/library/resource-surface';
 import { ListPageLayout } from '@/components/views/page-layout';
 import { useTypedRoute } from '@/lib/app-location';
 import { useApiQuery } from '@/lib/query';
+
+/** Render the item named by the route. */
+export default function LibraryItemRouteClient(): JSX.Element {
+  const {
+    params: { orgId, kind, id },
+  } = useTypedRoute('/orgs/[orgId]/library/[kind]/[id]');
+  const resource = resourceFromRoute(orgId, kind, id);
+  return resource ? (
+    <LibraryItemPageBody resource={resource} />
+  ) : (
+    <ListPageLayout title="Library">
+      <EmptyState
+        icon={Library}
+        title="No such item"
+        action={
+          <Button asChild variant="secondary" size="sm">
+            <Link href={`/orgs/${orgId}/library`}>Back to Library</Link>
+          </Button>
+        }
+      />
+    </ListPageLayout>
+  );
+}
+
+interface LibraryBackButtonProps {
+  readonly orgId: string;
+}
+
+function LibraryBackButton({ orgId }: LibraryBackButtonProps): JSX.Element {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          asChild
+          aria-label="Back to Library"
+          className="-ml-1.5"
+        >
+          <Link href={`/orgs/${orgId}/library`}>
+            <ArrowLeft aria-hidden className="size-4" />
+          </Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Back to Library</TooltipContent>
+    </Tooltip>
+  );
+}
 
 interface LibraryItemPageBodyProps {
   readonly resource: ResourceRef;
@@ -24,7 +74,11 @@ function LibraryItemPageBody({ resource }: LibraryItemPageBodyProps): JSX.Elemen
   if (itemQ.data) {
     return (
       <main className="flex h-full min-h-0 flex-col">
-        <ResourceSurface item={itemQ.data} Heading="h1" />
+        <ResourceSurface
+          item={itemQ.data}
+          Heading="h1"
+          leadingNavigation={<LibraryBackButton orgId={resource.orgId} />}
+        />
       </main>
     );
   }
@@ -38,21 +92,6 @@ function LibraryItemPageBody({ resource }: LibraryItemPageBodyProps): JSX.Elemen
           <Skeleton className="h-96 w-full" />
         </div>
       )}
-    </ListPageLayout>
-  );
-}
-
-/** Render the item named by the route. */
-export default function LibraryItemRouteClient(): JSX.Element {
-  const {
-    params: { orgId, kind, id },
-  } = useTypedRoute('/orgs/[orgId]/library/[kind]/[id]');
-  const resource = resourceFromRoute(orgId, kind, id);
-  return resource ? (
-    <LibraryItemPageBody resource={resource} />
-  ) : (
-    <ListPageLayout title="Library">
-      <EmptyState icon={Library} title="No such item" />
     </ListPageLayout>
   );
 }

@@ -22,7 +22,7 @@ describe('MermaidBlock', () => {
   it('renders a diagram with Source toggle', async () => {
     render(<MermaidBlock code="flowchart LR\n  A --> B" />);
     expect(await screen.findByText('Ship')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Source' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Source' }));
     expect(screen.getByText(/flowchart LR/)).toBeInTheDocument();
   });
 
@@ -76,5 +76,20 @@ describe('StaticMarkdown document media blocks', () => {
       'href',
       '/v1/orgs/org1/document-media/f1',
     );
+
+    const pdfMd = serializeDocumentMedia({
+      version: 1,
+      kind: 'file',
+      src: '/v1/orgs/org1/document-media/p1',
+      fileName: 'review.pdf',
+      mimeType: 'application/pdf',
+      byteSize: 8192,
+    });
+    const { container } = render(<StaticMarkdown value={pdfMd} />);
+    expect(
+      container.querySelector(
+        '[data-docket-media="1"] svg[data-testid="PictureAsPdfOutlinedIcon"]',
+      ),
+    ).not.toBeNull();
   });
 });

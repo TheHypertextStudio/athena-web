@@ -1,7 +1,16 @@
 'use client';
 
 /** Full-document Markdown preview with Rendered/Source toggle and copy inside ArtifactFrame. */
-import { Button, Surface } from '@docket/ui/primitives';
+import { Check, Code, Copy, OpenBook } from '@docket/ui/icons';
+import {
+  Button,
+  ControlGroup,
+  ExclusiveChoice,
+  Surface,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@docket/ui/primitives';
 import { type JSX, useEffect, useState } from 'react';
 
 import { StaticMarkdown } from '@/components/editor/static-markdown';
@@ -61,31 +70,44 @@ export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerP
 
   const { fullText, displayText, lineCount, wordCount, truncated } = state.doc;
   const statsLabel = `${lineCount} ${lineCount === 1 ? 'line' : 'lines'} · ${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  const copyLabel = copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy';
   return (
     <ArtifactFrame
       ariaLabel={`Markdown preview: ${title}`}
       meta={<MarkdownModeToggle mode={mode} onModeChange={setMode} />}
       controls={
-        <>
-          <span
-            className={`text-on-surface-variant text-label-medium hidden font-mono tabular-nums ${
-              bleed ? '@5xl:inline' : '@md:inline'
-            }`}
-          >
-            {statsLabel}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="Copy Markdown source"
-            onClick={() => {
-              void copyText(fullText);
-            }}
-          >
-            {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy'}
-          </Button>
-        </>
+        <span
+          className={`text-on-surface-variant text-label-medium hidden font-mono tabular-nums ${
+            bleed ? '@sm:inline @2xl:hidden @5xl:inline' : '@md:inline'
+          }`}
+        >
+          {statsLabel}
+        </span>
+      }
+      actions={
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Copy Markdown source"
+              onClick={() => {
+                void copyText(fullText);
+              }}
+            >
+              {copyState === 'copied' ? (
+                <Check aria-hidden className="size-4" />
+              ) : (
+                <Copy aria-hidden className="size-4" />
+              )}
+              <span className="hidden @2xl:inline">{copyLabel}</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {copyLabel === 'Copy' ? 'Copy Markdown source' : copyLabel}
+          </TooltipContent>
+        </Tooltip>
       }
       footer={
         truncated ? (
@@ -124,30 +146,35 @@ interface MarkdownModeToggleProps {
 
 function MarkdownModeToggle({ mode, onModeChange }: MarkdownModeToggleProps): JSX.Element {
   return (
-    <>
-      <Button
-        type="button"
-        variant={mode === 'preview' ? 'secondary' : 'ghost'}
-        size="sm"
-        aria-pressed={mode === 'preview'}
-        onClick={() => {
-          onModeChange('preview');
+    <ControlGroup controlSize="sm">
+      <ExclusiveChoice
+        label="Markdown view"
+        value={mode}
+        onValueChange={(next) => {
+          onModeChange(next as 'preview' | 'source');
         }}
-      >
-        Preview
-      </Button>
-      <Button
-        type="button"
-        variant={mode === 'source' ? 'secondary' : 'ghost'}
-        size="sm"
-        aria-pressed={mode === 'source'}
-        onClick={() => {
-          onModeChange('source');
-        }}
-      >
-        Source
-      </Button>
-    </>
+        items={[
+          {
+            value: 'preview',
+            label: (
+              <>
+                <OpenBook aria-hidden className="size-3.5" />
+                Preview
+              </>
+            ),
+          },
+          {
+            value: 'source',
+            label: (
+              <>
+                <Code aria-hidden className="size-3.5" />
+                Source
+              </>
+            ),
+          },
+        ]}
+      />
+    </ControlGroup>
   );
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { FileText, FolderKanban, Library, ListChecks, MessagesSquare } from '@docket/ui/icons';
 import { TabPanel, Tabs, type TabsItem } from '@docket/ui/primitives';
 import type { UpdateOut } from '@docket/work/update-contract';
 import { useVocabulary } from '@docket/ui/hooks';
@@ -24,6 +25,7 @@ import { ProgramPrintSummary } from '@/components/programs/program-print-summary
 import { ContainerDetailLoading } from '@/components/views/entity-snapshot-metadata';
 import { useDetailTab } from '@/components/views/use-detail-tab';
 import { WorkTypeLabel } from '@/components/templates/work-type-label';
+import { DetailBackBreadcrumb } from '@/components/views/detail-back-breadcrumb';
 import {
   EntityDetailLayout,
   EntityMetadataItem,
@@ -65,11 +67,31 @@ type TabId = 'overview' | 'projects' | 'work' | 'updates' | 'resources';
 const PROGRAM_TABS = ['overview', 'projects', 'work', 'updates', 'resources'] as const;
 
 const PROGRAM_TAB_ITEMS: readonly TabsItem[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'projects', label: 'Projects' },
-  { value: 'work', label: 'Work' },
-  { value: 'updates', label: 'Updates' },
-  { value: 'resources', label: 'Resources' },
+  {
+    value: 'overview',
+    label: 'Overview',
+    icon: <FileText aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'projects',
+    label: 'Projects',
+    icon: <FolderKanban aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'work',
+    label: 'Work',
+    icon: <ListChecks aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'updates',
+    label: 'Updates',
+    icon: <MessagesSquare aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'resources',
+    label: 'Resources',
+    icon: <Library aria-hidden className="size-3.5 shrink-0" />,
+  },
 ];
 /** ProgramDetailPage renders the authenticated program page. */
 export default function ProgramDetailPage(): JSX.Element {
@@ -239,15 +261,7 @@ export default function ProgramDetailPage(): JSX.Element {
     );
   }
 
-  if (!program) {
-    return (
-      <PageContainer>
-        <p className="bg-surface-container-low text-on-surface-variant text-body-medium rounded-xl p-8 text-center">
-          This {programLabel.toLowerCase()} could not be found.
-        </p>
-      </PageContainer>
-    );
-  }
+  if (!program) return <ProgramNotFound label={programLabel} />;
 
   const health = program.health ?? null;
 
@@ -255,6 +269,7 @@ export default function ProgramDetailPage(): JSX.Element {
     <EntityDetailLayout
       headerDensity="full"
       identityLayout="inline"
+      eyebrow={<DetailBackBreadcrumb href={`/orgs/${orgId}/programs`} label={programPlural} />}
       typeLabel={
         <WorkTypeLabel
           orgId={orgId}
@@ -499,5 +514,19 @@ export default function ProgramDetailPage(): JSX.Element {
         }}
       />
     </EntityDetailLayout>
+  );
+}
+
+interface ProgramNotFoundProps {
+  readonly label: string;
+}
+
+function ProgramNotFound({ label }: ProgramNotFoundProps): JSX.Element {
+  return (
+    <PageContainer>
+      <p className="bg-surface-container-low text-on-surface-variant text-body-medium rounded-xl p-8 text-center">
+        This {label.toLowerCase()} could not be found.
+      </p>
+    </PageContainer>
   );
 }

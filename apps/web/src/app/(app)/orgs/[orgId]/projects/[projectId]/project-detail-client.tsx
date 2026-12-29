@@ -1,6 +1,6 @@
 'use client';
 
-import { TabPanel, Button, Surface, Tabs } from '@docket/ui/primitives';
+import { TabPanel, Button, Surface, Tabs, type TabsItem } from '@docket/ui/primitives';
 import type { LabelOut } from '@docket/work/label-contract';
 import type {
   ObjectCommandReceipt,
@@ -13,7 +13,7 @@ import type { UpdateOut, UpdatePostInput } from '@docket/work/update-contract';
 import { ProjectSubjectRef } from '@docket/work/subject-ref-contract';
 import type { PickerOption } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
-import { RefreshCw, Undo } from '@docket/ui/icons';
+import { FileText, Library, ListChecks, MessagesSquare, RefreshCw, Undo } from '@docket/ui/icons';
 
 import {
   type FetchQueryOptions,
@@ -97,6 +97,17 @@ import { invalidateWorkTargetQueries } from '@/lib/work-target-invalidation';
 
 type TabId = 'overview' | 'tasks' | 'updates' | 'resources';
 const PROJECT_TABS = ['overview', 'tasks', 'updates', 'resources'] as const;
+
+const tabIcon = (Icon: typeof FileText): JSX.Element => (
+  <Icon aria-hidden className="size-3.5 shrink-0" />
+);
+
+const PROJECT_TAB_ITEMS: readonly TabsItem[] = [
+  { value: 'overview', label: 'Overview', icon: tabIcon(FileText) },
+  { value: 'tasks', label: 'Tasks', icon: tabIcon(ListChecks) },
+  { value: 'updates', label: 'Updates', icon: tabIcon(MessagesSquare) },
+  { value: 'resources', label: 'Resources', icon: tabIcon(Library) },
+];
 
 /** Render the recovery control that follows a restored Project redirect. */
 export function ProjectRestorePrimaryAction({
@@ -709,12 +720,7 @@ export default function ProjectDetailPage(): JSX.Element {
             setTab(value as TabId);
           }}
           label="Project sections"
-          items={[
-            { value: 'overview', label: 'Overview' },
-            { value: 'tasks', label: 'Tasks' },
-            { value: 'updates', label: 'Updates' },
-            { value: 'resources', label: 'Resources' },
-          ]}
+          items={PROJECT_TAB_ITEMS}
         />
       }
     >

@@ -18,6 +18,7 @@ import type SvgIcon from '@mui/material/SvgIcon';
 
 export { default as Activity } from '@mui/icons-material/Timeline';
 export { default as Apple } from '@mui/icons-material/Apple';
+export { default as ArrowLeft } from '@mui/icons-material/ArrowBack';
 export { default as ArrowRight } from '@mui/icons-material/ArrowForward';
 /** The send affordance on a composer. Points up because the text travels up into the thread. */
 export { default as ArrowUp } from '@mui/icons-material/ArrowUpward';

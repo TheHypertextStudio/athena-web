@@ -6,7 +6,8 @@ import type {
   ResourcePurpose,
 } from '@docket/work/attachment-contract';
 import { formatBytes } from '@docket/ui';
-import { Calendar, FileText, Link as LinkIcon, Mail, MessageSquare } from '@docket/ui/icons';
+
+import { ATTACHMENT_KIND_ICON, fileFormatIcon } from '@/components/library/resource-icon';
 
 /** Person-facing names for what a resource is for. */
 export const PURPOSE_LABEL: Readonly<Record<ResourcePurpose, string>> = {
@@ -25,21 +26,14 @@ export const PURPOSES: readonly ResourcePurpose[] = [
 ];
 
 /** The icon for each kind of attachment. */
-export const ATTACHMENT_ICON: Readonly<Record<AttachmentKind, typeof LinkIcon>> = {
-  email: Mail,
-  athena_email: Mail,
-  calendar_event: Calendar,
-  file: FileText,
-  url: LinkIcon,
-  slack_thread: MessageSquare,
-};
+export const ATTACHMENT_ICON = ATTACHMENT_KIND_ICON;
 
 /** How one resource reads in a row. */
 export interface ResourcePresentation {
   readonly label: string;
   /** What tells it apart from others of its kind, such as a file name or a sender. */
   readonly details: readonly string[];
-  readonly Icon: typeof LinkIcon;
+  readonly Icon: (typeof ATTACHMENT_ICON)[AttachmentKind];
 }
 
 function metadataString(resource: AttachmentOut, field: string): string | null {
@@ -87,7 +81,11 @@ export function attachmentPresentation(resource: AttachmentOut): ResourcePresent
         Icon,
       };
     case 'file':
-      return { label: 'File', details: fileDetails(resource), Icon };
+      return {
+        label: 'File',
+        details: fileDetails(resource),
+        Icon: fileFormatIcon(resource.mimeType, resource.fileName ?? resource.title),
+      };
     case 'url':
       return { label: 'Link', details: [], Icon };
     case 'slack_thread': {

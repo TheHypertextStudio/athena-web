@@ -18,10 +18,11 @@ import {
   type DocumentMedia,
 } from '@docket/markdown-tree';
 import { formatBytes } from '@docket/ui';
-import { Download, FileGeneric, Mic } from '@docket/ui/icons';
+import { Download, Mic } from '@docket/ui/icons';
 import { Button, Surface } from '@docket/ui/primitives';
 
 import Link from '@/components/docket-link';
+import { fileFormatIcon } from '@/components/library/resource-icon';
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
 import { ThirdPartyEmbed } from '@/components/library/viewers/third-party-embed';
 
@@ -128,6 +129,7 @@ function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderO
   }
   const extension =
     /\.([a-z0-9]{1,8})$/i.exec(media.fileName)?.[1]?.toUpperCase() ?? media.kind.toUpperCase();
+  const FileIcon = fileFormatIcon(media.mimeType, media.fileName);
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
       <Surface tone="page" shape="small" className="flex flex-col gap-2 p-2.5">
@@ -156,7 +158,7 @@ function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderO
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <FileGeneric aria-hidden className="text-on-surface-variant size-5 shrink-0" />
+              <FileIcon aria-hidden className="text-on-surface-variant size-5 shrink-0" />
               <div className="min-w-0">
                 <p className="text-on-surface text-title-small truncate">{media.fileName}</p>
                 <p className="text-on-surface-variant text-label-medium font-mono tabular-nums">

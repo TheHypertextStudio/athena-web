@@ -1,15 +1,20 @@
 'use client';
 
-import { TabPanel, ControlGroup, DropdownMenuItem, Tabs } from '@docket/ui/primitives';
+import {
+  TabPanel,
+  ControlGroup,
+  DropdownMenuItem,
+  Tabs,
+  type TabsItem,
+} from '@docket/ui/primitives';
 import type { Health } from '@docket/work/capability-contract';
 import type { UpdateOut } from '@docket/work/update-contract';
 import type { InitiativeConnectedWork } from '@docket/work/initiative-contract';
 import { InitiativeSubjectRef } from '@docket/work/subject-ref-contract';
 import { useVocabulary } from '@docket/ui/hooks';
-import { CornerDownLeft, Trash2 } from '@docket/ui/icons';
+import { FileText, Layers, Library, MessagesSquare, Target, Trash2 } from '@docket/ui/icons';
 
 import { useQueryClient } from '@tanstack/react-query';
-import Link from '@/components/docket-link';
 import { useTypedRoute } from '@/lib/app-location';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
@@ -37,6 +42,7 @@ import { ContainerDetailLoading } from '@/components/views/entity-snapshot-metad
 import { DetailPrintSummary } from '@/components/views/detail-print-summary';
 import { useDetailTab } from '@/components/views/use-detail-tab';
 import { WorkTemplateHeader } from '@/components/templates/work-template-header';
+import { DetailBackBreadcrumb } from '@/components/views/detail-back-breadcrumb';
 import { EntityDetailLayout } from '@/components/views/entity-detail-layout';
 import { api } from '@/lib/api';
 import { useInitiativePageIdentity } from './use-initiative-page-identity';
@@ -68,6 +74,34 @@ import * as orgPages from '@/lib/org-collection-pages';
 
 type TabId = 'overview' | 'subinitiatives' | 'work' | 'updates' | 'resources';
 const INITIATIVE_TABS = ['overview', 'subinitiatives', 'work', 'updates', 'resources'] as const;
+
+const INITIATIVE_TAB_ITEMS: readonly TabsItem[] = [
+  {
+    value: 'overview',
+    label: 'Overview',
+    icon: <FileText aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'subinitiatives',
+    label: 'Sub-initiatives',
+    icon: <Target aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'work',
+    label: 'Connected work',
+    icon: <Layers aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'updates',
+    label: 'Updates',
+    icon: <MessagesSquare aria-hidden className="size-3.5 shrink-0" />,
+  },
+  {
+    value: 'resources',
+    label: 'Resources',
+    icon: <Library aria-hidden className="size-3.5 shrink-0" />,
+  },
+];
 
 /** The tabs that read the deferred relationship sections. */
 const RELATIONSHIP_TABS: readonly TabId[] = ['overview', 'subinitiatives', 'work'];
@@ -344,19 +378,13 @@ export default function InitiativeDetailPage(): JSX.Element {
       }
       eyebrow={
         parent ? (
-          <nav
-            className="no-print text-on-surface-variant text-body-medium flex items-center gap-2"
-            aria-label="Breadcrumb"
-          >
-            <Link
-              href={`/orgs/${parent.organizationId}/initiatives/${parent.id}`}
-              className="hover:text-on-surface inline-flex items-center gap-1"
-            >
-              <CornerDownLeft className="size-4" />
-              {parent.name}
-            </Link>
-          </nav>
-        ) : undefined
+          <DetailBackBreadcrumb
+            href={`/orgs/${parent.organizationId}/initiatives/${parent.id}`}
+            label={parent.name}
+          />
+        ) : (
+          <DetailBackBreadcrumb href={`/orgs/${orgId}/initiatives`} label={initiativePlural} />
+        )
       }
       icon={
         <EntityIconPicker
@@ -504,13 +532,7 @@ export default function InitiativeDetailPage(): JSX.Element {
             setTab(value as TabId);
           }}
           label={`${initiativeNoun} sections`}
-          items={[
-            { value: 'overview', label: 'Overview' },
-            { value: 'subinitiatives', label: 'Sub-initiatives' },
-            { value: 'work', label: 'Connected work' },
-            { value: 'updates', label: 'Updates' },
-            { value: 'resources', label: 'Resources' },
-          ]}
+          items={INITIATIVE_TAB_ITEMS}
         />
       }
     >

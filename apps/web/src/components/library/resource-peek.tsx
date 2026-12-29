@@ -57,6 +57,9 @@ export function ResourcePeek(): JSX.Element {
             expanded={expanded}
             onToggleExpanded={toggleExpanded}
             expandClassName="hidden sm:inline-flex"
+            backLabel="Back"
+            backClassName={expanded ? undefined : 'sm:hidden'}
+            closeClassName={expanded ? 'hidden' : 'hidden sm:inline-flex'}
             onClose={close}
           />
         </SheetContent>

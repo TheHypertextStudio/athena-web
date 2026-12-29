@@ -7,11 +7,17 @@ import { createContext, useContext } from 'react';
 export interface ViewerHostState {
   /** When true, viewers drop their outer card chrome and fill the host viewport edge-to-edge. */
   readonly bleed: boolean;
-  /** Optional DOM slot inside the host's unified header bar for viewer controls. */
+  /** Optional DOM slot inside the host's unified header bar for viewer mode controls. */
   readonly toolbarSlot: HTMLDivElement | null;
+  /** Optional DOM slot inside the host's trailing action cluster for viewer actions (such as Copy). */
+  readonly actionsSlot: HTMLDivElement | null;
 }
 
-const DEFAULT_VIEWER_HOST: ViewerHostState = { bleed: false, toolbarSlot: null };
+const DEFAULT_VIEWER_HOST: ViewerHostState = {
+  bleed: false,
+  toolbarSlot: null,
+  actionsSlot: null,
+};
 
 /** React context providing the active {@link ViewerHostState} to nested artifact viewers. */
 export const ViewerHostContext = createContext<ViewerHostState>(DEFAULT_VIEWER_HOST);

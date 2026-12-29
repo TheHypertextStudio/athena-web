@@ -9,8 +9,7 @@ import type { SearchResult } from '../../lib/contracts/search';
 import { ResourcePanel } from './resource-panel';
 import { refForRow } from './resource-row-link';
 
-const ASIDE_CLASS =
-  'bg-surface-container-low flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl';
+const ASIDE_BASE_CLASS = 'flex min-h-0 min-w-0 flex-col overflow-hidden';
 
 /** Props for {@link LibraryAside}. */
 export interface LibraryAsideProps {
@@ -48,9 +47,10 @@ export function LibraryAside({
   onClose,
 }: LibraryAsideProps): JSX.Element {
   const ref = row ? refForRow(orgId, row) : null;
+  const className = asideClass(expanded);
   if (row && ref)
     return (
-      <aside aria-label={`Details for ${row.title}`} className={ASIDE_CLASS}>
+      <aside aria-label={`Details for ${row.title}`} className={className}>
         <ResourcePanel
           key={ref.id}
           resource={ref}
@@ -58,6 +58,9 @@ export function LibraryAside({
           expanded={expanded}
           onToggleExpanded={onToggleExpanded}
           expandClassName="hidden @4xl:inline-flex"
+          backLabel="Back to Library"
+          backClassName={expanded ? undefined : '@4xl:hidden'}
+          closeClassName={expanded ? 'hidden' : 'hidden @4xl:inline-flex'}
           onClose={onClose}
         />
       </aside>
@@ -65,13 +68,13 @@ export function LibraryAside({
   // placeholder: the item named in the address, which is not on the loaded page.
   if (pending)
     return (
-      <aside aria-label="Loading item" aria-busy="true" className={`${ASIDE_CLASS} gap-3 p-4`}>
+      <aside aria-label="Loading item" aria-busy="true" className={`${className} gap-3 p-4`}>
         <Skeleton className="h-7 w-2/3" />
         <Skeleton className="h-40 w-full" />
       </aside>
     );
   return (
-    <aside aria-label="Item not found" className={`${ASIDE_CLASS} gap-2 p-4`}>
+    <aside aria-label="Item not found" className={`${className} gap-2 p-4`}>
       <h2 className="text-on-surface text-title-small">Item not found</h2>
       <p className="text-on-surface-variant text-body-medium">
         It was removed, or you do not have access to it.
@@ -81,4 +84,10 @@ export function LibraryAside({
       </Button>
     </aside>
   );
+}
+
+function asideClass(expanded: boolean): string {
+  return expanded
+    ? `${ASIDE_BASE_CLASS} flex-1`
+    : `${ASIDE_BASE_CLASS} flex-1 @4xl:w-[26rem] @4xl:flex-none @6xl:w-[30rem]`;
 }

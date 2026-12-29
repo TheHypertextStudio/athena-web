@@ -25,7 +25,6 @@
 import {
   actor,
   db,
-  documentImage,
   initiative,
   initiativeProgram,
   initiativeProject,
@@ -40,7 +39,6 @@ import {
 } from '@docket/db';
 import { apiHosts, isOwnHost } from '@docket/env/api';
 import { normalizeCustomDomain } from '@docket/env/custom-domain';
-import { documentImageIdFromSource, extractDocumentFigures } from '@docket/markdown-tree';
 import type {
   BriefFact,
   BriefSection,
@@ -53,6 +51,7 @@ import type { z } from 'zod';
 
 import { env } from '../env';
 import { NotFoundError } from '../error';
+import { enrichPublicBrief, requireLiveBriefImage } from './publish-resources';
 
 /**
  * How many rows one brief section lists before it reports a remainder instead.
@@ -153,6 +152,7 @@ export async function resolveHostScope(host: string | undefined): Promise<string
 
 /** A published record's identity, after the locator has been resolved against the database. */
 interface ResolvedPublication {
+  readonly publicationId: string;
   readonly organizationId: string;
   readonly subjectKind: PublicationSubjectKind;
   readonly subjectId: string;
@@ -238,6 +238,7 @@ async function resolvePublication(locator: BriefLocator): Promise<ResolvedPublic
   if (!row?.publishedAt) throw new NotFoundError('Brief not found');
 
   return {
+    publicationId: row.id,
     organizationId: row.organizationId,
     subjectKind: row.subjectKind,
     subjectId: row.subjectId,
@@ -306,21 +307,7 @@ export async function loadPublicBriefImage(
 ): Promise<PublicBriefImage> {
   const resolved = await resolvePublication(locator);
   const description = await publishedDescription(resolved);
-  const referenced = extractDocumentFigures(description ?? '').some(
-    (figure) => documentImageIdFromSource(figure.src) === imageId,
-  );
-  if (!referenced) throw new NotFoundError('Brief not found');
-
-  const rows = await db
-    .select({ blobKey: documentImage.blobKey, mimeType: documentImage.mimeType })
-    .from(documentImage)
-    .where(
-      and(eq(documentImage.id, imageId), eq(documentImage.organizationId, resolved.organizationId)),
-    )
-    .limit(1);
-  const image = rows[0];
-  if (!image) throw new NotFoundError('Brief not found');
-  return image;
+  return requireLiveBriefImage(resolved.organizationId, description, imageId);
 }
 
 /** Resolve an owning actor id to a display name, or `null` when unset or deleted. */
@@ -658,6 +645,12 @@ export async function loadPublicBrief(
         ? await programBrief(resolved)
         : await projectBrief(resolved);
 
+  const extra = await enrichPublicBrief(body.description, {
+    ...resolved,
+    isCustomDomain: locator.workspaceSlug === undefined,
+    customDomainHost: locator.workspaceSlug === undefined ? locator.host : undefined,
+  });
+
   return {
     subjectKind: resolved.subjectKind,
     subjectId: resolved.subjectId,
@@ -666,10 +659,13 @@ export async function loadPublicBrief(
     workspaceName: org.name,
     vocabulary: org.vocabulary,
     ...body,
+    ...extra,
     publishedAt: resolved.publishedAt.toISOString(),
     canonicalUrl: briefUrlOnBriefHost(resolved.workspaceSlug, resolved.slug),
   };
 }
+
+export { resolvePublication };
 
 /** The path a brief answers on via the shared brief host, where many workspaces coexist. */
 export function briefPath(workspaceSlug: string, slug: string): string {

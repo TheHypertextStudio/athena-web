@@ -25,8 +25,10 @@
  *
  * @see `@docket/env/custom-domain` for host normalization, token minting, and DNS verification.
  */
-import { index, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, index, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
+import { genId } from '../id';
 import { auditColumns } from './identity';
 
 /**
@@ -117,5 +119,35 @@ export const workspaceDomain = pgTable(
   (t) => [
     uniqueIndex('workspace_domain_host_uq').on(t.host),
     index('workspace_domain_org_idx').on(t.organizationId),
+  ],
+);
+
+/**
+ * Explicit opt-in selection of an attached file or external link shown on a public brief.
+ *
+ * @remarks
+ * Attached files and links stay private by default. Deleting a row here or unpublishing the parent
+ * `publication` revokes anonymous access immediately on the next request (`Cache-Control: no-store`).
+ */
+export const publicationResource = pgTable(
+  'publication_resource',
+  {
+    id: text('id').primaryKey().$defaultFn(genId),
+    organizationId: text('organization_id').notNull(),
+    publicationId: text('publication_id')
+      .notNull()
+      .references(() => publication.id, { onDelete: 'cascade' }),
+    resourceKind: text('resource_kind').notNull(),
+    resourceId: text('resource_id').notNull(),
+    createdBy: text('created_by'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('publication_resource_uq').on(t.publicationId, t.resourceKind, t.resourceId),
+    index('publication_resource_org_idx').on(t.organizationId, t.publicationId),
+    check(
+      'publication_resource_kind_check',
+      sql`${t.resourceKind} in ('attachment', 'external_resource')`,
+    ),
   ],
 );

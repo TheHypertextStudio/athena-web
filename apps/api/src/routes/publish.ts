@@ -41,6 +41,7 @@ import { apiDoc } from '../lib/openapi-route';
 import { zJson, zParam, zQuery } from '../lib/validate';
 import { capabilityGuard } from '../permissions/capability-guard';
 import { briefPath, briefUrls, requireSubjectTitle } from './publish-brief';
+import { loadIncludedResourceRefs, replaceIncludedResources } from './publish-resources';
 
 /** Path parameter for a single publication row. */
 const publicationIdParam = z.object({ id: z.string() });
@@ -74,6 +75,7 @@ async function toOut(
     unpublishedAt: row.unpublishedAt?.toISOString() ?? null,
     path: briefPath(workspaceSlug, row.slug),
     urls: row.publishedAt === null ? [] : await briefUrls(row.organizationId, row.slug),
+    includedResources: await loadIncludedResourceRefs(row.organizationId, row.id),
   };
 }
 
@@ -280,6 +282,15 @@ Publishing a previously withdrawn subject restores its original URL. \`urls\` co
           )[0];
       /* v8 ignore next -- @preserve defensive: insert/update always returns one row */
       if (!row) throw new Error('publication write returned no row');
+      if (body.includedResources !== undefined) {
+        await replaceIncludedResources(
+          orgId,
+          row.id,
+          { subjectKind: row.subjectKind, subjectId: row.subjectId },
+          body.includedResources,
+          actorId,
+        );
+      }
 
       return created(
         c,
@@ -302,7 +313,7 @@ Publishing a previously withdrawn subject restores its original URL. \`urls\` co
     zParam(publicationIdParam),
     zJson(PublicationUpdate),
     async (c) => {
-      const { orgId } = c.get('actorCtx');
+      const { orgId, actorId } = c.get('actorCtx');
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
       const prior = await loadPublication(orgId, id);
@@ -319,14 +330,31 @@ Publishing a previously withdrawn subject restores its original URL. \`urls\` co
             ? { publishedAt: prior.publishedAt ?? now }
             : { publishedAt: null, unpublishedAt: now };
 
-      const rows = await db
-        .update(publication)
-        .set({ ...(body.slug === undefined ? {} : { slug: body.slug }), ...publishedPatch })
-        .where(eq(publication.id, prior.id))
-        .returning();
-      const row = rows[0];
+      const patch = {
+        ...(body.slug === undefined ? {} : { slug: body.slug }),
+        ...publishedPatch,
+      };
+      const row =
+        Object.keys(patch).length > 0
+          ? (
+              await db
+                .update(publication)
+                .set(patch)
+                .where(eq(publication.id, prior.id))
+                .returning()
+            )[0]
+          : prior;
       /* v8 ignore next -- @preserve defensive: update always returns one row */
       if (!row) throw new Error('publication update returned no row');
+      if (body.includedResources !== undefined) {
+        await replaceIncludedResources(
+          orgId,
+          row.id,
+          { subjectKind: row.subjectKind, subjectId: row.subjectId },
+          body.includedResources,
+          actorId,
+        );
+      }
       return ok(c, PublicationOut, await toOut(row, await workspaceSlug(orgId)));
     },
   )

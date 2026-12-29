@@ -2,9 +2,11 @@ import { PublicationOut } from '@docket/work/publish-contract';
 import { describe, expect, it } from 'vitest';
 
 import {
+  includedResourceKeysEqual,
   publicationDialogState,
   publicationDialogDescription,
   resolvedPublicationDialogState,
+  toggleIncludedResource,
 } from '@/components/publishing/publish-action';
 import { publicationStateStatus } from '@/components/publishing/use-publishing';
 
@@ -41,6 +43,16 @@ describe('publicationDialogState', () => {
     );
     expect(publicationDialogDescription('published', 'project')).toContain(
       'Inline images, captions, credits, and license details are public',
+    );
+  });
+
+  it('tracks included resources opt-in toggles regardless of selection order', () => {
+    const fileA = { kind: 'attachment' as const, id: 'att-a' };
+    const fileB = { kind: 'attachment' as const, id: 'att-b' };
+    const selected = toggleIncludedResource(toggleIncludedResource([], fileA, true), fileB, true);
+    expect(includedResourceKeysEqual(selected, [fileB, fileA])).toBe(true);
+    expect(includedResourceKeysEqual(toggleIncludedResource(selected, fileA, false), [fileB])).toBe(
+      true,
     );
   });
 });

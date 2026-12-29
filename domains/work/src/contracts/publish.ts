@@ -45,6 +45,41 @@ export const PublicationSubjectKind = z
 /** Publication subject kind value. */
 export type PublicationSubjectKind = z.infer<typeof PublicationSubjectKind>;
 
+/** Resource kind that can be opted into a public brief. */
+export const PublicBriefResourceKind = z.enum(['attachment', 'external_resource']);
+/** Public brief resource kind value. */
+export type PublicBriefResourceKind = z.infer<typeof PublicBriefResourceKind>;
+
+/** Explicit opt-in reference to one attached file or external link on a published brief. */
+export const PublicationResourceRef = z
+  .object({
+    kind: PublicBriefResourceKind,
+    id: z.string().min(1),
+  })
+  .meta({
+    id: 'PublicationResourceRef',
+    description: 'Reference to one resource explicitly included on a public brief.',
+  });
+/** Publication resource ref value. */
+export type PublicationResourceRef = z.infer<typeof PublicationResourceRef>;
+
+/** One opted-in resource rendered on an anonymous public brief. */
+export const PublicBriefResource = z
+  .object({
+    kind: PublicBriefResourceKind,
+    id: z.string(),
+    title: z.string(),
+    href: z.string(),
+    format: z.string().nullable(),
+    byteSize: z.number().int().nonnegative().nullable(),
+  })
+  .meta({
+    id: 'PublicBriefResource',
+    description: 'One explicitly opted-in resource rendered on a public brief.',
+  });
+/** Public brief resource value. */
+export type PublicBriefResource = z.infer<typeof PublicBriefResource>;
+
 /** A record's publication state, as the app sees it. */
 export const PublicationOut = z
   .object({
@@ -73,6 +108,10 @@ export const PublicationOut = z
       .describe(
         'Every absolute URL this brief is currently reachable at: the shared brief host (when configured for this deployment) plus one per verified custom domain. Empty for a withdrawn brief, or in a deployment with no brief host and no verified domain.',
       ),
+    includedResources: z
+      .array(PublicationResourceRef)
+      .default([])
+      .describe('Attached files and links explicitly opted into this public brief.'),
   })
   .meta({ id: 'PublicationOut', description: "One record's publication state." });
 /** Publication state value. */
@@ -106,6 +145,10 @@ export const PublicationCreate = z
     slug: PublicSlug.optional().describe(
       "The public path segment. Omit to derive one from the record's title.",
     ),
+    includedResources: z
+      .array(PublicationResourceRef)
+      .optional()
+      .describe('Optional attached files and links to expose on this public brief.'),
   })
   .meta({ id: 'PublicationCreate', description: 'Publish a record as a public brief.' });
 /** Validated publish body. */
@@ -119,6 +162,10 @@ export const PublicationUpdate = z
       .boolean()
       .optional()
       .describe('`false` withdraws the brief; `true` restores it at the same URL.'),
+    includedResources: z
+      .array(PublicationResourceRef)
+      .optional()
+      .describe('Replace the set of attached files and links exposed on this public brief.'),
   })
   .meta({ id: 'PublicationUpdate', description: 'Re-slug or withdraw a published brief.' });
 /** Validated publication-update body. */
@@ -303,6 +350,10 @@ export const PublicBriefOut = z
       .describe(
         'The absolute URL on the shared brief host, when the workspace has claimed a name there. `null` when the brief is reachable only on a custom domain.',
       ),
+    resources: z
+      .array(PublicBriefResource)
+      .default([])
+      .describe('Attached files and links explicitly opted into this brief.'),
   })
   .meta({
     id: 'PublicBriefOut',

@@ -40,6 +40,15 @@
     border-color: var(--brief-rule);
   }
 
+  .brief-section-head,
+  .brief-resource-row {
+    border-bottom: 1px solid var(--brief-rule);
+  }
+
+  .brief-resource-row:last-child {
+    border-bottom: 0;
+  }
+
   .brief-link {
     color: var(--brief-ink);
     text-decoration-line: underline;

@@ -22,10 +22,12 @@
  * to publish work to the open internet deserves to see exactly what will be reachable.
  */
 import { env } from '@docket/env/web';
-import type { PublicationSubjectKind } from '@docket/work/publish-contract';
+import { formatBytes } from '@docket/ui';
+import type { PublicationResourceRef, PublicationSubjectKind } from '@docket/work/publish-contract';
 import { suggestPublicSlug } from '@docket/work/publish-contract';
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogBody,
   DialogContent,
@@ -35,6 +37,7 @@ import {
   DialogTitle,
   Field,
   Input,
+  Surface,
   Text,
   Tooltip,
   TooltipContent,
@@ -46,6 +49,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { api } from '@/lib/api';
 import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
+import { useWorkResources } from '@/lib/use-work-resources';
 
 import {
   publishingAddressPrefix,
@@ -127,6 +131,29 @@ export function publicationDialogDescription(
   return `Anyone with the link will be able to read this ${lowerNoun} as a public page. Inline images, captions, credits, and license details become public. The page stays in step with the record automatically.`;
 }
 
+/** Compare two included-resource opt-in lists ignoring array order. */
+export function includedResourceKeysEqual(
+  left: readonly PublicationResourceRef[],
+  right: readonly PublicationResourceRef[],
+): boolean {
+  const serialize = (refs: readonly PublicationResourceRef[]): string[] =>
+    [...new Set(refs.map((ref) => `${ref.kind}:${ref.id}`))].sort();
+  const a = serialize(left);
+  const b = serialize(right);
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+/** Toggle one attachment reference inside the selected public-brief resources list. */
+export function toggleIncludedResource(
+  current: readonly PublicationResourceRef[],
+  target: PublicationResourceRef,
+  included: boolean,
+): PublicationResourceRef[] {
+  const key = `${target.kind}:${target.id}`;
+  const without = current.filter((ref) => `${ref.kind}:${ref.id}` !== key);
+  return included ? [...without, target] : without;
+}
+
 /**
  * The publish icon button and its dialog.
  *
@@ -153,7 +180,6 @@ function PublishActionContent({
     status: publicationStatus,
     retry: retryPublicationState,
   } = usePublicationState(orgId, subjectKind, subjectId, open);
-  // Gated on `open` — nobody needs the workspace's address until they open this dialog.
   const orgQ = useApiQuery(
     apiQueryOptions(
       queryKeys.organization(orgId),
@@ -166,6 +192,7 @@ function PublishActionContent({
   const withdraw = useWithdrawMutation(orgId);
   const move = useMoveBriefMutation(orgId);
   const [slug, setSlug] = useState('');
+  const [includedResources, setIncludedResources] = useState<PublicationResourceRef[]>([]);
 
   useEffect(() => {
     if (
@@ -175,70 +202,54 @@ function PublishActionContent({
     )
       return;
     setSlug(publication?.slug ?? suggestPublicSlug(title));
+    setIncludedResources(publication?.includedResources ?? []);
     initializedGeneration.current = dialogGeneration;
     setInitializedDialogGeneration(dialogGeneration);
-  }, [dialogGeneration, open, publication?.slug, publicationStatus, title]);
+  }, [
+    dialogGeneration,
+    open,
+    publication?.includedResources,
+    publication?.slug,
+    publicationStatus,
+    title,
+  ]);
 
   if (!canPublish) return null;
 
-  // One narrowed binding rather than a boolean plus a nullable object: every branch below needs
-  // both facts together, and splitting them is how a "published but no row" impossible state
-  // gets written by accident.
-  const lookupState = publicationDialogState(publication, publicationStatus);
   const dialogState = resolvedPublicationDialogState(
-    lookupState,
+    publicationDialogState(publication, publicationStatus),
     dialogGeneration,
     initializedDialogGeneration,
   );
   const live = dialogState === 'published' ? publication : null;
   const published = dialogState === 'published';
+  const resourcesDirty =
+    live !== null && !includedResourceKeysEqual(includedResources, live.includedResources);
   const lower = noun.toLowerCase();
   const label = published ? `Published to the web — manage` : `Publish this ${lower} to the web`;
   const pending = publish.isPending || withdraw.isPending || move.isPending;
   const error = publish.error ?? withdraw.error ?? move.error;
-  // The full prefix a record's own slug sits under: the shared brief host plus the workspace's
-  // own identity slug. `undefined` only when this deployment has no shared brief host configured
-  // at all — never a fabricated domain.
   const prefix = publishingAddressPrefix(metadata.briefHost, orgQ.data?.slug);
+
+  const openDialog = (): void => {
+    publish.reset();
+    withdraw.reset();
+    move.reset();
+    setDialogGeneration((generation) => generation + 1);
+    setOpen(true);
+  };
+
+  const handleToggleResource = (target: PublicationResourceRef, next: boolean): void => {
+    setIncludedResources((current) => toggleIncludedResource(current, target, next));
+  };
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            iconOnly
-            aria-label={label}
-            data-published={published ? 'true' : 'false'}
-            // Colour, never geometry: a published record's icon takes the accent, and the button
-            // stays exactly the size of its siblings in both states.
-            className={published ? 'text-primary' : undefined}
-            onClick={() => {
-              publish.reset();
-              withdraw.reset();
-              move.reset();
-              setDialogGeneration((generation) => generation + 1);
-              setOpen(true);
-            }}
-          >
-            <Globe />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-
+      <PublishTriggerButton label={label} published={published} onClick={openDialog} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {dialogState === 'loading'
-                ? 'Loading publishing status'
-                : dialogState === 'error'
-                  ? 'Could not load publishing status'
-                  : published
-                    ? 'Published to the web'
-                    : `Publish this ${lower}`}
-            </DialogTitle>
+            <DialogTitle>{publishDialogTitle(dialogState, published, lower)}</DialogTitle>
             <DialogDescription>
               {publicationDialogDescription(dialogState, lower)}
             </DialogDescription>
@@ -264,100 +275,299 @@ function PublishActionContent({
               {metadata.notice}
             </Field>
 
-            {dialogState === 'loading' || dialogState === 'error' ? null : live ? (
-              live.urls.length > 0 ? (
-                <div className="flex flex-col gap-1">
-                  <Text as="p" token="label-large" tone="muted">
-                    Reachable at
-                  </Text>
-                  {live.urls.map((url) => (
-                    <Text as="p" token="body-medium" key={url}>
-                      <a
-                        className="underline underline-offset-2"
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {url}
-                      </a>
-                    </Text>
-                  ))}
-                </div>
-              ) : (
-                <Text as="p" token="body-medium" tone="muted">
-                  {/* Honest rather than reassuring: every workspace has its own address now, so the
-                      only way this page is published but unreachable is a deployment with no
-                      shared brief host configured and no verified custom domain. Saying "published"
-                      without saying that would be the exact "shows success when nothing happened"
-                      failure this product refuses. */}
-                  This page is published but not reachable yet — verify a custom domain in Settings
-                  → Publishing.
-                </Text>
-              )
+            {open && (dialogState === 'published' || dialogState === 'unpublished') ? (
+              <IncludedResourcesField
+                orgId={orgId}
+                subjectKind={subjectKind}
+                subjectId={subjectId}
+                selected={includedResources}
+                disabled={pending}
+                onToggle={handleToggleResource}
+              />
             ) : null}
+
+            <LiveUrlsSection dialogState={dialogState} live={live} />
           </DialogBody>
 
           <DialogFooter>
-            {dialogState === 'loading' ? (
-              <Text as="p" token="body-medium" tone="muted">
-                Loading…
-              </Text>
-            ) : dialogState === 'error' ? (
-              <Button type="button" onClick={retryPublicationState}>
-                Try again
-              </Button>
-            ) : live ? (
-              <>
-                <Button
-                  variant="ghost"
-                  disabled={pending}
-                  onClick={() => {
-                    withdraw.mutate(live.id, {
-                      onSuccess: () => {
-                        setOpen(false);
-                      },
-                    });
-                  }}
-                >
-                  Unpublish
-                </Button>
-                <Button
-                  disabled={pending || slug === live.slug}
-                  onClick={() => {
-                    move.mutate(
-                      { publicationId: live.id, slug },
-                      {
-                        onSuccess: () => {
-                          setOpen(false);
-                        },
-                      },
-                    );
-                  }}
-                >
-                  Save address
-                </Button>
-              </>
-            ) : (
-              <Button
-                disabled={pending || slug.length === 0}
-                onClick={() => {
-                  publish.mutate(
-                    { subjectKind, subjectId, slug },
-                    {
-                      onSuccess: () => {
-                        setOpen(false);
-                      },
+            <PublishDialogFooter
+              dialogState={dialogState}
+              live={live}
+              slug={slug}
+              pending={pending}
+              resourcesDirty={resourcesDirty}
+              onRetry={retryPublicationState}
+              onWithdraw={() => {
+                if (!live) return;
+                withdraw.mutate(live.id, {
+                  onSuccess: () => {
+                    setOpen(false);
+                  },
+                });
+              }}
+              onSave={() => {
+                if (!live) return;
+                move.mutate(
+                  {
+                    publicationId: live.id,
+                    ...(slug !== live.slug ? { slug } : {}),
+                    ...(resourcesDirty ? { includedResources } : {}),
+                  },
+                  {
+                    onSuccess: () => {
+                      setOpen(false);
                     },
-                  );
-                }}
-              >
-                Publish
-              </Button>
-            )}
+                  },
+                );
+              }}
+              onPublish={() => {
+                publish.mutate(
+                  {
+                    subjectKind,
+                    subjectId,
+                    slug,
+                    ...(includedResources.length > 0 ? { includedResources } : {}),
+                  },
+                  {
+                    onSuccess: () => {
+                      setOpen(false);
+                    },
+                  },
+                );
+              }}
+            />
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function publishDialogTitle(
+  dialogState: PublicationDialogState,
+  published: boolean,
+  lower: string,
+): string {
+  if (dialogState === 'loading') return 'Loading publishing status';
+  if (dialogState === 'error') return 'Could not load publishing status';
+  return published ? 'Published to the web' : `Publish this ${lower}`;
+}
+
+interface PublishTriggerButtonProps {
+  readonly label: string;
+  readonly published: boolean;
+  readonly onClick: () => void;
+}
+
+function PublishTriggerButton({
+  label,
+  published,
+  onClick,
+}: PublishTriggerButtonProps): JSX.Element {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          iconOnly
+          aria-label={label}
+          data-published={published ? 'true' : 'false'}
+          className={published ? 'text-primary' : undefined}
+          onClick={onClick}
+        >
+          <Globe />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+interface LiveUrlsSectionProps {
+  readonly dialogState: PublicationDialogState;
+  readonly live: ReturnType<typeof usePublicationState>['publication'];
+}
+
+function LiveUrlsSection({ dialogState, live }: LiveUrlsSectionProps): JSX.Element | null {
+  if (dialogState === 'loading' || dialogState === 'error' || !live) return null;
+  if (live.urls.length === 0) {
+    return (
+      <Text as="p" token="body-medium" tone="muted">
+        This page is published but not reachable yet — verify a custom domain in Settings →
+        Publishing.
+      </Text>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <Text as="p" token="label-large" tone="muted">
+        Reachable at
+      </Text>
+      {live.urls.map((url) => (
+        <Text as="p" token="body-medium" key={url}>
+          <a className="underline underline-offset-2" href={url} target="_blank" rel="noreferrer">
+            {url}
+          </a>
+        </Text>
+      ))}
+    </div>
+  );
+}
+
+interface PublishDialogFooterProps {
+  readonly dialogState: PublicationDialogState;
+  readonly live: ReturnType<typeof usePublicationState>['publication'];
+  readonly slug: string;
+  readonly pending: boolean;
+  readonly resourcesDirty: boolean;
+  readonly onRetry: () => void;
+  readonly onWithdraw: () => void;
+  readonly onSave: () => void;
+  readonly onPublish: () => void;
+}
+
+function PublishDialogFooter({
+  dialogState,
+  live,
+  slug,
+  pending,
+  resourcesDirty,
+  onRetry,
+  onWithdraw,
+  onSave,
+  onPublish,
+}: PublishDialogFooterProps): JSX.Element {
+  if (dialogState === 'loading') {
+    return (
+      <Text as="p" token="body-medium" tone="muted">
+        Loading…
+      </Text>
+    );
+  }
+  if (dialogState === 'error') {
+    return (
+      <Button type="button" onClick={onRetry}>
+        Try again
+      </Button>
+    );
+  }
+  if (live) {
+    return (
+      <>
+        <Button variant="ghost" disabled={pending} onClick={onWithdraw}>
+          Unpublish
+        </Button>
+        <Button disabled={pending || (slug === live.slug && !resourcesDirty)} onClick={onSave}>
+          {resourcesDirty ? 'Save changes' : 'Save address'}
+        </Button>
+      </>
+    );
+  }
+  return (
+    <Button disabled={pending || slug.length === 0} onClick={onPublish}>
+      Publish
+    </Button>
+  );
+}
+
+interface IncludedResourcesFieldProps {
+  readonly orgId: string;
+  readonly subjectKind: PublicationSubjectKind;
+  readonly subjectId: string;
+  readonly selected: readonly PublicationResourceRef[];
+  readonly disabled: boolean;
+  readonly onToggle: (ref: PublicationResourceRef, included: boolean) => void;
+}
+
+function resourceMetaLabel(
+  kind: string,
+  fileName: string | null,
+  byteSize: number | null,
+  url: string | null,
+): string {
+  if (kind === 'file') {
+    const ext = /\.([a-z0-9]{1,8})$/i.exec(fileName ?? '')?.[1]?.toUpperCase() ?? null;
+    return [ext, byteSize === null ? null : formatBytes(byteSize)]
+      .filter((part): part is string => part !== null)
+      .join(' · ');
+  }
+  if (url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return 'Link';
+    }
+  }
+  return 'Link';
+}
+
+function IncludedResourcesField({
+  orgId,
+  subjectKind,
+  subjectId,
+  selected,
+  disabled,
+  onToggle,
+}: IncludedResourcesFieldProps): JSX.Element | null {
+  const { resources } = useWorkResources(orgId, subjectKind, subjectId);
+  const shareable = resources.filter(
+    (resource) => resource.kind === 'file' || (resource.kind === 'url' && resource.url !== null),
+  );
+  if (shareable.length === 0) return null;
+  const selectedIds = new Set(
+    selected.filter((ref) => ref.kind === 'attachment').map((ref) => ref.id),
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-0.5">
+        <Text as="p" token="label-large">
+          Included resources
+        </Text>
+        <Text as="p" token="body-small" tone="muted">
+          Attached files and links stay private unless you include them.
+        </Text>
+      </div>
+      <Surface
+        tone="well"
+        shape="small"
+        className="flex max-h-44 flex-col gap-px overflow-y-auto p-1"
+      >
+        {shareable.map((resource) => {
+          const checked = selectedIds.has(resource.id);
+          const meta = resourceMetaLabel(
+            resource.kind,
+            resource.fileName,
+            resource.byteSize,
+            resource.url,
+          );
+          const inputId = `brief-resource-${resource.id}`;
+          return (
+            <label
+              key={resource.id}
+              htmlFor={inputId}
+              className="hover:bg-surface-container-low rounded-corner-xs flex cursor-pointer items-center gap-3 px-2.5 py-2"
+            >
+              <Checkbox
+                id={inputId}
+                checked={checked}
+                disabled={disabled}
+                onChange={(event) => {
+                  onToggle({ kind: 'attachment', id: resource.id }, event.target.checked);
+                }}
+              />
+              <span className="text-body-medium text-on-surface min-w-0 flex-1 truncate">
+                {resource.title}
+              </span>
+              {meta ? (
+                <Text as="span" token="label-medium" tone="muted" className="shrink-0" numeric>
+                  {meta}
+                </Text>
+              ) : null}
+            </label>
+          );
+        })}
+      </Surface>
+    </div>
   );
 }
 

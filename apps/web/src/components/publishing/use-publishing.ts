@@ -20,6 +20,7 @@
 import type { OrgOut } from '../../lib/contracts/organization';
 import type {
   PublicationOut,
+  PublicationResourceRef,
   PublicationSubjectKind,
   WorkspaceDomainOut,
   WorkspaceDomainVerifyOut,
@@ -90,12 +91,24 @@ export function usePublicationState(
   };
 }
 
+/** Input for publishing a record as a brief. */
+export interface PublishBriefInput {
+  readonly subjectKind: PublicationSubjectKind;
+  readonly subjectId: string;
+  readonly slug?: string;
+  readonly includedResources?: readonly PublicationResourceRef[];
+}
+
+/** Input for updating a published brief's address or included resources. */
+export interface UpdateBriefInput {
+  readonly publicationId: string;
+  readonly slug?: string;
+  readonly includedResources?: readonly PublicationResourceRef[];
+}
+
 /** Publish (or re-publish) a record, optionally at a chosen address. */
 export function usePublishMutation(orgId: string) {
-  return useApiMutation<
-    PublicationOut,
-    { subjectKind: PublicationSubjectKind; subjectId: string; slug?: string }
-  >({
+  return useApiMutation<PublicationOut, PublishBriefInput>({
     mutationFn: (input) =>
       unwrap(
         () =>
@@ -105,6 +118,9 @@ export function usePublishMutation(orgId: string) {
               subjectKind: input.subjectKind,
               subjectId: input.subjectId,
               ...(input.slug === undefined ? {} : { slug: input.slug }),
+              ...(input.includedResources === undefined
+                ? {}
+                : { includedResources: [...input.includedResources] }),
             },
           }),
         'Could not publish this page.',
@@ -128,17 +144,22 @@ export function useWithdrawMutation(orgId: string) {
   });
 }
 
-/** Move a published brief to a different address. */
+/** Move a published brief to a different address or update its opted-in resources. */
 export function useMoveBriefMutation(orgId: string) {
-  return useApiMutation<PublicationOut, { publicationId: string; slug: string }>({
-    mutationFn: ({ publicationId, slug }) =>
+  return useApiMutation<PublicationOut, UpdateBriefInput>({
+    mutationFn: ({ publicationId, slug, includedResources }) =>
       unwrap(
         () =>
           api.v1.orgs[':orgId'].publications[':id'].$patch({
             param: { orgId, id: publicationId },
-            json: { slug },
+            json: {
+              ...(slug === undefined ? {} : { slug }),
+              ...(includedResources === undefined
+                ? {}
+                : { includedResources: [...includedResources] }),
+            },
           }),
-        'Could not change this page’s address.',
+        'Could not save changes to this page.',
       ),
     invalidateKeys: [queryKeys.publications(orgId)],
   });

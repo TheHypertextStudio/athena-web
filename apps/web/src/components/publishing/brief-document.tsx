@@ -22,7 +22,13 @@
  *
  * @see `app/(public)/brief.css` for the screen/print split.
  */
-import type { BriefSection, BriefWorkItem, PublicBriefOut } from '@docket/work/publish-contract';
+import type {
+  BriefSection,
+  BriefWorkItem,
+  PublicBriefOut,
+  PublicBriefResource,
+} from '@docket/work/publish-contract';
+import { formatBytes } from '@docket/ui';
 import { Text } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
@@ -67,6 +73,23 @@ function day(iso: string): string | null {
   return formatCalendarDate(iso);
 }
 
+/** Resolve an image source URL inside a public brief without leaking private routes. */
+function resolveBriefImageSource(
+  brief: PublicBriefOut,
+  imageRoute: BriefImageRoute,
+): (src: string) => string | undefined {
+  return (src: string): string | undefined => {
+    const imageId = documentImageIdFromSource(src);
+    if (!imageId) return /^https:\/\//i.test(src) ? src : undefined;
+    const encodedSlug = encodeURIComponent(brief.slug);
+    const encodedImageId = encodeURIComponent(imageId);
+    if (imageRoute.kind === 'shared') {
+      return `/v1/public/briefs/${encodeURIComponent(brief.workspaceSlug)}/${encodedSlug}/images/${encodedImageId}`;
+    }
+    return `/v1/public/briefs/domain/${encodedSlug}/images/${encodedImageId}?host=${encodeURIComponent(imageRoute.host)}`;
+  };
+}
+
 /**
  * The published brief document.
  *
@@ -80,22 +103,11 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
       label: briefFactLabel(brief.subjectKind, fact.key),
       value: briefFactValue(brief.subjectKind, fact, day),
     }))
-    // A masthead is a summary, not a form: an unset field is omitted rather than printed as a
-    // row of em-dashes that tells the reader nothing.
     .filter((fact): fact is { key: string; label: string; value: string } => fact.value !== null);
 
   const sections = brief.sections.filter((section) => section.items.length > 0);
   const updated = day(brief.updatedAt);
-  const resolveImageSource = (src: string): string | undefined => {
-    const imageId = documentImageIdFromSource(src);
-    if (!imageId) return /^https:\/\//i.test(src) ? src : undefined;
-    const encodedSlug = encodeURIComponent(brief.slug);
-    const encodedImageId = encodeURIComponent(imageId);
-    if (imageRoute.kind === 'shared') {
-      return `/v1/public/briefs/${encodeURIComponent(brief.workspaceSlug)}/${encodedSlug}/images/${encodedImageId}`;
-    }
-    return `/v1/public/briefs/domain/${encodedSlug}/images/${encodedImageId}?host=${encodeURIComponent(imageRoute.host)}`;
-  };
+  const resolveImageSource = resolveBriefImageSource(brief, imageRoute);
 
   return (
     <article className="brief-column mx-auto flex w-full max-w-[36rem] flex-col gap-10 px-5 py-12 sm:px-8 sm:py-16">
@@ -146,6 +158,10 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
         <BriefSectionBlock key={section.key} brief={brief} section={section} />
       ))}
 
+      {brief.resources.length > 0 ? (
+        <BriefResourcesSection resources={brief.resources} imageRoute={imageRoute} />
+      ) : null}
+
       <footer className="brief-rule flex flex-col gap-1 border-t pt-4">
         <Text as="p" token="body-medium" className="brief-muted">
           Published from {brief.workspaceName}
@@ -160,6 +176,68 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
         ) : null}
       </footer>
     </article>
+  );
+}
+
+/** Resolve an opted-in resource href, preserving the custom domain host query when needed. */
+function publicResourceHref(resource: PublicBriefResource, imageRoute: BriefImageRoute): string {
+  if (
+    imageRoute.kind === 'domain' &&
+    resource.kind === 'attachment' &&
+    resource.href.startsWith('/v1/public/briefs/domain/') &&
+    !resource.href.includes('host=')
+  ) {
+    return `${resource.href}?host=${encodeURIComponent(imageRoute.host)}`;
+  }
+  return resource.href;
+}
+
+interface BriefResourcesSectionProps {
+  readonly resources: readonly PublicBriefResource[];
+  readonly imageRoute: BriefImageRoute;
+}
+
+/** Editorial list of resources explicitly opted into this public brief. */
+function BriefResourcesSection({ resources, imageRoute }: BriefResourcesSectionProps): JSX.Element {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="brief-section-head brief-rule flex items-baseline justify-between gap-4 pb-2">
+        <Text as="h2" token="title-medium">
+          Resources
+        </Text>
+        <Text as="span" token="label-large" className="brief-muted" numeric>
+          {resources.length}
+        </Text>
+      </div>
+      <ul className="flex flex-col">
+        {resources.map((resource) => {
+          const href = publicResourceHref(resource, imageRoute);
+          const meta = [
+            resource.format,
+            resource.byteSize === null ? null : formatBytes(resource.byteSize),
+          ]
+            .filter((part): part is string => part !== null)
+            .join(' · ');
+          return (
+            <li
+              key={`${resource.kind}:${resource.id}`}
+              className="brief-row brief-resource-row brief-rule flex items-baseline justify-between gap-4 py-2"
+            >
+              <Text as="span" token="body-medium" className="min-w-0 flex-1">
+                <a className="brief-link" href={href} data-native-navigation="">
+                  {resource.title}
+                </a>
+              </Text>
+              {meta ? (
+                <Text as="span" token="body-medium" className="brief-muted shrink-0" numeric>
+                  {meta}
+                </Text>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

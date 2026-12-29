@@ -23,6 +23,7 @@ function briefWithDescription(description: string): PublicBriefOut {
     publishedAt: '2026-09-05T00:00:00.000Z',
     updatedAt: '2026-09-05T00:00:00.000Z',
     canonicalUrl: null,
+    resources: [],
   };
 }
 
@@ -78,5 +79,45 @@ describe('BriefDocument Markdown', () => {
       'src',
       'https://images.example.com/diagram.png',
     );
+  });
+
+  it('renders opted-in Resources with custom-domain host preservation and no internal app links', () => {
+    const brief: PublicBriefOut = {
+      ...briefWithDescription('See [Private task](https://example.com/docs) for background.'),
+      resources: [
+        {
+          kind: 'attachment',
+          id: 'att-pdf-1',
+          title: 'Q4 Architecture Review',
+          href: '/v1/public/briefs/domain/route-redesign/resources/att-pdf-1',
+          format: 'PDF',
+          byteSize: 2048,
+        },
+        {
+          kind: 'attachment',
+          id: 'att-link-1',
+          title: 'Design Specification',
+          href: 'https://docs.example.com/spec',
+          format: 'docs.example.com',
+          byteSize: null,
+        },
+      ],
+    };
+
+    const { container } = render(
+      <BriefDocument brief={brief} imageRoute={{ kind: 'domain', host: 'updates.example.com' }} />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Resources', level: 2 })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Q4 Architecture Review' })).toHaveAttribute(
+      'href',
+      '/v1/public/briefs/domain/route-redesign/resources/att-pdf-1?host=updates.example.com',
+    );
+    expect(screen.getByText('PDF · 2.0 KB')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Design Specification' })).toHaveAttribute(
+      'href',
+      'https://docs.example.com/spec',
+    );
+    expect(container.querySelector('a[href^="/orgs/"]')).toBeNull();
   });
 });

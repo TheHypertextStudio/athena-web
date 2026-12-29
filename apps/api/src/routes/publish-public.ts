@@ -22,12 +22,14 @@ import { PublicBriefOut } from '@docket/work/publish-contract';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { attachmentStream } from '../content/attachment-stream';
 import type { AppEnv } from '../context';
 import { getContainer } from '../container';
 import { NotFoundError } from '../error';
 import { ok } from '../lib/ok';
 import { zParam, zQuery } from '../lib/validate';
-import { loadPublicBrief, loadPublicBriefImage } from './publish-brief';
+import { loadPublicBrief, loadPublicBriefImage, resolvePublication } from './publish-brief';
+import { requireOptedBriefAttachment } from './publish-resources';
 
 /** The workspace's own identity slug and the brief slug that identify one brief. */
 const briefParam = z.object({ workspaceSlug: z.string(), slug: z.string() });
@@ -40,6 +42,12 @@ const domainBriefParam = z.object({ slug: z.string() });
 
 /** A custom-domain brief plus one image referenced by its current description. */
 const domainBriefImageParam = domainBriefParam.extend({ imageId: z.string() });
+
+/** A shared-host brief plus one explicitly opted-in attached file. */
+const briefResourceParam = briefParam.extend({ attachmentId: z.string() });
+
+/** A custom-domain brief plus one explicitly opted-in attached file. */
+const domainBriefResourceParam = domainBriefParam.extend({ attachmentId: z.string() });
 
 /**
  * The host the visitor's browser actually asked on.
@@ -88,8 +96,57 @@ async function publicImageResponse(
   });
 }
 
-/** The public brief router: document and image reads on two host shapes, no session or mutation. */
+async function publicResourceResponse(
+  locator: { host: string | undefined; workspaceSlug: string | undefined; slug: string },
+  attachmentId: string,
+  rangeHeader?: string,
+): Promise<Response> {
+  try {
+    const resolved = await resolvePublication(locator);
+    const row = await requireOptedBriefAttachment(resolved, attachmentId);
+    const response = await attachmentStream(row, rangeHeader, false);
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'no-store');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    return new Response(response.body, { status: response.status, headers });
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
+    throw error;
+  }
+}
+
+/** The public brief router: document, image, and opted-in resource reads on two host shapes. */
 const publicBriefs = new Hono<AppEnv>()
+  .get(
+    '/briefs/domain/:slug/resources/:attachmentId',
+    zParam(domainBriefResourceParam),
+    zQuery(briefQuery),
+    async (c) => {
+      const { slug, attachmentId } = c.req.valid('param');
+      const { host } = c.req.valid('query');
+      return publicResourceResponse(
+        { host, workspaceSlug: undefined, slug },
+        attachmentId,
+        c.req.header('Range'),
+      );
+    },
+  )
+  .get(
+    '/briefs/:workspaceSlug/:slug/resources/:attachmentId',
+    zParam(briefResourceParam),
+    zQuery(briefQuery),
+    async (c) => {
+      const { workspaceSlug, slug, attachmentId } = c.req.valid('param');
+      const { host } = c.req.valid('query');
+      return publicResourceResponse(
+        { host, workspaceSlug, slug },
+        attachmentId,
+        c.req.header('Range'),
+      );
+    },
+  )
   .get(
     '/briefs/domain/:slug/images/:imageId',
     zParam(domainBriefImageParam),

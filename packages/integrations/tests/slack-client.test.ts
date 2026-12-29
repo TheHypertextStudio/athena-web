@@ -230,6 +230,170 @@ describe('RealSlackClient', () => {
     expect(apiErr.message).toBe('Slack API request failed for chat.postMessage.');
     expect(apiErr.message).not.toContain('ratelimited');
   });
+
+  it('covers parseRetryAfter, parseResponse, and missing-id error branches', async () => {
+    const cases: readonly {
+      response: Response;
+      expectedCode: string;
+      expectedRetryAfter: number | null;
+    }[] = [
+      {
+        response: new Response('not-json', { status: 502 }),
+        expectedCode: 'invalid_json',
+        expectedRetryAfter: null,
+      },
+      {
+        response: jsonResponse(null, 200, { 'retry-after': '-5' }),
+        expectedCode: 'invalid_response',
+        expectedRetryAfter: null,
+      },
+      {
+        response: jsonResponse({ ok: false }, 500, { 'retry-after': 'abc' }),
+        expectedCode: 'http_500',
+        expectedRetryAfter: null,
+      },
+      {
+        response: jsonResponse({ ok: false, error: 'channel_not_found' }, 200, {
+          'retry-after': '0',
+        }),
+        expectedCode: 'channel_not_found',
+        expectedRetryAfter: 0,
+      },
+      {
+        response: jsonResponse({ ok: true }, 200),
+        expectedCode: 'missing_ts',
+        expectedRetryAfter: null,
+      },
+    ];
+
+    for (const testCase of cases) {
+      const client = new RealSlackClient({
+        token: 'xoxb-test',
+        apiBase: 'https://slack.example/api/',
+        http: vi.fn(async () => testCase.response),
+      });
+      await expect(client.chatPostMessage({ channel: 'C1', text: 'hi' })).rejects.toMatchObject({
+        code: testCase.expectedCode,
+        retryAfterSeconds: testCase.expectedRetryAfter,
+      });
+    }
+
+    const emptyClient = new RealSlackClient({
+      token: 'xoxb-test',
+      http: vi.fn(async () => jsonResponse({ ok: true })),
+    });
+    await expect(
+      emptyClient.viewsOpen({ triggerId: 'trg', view: { type: 'modal' } }),
+    ).rejects.toMatchObject({ code: 'missing_view_id' });
+    await expect(
+      emptyClient.viewsPublish({ userId: 'U1', view: { type: 'home' } }),
+    ).rejects.toMatchObject({ code: 'missing_view_id' });
+    await expect(emptyClient.canvasesCreate({})).rejects.toMatchObject({
+      code: 'missing_canvas_id',
+    });
+  });
+
+  it('covers minimal optional fields, response fallbacks, and malformed list entries', async () => {
+    const http = vi.fn(async (input: string) => {
+      if (input.endsWith('/views.open')) {
+        return jsonResponse({ ok: true, view: { id: 'V_FALLBACK' } });
+      }
+      if (input.endsWith('/chat.postMessage')) {
+        return jsonResponse({ ok: true, ts: '1700000000.000999' });
+      }
+      if (input.endsWith('/dnd.setSnooze')) {
+        return jsonResponse({ ok: true, snooze_enabled: false, snooze_remaining: 'unknown' });
+      }
+      if (input.includes('/conversations.replies?')) {
+        return jsonResponse({
+          ok: true,
+          messages: [null, { text: 'no-ts' }, { ts: '2.1', bot_id: 'B1' }],
+          has_more: false,
+        });
+      }
+      if (input.endsWith('/apps.event.authorizations.list')) {
+        return jsonResponse({
+          ok: true,
+          authorizations: [
+            null,
+            'bad',
+            { team_id: 'T1', is_bot: true, is_enterprise_install: true },
+          ],
+        });
+      }
+      return jsonResponse({ ok: true });
+    });
+
+    const client = new RealSlackClient({ token: 'xoxb-test', http });
+
+    await expect(
+      client.chatPostMessage({
+        channel: 'C_MIN',
+        text: 'minimal',
+        unfurlLinks: false,
+        unfurlMedia: false,
+      }),
+    ).resolves.toEqual({ ok: true, channel: 'C_MIN', ts: '1700000000.000999' });
+    await expect(
+      client.chatUpdate({ channel: 'C_MIN', ts: '1.0', text: 'edit', blocks: [] }),
+    ).resolves.toEqual({ ok: true, channel: 'C_MIN', ts: '1.0' });
+    await expect(
+      client.chatPostEphemeral({ channel: 'C_MIN', user: 'U1', text: 'note', blocks: [] }),
+    ).resolves.toEqual({ ok: true, messageTs: '' });
+    await expect(client.viewsOpen({ triggerId: 'trg', view: {} })).resolves.toEqual({
+      ok: true,
+      view: { id: 'V_FALLBACK', type: 'modal' },
+    });
+    await expect(client.chatUnfurl({ channel: 'C_MIN', ts: '1.0', unfurls: {} })).resolves.toEqual({
+      ok: true,
+    });
+    await expect(
+      client.usersProfileSet({
+        user: 'U1',
+        profile: { statusText: 'Away', statusEmoji: ':zzz:', statusExpiration: 0 },
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(client.dndSetSnooze({ numMinutes: 10 })).resolves.toEqual({
+      ok: true,
+      snoozeEnabled: false,
+      snoozeRemaining: 0,
+    });
+    await expect(
+      client.conversationsReplies({ channel: 'C_MIN', ts: '1.0', cursor: 'cur_1' }),
+    ).resolves.toEqual({
+      ok: true,
+      messages: [{ ts: '2.1', text: '', botId: 'B1' }],
+      hasMore: false,
+    });
+    await expect(
+      client.canvasesEdit({ canvasId: 'F1', changes: [{ operation: 'delete' }] }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      client.appsEventAuthorizationsList({ eventContext: 'ctx_2', cursor: 'c2', limit: 50 }),
+    ).resolves.toEqual({
+      ok: true,
+      authorizations: [
+        {
+          enterpriseId: null,
+          teamId: 'T1',
+          userId: null,
+          isBot: true,
+          isEnterpriseInstall: true,
+        },
+      ],
+    });
+
+    const nonArrayClient = new RealSlackClient({
+      token: 'xoxb-test',
+      http: vi.fn(async () => jsonResponse({ ok: true, messages: 'bad', authorizations: 'bad' })),
+    });
+    await expect(
+      nonArrayClient.conversationsReplies({ channel: 'C1', ts: '1.0' }),
+    ).resolves.toEqual({ ok: true, messages: [], hasMore: false });
+    await expect(
+      nonArrayClient.appsEventAuthorizationsList({ eventContext: 'ctx_3' }),
+    ).resolves.toEqual({ ok: true, authorizations: [] });
+  });
 });
 
 describe('MockSlackClient', () => {
@@ -273,6 +437,14 @@ describe('MockSlackClient', () => {
     });
     const auths = await mock.appsEventAuthorizationsList({ eventContext: 'ctx_1' });
     expect(auths.authorizations).toHaveLength(1);
-    expect(mock.calls).toHaveLength(14);
+    const missingReplies = await mock.conversationsReplies({ channel: 'C_NONE', ts: '9.9' });
+    expect(missingReplies.messages).toEqual([]);
+    const missingAuths = await mock.appsEventAuthorizationsList({ eventContext: 'ctx_none' });
+    expect(missingAuths.authorizations).toEqual([]);
+    const fallbackModal = await mock.viewsOpen({ triggerId: 'trg', view: {} });
+    expect(fallbackModal.view.type).toBe('modal');
+    const fallbackHome = await mock.viewsPublish({ userId: 'U2', view: {} });
+    expect(fallbackHome.view.type).toBe('home');
+    expect(mock.calls).toHaveLength(18);
   });
 });

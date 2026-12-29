@@ -8,9 +8,11 @@ import type * as DbModule from '@docket/db';
 import { MockSlackClient } from '@docket/integrations';
 
 import {
+  SLACK_OVERFLOW_VALUE_MAX_LENGTH,
   handleAnchorCardAction,
   postInitialAnchorCard,
   signAnchorCardControl,
+  signCompactAnchorCardControl,
   type AnchorCardSnapshot,
   type StartAnchorCardTimerInput,
 } from '../../../src/services/slack/anchor-cards';
@@ -299,5 +301,68 @@ describe('handleAnchorCardAction', () => {
         ),
       );
     expect(planRows).toHaveLength(1);
+  });
+
+  it('executes compact overflow tokens bound to the persisted Anchor Card message', async () => {
+    const ctx = await seedContext();
+    const compactChannelId = 'C-COMPACT';
+    const mock = new MockSlackClient();
+    const card = await postInitialAnchorCard(
+      {
+        organizationId: ctx.orgId,
+        integrationId: ctx.integrationId,
+        teamId: ctx.slackTeamId,
+        channelId: compactChannelId,
+        sourceMessageTs: '1700000120.000100',
+        broadcast: false,
+        snapshot: makeSnapshot(ctx.taskId),
+      },
+      { slackClient: mock, database: db },
+    );
+
+    const compactToken = signCompactAnchorCardControl({
+      kind: 'assign_to_me',
+      organizationId: ctx.orgId,
+      taskId: ctx.taskId,
+      teamId: ctx.slackTeamId,
+      channelId: compactChannelId,
+      sourceMessageTs: card.sourceMessageTs,
+    });
+    expect(compactToken.length).toBeLessThanOrEqual(SLACK_OVERFLOW_VALUE_MAX_LENGTH);
+
+    const missingAnchorTs = await handleAnchorCardAction(
+      {
+        token: compactToken,
+        actingUserId: ctx.ownerUserId,
+        slackTeamId: ctx.slackTeamId,
+        slackChannelId: compactChannelId,
+      },
+      { database: db },
+    );
+    expect(missingAnchorTs).toMatchObject({ ok: false, reason: 'invalid_token' });
+
+    const wrongChannel = await handleAnchorCardAction(
+      {
+        token: compactToken,
+        actingUserId: ctx.ownerUserId,
+        slackTeamId: ctx.slackTeamId,
+        slackChannelId: 'C-OTHER',
+        anchorMessageTs: card.anchorMessageTs,
+      },
+      { database: db },
+    );
+    expect(wrongChannel).toMatchObject({ ok: false, reason: 'invalid_token' });
+
+    const okResult = await handleAnchorCardAction(
+      {
+        token: compactToken,
+        actingUserId: ctx.ownerUserId,
+        slackTeamId: ctx.slackTeamId,
+        slackChannelId: compactChannelId,
+        anchorMessageTs: card.anchorMessageTs,
+      },
+      { database: db },
+    );
+    expect(okResult).toMatchObject({ ok: true, action: 'assign_to_me' });
   });
 });

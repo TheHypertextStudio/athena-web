@@ -225,6 +225,11 @@ function useConvertConfirm(
     confirm: () => {
       if (!convertTarget) return;
       const { provider, existing } = convertTarget;
+      // Slack uses dual-grant workspace install rather than the Connector import pipeline.
+      if (provider.provider === 'slack') {
+        setConvertTarget(null);
+        return;
+      }
       void connectAccount(
         provider.provider,
         provider.roles,

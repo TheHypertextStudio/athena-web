@@ -69,6 +69,7 @@ import integrations from './integrations';
 import { notionMirrorApp } from './notion-mirror';
 import integrationsLinearAgent from './integrations-linear-agent';
 import integrationsMcp from './integrations-mcp';
+import { slackOrgSettingsRoutes } from './slack-settings';
 import labels from './labels';
 import members from './members';
 import programs from './programs';
@@ -474,6 +475,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/integrations/:id/notion', notionMirrorApp)
   .route('/:orgId/integrations/mcp', integrationsMcp)
   .route('/:orgId/integrations/linear-agent', integrationsLinearAgent)
+  .route('/:orgId/integrations/slack', slackOrgSettingsRoutes)
   .route('/:orgId/integrations', integrations)
   .route('/:orgId/publications', publications)
   .route('/:orgId/publishing', publishingAddresses)

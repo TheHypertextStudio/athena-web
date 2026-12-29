@@ -80,7 +80,11 @@ export function SlackPresenceIndicator({
       aria-live="polite"
       className="inline-flex min-h-9 max-w-full items-center gap-2 py-1 pr-1 pl-3"
     >
-      <DecorativeIcon icon={MessageSquare} size="xs" className="text-on-surface-variant shrink-0" />
+      <DecorativeIcon
+        icon={MessageSquare}
+        variant="inline"
+        className="text-on-surface-variant w-auto shrink-0 [&>svg]:size-3.5"
+      />
       <Text token="label-medium" truncate className="font-mono tabular-nums">
         {formatIndicatorSummary(snapshot)}
       </Text>
@@ -93,7 +97,11 @@ export function SlackPresenceIndicator({
           togglePause.mutate(!snapshot.paused);
         }}
       >
-        <DecorativeIcon icon={snapshot.paused ? Play : Pause} size="xs" />
+        <DecorativeIcon
+          icon={snapshot.paused ? Play : Pause}
+          variant="inline"
+          className="w-auto [&>svg]:size-3.5"
+        />
         {snapshot.paused ? 'Resume sync' : 'Pause sync'}
       </Button>
     </Surface>

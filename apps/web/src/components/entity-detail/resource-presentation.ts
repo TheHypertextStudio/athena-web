@@ -6,7 +6,7 @@ import type {
   ResourcePurpose,
 } from '@docket/work/attachment-contract';
 import { formatBytes } from '@docket/ui';
-import { Calendar, FileText, Link as LinkIcon, Mail } from '@docket/ui/icons';
+import { Calendar, FileText, Link as LinkIcon, Mail, MessageSquare } from '@docket/ui/icons';
 
 /** Person-facing names for what a resource is for. */
 export const PURPOSE_LABEL: Readonly<Record<ResourcePurpose, string>> = {
@@ -31,6 +31,7 @@ export const ATTACHMENT_ICON: Readonly<Record<AttachmentKind, typeof LinkIcon>> 
   calendar_event: Calendar,
   file: FileText,
   url: LinkIcon,
+  slack_thread: MessageSquare,
 };
 
 /** How one resource reads in a row. */
@@ -89,6 +90,17 @@ export function attachmentPresentation(resource: AttachmentOut): ResourcePresent
       return { label: 'File', details: fileDetails(resource), Icon };
     case 'url':
       return { label: 'Link', details: [], Icon };
+    case 'slack_thread': {
+      const channel = metadataString(resource, 'channelName');
+      return {
+        label: 'Slack thread',
+        details: present(
+          channel ? `#${channel.replace(/^#/, '')}` : null,
+          metadataString(resource, 'authorDisplayName'),
+        ),
+        Icon,
+      };
+    }
   }
 }
 

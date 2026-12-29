@@ -295,7 +295,7 @@ function RelatedDiscussionRowContent({
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="pt-1.5">
-                <Surface tone="well" pad="compact">
+                <Surface tone="well" pad="tight">
                   <blockquote className="text-on-surface-variant text-body-medium [overflow-wrap:anywhere]">
                     {excerpt}
                   </blockquote>

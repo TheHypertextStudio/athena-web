@@ -178,11 +178,11 @@ describe('emoji capture matching', () => {
 describe('buildQuickCaptureModalView', () => {
   it('orders fields per brief and resolves labels via Organization.vocabulary', () => {
     const view = buildQuickCaptureModalView(makeModalInput());
-    expect(view.callback_id).toBe(QUICK_CAPTURE_CALLBACK_ID);
+    expect(view['callback_id']).toBe(QUICK_CAPTURE_CALLBACK_ID);
 
-    const blocks = view.blocks as Record<string, unknown>[];
+    const blocks = view['blocks'] as Record<string, unknown>[];
     const blockIds = blocks
-      .map((b) => b.block_id)
+      .map((b) => b['block_id'])
       .filter((id): id is string => typeof id === 'string');
 
     expect(blockIds).toEqual([
@@ -197,23 +197,25 @@ describe('buildQuickCaptureModalView', () => {
       QUICK_CAPTURE_ACTION_IDS.broadcastBlock,
     ]);
 
-    const teamBlock = blocks.find((b) => b.block_id === QUICK_CAPTURE_ACTION_IDS.teamBlock);
-    const parentBlock = blocks.find((b) => b.block_id === QUICK_CAPTURE_ACTION_IDS.parentBlock);
-    expect((teamBlock?.label as Record<string, unknown>).text).toBe('Squad');
-    expect((parentBlock?.label as Record<string, unknown>).text).toBe('Launch (optional)');
+    const teamBlock = blocks.find((b) => b['block_id'] === QUICK_CAPTURE_ACTION_IDS.teamBlock);
+    const parentBlock = blocks.find((b) => b['block_id'] === QUICK_CAPTURE_ACTION_IDS.parentBlock);
+    expect((teamBlock?.['label'] as Record<string, unknown>)['text']).toBe('Squad');
+    expect((parentBlock?.['label'] as Record<string, unknown>)['text']).toBe('Launch (optional)');
 
-    const titleBlock = blocks.find((b) => b.block_id === QUICK_CAPTURE_ACTION_IDS.titleBlock);
-    const titleEl = titleBlock?.element as Record<string, unknown>;
-    expect(titleEl.initial_value).toBe('[channel] Confirm vendor booth manifest');
+    const titleBlock = blocks.find((b) => b['block_id'] === QUICK_CAPTURE_ACTION_IDS.titleBlock);
+    const titleEl = titleBlock?.['element'] as Record<string, unknown>;
+    expect(titleEl['initial_value']).toBe('[channel] Confirm vendor booth manifest');
 
-    const todayBlock = blocks.find((b) => b.block_id === QUICK_CAPTURE_ACTION_IDS.addToTodayBlock);
-    expect((todayBlock?.element as Record<string, unknown>).initial_options).toBeUndefined();
+    const todayBlock = blocks.find(
+      (b) => b['block_id'] === QUICK_CAPTURE_ACTION_IDS.addToTodayBlock,
+    );
+    expect((todayBlock?.['element'] as Record<string, unknown>)['initial_options']).toBeUndefined();
 
     const broadcastBlock = blocks.find(
-      (b) => b.block_id === QUICK_CAPTURE_ACTION_IDS.broadcastBlock,
+      (b) => b['block_id'] === QUICK_CAPTURE_ACTION_IDS.broadcastBlock,
     );
     expect(
-      Array.isArray((broadcastBlock?.element as Record<string, unknown>).initial_options),
+      Array.isArray((broadcastBlock?.['element'] as Record<string, unknown>)['initial_options']),
     ).toBe(true);
     const serialized = JSON.stringify(blocks);
     expect(serialized).toContain('Checked: fresh request in bound channel');
@@ -235,12 +237,12 @@ describe('buildQuickCaptureModalView', () => {
         },
       }),
     );
-    const blocks = view.blocks as Record<string, unknown>[];
+    const blocks = view['blocks'] as Record<string, unknown>[];
     const broadcastBlock = blocks.find(
-      (b) => b.block_id === QUICK_CAPTURE_ACTION_IDS.broadcastBlock,
+      (b) => b['block_id'] === QUICK_CAPTURE_ACTION_IDS.broadcastBlock,
     );
-    expect(broadcastBlock?.type).toBe('section');
-    expect(broadcastBlock?.element).toBeUndefined();
+    expect(broadcastBlock?.['type']).toBe('section');
+    expect(broadcastBlock?.['element']).toBeUndefined();
     expect(JSON.stringify(broadcastBlock)).toContain('Unchecked: personal workspace');
   });
 });
@@ -299,7 +301,7 @@ describe('submitQuickCaptureModal', () => {
     const modal = buildQuickCaptureModalView(makeModalInput());
     const ids = QUICK_CAPTURE_ACTION_IDS;
     const submission = parseQuickCaptureSubmission({
-      private_metadata: modal.private_metadata,
+      private_metadata: modal['private_metadata'],
       state: {
         values: {
           [ids.titleBlock]: { [ids.titleAction]: { value: 'Confirm booth manifest' } },
@@ -335,8 +337,8 @@ describe('submitQuickCaptureModal', () => {
     expect(first.attachment.externalId).toBe('T123:C456:1700000000.000100');
     expect(first.captureMetadata.shouldBroadcast).toBe(true);
     expect(store.dailyPlanItems).toHaveLength(1);
-    expect(store.sourcePersonRefs[0]?.sourceDisplayName).toBe('Priya Patel');
-    expect(store.sourcePersonRefs[0]?.actorId).toBeNull();
+    expect(store.sourcePersonRefs[0]?.['sourceDisplayName']).toBe('Priya Patel');
+    expect(store.sourcePersonRefs[0]?.['actorId']).toBeNull();
 
     const retry = await submitQuickCaptureModal({
       submission,
@@ -367,13 +369,13 @@ describe('submitQuickCaptureModal', () => {
     const ids = QUICK_CAPTURE_ACTION_IDS;
     expect(() =>
       parseQuickCaptureSubmission({
-        private_metadata: modal.private_metadata,
+        private_metadata: modal['private_metadata'],
         state: { values: { [ids.titleBlock]: { [ids.titleAction]: { value: '   ' } } } },
       }),
     ).toThrow(ValidationError);
 
     const parsed = parseQuickCaptureSubmission({
-      private_metadata: modal.private_metadata,
+      private_metadata: modal['private_metadata'],
       state: {
         values: {
           [ids.titleBlock]: { [ids.titleAction]: { value: 'Follow up' } },
@@ -487,6 +489,6 @@ describe('slack_thread read, reply, and unlink', () => {
     expect(result.unlinked).toBe(true);
     expect(store.tasks).toHaveLength(1);
     expect(store.attachments).toHaveLength(1);
-    expect(store.attachments[0]?.archivedAt).toBeInstanceOf(Date);
+    expect(store.attachments[0]?.['archivedAt']).toBeInstanceOf(Date);
   });
 });

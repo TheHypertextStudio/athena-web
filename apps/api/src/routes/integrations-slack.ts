@@ -32,6 +32,9 @@ import {
   type SlackCommandPayload,
   type SlackConnectState,
 } from '../lib/slack-app';
+import { registerSlackHandlers } from '../services/slack/router';
+
+registerSlackHandlers();
 
 function settingsRedirect(orgId: string | null, status: 'connected' | 'error'): string {
   const base = webAppOrigin();

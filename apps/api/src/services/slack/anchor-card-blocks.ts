@@ -22,6 +22,25 @@ import { loadStatusSets } from '../../lib/work-status';
 /** Expiration lifetime for signed Anchor Card overflow control tokens (7 days). */
 export const ANCHOR_CARD_CONTROL_TTL_MS = 7 * 24 * 60 * 60_000;
 
+/** Slack's hard character limit for `overflow.options[].value`. */
+export const SLACK_OVERFLOW_VALUE_MAX_LENGTH = 75;
+
+const COMPACT_TOKEN_PREFIX = 'v1';
+
+const ACTION_CODE_BY_KIND: Readonly<Record<AnchorCardActionKind, string>> = {
+  assign_to_me: 'a',
+  change_status: 's',
+  add_to_today: 't',
+  start_timer: 'm',
+};
+
+const ACTION_KIND_BY_CODE: Readonly<Record<string, AnchorCardActionKind>> = {
+  a: 'assign_to_me',
+  s: 'change_status',
+  t: 'add_to_today',
+  m: 'start_timer',
+};
+
 const anchorCardControlSchema = z.object({
   kind: z.enum(['assign_to_me', 'change_status', 'add_to_today', 'start_timer']),
   organizationId: z.string().min(1),
@@ -37,6 +56,14 @@ export type AnchorCardActionKind = z.infer<typeof anchorCardControlSchema>['kind
 
 /** Verified payload carried inside a signed Anchor Card overflow control token. */
 export type AnchorCardControl = z.infer<typeof anchorCardControlSchema>;
+
+/** Context fields bound into compact overflow-menu HMAC tokens (looked up from `slack_anchor_card`). */
+export type AnchorCardControlContext = Omit<AnchorCardControl, 'kind' | 'targetState'>;
+
+/** Action input bound into a compact overflow-menu HMAC token. */
+export interface CompactAnchorCardControlInput extends AnchorCardControlContext {
+  readonly kind: AnchorCardActionKind;
+}
 
 /** Rendered data snapshot used to build and hash one Live Anchor Card. */
 export interface AnchorCardSnapshot {
@@ -147,16 +174,100 @@ export function verifyAnchorCardControl(
   }
 }
 
-/** Build all four overflow-menu control tokens for one Anchor Card message. */
+function signCompactBody(code: string, exp36: string, context: AnchorCardControlContext): string {
+  const canonical = [
+    COMPACT_TOKEN_PREFIX,
+    code,
+    exp36,
+    context.organizationId,
+    context.taskId,
+    context.teamId,
+    context.channelId,
+    context.sourceMessageTs,
+  ].join('|');
+  return signBody(canonical);
+}
+
+/** Return `true` when `token` uses the compact overflow-menu token format (`v1.<code>.<exp>.<sig>`). */
+export function isCompactAnchorCardControlToken(token: string): boolean {
+  return token.startsWith(`${COMPACT_TOKEN_PREFIX}.`);
+}
+
+/**
+ * Sign a compact expiring overflow-menu token (`<= 56` chars, full 256-bit HMAC-SHA256).
+ *
+ * @remarks
+ * Slack caps `overflow.options[].value` at 75 characters, which cannot fit raw Docket IDs plus
+ * an HMAC. The signature binds `(org, task, team, channel, sourceMessageTs, kind, exp)`; the
+ * handler reloads those identifiers from `slack_anchor_card` using Slack's signed `message.ts`.
+ */
+export function signCompactAnchorCardControl(
+  input: CompactAnchorCardControlInput,
+  nowMs: number = Date.now(),
+): string {
+  const code = ACTION_CODE_BY_KIND[input.kind];
+  const expSec = Math.floor((nowMs + ANCHOR_CARD_CONTROL_TTL_MS) / 1000);
+  const exp36 = expSec.toString(36);
+  const signature = signCompactBody(code, exp36, input);
+  return `${COMPACT_TOKEN_PREFIX}.${code}.${exp36}.${signature}`;
+}
+
+interface ParsedCompactToken {
+  readonly code: string;
+  readonly kind: AnchorCardActionKind;
+  readonly exp36: string;
+  readonly supplied: string;
+}
+
+function parseCompactToken(token: string, nowMs: number): ParsedCompactToken | null {
+  const parts = token.split('.');
+  if (parts.length !== 4) return null;
+  const [prefix, code, exp36, supplied] = parts;
+  if (prefix !== COMPACT_TOKEN_PREFIX || !code || !exp36 || !supplied) return null;
+  const kind = ACTION_KIND_BY_CODE[code];
+  if (!kind || !/^[0-9a-z]+$/.test(exp36)) return null;
+  const expSec = Number.parseInt(exp36, 36);
+  if (!Number.isFinite(expSec) || expSec * 1000 < nowMs) return null;
+  return { code, kind, exp36, supplied };
+}
+
+/**
+ * Verify a compact overflow-menu token against its bound `slack_anchor_card` context.
+ *
+ * @param token - Raw `v1.<code>.<exp36>.<sig>` value echoed by Slack.
+ * @param context - Persisted org, task, team, channel, and source message IDs for the card.
+ * @param nowMs - Reference epoch milliseconds (defaults to `Date.now()`).
+ * @returns Verified {@link AnchorCardControl} when authentic and unexpired, else `null`.
+ */
+export function verifyCompactAnchorCardControl(
+  token: string,
+  context: AnchorCardControlContext,
+  nowMs: number = Date.now(),
+): AnchorCardControl | null {
+  const parsed = parseCompactToken(token, nowMs);
+  if (!parsed) return null;
+  const expected = signCompactBody(parsed.code, parsed.exp36, context);
+  const suppliedBuffer = Buffer.from(parsed.supplied, 'utf8');
+  const expectedBuffer = Buffer.from(expected, 'utf8');
+  if (
+    suppliedBuffer.length !== expectedBuffer.length ||
+    !timingSafeEqual(suppliedBuffer, expectedBuffer)
+  ) {
+    return null;
+  }
+  return { ...context, kind: parsed.kind };
+}
+
+/** Build all four compact (`<= 75` char) overflow-menu control tokens for one Anchor Card. */
 export function buildAnchorCardControlTokens(
-  input: Omit<AnchorCardControl, 'kind' | 'targetState'>,
+  input: AnchorCardControlContext,
   nowMs: number = Date.now(),
 ): AnchorCardControlTokens {
   return {
-    assignToMe: signAnchorCardControl({ ...input, kind: 'assign_to_me' }, nowMs),
-    changeStatus: signAnchorCardControl({ ...input, kind: 'change_status' }, nowMs),
-    addToToday: signAnchorCardControl({ ...input, kind: 'add_to_today' }, nowMs),
-    startTimer: signAnchorCardControl({ ...input, kind: 'start_timer' }, nowMs),
+    assignToMe: signCompactAnchorCardControl({ ...input, kind: 'assign_to_me' }, nowMs),
+    changeStatus: signCompactAnchorCardControl({ ...input, kind: 'change_status' }, nowMs),
+    addToToday: signCompactAnchorCardControl({ ...input, kind: 'add_to_today' }, nowMs),
+    startTimer: signCompactAnchorCardControl({ ...input, kind: 'start_timer' }, nowMs),
   };
 }
 
@@ -189,6 +300,11 @@ function formatMetaLine(snapshot: AnchorCardSnapshot): string {
 }
 
 function overflowOption(label: string, value: string): SlackOverflowOption {
+  if (value.length > SLACK_OVERFLOW_VALUE_MAX_LENGTH) {
+    throw new RangeError(
+      `Slack overflow option value exceeds ${SLACK_OVERFLOW_VALUE_MAX_LENGTH} characters (${value.length}).`,
+    );
+  }
   return {
     text: { type: 'plain_text', text: label },
     value,

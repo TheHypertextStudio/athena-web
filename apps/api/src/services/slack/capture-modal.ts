@@ -423,13 +423,15 @@ export async function openQuickCaptureModal(
         });
   const view = buildQuickCaptureModalView({
     source: input.source,
-    vocabulary: input.vocabulary,
+    ...(input.vocabulary !== undefined ? { vocabulary: input.vocabulary } : {}),
     channelBinding,
     workspaces: input.workspaces,
     teams: input.teams,
-    parents: input.parents,
-    assignees: input.assignees,
-    defaultAssigneeId: input.defaultAssigneeId,
+    ...(input.parents !== undefined ? { parents: input.parents } : {}),
+    ...(input.assignees !== undefined ? { assignees: input.assignees } : {}),
+    ...(input.defaultAssigneeId !== undefined
+      ? { defaultAssigneeId: input.defaultAssigneeId }
+      : {}),
     broadcastSlot,
   });
   const result = await input.slackClient.viewsOpen({ triggerId: input.triggerId, view });

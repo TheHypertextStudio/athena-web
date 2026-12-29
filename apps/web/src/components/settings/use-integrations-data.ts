@@ -465,7 +465,11 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
       existing: IntegrationOut | undefined,
       connect: ConnectPattern,
     ): ProviderRowActions => ({
-      connect: () => void runConnect(provider.provider, provider.roles, connect),
+      connect: () => {
+        // Slack connects through its dedicated dual-grant install flow in SlackOrgSettingsSection.
+        if (provider.provider === 'slack') return;
+        void runConnect(provider.provider, provider.roles, connect);
+      },
       reconnect: () => (existing ? runReconnect(existing) : Promise.resolve()),
       sync: () => {
         if (!existing) return;

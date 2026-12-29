@@ -348,7 +348,7 @@ function PersonalSettingsSkeleton(): JSX.Element {
   return (
     <SettingsGroup
       title="Slack presence"
-      icon={<DecorativeIcon icon={MessageSquare} size="sm" />}
+      icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description="Sync Immersive Focus, Work Schedule, and saved Places to your Slack status."
       body="rows"
     >
@@ -389,7 +389,7 @@ export function SlackPersonalSettingsSection({
     return (
       <SettingsGroup
         title="Slack presence"
-        icon={<DecorativeIcon icon={MessageSquare} size="sm" />}
+        icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
         body="padded"
       >
         <QueryLoadFailure size="panel" title="Slack presence settings" query={settingsQ} />
@@ -410,7 +410,7 @@ export function SlackPersonalSettingsSection({
   return (
     <SettingsGroup
       title="Slack presence"
-      icon={<DecorativeIcon icon={MessageSquare} size="sm" />}
+      icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description={description}
       action={<PersonalSettingsAction view={view} onLinkAccount={onLinkAccount} />}
       body="rows"

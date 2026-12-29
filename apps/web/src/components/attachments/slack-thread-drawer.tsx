@@ -164,7 +164,7 @@ function ThreadMessageList({ messages }: MessageListProps): JSX.Element {
         <li key={msg.ts} className="space-y-1 py-2">
           <div className="flex items-baseline gap-2">
             <span className="text-title-small text-on-surface">{msg.authorName}</span>
-            {msg.isBot ? <Badge variant="neutral">App</Badge> : null}
+            {msg.isBot ? <Badge variant="secondary">App</Badge> : null}
             <span className="text-label-medium text-on-surface-variant ml-auto font-mono">
               {formatMessageTime(msg.sentAt, msg.ts)}
             </span>
@@ -258,7 +258,7 @@ function ThreadHeaderSection({
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-2 pb-3">
           {thread?.permalink ? (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="secondary" size="sm">
               <a href={thread.permalink} target="_blank" rel="noreferrer noopener">
                 <OpenInNew aria-hidden className="size-3.5" />
                 Open in Slack

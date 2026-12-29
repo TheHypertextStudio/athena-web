@@ -120,9 +120,7 @@ async function resolveSlackClientForUser(
 function mapSlackApiError(error: unknown, fallbackMessage: string): never {
   if (error instanceof SlackApiError) {
     if (error.httpStatus === 429 || error.code === 'ratelimited') {
-      throw new RateLimitedError(
-        'Slack is limiting requests right now. Wait a moment and try again.',
-      );
+      throw new RateLimitedError(60);
     }
     throw new ApiError(502, 'internal', fallbackMessage);
   }

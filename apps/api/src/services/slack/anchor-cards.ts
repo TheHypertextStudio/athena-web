@@ -25,18 +25,24 @@ import {
 
 export {
   ANCHOR_CARD_CONTROL_TTL_MS,
+  SLACK_OVERFLOW_VALUE_MAX_LENGTH,
   buildAnchorCardBlocks,
   buildAnchorCardControlTokens,
   computeAnchorCardStateHash,
   formatAnchorCardFallbackText,
+  isCompactAnchorCardControlToken,
   loadAnchorCardSnapshot,
   signAnchorCardControl,
+  signCompactAnchorCardControl,
   verifyAnchorCardControl,
+  verifyCompactAnchorCardControl,
   type AnchorCardActionKind,
   type AnchorCardControl,
+  type AnchorCardControlContext,
   type AnchorCardControlTokens,
   type AnchorCardSnapshot,
   type AnchorCardSnapshotRef,
+  type CompactAnchorCardControlInput,
 } from './anchor-card-blocks';
 
 export {

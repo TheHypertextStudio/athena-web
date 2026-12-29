@@ -112,14 +112,14 @@ export function createFakeDb(store: FakeStore): Database {
           if (name === 'source_person_reference') {
             const existing = target.find(
               (item) =>
-                item.subjectType === row.subjectType &&
-                item.subjectId === row.subjectId &&
-                item.field === row.field &&
-                item.externalActorId === row.externalActorId,
+                item['subjectType'] === row['subjectType'] &&
+                item['subjectId'] === row['subjectId'] &&
+                item['field'] === row['field'] &&
+                item['externalActorId'] === row['externalActorId'],
             );
             if (existing) {
               Object.assign(existing, {
-                sourceDisplayName: row.sourceDisplayName,
+                sourceDisplayName: row['sourceDisplayName'],
                 detachedAt: null,
               });
               return existing;

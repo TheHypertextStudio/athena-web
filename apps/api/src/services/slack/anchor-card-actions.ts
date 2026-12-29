@@ -1,7 +1,7 @@
 /**
  * `@docket/api` — signed control verification and live permission checks for Anchor Card actions.
  */
-import { actor, dailyPlanItem, db, task, type Database } from '@docket/db';
+import { actor, dailyPlanItem, db, slackAnchorCard, task, type Database } from '@docket/db';
 import { localDateString } from '@docket/planning/zoned-time';
 import { and, eq, isNull } from 'drizzle-orm';
 
@@ -11,7 +11,9 @@ import { assertTaskCapability, buildTaskViewFilter } from '../../routes/task-hel
 import { createTimeRecord } from '../../time/commands';
 import { resolveHubId } from '../daily-plan/service';
 import {
+  isCompactAnchorCardControlToken,
   verifyAnchorCardControl,
+  verifyCompactAnchorCardControl,
   type AnchorCardActionKind,
   type AnchorCardControl,
 } from './anchor-card-blocks';
@@ -34,6 +36,8 @@ export interface HandleAnchorCardActionInput {
   readonly slackTeamId: string;
   /** Optional Slack channel ID delivered by Slack's signed interaction payload. */
   readonly slackChannelId?: string;
+  /** Slack `message.ts` of the Anchor Card itself (required for compact overflow tokens). */
+  readonly anchorMessageTs?: string;
   /** Optional state key selected from a follow-up status picker modal. */
   readonly selectedState?: string;
   /** Optional calendar date override (`YYYY-MM-DD`) for `add_to_today`. */
@@ -319,10 +323,61 @@ async function defaultStartTimer(input: StartAnchorCardTimerInput): Promise<void
   });
 }
 
-function validateControlContext(
+async function resolveCompactControlContext(
+  database: Database,
   input: HandleAnchorCardActionInput,
   nowMs: number,
-): AnchorCardControl | AnchorCardActionFailure {
+): Promise<AnchorCardControl | AnchorCardActionFailure> {
+  if (!input.slackChannelId || !input.anchorMessageTs) {
+    return {
+      ok: false,
+      reason: 'invalid_token',
+      message: 'This Slack action link expired or could not be verified.',
+    };
+  }
+  const [card] = await database
+    .select({
+      organizationId: slackAnchorCard.organizationId,
+      taskId: slackAnchorCard.taskId,
+      teamId: slackAnchorCard.teamId,
+      channelId: slackAnchorCard.channelId,
+      sourceMessageTs: slackAnchorCard.sourceMessageTs,
+    })
+    .from(slackAnchorCard)
+    .where(
+      and(
+        eq(slackAnchorCard.teamId, input.slackTeamId),
+        eq(slackAnchorCard.channelId, input.slackChannelId),
+        eq(slackAnchorCard.anchorMessageTs, input.anchorMessageTs),
+      ),
+    )
+    .limit(1);
+  if (!card) {
+    return {
+      ok: false,
+      reason: 'invalid_token',
+      message: 'This Slack action link expired or could not be verified.',
+    };
+  }
+  const control = verifyCompactAnchorCardControl(input.token, card, nowMs);
+  if (!control) {
+    return {
+      ok: false,
+      reason: 'invalid_token',
+      message: 'This Slack action link expired or could not be verified.',
+    };
+  }
+  return control;
+}
+
+async function validateControlContext(
+  database: Database,
+  input: HandleAnchorCardActionInput,
+  nowMs: number,
+): Promise<AnchorCardControl | AnchorCardActionFailure> {
+  if (isCompactAnchorCardControlToken(input.token)) {
+    return resolveCompactControlContext(database, input, nowMs);
+  }
   const control = verifyAnchorCardControl(input.token, nowMs);
   if (!control) {
     return {
@@ -407,10 +462,10 @@ export async function handleAnchorCardAction(
   fallbackSchedule?: CardScheduler,
 ): Promise<HandleAnchorCardActionResult> {
   const nowMs = input.nowMs ?? Date.now();
-  const validated = validateControlContext(input, nowMs);
+  const database = deps.database ?? db;
+  const validated = await validateControlContext(database, input, nowMs);
   if ('ok' in validated) return validated;
 
-  const database = deps.database ?? db;
   const loaded = await loadAuthorizedTarget(database, validated, input.actingUserId);
   if ('ok' in loaded) return loaded;
 

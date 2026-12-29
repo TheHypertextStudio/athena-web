@@ -88,6 +88,8 @@ import { createNotificationPreferenceRoutes } from './routes/notification-prefer
 import oauthClients from './routes/oauth-clients';
 import invitations from './routes/invitations';
 import orgs from './routes/orgs';
+import slackPersonalSettingsRoutes from './routes/slack-settings';
+import { slackThreadAttachmentRoutes } from './routes/slack-thread-attachment';
 import { deliverableUploadRoutes } from './routes/deliverable-uploads';
 import {
   authoritativeSessionMiddleware,
@@ -305,7 +307,9 @@ const routes = app
   // Docket's MCP Apps host: the browser asks these for a connected server's widget document and
   // for the tool calls a rendered widget issues, so no remote credential ever leaves this process.
   .route('/me/athena/mcp-apps', mcpAppHostRoutes)
-  .route('/oauth/clients', oauthClients);
+  .route('/me/slack', slackPersonalSettingsRoutes)
+  .route('/oauth/clients', oauthClients)
+  .route('/', slackThreadAttachmentRoutes);
 
 /** The public Hono RPC contract exported through `@docket/api/rpc-contract`. */
 export type AppType = Hono<

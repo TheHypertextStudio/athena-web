@@ -269,7 +269,7 @@ function OrgSettingsSkeleton(): JSX.Element {
   return (
     <SettingsGroup
       title="Slack"
-      icon={<DecorativeIcon icon={MessageSquare} size="sm" />}
+      icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description="Workspace bot connection for Anchor Cards, link previews, and capture defaults."
       body="rows"
     >
@@ -303,7 +303,7 @@ export function SlackOrgSettingsSection({
     return (
       <SettingsGroup
         title="Slack"
-        icon={<DecorativeIcon icon={MessageSquare} size="sm" />}
+        icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
         body="padded"
       >
         <QueryLoadFailure size="panel" title="Slack settings" query={settingsQ} />
@@ -319,7 +319,7 @@ export function SlackOrgSettingsSection({
   return (
     <SettingsGroup
       title="Slack"
-      icon={<DecorativeIcon icon={MessageSquare} size="sm" />}
+      icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description={description}
       action={
         <OrgSettingsAction status={view.status} canManage={canManage} onConnect={onConnect} />

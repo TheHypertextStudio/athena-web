@@ -11,6 +11,7 @@ import { MockSlackClient, SlackApiError, type SlackClient } from '@docket/integr
 import {
   COMPLETION_REACTION_NAME,
   DEFAULT_DEBOUNCE_MS,
+  SLACK_OVERFLOW_VALUE_MAX_LENGTH,
   buildAnchorCardBlocks,
   buildAnchorCardControlTokens,
   completeAnchorCard,
@@ -19,7 +20,9 @@ import {
   postInitialAnchorCard,
   scheduleAnchorCardUpdate,
   signAnchorCardControl,
+  signCompactAnchorCardControl,
   verifyAnchorCardControl,
+  verifyCompactAnchorCardControl,
   type AnchorCardSnapshot,
 } from '../../../src/services/slack/anchor-cards';
 import {
@@ -142,7 +145,60 @@ describe('Live Anchor Cards', () => {
         'Add to Today',
         'Start timer',
       ]);
-      expect(verifyAnchorCardControl(overflow.options[0]?.value ?? '')?.kind).toBe('assign_to_me');
+      for (const opt of overflow.options) {
+        expect(opt.value.length).toBeLessThanOrEqual(SLACK_OVERFLOW_VALUE_MAX_LENGTH);
+      }
+      const cardContext = {
+        organizationId: 'org_1',
+        taskId: 'task_1',
+        teamId: 'T1',
+        channelId: 'C1',
+        sourceMessageTs: '1700000000.000100',
+      };
+      expect(
+        verifyCompactAnchorCardControl(overflow.options[0]?.value ?? '', cardContext)?.kind,
+      ).toBe('assign_to_me');
+      expect(
+        verifyCompactAnchorCardControl(overflow.options[0]?.value ?? '', {
+          ...cardContext,
+          channelId: 'C-WRONG',
+        }),
+      ).toBeNull();
+    });
+
+    it('rejects oversized overflow values exceeding 75 characters', () => {
+      const longToken = 'x'.repeat(SLACK_OVERFLOW_VALUE_MAX_LENGTH + 1);
+      expect(() =>
+        buildAnchorCardBlocks(makeSnapshot(), {
+          assignToMe: longToken,
+          changeStatus: longToken,
+          addToToday: longToken,
+          startTimer: longToken,
+        }),
+      ).toThrow(RangeError);
+    });
+
+    it('rejects tampered and expired compact control tokens', () => {
+      const now = 1_750_000_000_000;
+      const context = {
+        organizationId: 'org_1',
+        taskId: 'task_1',
+        teamId: 'T1',
+        channelId: 'C1',
+        sourceMessageTs: '1700000000.000100',
+      };
+      const compact = signCompactAnchorCardControl({ ...context, kind: 'start_timer' }, now);
+      expect(compact.length).toBeLessThanOrEqual(SLACK_OVERFLOW_VALUE_MAX_LENGTH);
+      expect(verifyCompactAnchorCardControl(compact, context, now + 1000)?.kind).toBe(
+        'start_timer',
+      );
+      expect(verifyCompactAnchorCardControl(`${compact}x`, context, now + 1000)).toBeNull();
+      expect(
+        verifyCompactAnchorCardControl(compact, context, now + 8 * 24 * 60 * 60_000),
+      ).toBeNull();
+      expect(
+        verifyCompactAnchorCardControl(compact, { ...context, taskId: 'task_2' }, now),
+      ).toBeNull();
     });
 
     it('rejects tampered and expired control tokens', () => {

@@ -64,7 +64,7 @@ export const slackThreadAttachmentRoutes = new Hono<AppEnv>()
         actorId,
         userId: session.user.id,
         attachmentId: id,
-        limit,
+        ...(limit !== undefined ? { limit } : {}),
       });
       return ok(c, SlackThreadReadOut, result);
     },

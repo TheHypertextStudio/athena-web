@@ -619,7 +619,7 @@
 }
 
 .legal-prose a,
-.about-prose a:not(.text-link) {
+.about-act-body a:not(.text-link) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -629,8 +629,8 @@
 
 .legal-prose a:hover,
 .legal-prose a:focus-visible,
-.about-prose a:not(.text-link):hover,
-.about-prose a:not(.text-link):focus-visible {
+.about-act-body a:not(.text-link):hover,
+.about-act-body a:not(.text-link):focus-visible {
   color: var(--accent);
 }
 
@@ -646,13 +646,181 @@
   width: fit-content;
 }
 
-.about-prose {
+.about-hero {
+  padding-bottom: 16px;
+}
+
+.about-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 32px;
+  padding-top: 12px;
+  box-shadow: inset 0 1px var(--grid-rail);
+}
+
+.about-chapters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font:
+    500 14px/24px Onest,
+    sans-serif;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color var(--motion-short) var(--ease-out);
+}
+
+.about-chapters a:hover,
+.about-chapters a:focus-visible {
+  color: var(--accent);
+}
+
+.about-acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+
+.about-act {
+  display: grid;
+  grid-template-columns: minmax(280px, 384px) minmax(0, 1fr);
+  gap: 24px 72px;
+  align-items: start;
+  scroll-margin-top: 96px;
+}
+
+.about-act + .about-act {
+  padding-top: 48px;
+  box-shadow: inset 0 1px var(--grid-rail);
+}
+
+.about-act-lead {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.about-act-label {
+  font:
+    550 14px/24px Onest,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.about-act-lead h2 {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.about-figure {
+  margin-top: 16px;
+  width: 100%;
+  background-color: var(--blue-field);
+  box-shadow: inset 0 0 0 1px var(--edge-hairline);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.about-illustration-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.about-act-body {
   display: grid;
   gap: 24px;
-  max-width: 68ch;
-  color: var(--muted);
+  max-width: 60ch;
   min-width: 0;
+  color: var(--muted);
   overflow-wrap: break-word;
+}
+
+.about-rule {
+  display: grid;
+  gap: 8px;
+}
+
+.about-act-body h3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.about-records-stack {
+  gap: 32px;
+}
+
+.about-records-group {
+  display: grid;
+  gap: 12px;
+}
+
+.about-contact-list,
+.about-records-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--grid-rail);
+  border-bottom: 1px solid var(--grid-rail);
+}
+
+.about-contact-row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 4px 24px;
+  align-items: baseline;
+  padding-block: 12px;
+}
+
+.about-contact-row + .about-contact-row {
+  border-top: 1px solid var(--grid-rail);
+}
+
+.about-contact-row dt {
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.about-contact-row dd {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.about-record-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 10px;
+}
+
+.about-record-row + .about-record-row {
+  border-top: 1px solid var(--grid-rail);
+}
+
+.about-record-row a {
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.about-record-meta {
+  font-size: 13px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  flex: none;
 }
 
 @media (max-width: 1100px) {
@@ -680,8 +848,24 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+  .about-act {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .about-figure {
+    max-width: 480px;
+  }
+  .about-acts {
+    gap: 36px;
+  }
+  .about-act + .about-act {
+    padding-top: 36px;
+  }
   .subpage-hero {
     padding-block: 24px 48px;
+  }
+  .about-hero {
+    padding-bottom: 16px;
   }
   .subpage-band {
     padding-block: 48px;
@@ -702,6 +886,9 @@
 @media (max-width: 740px) {
   .subpage-hero {
     padding-block: 24px;
+  }
+  .about-hero {
+    padding-bottom: 12px;
   }
   .subpage-hero-copy {
     gap: 16px;
@@ -732,6 +919,14 @@
 }
 
 @media (max-width: 700px) {
+  .about-contact-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .about-chapters {
+    margin-top: 20px;
+    gap: 0 20px;
+  }
   .legal-archive-notice {
     flex-direction: column;
     align-items: flex-start;

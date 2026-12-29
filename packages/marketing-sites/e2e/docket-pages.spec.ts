@@ -28,7 +28,10 @@ const SUBPAGES = [
   { path: '/download/', heading: 'Download Docket.' },
   { path: '/developers/', heading: 'Build against the work graph.' },
   { path: '/changelog/', heading: 'Changelog.' },
-  { path: '/about/', heading: 'About Docket' },
+  {
+    path: '/about/',
+    heading: 'Why we are building one shared record for plans, days, and time.',
+  },
   { path: '/privacy/', heading: 'Privacy policy' },
   { path: '/terms/', heading: 'Terms of service' },
   { path: '/legal/history/', heading: 'Policy history' },

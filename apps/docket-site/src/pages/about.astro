@@ -1,31 +1,181 @@
 ---
-import { CONTACT_EMAIL, LEGAL_EMAIL, SUPPORT_EMAIL } from '../data/legal';
+import { getCollection } from 'astro:content';
+import { siteEnv } from 'virtual:marketing-env';
+import AboutIllustration from '../components/AboutIllustration.astro';
+import { CONTACT_EMAIL, LEGAL_EMAIL, LEGAL_HISTORY_PATH, SUPPORT_EMAIL } from '../data/legal';
 import DocketLayout from '../layouts/DocketLayout.astro';
+
+const latestRelease = (await getCollection('changelog'))
+  .sort((a, b) => b.data.version.localeCompare(a.data.version, undefined, { numeric: true }))
+  .at(0);
+const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
 ---
 
 <DocketLayout
   title="About — Docket"
-  description="What Docket does, who builds it, and how to get in touch."
+  description="Why we are building Docket, how it approaches shared work records, and who builds it."
   path="about/"
 >
-  <section class="subpage-hero wrap" aria-labelledby="about-title">
+  <section class="subpage-hero about-hero wrap" aria-labelledby="about-title">
     <div class="subpage-hero-copy">
-      <h1 id="about-title">About Docket</h1>
-      <p class="lead">What Docket does, who builds it, and how to get in touch.</p>
+      <p class="legal-eyebrow">About Docket</p>
+      <h1 id="about-title">Why we are building one shared record for plans, days, and time.</h1>
+      <p class="lead">
+        A short account of what broke in modern work software, how Docket handles it, and the
+        independent studio behind the product.
+      </p>
     </div>
+    <nav class="about-chapters" aria-label="Chapters">
+      <a href="#why-work-broke-apart">I. Why work broke apart</a>
+      <a href="#what-a-docket-is">II. What a docket is</a>
+      <a href="#hypertext-studio-and-athena">III. Hypertext Studio and Athena</a>
+      <a href="#contact-and-records">IV. Contact and records</a>
+    </nav>
   </section>
 
-  <section class="subpage-band" aria-label="About Docket">
-    <div class="wrap">
-      <article class="about-prose">
-        <p>Docket keeps planning, scheduling, and tracked time on the same work records.</p>
-        <p>Docket is operated by Hypertext Studio.</p>
-        <p>
-          For general inquiries, contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-          For product help, contact <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. For
-          access, deletion, or other privacy requests, contact{' '}
-          <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>.
-        </p>
+  <section class="subpage-band about-band" aria-label="About Docket">
+    <div class="wrap about-acts">
+      <article class="about-act" id="why-work-broke-apart">
+        <div class="about-act-lead">
+          <p class="about-act-label">Act I</p>
+          <h2>Why work broke apart</h2>
+          <AboutIllustration variant="fragmented" />
+        </div>
+        <div class="about-act-body">
+          <p>
+            Most work software copied the physical office instead of rethinking it. Filing cabinets
+            became cloud docs. Ticket trays became issue trackers. Wall calendars became scheduling
+            apps. Punch cards became timesheets.
+          </p>
+          <p>
+            Because each tool owns only a slice of the work, people spend part of every week copying
+            updates between them: rewriting project goals into daily checklists, moving dates into
+            calendars, estimating past effort from memory, and searching chat threads to learn why a
+            deadline slipped.
+          </p>
+        </div>
+      </article>
+
+      <article class="about-act" id="what-a-docket-is">
+        <div class="about-act-lead">
+          <p class="about-act-label">Act II</p>
+          <h2>What a docket is</h2>
+          <AboutIllustration variant="docket" />
+        </div>
+        <div class="about-act-body">
+          <p>
+            In a courtroom or workshop, a docket is the single ledger of what is coming up, what is
+            underway, and what has been settled. Docket applies three rules from that idea.
+          </p>
+          <div class="about-rule">
+            <h3>Days are finite, and time stays honest</h3>
+            <p>
+              Docket never extends your workday silently when a plan overflows. Planned estimates
+              and recorded hours stay separate facts so future plans reflect past work.
+            </p>
+          </div>
+          <div class="about-rule">
+            <h3>One plan fits the whole organization</h3>
+            <p>
+              Per-seat issue trackers split companies by charging for every participant and forcing
+              engineering terms onto every team. Docket treats terminology and workflows as
+              configurable presets on one shared record, priced in flat team bands.
+            </p>
+          </div>
+          <div class="about-rule">
+            <h3>Software proposes and people confirm</h3>
+            <p>
+              When Docket drafts a morning schedule or a connected assistant proposes edits to a
+              project brief, nothing changes your commitments until you review and confirm it.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <article class="about-act" id="hypertext-studio-and-athena">
+        <div class="about-act-lead">
+          <p class="about-act-label">Act III</p>
+          <h2>Hypertext Studio and Athena</h2>
+          <AboutIllustration variant="companions" />
+        </div>
+        <div class="about-act-body">
+          <p>
+            Hypertext Studio builds Docket from Las Vegas. Direct subscriptions to Docket Pro and
+            Docket for Teams fund development, with no advertising and no data brokerage.
+          </p>
+          <p>
+            Alongside Docket, we build <a href={siteEnv.siblingUrl}>Athena</a>, an assistant for
+            briefings, preparation, and follow-through. Docket stores the shared record of work, and
+            Athena helps people review it before the day starts and after plans change.
+          </p>
+        </div>
+      </article>
+
+      <article class="about-act" id="contact-and-records">
+        <div class="about-act-lead">
+          <p class="about-act-label">Act IV</p>
+          <h2>Contact and records</h2>
+        </div>
+        <div class="about-act-body about-records-stack">
+          <div class="about-records-group">
+            <h3>Contact</h3>
+            <dl class="about-contact-list">
+              <div class="about-contact-row">
+                <dt>General and press</dt>
+                <dd>
+                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                </dd>
+              </div>
+              <div class="about-contact-row">
+                <dt>Product support</dt>
+                <dd>
+                  <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+                </dd>
+              </div>
+              <div class="about-contact-row">
+                <dt>Privacy and legal</dt>
+                <dd>
+                  <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>
+                </dd>
+              </div>
+              <div class="about-contact-row">
+                <dt>Mailing address</dt>
+                <dd class="about-address">
+                  Hypertext Studio, LLC
+                  <br />
+                  1810 East Sahara Avenue, STE 75246
+                  <br />
+                  Las Vegas, NV 89104
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="about-records-group">
+            <h3>Public records</h3>
+            <ul class="about-records-list">
+              <li class="about-record-row">
+                <a href="/changelog/">Changelog</a>
+                {latestVersion && <span class="about-record-meta">{latestVersion}</span>}
+              </li>
+              <li class="about-record-row">
+                <a href="/privacy/">Privacy policy</a>
+              </li>
+              <li class="about-record-row">
+                <a href="/terms/">Terms of service</a>
+              </li>
+              <li class="about-record-row">
+                <a href={LEGAL_HISTORY_PATH}>Policy history</a>
+              </li>
+              <li class="about-record-row">
+                <a href="/favicon.svg" download="docket-icon.svg">
+                  Docket icon
+                </a>
+                <span class="about-record-meta">SVG</span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </article>
     </div>
   </section>

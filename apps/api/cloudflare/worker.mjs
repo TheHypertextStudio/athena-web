@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import {
-  PRIMARY_IDLE_TIMEOUT_MS,
+  IDLE_TIMEOUT_MS,
   createContainerController,
   routeWithFailover,
 } from './container-lifecycle.mjs';
@@ -23,7 +23,7 @@ export class DocketApiContainer extends DurableObject {
     if (ctx.container?.running) {
       void ctx.blockConcurrencyWhile(async () => {
         await this.routeMail();
-        await this.keepWarm(PRIMARY_IDLE_TIMEOUT_MS);
+        await this.keepWarm(IDLE_TIMEOUT_MS);
         this.controller.attachMonitor();
       });
     }
@@ -38,8 +38,8 @@ export class DocketApiContainer extends DurableObject {
     }
   }
 
-  /** Ask Cloudflare to keep the container between requests. Serving matters more, so a refusal is only logged. */
-  async keepWarm(timeoutMs = PRIMARY_IDLE_TIMEOUT_MS) {
+  /** Ask Cloudflare to keep the active container between requests. Serving matters more, so a refusal is only logged. */
+  async keepWarm(timeoutMs = IDLE_TIMEOUT_MS) {
     try {
       await this.ctx.container.setInactivityTimeout(timeoutMs);
     } catch (error) {
@@ -53,7 +53,7 @@ export class DocketApiContainer extends DurableObject {
   }
 }
 
-/** Worker entrypoint routing production API traffic into primary with standby failover during rollouts. */
+/** Worker entrypoint routing production API traffic to the preferred active slot with symmetric failover. */
 export default {
   async fetch(request, env) {
     return routeWithFailover(request, env);

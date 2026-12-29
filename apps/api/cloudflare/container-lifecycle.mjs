@@ -1,18 +1,17 @@
 export const CONTAINER_PORT = 8080;
 
 /**
- * How long the primary container outlives its last request. The scheduler calls the API every minute,
- * so ten minutes keeps one warm process serving without paying for idle restarts.
+ * How long the active container outlives its last request. The scheduler calls the API every minute,
+ * so ten minutes keeps the one active container warm while the inactive slot stays stopped.
  */
-export const PRIMARY_IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+export const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 
-/**
- * How long the deploy-only standby container stays alive after taking failover traffic. Three minutes
- * covers a gradual container replacement while shutting standby down promptly once primary recovers.
- */
-export const STANDBY_IDLE_TIMEOUT_MS = 3 * 60 * 1000;
+/** Backward-compatible alias for IDLE_TIMEOUT_MS. */
+export const PRIMARY_IDLE_TIMEOUT_MS = IDLE_TIMEOUT_MS;
 
-export const PRIMARY_FAILOVER_BUDGET_MS = 6_000;
+/** Backward-compatible alias for IDLE_TIMEOUT_MS. */
+export const STANDBY_IDLE_TIMEOUT_MS = IDLE_TIMEOUT_MS;
+
 export const FINAL_STARTUP_BUDGET_MS = 22_000;
 export const STARTUP_POLL_INITIAL_MS = 250;
 export const STARTUP_POLL_MAX_MS = 1_000;
@@ -21,6 +20,7 @@ export const MAX_FAILOVER_CLONE_BYTES = 5 * 1024 * 1024;
 export const HEADER_FAILOVER_ALLOWED = 'x-docket-failover-allowed';
 export const HEADER_CONTAINER_SLOT = 'x-docket-container-slot';
 export const HEADER_CONTAINER_UNAVAILABLE = 'x-docket-container-unavailable';
+export const HEADER_SLOT_PROBE = 'x-docket-slot-probe';
 
 export const CONTAINER_SLOTS = ['primary', 'standby'];
 
@@ -45,6 +45,7 @@ const INTERNAL_HEADERS = [
   HEADER_FAILOVER_ALLOWED,
   HEADER_CONTAINER_SLOT,
   HEADER_CONTAINER_UNAVAILABLE,
+  HEADER_SLOT_PROBE,
 ];
 
 /** Error thrown when a container cannot become ready within the caller's startup deadline. */
@@ -139,8 +140,9 @@ function buildForwardedRequest(request) {
   targetUrl.host = 'container';
 
   const headers = new Headers(request.headers);
-  headers.delete(HEADER_FAILOVER_ALLOWED);
-  headers.delete(HEADER_CONTAINER_SLOT);
+  for (const header of INTERNAL_HEADERS) {
+    headers.delete(header);
+  }
   if (!headers.has('x-forwarded-host')) {
     headers.set('x-forwarded-host', incomingUrl.host);
   }
@@ -172,11 +174,11 @@ export function createContainerController(options) {
     sleep = defaultSleep,
     portNumber = CONTAINER_PORT,
     timings,
+    logger = console,
   } = options;
 
-  const primaryIdleTimeoutMs = timings?.primaryIdleTimeoutMs ?? PRIMARY_IDLE_TIMEOUT_MS;
-  const standbyIdleTimeoutMs = timings?.standbyIdleTimeoutMs ?? STANDBY_IDLE_TIMEOUT_MS;
-  const primaryFailoverBudgetMs = timings?.primaryFailoverBudgetMs ?? PRIMARY_FAILOVER_BUDGET_MS;
+  const idleTimeoutDefaultMs =
+    timings?.idleTimeoutMs ?? timings?.primaryIdleTimeoutMs ?? IDLE_TIMEOUT_MS;
   const finalStartupBudgetMs = timings?.finalStartupBudgetMs ?? FINAL_STARTUP_BUDGET_MS;
   const pollInitialMs = timings?.pollInitialMs ?? STARTUP_POLL_INITIAL_MS;
   const pollMaxMs = timings?.pollMaxMs ?? STARTUP_POLL_MAX_MS;
@@ -203,8 +205,37 @@ export function createContainerController(options) {
     return true;
   }
 
-  async function startContainerIfStopped(deadline, backoffRef) {
-    if (container.running) return true;
+  async function probeWarmPort(idleTimeoutMs) {
+    if (!container) {
+      throw new Error('Cloudflare Container binding is not attached to DocketApiContainer');
+    }
+    const port = container.getTcpPort(portNumber);
+    if (container.running && ready) {
+      return port;
+    }
+    if (!container.running) {
+      ready = false;
+      return undefined;
+    }
+    try {
+      const probe = await port.fetch(new Request('http://container/v1/health'));
+      await probe.body?.cancel();
+      if (probe.status > 0) {
+        attachMonitor();
+        await keepWarm(idleTimeoutMs);
+        ready = true;
+        return port;
+      }
+    } catch {
+      ready = false;
+      return undefined;
+    }
+    ready = false;
+    return undefined;
+  }
+
+  async function startContainerIfStopped(deadline, backoffRef, slot, forceStart) {
+    if (container.running && !forceStart) return true;
     await routeMail();
     try {
       await container.start({
@@ -216,6 +247,11 @@ export function createContainerController(options) {
       if (isAlreadyRunningError(error)) return true;
       if (!isRetryableContainerError(error)) throw error;
       ready = false;
+      logger.warn('Retrying container start after transient error', {
+        slot,
+        running: Boolean(container.running),
+        error: getErrorMessage(error),
+      });
       await sleepWithCap(backoffRef.ms, deadline);
       backoffRef.ms = Math.min(backoffRef.ms * 2, pollMaxMs);
       return false;
@@ -227,38 +263,50 @@ export function createContainerController(options) {
     while (now() < deadline) {
       if (!container.running) {
         ready = false;
-        return undefined;
+        return { port: undefined, forceStart: false };
       }
       try {
         const probe = await port.fetch(new Request('http://container/v1/health'));
         await probe.body?.cancel();
         if (probe.status > 0) {
           ready = true;
-          return port;
+          return { port, forceStart: false };
         }
-      } catch {
+      } catch (error) {
+        const message = getErrorMessage(error);
+        if (message.includes('not running')) {
+          ready = false;
+          return { port: undefined, forceStart: true };
+        }
         if (!container.running) {
           ready = false;
-          return undefined;
+          return { port: undefined, forceStart: false };
         }
       }
       if (!(await sleepWithCap(backoffMs, deadline))) break;
       backoffMs = Math.min(backoffMs * 2, pollMaxMs);
     }
-    return undefined;
+    return { port: undefined, forceStart: false };
   }
 
-  async function startAndWait(deadline, idleTimeoutMs) {
+  async function startAndWait(deadline, idleTimeoutMs, slot) {
     const port = container.getTcpPort(portNumber);
     const backoffRef = { ms: pollInitialMs };
+    let forceStart = false;
     while (now() < deadline) {
-      const started = await startContainerIfStopped(deadline, backoffRef);
+      const started = await startContainerIfStopped(deadline, backoffRef, slot, forceStart);
       if (!started) continue;
+      forceStart = false;
       attachMonitor();
       await keepWarm(idleTimeoutMs);
-      const readyPort = await waitForReadyPort(port, deadline);
-      if (readyPort) return readyPort;
+      const result = await waitForReadyPort(port, deadline);
+      if (result.port) return result.port;
+      forceStart = result.forceStart;
     }
+    logger.warn('Container startup deadline exceeded', {
+      slot,
+      running: Boolean(container.running),
+    });
     throw new ContainerUnavailableError(
       'API container did not become ready before the startup deadline',
     );
@@ -269,7 +317,8 @@ export function createContainerController(options) {
       throw new Error('Cloudflare Container binding is not attached to DocketApiContainer');
     }
     const budgetMs = ensureOptions?.budgetMs ?? finalStartupBudgetMs;
-    const idleTimeoutMs = ensureOptions?.idleTimeoutMs ?? primaryIdleTimeoutMs;
+    const idleTimeoutMs = ensureOptions?.idleTimeoutMs ?? idleTimeoutDefaultMs;
+    const slot = ensureOptions?.slot ?? 'primary';
     const deadline = now() + budgetMs;
 
     while (true) {
@@ -277,7 +326,7 @@ export function createContainerController(options) {
         return container.getTcpPort(portNumber);
       }
       if (!readyPromise) {
-        const attempt = startAndWait(deadline, idleTimeoutMs).finally(() => {
+        const attempt = startAndWait(deadline, idleTimeoutMs, slot).finally(() => {
           readyPromise = undefined;
         });
         readyPromise = attempt;
@@ -294,17 +343,45 @@ export function createContainerController(options) {
     }
   }
 
+  async function handleSlotProbe(slot) {
+    try {
+      const port = await probeWarmPort(idleTimeoutDefaultMs);
+      if (port) {
+        return Response.json({ ready: true, slot }, { status: 200 });
+      }
+      return buildContainerUnavailableResponse({ internal: true });
+    } catch (error) {
+      if (isRetryableContainerError(error)) {
+        return buildContainerUnavailableResponse({ internal: true });
+      }
+      throw error;
+    }
+  }
+
   async function handleRequest(request) {
-    const failoverAllowed = request.headers.get(HEADER_FAILOVER_ALLOWED) === '1';
     const slot = request.headers.get(HEADER_CONTAINER_SLOT) || 'primary';
-    const budgetMs = failoverAllowed ? primaryFailoverBudgetMs : finalStartupBudgetMs;
-    const idleTimeoutMs = slot === 'standby' ? standbyIdleTimeoutMs : primaryIdleTimeoutMs;
+    if (request.headers.get(HEADER_SLOT_PROBE) === '1') {
+      return handleSlotProbe(slot);
+    }
+
+    const failoverAllowed = request.headers.get(HEADER_FAILOVER_ALLOWED) === '1';
     const isBodyless = request.method === 'GET' || request.method === 'HEAD';
-    const deadline = now() + budgetMs;
+    const deadline = now() + finalStartupBudgetMs;
 
     let port;
     try {
-      port = await ensureRunning({ budgetMs, idleTimeoutMs });
+      if (failoverAllowed) {
+        port = await probeWarmPort(idleTimeoutDefaultMs);
+        if (!port) {
+          return buildContainerUnavailableResponse({ internal: true });
+        }
+      } else {
+        port = await ensureRunning({
+          budgetMs: finalStartupBudgetMs,
+          idleTimeoutMs: idleTimeoutDefaultMs,
+          slot,
+        });
+      }
     } catch (error) {
       if (isRetryableContainerError(error)) {
         return buildContainerUnavailableResponse({ internal: true });
@@ -327,7 +404,11 @@ export function createContainerController(options) {
       return buildContainerUnavailableResponse({ internal: true });
     }
     try {
-      const retryPort = await ensureRunning({ budgetMs: remainingMs, idleTimeoutMs });
+      const retryPort = await ensureRunning({
+        budgetMs: remainingMs,
+        idleTimeoutMs: idleTimeoutDefaultMs,
+        slot,
+      });
       return await retryPort.fetch(buildForwardedRequest(request));
     } catch (error) {
       if (isRetryableContainerError(error)) {
@@ -354,10 +435,15 @@ function canCloneForFailover(request) {
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= MAX_FAILOVER_CLONE_BYTES;
 }
 
+function otherSlotOf(slot) {
+  return slot === 'primary' ? 'standby' : 'primary';
+}
+
 function withSlotHeaders(request, slot, failoverAllowed) {
   const headers = new Headers(request.headers);
-  headers.delete(HEADER_FAILOVER_ALLOWED);
-  headers.delete(HEADER_CONTAINER_SLOT);
+  for (const header of INTERNAL_HEADERS) {
+    headers.delete(header);
+  }
   headers.set(HEADER_CONTAINER_SLOT, slot);
   if (failoverAllowed) {
     headers.set(HEADER_FAILOVER_ALLOWED, '1');
@@ -370,15 +456,53 @@ function getSlotStub(env, slot) {
   return env.DOCKET_API_CONTAINER.get(id);
 }
 
-/** Route incoming API traffic to primary and fail over to standby only when primary is unavailable. */
-export async function routeWithFailover(request, env) {
-  const cloneable = canCloneForFailover(request);
-  if (!cloneable) {
+function isAvailableResponse(response) {
+  return !(response.status === 503 && response.headers.get(HEADER_CONTAINER_UNAVAILABLE) === '1');
+}
+
+async function probeSlotReady(env, slot) {
+  const headers = new Headers({
+    [HEADER_CONTAINER_SLOT]: slot,
+    [HEADER_SLOT_PROBE]: '1',
+  });
+  try {
+    const response = await getSlotStub(env, slot).fetch(
+      new Request('http://docket-slot.internal/__slot_ready', {
+        method: 'GET',
+        headers,
+      }),
+    );
+    await response.body?.cancel();
+    return response.status === 200;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Create a symmetric active-slot failover router that remembers the last healthy slot in isolate
+ * memory so steady-state traffic avoids probing an inactive slot.
+ */
+export function createFailoverRouter(initialSlot = 'primary') {
+  let preferredSlot = initialSlot === 'standby' ? 'standby' : 'primary';
+
+  async function routeLargeUpload(request, env, preferred, other) {
+    let targetSlot = other;
+    if (await probeSlotReady(env, preferred)) {
+      targetSlot = preferred;
+    } else if (await probeSlotReady(env, other)) {
+      targetSlot = other;
+    }
     try {
-      const response = await getSlotStub(env, 'primary').fetch(
-        withSlotHeaders(request, 'primary', false),
+      const response = await getSlotStub(env, targetSlot).fetch(
+        withSlotHeaders(request, targetSlot, false),
       );
-      return stripInternalHeaders(response);
+      if (isAvailableResponse(response)) {
+        preferredSlot = targetSlot;
+        return stripInternalHeaders(response);
+      }
+      await response.body?.cancel();
+      return buildContainerUnavailableResponse({ internal: false });
     } catch (error) {
       if (isRetryableContainerError(error)) {
         return buildContainerUnavailableResponse({ internal: false });
@@ -387,35 +511,77 @@ export async function routeWithFailover(request, env) {
     }
   }
 
-  const isBodyless = request.method === 'GET' || request.method === 'HEAD';
-  const fallbackSource = isBodyless ? null : request.clone();
-  let primaryResponse;
-  try {
-    primaryResponse = await getSlotStub(env, 'primary').fetch(
-      withSlotHeaders(request, 'primary', true),
-    );
-    if (primaryResponse.headers.get(HEADER_CONTAINER_UNAVAILABLE) !== '1') {
-      await fallbackSource?.body?.cancel();
-      return stripInternalHeaders(primaryResponse);
+  async function fetch(request, env) {
+    const preferred = preferredSlot;
+    const other = otherSlotOf(preferred);
+
+    if (!canCloneForFailover(request)) {
+      return routeLargeUpload(request, env, preferred, other);
     }
-    await primaryResponse.body?.cancel();
-  } catch (error) {
-    if (!isRetryableContainerError(error)) {
-      await fallbackSource?.body?.cancel();
-      throw error;
+
+    const isBodyless = request.method === 'GET' || request.method === 'HEAD';
+    const fallbackSource = isBodyless ? null : request.clone();
+
+    try {
+      const firstResponse = await getSlotStub(env, preferred).fetch(
+        withSlotHeaders(request, preferred, true),
+      );
+      if (isAvailableResponse(firstResponse)) {
+        await fallbackSource?.body?.cancel();
+        return stripInternalHeaders(firstResponse);
+      }
+      await firstResponse.body?.cancel();
+    } catch (error) {
+      if (!isRetryableContainerError(error)) {
+        await fallbackSource?.body?.cancel();
+        throw error;
+      }
     }
+
+    try {
+      const secondResponse = await getSlotStub(env, other).fetch(
+        withSlotHeaders(fallbackSource ?? request, other, false),
+      );
+      if (isAvailableResponse(secondResponse)) {
+        preferredSlot = other;
+        return stripInternalHeaders(secondResponse);
+      }
+      await secondResponse.body?.cancel();
+    } catch (error) {
+      if (!isRetryableContainerError(error)) {
+        throw error;
+      }
+    }
+
+    if (isBodyless) {
+      try {
+        const finalResponse = await getSlotStub(env, preferred).fetch(
+          withSlotHeaders(request, preferred, false),
+        );
+        if (isAvailableResponse(finalResponse)) {
+          preferredSlot = preferred;
+          return stripInternalHeaders(finalResponse);
+        }
+        await finalResponse.body?.cancel();
+      } catch (error) {
+        if (!isRetryableContainerError(error)) {
+          throw error;
+        }
+      }
+    }
+
+    return buildContainerUnavailableResponse({ internal: false });
   }
 
-  try {
-    const standbySource = fallbackSource ?? request;
-    const standbyResponse = await getSlotStub(env, 'standby').fetch(
-      withSlotHeaders(standbySource, 'standby', false),
-    );
-    return stripInternalHeaders(standbyResponse);
-  } catch (error) {
-    if (isRetryableContainerError(error)) {
-      return buildContainerUnavailableResponse({ internal: false });
-    }
-    throw error;
-  }
+  return {
+    fetch,
+    getPreferredSlot: () => preferredSlot,
+  };
+}
+
+const defaultRouter = createFailoverRouter('primary');
+
+/** Route incoming API traffic to the preferred active slot with symmetric failover. */
+export async function routeWithFailover(request, env) {
+  return defaultRouter.fetch(request, env);
 }

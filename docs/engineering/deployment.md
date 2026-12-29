@@ -644,10 +644,10 @@ commits that do not contain the live `docket-revision` unless `allow_rollback` i
 releases the API, releases `docket-athena-runner`, verifies the runner matches the API revision, and releases the web
 app.
 
-`docket-api-production` uses a gradual `[50, 100]` container rollout with automatic `primary` to `standby` failover
-during replacement. Normal traffic hits only `primary` (which stays warm for 10 minutes), while `standby` boots only
-during rollout gaps and shuts down after 3 minutes of idleness so deploys do not drop traffic or increase steady-state
-container count.
+`docket-api-production` uses a gradual `[50, 100]` container rollout with symmetric `primary` / `standby` active-slot
+failover and per-isolate stickiness. Each Worker isolate sends traffic straight to the last healthy slot using a
+zero-wait warm-only check; when a rollout replaces that slot, traffic fails over immediately to the other slot and
+sticks there (10-minute idle timeout), leaving the inactive slot stopped with one active container in steady state.
 
 Turn on `web_only` when a commit changes only the web app. The workflow then skips the migrations, API, and runner, and
 it stops if the live API lacks code from that commit. To undo a web release, run it again with `web_only` and the

@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor SlackUser as Person in Slack
+    participant Slack as Slack API
+    participant Edge as Docket Ingest and Relay
+    participant Core as Docket Work Core
+    actor WebUser as Person in Docket Web
+
+    SlackUser ->> Slack: Invoke Capture shortcut or add capture reaction
+    Slack ->> Edge: Send signed interaction or event payload
+    Edge ->> Edge: Verify v0 signature and append inbound_event row
+    Edge -->> Slack: Return HTTP 200 within 3 seconds
+    Edge ->> Slack: Open Quick Capture modal with channel binding defaults
+    SlackUser ->> Slack: Confirm title, destination, and optional Add to Today
+    Slack ->> Edge: Submit modal payload
+    Edge ->> Core: Commit Task, slack_thread attachment, and source-person author
+    Core -->> Edge: Return canonical Task ID and current state
+    Edge ->> Slack: Post one compact Live Anchor Card in the thread (chat.postMessage)
+
+    WebUser ->> Core: Update status, assignee, or target date in Docket
+    Core ->> Edge: Emit canonical task change event
+    Edge ->> Edge: Coalesce rapid edits over 15 to 30 seconds
+    Edge ->> Slack: Update existing Anchor Card in place (chat.update)
+
+    WebUser ->> Core: Complete the Task in Docket
+    Core ->> Edge: Emit completion event to Automations engine
+    Edge ->> Slack: Add white_check_mark reaction (slack.react)
+    Edge ->> Slack: Update Anchor Card to Done with optional concise receipt
+
+    SlackUser ->> Slack: Teammate pastes Docket Task URL in another channel
+    Slack ->> Edge: Send link_shared event
+    Edge ->> Core: Check target workspace membership and channel visibility
+
+    alt Authorized for the channel
+        Edge ->> Slack: Post public unfurl card with inline actions
+        Edge ->> Core: Append permission-checked linked-discussion row to Task Activity
+    else Private or cross-workspace target
+        Edge ->> Slack: Post ephemeral unfurl visible only to the requesting user
+    end

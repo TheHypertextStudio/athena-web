@@ -1,0 +1,54 @@
+flowchart LR
+
+    subgraph Slack["Slack surfaces"]
+        BotSurface["Workspace Bot Surface (Shortcuts, Anchor Cards, Link Unfurling, App Home, Channel Canvases, Workflow Steps)"]
+        UserSurface["Personal User Grant Surface (Presence and DND Sync, Optional Personal Stream and Reaction Capture)"]
+        FutureSurface["Reserved Future Surface (Slack AI Assistant Split-Pane - deferred)"]
+    end
+
+    subgraph Boundary["Docket API ingress and projection boundary"]
+        IngestEdge["Verified Webhook and Interaction Edge (inbound_event WAL)"]
+        Relay["Outbound Relay and Rate-Limit Queue"]
+        OAuthLink["Dual-Grant OAuth and Better Auth Identity Link"]
+        DedupGuard["Android com.Slack Dedup Guard"]
+    end
+
+    subgraph Core["Docket authoritative subsystems"]
+        WorkGraph["Work Graph and slack_thread Attachments"]
+        ActivityRail["Task Activity Rail"]
+        HubAttention["Hub Attention (Needs you, Working, Since)"]
+        Planning["Daily Planning and Work Schedule / Places"]
+        Automations["Automations Engine (on, when, then)"]
+        People["People and source-person Identities"]
+        Notifications["Notification Service (contact_point)"]
+        AthenaCore["Reserved Athena Agent Core (agent-surface-slack.ts - dormant)"]
+    end
+
+    BotSurface -->|"signed events and interactions"| IngestEdge
+    UserSurface -->|"signed user events"| IngestEdge
+    UserSurface -->|"optional token grant"| OAuthLink
+    BotSurface -->|"workspace bot grant"| OAuthLink
+    FutureSurface -.->|"deferred"| IngestEdge
+
+    IngestEdge -->|"deduplicated commands"| WorkGraph
+    IngestEdge -->|"linked URL references"| ActivityRail
+    IngestEdge -->|"decision and reply actions"| HubAttention
+    IngestEdge -->|"timer and plan actions"| Planning
+    IngestEdge -->|"slack event projections"| Automations
+    IngestEdge -->|"unlinked Slack speakers"| People
+    IngestEdge -->|"DM reply callbacks"| Notifications
+    IngestEdge -.->|"deferred"| AthenaCore
+    OAuthLink -->|"actor and workspace resolution"| IngestEdge
+    OAuthLink -->|"active workspace grant state"| DedupGuard
+
+    WorkGraph -->|"debounced Anchor Card updates"| Relay
+    WorkGraph -->|"linked Canvas projections"| Relay
+    HubAttention -->|"App Home view snapshots"| Relay
+    Planning -->|"status and DND updates"| Relay
+    Automations -->|"slack.postMessage, react, replyThread"| Relay
+    Notifications -->|"Slack DM contact_point delivery"| Relay
+    AthenaCore -.->|"deferred"| Relay
+
+    Relay -->|"chat.update, views.publish, unfurl, canvases"| BotSurface
+    Relay -->|"users.profile.set, dnd.setSnooze"| UserSurface
+    Relay -.->|"deferred"| FutureSurface

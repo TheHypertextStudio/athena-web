@@ -190,7 +190,8 @@ jobs:
           RELEASE_SHA: ${{ inputs.release_sha }}
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 12); do
+          # Immediate container rollouts plus cold start take ~90-120s, so poll for up to 3 minutes.
+          for attempt in $(seq 1 36); do
             headers="$(curl --silent --show-error --dump-header - --output /tmp/api-health.json \
               --max-time 20 'https://api.clearthedocket.com/v1/health' || true)"
             status="$(printf '%s' "$headers" | awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }')"

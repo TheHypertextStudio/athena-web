@@ -21,15 +21,16 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
       <p class="legal-eyebrow">About Docket</p>
       <h1 id="about-title">Why we are building one shared record for plans, days, and time.</h1>
       <p class="lead">
-        A short account of what broke in modern work software, how Docket handles it, and the
-        independent studio behind the product.
+        Why work software broke apart, how Docket and Athena fit together, and the independent
+        studio building both.
       </p>
     </div>
     <nav class="about-chapters" aria-label="Chapters">
       <a href="#why-work-broke-apart">I. Why work broke apart</a>
       <a href="#what-a-docket-is">II. What a docket is</a>
-      <a href="#hypertext-studio-and-athena">III. Hypertext Studio and Athena</a>
-      <a href="#contact-and-records">IV. Contact and records</a>
+      <a href="#docket-and-athena">III. Docket and Athena</a>
+      <a href="#hypertext-studio">IV. Hypertext Studio</a>
+      <a href="#contact-and-records">V. Contact and records</a>
     </nav>
   </section>
 
@@ -92,28 +93,56 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
         </div>
       </article>
 
-      <article class="about-act" id="hypertext-studio-and-athena">
+      <article class="about-act" id="docket-and-athena">
         <div class="about-act-lead">
           <p class="about-act-label">Act III</p>
-          <h2>Hypertext Studio and Athena</h2>
+          <h2>Docket and Athena</h2>
           <AboutIllustration variant="companions" />
         </div>
         <div class="about-act-body">
           <p>
-            Hypertext Studio builds Docket from Las Vegas. Direct subscriptions to Docket Pro and
-            Docket for Teams fund development, with no advertising and no data brokerage.
+            We build Docket alongside <a href={siteEnv.siblingUrl}>Athena</a>, a companion digital
+            chief of staff.
+          </p>
+          <div class="about-rule">
+            <h3>Two surfaces on one record</h3>
+            <p>
+              Docket holds plans, schedules, dependencies, and logged time. Athena reads from that
+              record to prepare briefings before meetings, weigh competing priorities, and draft
+              follow-up after decisions.
+            </p>
+          </div>
+          <div class="about-rule">
+            <h3>Optional by design</h3>
+            <p>
+              Docket works on its own with your team or your own connected assistant. Athena is open
+              by invite during early access and is included with Docket Pro and Docket for Teams at
+              launch.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <article class="about-act" id="hypertext-studio">
+        <div class="about-act-lead">
+          <p class="about-act-label">Act IV</p>
+          <h2>Hypertext Studio</h2>
+        </div>
+        <div class="about-act-body">
+          <p>
+            Hypertext Studio is an independent software studio in Las Vegas that designs, builds,
+            and operates Docket and Athena.
           </p>
           <p>
-            Alongside Docket, we build <a href={siteEnv.siblingUrl}>Athena</a>, an assistant for
-            briefings, preparation, and follow-through. Docket stores the shared record of work, and
-            Athena helps people review it before the day starts and after plans change.
+            Direct subscriptions to Docket Pro and Docket for Teams fund development, with no
+            advertising and no data brokerage. Workspace records stay exportable at any time.
           </p>
         </div>
       </article>
 
       <article class="about-act" id="contact-and-records">
         <div class="about-act-lead">
-          <p class="about-act-label">Act IV</p>
+          <p class="about-act-label">Act V</p>
           <h2>Contact and records</h2>
         </div>
         <div class="about-act-body about-records-stack">

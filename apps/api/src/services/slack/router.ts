@@ -13,6 +13,7 @@
  */
 import type { SlackClient } from '@docket/integrations';
 
+import type { AutomationEvent } from '../../lib/automation/event';
 import {
   registerSlackCommandHandler,
   registerSlackInteractionHandler,
@@ -65,6 +66,7 @@ import {
   defaultResolveBotClient,
   extractActionValue,
   notifyEphemeral,
+  parseShortcutEnvelope,
   parseSlackTsMs,
   readNestedString,
   readString,
@@ -72,10 +74,21 @@ import {
   type QuickCaptureOrgContext,
 } from './router-context';
 import {
+  dispatchSlackAutomationEvent,
   handleAppHomeOpenedEvent,
+  handleAppMentionEvent,
+  handleBoundThreadMessageEvent,
+  handleHuddleEndedEvent,
   handleLinkSharedEvent,
   handleReactionCaptureEvent,
 } from './router-events';
+import { dispatchWorkflowStepExecute } from './router-workflow';
+import type { ingestBoundThreadReply } from './bound-threads';
+import type {
+  executeCreateWorkItemStep,
+  executeRequestDecisionStep,
+  executeStartProcessStep,
+} from './workflow-steps';
 import {
   handleUnfurlAction,
   UNFURL_ACTION_IDS,
@@ -86,6 +99,7 @@ import {
 } from './unfurl';
 
 export type { QuickCaptureOrgContext, QuickCaptureTeamOption } from './router-context';
+export { dispatchSlackAutomationEvent };
 
 /** Action ID used on Live Anchor Card overflow menus. */
 export const ANCHOR_CARD_OVERFLOW_ACTION_ID = 'docket_anchor_card_overflow';
@@ -135,6 +149,12 @@ export interface SlackRouterDeps {
     input: HandleSlackLinkSharedInput,
   ) => Promise<HandleSlackLinkSharedResult>;
   readonly handleCommand?: (input: SlackCommandPayload) => Promise<SlackCommandDispatchResult>;
+  readonly ownBotUserId?: string;
+  readonly ingestBoundThreadReply?: typeof ingestBoundThreadReply;
+  readonly dispatchAutomationEvent?: (event: AutomationEvent | null) => Promise<boolean>;
+  readonly executeCreateWorkItemStep?: typeof executeCreateWorkItemStep;
+  readonly executeStartProcessStep?: typeof executeStartProcessStep;
+  readonly executeRequestDecisionStep?: typeof executeRequestDecisionStep;
 }
 
 /** Normalized Slack Events API input passed to {@link routeSlackInboundEvent}. */
@@ -148,7 +168,13 @@ export interface SlackInboundEventInput {
 /** Structured outcome returned by {@link routeSlackInboundEvent}. */
 export interface SlackInboundEventResult {
   readonly handled: boolean;
-  readonly action?: 'app_home_opened' | 'link_shared' | 'reaction_capture';
+  readonly action?:
+    | 'app_home_opened'
+    | 'link_shared'
+    | 'reaction_capture'
+    | 'bound_thread_reply'
+    | 'mention'
+    | 'huddle_ended';
   readonly matched?: boolean;
   readonly reason?: string;
 }
@@ -173,18 +199,6 @@ interface PostAnchorCardArgs {
   readonly deps: SlackRouterDeps;
 }
 
-interface ParsedShortcutEnvelope {
-  readonly teamId: string;
-  readonly slackUserId: string;
-  readonly triggerId: string;
-  readonly channelId: string;
-  readonly channelName: string;
-  readonly messageTs: string;
-  readonly threadTs: string;
-  readonly messageText: string;
-  readonly authorSlackUserId: string | null;
-}
-
 interface ViewSubmitContext {
   readonly view: Record<string, unknown>;
   readonly teamId: string;
@@ -198,27 +212,6 @@ const UNHANDLED_INTERACTION: SlackInteractionDispatchResult = {
   status: 200,
   body: { ok: true, handled: false },
 };
-
-function parseShortcutEnvelope(payload: Record<string, unknown>): ParsedShortcutEnvelope | null {
-  const teamId = readNestedString(payload, 'team', 'id');
-  const slackUserId = readNestedString(payload, 'user', 'id');
-  const triggerId = readString(payload, 'trigger_id');
-  const channelId = readNestedString(payload, 'channel', 'id');
-  const message = asRecord(payload['message']);
-  const messageTs = readString(message, 'ts');
-  if (!teamId || !slackUserId || !triggerId || !channelId || !messageTs) return null;
-  return {
-    teamId,
-    slackUserId,
-    triggerId,
-    channelId,
-    channelName: readNestedString(payload, 'channel', 'name') ?? channelId,
-    messageTs,
-    threadTs: readString(message, 'thread_ts') ?? messageTs,
-    messageText: readString(message, 'text') ?? '',
-    authorSlackUserId: readString(message, 'user') ?? null,
-  };
-}
 
 function parseUnfurlActionInput(ctx: BlockActionContext): HandleUnfurlActionInput | null {
   if (!ctx.channelId) return null;
@@ -509,6 +502,9 @@ export async function routeSlackInteraction(
   if (type === 'view_submission') {
     return dispatchViewSubmission(input.payload, input.receivedAt, deps);
   }
+  if (type === 'workflow_step_execute') {
+    return dispatchWorkflowStepExecute(input.payload, input.receivedAt, deps);
+  }
   return UNHANDLED_INTERACTION;
 }
 
@@ -527,6 +523,9 @@ export async function routeSlackInboundEvent(
   if (eventType === 'app_home_opened') return handleAppHomeOpenedEvent(input, deps);
   if (eventType === 'link_shared') return handleLinkSharedEvent(input, deps);
   if (eventType === 'reaction_added') return handleReactionCaptureEvent(input, deps);
+  if (eventType === 'message') return handleBoundThreadMessageEvent(input, deps);
+  if (eventType === 'app_mention') return handleAppMentionEvent(input, deps);
+  if (eventType === 'huddle_ended') return handleHuddleEndedEvent(input, deps);
   return { handled: false, reason: 'unhandled_event_type' };
 }
 

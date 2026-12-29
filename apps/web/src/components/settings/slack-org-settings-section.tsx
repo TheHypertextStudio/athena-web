@@ -5,9 +5,9 @@
  *
  * @remarks
  * Owns workspace-level Slack bot status, Focus privacy ceiling, default capture emoji (any
- * standard or custom emoji), public unfurl and Canvas refresh toggles, and a reserved slot for
- * Wave 3 channel-to-work-object bindings. Personal `xoxp-` presence toggles live separately in
- * {@link SlackPersonalSettingsSection}.
+ * standard or custom emoji), and public unfurl and Canvas refresh toggles, and composes
+ * {@link SlackChannelBindingsSection} for channel-to-work-object bindings. Personal `xoxp-`
+ * presence toggles live separately in {@link SlackPersonalSettingsSection}.
  */
 import { MessageSquare } from '@docket/ui/icons';
 import {
@@ -28,6 +28,7 @@ import { useApiMutation, useApiQuery } from '@/lib/query';
 import { CardNote } from './card-note';
 import { SettingRow } from './setting-row';
 import { SettingsGroup } from './settings-group';
+import { SlackChannelBindingsSection } from './slack-channel-bindings-section';
 import {
   COMMON_CAPTURE_EMOJIS,
   formatEmojiLabel,
@@ -154,11 +155,6 @@ function OrgFeatureSwitches({ view, disabled, onPatch }: OrgControlsBodyProps): 
             }}
           />
         }
-      />
-      <SettingRow
-        label="Channel bindings"
-        description="Bind Slack channels to a Project, Initiative, Program, or Team for capture defaults and Canvas updates."
-        trailing={<Badge variant="secondary">Coming soon</Badge>}
       />
     </>
   );
@@ -317,23 +313,26 @@ export function SlackOrgSettingsSection({
     : 'Workspace bot for Anchor Cards, link previews, and capture defaults.';
 
   return (
-    <SettingsGroup
-      title="Slack"
-      icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
-      description={description}
-      action={
-        <OrgSettingsAction status={view.status} canManage={canManage} onConnect={onConnect} />
-      }
-      body="rows"
-      footer={<OrgSettingsFooter view={view} canManage={canManage} />}
-    >
-      <OrgControlsBody
-        view={view}
-        disabled={!canManage || view.status === 'disconnected' || update.isPending}
-        onPatch={(patch) => {
-          update.mutate(patch);
-        }}
-      />
-    </SettingsGroup>
+    <div className="flex flex-col gap-6">
+      <SettingsGroup
+        title="Slack"
+        icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
+        description={description}
+        action={
+          <OrgSettingsAction status={view.status} canManage={canManage} onConnect={onConnect} />
+        }
+        body="rows"
+        footer={<OrgSettingsFooter view={view} canManage={canManage} />}
+      >
+        <OrgControlsBody
+          view={view}
+          disabled={!canManage || view.status === 'disconnected' || update.isPending}
+          onPatch={(patch) => {
+            update.mutate(patch);
+          }}
+        />
+      </SettingsGroup>
+      <SlackChannelBindingsSection orgId={orgId} canManage={canManage} />
+    </div>
   );
 }

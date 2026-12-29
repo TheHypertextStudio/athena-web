@@ -2,7 +2,17 @@
  * `@docket/api` — Slack Events API inner-event dispatchers (`app_home_opened`, `link_shared`,
  * `reaction_added`).
  */
+import {
+  projectSlackBoundThreadReply,
+  projectSlackHuddleEnded,
+  projectSlackMention,
+  projectSlackReactionAdded,
+  type AutomationEvent,
+} from '../../lib/automation/event';
+import { runAutomationsForEvent } from '../../lib/automation/runtime';
+import { isSlackBotEcho } from '../../lib/slack-app';
 import { publishAppHome, resolveSlackCaller } from './app-home';
+import { ingestBoundThreadReply } from './bound-threads';
 import { matchesCaptureEmoji, openQuickCaptureModal } from './capture';
 import {
   asRecord,
@@ -88,6 +98,181 @@ export async function handleLinkSharedEvent(
   return { handled: true, action: 'link_shared' };
 }
 
+/**
+ * Dispatch a projected `source: 'slack'` automation event through the automation runtime.
+ *
+ * @param event - Projected automation event (or `null` when suppressed as a bot echo).
+ * @returns `true` when the event was dispatched, or `false` when suppressed.
+ */
+export async function dispatchSlackAutomationEvent(
+  event: AutomationEvent | null,
+): Promise<boolean> {
+  if (!event) return false;
+  await runAutomationsForEvent(event);
+  return true;
+}
+
+function readEventMeta(event: Record<string, unknown>): {
+  readonly botId?: string;
+  readonly subtype?: string;
+  readonly slackUserId?: string;
+} {
+  const botId = readString(event, 'bot_id');
+  const subtype = readString(event, 'subtype');
+  const slackUserId = readString(event, 'user');
+  return {
+    ...(botId ? { botId } : {}),
+    ...(subtype ? { subtype } : {}),
+    ...(slackUserId ? { slackUserId } : {}),
+  };
+}
+
+interface ParsedThreadReplyEvent {
+  readonly channelId: string;
+  readonly messageTs: string;
+  readonly threadTs: string;
+  readonly slackUserId: string;
+  readonly text: string;
+}
+
+function parseThreadReplyEvent(event: Record<string, unknown>): ParsedThreadReplyEvent | null {
+  const channelId = readString(event, 'channel');
+  const messageTs = readString(event, 'ts');
+  const threadTs = readString(event, 'thread_ts');
+  const slackUserId = readString(event, 'user');
+  if (!channelId || !messageTs || !threadTs || threadTs === messageTs || !slackUserId) {
+    return null;
+  }
+  return { channelId, messageTs, threadTs, slackUserId, text: readString(event, 'text') ?? '' };
+}
+
+/** Route a `message` event inside a thread to opt-in bound-thread ingestion and automations. */
+export async function handleBoundThreadMessageEvent(
+  input: SlackInboundEventInput,
+  deps: SlackRouterDeps,
+): Promise<SlackInboundEventResult> {
+  if (isSlackBotEcho({ event: input.event }, deps.ownBotUserId)) {
+    return { handled: false, reason: 'bot_echo' };
+  }
+  const parsed = parseThreadReplyEvent(input.event);
+  if (!parsed) return { handled: false, reason: 'not_a_thread_reply' };
+  const result = await (deps.ingestBoundThreadReply ?? ingestBoundThreadReply)(
+    {
+      teamId: input.teamId,
+      channelId: parsed.channelId,
+      threadTs: parsed.threadTs,
+      messageTs: parsed.messageTs,
+      authorSlackUserId: parsed.slackUserId,
+      text: parsed.text,
+      trigger: 'plain_reply',
+      rawEvent: input.event,
+    },
+    ...(deps.ownBotUserId ? [{ ownBotUserId: deps.ownBotUserId }] : []),
+  );
+  if (!result.synced) {
+    return { handled: false, action: 'bound_thread_reply', reason: result.reason };
+  }
+  const automationEvent = projectSlackBoundThreadReply({
+    organizationId: result.organizationId,
+    taskId: result.taskId,
+    teamId: input.teamId,
+    channelId: parsed.channelId,
+    threadTs: parsed.threadTs,
+    messageTs: parsed.messageTs,
+    text: parsed.text,
+    occurredAt: new Date(input.nowMs ?? Date.now()),
+    ...(deps.ownBotUserId ? { ownBotUserId: deps.ownBotUserId } : {}),
+    ...readEventMeta(input.event),
+  });
+  await (deps.dispatchAutomationEvent ?? dispatchSlackAutomationEvent)(automationEvent);
+  return { handled: true, action: 'bound_thread_reply', matched: true };
+}
+
+/** Route an `app_mention` event into `source: 'slack'` automation rules after bot-echo filtering. */
+export async function handleAppMentionEvent(
+  input: SlackInboundEventInput,
+  deps: SlackRouterDeps,
+): Promise<SlackInboundEventResult> {
+  if (isSlackBotEcho({ event: input.event }, deps.ownBotUserId)) {
+    return { handled: false, reason: 'bot_echo' };
+  }
+  const channelId = readString(input.event, 'channel');
+  const messageTs = readString(input.event, 'ts');
+  const slackUserId = readString(input.event, 'user');
+  if (!channelId || !messageTs || !slackUserId) {
+    return { handled: false, reason: 'incomplete_mention' };
+  }
+  const caller = await (deps.resolveCaller ?? resolveSlackCaller)(input.teamId, slackUserId);
+  if (!caller) return { handled: false, reason: 'unlinked_user' };
+  const threadTs = readString(input.event, 'thread_ts') ?? messageTs;
+  const automationEvent = projectSlackMention({
+    organizationId: caller.organizationId,
+    teamId: input.teamId,
+    channelId,
+    threadTs,
+    messageTs,
+    text: readString(input.event, 'text') ?? '',
+    occurredAt: new Date(input.nowMs ?? Date.now()),
+    ...(deps.ownBotUserId ? { ownBotUserId: deps.ownBotUserId } : {}),
+    ...readEventMeta(input.event),
+  });
+  await (deps.dispatchAutomationEvent ?? dispatchSlackAutomationEvent)(automationEvent);
+  return { handled: true, action: 'mention', matched: true };
+}
+
+/** Route a `huddle_ended` event into `source: 'slack'` automation rules. */
+export async function handleHuddleEndedEvent(
+  input: SlackInboundEventInput,
+  deps: SlackRouterDeps,
+): Promise<SlackInboundEventResult> {
+  if (isSlackBotEcho({ event: input.event }, deps.ownBotUserId)) {
+    return { handled: false, reason: 'bot_echo' };
+  }
+  const channelId = readString(input.event, 'channel');
+  const messageTs = readString(input.event, 'ts');
+  const slackUserId = readString(input.event, 'user');
+  if (!channelId || !messageTs || !slackUserId) {
+    return { handled: false, reason: 'incomplete_huddle_ended' };
+  }
+  const caller = await (deps.resolveCaller ?? resolveSlackCaller)(input.teamId, slackUserId);
+  if (!caller) return { handled: false, reason: 'unlinked_user' };
+  const threadTs = readString(input.event, 'thread_ts') ?? messageTs;
+  const summary = readString(input.event, 'summary');
+  const automationEvent = projectSlackHuddleEnded({
+    organizationId: caller.organizationId,
+    teamId: input.teamId,
+    channelId,
+    threadTs,
+    messageTs,
+    occurredAt: new Date(input.nowMs ?? Date.now()),
+    ...(summary ? { summary } : {}),
+    ...(deps.ownBotUserId ? { ownBotUserId: deps.ownBotUserId } : {}),
+    ...readEventMeta(input.event),
+  });
+  await (deps.dispatchAutomationEvent ?? dispatchSlackAutomationEvent)(automationEvent);
+  return { handled: true, action: 'huddle_ended', matched: true };
+}
+
+async function emitReactionAutomation(
+  input: SlackInboundEventInput,
+  deps: SlackRouterDeps,
+  organizationId: string,
+  parsed: ParsedReactionEvent,
+): Promise<void> {
+  if (!deps.dispatchAutomationEvent) return;
+  const automationEvent = projectSlackReactionAdded({
+    organizationId,
+    teamId: input.teamId,
+    channelId: parsed.channelId,
+    messageTs: parsed.messageTs,
+    reaction: parsed.reactionName,
+    slackUserId: parsed.slackUserId,
+    occurredAt: new Date(input.nowMs ?? Date.now()),
+    ...(deps.ownBotUserId ? { ownBotUserId: deps.ownBotUserId } : {}),
+  });
+  await deps.dispatchAutomationEvent(automationEvent);
+}
+
 /** Match a `reaction_added` event against org/user capture emojis and open Quick Capture when triggered. */
 export async function handleReactionCaptureEvent(
   input: SlackInboundEventInput,
@@ -97,6 +282,7 @@ export async function handleReactionCaptureEvent(
   if (!parsed) return { handled: false, reason: 'incomplete_reaction' };
   const caller = await (deps.resolveCaller ?? resolveSlackCaller)(input.teamId, parsed.slackUserId);
   if (!caller) return { handled: false, reason: 'unlinked_user' };
+  await emitReactionAutomation(input, deps, caller.organizationId, parsed);
   const emojiConfig = await (deps.loadEmojiConfig ?? defaultLoadEmojiConfig)(caller);
   if (!matchesCaptureEmoji(parsed.reactionName, emojiConfig)) {
     return {

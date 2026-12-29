@@ -88,6 +88,43 @@ export function toRecordMap(
   return rec as Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 }
 
+/** Parsed Slack message shortcut envelope used by the Quick Capture dispatcher. */
+export interface ParsedShortcutEnvelope {
+  readonly teamId: string;
+  readonly slackUserId: string;
+  readonly triggerId: string;
+  readonly channelId: string;
+  readonly channelName: string;
+  readonly messageTs: string;
+  readonly threadTs: string;
+  readonly messageText: string;
+  readonly authorSlackUserId: string | null;
+}
+
+/** Parse a Slack `message_action` payload into a normalized shortcut envelope. */
+export function parseShortcutEnvelope(
+  payload: Record<string, unknown>,
+): ParsedShortcutEnvelope | null {
+  const teamId = readNestedString(payload, 'team', 'id');
+  const slackUserId = readNestedString(payload, 'user', 'id');
+  const triggerId = readString(payload, 'trigger_id');
+  const channelId = readNestedString(payload, 'channel', 'id');
+  const message = asRecord(payload['message']);
+  const messageTs = readString(message, 'ts');
+  if (!teamId || !slackUserId || !triggerId || !channelId || !messageTs) return null;
+  return {
+    teamId,
+    slackUserId,
+    triggerId,
+    channelId,
+    channelName: readNestedString(payload, 'channel', 'name') ?? channelId,
+    messageTs,
+    threadTs: readString(message, 'thread_ts') ?? messageTs,
+    messageText: readString(message, 'text') ?? '',
+    authorSlackUserId: readString(message, 'user') ?? null,
+  };
+}
+
 /** Read the submitted value from a Slack button or `static_select` / `overflow` action. */
 export function extractActionValue(action: Record<string, unknown>): string {
   const direct = readString(action, 'value');

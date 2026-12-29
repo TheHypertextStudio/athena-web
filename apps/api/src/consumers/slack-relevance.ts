@@ -21,7 +21,7 @@
  * `RoutableEvent.externalRecipients`, keeping `routing.ts` the single relevance authority.
  */
 import { actor, db, integration, threadParticipation } from '@docket/db';
-import { asRecord, slackMentionedUserIds, str } from '@docket/integrations';
+import { asRecord, slackMentionedUserIds, str, type SlackClient } from '@docket/integrations';
 import type { StreamRelevance } from '../contracts/stream';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
@@ -43,6 +43,16 @@ export interface SlackMessageFacts {
   readonly mentionedSlackIds: readonly string[];
   /** The user ids Slack says this delivery was authorized for (`authorizations[].user_id`). */
   readonly authorizedSlackIds: readonly string[];
+  /** Opaque `event_context` used to call `apps.event.authorizations.list` in multi-user workspaces. */
+  readonly eventContext?: string;
+}
+
+/** Optional authoritative authorization lookup options for {@link resolveSlackRecipients}. */
+export interface ResolveSlackRecipientsOptions {
+  /** Slack client carrying `authorizations:read` to query `apps.event.authorizations.list`. */
+  readonly slackClient?: Pick<SlackClient, 'appsEventAuthorizationsList'>;
+  /** Explicit `event_context` override when not already present on {@link SlackMessageFacts}. */
+  readonly eventContext?: string;
 }
 
 /**
@@ -58,17 +68,21 @@ export interface SlackMessageFacts {
  * @param payload - The raw inbound event payload.
  * @returns the facts, or `null` when the payload doesn't describe a Slack message in a channel.
  */
+function extractAuthorizedSlackIds(body: Record<string, unknown>): string[] {
+  const authorizations = Array.isArray(body['authorizations']) ? body['authorizations'] : [];
+  return authorizations.flatMap((entry) => {
+    const id = str(asRecord(entry), 'user_id');
+    return id ? [id] : [];
+  });
+}
+
 export function slackMessageFacts(payload: unknown): SlackMessageFacts | null {
   const body = asRecord(payload);
   const teamId = str(body, 'team_id');
   const ev = asRecord(body?.['event']);
   const channelId = str(ev, 'channel');
-  if (!teamId || !ev || !channelId) return null;
-  const authorizations = Array.isArray(body?.['authorizations']) ? body['authorizations'] : [];
-  const authorizedSlackIds = authorizations.flatMap((a) => {
-    const id = str(asRecord(a), 'user_id');
-    return id ? [id] : [];
-  });
+  if (!body || !teamId || !ev || !channelId) return null;
+  const eventContext = str(body, 'event_context');
   return {
     teamId,
     channelId,
@@ -77,7 +91,8 @@ export function slackMessageFacts(payload: unknown): SlackMessageFacts | null {
     ts: str(ev, 'ts') ?? null,
     authorSlackId: str(ev, 'user') ?? null,
     mentionedSlackIds: slackMentionedUserIds(str(ev, 'text') ?? ''),
-    authorizedSlackIds,
+    authorizedSlackIds: extractAuthorizedSlackIds(body),
+    ...(eventContext ? { eventContext } : {}),
   };
 }
 
@@ -149,55 +164,99 @@ export async function recordSlackParticipation(
     });
 }
 
+const MAX_AUTHORIZATION_PAGES = 10;
+
+async function fetchAuthoritativeDmRecipients(
+  slackClient: Pick<SlackClient, 'appsEventAuthorizationsList'>,
+  eventContext: string,
+): Promise<readonly string[]> {
+  const userIds = new Set<string>();
+  let cursor: string | undefined;
+  try {
+    for (let page = 0; page < MAX_AUTHORIZATION_PAGES; page += 1) {
+      const response = await slackClient.appsEventAuthorizationsList({
+        eventContext,
+        ...(cursor ? { cursor } : {}),
+      });
+      for (const entry of response.authorizations) {
+        if (entry.userId) userIds.add(entry.userId);
+      }
+      cursor = response.responseMetadata?.nextCursor;
+      if (!cursor) break;
+    }
+    return [...userIds];
+  } catch {
+    // Fail closed: never fan out a DM across users when authoritative lookup fails.
+    return [];
+  }
+}
+
+async function loadThreadParticipantIds(
+  organizationId: string,
+  facts: SlackMessageFacts,
+  nonAuthorIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (!facts.threadTs || nonAuthorIds.length === 0) return new Set();
+  const rows = await db
+    .select({ externalUserId: threadParticipation.externalUserId })
+    .from(threadParticipation)
+    .where(
+      and(
+        eq(threadParticipation.organizationId, organizationId),
+        eq(threadParticipation.provider, 'slack'),
+        eq(threadParticipation.externalWorkspaceId, facts.teamId),
+        eq(threadParticipation.channelId, facts.channelId),
+        eq(threadParticipation.threadTs, facts.threadTs),
+        inArray(threadParticipation.externalUserId, [...nonAuthorIds]),
+      ),
+    );
+  return new Set(rows.map((r) => r.externalUserId));
+}
+
+async function resolveDmAuthorizedIds(
+  isDm: boolean,
+  facts: SlackMessageFacts,
+  options: ResolveSlackRecipientsOptions,
+): Promise<readonly string[] | null> {
+  const eventContext = options.eventContext ?? facts.eventContext;
+  if (!isDm || !options.slackClient || !eventContext) return null;
+  return fetchAuthoritativeDmRecipients(options.slackClient, eventContext);
+}
+
 /**
  * Resolve which connected users a Slack message concerns, and why.
  *
  * @param organizationId - The org the (already routed) inbound event belongs to.
  * @param facts - The message facts.
  * @param connected - The workspace's Slack-id → Docket-user map ({@link connectedSlackUsers}).
+ * @param options - Optional `apps.event.authorizations.list` client for multi-user DM safety.
  * @returns `userId → reason`, strongest reason per user; empty when the message concerns nobody.
  */
 export async function resolveSlackRecipients(
   organizationId: string,
   facts: SlackMessageFacts,
   connected: ReadonlyMap<string, string>,
+  options: ResolveSlackRecipientsOptions = {},
 ): Promise<Map<string, StreamRelevance>> {
   const recipients = new Map<string, StreamRelevance>();
   if (connected.size === 0) return recipients;
 
   const isDm = facts.channelType === 'im' || facts.channelType === 'mpim';
   const nonAuthorIds = [...connected.keys()].filter((id) => id !== facts.authorSlackId);
-
-  // Thread lookup: one indexed query answers "which candidate ids posted in this thread".
-  let threadParticipants: ReadonlySet<string> = new Set();
-  if (facts.threadTs && nonAuthorIds.length > 0) {
-    const rows = await db
-      .select({ externalUserId: threadParticipation.externalUserId })
-      .from(threadParticipation)
-      .where(
-        and(
-          eq(threadParticipation.organizationId, organizationId),
-          eq(threadParticipation.provider, 'slack'),
-          eq(threadParticipation.externalWorkspaceId, facts.teamId),
-          eq(threadParticipation.channelId, facts.channelId),
-          eq(threadParticipation.threadTs, facts.threadTs),
-          inArray(threadParticipation.externalUserId, nonAuthorIds),
-        ),
-      );
-    threadParticipants = new Set(rows.map((r) => r.externalUserId));
-  }
+  const [dmAuthorizedIds, threadParticipants] = await Promise.all([
+    resolveDmAuthorizedIds(isDm, facts, options),
+    loadThreadParticipantIds(organizationId, facts, nonAuthorIds),
+  ]);
 
   for (const [slackId, userId] of connected) {
     if (slackId === facts.authorSlackId) continue; // never self-notify
     if (facts.mentionedSlackIds.includes(slackId)) {
       recipients.set(userId, 'mention');
-      continue;
-    }
-    if (isDm && dmConcerns(slackId, facts, nonAuthorIds)) {
+    } else if (isDm && dmConcerns(slackId, facts, nonAuthorIds, dmAuthorizedIds)) {
       recipients.set(userId, 'mention');
-      continue;
+    } else if (threadParticipants.has(slackId)) {
+      recipients.set(userId, 'participant');
     }
-    if (threadParticipants.has(slackId)) recipients.set(userId, 'participant');
   }
   return recipients;
 }
@@ -208,15 +267,18 @@ export async function resolveSlackRecipients(
  * @remarks
  * An `im` event only reaches Docket because *some* authorizing user is party to the DM, but the
  * payload's `authorizations` array names at most a few of them — so with several connected
- * users in one workspace, fanning to all of them would leak DMs. The gate: the user must appear
- * in `authorizations`, or be the only connected non-author (the unambiguous case). The full fix
- * (`apps.event.authorizations.list`) is a noted follow-up.
+ * users in one workspace, fanning to all of them would leak DMs. When `dmAuthorizedIds` is
+ * populated from `apps.event.authorizations.list`, it is strictly authoritative (including empty
+ * results on API failure, failing closed). Otherwise the user must appear in `authorizations`,
+ * or be the only connected non-author.
  */
 function dmConcerns(
   slackId: string,
   facts: SlackMessageFacts,
   nonAuthorIds: readonly string[],
+  dmAuthorizedIds: readonly string[] | null,
 ): boolean {
+  if (dmAuthorizedIds !== null) return dmAuthorizedIds.includes(slackId);
   if (facts.authorizedSlackIds.length > 0) return facts.authorizedSlackIds.includes(slackId);
   return nonAuthorIds.length === 1 && nonAuthorIds[0] === slackId;
 }

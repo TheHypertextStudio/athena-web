@@ -4,12 +4,14 @@
 import type { TaskActivityOut } from '@docket/connections/activity-contract';
 import { computeDiffStats } from '@docket/ui';
 import { DiffStatsBadge, FieldDiff } from '@docket/ui/components';
-import { ChevronDown } from '@docket/ui/icons';
+import { ChevronDown, OpenInNew } from '@docket/ui/icons';
 import {
+  Badge,
   Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  Surface,
   type SurfaceTone,
 } from '@docket/ui/primitives';
 import { useState, type JSX, type ReactNode } from 'react';
@@ -55,6 +57,7 @@ function changeAction(
 /** Describe comments and notices using the same vocabulary as standalone activity. */
 function action(entry: TaskActivityOut): string {
   if (entry.change) return changeAction({ ...entry, change: entry.change });
+  if (entry.type === 'related_discussion') return 'referenced this task';
   if (entry.sessionEvent === 'question') return 'asked a question';
   if (entry.sessionEvent === 'error') return 'reported an issue';
   if (entry.type === 'comment') return entry.commentEdit ? 'started this comment' : 'commented';
@@ -224,6 +227,99 @@ function ActivityBody({
   );
 }
 
+function safeExternalHref(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (parsed.username !== '' || parsed.password !== '') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+interface RelatedDiscussionRowContentProps {
+  readonly entry: TaskActivityOut;
+  readonly discussion: NonNullable<TaskActivityOut['relatedDiscussion']>;
+  readonly showPerformer: boolean;
+  readonly exactTime: boolean;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}
+
+/** Calm monochrome row for Slack and Discord messages explicitly linked as related discussion. */
+function RelatedDiscussionRowContent({
+  entry,
+  discussion,
+  showPerformer,
+  exactTime,
+  open,
+  onOpenChange,
+}: RelatedDiscussionRowContentProps): JSX.Element {
+  const sourceLabel = discussion.source === 'discord' ? 'Discord' : 'Slack';
+  const channelLabel = discussion.channelName ? ` #${discussion.channelName}` : '';
+  const speaker = discussion.authorName ?? entry.actorName ?? 'Someone';
+  const href = safeExternalHref(discussion.permalink);
+  const excerpt = discussion.excerpt ?? entry.body;
+
+  return (
+    <div className="text-body-medium min-w-0">
+      <div className="text-on-surface-variant text-label-large flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {showPerformer ? <span className="text-on-surface">{speaker} </span> : null}
+          <span>
+            in {sourceLabel}
+            {channelLabel}
+          </span>
+        </span>
+        <Badge variant="secondary">Related discussion</Badge>
+        <ActivityTime entry={entry} exact={exactTime} />
+      </div>
+
+      {excerpt || href ? (
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          {excerpt ? (
+            <Collapsible open={open} onOpenChange={onOpenChange} className="min-w-0 flex-1">
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="group coarse:min-h-10 text-label-medium text-on-surface-variant -ml-2 h-auto min-h-7 justify-start gap-1.5 px-2"
+                >
+                  <span>{open ? 'Hide excerpt' : 'Show excerpt'}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 -rotate-90 transition-transform duration-[var(--dur-fast)] group-data-[state=open]:rotate-0 motion-reduce:transition-none"
+                  />
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-1.5">
+                <Surface tone="well" pad="compact">
+                  <blockquote className="text-on-surface-variant text-body-medium [overflow-wrap:anywhere]">
+                    {excerpt}
+                  </blockquote>
+                </Surface>
+              </CollapsibleContent>
+            </Collapsible>
+          ) : null}
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-label-medium text-on-surface-variant hover:text-on-surface inline-flex shrink-0 items-center gap-1 underline-offset-2 hover:underline"
+            >
+              <span>Open in {sourceLabel}</span>
+              <OpenInNew aria-hidden="true" className="size-3.5" />
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** One recorded fact or authored comment, independent of its surrounding timeline container. */
 export function TaskActivityContent({
   entry,
@@ -234,6 +330,18 @@ export function TaskActivityContent({
   surfaceTone = 'card',
 }: TaskActivityContentProps): JSX.Element {
   const [open, setOpen] = useState(expanded);
+  if (entry.type === 'related_discussion' && entry.relatedDiscussion) {
+    return (
+      <RelatedDiscussionRowContent
+        entry={entry}
+        discussion={entry.relatedDiscussion}
+        showPerformer={showPerformer}
+        exactTime={exactTime}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    );
+  }
   return (
     <div className="text-body-medium min-w-0">
       {entry.subjectTaskTitle ? (

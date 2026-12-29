@@ -20,6 +20,7 @@ import {
   type ActivityOriginOut,
 } from '@docket/work/provenance-contract';
 import { activitySessionOf } from '../lib/provenance/activity-session';
+import type { RelatedDiscussionRow } from '../services/slack/activity-links';
 import { taskCreationEntryId } from '@docket/work/task-model';
 import type { z } from 'zod';
 
@@ -98,6 +99,7 @@ export interface ActivitySources {
   readonly taskSessions: readonly SessionRow[];
   readonly childLedger: readonly RelatedLedgerRow[];
   readonly blockerLedger: readonly RelatedLedgerRow[];
+  readonly relatedDiscussions?: readonly RelatedDiscussionRow[];
 }
 
 /** Fields from a child that alter a parent's understanding of its contained work. */
@@ -124,6 +126,7 @@ export function activityEntry(core: EntryCore, detail: Partial<ActivityEntry> = 
     origin: null,
     commentEdit: null,
     session: null,
+    relatedDiscussion: null,
     ...core,
     ...detail,
   };
@@ -379,6 +382,39 @@ function nativeSessionEntries(taskId: string, rows: readonly SessionRow[]): Acti
   );
 }
 
+/** Saved Slack and Discord references linked strictly as related discussion. */
+function relatedDiscussionEntries(
+  taskId: string,
+  rows: readonly RelatedDiscussionRow[],
+): ActivityEntry[] {
+  return rows.map((row) =>
+    activityEntry(
+      {
+        id: `discussion:${row.id}`,
+        taskId,
+        type: 'related_discussion',
+        category: 'comment',
+        createdAt: row.occurredAt.toISOString(),
+      },
+      {
+        actorId: row.docketActorId,
+        actorName: row.authorName,
+        body: row.excerpt,
+        relatedDiscussion: {
+          kind: 'related_discussion',
+          source: row.source,
+          channelId: row.channelId,
+          channelName: row.channelName,
+          authorName: row.authorName,
+          authorKind: row.authorKind,
+          permalink: row.permalink,
+          excerpt: row.excerpt,
+        },
+      },
+    ),
+  );
+}
+
 /**
  * Turn every source into Activity entries, unordered.
  *
@@ -390,6 +426,7 @@ export function activityEntries(taskId: string, sources: ActivitySources): Activ
   return [
     ...contentEntries(taskId, sources),
     ...nativeSessionEntries(taskId, sources.taskSessions),
+    ...relatedDiscussionEntries(taskId, sources.relatedDiscussions ?? []),
     ...directLedgerEntries(taskId, sources.directLedger),
     ...relatedLedgerEntries(taskId, sources.childLedger, 'child', (change) =>
       MEANINGFUL_CHILD_FIELDS.has(change.field),

@@ -30,6 +30,7 @@ import { formatProvenance } from '@/lib/provenance/format';
  */
 export function activitySentence(entry: TaskActivityOut): string {
   const change = entry.change;
+  if (entry.type === 'related_discussion') return 'referenced this task in a related discussion';
   if (entry.type === 'created' || change === null) return 'created this task';
   if (change.to === null) return `cleared ${change.label}`;
   if (change.from === null) return `set ${change.label} to ${change.to}`;

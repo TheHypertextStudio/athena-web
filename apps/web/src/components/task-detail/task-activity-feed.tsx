@@ -4,9 +4,10 @@
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import type { TaskActivityCategory, TaskActivityOut } from '@docket/connections/activity-contract';
 import { ActorAvatar, InlineBanner } from '@docket/ui/components';
-import { ChevronDown } from '@docket/ui/icons';
+import { ChevronDown, MessageSquare } from '@docket/ui/icons';
 import {
   Button,
+  DecorativeIcon,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
@@ -110,6 +111,9 @@ function ActivityIdentity({
   readonly name: string;
   readonly kind: 'human' | 'agent' | 'team';
 }): JSX.Element {
+  if (entry.type === 'related_discussion') {
+    return <DecorativeIcon variant="inline" className="mt-0.5 w-6" icon={MessageSquare} />;
+  }
   if (
     entry.agentIconUrl ||
     entry.actorKind === 'agent' ||

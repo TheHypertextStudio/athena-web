@@ -168,7 +168,16 @@ export type TaskActivityCategory = z.infer<typeof TaskActivityCategory>;
 
 /** Kinds of entries projected into a task's one Activity history. */
 export const TaskActivityType = z
-  .enum(['created', 'updated', 'comment', 'timer', 'session', 'child', 'dependency'])
+  .enum([
+    'created',
+    'updated',
+    'comment',
+    'timer',
+    'session',
+    'child',
+    'dependency',
+    'related_discussion',
+  ])
   .meta({
     id: 'TaskActivityType',
     description:
@@ -176,6 +185,43 @@ export const TaskActivityType = z
   });
 /** Task Activity entry type. */
 export type TaskActivityType = z.infer<typeof TaskActivityType>;
+
+/** Source system for an external related-discussion entry. */
+export const RelatedDiscussionSource = z.enum(['slack', 'discord']).meta({
+  id: 'RelatedDiscussionSource',
+  description: 'Connected chat tool where a related discussion occurred.',
+});
+/** Source system value for a related discussion. */
+export type RelatedDiscussionSource = z.infer<typeof RelatedDiscussionSource>;
+
+/** Author attribution kind for an external related-discussion entry. */
+export const RelatedDiscussionAuthorKind = z.enum(['human', 'agent', 'source_person']).meta({
+  id: 'RelatedDiscussionAuthorKind',
+  description:
+    'Whether the speaker resolved to a Docket human/agent actor or remains an unlinked source-person identity.',
+});
+/** Author attribution kind value for a related discussion. */
+export type RelatedDiscussionAuthorKind = z.infer<typeof RelatedDiscussionAuthorKind>;
+
+/** Explicit metadata for a Slack or Discord message linked as related discussion. */
+export const TaskActivityRelatedDiscussion = z
+  .object({
+    kind: z.literal('related_discussion'),
+    source: RelatedDiscussionSource,
+    channelId: z.string().nullable(),
+    channelName: z.string().nullable(),
+    authorName: z.string().nullable(),
+    authorKind: RelatedDiscussionAuthorKind,
+    permalink: z.string().nullable(),
+    excerpt: z.string().nullable(),
+  })
+  .meta({
+    id: 'TaskActivityRelatedDiscussion',
+    description:
+      'External Slack or Discord message explicitly linked as related discussion; never implies delegation, ownership, causation, or completion.',
+  });
+/** Related-discussion metadata attached to a task Activity entry. */
+export type TaskActivityRelatedDiscussion = z.infer<typeof TaskActivityRelatedDiscussion>;
 
 /** Query parameters for one cursor-paginated task Activity history. */
 export const TaskActivityQuery = z
@@ -295,6 +341,11 @@ export const TaskActivityOut = z
       .optional()
       .describe(
         'Explicitly recorded agent correlation; absent for uncorrelated activity and human comments.',
+      ),
+    relatedDiscussion: TaskActivityRelatedDiscussion.nullable()
+      .optional()
+      .describe(
+        'Explicitly linked Slack or Discord discussion metadata; never implies delegation, ownership, causation, or completion.',
       ),
     commentEdit: z
       .object({

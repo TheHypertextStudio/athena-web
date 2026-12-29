@@ -33,6 +33,7 @@ import { apiDoc } from '../lib/openapi-route';
 import { zParam, zQuery } from '../lib/validate';
 
 import { originOf } from '../mcp/change-set';
+import { readTaskRelatedDiscussions } from '../services/slack/activity-links';
 import { activityEntries, creationEntry, type ActivityEntry } from './task-activity-entries';
 import { buildTaskViewFilter, idParam, loadTask } from './task-helpers';
 
@@ -85,6 +86,27 @@ function sourceAfter(
   return entryPrefix.localeCompare(position.id) < 0
     ? sql`${createdAt} > ${at}`
     : sql`${createdAt} >= ${at}`;
+}
+
+async function attachCommentDeliverables(
+  orgId: string,
+  actorId: string,
+  items: readonly ActivityEntry[],
+): Promise<ActivityEntry[]> {
+  const commentFiles = await withDeliverables(
+    orgId,
+    actorId,
+    'comment',
+    items
+      .filter((entry) => entry.type === 'comment')
+      .map((entry) => ({ id: entry.id.slice('comment:'.length) })),
+  );
+  const filesByComment = new Map(
+    commentFiles.map((entry) => [`comment:${entry.id}`, entry.attachments]),
+  );
+  return items.map((entry) =>
+    filesByComment.get(entry.id) ? { ...entry, attachments: filesByComment.get(entry.id) } : entry,
+  );
 }
 
 /** The canonical task Activity route, mounted on the tasks router at `/`. */
@@ -211,12 +233,21 @@ export const taskActivityRoutes = new Hono<AppEnv>().get(
       )
       .orderBy(asc(event.occurredAt), asc(event.id))
       .limit(sourceLimit);
-    const taskSessions = await readTaskSessionActivity(
-      id,
-      orgId,
-      sourceAfter(sessionActivity.createdAt, sessionActivity.id, 'session:', query.cursor),
-      sourceLimit,
-    );
+    const [taskSessions, relatedDiscussions] = await Promise.all([
+      readTaskSessionActivity(
+        id,
+        orgId,
+        sourceAfter(sessionActivity.createdAt, sessionActivity.id, 'session:', query.cursor),
+        sourceLimit,
+      ),
+      readTaskRelatedDiscussions({
+        orgId,
+        taskId: id,
+        canViewTask: true,
+        after: sourceAfter(event.occurredAt, event.id, 'discussion:', query.cursor),
+        limit: sourceLimit,
+      }),
+    ]);
 
     const childCreations = await readVisibleSource(
       'child-created:',
@@ -358,6 +389,7 @@ export const taskActivityRoutes = new Hono<AppEnv>().get(
       taskSessions,
       childLedger,
       blockerLedger,
+      relatedDiscussions,
     };
     const entries: ActivityEntry[] = [
       creationEntry(taskRow, creatorRows[0]?.name ?? null, created?.origin ?? null),
@@ -376,22 +408,7 @@ export const taskActivityRoutes = new Hono<AppEnv>().get(
       taskId: id,
       origin: created?.origin ?? null,
     });
-    const commentFiles = await withDeliverables(
-      orgId,
-      actorId,
-      'comment',
-      items
-        .filter((entry) => entry.type === 'comment')
-        .map((entry) => ({ id: entry.id.slice('comment:'.length) })),
-    );
-    const filesByComment = new Map(
-      commentFiles.map((entry) => [`comment:${entry.id}`, entry.attachments]),
-    );
-    const itemsWithFiles = items.map((entry) =>
-      filesByComment.get(entry.id)
-        ? { ...entry, attachments: filesByComment.get(entry.id) }
-        : entry,
-    );
+    const itemsWithFiles = await attachCommentDeliverables(orgId, actorId, items);
     const next = after[query.limit];
     const lastItem = items.at(-1);
     return ok(c, pageOf(TaskActivityOut), {

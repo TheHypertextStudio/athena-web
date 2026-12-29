@@ -19,12 +19,13 @@ export async function enqueueSearchUpsert(
   sourceTable: string,
   entityId: string,
 ): Promise<void> {
+  const actorId = currentActorForOrg(organizationId);
   await getEntityWriteBus().publish({
     organizationId,
     sourceTable,
     entityId,
     operation: 'upsert',
-    actorId: currentActorForOrg(organizationId),
+    ...(actorId ? { actorId } : {}),
   });
 }
 

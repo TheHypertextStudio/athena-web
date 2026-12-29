@@ -390,7 +390,7 @@ describe('Slack security and launch acceptance', () => {
 
   it('opens the defer_reason modal on the 3rd App Home deferral (409)', async () => {
     const teamId = 'T_DEFER_HOME';
-    const now = new Date('2026-12-29T16:00:00.000Z');
+    const now = new Date();
     const fx = await seedOrgWithSlackTask(db, schema, {
       slackTeamId: teamId,
       slackUserId: 'U_DEFER_OWNER',

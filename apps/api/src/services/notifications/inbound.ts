@@ -8,6 +8,8 @@ import type {
 import { and, eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 
+import { isSlackBotEcho } from '../../lib/slack-app';
+
 type NotificationInboundEventRow = typeof notificationInboundEvent.$inferSelect;
 type NotificationDeliveryRow = typeof notificationDelivery.$inferSelect;
 type ContactPointStatus = typeof contactPoint.$inferSelect.status;
@@ -142,6 +144,95 @@ export function normalizePushProviderPayload(
     payload: withEvent(payload, event),
     ...(invalid ? { deliveryStatus: 'failed', contactPointStatus: 'disabled' } : {}),
   };
+}
+
+/** Options for normalizing and recording an inbound Slack DM reply or lifecycle event. */
+export interface SlackDmInboundOptions {
+  /** Docket's own Slack bot user id used to suppress self-echo loops. */
+  readonly ownBotUserId?: string;
+  /** Receipt timestamp override for deterministic tests. */
+  readonly receivedAt?: Date;
+}
+
+/**
+ * Normalize an inbound Slack DM reply or action into a notification inbound event.
+ *
+ * @remarks
+ * Returns `null` for bot messages, events carrying `bot_id`, and Docket's own bot user id so
+ * outbound DM notifications never loop back as inbound replies.
+ */
+export function normalizeSlackDmPayload(
+  payload: Record<string, unknown>,
+  ownBotUserId?: string,
+): NormalizedNotificationProviderEvent | null {
+  if (isSlackBotEvent(payload, ownBotUserId)) return null;
+  const inner = innerSlackEvent(payload);
+  const source = inner ?? payload;
+  const event = eventName(source);
+  const kind = slackKind(event);
+  const isUnsubscribe =
+    event === 'app_uninstalled' || event === 'tokens_revoked' || event === 'stop';
+  const from = stringField(source, 'user') ?? stringField(source, 'from');
+  const eventId =
+    stringField(payload, 'event_id') ??
+    stringField(source, 'client_msg_id') ??
+    providerEventId(source);
+  return {
+    providerEventId: eventId,
+    channel: 'slack',
+    kind,
+    notificationId: stringField(payload, 'notificationId') ?? stringField(source, 'notificationId'),
+    deliveryId: stringField(payload, 'deliveryId') ?? stringField(source, 'deliveryId'),
+    from,
+    payload: withEvent(
+      {
+        ...source,
+        ...(stringField(payload, 'team_id') ? { team_id: stringField(payload, 'team_id') } : {}),
+      },
+      event,
+    ),
+    ...(isUnsubscribe ? { contactPointStatus: 'disabled' } : {}),
+    ...(event === 'failed' || event === 'undelivered' ? { deliveryStatus: 'failed' } : {}),
+  };
+}
+
+/** Normalize and persist one Slack DM inbound reply, skipping bot echo loops. */
+export async function recordSlackDmInboundEvent(
+  db: Database,
+  payload: Record<string, unknown>,
+  options: SlackDmInboundOptions = {},
+): Promise<z.input<typeof NotificationInboundEventOut> | null> {
+  const normalized = normalizeSlackDmPayload(payload, options.ownBotUserId);
+  if (!normalized) return null;
+  return recordNotificationProviderEvent(db, {
+    ...normalized,
+    ...(options.receivedAt ? { receivedAt: options.receivedAt } : {}),
+  });
+}
+
+function innerSlackEvent(payload: Record<string, unknown>): Record<string, unknown> | null {
+  const ev = payload['event'];
+  if (ev && typeof ev === 'object' && !Array.isArray(ev)) {
+    return ev as Record<string, unknown>;
+  }
+  return null;
+}
+
+function isSlackBotEvent(payload: Record<string, unknown>, ownBotUserId?: string): boolean {
+  if (isSlackBotEcho(payload, ownBotUserId)) return true;
+  if (typeof payload['bot_id'] === 'string' && payload['bot_id'].length > 0) return true;
+  if (payload['subtype'] === 'bot_message') return true;
+  if (ownBotUserId && payload['user'] === ownBotUserId) return true;
+  return false;
+}
+
+function slackKind(event: string): NotificationInboundEventKind {
+  if (event === 'message' || event === 'reply' || event === 'replied') return 'replied';
+  if (event === 'delivered' || event === 'delivery') return 'delivered';
+  if (event === 'app_uninstalled' || event === 'tokens_revoked' || event === 'stop') {
+    return 'unsubscribed';
+  }
+  return 'action';
 }
 
 async function getDelivery(

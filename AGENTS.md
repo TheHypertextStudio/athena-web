@@ -275,6 +275,7 @@ consume billed minutes.
 - **Use branded types** for domain identifiers
 - **No inline parameter typedefs** - Never write inline `{ ... }` object type annotations in function, method, or component parameter lists; always extract a named `interface` or `type` declaration (`docket-ui/no-inline-param-type`)
 - **No nested inline object types** - Never nest inline `{ ... }` object type literals inside an `interface` or `type` alias; always extract a named `interface` or `type` declaration (`no-restricted-syntax`).
+- **Inverted-pyramid ordering** - Place exported types, interfaces, classes, and public entry points above private helper functions (`perfectionist/sort-modules`, auto-fixable with `pnpm lint:fix`). Legacy violations live in `tooling/eslint-config/inverted-pyramid-debt.json` and may only shrink.
 - **Simplify top-level components as you go** - Extract focused subcomponents and hooks rather than adding branches or inline blocks to bloated top-level components
 
 ### Hono Backend Patterns

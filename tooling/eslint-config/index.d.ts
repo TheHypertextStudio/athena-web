@@ -11,7 +11,11 @@
  * Keep it in step with `index.js` by hand. Nothing generates it, and the only thing that catches
  * drift is a consumer failing to compile.
  */
+import type { ESLint } from 'eslint';
 import type { ConfigArray } from 'typescript-eslint';
+
+/** Re-exported `eslint-plugin-perfectionist` instance for repo tests. */
+export declare const perfectionistPlugin: ESLint.Plugin;
 
 /** The complexity limits every file without a ledger entry is held to. */
 export declare const COMPLEXITY_TARGETS: Readonly<{
@@ -25,6 +29,15 @@ export declare const COMPLEXITY_TARGETS: Readonly<{
 export declare const NO_NESTED_INLINE_OBJECT_TYPE: Readonly<{
   selector: string;
   message: string;
+}>;
+
+/** `perfectionist/sort-modules` configuration enforcing top-down (inverted-pyramid) ordering with autofix. */
+export declare const INVERTED_PYRAMID_MODULE_ORDER: Readonly<{
+  type: 'unsorted';
+  newlinesBetween: 'ignore';
+  sortArrowFunctions: true;
+  useExperimentalDependencyDetection: true;
+  groups: readonly (readonly string[])[];
 }>;
 
 /** The four control-flow rules, applied to every TypeScript source. */

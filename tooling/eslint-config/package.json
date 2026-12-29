@@ -14,10 +14,12 @@
     "plugin.js",
     "rules/**/*.js",
     "complexity-debt.json",
-    "inline-param-type-debt.json"
+    "inline-param-type-debt.json",
+    "inverted-pyramid-debt.json"
   ],
   "dependencies": {
     "@eslint/js": "catalog:",
+    "eslint-plugin-perfectionist": "5.14.0",
     "eslint-plugin-sonarjs": "catalog:",
     "typescript-eslint": "catalog:"
   },

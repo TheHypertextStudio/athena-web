@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import js from '@eslint/js';
+import perfectionist from 'eslint-plugin-perfectionist';
 import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
@@ -15,12 +16,32 @@ const inlineParamTypeDebt = JSON.parse(
   readFileSync(new URL('./inline-param-type-debt.json', import.meta.url), 'utf8'),
 );
 
+const invertedPyramidDebt = JSON.parse(
+  readFileSync(new URL('./inverted-pyramid-debt.json', import.meta.url), 'utf8'),
+);
+
 /** Built-in `no-restricted-syntax` entry banning nested inline object types in interfaces and type aliases. */
 export const NO_NESTED_INLINE_OBJECT_TYPE = Object.freeze({
   selector:
     ':matches(TSInterfaceBody, TSTypeAliasDeclaration :matches(TSPropertySignature, TSIndexSignature, TSMethodSignature)) TSTypeLiteral',
   message:
     'Do not nest inline object types inside an interface or type alias. Extract a named interface or type declaration.',
+});
+
+/** Re-exported plugin instance so repo tests can exercise `perfectionist/sort-modules` without duplicating the dependency. */
+export { perfectionist as perfectionistPlugin };
+
+/** `perfectionist/sort-modules` configuration enforcing top-down (inverted-pyramid) ordering with autofix. */
+export const INVERTED_PYRAMID_MODULE_ORDER = Object.freeze({
+  type: 'unsorted',
+  newlinesBetween: 'ignore',
+  sortArrowFunctions: true,
+  useExperimentalDependencyDetection: true,
+  groups: [
+    ['declare-enum', 'declare-interface', 'declare-type', 'declare-class', 'declare-function'],
+    ['export-enum', 'export-interface', 'export-type', 'export-class', 'export-function'],
+    ['enum', 'interface', 'type', 'class', 'function'],
+  ],
 });
 
 /**
@@ -74,10 +95,11 @@ export const baseConfig = tseslint.config(
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
-    plugins: { 'docket-ui': uiOwnershipPlugin },
+    plugins: { 'docket-ui': uiOwnershipPlugin, perfectionist },
     rules: {
       'docket-ui/no-inline-param-type': 'error',
       'no-restricted-syntax': ['error', NO_NESTED_INLINE_OBJECT_TYPE],
+      'perfectionist/sort-modules': ['error', INVERTED_PYRAMID_MODULE_ORDER],
     },
   },
   ...(inlineParamTypeDebt.length > 0
@@ -85,6 +107,14 @@ export const baseConfig = tseslint.config(
         {
           files: inlineParamTypeDebt.map(escapeGlob),
           rules: { 'docket-ui/no-inline-param-type': 'off' },
+        },
+      ]
+    : []),
+  ...(invertedPyramidDebt.length > 0
+    ? [
+        {
+          files: invertedPyramidDebt.map(escapeGlob),
+          rules: { 'perfectionist/sort-modules': 'off' },
         },
       ]
     : []),

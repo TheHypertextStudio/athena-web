@@ -3,7 +3,11 @@ import { Linter, RuleTester } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { NO_NESTED_INLINE_OBJECT_TYPE } from '../../tooling/eslint-config/index.js';
+import {
+  INVERTED_PYRAMID_MODULE_ORDER,
+  NO_NESTED_INLINE_OBJECT_TYPE,
+  perfectionistPlugin as perfectionist,
+} from '../../tooling/eslint-config/index.js';
 import plugin from '../../tooling/eslint-config/plugin.js';
 
 // ESLint publishes `describe`/`it`/`itOnly` as assignable statics but omits `afterAll`, which
@@ -276,5 +280,58 @@ describe('no-restricted-syntax nested inline object type ban', () => {
     ],
   ])('allows %s', (_label, code) => {
     expect(linter.verify(code, config, 'fixture.ts')).toHaveLength(0);
+  });
+});
+
+describe('perfectionist/sort-modules inverted-pyramid ordering', () => {
+  const linter = new Linter({ configType: 'flat' });
+  const config: Linter.Config[] = [
+    {
+      files: ['**/*.ts'],
+      languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: { sourceType: 'module' },
+      },
+      plugins: { perfectionist },
+      rules: {
+        'perfectionist/sort-modules': ['error', INVERTED_PYRAMID_MODULE_ORDER],
+      },
+    },
+  ];
+
+  it('allows exported declarations above private helpers and respects TDZ dependencies', () => {
+    for (const code of [
+      'export interface Foo { a: string }\nexport function main(): Foo { return helper(); }\nfunction helper(): Foo { return { a: "ok" }; }',
+      'const helper = () => 1;\nexport const VALUE = helper();',
+      'class Base {}\nexport class Sub extends Base {}',
+    ]) {
+      expect(linter.verify(code, config, 'fixture.ts')).toHaveLength(0);
+    }
+  });
+
+  it('rejects and auto-fixes exported declarations placed after private helpers', () => {
+    const fixed = linter.verifyAndFix(
+      'function helper() { return 1; }\nexport function main() { return helper(); }\n',
+      config,
+      'fixture.ts',
+    );
+    expect(fixed.fixed).toBe(true);
+    expect(fixed.messages).toHaveLength(0);
+    expect(fixed.output).toBe(
+      'export function main() { return helper(); }\nfunction helper() { return 1; }\n',
+    );
+  });
+
+  it('rejects and auto-fixes exported default functions placed after private arrows', () => {
+    const fixed = linter.verifyAndFix(
+      'const helper = () => 1;\nexport default function Main() { return helper(); }\n',
+      config,
+      'fixture.ts',
+    );
+    expect(fixed.fixed).toBe(true);
+    expect(fixed.messages).toHaveLength(0);
+    expect(fixed.output).toBe(
+      'export default function Main() { return helper(); }\nconst helper = () => 1;\n',
+    );
   });
 });

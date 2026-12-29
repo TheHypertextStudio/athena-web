@@ -97,6 +97,7 @@ function figureFromNode(node: JSONContent): DocumentFigure | null {
 
 /** The exact restricted figure at the start of a Markdown block, if one is complete. */
 function tokenizeFigure(src: string): MarkdownToken | undefined {
+  if (!src.startsWith('<figure data-docket-figure="1"')) return undefined;
   const end = src.indexOf('</figure>');
   if (end < 0) return undefined;
   const candidate = src.slice(0, end + '</figure>'.length);

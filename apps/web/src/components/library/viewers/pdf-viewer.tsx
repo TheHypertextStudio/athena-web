@@ -421,25 +421,43 @@ interface PdfPageRenderOptions {
 
 function usePdfPageRender(options: PdfPageRenderOptions): void {
   const { active, pdfRef, canvasRef, page, fitWidthPx, zoom, onError } = options;
+  const activeTaskRef = useRef<PdfRenderTask | null>(null);
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
+
   useEffect(() => {
     if (!active) return undefined;
     const doc = pdfRef.current;
     const canvas = canvasRef.current;
     if (!doc || !canvas) return undefined;
-    let cancelled = false;
-    let cancelRender: (() => void) | null = null;
-    void renderPdfPage({ doc, pageNumber: page, canvas, fitWidthPx, zoom })
-      .then((cancel) => {
-        if (cancelled) cancel();
-        else cancelRender = cancel;
-        if (!cancelled) onError(false);
+
+    const state = { cancelled: false };
+    const isCancelled = (): boolean => state.cancelled;
+    activeTaskRef.current?.cancel();
+    const run = queueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        if (isCancelled()) return;
+        await renderPdfPage({
+          doc,
+          pageNumber: page,
+          canvas,
+          fitWidthPx,
+          zoom,
+          activeTaskRef,
+          isCancelled,
+        });
+        if (!isCancelled()) onError(false);
       })
-      .catch(() => {
-        if (!cancelled) onError(true);
+      .catch((error: unknown) => {
+        if (isCancelled()) return;
+        if (error instanceof Error && error.name === 'RenderingCancelledException') return;
+        onError(true);
       });
+    queueRef.current = run;
+
     return () => {
-      cancelled = true;
-      cancelRender?.();
+      state.cancelled = true;
+      activeTaskRef.current?.cancel();
     };
   }, [active, canvasRef, fitWidthPx, onError, page, pdfRef, zoom]);
 }
@@ -472,10 +490,13 @@ interface RenderPdfPageArgs {
   readonly canvas: HTMLCanvasElement;
   readonly fitWidthPx: number | null;
   readonly zoom: number;
+  readonly activeTaskRef: RefObject<PdfRenderTask | null>;
+  readonly isCancelled: () => boolean;
 }
 
-async function renderPdfPage(args: RenderPdfPageArgs): Promise<() => void> {
+async function renderPdfPage(args: RenderPdfPageArgs): Promise<void> {
   const page = await args.doc.getPage(args.pageNumber);
+  if (args.isCancelled()) return;
   const baseViewport = page.getViewport({ scale: 1 });
   const cssScale =
     args.fitWidthPx !== null && baseViewport.width > 0
@@ -490,8 +511,10 @@ async function renderPdfPage(args: RenderPdfPageArgs): Promise<() => void> {
   args.canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
   args.canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
   const renderTask = page.render({ canvas: args.canvas, canvasContext: context, viewport });
-  await renderTask.promise;
-  return () => {
-    renderTask.cancel();
-  };
+  args.activeTaskRef.current = renderTask;
+  try {
+    await renderTask.promise;
+  } finally {
+    if (args.activeTaskRef.current === renderTask) args.activeTaskRef.current = null;
+  }
 }

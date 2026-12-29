@@ -31,13 +31,21 @@ import {
   verifySlackRequestSignature,
   type SlackCommandPayload,
   type SlackConnectState,
+  type SlackGrantTier,
 } from '../lib/slack-app';
 import { registerSlackHandlers } from '../services/slack/router';
 
 registerSlackHandlers();
 
-function settingsRedirect(orgId: string | null, status: 'connected' | 'error'): string {
+function settingsRedirect(
+  orgId: string | null,
+  status: 'connected' | 'error',
+  tier?: SlackGrantTier,
+): string {
   const base = webAppOrigin();
+  if (tier === 'user_presence' || tier === 'user_capture') {
+    return `${base}/settings/connections?slack=${status}`;
+  }
   if (!orgId) return `${base}/?slack=${status}`;
   return `${base}/orgs/${orgId}/settings/connections?slack=${status}`;
 }
@@ -131,6 +139,23 @@ function parseCommandPayload(rawBody: string): SlackCommandPayload | null {
   };
 }
 
+async function preserveExistingBotGrant(
+  row: typeof integration.$inferSelect,
+  teamId: string,
+  teamName: string,
+): Promise<void> {
+  await db
+    .update(integration)
+    .set({
+      connection: {
+        ...row.connection,
+        externalWorkspaceId: row.connection.externalWorkspaceId ?? teamId,
+        account: row.connection.account ?? teamName,
+      },
+    })
+    .where(eq(integration.id, row.id));
+}
+
 async function persistSlackGrant(
   row: typeof integration.$inferSelect,
   decoded: SlackConnectState,
@@ -155,6 +180,11 @@ async function persistSlackGrant(
       grant.accessToken,
       grant.scope,
     );
+  }
+
+  if (!isBotOnly && row.connection.credentialsRef?.startsWith('account:slack:bot:')) {
+    await preserveExistingBotGrant(row, grant.teamId, grant.teamName);
+    return;
   }
 
   const credentialsRef = isBotOnly
@@ -200,7 +230,7 @@ const integrationsSlack = new Hono()
         ),
       )
       .limit(1);
-    if (!row) return c.redirect(settingsRedirect(decoded.orgId, 'error'));
+    if (!row) return c.redirect(settingsRedirect(decoded.orgId, 'error', decoded.tier));
 
     if (!code) {
       await db
@@ -212,12 +242,12 @@ const integrationsSlack = new Hono()
           lastErrorAt: new Date(),
         })
         .where(eq(integration.id, row.id));
-      return c.redirect(settingsRedirect(decoded.orgId, 'error'));
+      return c.redirect(settingsRedirect(decoded.orgId, 'error', decoded.tier));
     }
 
     try {
       await persistSlackGrant(row, decoded, code);
-      return c.redirect(settingsRedirect(decoded.orgId, 'connected'));
+      return c.redirect(settingsRedirect(decoded.orgId, 'connected', decoded.tier));
     } catch {
       await db
         .update(integration)
@@ -228,7 +258,7 @@ const integrationsSlack = new Hono()
           lastErrorAt: new Date(),
         })
         .where(eq(integration.id, row.id));
-      return c.redirect(settingsRedirect(decoded.orgId, 'error'));
+      return c.redirect(settingsRedirect(decoded.orgId, 'error', decoded.tier));
     }
   })
   .post('/interactions', async (c) => {

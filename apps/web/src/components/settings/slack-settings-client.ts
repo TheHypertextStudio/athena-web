@@ -284,6 +284,33 @@ export async function postSlackPresencePause(paused: boolean): Promise<SlackPres
   );
 }
 
+/** OAuth authorize URL response for Slack install and personal link flows. */
+export const SlackConnectUrlSchema = z.object({ url: z.url() });
+
+/** OAuth authorize URL response shape. */
+export type SlackConnectUrl = z.infer<typeof SlackConnectUrlSchema>;
+
+/** Request a signed workspace bot install URL from `GET /v1/orgs/:orgId/integrations/slack/install`. */
+export async function fetchSlackOrgInstallUrl(orgId: string): Promise<SlackConnectUrl> {
+  return unwrap(
+    () =>
+      slackRequest(
+        `/v1/orgs/${encodeURIComponent(orgId)}/integrations/slack/install`,
+        SlackConnectUrlSchema,
+      ),
+    'Could not start the Slack workspace connection.',
+  );
+}
+
+/** Request a signed personal Slack link URL from `GET /v1/me/slack/connect`. */
+export async function fetchSlackPersonalConnectUrl(orgId?: string): Promise<SlackConnectUrl> {
+  const query = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
+  return unwrap(
+    () => slackRequest(`/v1/me/slack/connect${query}`, SlackConnectUrlSchema),
+    'Could not start your personal Slack connection.',
+  );
+}
+
 /** Normalize a capture reaction emoji shortcode for clean display. */
 export function formatEmojiLabel(emoji: string): string {
   const trimmed = emoji.trim();

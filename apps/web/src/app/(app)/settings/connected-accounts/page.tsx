@@ -16,6 +16,7 @@
 import type { JSX } from 'react';
 
 import { ConnectedAccountsTab } from '@/components/settings/connected-accounts-tab';
+import { ConnectedSlackPersonalSection } from '@/components/settings/slack-connect-sections';
 import { WorkLocationAccountSyncSection } from '@/components/settings/work-location-account-sync-section';
 import { usePersonalWorkspaceId } from '@/components/settings/use-personal-workspace-id';
 import { SettingsSectionPage } from '@/components/settings/settings-section-page';
@@ -32,6 +33,7 @@ export default function GlobalConnectedAccountsSettingsPage(): JSX.Element {
     <SettingsSectionPage sectionKey="connected-accounts">
       <ConnectedAccountsTab orgId={orgId} />
       <WorkLocationAccountSyncSection />
+      <ConnectedSlackPersonalSection orgId={orgId} />
     </SettingsSectionPage>
   );
 }

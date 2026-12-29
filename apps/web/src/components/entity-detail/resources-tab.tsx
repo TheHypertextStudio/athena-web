@@ -16,6 +16,8 @@ import { Button } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 
+import { SlackThreadDrawer } from '@/components/attachments/slack-thread-drawer';
+import { SlackThreadRow, type SlackThreadRowData } from '@/components/attachments/slack-thread-row';
 import MentionedResources from './mentioned-resources';
 import { ResourceFileUpload } from './resource-file-upload';
 import { LoadFailure } from '@/components/feedback';
@@ -95,6 +97,7 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
   const { owner, canEdit, pending, uploading = false } = props;
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<AttachmentOut | null>(null);
+  const [openSlackThreadId, setOpenSlackThreadId] = useState<string | null>(null);
   const sections = useDistinctSections(
     props.resources,
     props.inherited ?? [],
@@ -135,7 +138,13 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
           }}
         />
       ) : null}
-      <OwnResources {...props} own={sections.own} hasOther={hasOther} onEdit={setEditing} />
+      <OwnResources
+        {...props}
+        own={sections.own}
+        hasOther={hasOther}
+        onEdit={setEditing}
+        onOpenSlackThread={setOpenSlackThreadId}
+      />
       {canEdit ? (
         <ResourceFileUpload
           onUpload={(file) => {
@@ -173,6 +182,18 @@ export function ResourcesTab(props: ResourcesTabProps): JSX.Element {
         }}
         onSave={props.onUpdate}
       />
+      <SlackThreadDrawer
+        orgId={owner.orgId}
+        attachmentId={openSlackThreadId}
+        open={openSlackThreadId !== null}
+        onOpenChange={(open) => {
+          if (!open) setOpenSlackThreadId(null);
+        }}
+        onUnlinked={(id) => {
+          setOpenSlackThreadId(null);
+          props.onRemove(id);
+        }}
+      />
     </ResourceDropTarget>
   );
 }
@@ -181,6 +202,33 @@ interface OwnResourcesProps extends ResourcesTabProps {
   readonly own: readonly AttachmentOut[];
   readonly hasOther: boolean;
   readonly onEdit: (resource: AttachmentOut) => void;
+  readonly onOpenSlackThread: (attachmentId: string) => void;
+}
+
+function readMetadataString(metadata: AttachmentOut['metadata'], key: string): string | null {
+  if (!metadata || typeof metadata !== 'object') return null;
+  const value = metadata[key];
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function readMetadataNumber(metadata: AttachmentOut['metadata'], key: string): number {
+  if (!metadata || typeof metadata !== 'object') return 0;
+  const value = metadata[key];
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function toSlackThreadRowData(resource: AttachmentOut): SlackThreadRowData {
+  return {
+    attachmentId: resource.id,
+    channelName: readMetadataString(resource.metadata, 'channelName') ?? 'slack',
+    authorDisplayName: readMetadataString(resource.metadata, 'authorDisplayName'),
+    timestamp:
+      readMetadataString(resource.metadata, 'threadTs') ??
+      readMetadataString(resource.metadata, 'timestamp') ??
+      resource.createdAt,
+    replyCount: readMetadataNumber(resource.metadata, 'replyCount'),
+    snippet: readMetadataString(resource.metadata, 'snippet') ?? resource.title,
+  };
 }
 
 function OwnResources({
@@ -193,6 +241,7 @@ function OwnResources({
   uploading = false,
   onEdit,
   onRemove,
+  onOpenSlackThread,
 }: OwnResourcesProps): JSX.Element | null {
   if (loading)
     return (
@@ -207,9 +256,15 @@ function OwnResources({
   const actions = canEdit ? { busy: pending || uploading, onEdit, onRemove } : undefined;
   return (
     <ul className="bg-surface-container-low rounded-xl p-2">
-      {own.map((resource) => (
-        <ResourceRow key={resource.id} resource={resource} actions={actions} />
-      ))}
+      {own.map((resource) =>
+        resource.kind === 'slack_thread' ? (
+          <li key={resource.id}>
+            <SlackThreadRow thread={toSlackThreadRowData(resource)} onOpen={onOpenSlackThread} />
+          </li>
+        ) : (
+          <ResourceRow key={resource.id} resource={resource} actions={actions} />
+        ),
+      )}
     </ul>
   );
 }

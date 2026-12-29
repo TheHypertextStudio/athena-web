@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 
 import { ConnectionsPanel } from '@/components/settings/connections-panel';
 import { ConnectedAccountsTab } from '@/components/settings/connected-accounts-tab';
+import { ConnectedSlackPersonalSection } from '@/components/settings/slack-connect-sections';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { usePersonalWorkspaceId } from '@/components/settings/use-personal-workspace-id';
 import { SettingsSectionPage } from '@/components/settings/settings-section-page';
@@ -21,6 +22,7 @@ export default function GlobalConnectionsSettingsPage(): JSX.Element {
       loading={!orgId}
     >
       <ConnectedAccountsTab orgId={orgId ?? ''} />
+      <ConnectedSlackPersonalSection orgId={orgId ?? undefined} />
       {/* This route is the caller's own personal space by construction — it resolves the personal
           workspace id itself — so the shared-workspace scope explainer never applies here. */}
       <ConnectionsPanel orgId={orgId ?? ''} canManage={canManage} isPersonal />

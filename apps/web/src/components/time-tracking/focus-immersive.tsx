@@ -9,6 +9,7 @@ import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { type JSX, useId, useState } from 'react';
 
 import FocusIdle, { type FocusShortcut } from './focus-idle';
+import { SlackPresenceIndicator } from '@/components/focus/slack-presence-indicator';
 import FocusRouteFrame from './focus-route-frame';
 import FocusSession from './focus-session';
 import FocusTaskContext from './focus-task-context';
@@ -26,6 +27,21 @@ const IMMERSIVE_SHORTCUT_LIMIT = 4;
 export interface FocusImmersiveProps {
   /** The authenticated person whose density preference scopes this page. */
   readonly userId?: string | null | undefined;
+}
+
+interface FocusHeaderActionsProps {
+  readonly phase: ReturnType<typeof useTimerState>['phase'];
+}
+
+function FocusHeaderActions({ phase }: FocusHeaderActionsProps): JSX.Element {
+  return (
+    <div className="flex shrink-0 items-center gap-3">
+      <SlackPresenceIndicator />
+      <Text token="body-medium" tone="muted" className="shrink-0">
+        {phase === 'running' ? 'Tracking' : phase === 'paused' ? 'Paused' : 'Ready'}
+      </Text>
+    </div>
+  );
 }
 
 function focusShortcuts(
@@ -140,11 +156,7 @@ export default function FocusImmersive({ userId = null }: FocusImmersiveProps): 
           Focus mode
         </Text>
       }
-      actions={
-        <Text token="body-medium" tone="muted" className="shrink-0">
-          {timer.phase === 'running' ? 'Tracking' : timer.phase === 'paused' ? 'Paused' : 'Ready'}
-        </Text>
-      }
+      actions={<FocusHeaderActions phase={timer.phase} />}
     >
       <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-6 px-4 py-5 sm:px-6 md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-[auto_1fr] md:py-8 lg:gap-10 lg:px-8">
         <ImmersiveSession

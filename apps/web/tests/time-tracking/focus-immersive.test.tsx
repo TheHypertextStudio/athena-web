@@ -54,6 +54,9 @@ vi.mock('@/components/time-tracking/use-focus-today', () => ({
   useFocusToday: () => ({ records: [], isPending: false, error: null }),
 }));
 vi.mock('@/components/time-tracking/focus-day-context', () => ({ default: () => null }));
+vi.mock('@/components/focus/slack-presence-indicator', () => ({
+  SlackPresenceIndicator: () => <div data-testid="slack-presence-indicator" />,
+}));
 const { default: FocusImmersive } = await import('@/components/time-tracking/focus-immersive');
 
 afterEach(cleanup);
@@ -68,6 +71,7 @@ describe('FocusImmersive', () => {
 
     expect(screen.getByTestId('focus-route-frame')).toHaveAttribute('data-density');
     expect(screen.getByTestId('focus-route-frame')).toHaveAttribute('data-surface-tone', 'canvas');
+    expect(screen.getByTestId('slack-presence-indicator')).toBeInTheDocument();
   });
 
   it('keeps an anchored task linked while its additional context is loading', () => {

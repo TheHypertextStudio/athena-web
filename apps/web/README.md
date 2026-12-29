@@ -22,9 +22,8 @@ workspace lock is unchanged. Shared company ESLint/TypeScript/Prettier configura
 Docket's existing domain, security, complexity and Tailwind rules.
 
 Normal Node reference commands remain `pnpm dev`, `pnpm build`, `pnpm lint` and `pnpm typecheck` at the
-repository root. Common Mintlify commands remain `pnpm docs:config`, `pnpm docs:config:check`,
-`pnpm docs:dev` and `pnpm docs:check`. Shared private packages `0.0.1` and the pinned Mintlify CLI
-remain installed through the genuine workspace lock. Actions uses its ephemeral GitHub token and
+repository root. Common Mintlify commands remain `pnpm docs:dev` and `pnpm docs:check`.
+The pinned Mintlify CLI and shared formatting config remain installed through the workspace lock. Actions uses its ephemeral GitHub token and
 package-read access; local setup requires an approved package-read identity.
 
 ## Font delivery

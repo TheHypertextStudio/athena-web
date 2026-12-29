@@ -554,9 +554,6 @@ importers:
       '@thehypertextstudio/web-config':
         specifier: 0.0.3
         version: 0.0.3(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)(@playwright/test@1.62.1)(eslint@10.9.1(jiti@2.7.0))(prettier@3.9.10)(typescript@6.0.3)
-      '@thehypertextstudio/web-docs':
-        specifier: 0.0.1
-        version: 0.0.1(mint@4.2.854(@base-ui/react@1.9.0(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@types/node@26.1.1)(@types/react@19.2.17)(typescript@6.0.3))
       eslint:
         specifier: 'catalog:'
         version: 10.9.1(jiti@2.7.0)
@@ -6948,13 +6945,6 @@ packages:
       eslint: 10.9.1
       prettier: 3.9.10
       typescript: 6.0.3
-
-  '@thehypertextstudio/web-docs@0.0.1':
-    resolution: {integrity: sha512-wnYvw8jNpFdowdaEARNoEyTVlcMLpQ+eZ+5dUX8BdYsBsKWJxLsL+xHkKbAJXtCmxhj75xaz3j6wXBmCS/PqnA==, tarball: https://npm.pkg.github.com/download/@thehypertextstudio/web-docs/0.0.1/463bd77a12a745a023dbd49c739fb16462c05453}
-    engines: {node: '>=24 <25'}
-    hasBin: true
-    peerDependencies:
-      mint: 4.2.854
 
   '@tiptap/core@3.27.3':
     resolution: {integrity: sha512-TJj5929M96C1KlH796wS8MywfHDh49RhmakOyzyMMc9pFmRj9UXi1gj0TCXgsZtjEOG7B+m/DRvNOvnuvR9kmg==}
@@ -19556,10 +19546,6 @@ snapshots:
       - '@emnapi/core'
       - '@emnapi/runtime'
       - supports-color
-
-  '@thehypertextstudio/web-docs@0.0.1(mint@4.2.854(@base-ui/react@1.9.0(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@types/node@26.1.1)(@types/react@19.2.17)(typescript@6.0.3))':
-    dependencies:
-      mint: 4.2.854(@base-ui/react@1.9.0(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@types/node@26.1.1)(@types/react@19.2.17)(typescript@6.0.3)
 
   '@tiptap/core@3.27.3(@tiptap/pm@3.27.3)':
     dependencies:

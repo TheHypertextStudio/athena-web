@@ -35,7 +35,6 @@ minimumReleaseAgeExclude:
   # Only these two company packages are consumed by this workspace.
   - '@thehypertextstudio/web-config@0.0.3'
   - '@thehypertextstudio/format-config@0.0.1'
-  - '@thehypertextstudio/web-docs@0.0.1'
   - '@types/node'
   # Wrangler and the current Workers Vitest integration resolve the compatibility-date
   # runtime declarations as a peer. Pinning the release used to generate the runner's

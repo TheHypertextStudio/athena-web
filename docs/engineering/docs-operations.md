@@ -9,11 +9,9 @@ Hypertext Studio; source lives in `TheHypertextStudio/athena-web`, `apps/docs`.
 
 | Item                     | Owner or pin                                                 |
 | ------------------------ | ------------------------------------------------------------ |
-| Product config           | `apps/docs/docs.site.json`                                   |
-| Generated config         | `apps/docs/docs.json`; commit it with its source             |
+| Config                   | `apps/docs/docs.json` (edited directly)                      |
 | Content, assets, styling | Existing MDX, `logo/`, `style.css`                           |
-| Shared config            | `@thehypertextstudio/web-config@0.0.1`; docs-only formatting |
-| Shared docs              | `@thehypertextstudio/web-docs@0.0.1`                         |
+| Shared config            | `@thehypertextstudio/web-config@0.0.3`; docs-only formatting |
 | Native CLI               | `mint@4.2.854`                                               |
 | Runtime                  | Node 24; local acceptance uses 24.20.0; pnpm 11.9.0          |
 | Application setup        | Existing root `./bootstrap`; unchanged by the docs slice     |
@@ -65,10 +63,9 @@ Mintlify may download its framework into the user's normal local cache; serializ
 another company docs workspace shares that cache. The docs workspace scripts set
 `DO_NOT_TRACK=1` for CLI preview/checks.
 
-`pnpm docs:config:check` is a read-only configuration doctor. A stale file is repaired with
-`pnpm docs:config`, followed by review of both configs. `pnpm docs:check` also runs native build,
-local links with anchors/redirects/snippets, accessibility, product frontmatter/navigation/links,
-config determinism, and the existing Docket vocabulary/OAuth/MCP coverage policy.
+`pnpm docs:check` runs native build, local links with anchors/redirects/snippets, accessibility,
+product frontmatter/navigation/links, `docs.json` validation, and the existing Docket
+vocabulary/OAuth/MCP coverage policy.
 
 The existing CI Build job calls this one command instead of installing a global CLI and repeating
 three native invocations. It adds no triggers or runners. A cold runner downloads one framework;
@@ -146,7 +143,7 @@ publication, public delivery, and application release results separate.
 
 - **Registry install fails:** confirm the exact versions were published and the company read-only
   access/CI package grant is configured. Do not substitute local paths into the committed lock.
-- **Generated config is stale:** edit `docs.site.json`, regenerate, inspect the diff, commit both.
+- **`docs.json` check fails:** edit `apps/docs/docs.json` directly, inspect the diff, and rerun `pnpm docs:check`.
 - **Native links/a11y fail:** fix the content, heading references, redirect, or alternative text;
   retain the additional product policy checks.
 - **Local framework/keytar fails:** check the Node 24/pnpm pins and declared build approvals, then

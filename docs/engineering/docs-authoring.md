@@ -24,8 +24,8 @@ Keep ordinary explanation in Markdown. Do not introduce a separate component, se
 reference system.
 
 Use extensionless local links such as `/guides/daily/tasks`. Keep published paths and heading
-anchors stable. If a page moves, add a redirect in `docs.site.json` and update its links in the
-same change. Add every public page to the existing navigation and regenerate `docs.json`.
+anchors stable. If a page moves, add a redirect in `docs.json` and update its links in the
+same change. Add every public page to the existing navigation in `docs.json`.
 Preserve existing redirect sources unless a separately reviewed migration retires them.
 
 Code samples name their language, include the complete command/request, identify values the
@@ -35,17 +35,16 @@ link there from `developers/rest-api.mdx` rather than duplicating the OpenAPI do
 
 ## Review and publish
 
-1. Edit MDX/assets and product-owned `docs.site.json`.
-2. Run `pnpm docs:config` and review the generated diff with the content.
-3. Run `pnpm docs:check`. It includes native Mintlify validation, links, anchors, redirects,
+1. Edit MDX, assets, and `docs.json` directly.
+2. Run `pnpm docs:check`. It includes native Mintlify validation, links, anchors, redirects,
    snippets, accessibility, navigation/frontmatter/local-link checks, and Docket's vocabulary,
    OAuth, and MCP coverage policy. Do not weaken these gates to land new content.
-4. Run `pnpm docs:dev` and inspect changed pages at narrow and wide widths, using the keyboard.
+3. Run `pnpm docs:dev` and inspect changed pages at narrow and wide widths, using the keyboard.
    Check examples, code overflow, navigation, search, logos, links, and image descriptions.
-5. Follow this repository's direct linear-history workflow after local review and required checks.
+4. Follow this repository's direct linear-history workflow after local review and required checks.
    Docket does not use pull requests. A docs-only source change does not authorize provider or
    application changes.
-6. Record the reviewed source SHA and actual Mintlify result. Verify the published `/docs` prefix,
+5. Record the reviewed source SHA and actual Mintlify result. Verify the published `/docs` prefix,
    assets, redirects, anchors, search, canonical URLs, and Scalar link independently of the
    application release. Use [the operating reference](docs-operations.md).
 

@@ -1,42 +1,57 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { generate } from '@thehypertextstudio/web-docs';
+const docs = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const MINTLIFY_SCHEMA = 'https://mintlify.com/docs.json';
 
-const docs = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+function inside(root, target) {
+  const offset = relative(root, target);
+  return offset !== '..' && !offset.startsWith(`..${sep}`) && !isAbsolute(offset);
+}
 
-test('generated config preserves Docket appearance, navigation, redirects, and links', () => {
-  generate(docs, true);
-  const product = JSON.parse(readFileSync(join(docs, 'docs.site.json'), 'utf8'));
-  const generated = JSON.parse(readFileSync(join(docs, 'docs.json'), 'utf8'));
-  assert.deepEqual(generated, { $schema: 'https://mintlify.com/docs.json', ...product });
-  assert.equal(generated.theme, 'maple');
-  assert.equal(generated.fonts.heading.family, 'Onest');
-  assert.equal(generated.fonts.body.family, 'Onest');
-  assert.equal(generated.navbar.primary.href, 'https://clearthedocket.com');
-  assert.equal(generated.redirects.length, 6);
+function collectPages(value) {
+  if (Array.isArray(value)) return value.flatMap(collectPages);
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, child]) =>
+    key === 'pages' && Array.isArray(child)
+      ? child.flatMap((page) => (typeof page === 'string' ? [page] : collectPages(page)))
+      : collectPages(child),
+  );
+}
+
+test('docs.json preserves Docket appearance, navigation, redirects, and links', () => {
+  assert.equal(existsSync(join(docs, 'docs.site.json')), false, 'docs.site.json must stay deleted');
+  const configPath = join(docs, 'docs.json');
+  assert.equal(lstatSync(configPath).isSymbolicLink(), false, 'docs.json must not be a symlink');
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  assert.equal(typeof config, 'object');
+  assert.notEqual(config, null);
+  assert.equal(Array.isArray(config), false);
+  assert.equal(config.$schema, MINTLIFY_SCHEMA);
+  assert.equal(config.theme, 'maple');
+  assert.equal(config.fonts.heading.family, 'Onest');
+  assert.equal(config.fonts.body.family, 'Onest');
+  assert.equal(config.navbar.primary.href, 'https://clearthedocket.com');
+  assert.equal(config.redirects.length, 6);
 });
 
-test('config check rejects stale output and regeneration repairs it deterministically', () => {
-  const root = mkdtempSync(join(tmpdir(), 'docket-docs-config-'));
-  try {
-    writeFileSync(join(root, 'start.mdx'), '# Start\n');
-    writeFileSync(
-      join(root, 'docs.site.json'),
-      JSON.stringify({ name: 'Docket', theme: 'maple', navigation: { pages: ['start'] } }),
+test('every local navigation target resolves inside apps/docs', () => {
+  const config = JSON.parse(readFileSync(join(docs, 'docs.json'), 'utf8'));
+  const pages = collectPages(config.navigation);
+  assert.ok(pages.length > 0);
+  for (const page of pages) {
+    if (/^https:\/\//.test(page)) continue;
+    const pathname = page.split(/[?#]/)[0];
+    const target = resolve(docs, pathname.replace(/^\//, ''));
+    assert.ok(
+      inside(docs, target) && !pathname.includes('\\'),
+      `Navigation target must stay inside apps/docs: ${page}`,
     );
-    writeFileSync(join(root, 'docs.json'), '{}\n');
-    assert.throws(() => generate(root, true), /stale/);
-    generate(root);
-    const first = readFileSync(join(root, 'docs.json'), 'utf8');
-    generate(root);
-    assert.equal(readFileSync(join(root, 'docs.json'), 'utf8'), first);
-    assert.doesNotThrow(() => generate(root, true));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
+    const file = [`${target}.mdx`, `${target}.md`].find(existsSync);
+    assert.ok(file, `Missing navigation target: ${page}`);
+    assert.ok(inside(docs, realpathSync(file)), `Navigation target escapes apps/docs: ${page}`);
   }
 });

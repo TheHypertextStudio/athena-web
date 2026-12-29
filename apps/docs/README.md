@@ -12,7 +12,7 @@ access. From the repository root, install only the docs/tooling dependency graph
 
 ```sh
 pnpm install --filter @docket/root... --filter @docket/docs --frozen-lockfile
-pnpm docs:config:check
+pnpm docs:check
 ```
 
 The exact shared 0.0.1 packages are published and the genuine registry lock is adopted.
@@ -26,22 +26,20 @@ See [the operating reference](../../docs/engineering/docs-operations.md) for exa
 identities. Integration into the publishing branch, source-bound Mintlify publication, canonical
 reconciliation and public delivery/recovery acceptance remain separate gates.
 
-| Root command             | Purpose                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| `pnpm docs:config`       | Generate committed `docs.json` from product-owned `docs.site.json`.                              |
-| `pnpm docs:config:check` | Fail on generated-file drift without writing.                                                    |
-| `pnpm docs:dev`          | Start the pinned local Mintlify preview at `http://localhost:3000`.                              |
-| `pnpm docs:check`        | Check drift, native build, links/anchors/redirects/snippets, accessibility, and Docket coverage. |
+| Root command      | Purpose                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `pnpm docs:dev`   | Start the pinned local Mintlify preview at `http://localhost:3000`.              |
+| `pnpm docs:check` | Run native build, links/anchors/redirects/snippets, accessibility, and coverage. |
 
-The local CLI is exactly `mint@4.2.854`, called through `@thehypertextstudio/web-docs@0.0.1`.
+The local CLI is exactly `mint@4.2.854`, run directly from `apps/docs`.
 Use these commands without a global Mintlify installation. Docs setup and preview do not require
 an application account, database, Stripe, or cloud provisioning. The full application keeps its
 existing `./bootstrap` setup; this docs slice does not replace it.
 
 ## Authoring and configuration
 
-Edit MDX, images, and `docs.site.json`; regenerate and commit `docs.json` with its source.
-Keep the Maple theme, Fraunces headings, IBM Plex Sans body, approved palette, logos, navigation,
+Edit MDX, images, and `docs.json` directly.
+Keep the Maple theme, Onest font, approved palette, logos, navigation,
 redirects, public URLs, and heading anchors. Shared formatting comes from
 `@thehypertextstudio/web-config@0.0.1` in `prettier.config.mjs` and is scoped to this workspace.
 

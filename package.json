@@ -82,8 +82,6 @@
     "search:process": "dotenv -e .env.local -- tsx scripts/search-process-jobs.ts",
     "prepare": "if [ -f scripts/install-git-guardrails.sh ]; then sh scripts/install-git-guardrails.sh; fi && (git update-index --skip-worktree .env.local 2>/dev/null || true)",
     "dev:doctor": "bash scripts/dev-stack.sh doctor",
-    "docs:config": "pnpm --filter @docket/docs docs:config",
-    "docs:config:check": "pnpm --filter @docket/docs docs:config:check",
     "docs:dev": "pnpm --filter @docket/docs docs:dev",
     "docs:source:check": "tsx scripts/docs-check.ts && pnpm --filter @docket/docs test && pnpm --filter @docket/test-utils exec vitest run tests/docs-policies/docs-site-coverage.test.ts",
     "hooks:install": "python3 .hypertext/formatting/install.py"

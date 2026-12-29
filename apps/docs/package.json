@@ -8,19 +8,16 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "docs:config": "studio-docs config --directory .",
-    "docs:config:check": "studio-docs config --directory . --check",
-    "docs:dev": "DO_NOT_TRACK=1 studio-docs dev --directory .",
-    "docs:check": "DO_NOT_TRACK=1 studio-docs check --directory .",
+    "docs:dev": "DO_NOT_TRACK=1 mint dev",
+    "docs:check": "DO_NOT_TRACK=1 mint validate && DO_NOT_TRACK=1 mint broken-links --check-anchors --check-redirects --check-snippets && DO_NOT_TRACK=1 mint a11y",
     "test": "node --test tests/config.test.mjs",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='../../node_modules/.pnpm/*/node_modules/@thehypertextstudio/web-docs/dist/**' tests/config.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage tests/config.test.mjs",
     "format:check": "prettier --check package.json prettier.config.mjs eslint.config.mjs tests/config.test.mjs",
     "lint": "eslint tests/config.test.mjs prettier.config.mjs eslint.config.mjs --max-warnings=0"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",
     "@thehypertextstudio/web-config": "0.0.3",
-    "@thehypertextstudio/web-docs": "0.0.1",
     "eslint": "catalog:",
     "mint": "4.2.854",
     "prettier": "3.9.10",

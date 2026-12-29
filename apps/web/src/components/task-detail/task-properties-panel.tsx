@@ -17,6 +17,7 @@ import type { JSX } from 'react';
 import { CreatedOriginDate } from '@/components/provenance/created-origin';
 
 import { PropertyRow } from './PropertyRow';
+import { TaskIcon } from './task-masthead-slots';
 import {
   AssigneeField,
   DueField,
@@ -109,6 +110,17 @@ export function TaskPropertiesPanel({ model }: { readonly model: TaskPropertyMod
             <EstimateField {...field} />
           </PropertyRow>
         ) : null}
+        <PropertyRow label="Icon">
+          <div className="px-2">
+            <TaskIcon
+              orgId={model.task.organizationId}
+              taskId={model.task.id}
+              title={model.task.title}
+              canEdit={model.canEdit}
+              size={32}
+            />
+          </div>
+        </PropertyRow>
       </div>
       <ProvenanceFooter model={model} />
     </div>

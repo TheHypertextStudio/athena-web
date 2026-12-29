@@ -9,6 +9,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TaskActionsProps } from '../../src/components/task-detail/task-actions';
+import { makeQueryWrapper } from '../support/query';
 
 vi.mock('../../src/components/clipboard', () => ({ useCopyOutcome: () => vi.fn() }));
 vi.mock('../../src/components/time-tracking', () => ({
@@ -17,6 +18,9 @@ vi.mock('../../src/components/time-tracking', () => ({
 vi.mock('../../src/components/task-detail/task-delete-dialog', () => ({
   TaskDeleteDialog: () => null,
   useTaskDeletePrompt: () => ({ open: false, onOpenChange: vi.fn() }),
+}));
+vi.mock('../../src/components/templates/work-template-header', () => ({
+  WorkTemplateHeader: () => null,
 }));
 
 const { TaskActions } = await import('../../src/components/task-detail/task-actions');
@@ -42,7 +46,8 @@ function renderActions(estimateMinutes: number | null, canEdit: boolean): TaskAc
     },
     expansion: { pending: false, notice: null, undoToken: null, expand: vi.fn(), undo: vi.fn() },
   };
-  render(<TaskActions {...props} />);
+  const { wrapper } = makeQueryWrapper();
+  render(<TaskActions {...props} />, { wrapper });
   return props;
 }
 

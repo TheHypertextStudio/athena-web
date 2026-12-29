@@ -48,6 +48,7 @@ function PanelExpandButton({ expanded, onToggle, className }: PanelExpandButtonP
     <IconButton
       label={label}
       variant="ghost"
+      size="sm"
       aria-pressed={expanded}
       onClick={onToggle}
       {...(className ? { className } : {})}
@@ -75,9 +76,9 @@ export function ResourcePanel({
   const heading = itemQ.data ? libraryItemTitle(itemQ.data) : title;
   // placeholder: the item's facts, preview and the records that use it.
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-      <div className="flex items-start gap-1">
-        <Heading className="text-title-medium text-on-surface min-w-0 flex-1 self-center wrap-anywhere">
+    <div className="@container flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
+      <div className="flex items-center gap-1">
+        <Heading className="text-title-medium text-on-surface min-w-0 flex-1 wrap-anywhere">
           {heading ?? (itemQ.error ? 'Item' : 'Loading')}
         </Heading>
         {onToggleExpanded ? (
@@ -89,7 +90,7 @@ export function ResourcePanel({
         ) : null}
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button asChild variant="ghost" iconOnly>
+            <Button asChild variant="ghost" size="sm" iconOnly>
               <Link href={resourcePageHref(resource)} aria-label="Open full page">
                 <OpenInNew aria-hidden className="size-4" />
               </Link>
@@ -97,7 +98,7 @@ export function ResourcePanel({
           </TooltipTrigger>
           <TooltipContent>Open full page</TooltipContent>
         </Tooltip>
-        <IconButton label="Close" variant="ghost" onClick={onClose}>
+        <IconButton label="Close" variant="ghost" size="sm" onClick={onClose}>
           <X aria-hidden className="size-4" />
         </IconButton>
       </div>

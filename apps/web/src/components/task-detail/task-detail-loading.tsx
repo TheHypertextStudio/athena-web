@@ -9,12 +9,10 @@
  * snapshot seeded by the list row the reader clicked supplies the title, glyph, status, and
  * priority; the properties only the detail read can answer keep placeholders in their own slots.
  */
-import { defaultEntityDisplay } from '@docket/work/entity-display-contract';
 import { StatusIcon } from '@docket/ui/components';
 import { SkeletonChip } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
-import { EntityIconSlot } from '@/components/entity-display/entity-icon-glyph';
 import { useWorkStatus } from '@/components/entity-display/use-work-status';
 import {
   EntityMetadataItem,
@@ -90,21 +88,14 @@ export function TaskDetailLoading({ snapshot }: TaskDetailLoadingProps): JSX.Ele
   return (
     <EntityDetailSkeleton
       entityName="Task"
+      identityLayout="inline"
       tabCount={3}
       chipCount={5}
       hasSubtitle={false}
       // A task always names where it sits, project or none, so a trail is always coming.
       hasEyebrow
       title={snapshot?.title}
-      icon={
-        snapshot ? (
-          <EntityIconSlot
-            display={defaultEntityDisplay('task', snapshot.id)}
-            entityName={snapshot.title}
-            size={48}
-          />
-        ) : undefined
-      }
+      icon={null}
       snapshotMetadata={snapshot ? <SnapshotMetadata snapshot={snapshot} /> : undefined}
     />
   );

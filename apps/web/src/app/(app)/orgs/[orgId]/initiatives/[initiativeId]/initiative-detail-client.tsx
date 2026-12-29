@@ -1,21 +1,12 @@
 'use client';
 
-import {
-  TabPanel,
-  Button,
-  ControlGroup,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Tabs,
-} from '@docket/ui/primitives';
+import { TabPanel, ControlGroup, DropdownMenuItem, Tabs } from '@docket/ui/primitives';
 import type { Health } from '@docket/work/capability-contract';
 import type { UpdateOut } from '@docket/work/update-contract';
 import type { InitiativeConnectedWork } from '@docket/work/initiative-contract';
 import { InitiativeSubjectRef } from '@docket/work/subject-ref-contract';
 import { useVocabulary } from '@docket/ui/hooks';
-import { CornerDownLeft, Ellipsis, Trash2 } from '@docket/ui/icons';
+import { CornerDownLeft, Trash2 } from '@docket/ui/icons';
 
 import { useQueryClient } from '@tanstack/react-query';
 import Link from '@/components/docket-link';
@@ -406,75 +397,72 @@ export default function InitiativeDetailPage(): JSX.Element {
         />
       }
       metadata={
-        <>
-          <WorkTemplateHeader orgId={orgId} kind="initiative" work={detail} canEdit={canEdit} />
-          <InitiativeMastheadMetadata
-            initiativeNoun={initiativeNoun}
-            detail={detail}
-            canEdit={canEdit}
-            patch={mutations.patchInitiative}
-            planningCalendar={planningCalendar}
-            owner={{
-              options: memberOptions,
-              pickerOpen: ownerPickerOpen,
-              onPickerOpenChange: setOwnerPickerOpen,
-              loading: ownerPickerOpen && membersQ.isPending,
-              failed: ownerPickerOpen && membersQ.isError,
-              onRetry: () => void membersQ.refetch(),
-            }}
-            labels={{
-              assigned: assignedLabels,
-              available: availableLabels,
-              pickerOpen: labelsPickerOpen,
-              onPickerOpenChange: setLabelsPickerOpen,
-              loading:
-                labelsPickerOpen &&
-                !selectedLabelsQ.isError &&
-                !labelsQ.isError &&
-                (selectedLabelsQ.data === undefined || labelsQ.data === undefined),
-              failed: labelsPickerOpen && (selectedLabelsQ.isError || labelsQ.isError),
-              onRetry: () => {
-                void selectedLabelsQ.refetch();
-                void labelsQ.refetch();
-              },
-              canCreate: selectedLabelsQ.data !== undefined,
-              onCreate: (name) => {
-                createLabel.mutate(
-                  { name },
-                  {
-                    onSuccess: (created) => {
-                      mutations.patchInitiative({
-                        labelIds: [...assignedLabels.map((label) => label.id), created.id],
-                      });
-                    },
+        <InitiativeMastheadMetadata
+          initiativeNoun={initiativeNoun}
+          detail={detail}
+          canEdit={canEdit}
+          patch={mutations.patchInitiative}
+          planningCalendar={planningCalendar}
+          owner={{
+            options: memberOptions,
+            pickerOpen: ownerPickerOpen,
+            onPickerOpenChange: setOwnerPickerOpen,
+            loading: ownerPickerOpen && membersQ.isPending,
+            failed: ownerPickerOpen && membersQ.isError,
+            onRetry: () => void membersQ.refetch(),
+          }}
+          labels={{
+            assigned: assignedLabels,
+            available: availableLabels,
+            pickerOpen: labelsPickerOpen,
+            onPickerOpenChange: setLabelsPickerOpen,
+            loading:
+              labelsPickerOpen &&
+              !selectedLabelsQ.isError &&
+              !labelsQ.isError &&
+              (selectedLabelsQ.data === undefined || labelsQ.data === undefined),
+            failed: labelsPickerOpen && (selectedLabelsQ.isError || labelsQ.isError),
+            onRetry: () => {
+              void selectedLabelsQ.refetch();
+              void labelsQ.refetch();
+            },
+            canCreate: selectedLabelsQ.data !== undefined,
+            onCreate: (name) => {
+              createLabel.mutate(
+                { name },
+                {
+                  onSuccess: (created) => {
+                    mutations.patchInitiative({
+                      labelIds: [...assignedLabels.map((label) => label.id), created.id],
+                    });
                   },
-                );
-              },
-              onChange: (labelIds) => {
-                if (selectedLabelsQ.data === undefined) return;
-                mutations.patchInitiative({ labelIds: [...labelIds] });
-              },
-            }}
-            targetPickerOpen={targetPickerOpen}
-            onTargetPickerOpenChange={setTargetPickerOpen}
-            displayFailed={entityDisplay.error !== null}
-            onManageHierarchy={(anchor) => {
-              pickerOverlay.open({
-                kind: 'initiative-hierarchy',
-                mode: 'parent',
-                organizationId: orgId,
-                subject: initiativeObject,
-                anchor,
-              });
-            }}
-          />
-        </>
+                },
+              );
+            },
+            onChange: (labelIds) => {
+              if (selectedLabelsQ.data === undefined) return;
+              mutations.patchInitiative({ labelIds: [...labelIds] });
+            },
+          }}
+          targetPickerOpen={targetPickerOpen}
+          onTargetPickerOpenChange={setTargetPickerOpen}
+          displayFailed={entityDisplay.error !== null}
+          onManageHierarchy={(anchor) => {
+            pickerOverlay.open({
+              kind: 'initiative-hierarchy',
+              mode: 'parent',
+              organizationId: orgId,
+              subject: initiativeObject,
+              anchor,
+            });
+          }}
+        />
       }
       actions={
         // One ControlGroup at the row level, and no control inside it declares a height. That is
         // what makes the publish icon and the overflow icon provably the same size
         // rather than the same size until someone edits one of them.
-        <ControlGroup controlSize="xl">
+        <ControlGroup controlSize="sm">
           <PlanWithAthenaAction orgId={orgId} initiativeId={initiativeId} enabled={canEdit} />
           <PublishAction
             orgId={orgId}
@@ -484,14 +472,15 @@ export default function InitiativeDetailPage(): JSX.Element {
             noun={initiativeNoun}
             canPublish={canEdit}
           />
-          {canManage ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" iconOnly aria-label={`${initiativeNoun} actions`}>
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+          <WorkTemplateHeader
+            orgId={orgId}
+            kind="initiative"
+            work={detail}
+            canEdit={canEdit}
+            presentation="menu"
+            menuLabel={`${initiativeNoun} actions`}
+            menuItems={
+              canManage ? (
                 <DropdownMenuItem
                   destructive
                   onSelect={() => {
@@ -501,14 +490,15 @@ export default function InitiativeDetailPage(): JSX.Element {
                   <Trash2 className="size-4" />
                   Delete {initiativeNoun.toLowerCase()}
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
+              ) : undefined
+            }
+          />
         </ControlGroup>
       }
       tabs={
         <Tabs
           variant="primary"
+          density="compact"
           value={tab}
           onValueChange={(value) => {
             setTab(value as TabId);

@@ -7,10 +7,15 @@ import { Skeleton } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
-import { libraryItemTitle, ResourceDetails } from '@/components/library/resource-details';
+import {
+  libraryItemTitle,
+  ResourceActions,
+  ResourceDetails,
+  ResourceFacts,
+} from '@/components/library/resource-details';
 import { libraryItemDef } from '@/components/library/resource-item-data';
 import { type ResourceRef, resourceFromRoute } from '@/components/library/resource-ref';
-import { ListPageLayout } from '@/components/views/page-layout';
+import { ListPageLayout, PageContainer } from '@/components/views/page-layout';
 import { useTypedRoute } from '@/lib/app-location';
 import { useApiQuery } from '@/lib/query';
 
@@ -23,9 +28,20 @@ function LibraryItemPageBody({ resource }: LibraryItemPageBodyProps): JSX.Elemen
   // placeholder: the item's name, facts, preview and the records that use it.
   if (itemQ.data)
     return (
-      <ListPageLayout title={<span className="wrap-anywhere">{libraryItemTitle(itemQ.data)}</span>}>
-        <ResourceDetails item={itemQ.data} />
-      </ListPageLayout>
+      <PageContainer className="gap-3 @2xl:gap-4 @2xl:p-5 @4xl:p-6">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h1 className="text-title-large text-on-surface wrap-anywhere">
+              {libraryItemTitle(itemQ.data)}
+            </h1>
+            <ResourceFacts item={itemQ.data} />
+          </div>
+          <div className="shrink-0">
+            <ResourceActions item={itemQ.data} />
+          </div>
+        </header>
+        <ResourceDetails item={itemQ.data} actionsPlacement="external" hideFacts />
+      </PageContainer>
     );
   return (
     <ListPageLayout title="Library">

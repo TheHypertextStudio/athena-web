@@ -58,24 +58,28 @@ export function MarkdownViewer({ downloadUrl, title, fileName }: MarkdownViewerP
   }
 
   const { fullText, displayText, lineCount, wordCount, truncated } = state.doc;
+  const statsLabel = `${lineCount} ${lineCount === 1 ? 'line' : 'lines'} · ${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
   return (
     <ArtifactFrame
       ariaLabel={`Markdown preview: ${title}`}
-      meta={
-        <span>
-          MD · {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {wordCount}{' '}
-          {wordCount === 1 ? 'word' : 'words'}
-        </span>
-      }
+      meta={<MarkdownModeToggle mode={mode} onModeChange={setMode} />}
       controls={
-        <MarkdownControls
-          mode={mode}
-          copyState={copyState}
-          onModeChange={setMode}
-          onCopy={() => {
-            void copyText(fullText);
-          }}
-        />
+        <>
+          <span className="text-on-surface-variant text-label-medium hidden font-mono tabular-nums @md:inline">
+            {statsLabel}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Copy Markdown source"
+            onClick={() => {
+              void copyText(fullText);
+            }}
+          >
+            {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy'}
+          </Button>
+        </>
       }
       footer={
         truncated ? (
@@ -107,19 +111,12 @@ type LoadState =
   | { readonly kind: 'ready'; readonly doc: ParsedMarkdownDoc }
   | { readonly kind: 'error'; readonly reason: 'too_large' | 'failed' };
 
-interface MarkdownControlsProps {
+interface MarkdownModeToggleProps {
   readonly mode: 'preview' | 'source';
-  readonly copyState: 'idle' | 'copied' | 'failed';
   readonly onModeChange: (mode: 'preview' | 'source') => void;
-  readonly onCopy: () => void;
 }
 
-function MarkdownControls({
-  mode,
-  copyState,
-  onModeChange,
-  onCopy,
-}: MarkdownControlsProps): JSX.Element {
+function MarkdownModeToggle({ mode, onModeChange }: MarkdownModeToggleProps): JSX.Element {
   return (
     <>
       <Button
@@ -144,15 +141,6 @@ function MarkdownControls({
       >
         Source
       </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-label="Copy Markdown source"
-        onClick={onCopy}
-      >
-        {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy'}
-      </Button>
     </>
   );
 }
@@ -172,7 +160,7 @@ function MarkdownBody({ mode, text }: MarkdownBodyProps): JSX.Element {
   }
   if (mode === 'source') {
     return (
-      <Surface tone="page" className="max-h-[75dvh] overflow-auto p-4">
+      <Surface tone="page" className="max-h-[78dvh] overflow-auto p-3.5">
         <pre className="text-body-small text-on-surface m-0 font-mono break-words whitespace-pre-wrap">
           <code>{text}</code>
         </pre>
@@ -180,7 +168,7 @@ function MarkdownBody({ mode, text }: MarkdownBodyProps): JSX.Element {
     );
   }
   return (
-    <Surface tone="page" className="max-h-[75dvh] overflow-y-auto px-5 py-6 sm:px-8">
+    <Surface tone="page" className="max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-7 @lg:py-5">
       <article className="mx-auto max-w-[75ch]">
         <StaticMarkdown value={text} />
       </article>

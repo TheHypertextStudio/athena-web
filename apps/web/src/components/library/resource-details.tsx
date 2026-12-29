@@ -27,10 +27,10 @@ export function libraryItemTitle(item: LibraryItem): string {
   return item.sourceUrl.replace(/^https?:\/\/(?:www\.)?/, '');
 }
 
-/** The file format as people name it: the extension, without the dot. */
+/** The file format as people name it: the uppercase extension, without the dot. */
 function fileFormat(metadata: LibraryFileMetadata): string | null {
   const extension = /\.([a-z0-9]{1,8})$/i.exec(metadata.fileName ?? '')?.[1];
-  return extension ? `${extension.toUpperCase()} file` : null;
+  return extension ? extension.toUpperCase() : null;
 }
 
 /** The short facts under an item's title, in reading order. */
@@ -67,14 +67,24 @@ interface ResourceItemProps {
   readonly item: LibraryItem;
 }
 
+/** Props for {@link ResourceDetails}. */
+export interface ResourceDetailsProps {
+  readonly item: LibraryItem;
+  /** Keep actions in the body strip (side panel) or let the full page place them in its header. */
+  readonly actionsPlacement?: 'inline' | 'external' | undefined;
+  /** Hide the facts line when the host header already displays it. */
+  readonly hideFacts?: boolean | undefined;
+}
+
 interface OpenActionProps {
   readonly href: string;
+  readonly primary: boolean;
 }
 
 /** Open the item where it lives: another Docket record here, anything else in a new tab. */
-function OpenAction({ href }: OpenActionProps): JSX.Element {
+function OpenAction({ href, primary }: OpenActionProps): JSX.Element {
   return (
-    <Button asChild>
+    <Button asChild variant={primary ? 'secondary' : 'ghost'} size="sm">
       {href.startsWith('/orgs/') ? (
         <Link href={href}>Open</Link>
       ) : (
@@ -87,16 +97,21 @@ function OpenAction({ href }: OpenActionProps): JSX.Element {
   );
 }
 
-/** Open, or download, the item itself. */
-function ItemActions({ item }: ResourceItemProps): JSX.Element | null {
+/** Short facts under an item's title, joined with interpuncts on one quiet line. */
+export function ResourceFacts({ item }: ResourceItemProps): JSX.Element {
+  return <p className="text-on-surface-variant text-body-small">{factsOf(item).join(' · ')}</p>;
+}
+
+/** Open, or download, the item itself with calm, compact actions. */
+export function ResourceActions({ item }: ResourceItemProps): JSX.Element | null {
   const file = 'canonicalUrl' in item.metadata ? null : item.metadata;
   const openHref = (file ? pdfHref(item, file) : null) ?? item.sourceUrl;
   if (!openHref && !file?.downloadUrl) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {openHref ? <OpenAction href={openHref} /> : null}
+    <div className="flex flex-wrap items-center gap-1.5">
+      {openHref ? <OpenAction href={openHref} primary /> : null}
       {file?.downloadUrl ? (
-        <Button asChild variant={openHref ? 'secondary' : 'default'}>
+        <Button asChild variant={openHref ? 'ghost' : 'secondary'} size="sm">
           <a href={file.downloadUrl} download={file.fileName ?? true} data-native-navigation="">
             <Download aria-hidden className="size-4" />
             Download
@@ -147,10 +162,10 @@ function usesOf(item: LibraryItem): readonly ResourceUse[] {
 function UsedIn({ item }: ResourceItemProps): JSX.Element {
   const uses = usesOf(item);
   return (
-    <section aria-label="Used in" className="flex flex-col gap-1">
-      <h3 className="text-on-surface text-title-small">Used in</h3>
+    <section aria-label="Used in" className="flex flex-col gap-0.5">
+      <h3 className="text-on-surface-variant text-label-large">Used in</h3>
       {uses.length === 0 ? (
-        <p className="text-on-surface-variant text-body-medium">Nothing uses this yet.</p>
+        <p className="text-on-surface-variant text-body-small">Nothing uses this yet.</p>
       ) : (
         <ul className="-mx-2">
           {uses.map((use) => {
@@ -160,7 +175,7 @@ function UsedIn({ item }: ResourceItemProps): JSX.Element {
               <li key={`${use.kind}:${use.id}`}>
                 <Link
                   href={use.href}
-                  className="hover:bg-surface-container-highest flex min-h-10 items-center gap-3 rounded-md px-2 py-1.5"
+                  className="hover:bg-surface-container-highest flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1"
                 >
                   <Icon aria-hidden className="text-on-surface-variant size-4! shrink-0" />
                   <span className="text-on-surface text-body-medium min-w-0 flex-1 wrap-anywhere">
@@ -180,15 +195,20 @@ function UsedIn({ item }: ResourceItemProps): JSX.Element {
 }
 
 /** The facts, preview, actions and uses of one loaded item, without its title. */
-export function ResourceDetails({ item }: ResourceItemProps): JSX.Element {
+export function ResourceDetails({
+  item,
+  actionsPlacement = 'inline',
+  hideFacts = false,
+}: ResourceDetailsProps): JSX.Element {
+  const showStrip = !hideFacts || actionsPlacement === 'inline';
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <p className="text-on-surface-variant text-body-medium flex flex-wrap gap-x-4 gap-y-1">
-        {factsOf(item).map((fact) => (
-          <span key={fact}>{fact}</span>
-        ))}
-      </p>
-      <ItemActions item={item} />
+    <div className="flex min-w-0 flex-col gap-3">
+      {showStrip ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          {hideFacts ? null : <ResourceFacts item={item} />}
+          {actionsPlacement === 'inline' ? <ResourceActions item={item} /> : null}
+        </div>
+      ) : null}
       {item.description ? (
         <p className="text-on-surface text-body-medium max-w-[75ch] wrap-anywhere">
           {item.description}

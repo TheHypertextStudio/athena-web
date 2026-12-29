@@ -52,9 +52,9 @@ describe('EntityDetailSkeleton', () => {
     const { container } = render(
       <EntityDetailSkeleton entityName="Project" identityLayout="inline" icon={null} />,
     );
-    const labelRow = container.querySelector('h1')?.previousElementSibling;
-    expect(labelRow?.textContent).toBe('');
-    expect(labelRow?.querySelector('[data-slot="skeleton"]')).toBeNull();
+    const heading = container.querySelector('h1');
+    expect(heading?.previousElementSibling).toBeNull();
+    expect(heading?.nextElementSibling).toBeNull();
   });
 
   it('renders the same structural regions as the loaded page', () => {

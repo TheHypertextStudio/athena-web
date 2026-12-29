@@ -6,7 +6,7 @@ import {
   type ParsedSheet,
   type ParsedSpreadsheet,
 } from '@docket/markdown-tree/office';
-import { Button, Separator, Surface, surfaceToneColor } from '@docket/ui/primitives';
+import { Button, Surface, surfaceToneColor } from '@docket/ui/primitives';
 import { type JSX, useEffect, useState } from 'react';
 
 import {
@@ -49,7 +49,7 @@ export function SpreadsheetViewer({
     return <ArtifactFallback title={message} downloadUrl={downloadUrl} fileName={fileName} />;
   }
 
-  const { sheets, kind } = state.workbook;
+  const { sheets } = state.workbook;
   const activeSheet = sheets[sheetIndex] ?? sheets[0];
   if (!activeSheet) {
     return (
@@ -61,16 +61,25 @@ export function SpreadsheetViewer({
     );
   }
 
-  const formatLabel = kind === 'xlsx' ? 'XLSX' : 'CSV';
   const rowCountLabel = `${activeSheet.totalRows} rows · ${activeSheet.totalCols} cols`;
+  const multiSheet = sheets.length > 1;
 
   return (
     <ArtifactFrame
       ariaLabel={`Spreadsheet preview: ${title}`}
       meta={
-        <span>
-          {formatLabel} · {rowCountLabel}
-        </span>
+        multiSheet ? (
+          <SheetTabs sheets={sheets} activeIndex={sheetIndex} onSelect={setSheetIndex} />
+        ) : (
+          <span className="font-mono tabular-nums">{rowCountLabel}</span>
+        )
+      }
+      controls={
+        multiSheet ? (
+          <span className="text-on-surface-variant text-label-medium hidden font-mono tabular-nums @md:inline">
+            {rowCountLabel}
+          </span>
+        ) : undefined
       }
       footer={
         activeSheet.truncated ? (
@@ -81,20 +90,10 @@ export function SpreadsheetViewer({
               : ''}
             . Download for the full workbook.
           </span>
-        ) : sheets.length > 1 ? (
-          <SheetTabs sheets={sheets} activeIndex={sheetIndex} onSelect={setSheetIndex} />
         ) : undefined
       }
     >
       <SheetGrid sheet={activeSheet} />
-      {activeSheet.truncated && sheets.length > 1 ? (
-        <>
-          <Separator />
-          <div className="px-2 py-1.5">
-            <SheetTabs sheets={sheets} activeIndex={sheetIndex} onSelect={setSheetIndex} />
-          </div>
-        </>
-      ) : null}
     </ArtifactFrame>
   );
 }
@@ -138,7 +137,7 @@ interface SheetTabsProps {
 
 function SheetTabs({ sheets, activeIndex, onSelect }: SheetTabsProps): JSX.Element {
   return (
-    <div role="tablist" aria-label="Workbook sheets" className="flex gap-1 overflow-x-auto pb-0.5">
+    <div role="tablist" aria-label="Workbook sheets" className="flex gap-1 overflow-x-auto">
       {sheets.map((sheet, index) => (
         <Button
           key={`${sheet.name}-${index}`}
@@ -172,7 +171,7 @@ function SheetGrid({ sheet }: SheetGridProps): JSX.Element {
     );
   }
   return (
-    <Surface tone="page" className="max-h-[70dvh] overflow-auto">
+    <Surface tone="page" className="max-h-[75dvh] overflow-auto">
       <table className="text-body-small w-full border-collapse text-left">
         <thead className="sticky top-0 z-10" style={{ backgroundColor: surfaceToneColor('card') }}>
           <tr>

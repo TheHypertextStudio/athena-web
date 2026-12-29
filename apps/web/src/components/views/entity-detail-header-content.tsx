@@ -112,7 +112,12 @@ export function FullDetailMasthead({
           )}
 
           <div className="detail-secondary">
-            <div className="flex min-w-0 flex-col gap-3">
+            <div
+              className={cn(
+                'flex min-w-0 flex-col',
+                identityLayout === 'inline' ? 'gap-2' : 'gap-3',
+              )}
+            >
               {subtitle ? (
                 <div className="text-on-surface-variant text-body-large min-w-0">{subtitle}</div>
               ) : null}
@@ -134,9 +139,16 @@ function ResponsiveWorkIdentity({
   eyebrow,
 }: Pick<DetailHeaderProps, 'icon' | 'title' | 'typeLabel' | 'actions' | 'eyebrow'>): JSX.Element {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="min-w-0 flex-1">{eyebrow}</div>
+        <div className="text-on-surface-variant text-label-large flex min-w-0 flex-1 items-center gap-2">
+          {eyebrow ? <div className="min-w-0 truncate">{eyebrow}</div> : null}
+          {typeLabel ? (
+            <div className="min-w-0 shrink-0 before:mr-2 before:opacity-60 before:content-['·'] first:before:content-none empty:hidden">
+              {typeLabel}
+            </div>
+          ) : null}
+        </div>
         {actions ? (
           <div
             role="group"
@@ -147,12 +159,9 @@ function ResponsiveWorkIdentity({
           </div>
         ) : null}
       </div>
-      <div className="min-w-0">
-        <div className="text-on-surface-variant text-label-large flex min-w-0 items-center gap-2 empty:hidden">
-          {icon}
-          {typeLabel}
-        </div>
-        <h1 className="text-on-surface text-title-large min-w-0 pt-1 break-words">{title}</h1>
+      <div className="flex min-w-0 items-center gap-2.5">
+        {icon ? <div className="shrink-0">{icon}</div> : null}
+        <h1 className="text-on-surface text-title-large min-w-0 flex-1 break-words">{title}</h1>
       </div>
     </div>
   );

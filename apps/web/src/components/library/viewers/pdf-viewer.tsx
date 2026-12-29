@@ -82,18 +82,13 @@ export function PdfViewer({
       ariaLabel={`PDF preview: ${title}`}
       onKeyDown={viewer.onKeyDown}
       meta={
-        <span>
-          PDF · Page {viewer.page} / {state.pageCount}
-        </span>
+        <PdfPageStepper page={viewer.page} pageCount={state.pageCount} onPageChange={viewer.goTo} />
       }
       controls={
-        <PdfControls
-          page={viewer.page}
-          pageCount={state.pageCount}
+        <PdfZoomButtons
           zoom={viewer.zoom}
           fitWidth={viewer.fitWidth}
           openUrl={openUrl}
-          onPageChange={viewer.goTo}
           onZoomStep={viewer.stepZoom}
           onFitWidth={viewer.resetFitWidth}
         />
@@ -102,7 +97,7 @@ export function PdfViewer({
       <div ref={stageRef} className="min-w-0">
         <Surface
           tone="well"
-          className="flex max-h-[75dvh] min-h-60 items-start justify-center overflow-auto p-3"
+          className="flex max-h-[78dvh] min-h-60 items-start justify-center overflow-auto p-1.5 @md:p-3"
         >
           <Surface tone="page" shape="small" elevation="raised" className="overflow-hidden">
             <canvas
@@ -157,59 +152,13 @@ type PdfLoadState =
   | { readonly kind: 'ready'; readonly pageCount: number }
   | { readonly kind: 'error'; readonly reason: 'too_large' | 'failed' };
 
-interface PdfControlsProps {
-  readonly page: number;
-  readonly pageCount: number;
-  readonly zoom: number;
-  readonly fitWidth: boolean;
-  readonly openUrl?: string | null | undefined;
-  readonly onPageChange: (page: number) => void;
-  readonly onZoomStep: (direction: -1 | 1) => void;
-  readonly onFitWidth: () => void;
-}
-
-function PdfControls({
-  page,
-  pageCount,
-  zoom,
-  fitWidth,
-  openUrl,
-  onPageChange,
-  onZoomStep,
-  onFitWidth,
-}: PdfControlsProps): JSX.Element {
-  return (
-    <>
-      <PdfPageButtons page={page} pageCount={pageCount} onPageChange={onPageChange} />
-      <PdfZoomButtons
-        zoom={zoom}
-        fitWidth={fitWidth}
-        onZoomStep={onZoomStep}
-        onFitWidth={onFitWidth}
-      />
-      {openUrl ? (
-        <Button asChild variant="ghost" size="sm" iconOnly>
-          <a
-            href={openUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open PDF in new tab"
-          >
-            <OpenInNew aria-hidden className="size-4" />
-          </a>
-        </Button>
-      ) : null}
-    </>
-  );
-}
-
-interface PdfPageButtonsProps {
+interface PdfPageStepperProps {
   readonly page: number;
   readonly pageCount: number;
   readonly onPageChange: (page: number) => void;
 }
 
-function PdfPageButtons({ page, pageCount, onPageChange }: PdfPageButtonsProps): JSX.Element {
+function PdfPageStepper({ page, pageCount, onPageChange }: PdfPageStepperProps): JSX.Element {
   return (
     <>
       <IconButton
@@ -223,6 +172,9 @@ function PdfPageButtons({ page, pageCount, onPageChange }: PdfPageButtonsProps):
       >
         <ChevronLeft aria-hidden className="size-4" />
       </IconButton>
+      <span className="font-mono whitespace-nowrap tabular-nums">
+        {page} / {pageCount}
+      </span>
       <IconButton
         label="Next page"
         variant="ghost"
@@ -241,6 +193,7 @@ function PdfPageButtons({ page, pageCount, onPageChange }: PdfPageButtonsProps):
 interface PdfZoomButtonsProps {
   readonly zoom: number;
   readonly fitWidth: boolean;
+  readonly openUrl?: string | null | undefined;
   readonly onZoomStep: (direction: -1 | 1) => void;
   readonly onFitWidth: () => void;
 }
@@ -248,6 +201,7 @@ interface PdfZoomButtonsProps {
 function PdfZoomButtons({
   zoom,
   fitWidth,
+  openUrl,
   onZoomStep,
   onFitWidth,
 }: PdfZoomButtonsProps): JSX.Element {
@@ -286,6 +240,18 @@ function PdfZoomButtons({
       >
         <ZoomIn aria-hidden className="size-4" />
       </IconButton>
+      {openUrl ? (
+        <Button asChild variant="ghost" size="sm" iconOnly>
+          <a
+            href={openUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open PDF in new tab"
+          >
+            <OpenInNew aria-hidden className="size-4" />
+          </a>
+        </Button>
+      ) : null}
     </>
   );
 }

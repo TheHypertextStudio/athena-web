@@ -16,8 +16,8 @@ export class ArtifactTooLargeError extends Error {
 
 /** Props for {@link ArtifactFrame}. */
 export interface ArtifactFrameProps {
-  /** Short format or position telemetry shown in Plex Mono on the left side of the utility bar. */
-  readonly meta: ReactNode;
+  /** Short format or position telemetry, or leading controls, on the left side of the utility bar. */
+  readonly meta?: ReactNode;
   /** Controls placed on the right side of the utility bar (pagination, zoom, open, toggle). */
   readonly controls?: ReactNode;
   /** Main viewer viewport content. */
@@ -40,7 +40,7 @@ export interface ArtifactFallbackProps {
   readonly fileName?: string | null | undefined;
 }
 
-/** Render the uniform 40px utility bar + content surface shared by every artifact viewer. */
+/** Render the uniform compact utility bar + content surface shared by every artifact viewer. */
 export function ArtifactFrame({
   meta,
   controls,
@@ -49,6 +49,7 @@ export function ArtifactFrame({
   ariaLabel,
   onKeyDown,
 }: ArtifactFrameProps): JSX.Element {
+  const showHeader = Boolean(meta) || Boolean(controls);
   return (
     <Surface
       as="section"
@@ -57,20 +58,24 @@ export function ArtifactFrame({
       aria-label={ariaLabel}
       tabIndex={onKeyDown ? 0 : undefined}
       onKeyDown={onKeyDown}
-      className="focus-visible:ring-primary flex min-w-0 flex-col overflow-hidden outline-none focus-visible:ring-2"
+      className="focus-visible:ring-primary @container flex min-w-0 flex-col overflow-hidden outline-none focus-visible:ring-2"
     >
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-        <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-2 font-mono tabular-nums">
-          {meta}
-        </div>
-        {controls ? <div className="flex flex-wrap items-center gap-1">{controls}</div> : null}
-      </div>
-      <Separator />
+      {showHeader ? (
+        <>
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-1.5 px-2.5 py-1">
+            <div className="text-on-surface-variant text-label-medium flex min-w-0 items-center gap-1.5">
+              {meta}
+            </div>
+            {controls ? <div className="flex flex-wrap items-center gap-1">{controls}</div> : null}
+          </div>
+          <Separator />
+        </>
+      ) : null}
       <div className="min-w-0 flex-1">{children}</div>
       {footer ? (
         <>
           <Separator />
-          <div className="text-on-surface-variant text-label-medium px-3 py-1.5">{footer}</div>
+          <div className="text-on-surface-variant text-label-medium px-3 py-2">{footer}</div>
         </>
       ) : null}
     </Surface>

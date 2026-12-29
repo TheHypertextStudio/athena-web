@@ -46,15 +46,51 @@ export interface TaskIconProps {
   readonly taskId: string;
   readonly title: string;
   readonly canEdit: boolean;
+  readonly size?: number | undefined;
+}
+
+/**
+ * The task's inline glyph for the masthead: rendered only after someone customizes it.
+ *
+ * @param props - See {@link TaskIconProps}.
+ * @returns the customized icon picker, or `null` when the task uses its default glyph.
+ */
+export function TaskInlineIcon({
+  orgId,
+  taskId,
+  title,
+  canEdit,
+}: TaskIconProps): JSX.Element | null {
+  const entityDisplay = useEntityDisplay({
+    organizationId: orgId,
+    subjectType: 'task',
+    subjectId: taskId,
+    errorMessage: 'Could not load this task’s icon.',
+  });
+  if (!entityDisplay.display.customized) return null;
+  return (
+    <EntityIconPicker
+      display={entityDisplay.display}
+      workspaceId={orgId}
+      entityName={title}
+      editable={canEdit}
+      pending={entityDisplay.mutation.isPending}
+      loading={entityDisplay.loading}
+      size={28}
+      onChange={(glyph, colorKey, customColor) => {
+        entityDisplay.mutation.mutate({ glyph, colorKey, customColor });
+      }}
+    />
+  );
 }
 
 /**
  * The task's glyph: its icon and colour, editable by anyone who can edit the task.
  *
  * @param props - See {@link TaskIconProps}.
- * @returns the masthead's 48px icon picker.
+ * @returns the icon picker control.
  */
-export function TaskIcon({ orgId, taskId, title, canEdit }: TaskIconProps): JSX.Element {
+export function TaskIcon({ orgId, taskId, title, canEdit, size = 32 }: TaskIconProps): JSX.Element {
   const entityDisplay = useEntityDisplay({
     organizationId: orgId,
     subjectType: 'task',
@@ -69,7 +105,7 @@ export function TaskIcon({ orgId, taskId, title, canEdit }: TaskIconProps): JSX.
       editable={canEdit}
       pending={entityDisplay.mutation.isPending}
       loading={entityDisplay.loading}
-      size={48}
+      size={size}
       onChange={(glyph, colorKey, customColor) => {
         entityDisplay.mutation.mutate({ glyph, colorKey, customColor });
       }}
@@ -119,6 +155,7 @@ export function TaskTabs({ tab, onTabChange }: TaskTabsProps): JSX.Element {
   return (
     <Tabs
       variant="primary"
+      density="compact"
       value={tab}
       onValueChange={(value) => {
         onTabChange(value as TaskTab);

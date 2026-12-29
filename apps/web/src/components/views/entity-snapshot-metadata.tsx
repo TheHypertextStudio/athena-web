@@ -236,16 +236,17 @@ export function ContainerDetailLoading({
   tabCount,
   snapshot,
 }: ContainerDetailLoadingProps): JSX.Element {
+  const inline = target === 'project' || target === 'program';
   return (
     <EntityDetailSkeleton
       hasEyebrow={target === 'project'}
-      identityLayout={target === 'project' ? 'inline' : 'stacked'}
+      identityLayout={inline ? 'inline' : 'stacked'}
       chipCount={target === 'project' ? 6 : undefined}
       tabCount={tabCount}
       entityName={entityName}
       title={snapshot?.name}
       icon={
-        target === 'project' ? null : (
+        inline ? null : (
           <EntityIconSlot
             display={defaultEntityDisplay(target, id)}
             entityName={snapshot?.name ?? entityName}

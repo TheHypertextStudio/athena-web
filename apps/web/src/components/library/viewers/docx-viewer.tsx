@@ -62,11 +62,8 @@ export function DocxViewer({ downloadUrl, title, fileName }: DocxViewerProps): J
   }
   const { blocks } = state.doc;
   return (
-    <ArtifactFrame
-      ariaLabel={`Document preview: ${title}`}
-      meta={<span>DOCX · {blocks.length} blocks</span>}
-    >
-      <Surface tone="page" className="max-h-[75dvh] overflow-y-auto px-5 py-6 sm:px-8">
+    <ArtifactFrame ariaLabel={`Document preview: ${title}`}>
+      <Surface tone="page" className="max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-7 @lg:py-6">
         {blocks.length === 0 ? (
           <p className="text-on-surface-variant text-body-medium">
             No readable text was found in this document.

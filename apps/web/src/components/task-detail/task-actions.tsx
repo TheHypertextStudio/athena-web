@@ -32,6 +32,7 @@ import type { JSX } from 'react';
 import { copyObjects } from '@/components/actions/copy-object-action';
 import { useCopyOutcome } from '@/components/clipboard';
 import { EstimateTimePicker } from '@/components/pickers/estimate-time-picker';
+import { WorkTemplateHeader } from '@/components/templates/work-template-header';
 import { TaskTimerButton } from '@/components/time-tracking';
 import { canWriteClipboard } from '@/lib/clipboard/write';
 import type { TaskMutations } from '@/lib/use-task-mutations';
@@ -146,7 +147,7 @@ function TaskTimeEstimate({ task, canEdit, onPatch }: TaskTimeEstimateProps): JS
       }}
       readOnly={!canEdit}
       placeholder="Estimate"
-      triggerControlSize="xl"
+      triggerControlSize="sm"
       triggerClassName="rounded-corner-full"
     />
   );
@@ -156,7 +157,7 @@ function TaskTimeEstimate({ task, canEdit, onPatch }: TaskTimeEstimateProps): JS
  * Render the masthead's action group, with the prompt that confirms a delete.
  *
  * @param props - See {@link TaskActionsProps}.
- * @returns the timer button beside the overflow menu.
+ * @returns the timer button beside the overflow menu containing template and task actions.
  */
 export function TaskActions({
   orgId,
@@ -166,19 +167,61 @@ export function TaskActions({
   mutations,
   expansion,
 }: TaskActionsProps): JSX.Element {
+  const reportOutcome = useCopyOutcome();
+  const canCopy = canWriteClipboard();
   const deletePrompt = useTaskDeletePrompt(mutations.resetDelete);
+  const copyLink = async (): Promise<void> => {
+    const object = { kind: 'task', id: task.id, organizationId: orgId, title: task.title } as const;
+    await copyObjects([object], reportOutcome);
+  };
   return (
     <>
-      <ControlGroup controlSize="xl">
+      <ControlGroup controlSize="sm">
         <TaskTimeEstimate task={task} canEdit={canEdit} onPatch={mutations.patchTask} />
         <TaskTimerButton taskId={task.id} title={task.title} emphasis="prominent" />
-        <TaskOverflowMenu
+        <WorkTemplateHeader
           orgId={orgId}
-          task={task}
+          kind="task"
+          work={task}
           canEdit={canEdit}
-          canManage={canManage}
-          expansion={expansion}
-          deletePrompt={deletePrompt}
+          presentation="menu"
+          menuLabel="Task actions"
+          menuItems={
+            canEdit || canCopy || canManage ? (
+              <>
+                {canEdit ? (
+                  <DropdownMenuItem disabled={expansion.pending} onSelect={expansion.expand}>
+                    <NotePen className="size-4" />
+                    Expand description
+                  </DropdownMenuItem>
+                ) : null}
+                {canCopy ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      void copyLink();
+                    }}
+                  >
+                    <Copy className="size-4" />
+                    Copy link
+                  </DropdownMenuItem>
+                ) : null}
+                {canManage ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      destructive
+                      onSelect={() => {
+                        deletePrompt.onOpenChange(true);
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                      Delete task
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </>
+            ) : undefined
+          }
         />
       </ControlGroup>
       <TaskDeleteDialog orgId={orgId} prompt={deletePrompt} mutations={mutations} />

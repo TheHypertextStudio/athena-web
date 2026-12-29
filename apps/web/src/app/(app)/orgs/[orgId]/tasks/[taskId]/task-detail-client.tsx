@@ -14,7 +14,7 @@ import {
 } from '@/components/task-detail/task-detail-states';
 import {
   TASK_TABS,
-  TaskIcon,
+  TaskInlineIcon,
   TaskPrintSummary,
   TaskTabs,
   TaskTitle,
@@ -28,7 +28,7 @@ import { TaskSections } from '@/components/task-detail/task-sections';
 import { useDescriptionExpansion } from '@/components/task-detail/use-description-expansion';
 import { useTaskPropertyModel } from '@/components/task-detail/use-task-property-model';
 import { useTaskRosters } from '@/components/task-detail/use-task-rosters';
-import { WorkTemplateHeader } from '@/components/templates/work-template-header';
+import { WorkTypeLabel } from '@/components/templates/work-type-label';
 import { EntityDetailLayout } from '@/components/views/entity-detail-layout';
 import { useDetailTab } from '@/components/views/use-detail-tab';
 import { taskObjectRef } from '@/lib/actions';
@@ -80,6 +80,8 @@ function TaskDetailReady({
   return (
     <TaskRelationsProvider writes={relationWrites}>
       <EntityDetailLayout
+        identityLayout="inline"
+        typeLabel={<TaskTypeLabel orgId={orgId} task={task} />}
         object={taskObjectRef(task, orgId)}
         headerPart="task-header"
         printSummary={
@@ -94,12 +96,13 @@ function TaskDetailReady({
             parentTaskId={task.parentTaskId ?? null}
           />
         }
-        icon={<TaskIcon orgId={orgId} taskId={task.id} title={task.title} canEdit={canEdit} />}
+        icon={
+          <TaskInlineIcon orgId={orgId} taskId={task.id} title={task.title} canEdit={canEdit} />
+        }
         title={<TaskTitle title={task.title} canEdit={canEdit} onPatch={mutations.patchTask} />}
         metadata={
           <>
             <TaskPaletteCommands canEdit={canEdit} tab={tab} onTabChange={onTabChange} />
-            <WorkTemplateHeader orgId={orgId} kind="task" work={task} canEdit={canEdit} />
             <TaskMetadataRow model={model} />
           </>
         }
@@ -129,6 +132,23 @@ function TaskDetailReady({
         />
       </EntityDetailLayout>
     </TaskRelationsProvider>
+  );
+}
+
+interface TaskTypeLabelProps {
+  readonly orgId: string;
+  readonly task: TaskDetail;
+}
+
+/** Quiet work-type label for the task's compact inline masthead. */
+function TaskTypeLabel({ orgId, task }: TaskTypeLabelProps): JSX.Element {
+  return (
+    <WorkTypeLabel
+      orgId={orgId}
+      kind="task"
+      workTypeId={task.workTypeId}
+      workTypeVersionId={task.workTypeVersionId}
+    />
   );
 }
 

@@ -75,26 +75,32 @@ export function SlideDeckViewer({
       ariaLabel={`Presentation preview: ${title}`}
       onKeyDown={onKeyDown}
       meta={
-        <span>
-          PPTX · Slide {slideIndex + 1} / {slides.length}
-        </span>
+        <SlideStepper slideIndex={slideIndex} slideCount={slides.length} onChange={setSlideIndex} />
       }
       controls={
-        <SlideControls
-          slideIndex={slideIndex}
-          slideCount={slides.length}
-          onChange={setSlideIndex}
-        />
+        active.notes ? (
+          <Button
+            type="button"
+            variant={notesOpen ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-label="Speaker notes"
+            aria-expanded={notesOpen}
+            onClick={toggleNotes}
+          >
+            {notesOpen ? (
+              <ChevronUp aria-hidden className="size-4" />
+            ) : (
+              <ChevronDown aria-hidden className="size-4" />
+            )}
+            <span className="hidden @sm:inline">Speaker notes</span>
+            <span className="@sm:hidden">Notes</span>
+          </Button>
+        ) : undefined
       }
       footer={
-        <SlideFooter
-          slides={slides}
-          slideIndex={slideIndex}
-          notes={active.notes}
-          notesOpen={notesOpen}
-          onSelect={setSlideIndex}
-          onToggleNotes={toggleNotes}
-        />
+        active.notes && notesOpen ? (
+          <p className="text-on-surface text-body-small whitespace-pre-wrap">{active.notes}</p>
+        ) : undefined
       }
     >
       <SlideStage slide={active} />
@@ -143,13 +149,13 @@ type LoadState =
   | { readonly kind: 'ready'; readonly deck: ParsedSlideDeck }
   | { readonly kind: 'error'; readonly reason: 'too_large' | 'failed' };
 
-interface SlideControlsProps {
+interface SlideStepperProps {
   readonly slideIndex: number;
   readonly slideCount: number;
   readonly onChange: (index: number) => void;
 }
 
-function SlideControls({ slideIndex, slideCount, onChange }: SlideControlsProps): JSX.Element {
+function SlideStepper({ slideIndex, slideCount, onChange }: SlideStepperProps): JSX.Element {
   return (
     <>
       <IconButton
@@ -163,6 +169,10 @@ function SlideControls({ slideIndex, slideCount, onChange }: SlideControlsProps)
       >
         <ChevronLeft aria-hidden className="size-4" />
       </IconButton>
+      <span className="font-mono whitespace-nowrap tabular-nums">
+        <span className="hidden @md:inline">Slide </span>
+        {slideIndex + 1} / {slideCount}
+      </span>
       <IconButton
         label="Next slide"
         variant="ghost"
@@ -178,90 +188,18 @@ function SlideControls({ slideIndex, slideCount, onChange }: SlideControlsProps)
   );
 }
 
-interface SlideFooterProps {
-  readonly slides: readonly ParsedSlide[];
-  readonly slideIndex: number;
-  readonly notes: string | null;
-  readonly notesOpen: boolean;
-  readonly onSelect: (index: number) => void;
-  readonly onToggleNotes: () => void;
-}
-
-function SlideFooter({
-  slides,
-  slideIndex,
-  notes,
-  notesOpen,
-  onSelect,
-  onToggleNotes,
-}: SlideFooterProps): JSX.Element {
-  return (
-    <div className="flex flex-col gap-2">
-      {slides.length > 1 ? (
-        <div className="flex gap-1 overflow-x-auto pb-0.5" aria-label="Slide selector">
-          {slides.map((slide, index) => (
-            <Button
-              key={slide.index}
-              type="button"
-              variant={index === slideIndex ? 'secondary' : 'ghost'}
-              size="sm"
-              className="shrink-0 font-mono tabular-nums"
-              aria-current={index === slideIndex ? 'true' : undefined}
-              aria-label={`Go to slide ${index + 1}`}
-              onClick={() => {
-                onSelect(index);
-              }}
-            >
-              {index + 1}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      {notes ? (
-        <div className="flex flex-col gap-1.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            aria-expanded={notesOpen}
-            onClick={onToggleNotes}
-          >
-            {notesOpen ? (
-              <ChevronUp aria-hidden className="size-4" />
-            ) : (
-              <ChevronDown aria-hidden className="size-4" />
-            )}
-            Speaker notes
-          </Button>
-          {notesOpen ? (
-            <Surface
-              tone="well"
-              shape="small"
-              pad="tight"
-              className="text-on-surface text-body-small whitespace-pre-wrap"
-            >
-              {notes}
-            </Surface>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 interface SlideStageProps {
   readonly slide: ParsedSlide;
 }
 
 function SlideStage({ slide }: SlideStageProps): JSX.Element {
   return (
-    <Surface tone="well" className="p-3 sm:p-4">
+    <Surface tone="well" className="p-2 @md:p-3">
       <Surface
         tone="page"
         shape="small"
         elevation="raised"
-        className="flex min-h-56 w-full flex-col justify-start gap-3 overflow-y-auto p-5 sm:aspect-video sm:p-8"
+        className="flex min-h-56 w-full flex-col justify-start gap-3 overflow-y-auto p-4 sm:aspect-video @md:p-6"
       >
         <h3 className="text-headline-small text-on-surface">{slide.title}</h3>
         {slide.blocks.length > 0 ? (

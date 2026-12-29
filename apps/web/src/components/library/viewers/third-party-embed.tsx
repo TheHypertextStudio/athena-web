@@ -45,7 +45,7 @@ export function ThirdPartyEmbed({ embed, title, thumbnailUrl }: ThirdPartyEmbedP
     <ArtifactFrame
       ariaLabel={`${embed.providerLabel} embedded preview: ${title}`}
       meta={
-        <span>
+        <span className="font-mono tabular-nums">
           {embed.providerLabel} · {embed.host}
         </span>
       }
@@ -97,7 +97,7 @@ function EmbedFacade({ embed, title, thumbnailUrl, onLoad }: EmbedFacadeProps): 
       tone="card"
       shape="medium"
       aria-label={`${embed.providerLabel} embed: ${title}`}
-      className="flex min-w-0 flex-col gap-3 p-4"
+      className="flex min-w-0 flex-col gap-2.5 p-3.5"
     >
       {thumbnailUrl ? (
         <img src={thumbnailUrl} alt="" className="max-h-56 w-full rounded-md object-cover" />

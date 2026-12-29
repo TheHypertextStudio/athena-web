@@ -114,7 +114,10 @@ describe('artifact viewers', () => {
       </TooltipProvider>,
     );
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Speaker notes/i }));
+    expect(screen.queryByRole('button', { name: 'Go to slide 1' })).not.toBeInTheDocument();
+    const notesButton = screen.getByRole('button', { name: /Speaker notes/i });
+    expect(notesButton).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(notesButton);
     expect(screen.getByText('Open with retention numbers.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     expect(screen.getByRole('heading', { name: 'Roadmap' })).toBeInTheDocument();
@@ -133,6 +136,7 @@ describe('artifact viewers', () => {
     render(<DocxViewer downloadUrl="/v1/orgs/org1/memo.docx" title="Memo" fileName="memo.docx" />);
     expect(await screen.findByRole('heading', { name: 'Architecture Memo' })).toBeInTheDocument();
     expect(screen.getByText('Key finding').tagName).toBe('STRONG');
+    expect(screen.queryByText(/DOCX ·/)).not.toBeInTheDocument();
   });
 
   it('exposes inline PDF Open link for comment and update deliverables', () => {

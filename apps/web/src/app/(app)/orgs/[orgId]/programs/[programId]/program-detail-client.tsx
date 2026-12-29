@@ -12,6 +12,7 @@ import { ConfirmDestructiveDialog } from '@docket/ui/components';
 import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
 import { EditableTitle } from '@/components/editor/editable-title';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
+import { EntityIconSlot } from '@/components/entity-display/entity-icon-glyph';
 import { EntityIconPicker } from '@/components/entity-display/entity-icon-picker';
 import { useEntityDisplay } from '@/components/entity-display/use-entity-display';
 import { useCategoryOf } from '@/components/entity-display/use-work-status';
@@ -22,8 +23,12 @@ import { PageContainer } from '@/components/views/page-layout';
 import { ProgramPrintSummary } from '@/components/programs/program-print-summary';
 import { ContainerDetailLoading } from '@/components/views/entity-snapshot-metadata';
 import { useDetailTab } from '@/components/views/use-detail-tab';
-import { WorkTemplateHeader } from '@/components/templates/work-template-header';
-import { EntityDetailLayout, EntityMetadataRow } from '@/components/views/entity-detail-layout';
+import { WorkTypeLabel } from '@/components/templates/work-type-label';
+import {
+  EntityDetailLayout,
+  EntityMetadataItem,
+  EntityMetadataRow,
+} from '@/components/views/entity-detail-layout';
 import { ProgramProjectsPanel } from '@/components/programs/program-projects-panel';
 import { FlowSnapshot } from '@/components/programs/flow-snapshot';
 import { programFlowMetrics } from '@/components/programs/flow-metrics';
@@ -249,6 +254,15 @@ export default function ProgramDetailPage(): JSX.Element {
   return (
     <EntityDetailLayout
       headerDensity="full"
+      identityLayout="inline"
+      typeLabel={
+        <WorkTypeLabel
+          orgId={orgId}
+          kind="program"
+          workTypeId={program.workTypeId}
+          workTypeVersionId={program.workTypeVersionId}
+        />
+      }
       object={{
         kind: 'program',
         id: programId,
@@ -262,19 +276,9 @@ export default function ProgramDetailPage(): JSX.Element {
         />
       }
       icon={
-        <EntityIconPicker
-          display={entityDisplay.display}
-
-          workspaceId={orgId}
-          entityName={program.name}
-          editable={canCustomizeIdentity}
-          pending={entityDisplay.mutation.isPending}
-          loading={entityDisplay.loading}
-          size={48}
-          onChange={(glyph, colorKey, customColor) => {
-            entityDisplay.mutation.mutate({ glyph, colorKey, customColor });
-          }}
-        />
+        entityDisplay.display.customized ? (
+          <EntityIconSlot display={entityDisplay.display} entityName={program.name} size={28} />
+        ) : null
       }
       title={
         <EditableTitle
@@ -301,49 +305,62 @@ export default function ProgramDetailPage(): JSX.Element {
         />
       }
       metadata={
-        <div className="flex flex-col gap-2">
-          <WorkTemplateHeader orgId={orgId} kind="program" work={program} canEdit={canEdit} />
-          <EntityMetadataRow ariaLabel={`${programLabel} properties`}>
-            <ProgramPropertiesPanel
-              ownerId={program.ownerId ?? null}
-              memberOptions={memberOptions}
-              ownerLoading={membersQ.isPending}
-              onOwnerPickerOpenChange={setOwnerPickerOpen}
-              teamId={program.teamId ?? null}
-              teamOptions={teams.options}
-              teamLoading={teams.loading}
-              updateCadence={program.updateCadence ?? 'monthly'}
-              status={program.status}
-              health={health}
-              visibility={program.visibility}
-              canEdit={canEdit}
-              onOwnerChange={(ownerId) => {
-                patchProgram({ ownerId });
-              }}
-              onTeamChange={(teamId) => {
-                patchProgram({ teamId });
-              }}
-              onCadenceChange={(updateCadence) => {
-                patchProgram({ updateCadence });
-              }}
-              onStatusChange={(status) => {
-                patchProgram({ status });
-              }}
-              onHealthChange={(next) => {
-                patchProgram({ health: next });
-              }}
-              onVisibilityChange={(visibility) => {
-                patchProgram({ visibility });
-              }}
-            />
-          </EntityMetadataRow>
-        </div>
+        <EntityMetadataRow ariaLabel={`${programLabel} properties`}>
+          <ProgramPropertiesPanel
+            ownerId={program.ownerId ?? null}
+            memberOptions={memberOptions}
+            ownerLoading={membersQ.isPending}
+            onOwnerPickerOpenChange={setOwnerPickerOpen}
+            teamId={program.teamId ?? null}
+            teamOptions={teams.options}
+            teamLoading={teams.loading}
+            updateCadence={program.updateCadence ?? 'monthly'}
+            status={program.status}
+            health={health}
+            visibility={program.visibility}
+            canEdit={canEdit}
+            onOwnerChange={(ownerId) => {
+              patchProgram({ ownerId });
+            }}
+            onTeamChange={(teamId) => {
+              patchProgram({ teamId });
+            }}
+            onCadenceChange={(updateCadence) => {
+              patchProgram({ updateCadence });
+            }}
+            onStatusChange={(status) => {
+              patchProgram({ status });
+            }}
+            onHealthChange={(next) => {
+              patchProgram({ health: next });
+            }}
+            onVisibilityChange={(visibility) => {
+              patchProgram({ visibility });
+            }}
+          />
+          <EntityMetadataItem priority={6} overflowOnly>
+            <div className="flex items-center gap-2">
+              <span className="text-body-medium">Icon</span>
+              <EntityIconPicker
+                display={entityDisplay.display}
+                workspaceId={orgId}
+                entityName={program.name}
+                editable={canCustomizeIdentity}
+                pending={entityDisplay.mutation.isPending}
+                loading={entityDisplay.loading}
+                size={40}
+                onChange={(glyph, colorKey, customColor) => {
+                  entityDisplay.mutation.mutate({ glyph, colorKey, customColor });
+                }}
+              />
+            </div>
+          </EntityMetadataItem>
+        </EntityMetadataRow>
       }
       actions={
         <ProgramHeaderActions
           orgId={orgId}
-          programId={programId}
-          programName={program.name}
+          work={program}
           programLabel={programLabel}
           canEdit={canEdit}
           compact={false}
@@ -354,6 +371,7 @@ export default function ProgramDetailPage(): JSX.Element {
       }
       tabs={
         <Tabs
+          density="compact"
           value={tab}
           onValueChange={(value) => {
             setTab(value as TabId);

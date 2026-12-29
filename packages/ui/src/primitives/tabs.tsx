@@ -218,7 +218,7 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
         const content = tab.querySelector<HTMLElement>('[data-tab-content]');
         return (
           (content?.getBoundingClientRect().width ?? 0) +
-          (density === 'compact' ? 16 : variant === 'contained' ? 32 : 48)
+          (density === 'compact' ? 24 : variant === 'contained' ? 32 : 48)
         );
       });
       const selected = list.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -259,11 +259,12 @@ export function TabList({ label, className, children }: TabListProps): React.JSX
             revealTab(event.currentTarget, event.target);
         }}
         className={cn(
-          'relative flex h-12 w-full min-w-0 shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden outline-none',
+          'relative flex w-full min-w-0 shrink-0 scrollbar-none overflow-x-auto overflow-y-hidden outline-none',
+          density === 'compact' ? 'h-10 gap-1' : 'h-12',
           scrollable
             ? '[&>[role=tab]]:flex-none'
             : density === 'compact'
-              ? '[&>[role=tab]]:flex-auto'
+              ? '[&>[role=tab]]:flex-none'
               : '[&>[role=tab]]:flex-1',
           variant === 'contained'
             ? 'gap-1 p-1'
@@ -336,7 +337,7 @@ export function Tab({
       className={cn(
         'text-title-small hover:bg-on-surface/8 active:bg-on-surface/12 relative inline-flex h-full min-w-0 shrink-0 items-center justify-center px-6 whitespace-nowrap transition-colors disabled:opacity-50',
         context.variant === 'contained' && 'rounded-full px-4',
-        context.density === 'compact' && 'min-w-max px-2',
+        context.density === 'compact' && 'min-w-max px-3',
         selected ? SELECTED_TAB_CLASSES[context.variant] : 'text-on-surface-variant',
         focusRingInset,
         className,

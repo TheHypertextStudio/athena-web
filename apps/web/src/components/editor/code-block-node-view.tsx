@@ -10,10 +10,14 @@ import { MermaidBlock } from './mermaid-block';
 export default function CodeBlockNodeView({
   editor,
   node,
+  selected,
   updateAttributes,
 }: NodeViewProps): React.JSX.Element {
   const [editable, setEditable] = useState(editor.isEditable);
   const storedLanguage = typeof node.attrs['language'] === 'string' ? node.attrs['language'] : '';
+  const isMermaid =
+    storedLanguage.trim().toLowerCase() === 'mermaid' && node.textContent.trim() !== '';
+  const hideCodeFrame = isMermaid && (!editable || !selected);
 
   useEffect(() => {
     const syncEditable = (): void => {
@@ -27,17 +31,19 @@ export default function CodeBlockNodeView({
 
   return (
     <NodeViewWrapper>
-      <CodeBlockFrame
-        code={node.textContent}
-        language={storedLanguage}
-        editableLanguage={editable}
-        onLanguageChange={(language) => {
-          updateAttributes({ language: language || null });
-        }}
-      >
-        <NodeViewContent<'code'> as="code" style={{ whiteSpace: 'pre' }} />
-      </CodeBlockFrame>
-      {storedLanguage.trim().toLowerCase() === 'mermaid' && node.textContent.trim() !== '' ? (
+      <div className={hideCodeFrame ? 'sr-only' : undefined}>
+        <CodeBlockFrame
+          code={node.textContent}
+          language={storedLanguage}
+          editableLanguage={editable}
+          onLanguageChange={(language) => {
+            updateAttributes({ language: language || null });
+          }}
+        >
+          <NodeViewContent<'code'> as="code" style={{ whiteSpace: 'pre' }} />
+        </CodeBlockFrame>
+      </div>
+      {isMermaid ? (
         <div contentEditable={false}>
           <MermaidBlock code={node.textContent} />
         </div>

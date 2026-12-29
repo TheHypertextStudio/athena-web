@@ -260,7 +260,7 @@ function SlideStage({ slide }: SlideStageProps): JSX.Element {
         tone="page"
         shape="small"
         elevation="raised"
-        className="flex aspect-video w-full flex-col justify-start gap-3 overflow-y-auto p-5 sm:p-8"
+        className="flex min-h-56 w-full flex-col justify-start gap-3 overflow-y-auto p-5 sm:aspect-video sm:p-8"
       >
         <h3 className="text-headline-small text-on-surface">{slide.title}</h3>
         {slide.blocks.length > 0 ? (

@@ -45,6 +45,10 @@ export function ResourcePreview({ item, title }: ResourcePreviewProps): JSX.Elem
       <img src={metadata.thumbnailUrl} alt="" className="w-full rounded-lg object-contain" />
     ) : null;
   }
+  if (metadata.kind === 'url' && item.sourceUrl) {
+    const embed = resolveApprovedEmbed(item.sourceUrl);
+    if (embed) return <ThirdPartyEmbed embed={embed} title={title} />;
+  }
   const mimeType = (metadata.mimeType ?? '').toLowerCase();
   if (metadata.kind === 'file') {
     const filePreview = renderFilePreview(item, metadata, mimeType, title);

@@ -139,7 +139,11 @@ interface PdfRenderTask {
 interface PdfDocumentHandle {
   readonly numPages: number;
   getPage(pageNumber: number): Promise<PdfPageHandle>;
-  destroy(): Promise<void>;
+}
+
+interface LoadedPdf {
+  readonly doc: PdfDocumentHandle;
+  readonly destroy: () => Promise<void>;
 }
 
 interface PdfPageHandle {
@@ -346,18 +350,18 @@ function usePdfDocument(src: string): {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    let loadedDoc: PdfDocumentHandle | null = null;
+    let loadedDestroy: (() => Promise<void>) | null = null;
     setState({ kind: 'loading' });
 
     void loadPdfDocument(src, controller.signal)
-      .then((doc) => {
+      .then((loaded) => {
         if (!active) {
-          void doc.destroy();
+          void loaded.destroy();
           return;
         }
-        loadedDoc = doc;
-        pdfRef.current = doc;
-        setState({ kind: 'ready', pageCount: Math.max(1, doc.numPages) });
+        loadedDestroy = loaded.destroy;
+        pdfRef.current = loaded.doc;
+        setState({ kind: 'ready', pageCount: Math.max(1, loaded.doc.numPages) });
       })
       .catch((error: unknown) => {
         if (!active || controller.signal.aborted) return;
@@ -368,9 +372,9 @@ function usePdfDocument(src: string): {
     return () => {
       active = false;
       controller.abort();
-      if (loadedDoc) {
-        void loadedDoc.destroy();
-        if (pdfRef.current === loadedDoc) pdfRef.current = null;
+      if (loadedDestroy) {
+        void loadedDestroy();
+        pdfRef.current = null;
       }
     };
   }, [src]);
@@ -446,7 +450,7 @@ function nextZoomStep(currentZoom: number, direction: -1 | 1): number {
   return ZOOM_STEPS[clamped] ?? 1;
 }
 
-async function loadPdfDocument(src: string, signal: AbortSignal): Promise<PdfDocumentHandle> {
+async function loadPdfDocument(src: string, signal: AbortSignal): Promise<LoadedPdf> {
   const bytes = await fetchArtifactBytes(src, MAX_PDF_BYTES, signal);
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -454,7 +458,11 @@ async function loadPdfDocument(src: string, signal: AbortSignal): Promise<PdfDoc
     import.meta.url,
   ).toString();
   const task = pdfjs.getDocument({ data: bytes });
-  return (await task.promise) as unknown as PdfDocumentHandle;
+  const doc = (await task.promise) as unknown as PdfDocumentHandle;
+  return {
+    doc,
+    destroy: () => (typeof task.destroy === 'function' ? task.destroy() : Promise.resolve()),
+  };
 }
 
 interface RenderPdfPageArgs {

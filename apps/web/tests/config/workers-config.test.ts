@@ -205,4 +205,32 @@ describe('Workers provider configuration', () => {
       services: [{ binding: 'WORKER_SELF_REFERENCE', service: 'docket-web-staging' }],
     });
   });
+
+  it('excludes browser-only viewer packages from the server webpack bundle only', async () => {
+    vi.stubEnv('API_URL', 'https://api.example.test');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.test');
+    vi.stubEnv('STUDIO_DEPLOYMENT_ENV', 'development');
+    vi.resetModules();
+    const { default: nextConfig } = await import('../../next.config');
+    expect(typeof nextConfig.webpack).toBe('function');
+
+    const baseAlias = { '@/lib': '/src/lib' };
+    const serverConfig = nextConfig.webpack?.({ resolve: { alias: { ...baseAlias } } }, {
+      isServer: true,
+    } as Parameters<NonNullable<typeof nextConfig.webpack>>[1]) as {
+      resolve?: { alias?: Record<string, unknown> };
+    };
+    expect(serverConfig.resolve?.alias).toEqual({
+      ...baseAlias,
+      mermaid: false,
+      'maplibre-gl': false,
+      'pdfjs-dist': false,
+    });
+
+    const clientInput = { resolve: { alias: { ...baseAlias } } };
+    const clientConfig = nextConfig.webpack?.(clientInput, { isServer: false } as Parameters<
+      NonNullable<typeof nextConfig.webpack>
+    >[1]) as { resolve?: { alias?: Record<string, unknown> } };
+    expect(clientConfig.resolve?.alias).toEqual(baseAlias);
+  });
 });

@@ -147,7 +147,8 @@ describe('the Library side panel', () => {
       'href',
       `/orgs/${ORG_ID}/tasks/${TASK_ID}`,
     );
-    expect(within(panel).getByRole('link', { name: /Spring conference/ })).toHaveAttribute(
+    fireEvent.click(within(panel).getByRole('button', { name: '+1' }));
+    expect(await screen.findByRole('link', { name: /Spring conference/ })).toHaveAttribute(
       'href',
       `/orgs/${ORG_ID}/projects/project-1`,
     );

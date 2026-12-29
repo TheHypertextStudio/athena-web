@@ -1,0 +1,297 @@
+---
+title: "Slack"
+description: "Capture Slack messages into Docket, keep Live Anchor Cards updated in place, review Needs you items in App Home, and sync Focus status."
+---
+
+Docket for Slack connects conversations in Slack to structured work in Docket. Slack stays the place
+for discussion and quick questions. Docket stays the record for tasks, schedules, dependencies,
+reviews, and history.
+
+Athena features in Slack (conversational assistant split-pane, thread-to-suggestion synthesis, huddle
+synthesis, and Slack Connect draft approvals) are not available yet. They are planned for Phase 4
+after the core integration ships.
+
+## What is included
+
+Every organization can install Docket for Slack on the Free tier. Paid features require an active
+Docket Pro (\$8 per month per organization) or Docket for Teams (from \$29 per month for up to 10
+people) plan. See [Pricing](https://clearthedocket.com/pricing) for current plan terms.
+
+| Plan tier | Capabilities                                                                                                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Free**  | Quick Capture (Message Shortcut and capture emoji), `slack_thread` attachments, Live Anchor Cards, permission-safe link unfurling, App Home, Focus and Work Schedule presence sync, `/docket` |
+| **Paid**  | Living read-only Channel Canvases, Slack Workflow Builder steps, opt-in bidirectional bound threads                                                                                           |
+
+See [Connections](/guides/manage/connections) for how Docket separates account identity links from
+shared workspace connections.
+
+## Install Docket for Slack
+
+Docket uses one Slack app with three separate consent tiers. Installing the workspace bot does not
+grant access to anyone's direct messages.
+
+<Steps>
+  <Step title="Install the workspace bot (org admin)">
+    Open **Org Settings → Connections → Slack** and select **Connect Slack**. This installs the
+    workspace bot (`xoxb-`) for App Home, Quick Capture, Live Anchor Cards, link unfurling, slash
+    commands, and (on Paid plans) Canvases, bound threads, and Workflow Builder steps. The bot sees
+    zero personal direct messages.
+  </Step>
+  <Step title="Link your personal Presence tier (optional)">
+    Open **Personal Settings → Connections → Slack** and authorize the Presence tier (`xoxp-`). This
+    lets Docket update your Slack status and Do Not Disturb snooze when you start a Focus session,
+    enter a pinned timebox, take a dated day off, or work from a saved Place.
+  </Step>
+  <Step title="Enable personal Capture tier (optional)">
+    If you want personal mentions and direct messages captured into your Docket Stream, opt into the
+    Capture tier (`xoxp-`) in **Personal Settings → Connections → Slack**. Each member authorizes
+    this separately for their own account.
+  </Step>
+</Steps>
+
+## Quick Capture and Live Anchor Cards
+
+Turn any Slack message into a Docket task without copying links by hand:
+
+- Open the message menu and select **Create in Docket** (the `docket_quick_capture` shortcut), or
+- React to the message with your capture emoji. The workspace default is `:pushpin:`. Org admins can
+  choose any standard or custom Slack emoji in **Org Settings → Connections → Slack**, and you can
+  set a personal override in **Personal Settings → Connections → Slack**.
+
+The Quick Capture modal includes these fields in order:
+
+1. **Title:** Pre-filled from the first line of the message. Edit it into an action phrase.
+2. **Destination:** Workspace, team, and optional project, program, or initiative pickers. Labels
+   follow your organization's [terminology](/guides/concepts/terminology). Bound channels pre-fill
+   these pickers.
+3. **Owner and timing:** Assignee, priority, and optional target date.
+4. **Add to Today:** Unchecked by default. Turn it on to place the task in today's daily plan.
+5. **Also post card to `#<channel>`:** Pre-selected using the contextual broadcast rules below,
+   with one plain-language reason line underneath. You can change the checkbox before submitting
+   unless a privacy block locks it off.
+6. **Attached context preview:** Read-only summary of the channel, author, timestamp, and permalink
+   saved as a `slack_thread` attachment.
+
+When you submit, Docket creates the task, attaches the thread as evidence (instead of turning the
+message itself into the task), records unlinked Slack authors as source-person references, and
+posts one Live Anchor Card in the originating thread. Rapid edits in Docket coalesce over 15 to 30
+seconds and update that same card in place rather than posting follow-up messages. When the task
+reaches Done, Docket updates the Anchor Card to Done and adds a `:white_check_mark:` reaction to
+the source message when completion reactions are enabled.
+
+Inside Docket, open the attached `slack_thread` row under a task's or project's Resources section
+to view live replies on demand, jump to Slack, reply if you have posting access, or unlink the
+thread without deleting the task.
+
+### Contextual Anchor Card broadcast rules
+
+Docket evaluates six deterministic rules from top to bottom to set the default state of **Also post
+card to `#<channel>`**:
+
+| Order | Rule                             | Condition                                                                                                                                               | Default placement                                                              |
+| ----- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 1     | Privacy block                    | Destination is a personal workspace, a private record, or an organization that does not match the channel's linked organization                         | Ephemeral or private thread reply. Checkbox is disabled and cannot be flipped. |
+| 2     | Channel admin override           | Bound channel is set to **Always thread** or **Always broadcast**                                                                                       | Follows the channel override (Rule 1 still takes priority).                    |
+| 3     | Thread depth and staleness guard | Source message is inside an existing thread, is older than 2 hours, or has 5 or more newer top-level channel messages below it                          | Thread reply.                                                                  |
+| 4     | Burst cooldown                   | Docket already broadcast 2 or more Anchor Cards in the same channel during the last 10 minutes                                                          | Thread reply.                                                                  |
+| 5     | Contextual broadcast             | Fresh top-level message in a shared org where the channel is bound to the destination, the task is assigned to someone else, or priority is High/Urgent | Broadcast to the channel (`reply_broadcast: true`).                            |
+| 6     | Default fallback                 | Self-assigned Medium, Low, or None priority capture in an unbound channel                                                                               | Thread reply.                                                                  |
+
+## Permission-safe link unfurling
+
+Paste a Docket URL for a Task, Project, Cycle, Initiative, Program, Milestone, Deliverable, or View
+into a Slack channel where Docket is installed.
+
+- **Public workspace record:** When the record belongs to the organization linked to that channel
+  and meets visibility rules, Docket posts a channel preview with the record type, key, title,
+  status or health badge, owner, target date, and parent context. Inline controls let authorized
+  members run **Assign to me**, **Change status**, **Add to Today**, **Start timer**, and **Open in
+  Docket**.
+- **Private or cross-workspace record:** Docket never posts private titles, personal workspace
+  tasks, or foreign organization records into a shared channel. It responds with a user-scoped
+  ephemeral preview that only the viewer can see.
+
+When a Slack message links to a Docket Task URL, Docket also inserts a compact **related
+discussion** row in that task's Activity rail with the channel, speaker, timestamp, permalink, and
+collapsible excerpt. Workspace and channel visibility checks run before pagination so restricted
+messages do not appear.
+
+## App Home and `/docket` commands
+
+Open the **Docket** app in Slack and select the **Home** tab. App Home mirrors your live Docket
+state with four vertical sections:
+
+1. **Today and Focus strip:** Shows your active timer with **Pause** and **Done** buttons, remaining
+   planned blocks, and links to [Today](/guides/daily/home-today) and Immersive Focus. If you have
+   not accepted a daily plan yet, it shows a link to the Daily Planner.
+2. **Needs you queue:** Lists decisions, expiring questions, deliverable reviews, blocked external
+   agents, and teammate context requests in server urgency order. Answer questions and blocked
+   items in a modal to resume waiting agents. Selecting **Defer** records a deferral; on the third
+   deferral, Slack opens a private reason modal (`defer_reason_required`) instead of hiding the
+   item. Selecting **Ask teammate for context** sends a DM card without transferring decision
+   authority.
+3. **Working strip:** Lists active sessions, live external claims, and queued work, with **Stop**
+   controls where supported.
+4. **Since stories:** Shows ranked updates since your last catch-up and a **Mark caught up** button
+   that advances your seen-through marker across Web, Android, and MCP.
+
+### Slash commands
+
+Personal commands run inside shared channels reply ephemerally so private schedules and timers stay
+visible only to you.
+
+| Command                   | Action                                                        |
+| ------------------------- | ------------------------------------------------------------- |
+| `/docket capture [title]` | Save a task into your workspace.                              |
+| `/docket now`             | Show your active timer or next planned block.                 |
+| `/docket focus [minutes]` | Start a Focus timer (defaults to 25 minutes; range 5 to 240). |
+| `/docket pause`           | Pause your active timer.                                      |
+| `/docket done`            | Stop your active timer.                                       |
+| `/docket link`            | Check your Slack account link or open the link flow.          |
+| `/docket help`            | List the available `/docket` commands.                        |
+
+## Focus and Work Schedule presence sync
+
+Docket owns presence in one direction: timers, pinned timeboxes, dated days off, and saved Places
+push outward to Slack status (with an explicit expiration timestamp) and optional Do Not Disturb
+snooze. Editing your Slack status manually never changes your Docket Work Schedule.
+
+Choose your status detail level in **Personal Settings → Connections → Slack**:
+
+- **Generic:** Shows `Focusing` (`:dart:`).
+- **Project:** Shows `Focusing · <project name>`.
+- **Task:** Shows the active task title.
+
+Org admins set a **Focus privacy ceiling** (`Generic`, `Project`, or `Task`) in **Org Settings →
+Connections → Slack**. Docket clamps personal choices so they never exceed the org ceiling. Tasks
+from a personal workspace default to `Generic` (`Focusing`) unless you opt into sharing personal
+titles in a work Slack.
+
+While Focus sync is active, Immersive Focus displays a compact indicator with a **Pause sync**
+control. Pausing clears the active Docket-managed status and ends Do Not Disturb snooze when Docket
+started it. See [Time](/guides/daily/time) for timer behavior and
+[Account settings](/guides/manage/account-settings) for personal settings ownership.
+
+<Note>
+  To receive Docket notifications inside Slack DMs, configure your Slack DM contact point in
+  **Personal Settings → Notifications**. DM deliveries obey your Docket quiet hours and Focus
+  suppression rules.
+</Note>
+
+## Paid team workflows
+
+The capabilities below require an active **Docket Pro** or **Docket for Teams** plan.
+
+### Channel bindings and living Canvases
+
+Org admins bind a Slack channel to one public [Project](/guides/concepts/projects),
+[Initiative](/guides/concepts/initiatives), [Program](/guides/concepts/programs), or
+[Team](/guides/concepts/teams). A binding pre-fills Quick Capture defaults and lets Docket maintain
+one pinned, read-only Canvas in the channel. The Canvas updates in place when health, the active
+Cycle, milestones, open deliverables, or blockers change.
+
+### Opt-in bound threads
+
+Bound threads stay off by default so ordinary tasks do not fill channels with log lines. Enable
+binding per task or channel rule for incidents, launches, or client requests:
+
+- **Docket to Slack:** Status transitions, attached deliverables, milestone changes, and comments
+  marked **Share to Slack** post concise updates to the bound thread. Internal comments stay in
+  Docket.
+- **Slack to Docket:** Replies sync as task comments only when someone reacts with the capture
+  emoji, runs **Create in Docket**, or turns on **Mirror all replies** for that thread. Unlinked
+  Slack participants retain their display name as source-person attribution without automatic
+  invitations.
+
+### Automations and Workflow Builder steps
+
+In [Automations](/guides/manage/automations), Slack supplies `reaction_added`,
+`bound_thread_reply`, `mention`, and `huddle_ended` event triggers keyed by workspace, channel, and
+thread so repeated events route to one task. Available outbound actions are `slack.postMessage`,
+`slack.react`, and `slack.replyThread`.
+
+Three custom Workflow Builder steps connect Slack workflows to Docket services:
+
+- **Create work item** (`create_work_item`) creates a task with optional team, project, assignee,
+  priority, due date, and source thread metadata.
+- **Start process** (`start_process`) starts a recurring process occurrence from an existing series.
+- **Request decision in Needs you** (`request_needs_you_decision`) creates or delegates an item in
+  a member's Needs you queue.
+
+## Privacy and permissions
+
+Docket requests only the scopes needed for active Phase 1–3 workflows. All OAuth tokens are
+encrypted at rest and stored separately from integration connection metadata. Docket does not run
+background history sweeps over `conversations.history` or `conversations.replies`. Logs record event
+IDs, workspace IDs, and error codes only, without message bodies, tokens, or emails.
+
+### Workspace bot scopes (`xoxb-`)
+
+An org admin grants these scopes once to power channel-level workflows without reading personal
+direct messages.
+
+| Scope             | Purpose                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `commands`        | Registers `/docket` commands and the **Create in Docket** message shortcut.      |
+| `chat:write`      | Posts and updates Live Anchor Cards, bound thread updates, and DM notifications. |
+| `reactions:read`  | Detects your configured capture emoji via `reaction_added`.                      |
+| `reactions:write` | Adds the `:white_check_mark:` completion reaction (`slack.react`).               |
+| `links:read`      | Receives `link_shared` events for Docket URLs.                                   |
+| `links:write`     | Publishes permission-safe channel or ephemeral link previews (`chat.unfurl`).    |
+| `canvases:read`   | Reads bound channel Canvas metadata before updating in place.                    |
+| `canvases:write`  | Creates and updates read-only Canvases pinned to bound channels.                 |
+| `channels:read`   | Resolves public channel names and lists bindable channels.                       |
+| `groups:read`     | Resolves private channel names where the bot has been invited.                   |
+| `users:read`      | Resolves Slack display names for source-person attribution.                      |
+| `im:write`        | Opens DM channels for App Home notifications and context requests.               |
+
+### Personal user scopes (`xoxp-`, optional)
+
+Individual members grant these scopes separately from **Personal Settings → Connections → Slack**.
+
+| Tier     | Scope                 | Purpose                                                                        |
+| -------- | --------------------- | ------------------------------------------------------------------------------ |
+| Presence | `users.profile:write` | Sets Focus, timebox, day-off, and saved Place status with expiration.          |
+| Presence | `dnd:write`           | Enables and clears Do Not Disturb snooze during active Focus blocks.           |
+| Capture  | `channels:history`    | Receives `message.channels` events in public channels you belong to.           |
+| Capture  | `groups:history`      | Receives `message.groups` events in private channels you belong to.            |
+| Capture  | `im:history`          | Receives `message.im` events for your direct messages.                         |
+| Capture  | `mpim:history`        | Receives `message.mpim` events for your group direct messages.                 |
+| Capture  | `authorizations:read` | Verifies DM membership (`apps.event.authorizations.list`) before routing a DM. |
+
+### Revocation and disconnect
+
+When an admin uninstalls the app (`app_uninstalled`) or revokes tokens (`tokens_revoked`), Docket
+immediately marks the connection as disconnected, stops outbound posts and unfurls, and shows:
+
+> Slack disconnected. Anchor Cards and link previews are paused until an org admin reconnects.
+
+Disconnecting does not delete tasks, attachments, or history already stored in Docket. Reconnect
+from **Org Settings → Connections → Slack** (workspace bot) or **Personal Settings → Connections →
+Slack** (personal tiers).
+
+### Android notification coexistence
+
+If you use Docket for Android with notification triage enabled, Docket automatically suppresses
+pending `com.Slack` triage entries for workspaces covered by a connected Slack integration. Raw
+device notifications remain recorded, and fallback Android triage resumes if the Slack connection
+enters an error or disconnected state.
+
+## Troubleshooting
+
+Use the table below to diagnose common connection, preview, capture, and presence issues.
+
+| Symptom                                              | Likely cause                                                             | Fix                                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Slack disconnected** banner in Settings            | App was uninstalled or tokens were revoked in Slack.                     | An org admin reconnects in **Org Settings → Connections → Slack**. Members reconnect personal tiers if needed.                           |
+| Pasted Docket URL shows an ephemeral private preview | Record is private, belongs to a personal workspace, or another org.      | Open the link in Docket directly, or confirm the channel is linked to the record's organization.                                         |
+| Capture reaction does not open Quick Capture         | Emoji does not match org/personal setting, or bot lacks channel access.  | Check the capture emoji in **Settings → Connections → Slack**, confirm your personal link exists, and invite `@Docket` to private rooms. |
+| Focus status shows `Focusing` instead of task title  | Org privacy ceiling or personal-workspace default is active.             | Check the org ceiling in **Org Settings → Connections → Slack** or opt into personal titles in **Personal Settings → Connections**.      |
+| **Also post card** checkbox is locked unchecked      | Broadcast cascade Rule 1 (privacy block) applies.                        | Move the task to a shared record matching the channel's organization to enable broadcasting.                                             |
+| Canvas, bound thread, or Workflow Builder step fails | Organization lacks an active Docket Pro or Docket for Teams entitlement. | Confirm billing status in **Org Settings → Billing**. Free tier features continue working without change.                                |
+| Reply composer hidden in the Docket thread drawer    | Missing posting permission, or the thread is in a Slack Connect channel. | Use **Open in Slack** to reply there. Approval-gated Slack Connect replies are deferred to Phase 4.                                      |
+| Duplicate Slack items appear in Android triage       | Slack integration is disconnected or matches a different workspace name. | Reconnect Slack in **Org Settings → Connections → Slack** and confirm the workspace ID matches.                                          |
+
+For help with a workspace installation, email [support@clearthedocket.com](mailto:support@clearthedocket.com).
+Review Docket's [Privacy Policy](https://clearthedocket.com/privacy) and
+[Terms of Service](https://clearthedocket.com/terms).

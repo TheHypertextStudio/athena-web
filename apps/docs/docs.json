@@ -131,6 +131,7 @@
               "guides/manage/workspaces-and-access",
               "guides/manage/workflow-configuration",
               "guides/manage/connections",
+              "guides/manage/slack",
               "guides/manage/imports",
               "guides/manage/templates",
               "guides/manage/automations",

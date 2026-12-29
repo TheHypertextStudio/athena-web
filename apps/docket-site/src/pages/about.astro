@@ -13,7 +13,7 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
 
 <DocketLayout
   title="About — Docket"
-  description="Why we are building Docket, how it approaches shared work records, and who builds it."
+  description="Why Docket combines team work structure with personal daily planning, how AI changes coordination, and who builds it."
   path="about/"
 >
   <section class="subpage-hero about-hero wrap" aria-labelledby="about-title">
@@ -21,14 +21,14 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
       <p class="legal-eyebrow">About Docket</p>
       <h1 id="about-title">Why we are building one shared record for plans, days, and time.</h1>
       <p class="lead">
-        Why work software broke apart, how Docket and Athena fit together, and the independent
-        studio building both.
+        Why we built personal planning into a team work system, how AI changes coordination, and the
+        independent studio behind Docket and Athena.
       </p>
     </div>
     <nav class="about-chapters" aria-label="Chapters">
       <a href="#why-work-broke-apart">I. Why work broke apart</a>
-      <a href="#what-a-docket-is">II. What a docket is</a>
-      <a href="#docket-and-athena">III. Docket and Athena</a>
+      <a href="#product-philosophy">II. Our product philosophy</a>
+      <a href="#how-ai-changes-work">III. How AI changes work</a>
       <a href="#hypertext-studio">IV. Hypertext Studio</a>
       <a href="#contact-and-records">V. Contact and records</a>
     </nav>
@@ -49,75 +49,90 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
             apps. Punch cards became timesheets.
           </p>
           <p>
-            Because each tool owns only a slice of the work, people spend part of every week copying
-            updates between them: rewriting project goals into daily checklists, moving dates into
-            calendars, estimating past effort from memory, and searching chat threads to learn why a
-            deadline slipped.
+            Software also split work into two separate worlds: team tools that track roadmaps and
+            tickets, and personal apps that try to rescue your morning. People spend part of every
+            week copying updates between them, rewriting project goals into daily checklists, moving
+            dates into calendars, and estimating past effort from memory.
           </p>
         </div>
       </article>
 
-      <article class="about-act" id="what-a-docket-is">
+      <article class="about-act" id="product-philosophy">
         <div class="about-act-lead">
           <p class="about-act-label">Act II</p>
-          <h2>What a docket is</h2>
+          <h2>Our product philosophy</h2>
           <AboutIllustration variant="docket" />
         </div>
         <div class="about-act-body">
           <p>
             In a courtroom or workshop, a docket is the single ledger of what is coming up, what is
-            underway, and what has been settled. Docket applies three rules from that idea.
+            underway, and what has been settled. Instead of giving teams a blank canvas to maintain
+            or another rigid engineering tracker, we make clear structural decisions up front.
           </p>
           <div class="about-rule">
-            <h3>Days are finite, and time stays honest</h3>
+            <h3>Personal planning belongs inside the work system</h3>
             <p>
-              Docket never extends your workday silently when a plan overflows. Planned estimates
-              and recorded hours stay separate facts so future plans reflect past work.
+              Project management tools stop at the team board and leave each person to plan their
+              actual day in a separate app. Real work happens inside finite hours, often across more
+              than one company, nonprofit, or personal commitment at once. Docket keeps
+              organizations isolated so contexts never bleed together, while bringing every assigned
+              commitment into one personal daily plan where estimates and recorded hours stay
+              honest.
             </p>
           </div>
           <div class="about-rule">
-            <h3>One plan fits the whole organization</h3>
+            <h3>Opinionated structure over blank canvases</h3>
+            <p>
+              Blank database tools push product design onto every team, turning workspaces into side
+              projects that need constant upkeep. Docket encodes the core distinctions up front:
+              bounded projects have finish lines, ongoing programs steward continuous work, and a
+              workday never stretches silently when a plan overflows. Teams adapt vocabulary and
+              presets instead of rebuilding the tool.
+            </p>
+          </div>
+          <div class="about-rule">
+            <h3>One plan for the whole organization</h3>
             <p>
               Per-seat issue trackers split companies by charging for every participant and forcing
-              engineering terms onto every team. Docket treats terminology and workflows as
-              configurable presets on one shared record, priced in flat team bands.
-            </p>
-          </div>
-          <div class="about-rule">
-            <h3>Software proposes and people confirm</h3>
-            <p>
-              When Docket drafts a morning schedule or a connected assistant proposes edits to a
-              project brief, nothing changes your commitments until you review and confirm it.
+              engineering terms onto every department. Docket lets engineering, operations,
+              marketing, and leadership share one connected record in their own language, priced in
+              flat team bands.
             </p>
           </div>
         </div>
       </article>
 
-      <article class="about-act" id="docket-and-athena">
+      <article class="about-act" id="how-ai-changes-work">
         <div class="about-act-lead">
           <p class="about-act-label">Act III</p>
-          <h2>Docket and Athena</h2>
+          <h2>How AI changes work</h2>
           <AboutIllustration variant="companions" />
         </div>
         <div class="about-act-body">
           <p>
-            We build Docket alongside <a href={siteEnv.siblingUrl}>Athena</a>, a companion digital
-            chief of staff.
+            As AI agents take on more drafting, research, coding, and routine follow-through, the
+            bottleneck in work shifts from typing speed to judgment: deciding what matters,
+            assigning clear briefs, and reviewing what changed before commitments move.
           </p>
           <div class="about-rule">
-            <h3>Two surfaces on one record</h3>
+            <h3>The work record comes before the chat</h3>
             <p>
-              Docket holds plans, schedules, dependencies, and logged time. Athena reads from that
-              record to prepare briefings before meetings, weigh competing priorities, and draft
-              follow-up after decisions.
+              Standalone chat threads evaporate and hide state, which makes them the wrong place to
+              run real work. Docket puts the structured record first so people and connected
+              assistants work from the same briefs, deadlines, and permissions. When Docket drafts a
+              morning schedule or an assistant proposes edits to a project, nothing changes your
+              commitments until a person reviews and confirms it.
             </p>
           </div>
           <div class="about-rule">
-            <h3>Optional by design</h3>
+            <h3>Docket and Athena</h3>
             <p>
-              Docket works on its own with your team or your own connected assistant. Athena is open
-              by invite during early access and is included with Docket Pro and Docket for Teams at
-              launch.
+              Docket stays agent-agnostic and works on its own with your team or your own connected
+              assistants. Alongside it, we build <a href={siteEnv.siblingUrl}>Athena</a>, our
+              companion digital chief of staff that reads from Docket’s record to prepare briefings
+              before meetings, weigh competing priorities, and draft follow-up after decisions.
+              Athena is open by invite during early access and is included with Docket Pro and
+              Docket for Teams at launch.
             </p>
           </div>
         </div>

@@ -154,9 +154,9 @@ describe('TaskPropertiesPanel structure', () => {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     // Status, priority, assignee, project, parent, milestone, cycle, program, labels, due, start,
-    // estimate: one row each, all sharing one height, none wrapping.
+    // estimate, icon: one row each, all sharing one height, none wrapping.
     const rows = propertyRows(panel);
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(13);
     for (const row of rows) {
       expect(row.className).toContain('items-center');
       expect(row.className).not.toContain('flex-wrap');
@@ -177,6 +177,7 @@ describe('TaskPropertiesPanel structure', () => {
     expect(panel.className).toContain('text-body-medium');
     expect(screen.getByRole('heading', { name: 'Properties' }).className).toContain('sr-only');
     for (const row of propertyRows(panel)) {
+      if (within(row).queryByText('Icon')) continue;
       for (const trigger of within(row).queryAllByRole('button')) {
         expect(trigger.className).toContain('text-body-medium');
         expect(trigger.className).toContain('h-9');

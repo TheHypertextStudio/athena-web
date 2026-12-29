@@ -114,6 +114,26 @@ describe('GET /internal/integrations/slack/callback', () => {
     expect(row.lastError).toBe('Slack authorization was canceled before finishing.');
   });
 
+  it('records a generic error when Slack omits code with a non-cancel error', async () => {
+    const { orgId, userId, integrationId } = await seedPendingSlack();
+    const state = signSlackConnectState({ integrationId, orgId, userId });
+    const res = await app.request(
+      `/callback?error=server_error&state=${encodeURIComponent(state)}`,
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toContain('slack=error');
+    const row = one(
+      await db
+        .select({ status: schema.integration.status, lastError: schema.integration.lastError })
+        .from(schema.integration)
+        .where(eq(schema.integration.id, integrationId)),
+    );
+    expect(row.status).toBe('error');
+    expect(row.lastError).toBe(
+      'Slack authorization could not be completed. Try reconnecting from Settings.',
+    );
+  });
+
   it('connects the integration and stores the user grant on the happy (mock) path', async () => {
     const { orgId, userId, integrationId } = await seedPendingSlack();
     const state = signSlackConnectState({ integrationId, orgId, userId });
@@ -238,6 +258,42 @@ describe('POST /internal/integrations/slack/interactions', () => {
     expect(await accepted.json()).toEqual({ ok: true, handled: true });
     expect(capturedType).toBe('block_actions');
   });
+
+  it('accepts JSON interaction payloads and rejects malformed, missing, or array payloads', async () => {
+    mutableEnv.SLACK_SIGNING_SECRET = undefined;
+    slackApp.registerSlackInteractionHandler(async () => ({
+      status: 200,
+      body: { ok: true, source: 'json' },
+    }));
+
+    const missingFormPayload = await app.request('/interactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'other=value',
+    });
+    expect(missingFormPayload.status).toBe(400);
+
+    const invalidJson = await app.request('/interactions', {
+      method: 'POST',
+      body: '{not-json',
+    });
+    expect(invalidJson.status).toBe(400);
+
+    const arrayJson = await app.request('/interactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '[]',
+    });
+    expect(arrayJson.status).toBe(400);
+
+    const validJson = await app.request('/interactions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'view_submission' }),
+    });
+    expect(validJson.status).toBe(200);
+    expect(await validJson.json()).toEqual({ ok: true, source: 'json' });
+  });
 });
 
 describe('POST /internal/integrations/slack/commands', () => {
@@ -253,6 +309,17 @@ describe('POST /internal/integrations/slack/commands', () => {
       trigger_id: 'trg_1',
       response_url: 'https://hooks.slack.test/r',
     }).toString();
+
+    const rejected = await app.request('/commands', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        'x-slack-signature': 'v0=invalid',
+        'x-slack-request-timestamp': String(Math.floor(Date.now() / 1000)),
+      },
+      body: rawBody,
+    });
+    expect(rejected.status).toBe(401);
 
     slackApp.registerSlackCommandHandler(async (cmd) => ({
       responseType: 'ephemeral',
@@ -271,6 +338,38 @@ describe('POST /internal/integrations/slack/commands', () => {
     expect(await res.json()).toEqual({
       response_type: 'ephemeral',
       text: 'Active task for U1',
+    });
+  });
+
+  it('rejects incomplete commands and forwards optional blocks with default response type', async () => {
+    mutableEnv.SLACK_SIGNING_SECRET = undefined;
+    const missing = await app.request('/commands', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ command: '/docket', team_id: 'T1' }).toString(),
+    });
+    expect(missing.status).toBe(400);
+
+    slackApp.registerSlackCommandHandler(async () => ({
+      text: 'Minimal command response',
+      blocks: [{ type: 'section', text: { type: 'mrkdwn', text: 'Hello' } }],
+    }));
+
+    const minimal = await app.request('/commands', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        command: '/docket',
+        team_id: 'T1',
+        channel_id: 'C1',
+        user_id: 'U1',
+      }).toString(),
+    });
+    expect(minimal.status).toBe(200);
+    expect(await minimal.json()).toEqual({
+      response_type: 'ephemeral',
+      text: 'Minimal command response',
+      blocks: [{ type: 'section', text: { type: 'mrkdwn', text: 'Hello' } }],
     });
   });
 });

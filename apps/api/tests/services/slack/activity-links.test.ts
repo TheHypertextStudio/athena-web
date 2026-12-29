@@ -364,4 +364,115 @@ describe('activity-links service', () => {
     expect(discordRow.relatedDiscussion?.authorKind).toBe('human');
     expect(discordRow.relatedDiscussion?.permalink).toBeNull();
   });
+
+  it('covers helper edge cases, agent attribution, fallback dedupe keys, and multi-batch pagination', async () => {
+    expect(activityLinks.safePermalink(null)).toBeNull();
+    expect(activityLinks.safePermalink('not-a-url')).toBeNull();
+    expect(activityLinks.safePermalink('https://user:pass@example.test/x')).toBeNull();
+    expect(activityLinks.extractSlackChannelName(null, undefined)).toBeNull();
+    expect(activityLinks.extractSlackChannelName('No channel', 'Found in #fallback-chan')).toBe(
+      'fallback-chan',
+    );
+    expect(
+      activityLinks.buildDiscussionDedupeKey({
+        source: 'slack',
+        workspaceOrGuildId: '   ',
+        channelId: 'C1',
+        externalMessageId: '1',
+        entityId: 't1',
+      }),
+    ).toBe('related_discussion:slack:default:C1:1:t1');
+
+    const org = await seedTaskAccessOrg(db, schema);
+    const taskRow = await seedTask(db, schema, org.statusId, {
+      organizationId: org.orgId,
+      teamId: org.teamId,
+      title: 'Pagination task',
+      state: 'todo',
+    });
+    const agentActor = one(
+      await db
+        .insert(schema.actor)
+        .values({
+          organizationId: org.orgId,
+          kind: 'agent',
+          displayName: 'Triage Bot',
+          status: 'active',
+        })
+        .returning({ id: schema.actor.id }),
+    );
+
+    expect(
+      await activityLinks.readTaskRelatedDiscussions({
+        orgId: org.orgId,
+        taskId: taskRow.id,
+        canViewTask: true,
+        limit: 0,
+        database: db,
+      }),
+    ).toEqual([]);
+
+    // Record an agent-authored discussion with an oversized excerpt and no channelName/permalink.
+    const longText = 'x'.repeat(activityLinks.MAX_DISCUSSION_EXCERPT_CHARS + 50);
+    await activityLinks.recordLinkedDiscussion(
+      {
+        organizationId: org.orgId,
+        entityId: taskRow.id,
+        source: 'slack',
+        channelId: 'C-AGENT',
+        externalMessageId: 'ag-1',
+        authorExternalId: 'U-AG-1',
+        authorDocketActorId: agentActor.id,
+        text: longText,
+        occurredAt: new Date('2026-12-28T07:00:00.000Z'),
+      },
+      db,
+    );
+
+    // Record a whitespace-only excerpt with no authorDisplayName so fallbacks trigger.
+    await activityLinks.recordLinkedDiscussion(
+      {
+        organizationId: org.orgId,
+        entityId: taskRow.id,
+        source: 'discord',
+        channelId: 'D-BLANK',
+        externalMessageId: 'bl-1',
+        authorExternalId: 'D-RAW-ID',
+        text: '   ',
+        occurredAt: new Date('2026-12-28T07:01:00.000Z'),
+      },
+      db,
+    );
+
+    // Insert 34 restricted rows before 1 allowed row to force the cursor loop past batchSize=32.
+    for (let i = 0; i < 34; i += 1) {
+      await activityLinks.recordLinkedDiscussion(
+        {
+          organizationId: org.orgId,
+          entityId: taskRow.id,
+          source: 'slack',
+          channelId: 'C-SKIP',
+          externalMessageId: `skip-${i}`,
+          authorExternalId: 'U-SKIP',
+          text: `Hidden ${i}`,
+          occurredAt: new Date(Date.parse('2026-12-28T07:02:00.000Z') + i * 1_000),
+        },
+        db,
+      );
+    }
+
+    const rows = await activityLinks.readTaskRelatedDiscussions({
+      orgId: org.orgId,
+      taskId: taskRow.id,
+      canViewTask: true,
+      limit: 5,
+      canViewSource: (candidate) => candidate.channelId !== 'C-SKIP',
+      database: db,
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.authorKind).toBe('agent');
+    expect(rows[0]?.excerpt?.endsWith('…')).toBe(true);
+    expect(rows[1]?.authorName).toBe('D-RAW-ID');
+    expect(rows[1]?.excerpt).toBeNull();
+  });
 });

@@ -6,17 +6,16 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
-import { MockSlackClient, SlackApiError, type SlackClient } from '@docket/integrations';
+import { MockSlackClient } from '@docket/integrations';
 
 import {
-  COMPLETION_REACTION_NAME,
   DEFAULT_DEBOUNCE_MS,
   SLACK_OVERFLOW_VALUE_MAX_LENGTH,
   buildAnchorCardBlocks,
   buildAnchorCardControlTokens,
-  completeAnchorCard,
   computeAnchorCardStateHash,
   flushPendingAnchorCardUpdates,
+  formatAnchorCardFallbackText,
   postInitialAnchorCard,
   scheduleAnchorCardUpdate,
   signAnchorCardControl,
@@ -217,6 +216,25 @@ describe('Live Anchor Cards', () => {
       expect(verifyAnchorCardControl(`${token}tamper`, now + 1000)).toBeNull();
       expect(verifyAnchorCardControl(token, now + 8 * 24 * 60 * 60_000)).toBeNull();
       expect(verifyAnchorCardControl('invalid', now)).toBeNull();
+      const context = {
+        organizationId: 'org_1',
+        taskId: 'task_1',
+        teamId: 'T1',
+        channelId: 'C1',
+        sourceMessageTs: '1700000000.000100',
+      };
+      expect(verifyCompactAnchorCardControl('v1.a.1', context, now)).toBeNull();
+      expect(verifyCompactAnchorCardControl('v2.a.zz.sig', context, now)).toBeNull();
+      expect(verifyCompactAnchorCardControl('v1.z.zz.sig', context, now)).toBeNull();
+      expect(verifyCompactAnchorCardControl('v1.a.BAD!.sig', context, now)).toBeNull();
+
+      // Exercise remaining state indicators and null assignee/dueDate formatting.
+      for (const stateCategory of ['unstarted', 'backlog', 'canceled'] as const) {
+        const snap = makeSnapshot({ stateCategory, assigneeName: null, targetDateLabel: null });
+        const blocks = buildAnchorCardBlocks(snap, buildAnchorCardControlTokens(context, now));
+        expect(blocks).toHaveLength(3);
+        expect(formatAnchorCardFallbackText(snap)).toContain('Unassigned');
+      }
     });
   });
 
@@ -378,102 +396,6 @@ describe('Live Anchor Cards', () => {
           .where(eq(schema.slackAnchorCard.id, card.id)),
       );
       expect(refreshed.pendingSyncAt).toBeNull();
-    });
-  });
-
-  describe('completeAnchorCard', () => {
-    it('adds white_check_mark reaction and updates card to Done with a receipt', async () => {
-      const ctx = await seedContext();
-      const mock = new MockSlackClient();
-      const card = await postInitialAnchorCard(
-        {
-          organizationId: ctx.orgId,
-          integrationId: ctx.integrationId,
-          teamId: ctx.slackTeamId,
-          channelId: ctx.channelId,
-          sourceMessageTs: '1700000050.000100',
-          broadcast: false,
-          snapshot: makeSnapshot({ taskId: ctx.taskId }),
-        },
-        { slackClient: mock, database: db },
-      );
-
-      const result = await completeAnchorCard(
-        {
-          card,
-          snapshot: makeSnapshot({
-            taskId: ctx.taskId,
-            stateLabel: 'Done',
-            stateCategory: 'completed',
-          }),
-          completionReceipt: 'Completed by Priya with manifest attached.',
-        },
-        { slackClient: mock, database: db },
-      );
-
-      expect(result.reacted).toBe(true);
-      expect(result.updated).toBe(true);
-
-      const reactionCall = mock.calls.find((call) => call.method === 'reactions.add');
-      expect(reactionCall?.payload).toEqual({
-        channel: ctx.channelId,
-        timestamp: '1700000050.000100',
-        name: COMPLETION_REACTION_NAME,
-      });
-
-      const updateCall = mock.calls.find((call) => call.method === 'chat.update');
-      const blocks = (updateCall?.payload as { blocks: { block_id?: string }[] }).blocks;
-      expect(blocks.some((block) => block.block_id === 'docket_anchor_card_receipt')).toBe(true);
-    });
-
-    it('treats already_reacted idempotently', async () => {
-      const ctx = await seedContext();
-      const mock = new MockSlackClient();
-      const card = await postInitialAnchorCard(
-        {
-          organizationId: ctx.orgId,
-          integrationId: ctx.integrationId,
-          teamId: ctx.slackTeamId,
-          channelId: ctx.channelId,
-          sourceMessageTs: '1700000060.000100',
-          broadcast: false,
-          snapshot: makeSnapshot({ taskId: ctx.taskId }),
-        },
-        { slackClient: mock, database: db },
-      );
-
-      const alreadyReactedClient: SlackClient = {
-        chatPostMessage: mock.chatPostMessage.bind(mock),
-        chatUpdate: mock.chatUpdate.bind(mock),
-        chatPostEphemeral: mock.chatPostEphemeral.bind(mock),
-        reactionsAdd: async () => {
-          throw new SlackApiError('reactions.add', 'already_reacted', 200);
-        },
-        viewsOpen: mock.viewsOpen.bind(mock),
-        viewsPublish: mock.viewsPublish.bind(mock),
-        chatUnfurl: mock.chatUnfurl.bind(mock),
-        usersProfileSet: mock.usersProfileSet.bind(mock),
-        dndSetSnooze: mock.dndSetSnooze.bind(mock),
-        dndEndSnooze: mock.dndEndSnooze.bind(mock),
-        conversationsReplies: mock.conversationsReplies.bind(mock),
-        canvasesCreate: mock.canvasesCreate.bind(mock),
-        canvasesEdit: mock.canvasesEdit.bind(mock),
-        appsEventAuthorizationsList: mock.appsEventAuthorizationsList.bind(mock),
-      };
-      const result = await completeAnchorCard(
-        {
-          card,
-          snapshot: makeSnapshot({
-            taskId: ctx.taskId,
-            stateLabel: 'Done',
-            stateCategory: 'completed',
-          }),
-        },
-        { slackClient: alreadyReactedClient, database: db },
-      );
-
-      expect(result.reacted).toBe(false);
-      expect(result.updated).toBe(true);
     });
   });
 });

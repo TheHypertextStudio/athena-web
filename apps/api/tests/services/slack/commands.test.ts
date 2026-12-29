@@ -1,10 +1,13 @@
 import { eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type * as DbModule from '@docket/db';
 
 import type { SlackCommandPayload } from '../../../src/lib/slack-app';
+import { appProvenance, runWithProvenance } from '../../../src/lib/provenance/context';
+import * as taskLanding from '../../../src/lib/task-landing';
 import { handleDocketCommand, parseDocketCommand } from '../../../src/services/slack/commands';
+import { createTimeRecord } from '../../../src/time/commands/create';
 import { getDb, one, seedBaseOrg, seedUserWithHub } from '../../support/routes-harness';
 
 let schema!: typeof DbModule;
@@ -17,6 +20,8 @@ beforeAll(async () => {
 
 async function seedCommandCaller(suffix: string): Promise<{
   readonly orgId: string;
+  readonly teamDbId: string;
+  readonly statusId: string;
   readonly teamId: string;
   readonly userId: string;
   readonly slackUserId: string;
@@ -74,7 +79,14 @@ async function seedCommandCaller(suffix: string): Promise<{
     scope: 'users.profile:write',
   });
 
-  return { orgId: base.orgId, teamId, userId, slackUserId };
+  return {
+    orgId: base.orgId,
+    teamDbId: base.teamId,
+    statusId: base.statusId('task', 'todo'),
+    teamId,
+    userId,
+    slackUserId,
+  };
 }
 
 function cmd(
@@ -209,5 +221,103 @@ describe('handleDocketCommand', () => {
     const done = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'done', 'C-PUB'), opts);
     expect(done.responseType).toBe('ephemeral');
     expect(done.text).toContain('Stopped');
+  });
+
+  it('handles invalid focus, unknown commands, empty capture, missing landing, and caught errors', async () => {
+    const ws = await seedCommandCaller('edges');
+
+    expect(parseDocketCommand('focus 241')).toEqual({ subcommand: 'invalid_focus' });
+
+    const invalidFocus = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'focus 999'));
+    expect(invalidFocus.responseType).toBe('ephemeral');
+    expect(invalidFocus.text).toContain('between 5 and 240 minutes');
+
+    const unknown = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, '<!channel>'));
+    expect(unknown.responseType).toBe('ephemeral');
+    expect(unknown.text).toContain('Unknown command');
+    expect(unknown.text).not.toContain('<!channel>');
+
+    const emptyCapture = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'capture   '));
+    expect(emptyCapture.text).toContain('Provide a task title');
+
+    const pauseIdle = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'pause'));
+    expect(pauseIdle.text).toContain('No active timer');
+
+    const spyNull = vi.spyOn(taskLanding, 'resolveLandingTarget').mockResolvedValueOnce(null);
+    const noTeam = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'capture Needs team'));
+    expect(noTeam.text).toContain('No active team is available');
+    spyNull.mockRestore();
+
+    const spyErr = vi
+      .spyOn(taskLanding, 'resolveLandingTarget')
+      .mockRejectedValueOnce(new Error('boom'));
+    const failed = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'capture Will fail'));
+    expect(failed.text).toContain('Could not complete that command right now');
+    spyErr.mockRestore();
+  });
+
+  it('uses planned task for /docket now and /docket focus, refuses double focus, and stops task timers', async () => {
+    const ws = await seedCommandCaller('planned');
+    const now = new Date();
+    const todayDate = now.toISOString().slice(0, 10);
+
+    const plannedTask = one(
+      await db
+        .insert(schema.task)
+        .values({
+          organizationId: ws.orgId,
+          teamId: ws.teamDbId,
+          statusId: ws.statusId,
+          state: 'todo',
+          title: 'Planned Focus Task',
+          source: 'native',
+        })
+        .returning({ id: schema.task.id }),
+    );
+    const [hubRow] = await db
+      .select({ id: schema.hub.id })
+      .from(schema.hub)
+      .where(eq(schema.hub.userId, ws.userId))
+      .limit(1);
+    if (!hubRow) throw new Error('Expected hub row');
+    await db.insert(schema.dailyPlanItem).values({
+      hubId: hubRow.id,
+      refOrganizationId: ws.orgId,
+      refTaskId: plannedTask.id,
+      date: todayDate,
+      sort: 0,
+      timeboxStartsAt: now,
+      timeboxEndsAt: new Date(now.getTime() + 60 * 60_000),
+    });
+
+    const nextNow = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'now'), {
+      now,
+      webOrigin: 'https://app.docket.test',
+    });
+    expect(nextNow.text).toContain('Next up: *Planned Focus Task*');
+
+    const focusRes = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'focus'), {
+      now,
+      webOrigin: 'https://app.docket.test',
+    });
+    expect(focusRes.text).toContain('Planned Focus Task');
+
+    const doubleFocus = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'focus'), {
+      now,
+      webOrigin: 'https://app.docket.test',
+    });
+    expect(doubleFocus.text).toContain('Already focusing on');
+
+    const doneTask = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'done'), { now });
+    expect(doneTask.text).toContain('Stopped *Planned Focus Task*');
+
+    await runWithProvenance(appProvenance('capture'), () =>
+      createTimeRecord(ws.userId, {
+        startNow: true,
+        context: { organizationId: ws.orgId, label: 'Ad hoc', contextualRefs: [] },
+      }),
+    );
+    const doneAdHoc = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'done'), { now });
+    expect(doneAdHoc.text).toContain('Stopped *Ad hoc*');
   });
 });

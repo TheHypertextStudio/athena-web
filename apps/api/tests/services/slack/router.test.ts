@@ -1,8 +1,7 @@
 /**
  * `@docket/api` — unit tests for the unified Slack interaction, command, and event router.
  */
-import { MockSlackClient } from '@docket/integrations';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   dispatchSlackCommand,
@@ -10,150 +9,19 @@ import {
   resetSlackCommandHandler,
   resetSlackInteractionHandler,
 } from '../../../src/lib/slack-app';
+import { APP_HOME_ACTION_IDS, APP_HOME_MODAL_IDS } from '../../../src/services/slack/app-home';
+import {
+  QUICK_CAPTURE_CALLBACK_ID,
+  QUICK_CAPTURE_SHORTCUT_CALLBACK_ID,
+} from '../../../src/services/slack/capture';
 import {
   ANCHOR_CARD_OVERFLOW_ACTION_ID,
   registerSlackHandlers,
   routeSlackInboundEvent,
   routeSlackInteraction,
-  type QuickCaptureOrgContext,
-  type SlackRouterDeps,
 } from '../../../src/services/slack/router';
-import {
-  APP_HOME_ACTION_IDS,
-  APP_HOME_MODAL_IDS,
-  type SlackCaller,
-} from '../../../src/services/slack/app-home';
-import {
-  QUICK_CAPTURE_CALLBACK_ID,
-  QUICK_CAPTURE_SHORTCUT_CALLBACK_ID,
-  type QuickCaptureSubmission,
-  type SubmitQuickCaptureModalResult,
-} from '../../../src/services/slack/capture';
 import { UNFURL_ACTION_IDS } from '../../../src/services/slack/unfurl';
-import type { AnchorCardSnapshot } from '../../../src/services/slack/anchor-cards';
-
-const CALLER: SlackCaller = {
-  userId: 'user_1',
-  organizationId: 'org_1',
-  actorId: 'actor_1',
-  integrationId: 'intg_1',
-  teamId: 'T-TEST',
-  slackUserId: 'U-TEST',
-};
-
-const ORG_CTX: QuickCaptureOrgContext = {
-  organizationName: 'Acme',
-  isPersonalWorkspace: false,
-  teams: [{ id: 'team_1', label: 'Core' }],
-  channelBinding: {
-    targetKind: 'project',
-    targetId: 'proj_1',
-    channelName: 'launch',
-    broadcastMode: 'contextual',
-  },
-  recentBroadcastCount: 0,
-};
-
-const SAMPLE_SNAPSHOT: AnchorCardSnapshot = {
-  taskId: 'task_1',
-  taskKey: 'COR-000001',
-  title: 'Ship launch checklist',
-  stateLabel: 'Todo',
-  stateCategory: 'unstarted',
-  assigneeName: null,
-  targetDateLabel: null,
-  openUrl: 'https://docket.test/orgs/org_1/tasks/task_1',
-};
-
-function makeDeps() {
-  const slackClient = new MockSlackClient();
-  const spies = {
-    handleAppHomeAction: vi.fn(async () => ({ ok: true, message: 'home action ok' })),
-    handleAppHomeModalSubmit: vi.fn(async () => ({ ok: true, message: 'home modal ok' })),
-    openQuickCapture: vi.fn(async () => ({ opened: true, viewId: 'V1' })),
-    submitQuickCapture: vi.fn(async (): Promise<SubmitQuickCaptureModalResult> => ({
-      deduplicated: false,
-      task: {
-        id: 'task_1',
-        organizationId: 'org_1',
-        assigneeId: null,
-      } as SubmitQuickCaptureModalResult['task'],
-      attachment: { id: 'att_1' } as SubmitQuickCaptureModalResult['attachment'],
-      addedToToday: false,
-      sourcePersonId: null,
-      captureMetadata: {
-        integrationId: 'intg_1',
-        organizationId: 'org_1',
-        teamId: 'T-TEST',
-        channelId: 'C-LAUNCH',
-        channelName: 'launch',
-        sourceMessageTs: '1700000000.000100',
-        threadTs: '1700000000.000100',
-        permalink: null,
-        authorSlackUserId: null,
-        authorDisplayName: null,
-        shouldBroadcast: true,
-        broadcastDisabled: false,
-        broadcastReason: 'Checked: fresh request in bound channel',
-        idempotencyKey: 'k1',
-      },
-    })),
-    parseQuickCapture: vi.fn((): QuickCaptureSubmission => ({
-      title: 'Ship launch checklist',
-      workspaceId: 'org_1',
-      priority: 'high',
-      addToToday: false,
-      broadcastCard: true,
-      metadata: {
-        integrationId: 'intg_1',
-        organizationId: 'org_1',
-        teamId: 'T-TEST',
-        channelId: 'C-LAUNCH',
-        channelName: 'launch',
-        sourceMessageTs: '1700000000.000100',
-        threadTs: '1700000000.000100',
-        permalink: null,
-        authorSlackUserId: null,
-        authorDisplayName: null,
-        sourceMessageText: 'Ship launch checklist',
-        replyCount: 0,
-        isSlackConnect: false,
-        broadcastDisabled: false,
-        broadcastReason: 'Checked',
-        idempotencyKey: 'k1',
-      },
-    })),
-    postAnchorCard: vi.fn(async () => ({ id: 'card_1' })),
-    loadAnchorSnapshot: vi.fn(async () => SAMPLE_SNAPSHOT),
-    handleAnchorCardAction: vi.fn(async () => ({
-      ok: true as const,
-      action: 'assign_to_me' as const,
-      taskId: 'task_1',
-      organizationId: 'org_1',
-      message: 'Assigned task to you.',
-    })),
-    handleUnfurlAction: vi.fn(async () => ({
-      ok: true,
-      action: 'assign_to_me' as const,
-      message: 'Assigned this task to you.',
-    })),
-    publishAppHome: vi.fn(async () => ({ ok: true })),
-    handleLinkShared: vi.fn(async () => ({
-      publicUrls: ['https://docket.test/orgs/org_1/tasks/t1'],
-      privateUrls: [],
-      ignoredUrls: [],
-    })),
-    handleCommand: vi.fn(async () => ({ responseType: 'ephemeral' as const, text: 'cmd ok' })),
-  };
-  const deps: SlackRouterDeps = {
-    resolveCaller: async () => CALLER,
-    resolveBotClient: async () => slackClient,
-    loadCaptureOrgContext: async () => ORG_CTX,
-    loadEmojiConfig: async () => ({ orgEmojis: ['docket_task'] }),
-    ...spies,
-  };
-  return { deps, spies, slackClient };
-}
+import { makeRouterDeps } from './router-fixtures';
 
 describe('Slack unified router', () => {
   afterEach(() => {
@@ -162,7 +30,7 @@ describe('Slack unified router', () => {
   });
 
   it('registers and dispatches /docket slash commands and App Home actions cleanly', async () => {
-    const { deps, spies } = makeDeps();
+    const { deps, spies } = makeRouterDeps();
     registerSlackHandlers(deps);
 
     const cmdResult = await dispatchSlackCommand({
@@ -195,7 +63,7 @@ describe('Slack unified router', () => {
   });
 
   it('dispatches App Home modal submissions without triggering Quick Capture', async () => {
-    const { deps, spies } = makeDeps();
+    const { deps, spies } = makeRouterDeps();
     const res = await routeSlackInteraction(
       {
         payload: {
@@ -219,7 +87,7 @@ describe('Slack unified router', () => {
   });
 
   it('dispatches Quick Capture shortcut and modal submit with broadcast policy and anchor card posting', async () => {
-    const { deps, spies } = makeDeps();
+    const { deps, spies } = makeRouterDeps();
     const nowMs = Date.parse('2026-12-29T12:00:00.000Z');
     const freshTs = `${Math.floor((nowMs - 60_000) / 1000)}.000100`;
 
@@ -279,7 +147,7 @@ describe('Slack unified router', () => {
   });
 
   it('dispatches Anchor Card overflow menu with anchorMessageTs and no cross-handler calls', async () => {
-    const { deps, spies } = makeDeps();
+    const { deps, spies } = makeRouterDeps();
     const res = await routeSlackInteraction(
       {
         payload: {
@@ -315,7 +183,7 @@ describe('Slack unified router', () => {
   });
 
   it('dispatches unfurl button and static_select actions and ignores link-only open action', async () => {
-    const { deps, spies } = makeDeps();
+    const { deps, spies } = makeRouterDeps();
     await routeSlackInteraction(
       {
         payload: {
@@ -375,7 +243,7 @@ describe('Slack unified router', () => {
   });
 
   it('routes app_home_opened, link_shared, and reaction_added inbound events', async () => {
-    const { deps, spies } = makeDeps();
+    const { deps, spies } = makeRouterDeps();
 
     const home = await routeSlackInboundEvent(
       { teamId: 'T-TEST', event: { type: 'app_home_opened', user: 'U-TEST' } },

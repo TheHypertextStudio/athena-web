@@ -364,5 +364,139 @@ describe('handleAnchorCardAction', () => {
       { database: db },
     );
     expect(okResult).toMatchObject({ ok: true, action: 'assign_to_me' });
+
+    // Re-running assign_to_me when already assigned returns an idempotent message.
+    const repeatAssign = await handleAnchorCardAction(
+      {
+        token: compactToken,
+        actingUserId: ctx.ownerUserId,
+        slackTeamId: ctx.slackTeamId,
+        slackChannelId: compactChannelId,
+        anchorMessageTs: card.anchorMessageTs,
+      },
+      { database: db },
+    );
+    expect(repeatAssign).toMatchObject({
+      ok: true,
+      action: 'assign_to_me',
+      message: 'Task is already assigned to you.',
+    });
+
+    // Tampered compact token with matching anchorMessageTs is rejected.
+    expect(
+      await handleAnchorCardAction(
+        {
+          token: `${compactToken}x`,
+          actingUserId: ctx.ownerUserId,
+          slackTeamId: ctx.slackTeamId,
+          slackChannelId: compactChannelId,
+          anchorMessageTs: card.anchorMessageTs,
+        },
+        { database: db },
+      ),
+    ).toMatchObject({ ok: false, reason: 'invalid_token' });
+  });
+
+  it('handles missing tasks, invalid status, channel mismatch, and viewer restrictions', async () => {
+    const ctx = await seedContext();
+    const viewerUserId = await seedUserWithHub(db, schema, 'Viewer2');
+    const viewerActor = one(
+      await db
+        .insert(schema.actor)
+        .values({
+          organizationId: ctx.orgId,
+          kind: 'human',
+          displayName: 'Viewer2',
+          status: 'active',
+          userId: viewerUserId,
+        })
+        .returning({ id: schema.actor.id }),
+    );
+    const taskRow = one(
+      await db
+        .select({ teamId: schema.task.teamId, statusId: schema.task.statusId })
+        .from(schema.task)
+        .where(eq(schema.task.id, ctx.taskId))
+        .limit(1),
+    );
+    const privateTask = await seedTask(db, schema, () => taskRow.statusId, {
+      organizationId: ctx.orgId,
+      teamId: taskRow.teamId,
+      title: 'Private card task',
+      state: 'todo',
+      visibility: 'private',
+      createdBy: ctx.ownerActorId,
+    });
+    expect(viewerActor.id).toBeTruthy();
+
+    const common = {
+      organizationId: ctx.orgId,
+      taskId: ctx.taskId,
+      teamId: ctx.slackTeamId,
+      channelId: ctx.channelId,
+      sourceMessageTs: '1700000130.000100',
+    };
+
+    expect(
+      await handleAnchorCardAction(
+        {
+          token: signAnchorCardControl({ ...common, kind: 'assign_to_me' }),
+          actingUserId: ctx.ownerUserId,
+          slackTeamId: ctx.slackTeamId,
+          slackChannelId: 'C-MISMATCH',
+        },
+        { database: db },
+      ),
+    ).toMatchObject({ ok: false, reason: 'workspace_mismatch' });
+
+    expect(
+      await handleAnchorCardAction(
+        {
+          token: signAnchorCardControl({ ...common, taskId: 'task_missing', kind: 'assign_to_me' }),
+          actingUserId: ctx.ownerUserId,
+          slackTeamId: ctx.slackTeamId,
+          slackChannelId: ctx.channelId,
+        },
+        { database: db },
+      ),
+    ).toMatchObject({ ok: false, reason: 'not_found' });
+
+    expect(
+      await handleAnchorCardAction(
+        {
+          token: signAnchorCardControl({ ...common, kind: 'change_status' }),
+          actingUserId: viewerUserId,
+          slackTeamId: ctx.slackTeamId,
+          slackChannelId: ctx.channelId,
+          selectedState: 'done',
+        },
+        { database: db },
+      ),
+    ).toMatchObject({ ok: false, reason: 'forbidden' });
+
+    expect(
+      await handleAnchorCardAction(
+        {
+          token: signAnchorCardControl({ ...common, taskId: privateTask.id, kind: 'add_to_today' }),
+          actingUserId: viewerUserId,
+          slackTeamId: ctx.slackTeamId,
+          slackChannelId: ctx.channelId,
+        },
+        { database: db },
+      ),
+    ).toMatchObject({ ok: false, reason: 'not_found' });
+
+    expect(
+      await handleAnchorCardAction(
+        {
+          token: signAnchorCardControl({ ...common, kind: 'change_status' }),
+          actingUserId: ctx.ownerUserId,
+          slackTeamId: ctx.slackTeamId,
+          slackChannelId: ctx.channelId,
+          selectedState: 'nonexistent_status_key',
+        },
+        { database: db },
+      ),
+    ).toMatchObject({ ok: false, reason: 'invalid_state' });
   });
 });

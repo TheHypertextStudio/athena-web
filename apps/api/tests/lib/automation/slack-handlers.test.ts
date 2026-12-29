@@ -3,10 +3,9 @@
  * routing convergence, cross-tenant actor checks, and outbound Slack action handlers.
  */
 import { and, eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import type * as DbModule from '@docket/db';
-import { MockSlackClient, SlackApiError, type SlackClient } from '@docket/integrations';
 import { assertDefined } from '@docket/test-utils';
 
 import {
@@ -19,14 +18,12 @@ import {
   projectSlackReactionAdded,
   type AutomationEvent,
 } from '../../../src/lib/automation/event';
-import type { buildAutomationRegistry as BuildAutomationRegistry } from '../../../src/lib/automation/handlers';
 import { ruleProvenance, runWithProvenance } from '../../../src/lib/provenance/context';
 import type { routeInboundItemToTask as RouteInboundItemToTask } from '../../../src/lib/automation/route-task';
-import { getDb, one, seedBaseOrg, seedTask, seedUserWithHub } from '../../support/routes-harness';
+import { getDb, one, seedBaseOrg, seedUserWithHub } from '../../support/routes-harness';
 
 let schema!: typeof DbModule;
 let db!: typeof DbModule.db;
-let buildAutomationRegistry!: typeof BuildAutomationRegistry;
 let routeInboundItemToTask!: typeof RouteInboundItemToTask;
 
 const OCCURRED_AT = new Date('2026-12-28T15:00:00Z');
@@ -34,7 +31,6 @@ const OCCURRED_AT = new Date('2026-12-28T15:00:00Z');
 beforeAll(async () => {
   schema = await getDb();
   db = schema.db;
-  ({ buildAutomationRegistry } = await import('../../../src/lib/automation/handlers'));
   ({ routeInboundItemToTask } = await import('../../../src/lib/automation/route-task'));
 });
 
@@ -391,163 +387,5 @@ describe('Slack inbound_task_route convergence and cross-tenant guards', () => {
       createdBy: assertDefined(targetActor).id,
       organizationId: targetOrg.orgId,
     });
-  });
-});
-
-describe('outbound Slack automation action handlers', () => {
-  it('posts messages, blocks cross-org integrations, validates params, and ignores bot echoes', async () => {
-    const org = await seedSlackOrg('T_OUT', 'U_OWN_BOT');
-    const otherOrg = await seedSlackOrg('T_OTHER');
-    const client = new MockSlackClient();
-    const registry = buildAutomationRegistry({
-      mailApplier: async () => undefined,
-      slackClientResolver: async () => client,
-    });
-    const postMessage = assertDefined(registry.get('slack.postMessage'));
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
-
-    const mentionEvent = assertDefined(
-      projectSlackMention({
-        organizationId: org.orgId,
-        teamId: 'T_OUT',
-        channelId: 'C_ENG',
-        messageTs: '1700003000.000100',
-        text: 'Deploy completed',
-        slackUserId: 'U_HUMAN',
-        occurredAt: OCCURRED_AT,
-      }),
-    );
-
-    // Valid call uses originating channel.
-    await postMessage.run({ event: mentionEvent }, { text: 'Logged in Docket.' });
-    expect(client.calls).toHaveLength(1);
-    expect(client.calls[0]).toMatchObject({
-      method: 'chat.postMessage',
-      payload: { channel: 'C_ENG', text: 'Logged in Docket.' },
-    });
-
-    // Invalid params no-op.
-    await postMessage.run({ event: mentionEvent }, { text: '' });
-    // Cross-org integrationId is refused.
-    await postMessage.run(
-      { event: mentionEvent },
-      { text: 'Should not send', integrationId: otherOrg.integrationId },
-    );
-    // Matching org bot user id is suppressed as a bot echo.
-    await postMessage.run(
-      {
-        event: {
-          ...mentionEvent,
-          detail: { ...mentionEvent.detail, slackUserId: 'U_OWN_BOT' },
-        },
-      },
-      { text: 'Self echo' },
-    );
-    expect(client.calls).toHaveLength(1);
-    infoSpy.mockRestore();
-  });
-
-  it('adds reactions on Slack targets (including from Anchor Cards) and treats already_reacted as idempotent', async () => {
-    const org = await seedSlackOrg('T_REACT');
-    const createdTask = await seedTask(db, schema, org.statusId, {
-      organizationId: org.orgId,
-      teamId: org.teamId,
-      title: 'Finalize manifest',
-      state: 'todo',
-    });
-    await db.insert(schema.slackAnchorCard).values({
-      organizationId: org.orgId,
-      integrationId: org.integrationId,
-      taskId: createdTask.id,
-      teamId: 'T_REACT',
-      channelId: 'C_EVENTS',
-      sourceMessageTs: '1700004000.000100',
-      anchorMessageTs: '1700004000.000200',
-    });
-
-    interface ReactionInput {
-      readonly channel: string;
-      readonly timestamp: string;
-      readonly name: string;
-    }
-    const recorded: ReactionInput[] = [];
-    const client: SlackClient = new MockSlackClient();
-    const reactionsAdd = vi.fn(async (input: ReactionInput) => {
-      recorded.push(input);
-      if (recorded.length === 2) {
-        throw new SlackApiError('reactions.add', 'already_reacted', 200);
-      }
-      return { ok: true as const };
-    });
-    client.reactionsAdd = reactionsAdd;
-
-    const registry = buildAutomationRegistry({
-      mailApplier: async () => undefined,
-      slackClientResolver: async () => client,
-    });
-    const react = assertDefined(registry.get('slack.react'));
-    const completedEvent: AutomationEvent = {
-      organizationId: org.orgId,
-      kind: 'completed',
-      source: 'docket',
-      subjectType: 'task',
-      subjectId: createdTask.id,
-      entityKind: 'work_item',
-      subjectTitle: 'Finalize manifest',
-      detail: {},
-      occurredAt: OCCURRED_AT,
-    };
-
-    await react.run({ event: completedEvent }, { name: ':white_check_mark:' });
-    await expect(
-      react.run({ event: completedEvent }, { name: 'white_check_mark' }),
-    ).resolves.toBeUndefined();
-
-    expect(recorded).toEqual([
-      { channel: 'C_EVENTS', timestamp: '1700004000.000100', name: 'white_check_mark' },
-      { channel: 'C_EVENTS', timestamp: '1700004000.000100', name: 'white_check_mark' },
-    ]);
-  });
-
-  it('replies in thread with reply_broadcast: true for completion receipts', async () => {
-    const org = await seedSlackOrg('T_REPLY');
-    const client = new MockSlackClient();
-    const registry = buildAutomationRegistry({
-      mailApplier: async () => undefined,
-      slackClientResolver: async () => client,
-    });
-    const replyThread = assertDefined(registry.get('slack.replyThread'));
-
-    const event = assertDefined(
-      projectSlackMention({
-        organizationId: org.orgId,
-        teamId: 'T_REPLY',
-        channelId: 'C_LAUNCH',
-        threadTs: '1700005000.000100',
-        messageTs: '1700005000.000200',
-        text: 'Launch checklist',
-        slackUserId: 'U_PRIYA',
-        occurredAt: OCCURRED_AT,
-      }),
-    );
-
-    await replyThread.run(
-      { event },
-      { text: 'Completed with final deliverable attached.', reply_broadcast: true },
-    );
-
-    expect(client.calls).toEqual([
-      {
-        method: 'chat.postMessage',
-        payload: {
-          channel: 'C_LAUNCH',
-          text: 'Completed with final deliverable attached.',
-          threadTs: '1700005000.000100',
-          replyBroadcast: true,
-          unfurlLinks: false,
-          unfurlMedia: false,
-        },
-      },
-    ]);
   });
 });

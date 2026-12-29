@@ -68,6 +68,26 @@ describe('signed connect state', () => {
     );
     expect(mod.verifySlackConnectState(forged, NOW + 1000)).toBeNull();
   });
+
+  it('rejects a state payload with an unrecognized or non-string tier', async () => {
+    const { signConnectState } = await import('../../src/lib/oauth-state');
+    const badTier = signConnectState(
+      { integrationId: 'intg_1', orgId: 'org_1', userId: 'user_1', tier: 'admin' },
+      NOW,
+    );
+    expect(mod.verifySlackConnectState(badTier, NOW + 1000)).toBeNull();
+    const numericTier = signConnectState(
+      { integrationId: 'intg_1', orgId: 'org_1', userId: 'user_1', tier: 7 as unknown as string },
+      NOW,
+    );
+    expect(mod.verifySlackConnectState(numericTier, NOW + 1000)).toBeNull();
+  });
+
+  it('round-trips a valid state carrying a consent tier', () => {
+    const tiered = { ...STATE, tier: 'bot' as const };
+    const token = mod.signSlackConnectState(tiered, NOW);
+    expect(mod.verifySlackConnectState(token, NOW + 1000)).toEqual(tiered);
+  });
 });
 
 describe('slackConfigured', () => {
@@ -139,6 +159,25 @@ describe('exchangeSlackCode', () => {
       slackUserId: 'U-MOCK-user_abcdefg',
       accessToken: 'mock',
       scope: mod.SLACK_USER_SCOPES.join(','),
+    });
+
+    const botGrant = await mod.exchangeSlackCode('mock', 'user_abcdefghijklmno', 'bot');
+    expect(botGrant).toMatchObject({
+      teamId: 'T-MOCK',
+      accessToken: 'mock-bot',
+      botToken: 'mock-bot',
+      botUserId: 'U-MOCK-BOT',
+      tier: 'bot',
+    });
+
+    const presenceGrant = await mod.exchangeSlackCode(
+      'mock',
+      'user_abcdefghijklmno',
+      'user_presence',
+    );
+    expect(presenceGrant).toMatchObject({
+      scope: mod.SLACK_USER_PRESENCE_SCOPES.join(','),
+      tier: 'user_presence',
     });
   });
 
@@ -304,6 +343,77 @@ describe('exchangeSlackCode', () => {
       tier: 'bot',
     });
   });
+
+  it('throws on missing bot grant fields and falls back when optional bot fields are absent', async () => {
+    env.APP_MODE = 'production';
+    env.SLACK_CLIENT_ID = 'slack-client-id-123';
+    env.SLACK_CLIENT_SECRET = 'slack-client-secret-456';
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify({ ok: true, team: { id: 'T1' } }), { status: 200 }),
+      ),
+    );
+    await expect(mod.exchangeSlackCode('code', 'user_1', 'bot')).rejects.toThrow(
+      'Slack token exchange returned no bot grant',
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ok: true,
+              access_token: 'xoxb-minimal',
+              team: { id: 'T2' },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    const minimalBot = await mod.exchangeSlackCode('code', 'user_1', 'bot');
+    expect(minimalBot).toEqual({
+      teamId: 'T2',
+      teamName: 'T2',
+      slackUserId: 'T2',
+      accessToken: 'xoxb-minimal',
+      scope: '',
+      botToken: 'xoxb-minimal',
+      tier: 'bot',
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ok: true,
+              access_token: 'xoxb-coinstalled',
+              scope: 'chat:write',
+              bot_user_id: 'U_BOT_2',
+              team: { id: 'T3', name: 'Co-Installed' },
+              authed_user: { id: 'U3', access_token: 'xoxp-user', scope: 'dnd:write' },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    const userWithBot = await mod.exchangeSlackCode('code', 'user_1', 'user_presence');
+    expect(userWithBot).toEqual({
+      teamId: 'T3',
+      teamName: 'Co-Installed',
+      slackUserId: 'U3',
+      accessToken: 'xoxp-user',
+      scope: 'dnd:write',
+      botToken: 'xoxb-coinstalled',
+      botUserId: 'U_BOT_2',
+      botScope: 'chat:write',
+      tier: 'user_presence',
+    });
+  });
 });
 
 describe('verifySlackRequestSignature and isSlackBotEcho', () => {
@@ -341,9 +451,40 @@ describe('verifySlackRequestSignature and isSlackBotEcho', () => {
         nowMs,
       }),
     ).toBe(false);
+
+    expect(
+      mod.verifySlackRequestSignature({
+        rawBody,
+        headers: {},
+        signingSecret: secret,
+        nowMs,
+      }),
+    ).toBe(false);
+
+    expect(
+      mod.verifySlackRequestSignature({
+        rawBody,
+        headers: { 'x-slack-signature': sig, 'x-slack-request-timestamp': 'not-a-number' },
+        signingSecret: secret,
+        nowMs,
+      }),
+    ).toBe(false);
+
+    expect(
+      mod.verifySlackRequestSignature({
+        rawBody,
+        headers: { 'x-slack-signature': 'v0=short', 'x-slack-request-timestamp': ts },
+        signingSecret: secret,
+        nowMs,
+      }),
+    ).toBe(false);
   });
 
   it('detects bot_id, bot_message subtype, and own bot user id echoes', () => {
+    expect(mod.isSlackBotEcho(null)).toBe(false);
+    expect(mod.isSlackBotEcho(['not-an-object'])).toBe(false);
+    expect(mod.isSlackBotEcho({ event: null })).toBe(false);
+    expect(mod.isSlackBotEcho({ event: [] })).toBe(false);
     expect(mod.isSlackBotEcho({ event: { type: 'message', bot_id: 'B1', text: 'hi' } })).toBe(true);
     expect(
       mod.isSlackBotEcho({ event: { type: 'message', subtype: 'bot_message', text: 'hi' } }),
@@ -400,6 +541,16 @@ describe('Wave 2 dispatch seams', () => {
         responseUrl: 'https://hooks.slack.test/r',
       }),
     ).resolves.toEqual({ responseType: 'ephemeral', text: 'Handled now' });
+
+    mod.registerSlackInteractionHandler(async () => undefined);
+    await expect(
+      mod.dispatchSlackInteraction({ payload: {}, rawBody: '{}', receivedAt: new Date() }),
+    ).resolves.toEqual({ status: 200, body: { ok: true, handled: true } });
+
+    mod.registerSlackInteractionHandler(async () => ({}));
+    await expect(
+      mod.dispatchSlackInteraction({ payload: {}, rawBody: '{}', receivedAt: new Date() }),
+    ).resolves.toEqual({ status: 200, body: { ok: true, handled: true } });
 
     mod.resetSlackInteractionHandler();
     mod.resetSlackCommandHandler();

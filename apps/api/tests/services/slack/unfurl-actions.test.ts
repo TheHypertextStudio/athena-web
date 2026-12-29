@@ -149,6 +149,42 @@ describe('handleUnfurlAction', () => {
         nowMs: NOW_MS,
       }),
     ).toMatchObject({ ok: false, error: 'unlinked_user' });
+
+    expect(unfurl.verifyUnfurlActionToken('single-part', NOW_MS)).toBeNull();
+    expect(unfurl.verifyUnfurlActionToken('.sig', NOW_MS)).toBeNull();
+    expect(
+      await unfurl.handleUnfurlAction({
+        token,
+        slackTeamId: 'T-WRONG',
+        slackUserId: ws.slackUserId,
+        channelId: 'C-1',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: false, error: 'invalid_token' });
+
+    const projectToken = unfurl.signUnfurlActionToken(
+      {
+        kind: 'assign_to_me',
+        organizationId: ws.orgId,
+        recordKind: 'project',
+        recordId: 'proj_1',
+        slackTeamId: ws.slackTeamId,
+        channelId: 'C-1',
+        messageTs: '1766944800.000501',
+      },
+      NOW_MS,
+    );
+    expect(
+      await unfurl.handleUnfurlAction({
+        token: projectToken,
+        slackTeamId: ws.slackTeamId,
+        slackUserId: ws.slackUserId,
+        channelId: 'C-1',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: false, error: 'invalid_input' });
   });
 
   it('enforces current Docket permissions before mutating', async () => {
@@ -288,5 +324,151 @@ describe('handleUnfurlAction', () => {
       .from(schema.timeRecord)
       .where(eq(schema.timeRecord.taskId, taskRow.id));
     expect(timers).toHaveLength(1);
+
+    // Repeat add_to_today is idempotent.
+    expect(
+      await unfurl.handleUnfurlAction({
+        token: sign('add_to_today'),
+        slackTeamId: ws.slackTeamId,
+        slackUserId: ws.slackUserId,
+        channelId: 'C-WORK',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: true, action: 'add_to_today' });
+
+    // change_status without selectedStatusKey fails with invalid_input.
+    expect(
+      await unfurl.handleUnfurlAction({
+        token: sign('change_status'),
+        slackTeamId: ws.slackTeamId,
+        slackUserId: ws.slackUserId,
+        channelId: 'C-WORK',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: false, error: 'invalid_input' });
+
+    // Missing task fails with not_found.
+    const missingToken = unfurl.signUnfurlActionToken(
+      {
+        kind: 'assign_to_me',
+        organizationId: ws.orgId,
+        recordKind: 'task',
+        recordId: 'task_missing',
+        slackTeamId: ws.slackTeamId,
+        channelId: 'C-WORK',
+        messageTs: '1766944800.000701',
+      },
+      NOW_MS,
+    );
+    expect(
+      await unfurl.handleUnfurlAction({
+        token: missingToken,
+        slackTeamId: ws.slackTeamId,
+        slackUserId: ws.slackUserId,
+        channelId: 'C-WORK',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: false, error: 'not_found' });
+
+    // Private task hidden from caller with no org grant denies personal actions.
+    const restrictedUserId = await seedUserWithHub(db, schema, 'Restricted');
+    await db.insert(schema.actor).values({
+      organizationId: ws.orgId,
+      userId: restrictedUserId,
+      kind: 'human',
+      displayName: 'Restricted',
+      status: 'active',
+    });
+    const restrictedSlackId = `U-RESTR-${ws.orgId.slice(-6)}`;
+    await db.insert(schema.account).values({
+      accountId: restrictedSlackId,
+      providerId: 'slack',
+      userId: restrictedUserId,
+      accessToken: 'sealed',
+      scope: 'users.profile:write',
+    });
+    const privateTask = await seedTask(db, schema, ws.statusId, {
+      organizationId: ws.orgId,
+      teamId: ws.teamId,
+      title: 'Private task',
+      state: 'todo',
+      visibility: 'private',
+      createdBy: ws.humanActorId,
+    });
+    const privToken = unfurl.signUnfurlActionToken(
+      {
+        kind: 'add_to_today',
+        organizationId: ws.orgId,
+        recordKind: 'task',
+        recordId: privateTask.id,
+        slackTeamId: ws.slackTeamId,
+        channelId: 'C-WORK',
+        messageTs: '1766944800.000702',
+      },
+      NOW_MS,
+    );
+    expect(
+      await unfurl.handleUnfurlAction({
+        token: privToken,
+        slackTeamId: ws.slackTeamId,
+        slackUserId: restrictedSlackId,
+        channelId: 'C-WORK',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: false, error: 'forbidden' });
+
+    // User without a Hub row causes add_to_today to report forbidden.
+    const noHubUser = one(
+      await db
+        .insert(schema.user)
+        .values({
+          id: `u-nohub-${ws.orgId.slice(-6)}`,
+          name: 'No Hub',
+          email: `nohub-${ws.orgId.slice(-6)}@example.test`,
+          emailVerified: true,
+        })
+        .returning({ id: schema.user.id }),
+    );
+    const noHubActor = one(
+      await db
+        .insert(schema.actor)
+        .values({
+          organizationId: ws.orgId,
+          userId: noHubUser.id,
+          kind: 'human',
+          displayName: 'No Hub',
+          status: 'active',
+        })
+        .returning({ id: schema.actor.id }),
+    );
+    await db.insert(schema.account).values({
+      accountId: `U-NOHUB-${ws.orgId.slice(-6)}`,
+      providerId: 'slack',
+      userId: noHubUser.id,
+      accessToken: 'sealed',
+      scope: 'users.profile:write',
+    });
+    await db.insert(schema.grant).values({
+      organizationId: ws.orgId,
+      subjectKind: 'actor',
+      subjectId: noHubActor.id,
+      resourceKind: 'organization',
+      resourceId: ws.orgId,
+      capabilities: ['view'],
+    });
+    expect(
+      await unfurl.handleUnfurlAction({
+        token: sign('add_to_today'),
+        slackTeamId: ws.slackTeamId,
+        slackUserId: `U-NOHUB-${ws.orgId.slice(-6)}`,
+        channelId: 'C-WORK',
+        database: db,
+        nowMs: NOW_MS,
+      }),
+    ).toMatchObject({ ok: false, error: 'forbidden' });
   });
 });

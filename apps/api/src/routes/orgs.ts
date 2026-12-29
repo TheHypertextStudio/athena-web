@@ -58,6 +58,7 @@ import calendarSchedules from './calendar-schedules';
 import comments from './comments';
 import cycles from './cycles';
 import documentImages from './document-images';
+import documentMediaRoutes from './document-media';
 import { uploadRoutes } from './uploads';
 import { deliverableRoutes } from './deliverables';
 import emailSuggestions from './email-suggestions';
@@ -441,6 +442,7 @@ Every new organization includes the Owner, Admin, Member, and Guest roles plus a
   .route('/:orgId/labels', labels)
   .route('/:orgId/comments', comments)
   .route('/:orgId/images', documentImages)
+  .route('/:orgId/document-media', documentMediaRoutes)
   .route('/:orgId/deliverables', deliverableRoutes)
   .route('/:orgId/uploads', uploadRoutes)
   .route('/:orgId/updates', updates)

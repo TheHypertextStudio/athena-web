@@ -1,0 +1,212 @@
+'use client';
+
+/** Client-only Mermaid diagram renderer with strict sanitization and source fallback. */
+import { InlineBanner } from '@docket/ui/components';
+import { Button, Separator, Skeleton, Surface } from '@docket/ui/primitives';
+import { type JSX, useEffect, useId, useState } from 'react';
+
+import { useCopyFeedback } from '@/lib/use-copy-feedback';
+
+/** Props for {@link MermaidBlock}. */
+export interface MermaidBlockProps {
+  /** Raw Mermaid diagram source. */
+  readonly code: string;
+}
+
+/**
+ * Render a fenced `mermaid` code block safely with Diagram / Source toggle and copy action.
+ *
+ * @remarks
+ * Uses Mermaid's `strict` security level and lazy-imports the bundle only when a page actually
+ * contains a diagram. Syntax errors degrade to a compact banner above the exact source text.
+ */
+export function MermaidBlock({ code }: MermaidBlockProps): JSX.Element {
+  const reactId = useId();
+  const [mode, setMode] = useState<'diagram' | 'source'>('diagram');
+  const [state, setState] = useState<RenderState>({ kind: 'loading' });
+  const dark = useDarkThemeFlag();
+  const {
+    state: copyState,
+    announcement,
+    copyText,
+  } = useCopyFeedback({
+    copiedMessage: 'Diagram source copied.',
+    failedMessage: 'Could not copy diagram source. Try again.',
+  });
+
+  useEffect(() => {
+    let active = true;
+    setState({ kind: 'loading' });
+    const renderId = `docket-mermaid-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}-${String(Date.now())}`;
+    void renderMermaidSvg(code, renderId, dark)
+      .then((svg) => {
+        if (active) setState({ kind: 'ready', svg });
+      })
+      .catch(() => {
+        if (active) setState({ kind: 'error' });
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, dark, reactId]);
+
+  const showSource = mode === 'source' || state.kind === 'error';
+  return (
+    <Surface
+      as="section"
+      tone="card"
+      shape="medium"
+      aria-label="Mermaid diagram"
+      className="my-3 overflow-hidden"
+    >
+      <MermaidHeader
+        showSource={showSource}
+        hasError={state.kind === 'error'}
+        copyState={copyState}
+        onModeChange={setMode}
+        onCopy={() => {
+          void copyText(code);
+        }}
+      />
+      <Separator />
+      {state.kind === 'error' ? (
+        <div className="p-3 pb-0">
+          <InlineBanner
+            tone="critical"
+            density="compact"
+            title="Could not render diagram. Check the diagram syntax."
+          />
+        </div>
+      ) : null}
+      <MermaidBody showSource={showSource} state={state} code={code} />
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </p>
+    </Surface>
+  );
+}
+
+type RenderState =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'ready'; readonly svg: string }
+  | { readonly kind: 'error' };
+
+interface MermaidHeaderProps {
+  readonly showSource: boolean;
+  readonly hasError: boolean;
+  readonly copyState: 'idle' | 'copied' | 'failed';
+  readonly onModeChange: (mode: 'diagram' | 'source') => void;
+  readonly onCopy: () => void;
+}
+
+function MermaidHeader({
+  showSource,
+  hasError,
+  copyState,
+  onModeChange,
+  onCopy,
+}: MermaidHeaderProps): JSX.Element {
+  return (
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+      <span className="text-on-surface-variant text-label-medium font-mono">Mermaid</span>
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          variant={!showSource ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-pressed={!showSource}
+          disabled={hasError}
+          onClick={() => {
+            onModeChange('diagram');
+          }}
+        >
+          Diagram
+        </Button>
+        <Button
+          type="button"
+          variant={showSource ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-pressed={showSource}
+          onClick={() => {
+            onModeChange('source');
+          }}
+        >
+          Source
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Copy diagram source"
+          onClick={onCopy}
+        >
+          {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface MermaidBodyProps {
+  readonly showSource: boolean;
+  readonly state: RenderState;
+  readonly code: string;
+}
+
+function MermaidBody({ showSource, state, code }: MermaidBodyProps): JSX.Element {
+  if (showSource) {
+    return (
+      <pre className="text-body-small text-on-surface m-0 overflow-x-auto p-4 font-mono">
+        <code>{code}</code>
+      </pre>
+    );
+  }
+  if (state.kind === 'loading') {
+    return (
+      <div className="p-4">
+        <Skeleton className="h-36 w-full rounded-md" />
+      </div>
+    );
+  }
+  if (state.kind === 'error') return <></>;
+  return (
+    <Surface
+      tone="page"
+      className="flex justify-center overflow-x-auto p-4 [&_svg]:h-auto [&_svg]:max-w-full"
+      dangerouslySetInnerHTML={{ __html: state.svg }}
+    />
+  );
+}
+
+function useDarkThemeFlag(): boolean {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const syncTheme = (): void => {
+      const rootDark = document.documentElement.classList.contains('dark');
+      const mediaDark =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setDark(rootDark || mediaDark);
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return dark;
+}
+
+async function renderMermaidSvg(code: string, renderId: string, dark: boolean): Promise<string> {
+  const { default: mermaid } = await import('mermaid');
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: dark ? 'dark' : 'neutral',
+    suppressErrorRendering: true,
+  });
+  await mermaid.parse(code);
+  const { svg } = await mermaid.render(renderId, code);
+  return svg;
+}

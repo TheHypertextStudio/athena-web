@@ -36,6 +36,7 @@ export {
   attachmentBlobCleanup,
   comment,
   documentImage,
+  documentMedia,
   label,
   labelGroup,
   update,

@@ -25,6 +25,16 @@ export {
   serializeDocumentFigure,
   type DocumentFigure,
 } from './document-figure';
+export {
+  DOCUMENT_MEDIA_VERSION,
+  documentMediaIdFromSource,
+  documentMediaPlainText,
+  mediaKindForMimeType,
+  parseDocumentMediaHtml,
+  serializeDocumentMedia,
+  type DocumentMedia,
+  type DocumentMediaKind,
+} from './document-media';
 export { decodeEditorEntities, isLineBreakHtml, safeLinkHref } from './text';
 
 /** A token that may carry inline children, which is most of them. */

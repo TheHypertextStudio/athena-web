@@ -300,3 +300,27 @@ export const documentImage = pgTable(
   },
   (t) => [index('document_image_org_idx').on(t.organizationId)],
 );
+
+/**
+ * A video, audio clip, or downloadable file embedded inline inside prose.
+ *
+ * @remarks
+ * Org-scoped like {@link documentImage}, so descriptions carrying a
+ * `<figure data-docket-media="1">` block stay portable across edits and copies. Safe video/audio
+ * MIME types stream inline with Range support; all other files download with `nosniff`.
+ */
+export const documentMedia = pgTable(
+  'document_media',
+  {
+    ...auditColumns(),
+    blobKey: text('blob_key').notNull(),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    mediaKind: text('media_kind').notNull(),
+    byteSize: integer('byte_size').notNull(),
+  },
+  (t) => [
+    index('document_media_org_idx').on(t.organizationId),
+    check('document_media_kind_check', sql`${t.mediaKind} in ('video', 'audio', 'file')`),
+  ],
+);

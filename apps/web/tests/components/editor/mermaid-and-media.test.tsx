@@ -1,0 +1,80 @@
+import { serializeDocumentMedia } from '@docket/markdown-tree';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { MermaidBlock } from '@/components/editor/mermaid-block';
+import { StaticMarkdown } from '@/components/editor/static-markdown';
+
+vi.mock('mermaid', () => ({
+  default: {
+    initialize: vi.fn(),
+    parse: vi.fn(async (code: string) => {
+      if (code.includes('BROKEN')) throw new Error('syntax error');
+    }),
+    render: vi.fn(async () => ({
+      svg: '<svg role="img" aria-label="Rendered flowchart"><text>Ship</text></svg>',
+    })),
+  },
+}));
+
+describe('MermaidBlock', () => {
+  it('renders a diagram with Source toggle', async () => {
+    render(<MermaidBlock code="flowchart LR\n  A --> B" />);
+    expect(await screen.findByText('Ship')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Source' }));
+    expect(screen.getByText(/flowchart LR/)).toBeInTheDocument();
+  });
+
+  it('degrades to a banner and source text on syntax errors', async () => {
+    render(<MermaidBlock code="BROKEN diagram" />);
+    await waitFor(() => {
+      expect(
+        screen.getByText('Could not render diagram. Check the diagram syntax.'),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('BROKEN diagram')).toBeInTheDocument();
+  });
+});
+
+describe('StaticMarkdown document media blocks', () => {
+  it('renders video, audio, and downloadable file cards from portable Markdown', () => {
+    const md = [
+      serializeDocumentMedia({
+        version: 1,
+        kind: 'video',
+        src: '/v1/orgs/org1/document-media/v1',
+        fileName: 'walkthrough.mp4',
+        mimeType: 'video/mp4',
+        byteSize: 2048,
+        caption: 'UI tour',
+      }),
+      serializeDocumentMedia({
+        version: 1,
+        kind: 'audio',
+        src: '/v1/orgs/org1/document-media/a1',
+        fileName: 'voice.wav',
+        mimeType: 'audio/wav',
+        byteSize: 1024,
+      }),
+      serializeDocumentMedia({
+        version: 1,
+        kind: 'file',
+        src: '/v1/orgs/org1/document-media/f1',
+        fileName: 'archive.zip',
+        mimeType: 'application/zip',
+        byteSize: 4096,
+      }),
+    ].join('\n\n');
+
+    render(<StaticMarkdown value={md} />);
+    expect(screen.getByLabelText('walkthrough.mp4').tagName).toBe('VIDEO');
+    expect(screen.getByText('UI tour')).toBeInTheDocument();
+    expect(screen.getByLabelText('voice.wav').tagName).toBe('AUDIO');
+    expect(screen.getByText('archive.zip')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Download/i })).toHaveAttribute(
+      'href',
+      '/v1/orgs/org1/document-media/f1',
+    );
+  });
+});

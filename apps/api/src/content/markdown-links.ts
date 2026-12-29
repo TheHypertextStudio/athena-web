@@ -19,8 +19,10 @@ import {
   childTokensOf,
   decodeEditorEntities,
   documentFigurePlainText,
+  documentMediaPlainText,
   isLineBreakHtml,
   parseDocumentFigureHtml,
+  parseDocumentMediaHtml,
 } from '@docket/markdown-tree';
 
 /** One link found in a Markdown field. */
@@ -189,8 +191,14 @@ function collectPlainTextToken(
   }
   if (token.type === 'html') {
     const figure = parseDocumentFigureHtml(token.raw);
-    if (!figure) return false;
-    const exhausted = appendPlainText(documentFigurePlainText(figure), out, budget);
+    if (figure) {
+      const exhausted = appendPlainText(documentFigurePlainText(figure), out, budget);
+      out.push(' ');
+      return exhausted;
+    }
+    const media = parseDocumentMediaHtml(token.raw);
+    if (!media) return false;
+    const exhausted = appendPlainText(documentMediaPlainText(media), out, budget);
     out.push(' ');
     return exhausted;
   }

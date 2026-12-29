@@ -4,6 +4,7 @@ import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/re
 import { useEffect, useState } from 'react';
 
 import { CodeBlockFrame } from './code-block-frame';
+import { MermaidBlock } from './mermaid-block';
 
 /** Render a Markdown code block with quiet language and copy affordances. */
 export default function CodeBlockNodeView({
@@ -36,6 +37,11 @@ export default function CodeBlockNodeView({
       >
         <NodeViewContent<'code'> as="code" style={{ whiteSpace: 'pre' }} />
       </CodeBlockFrame>
+      {storedLanguage.trim().toLowerCase() === 'mermaid' && node.textContent.trim() !== '' ? (
+        <div contentEditable={false}>
+          <MermaidBlock code={node.textContent} />
+        </div>
+      ) : null}
     </NodeViewWrapper>
   );
 }

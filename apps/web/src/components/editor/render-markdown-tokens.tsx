@@ -13,10 +13,17 @@ import { Fragment } from 'react';
 import {
   decodeEditorEntities,
   parseDocumentFigureHtml,
+  parseDocumentMediaHtml,
   type DocumentFigure,
+  type DocumentMedia,
 } from '@docket/markdown-tree';
+import { formatBytes } from '@docket/ui';
+import { Download, FileGeneric, Mic } from '@docket/ui/icons';
+import { Button, Surface } from '@docket/ui/primitives';
 
 import Link from '@/components/docket-link';
+import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
+import { ThirdPartyEmbed } from '@/components/library/viewers/third-party-embed';
 
 import { MarkdownTable, MarkdownTaskItem, type MarkdownTableCell } from './markdown-block-parts';
 import { StaticCode } from './static-code-block';
@@ -94,6 +101,84 @@ function renderFigureAttribution(figure: DocumentFigure): ReactNode {
       ) : null}
       {license}
     </span>
+  );
+}
+
+function renderHtmlBlockToken(
+  html: Tokens.HTML,
+  key: string,
+  options: MarkdownRenderOptions,
+): ReactNode {
+  const figure = parseDocumentFigureHtml(html.raw);
+  if (figure) return renderFigure(figure, key, options);
+  const media = parseDocumentMediaHtml(html.raw);
+  if (media) return renderMedia(media, key, options);
+  return <p key={key}>{html.text}</p>;
+}
+
+/** Render one codec-owned inline video, audio, or downloadable file card. */
+function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderOptions): ReactNode {
+  if (options.nativeLinks) {
+    return (
+      <p key={key}>
+        {media.fileName}
+        {media.caption ? ` — ${media.caption}` : ''}
+      </p>
+    );
+  }
+  const extension =
+    /\.([a-z0-9]{1,8})$/i.exec(media.fileName)?.[1]?.toUpperCase() ?? media.kind.toUpperCase();
+  return (
+    <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
+      <Surface tone="card" shape="medium" className="flex flex-col gap-2 p-3">
+        {media.kind === 'video' ? (
+          <video
+            controls
+            preload="metadata"
+            src={media.src}
+            aria-label={media.fileName}
+            className="max-h-[60dvh] w-full rounded-md"
+          />
+        ) : media.kind === 'audio' ? (
+          <div className="flex flex-col gap-2">
+            <span className="text-on-surface text-title-small flex items-center gap-2">
+              <Mic aria-hidden className="text-on-surface-variant size-4 shrink-0" />
+              <span className="truncate">{media.fileName}</span>
+            </span>
+            <audio
+              controls
+              preload="metadata"
+              src={media.src}
+              aria-label={media.fileName}
+              className="w-full"
+            />
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <FileGeneric aria-hidden className="text-on-surface-variant size-5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-on-surface text-title-small truncate">{media.fileName}</p>
+                <p className="text-on-surface-variant text-label-medium font-mono tabular-nums">
+                  {extension} · {formatBytes(media.byteSize)}
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="secondary" size="sm">
+              <a href={media.src} download={media.fileName} data-native-navigation="">
+                <Download aria-hidden className="size-4" />
+                Download
+              </a>
+            </Button>
+          </div>
+        )}
+      </Surface>
+      {media.caption ? (
+        <figcaption className="text-on-surface-variant text-body-medium px-1 pt-2">
+          {media.caption}
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }
 
@@ -285,6 +370,31 @@ function renderTable(table: Tokens.Table, key: string, options: MarkdownRenderOp
   );
 }
 
+/** Render a standalone approved embed link as a click-to-load facade, or keep ordinary prose. */
+function renderParagraph(
+  paragraph: Tokens.Paragraph,
+  key: string,
+  options: MarkdownRenderOptions,
+): ReactNode {
+  if (!options.nativeLinks && paragraph.tokens.length === 1) {
+    const sole = paragraph.tokens[0];
+    if (sole?.type === 'link') {
+      const link = sole as Tokens.Link;
+      const href = safeHref(link.href);
+      const embed = href ? resolveApprovedEmbed(href) : null;
+      if (embed) {
+        const label = link.text.trim() || embed.providerLabel;
+        return (
+          <div key={key} className="my-4">
+            <ThirdPartyEmbed embed={embed} title={label} />
+          </div>
+        );
+      }
+    }
+  }
+  return <p key={key}>{renderInline(paragraph.tokens, key, options)}</p>;
+}
+
 /**
  * Render a token tree from `marked.lexer` into React elements.
  *
@@ -316,7 +426,7 @@ export function renderBlocks(
       case 'def':
         return null;
       case 'paragraph':
-        return <p key={key}>{renderInline((token as Tokens.Paragraph).tokens, key, options)}</p>;
+        return renderParagraph(token as Tokens.Paragraph, key, options);
       case 'heading': {
         const heading = token as Tokens.Heading;
         const content = renderInline(heading.tokens, key, options);
@@ -340,11 +450,8 @@ export function renderBlocks(
         return renderList(token as Tokens.List, key, options);
       case 'table':
         return renderTable(token as Tokens.Table, key, options);
-      case 'html': {
-        const html = token as Tokens.HTML;
-        const figure = parseDocumentFigureHtml(html.raw);
-        return figure ? renderFigure(figure, key, options) : <p key={key}>{html.text}</p>;
-      }
+      case 'html':
+        return renderHtmlBlockToken(token as Tokens.HTML, key, options);
       case 'text': {
         const text = token as Tokens.Text;
         return (

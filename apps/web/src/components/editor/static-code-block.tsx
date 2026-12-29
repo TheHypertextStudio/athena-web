@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { CodeBlockFrame } from './code-block-frame';
 import { codeLanguageLoader } from './code-language-loader';
+import { MermaidBlock } from './mermaid-block';
 
 type HighlightTree = NonNullable<ReturnType<typeof codeLanguageLoader.highlight>>;
 type HighlightNode = HighlightTree['children'][number];
@@ -22,11 +23,19 @@ function renderHighlightNode(node: HighlightNode, key: string): ReactNode {
   );
 }
 
-/** Highlight one static code block after its exact grammar chunk settles. */
-export function StaticCode({ language, value }: { language: string; value: string }): JSX.Element {
+/** Props for {@link StaticCode}. */
+export interface StaticCodeProps {
+  readonly language: string;
+  readonly value: string;
+}
+
+/** Highlight one static code block after its exact grammar chunk settles, or render Mermaid diagrams. */
+export function StaticCode({ language, value }: StaticCodeProps): JSX.Element {
+  const isMermaid = language.trim().toLowerCase() === 'mermaid';
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
+    if (isMermaid) return undefined;
     let active = true;
     void codeLanguageLoader.ensure(language).then(() => {
       if (active) setRevision((current) => current + 1);
@@ -34,12 +43,13 @@ export function StaticCode({ language, value }: { language: string; value: strin
     return () => {
       active = false;
     };
-  }, [language]);
+  }, [isMermaid, language]);
 
   const tree = useMemo(
-    () => codeLanguageLoader.highlight(language, value),
-    [language, value, revision],
+    () => (isMermaid ? null : codeLanguageLoader.highlight(language, value)),
+    [isMermaid, language, value, revision],
   );
+  if (isMermaid) return <MermaidBlock code={value} />;
   return (
     <CodeBlockFrame code={value} language={language}>
       <code style={{ whiteSpace: 'pre' }}>

@@ -7,6 +7,8 @@ import {
 } from '@docket/db';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 
+import { partitionSlackSuppressedNotifications } from './slack-dedup';
+
 /** Store references only, after locking the same consent row used by settings and dispatch. */
 export async function enqueueNotificationTriage(
   database: Database,
@@ -23,7 +25,17 @@ export async function enqueueNotificationTriage(
     .for('update');
   if (!settings?.enabled || !settings.enabledAt) return;
   const eligible = await database
-    .select({ id: deviceNotification.id })
+    .select({
+      id: deviceNotification.id,
+      appId: deviceNotification.appId,
+      androidShortcutId: deviceNotification.androidShortcutId,
+      androidChannelId: deviceNotification.androidChannelId,
+      threadId: deviceNotification.threadId,
+      sourceKey: deviceNotification.sourceKey,
+      subtitle: deviceNotification.subtitle,
+      threadTitle: deviceNotification.threadTitle,
+      title: deviceNotification.title,
+    })
     .from(deviceNotification)
     .where(
       and(
@@ -35,9 +47,15 @@ export async function enqueueNotificationTriage(
         eq(deviceNotification.redacted, false),
       ),
     );
-  if (eligible.length > 0)
+  if (eligible.length === 0) return;
+  const { eligible: unsuppressed } = await partitionSlackSuppressedNotifications(
+    database,
+    hubId,
+    eligible,
+  );
+  if (unsuppressed.length > 0)
     await database
       .insert(notificationTriageEvent)
-      .values(eligible.map((row) => ({ hubId, notificationId: row.id, createdAt: now })))
+      .values(unsuppressed.map((row) => ({ hubId, notificationId: row.id, createdAt: now })))
       .onConflictDoNothing();
 }

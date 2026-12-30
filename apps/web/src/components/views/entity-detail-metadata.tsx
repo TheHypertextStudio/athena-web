@@ -6,8 +6,12 @@ import {
   PopoverBody,
   PopoverContent,
   PopoverTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from '@docket/ui/primitives';
-import { Ellipsis, TuneRounded } from '@docket/ui/icons';
+import { TuneRounded } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import {
   createContext,
@@ -323,7 +327,7 @@ export function EntityMetadataRow({
         ref={inlineRef}
         className={cn(
           'min-w-0',
-          layout === 'wrap' ? 'contents' : cn('flex-1 overflow-hidden', focusRingRoom),
+          layout === 'wrap' ? 'contents' : cn('overflow-hidden', focusRingRoom),
         )}
       >
         <ControlGroup
@@ -335,18 +339,7 @@ export function EntityMetadataRow({
       </div>
       {hasOverflow ? (
         <Popover open={overflow.open} onOpenChange={overflow.setOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              iconOnly={!overflowLabel}
-              className="shrink-0"
-              aria-label={overflowLabel ?? `More ${ariaLabel}`}
-            >
-              {overflowLabel ? <TuneRounded aria-hidden /> : <Ellipsis aria-hidden />}
-              {overflowLabel}
-            </Button>
-          </PopoverTrigger>
+          <MetadataOverflowTrigger ariaLabel={ariaLabel} overflowLabel={overflowLabel} />
           <PopoverContent presentation="panel" width="xl" align="end">
             <PopoverBody>
               <ControlGroup
@@ -366,5 +359,54 @@ export function EntityMetadataRow({
         </Popover>
       ) : null}
     </ControlGroup>
+  );
+}
+
+interface MetadataOverflowTriggerProps {
+  readonly ariaLabel: string;
+  readonly overflowLabel?: string | undefined;
+}
+
+const OVERFLOW_CHIP_CLASS =
+  'bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface min-w-0 shrink-0';
+
+function MetadataOverflowTrigger({
+  ariaLabel,
+  overflowLabel,
+}: MetadataOverflowTriggerProps): JSX.Element {
+  if (overflowLabel) {
+    return (
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          className={OVERFLOW_CHIP_CLASS}
+          aria-label={overflowLabel}
+        >
+          <TuneRounded aria-hidden />
+          {overflowLabel}
+        </Button>
+      </PopoverTrigger>
+    );
+  }
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              iconOnly
+              className={OVERFLOW_CHIP_CLASS}
+              aria-label={`More ${ariaLabel}`}
+            >
+              <TuneRounded aria-hidden />
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent>More properties</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

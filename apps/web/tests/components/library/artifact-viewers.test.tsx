@@ -368,7 +368,7 @@ describe('artifact viewers', () => {
     expect(header).toHaveTextContent('Diagram');
     expect(header).toHaveTextContent('Source');
     expect(header).toContainElement(screen.getByRole('button', { name: 'Copy diagram source' }));
-    expect(header?.querySelector('svg[data-testid="ArchitectureOutlinedIcon"]')).not.toBeNull();
+    expect(header?.querySelector('svg[data-testid="SchemaOutlinedIcon"]')).not.toBeNull();
     unmount();
 
     mockBytesResponse(strToU8('nope'), 500);

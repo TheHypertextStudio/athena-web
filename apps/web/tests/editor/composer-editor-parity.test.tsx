@@ -137,14 +137,14 @@ describe('composer body editor parity', () => {
       'coarse:w-10',
     );
     expect(createMore).toHaveClass('coarse:min-h-10');
-    expect(expand.querySelector('[data-testid="OpenInFullIcon"]')).not.toBeNull();
+    expect(expand.querySelector('[data-testid="FullscreenOutlinedIcon"]')).not.toBeNull();
     expect(screen.queryByRole('tablist', { name: 'Composer sections' })).toBeNull();
 
     await user.click(expand);
 
     expect(dialog).toHaveClass('max-w-5xl', 'sm:h-[min(80dvh,48rem)]');
     expect(screen.getByRole('button', { name: 'Collapse editor' })).toContainElement(
-      document.querySelector('[data-testid="CloseFullscreenIcon"]'),
+      document.querySelector('[data-testid="FullscreenExitOutlinedIcon"]'),
     );
   });
 

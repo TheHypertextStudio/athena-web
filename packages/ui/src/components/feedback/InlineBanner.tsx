@@ -109,10 +109,12 @@ export function InlineBanner({
       className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5"
     >
       {resolvedIcon ? (
-        <span className={`mt-0.5 shrink-0 ${TONE_CLASS[tone]}`}>{resolvedIcon}</span>
+        <span className={`inline-flex h-5 shrink-0 items-center ${TONE_CLASS[tone]}`}>
+          {resolvedIcon}
+        </span>
       ) : null}
       <div className={contentSpan}>
-        <p className="text-label-large text-on-surface">{title}</p>
+        <p className="text-label-large text-on-surface m-0">{title}</p>
         <BannerMessage>{children}</BannerMessage>
       </div>
       {canDismiss ? (

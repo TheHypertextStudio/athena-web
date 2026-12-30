@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { Building, ChevronDown, ChevronLeft, ChevronRight, type LucideIcon } from '../../icons';
+import { Building, ChevronDown, ChevronRight, PanelLeftClose, type LucideIcon } from '../../icons';
 import { Button, Text, Tooltip, TooltipContent, TooltipTrigger } from '../../primitives';
 import { useContextState } from './ContextProvider';
 import { useShellDrawer } from './ShellDrawerContext';
@@ -100,7 +100,7 @@ function destinationBadge(
   return {};
 }
 
-/** Workspace section header + link list, collapsing behind More tools on personal spaces. */
+/** Workspace section header + link list, collapsible on personal spaces. */
 function WorkspaceSection({
   activeOrgId,
   personalWorkspace,
@@ -141,7 +141,7 @@ function WorkspaceSection({
             }}
             className="text-on-surface-variant hover:text-on-surface w-full justify-between px-2"
           >
-            <span>More tools</span>
+            <span>Workspace</span>
             {showWorkspaceList ? (
               <ChevronDown aria-hidden="true" className="size-4" />
             ) : (
@@ -270,14 +270,14 @@ export function ExpandedSidebar({
                 type="button"
                 variant="ghost"
                 iconOnly
-                controlSize="xl"
+                controlSize="sm"
                 aria-label="Collapse navigation"
                 aria-pressed={false}
                 data-shell-sidebar-toggle="true"
                 onClick={onToggle}
                 className="text-on-surface-variant hover:text-on-surface hidden shrink-0 lg:inline-flex"
               >
-                <ChevronLeft aria-hidden="true" />
+                <PanelLeftClose aria-hidden="true" className="size-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">Collapse navigation</TooltipContent>

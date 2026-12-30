@@ -166,15 +166,15 @@
 
 /* Compact inline work mastheads keep identity, metadata, and tabs tight above the body. */
 [data-detail-identity='inline'] .detail-masthead {
-  row-gap: 0.5rem;
+  row-gap: 0.75rem;
 }
 
 [data-detail-identity='inline'] .masthead-content {
-  padding-block-end: 0.25rem;
+  padding-block-end: 0.5rem;
 }
 
 [data-detail-identity='inline'] .detail-tabs {
-  margin-block-start: 0.125rem;
+  margin-block-start: 0.25rem;
 }
 
 /* A narrow work masthead already ends with an interactive property row. Keep its tabs adjacent. */

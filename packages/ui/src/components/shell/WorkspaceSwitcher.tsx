@@ -187,7 +187,7 @@ export function WorkspaceSwitcher({
           className={
             collapsed
               ? 'size-10 shrink-0 justify-center px-0 py-0'
-              : 'h-auto w-full justify-start gap-2 px-2 py-1.5'
+              : 'h-auto max-w-full justify-start gap-2 px-2 py-1.5'
           }
         >
           {loading ? (
@@ -210,10 +210,7 @@ export function WorkspaceSwitcher({
           {collapsed ? null : loading ? (
             <Skeleton className="h-4 w-24" aria-hidden="true" />
           ) : (
-            <span
-              title={triggerLabel}
-              className="text-title-small min-w-0 flex-1 truncate text-left"
-            >
+            <span title={triggerLabel} className="text-title-small min-w-0 truncate text-left">
               {triggerLabel}
             </span>
           )}

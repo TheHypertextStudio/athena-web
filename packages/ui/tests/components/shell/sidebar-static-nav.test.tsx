@@ -126,7 +126,7 @@ describe('Sidebar workspace navigation before a workspace resolves', () => {
     expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
   });
 
-  it('collapses workspace destinations behind More tools on personal workspaces', () => {
+  it('collapses workspace destinations behind Workspace on personal workspaces', () => {
     render(
       <ContextProvider initialContext="ORG00000000000000000000001">
         <Sidebar
@@ -142,7 +142,7 @@ describe('Sidebar workspace navigation before a workspace resolves', () => {
       </ContextProvider>,
     );
 
-    const toggle = screen.getByRole('button', { name: 'More tools' });
+    const toggle = screen.getByRole('button', { name: 'Workspace' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
 

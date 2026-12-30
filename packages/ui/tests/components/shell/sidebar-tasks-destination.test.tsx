@@ -118,7 +118,7 @@ describe('the two Tasks altitudes', () => {
   it('keeps People in the workspace and Tasks and Stream in Home for personal workspaces', () => {
     renderSidebar({ personalWorkspace: true });
     // Personal accounts fold the workspace tools behind a disclosure.
-    fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Workspace' }));
 
     const labels = workspaceRowLabels();
     expect(labels).not.toContain('Teams');

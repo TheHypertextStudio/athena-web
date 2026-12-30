@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { ChevronRight } from '../../icons';
+import { PanelLeftOpen } from '../../icons';
 import { cn } from '../../lib/utils';
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '../../primitives';
 import { IdentityGlyph } from '../atoms/IdentityGlyph';
@@ -203,7 +203,7 @@ export function NavigationRail({
           onClick={onToggle}
           className="text-on-surface-variant hover:text-on-surface hidden shrink-0 lg:inline-flex"
         >
-          <ChevronRight aria-hidden="true" />
+          <PanelLeftOpen aria-hidden="true" className="size-4" />
         </Button>
       </div>
 

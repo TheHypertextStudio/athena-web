@@ -16,8 +16,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '../../primitives';
 
 /** Box and initials together, so the initials always suit the box. */
 const WORKSPACE_AVATAR_SIZE = {
-  small: { box: 'size-6 rounded-md ring-1', initials: 'text-label-small' },
-  medium: { box: 'size-8 rounded-md ring-1', initials: 'text-label-small' },
+  small: {
+    box: 'size-6 rounded-md',
+    initials: 'text-label-small-emphasized bg-(--workspace-accent) text-white',
+  },
+  medium: {
+    box: 'size-8 rounded-md',
+    initials: 'text-label-small-emphasized bg-(--workspace-accent) text-white',
+  },
   // A thin ring disappears at this size, so the accent fills the box instead.
   large: {
     box: 'size-16 rounded-xl',
@@ -51,7 +57,7 @@ export function WorkspaceAvatar({
   return (
     <Avatar
       data-slot="workspace-avatar"
-      className={cn(box, 'ring-(--workspace-accent)', className)}
+      className={cn(box, className)}
       style={{ '--workspace-accent': getOrgAccent(id) } as React.CSSProperties}
     >
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}

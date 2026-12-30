@@ -141,7 +141,7 @@ function ResponsiveWorkIdentity({
   eyebrow,
 }: Pick<DetailHeaderProps, 'icon' | 'title' | 'typeLabel' | 'actions' | 'eyebrow'>): JSX.Element {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <div className="text-on-surface-variant text-label-large flex min-w-0 flex-1 items-center gap-2">
           {eyebrow ? <div className="min-w-0 truncate">{eyebrow}</div> : null}
@@ -162,7 +162,7 @@ function ResponsiveWorkIdentity({
         ) : null}
       </div>
       <div className="flex min-w-0 items-center gap-2.5">
-        {icon ? <div className="shrink-0">{icon}</div> : null}
+        {icon ? <div className="shrink-0 empty:hidden">{icon}</div> : null}
         <h1 className="text-on-surface text-title-large min-w-0 flex-1 break-words">{title}</h1>
       </div>
     </div>

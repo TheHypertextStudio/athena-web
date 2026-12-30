@@ -27,7 +27,7 @@ export default function Agenda({ initialDate }: AgendaProps): JSX.Element {
   return (
     <AgendaProvider initialDate={initialDate}>
       <div className="flex h-full min-h-0 flex-col" data-agenda-surface="">
-        <div className="shrink-0 px-3 pt-3 pb-1">
+        <div className="shrink-0 p-3">
           <AgendaHeader />
         </div>
         <AgendaViewport>

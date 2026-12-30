@@ -4,7 +4,7 @@ import { realEmail } from '@docket/identity-access/account-contract';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useShellDrawer, useShellSidebar } from '@docket/ui/components';
-import { LogOut, Plus, Settings } from '@docket/ui/icons';
+import { ChevronsUpDown, LogOut, Plus, Settings } from '@docket/ui/icons';
 import {
   Avatar,
   AvatarFallback,
@@ -84,7 +84,7 @@ export default function AccountMenu({
             // so a collapsed sidebar loses nothing but the duplication.
             collapsed
               ? 'text-on-surface hover:bg-surface-container-high focus-visible:ring-ring mx-auto flex size-10 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none'
-              : 'text-on-surface hover:bg-surface-container-high focus-visible:ring-ring flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none'
+              : 'bg-surface-container-low text-on-surface hover:bg-surface-container-high focus-visible:ring-ring flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none'
           }
         >
           <Avatar className="size-7 shrink-0">
@@ -178,13 +178,16 @@ function AccountMenuTriggerLabel({
 }: AccountMenuTriggerLabelProps): JSX.Element {
   const handle = ownUsername(useOwnProfile().profile);
   return (
-    <span className="min-w-0 flex-1">
-      <span className="text-body-medium-emphasized block truncate">{label}</span>
-      {handle ? (
-        <PersonHandle handle={handle} className="text-body-medium" />
-      ) : name && email ? (
-        <span className="text-on-surface-variant text-body-medium block truncate">{email}</span>
-      ) : null}
-    </span>
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="text-body-medium-emphasized block truncate">{label}</span>
+        {handle ? (
+          <PersonHandle handle={handle} className="text-label-medium" />
+        ) : name && email ? (
+          <span className="text-on-surface-variant text-label-medium block truncate">{email}</span>
+        ) : null}
+      </span>
+      <ChevronsUpDown aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
+    </>
   );
 }

@@ -13,7 +13,17 @@ import {
   ZoomIn,
   ZoomOut,
 } from '@docket/ui/icons';
-import { Button, ControlGroup, ExclusiveChoice, Skeleton, Surface } from '@docket/ui/primitives';
+import {
+  Button,
+  ControlGroup,
+  ExclusiveChoice,
+  Skeleton,
+  Surface,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
 import { LiveAnnouncement } from '@/components/live-announcement';
@@ -183,7 +193,6 @@ function MermaidReadyView({
       actions={
         <MermaidActions
           copyState={copyState}
-          bleed={bleed}
           showExpand={expandable && !bleed && renderState.kind !== 'error'}
           onCopy={() => {
             void copyText(code);
@@ -320,7 +329,6 @@ function MermaidZoomControls({
 
 interface MermaidActionsProps {
   readonly copyState: 'idle' | 'copied' | 'failed';
-  readonly bleed: boolean;
   readonly showExpand: boolean;
   readonly onCopy: () => void;
   readonly onExpand: () => void;
@@ -328,42 +336,50 @@ interface MermaidActionsProps {
 
 function MermaidActions({
   copyState,
-  bleed,
   showExpand,
   onCopy,
   onExpand,
 }: MermaidActionsProps): JSX.Element {
   const copyLabel = copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Retry' : 'Copy';
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-label={copyState === 'copied' ? 'Copied diagram source' : 'Copy diagram source'}
-        onClick={onCopy}
-      >
-        {copyState === 'copied' ? (
-          <Check aria-hidden className="size-4" />
-        ) : (
-          <Copy aria-hidden className="size-4" />
-        )}
-        <span className={bleed ? 'hidden @2xl:inline' : undefined}>{copyLabel}</span>
-      </Button>
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={copyState === 'copied' ? 'Copied diagram source' : 'Copy diagram source'}
+            onClick={onCopy}
+          >
+            {copyState === 'copied' ? (
+              <Check aria-hidden className="size-4" />
+            ) : (
+              <Copy aria-hidden className="size-4" />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{copyLabel === 'Copy' ? 'Copy diagram source' : copyLabel}</TooltipContent>
+      </Tooltip>
       {showExpand ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          iconOnly
-          aria-label="Open diagram in panel"
-          title="Open diagram in panel"
-          onClick={onExpand}
-        >
-          <Maximize aria-hidden className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="Open diagram in panel"
+              onClick={onExpand}
+            >
+              <Maximize aria-hidden className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Open diagram in panel</TooltipContent>
+        </Tooltip>
       ) : null}
-    </>
+    </TooltipProvider>
   );
 }
 

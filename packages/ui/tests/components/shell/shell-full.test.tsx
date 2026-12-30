@@ -1029,7 +1029,7 @@ describe('Sidebar', () => {
       </ContextProvider>,
     );
     // Personal accounts start with the workspace tools folded away.
-    const moreTools = screen.getByRole('button', { name: 'More tools' });
+    const moreTools = screen.getByRole('button', { name: 'Workspace' });
     expect(moreTools).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
     fireEvent.click(moreTools);

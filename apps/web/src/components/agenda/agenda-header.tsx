@@ -67,7 +67,7 @@ export default function AgendaHeader(): JSX.Element {
       ref={groupRef}
       role="group"
       aria-label="Agenda date navigation"
-      className="flex min-w-0 shrink-0 flex-col gap-1"
+      className="flex min-w-0 shrink-0 flex-col gap-1.5"
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div ref={datePickerHostRef} className="min-w-0 flex-1">

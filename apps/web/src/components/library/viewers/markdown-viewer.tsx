@@ -132,13 +132,19 @@ function MarkdownCopyAction({ copyState, onCopy }: MarkdownCopyActionProps): JSX
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" aria-label={ariaLabel} onClick={onCopy}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={ariaLabel}
+          onClick={onCopy}
+        >
           {copyState === 'copied' ? (
             <Check aria-hidden className="size-4" />
           ) : (
             <Copy aria-hidden className="size-4" />
           )}
-          <span className="hidden @2xl:inline">{copyLabel}</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent>{copyLabel === 'Copy' ? 'Copy Markdown source' : copyLabel}</TooltipContent>

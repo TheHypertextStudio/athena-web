@@ -326,26 +326,26 @@ describe('Slack App Home helpers, views, and modals', () => {
           specKind: 'text',
         },
         now.getTime(),
-      )['callback_id'],
+      ).callback_id,
     ).toBe(APP_HOME_MODAL_IDS.question);
     expect(
       buildContextReplyModal(
         { kind: 'context_reply', userId: 'u1', requestId: 'r1', title: 'Ctx' },
         now.getTime(),
-      )['callback_id'],
+      ).callback_id,
     ).toBe(APP_HOME_MODAL_IDS.contextReply);
     expect(
       buildDelegateModal(
         { kind: 'delegate', userId: 'u1', itemRefJson: '{}', organizationId: 'o1', title: 'Del' },
         now.getTime(),
-      )['callback_id'],
+      ).callback_id,
     ).toBe(APP_HOME_MODAL_IDS.delegate);
     expect(
       buildDeferReasonModal(
         { kind: 'defer', userId: 'u1', itemRefJson: '{}', title: 'Def', expiresAt: null },
         now,
         now.getTime(),
-      )['callback_id'],
+      ).callback_id,
     ).toBe(APP_HOME_MODAL_IDS.deferReason);
 
     const state = {

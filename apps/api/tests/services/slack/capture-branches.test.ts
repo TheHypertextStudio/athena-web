@@ -261,7 +261,7 @@ describe('capture-modal branches', () => {
       }),
     );
 
-    const serialized = JSON.stringify(view['blocks']);
+    const serialized = JSON.stringify(view.blocks);
     expect(serialized).toContain('Unknown author');
     expect(serialized).toContain('Permalink unavailable');
     expect(serialized).toContain('not-a-ts');
@@ -281,7 +281,7 @@ describe('capture-modal branches', () => {
         parents: [{ kind: 'initiative', id: 'init_1', label: 'Q1 Growth' }],
       }),
     );
-    expect(JSON.stringify(initView['blocks'])).toContain('Initiative (optional)');
+    expect(JSON.stringify(initView.blocks)).toContain('Initiative (optional)');
 
     const progView = buildQuickCaptureModalView(
       makeInput({
@@ -294,7 +294,7 @@ describe('capture-modal branches', () => {
         parents: [{ kind: 'program', id: 'prog_1', label: 'Core Program' }],
       }),
     );
-    expect(JSON.stringify(progView['blocks'])).toContain('Program (optional)');
+    expect(JSON.stringify(progView.blocks)).toContain('Program (optional)');
   });
 
   it('opens modal via DB channel defaults, resolveBroadcastSlot, and default fallback slot', async () => {
@@ -355,13 +355,13 @@ describe('capture-modal branches', () => {
     const view = buildQuickCaptureModalView(makeInput());
     expect(() =>
       parseQuickCaptureSubmission({
-        private_metadata: view['private_metadata'],
+        private_metadata: view.private_metadata,
         state: { values: 'not-an-object' },
       }),
     ).toThrow(ValidationError);
     expect(() =>
       parseQuickCaptureSubmission({
-        private_metadata: view['private_metadata'],
+        private_metadata: view.private_metadata,
         state: 'not-an-object',
       }),
     ).toThrow(ValidationError);
@@ -372,7 +372,7 @@ describe('capture-modal branches', () => {
     const ids = QUICK_CAPTURE_ACTION_IDS;
 
     const parsedInvalidParent = parseQuickCaptureSubmission({
-      private_metadata: view['private_metadata'],
+      private_metadata: view.private_metadata,
       state: {
         values: {
           [ids.titleBlock]: { [ids.titleAction]: { value: 'Fix layout' } },
@@ -394,7 +394,7 @@ describe('capture-modal branches', () => {
 
     for (const badParent of [':id', 'project:', 'task:t1']) {
       const parsed = parseQuickCaptureSubmission({
-        private_metadata: view['private_metadata'],
+        private_metadata: view.private_metadata,
         state: {
           values: {
             [ids.titleBlock]: { [ids.titleAction]: { value: 'Check parent' } },
@@ -408,7 +408,7 @@ describe('capture-modal branches', () => {
     }
 
     const parsedProgram = parseQuickCaptureSubmission({
-      private_metadata: view['private_metadata'],
+      private_metadata: view.private_metadata,
       state: {
         values: {
           [ids.titleBlock]: { [ids.titleAction]: { value: 'Program task' } },

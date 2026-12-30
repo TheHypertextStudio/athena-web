@@ -29,7 +29,7 @@ import { useDescriptionExpansion } from '@/components/task-detail/use-descriptio
 import { useTaskPropertyModel } from '@/components/task-detail/use-task-property-model';
 import { useTaskRosters } from '@/components/task-detail/use-task-rosters';
 import { WorkTypeLabel } from '@/components/templates/work-type-label';
-import { EntityDetailLayout } from '@/components/views/entity-detail-layout';
+import { detailContentMeasure, EntityDetailLayout } from '@/components/views/entity-detail-layout';
 import { useDetailTab } from '@/components/views/use-detail-tab';
 import { taskObjectRef } from '@/lib/actions';
 import { useTypedRoute } from '@/lib/app-location';
@@ -81,6 +81,7 @@ function TaskDetailReady({
     <TaskRelationsProvider writes={relationWrites}>
       <EntityDetailLayout
         identityLayout="inline"
+        contentMeasure={detailContentMeasure(tab)}
         typeLabel={<TaskTypeLabel orgId={orgId} task={task} />}
         object={taskObjectRef(task, orgId)}
         headerPart="task-header"

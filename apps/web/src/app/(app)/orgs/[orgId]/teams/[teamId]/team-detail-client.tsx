@@ -42,7 +42,7 @@ import { TeamPeopleSection } from '@/components/team-detail/team-people';
 import { TeamCover } from '@/components/teams/team-cover';
 import { TeamCycleSettings } from '@/components/team-detail/team-cycle-settings';
 import { teamDetailTabs } from '@/components/team-detail/team-detail-tabs';
-import { EntityDetailLayout } from '@/components/views/entity-detail-layout';
+import { detailContentMeasure, EntityDetailLayout } from '@/components/views/entity-detail-layout';
 import { useDetailTab } from '@/components/views/use-detail-tab';
 import { api } from '@/lib/api';
 import { fetchAllTeamMembers } from '@/lib/org-collection-pages';
@@ -197,14 +197,11 @@ export default function TeamDetailClient(): JSX.Element {
 
   const referenceCount = mentions.external.length + mentions.entities.length;
 
+  const teamObject = { kind: 'team' as const, id: teamId, organizationId: orgId, title: team.name };
   return (
     <EntityDetailLayout
-      object={{
-        kind: 'team',
-        id: teamId,
-        organizationId: orgId,
-        title: team.name,
-      }}
+      contentMeasure={detailContentMeasure(tab)}
+      object={teamObject}
       // The layout owns the banner's height so it can collapse it on scroll; the cover just fills it.
       cover={<TeamCover display={display} teamName={team.name} className="size-full" />}
       eyebrow={<BackToTeams orgId={orgId} />}

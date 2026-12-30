@@ -44,9 +44,14 @@ Every child of the body spans the body column. The description surface, each sec
 row, and each list row all start at the column's left edge and end at its right edge.
 
 - No body child sets its own `max-width`, `mx-auto`, or fixed width.
+- Reading tabs (`data-page-measure="reading"` and `"reading-with-aside"`) cap the primary entity
+  column to `--reading-measure` (`40rem` / `640px`), defined in `rem` so headings, prose, code, and
+  embedded cards share one right edge across every resizable panel width. When a panel is wider
+  than the measure, the column centers cleanly instead of stretching empty space past paragraph
+  text. Collection, graph, timeline, and resource tabs pass `contentMeasure="wide"` (`80rem`).
 - `EntityDocument` sits directly on `<main>`'s `page` surface without a recessed wrapper card.
-  Prose blocks hold the `75ch` reading measure, and structured blocks (tables, code, diagrams,
-  figures, media) span the column.
+  Prose blocks hold `--reading-measure`, and structured blocks (tables, code, diagrams, figures,
+  media) span that same column with zero gap between prose end and container edge.
 
 ### 3. Each property appears once
 

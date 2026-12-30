@@ -79,7 +79,7 @@ export function DocxViewer({ downloadUrl, title, fileName }: DocxViewerProps): J
             No readable text was found in this document.
           </p>
         ) : (
-          <article className="mx-auto flex max-w-[75ch] flex-col gap-4">
+          <article className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-4">
             {blocks.map((block, index) => (
               <DocxBlockView key={index} block={block} />
             ))}

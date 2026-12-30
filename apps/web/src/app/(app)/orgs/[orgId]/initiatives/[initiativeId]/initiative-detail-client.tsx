@@ -43,7 +43,7 @@ import { DetailPrintSummary } from '@/components/views/detail-print-summary';
 import { useDetailTab } from '@/components/views/use-detail-tab';
 import { WorkTemplateHeader } from '@/components/templates/work-template-header';
 import { DetailBackBreadcrumb } from '@/components/views/detail-back-breadcrumb';
-import { EntityDetailLayout } from '@/components/views/entity-detail-layout';
+import { detailContentMeasure, EntityDetailLayout } from '@/components/views/entity-detail-layout';
 import { api } from '@/lib/api';
 import { useInitiativePageIdentity } from './use-initiative-page-identity';
 import {
@@ -354,6 +354,7 @@ export default function InitiativeDetailPage(): JSX.Element {
 
   return (
     <EntityDetailLayout
+      contentMeasure={detailContentMeasure(tab)}
       object={initiativeObject}
       printSummary={
         <DetailPrintSummary

@@ -111,7 +111,7 @@ describe('MermaidBlock', () => {
     expect(screen.getByRole('dialog')).toBe(dialog);
   });
 
-  it('lets structured blocks fill EntityDocument while keeping prose capped at 75ch', async () => {
+  it('lets structured blocks fill EntityDocument while keeping prose capped at --reading-measure', async () => {
     const { wrapper: Wrapper } = makeQueryWrapper();
     render(
       <Wrapper>
@@ -122,8 +122,8 @@ describe('MermaidBlock', () => {
     const prose = await screen.findByRole('document');
     const surface = prose.closest('[data-editor-surface]');
     expect(surface).not.toBeNull();
-    expect(surface?.className ?? '').not.toMatch(/(^|\s)max-w-\[75ch\](\s|$)/);
-    expect(prose.className).toContain('max-w-[75ch]');
+    expect(surface?.className ?? '').not.toMatch(/(^|\s)max-w-\[var\(--reading-measure\)\](\s|$)/);
+    expect(prose.className).toContain('max-w-[var(--reading-measure)]');
     expect(prose.className).toContain(':not(.node-codeBlock)');
     expect(prose.className).toContain(':not(.node-documentFigure)');
     expect(prose.className).toContain(':not(.node-documentMedia)');

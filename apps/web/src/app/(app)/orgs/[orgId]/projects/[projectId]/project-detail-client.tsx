@@ -70,6 +70,7 @@ import {
   EntityDetailLayout,
   EntityMetadataRow,
   EntityMetadataItem,
+  detailContentMeasure,
 } from '@/components/views/entity-detail-layout';
 import { api } from '@/lib/api';
 import { useProjectPageIdentity } from './use-project-page-identity';
@@ -530,6 +531,7 @@ export default function ProjectDetailPage(): JSX.Element {
   return (
     <EntityDetailLayout
       identityLayout="inline"
+      contentMeasure={detailContentMeasure(tab)}
       typeLabel={
         <WorkTypeLabel
           orgId={orgId}
@@ -550,10 +552,7 @@ export default function ProjectDetailPage(): JSX.Element {
             { label: 'Health', value: project.health ? project.health.replace('_', ' ') : '—' },
             { label: 'Owner', value: aggregate?.references.lead?.displayName ?? '—' },
             { label: 'Program', value: aggregate?.references.program?.name ?? '—' },
-            {
-              label: 'Initiatives',
-              value: initiativeNames.length === 0 ? '—' : initiativeNames.join(', '),
-            },
+            { label: 'Initiatives', value: initiativeNames.join(', ') || '—' },
             { label: 'Tasks', value: String(aggregate?.defaultView.progress.taskCount ?? 0) },
           ]}
         />

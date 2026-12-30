@@ -226,7 +226,7 @@ function MarkdownBody({ mode, text, bleed }: MarkdownBodyProps): JSX.Element {
           : 'max-h-[78dvh] overflow-y-auto px-4 py-4 @lg:px-6'
       }
     >
-      <article className="mx-auto max-w-[75ch]">
+      <article className="mx-auto max-w-[var(--reading-measure)]">
         <StaticMarkdown value={text} />
       </article>
     </Surface>

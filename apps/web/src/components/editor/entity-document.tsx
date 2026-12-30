@@ -75,7 +75,7 @@ export function EntityDocument({
     // the first place, so this is inert for them: the body still sizes to its own text.
     <div
       className={cn(
-        'grid min-w-0 flex-1 gap-4',
+        '@container grid min-w-0 flex-1 gap-4',
         hasContents && '@4xl:grid-cols-[minmax(0,1fr)_11rem]',
       )}
     >

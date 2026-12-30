@@ -30,6 +30,7 @@ import {
   EntityDetailLayout,
   EntityMetadataItem,
   EntityMetadataRow,
+  detailContentMeasure,
 } from '@/components/views/entity-detail-layout';
 import { ProgramProjectsPanel } from '@/components/programs/program-projects-panel';
 import { FlowSnapshot } from '@/components/programs/flow-snapshot';
@@ -244,6 +245,7 @@ export default function ProgramDetailPage(): JSX.Element {
     <EntityDetailLayout
       headerDensity="full"
       identityLayout="inline"
+      contentMeasure={detailContentMeasure(selectedTab)}
       eyebrow={<DetailBackBreadcrumb href={`/orgs/${orgId}/programs`} label={programPlural} />}
       typeLabel={
         <WorkTypeLabel

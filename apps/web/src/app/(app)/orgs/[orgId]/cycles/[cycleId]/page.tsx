@@ -307,12 +307,8 @@ export default function CycleDetailPage(): JSX.Element {
 
   return (
     <EntityDetailLayout
-      object={{
-        kind: 'cycle',
-        id: cycleId,
-        organizationId: orgId,
-        title: cycle.displayName,
-      }}
+      contentMeasure="wide"
+      object={cycleObjectRef(cycleId, orgId, cycle.displayName)}
       icon={
         <EntityIconPicker
           display={entityDisplay.display}
@@ -484,4 +480,17 @@ export default function CycleDetailPage(): JSX.Element {
       />
     </EntityDetailLayout>
   );
+}
+
+function cycleObjectRef(
+  id: string,
+  organizationId: string,
+  title: string,
+): {
+  readonly kind: 'cycle';
+  readonly id: string;
+  readonly organizationId: string;
+  readonly title: string;
+} {
+  return { kind: 'cycle', id, organizationId, title };
 }

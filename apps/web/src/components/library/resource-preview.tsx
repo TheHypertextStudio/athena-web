@@ -221,11 +221,11 @@ function Excerpt({ text, markdown, bleed }: ExcerptProps): JSX.Element {
           : 'text-on-surface text-body-medium p-3 wrap-anywhere'
       }
     >
-      <div className={bleed ? 'mx-auto max-w-[75ch]' : ''}>
+      <div className={bleed ? 'mx-auto max-w-[var(--reading-measure)]' : ''}>
         {markdown ? (
           <StaticMarkdown value={text} />
         ) : (
-          <p className="max-w-[75ch] whitespace-pre-wrap">{text}</p>
+          <p className="max-w-[var(--reading-measure)] whitespace-pre-wrap">{text}</p>
         )}
       </div>
     </Surface>

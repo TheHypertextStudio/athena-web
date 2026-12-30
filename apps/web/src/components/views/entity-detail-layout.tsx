@@ -39,6 +39,14 @@ import { useDetailHeaderCollapse } from './entity-detail-collapse';
 import { EntityDetailObjectContext } from './entity-detail-context';
 import { useElementWidth } from './use-element-width';
 
+/** Whether a detail tab renders a reading column or a wide collection/graph workspace. */
+export type DetailContentMeasure = 'reading' | 'wide';
+
+/** Pick `'reading'` for prose-led entity tabs and `'wide'` for collection, graph, or table tabs. */
+export function detailContentMeasure(tab: string): DetailContentMeasure {
+  return tab === 'overview' || tab === 'updates' ? 'reading' : 'wide';
+}
+
 /** Props for {@link EntityDetailLayout}. */
 export interface EntityDetailLayoutProps {
   /** Keep a collection-focused section's identity compact while preserving the full Overview masthead. */
@@ -90,6 +98,8 @@ export interface EntityDetailLayoutProps {
   className?: string;
   /** Canonical object identity for the shared right-click action surface. */
   object?: ObjectRef;
+  /** Keep prose tabs capped to `--reading-measure` while collection/graph tabs expand. */
+  contentMeasure?: 'reading' | 'wide';
   /** The capture region the full masthead holds, when a release capture shows it alone. */
   headerPart?: CollateralPart;
 }
@@ -314,6 +324,7 @@ export function EntityDetailLayout({
   printSummary,
   className,
   object,
+  contentMeasure = 'reading',
   headerPart,
 }: EntityDetailLayoutProps): JSX.Element {
   // Every detail page owns its scrolling, backdrop or not. Making it conditional would mean two
@@ -329,6 +340,12 @@ export function EntityDetailLayout({
   });
   const docked = useAsideDocked(scrollRef, aside !== undefined);
   const asideState = useMemo<EntityDetailAsideState>(() => ({ docked }), [docked]);
+  const pageMeasure =
+    contentMeasure === 'wide'
+      ? 'wide'
+      : aside !== undefined && docked
+        ? 'reading-with-aside'
+        : 'reading';
 
   return (
     <TabsScope>
@@ -337,6 +354,7 @@ export function EntityDetailLayout({
           <div
             ref={scrollRef}
             data-detail-panel-scroll=""
+            data-page-measure={pageMeasure}
             data-detail-cover={cover ? 'present' : 'absent'}
             data-detail-print={printSummary ? '' : undefined}
             className={cn(

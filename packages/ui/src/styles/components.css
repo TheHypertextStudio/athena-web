@@ -30,15 +30,34 @@
  * The gutter steps with the shell's container queries rather than the viewport, because the pane
  * is what actually narrows when the sidebar or rail opens.
  */
+:root {
+  /*
+   * Defined in rem rather than ch so headings, body text (14px), monospace code (13px),
+   * embedded cards, and `.page-grid` tracks resolve to the same 640px reading width.
+   */
+  --reading-measure: 40rem;
+}
+
 .page-grid {
   --page-gutter: 0.75rem;
-  --page-measure: 80rem;
   display: grid;
   align-content: start;
   grid-template-columns:
     [full-start] minmax(var(--page-gutter), 1fr)
-    [measure-start] min(var(--page-measure), 100% - 2 * var(--page-gutter)) [measure-end]
+    [measure-start] min(var(--page-measure, 80rem), 100% - 2 * var(--page-gutter)) [measure-end]
     minmax(var(--page-gutter), 1fr) [full-end];
+}
+
+.page-grid[data-page-measure='reading'] {
+  --page-measure: var(--reading-measure);
+}
+
+.page-grid[data-page-measure='reading-with-aside'] {
+  --page-measure: calc(var(--reading-measure) + 22rem);
+}
+
+.page-grid[data-page-measure='wide'] {
+  --page-measure: 80rem;
 }
 
 @container (min-width: 42rem) {

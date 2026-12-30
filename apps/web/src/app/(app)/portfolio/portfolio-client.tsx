@@ -171,52 +171,56 @@ export default function PortfolioClient(): JSX.Element {
   const showControls = !portfolioQ.isPending && swimlanes.length > 0 && orgFilterOptions.length > 0;
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full flex-col gap-4 px-3 py-4 @2xl:gap-5 @2xl:p-6 @4xl:p-8">
-      <header className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-on-surface text-title-large">Portfolio</h1>
-          <p className="text-on-surface-variant text-body-medium hidden @2xl:block">
-            Every venture on one timeline.
-          </p>
-        </div>
-        {showControls ? (
-          <div className="flex shrink-0 items-center gap-2">
-            {visibleInitiatives.length > 0 ? (
-              <InitiativeFilterChips
-                initiatives={visibleInitiatives}
-                orgNames={orgNames}
-                activeInitiativeId={activeInitiativeId}
-                onSelect={setActiveInitiativeId}
+    <div className="flex h-full min-h-0 w-full flex-col">
+      <div className="flex shrink-0 flex-col gap-3 px-3 pt-4 pb-3 @2xl:px-6 @2xl:pt-5">
+        <header className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between">
+          <h1 className="text-on-surface text-title-large min-w-0">Portfolio</h1>
+          {showControls ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {visibleInitiatives.length > 0 ? (
+                <InitiativeFilterChips
+                  initiatives={visibleInitiatives}
+                  orgNames={orgNames}
+                  activeInitiativeId={activeInitiativeId}
+                  onSelect={setActiveInitiativeId}
+                />
+              ) : null}
+              <PortfolioDisplayMenu
+                display={display}
+                onDisplayChange={setDisplay}
+                viewport={viewport}
               />
-            ) : null}
-            <PortfolioDisplayMenu
-              display={display}
-              onDisplayChange={setDisplay}
-              viewport={viewport}
-            />
-          </div>
+            </div>
+          ) : null}
+        </header>
+        {showControls && orgFilterOptions.length > 1 ? (
+          <OrgFilterChips
+            options={orgFilterOptions}
+            focusedOrgId={focusedOrgId}
+            onFocus={setFocusedOrgId}
+          />
         ) : null}
-      </header>
+      </div>
       {error ? (
-        <InlineBanner
-          tone="critical"
-          title="Portfolio did not answer"
-          action={{
-            label: 'Try again',
-            onSelect: () => {
-              void portfolioQ.refetch();
-            },
-          }}
-        >
-          {error}
-        </InlineBanner>
+        <div className="px-3 pt-3 @2xl:px-6">
+          <InlineBanner
+            tone="critical"
+            title="Portfolio did not answer"
+            action={{
+              label: 'Try again',
+              onSelect: () => {
+                void portfolioQ.refetch();
+              },
+            }}
+          >
+            {error}
+          </InlineBanner>
+        </div>
       ) : null}
       <PortfolioContent
         loading={portfolioQ.isPending}
         hasSwimlanes={swimlanes.length > 0}
         orgFilterOptions={orgFilterOptions}
-        focusedOrgId={focusedOrgId}
-        onFocusOrg={setFocusedOrgId}
         applied={applied}
         catalog={catalog}
         display={display}
@@ -235,8 +239,6 @@ interface PortfolioContentProps {
   readonly loading: boolean;
   readonly hasSwimlanes: boolean;
   readonly orgFilterOptions: readonly OrgFilterOption[];
-  readonly focusedOrgId: string | null;
-  readonly onFocusOrg: (orgId: string | null) => void;
   readonly applied: ReturnType<typeof buildHubTimelineView>;
   readonly catalog: ReturnType<typeof buildHubTimelineCatalog>;
   readonly display: ViewDisplayState;
@@ -249,42 +251,43 @@ function PortfolioContent({
   loading,
   hasSwimlanes,
   orgFilterOptions,
-  focusedOrgId,
-  onFocusOrg,
   applied,
   catalog,
   display,
   viewport,
   onActivate,
 }: PortfolioContentProps): JSX.Element {
-  if (loading) return <TimelineSkeleton />;
+  if (loading) {
+    return (
+      <div className="p-3 @2xl:p-6">
+        <TimelineSkeleton />
+      </div>
+    );
+  }
   if (!hasSwimlanes) {
     return (
-      <EmptyState
-        icon={LayoutGrid}
-        title="No roadmap yet"
-        body="Once you have projects in flight, they appear here on one shared timeline."
-      />
+      <div className="p-3 @2xl:p-6">
+        <EmptyState
+          icon={LayoutGrid}
+          title="No roadmap yet"
+          body="Once you have projects in flight, they appear here on one shared timeline."
+        />
+      </div>
     );
   }
   if (orgFilterOptions.length === 0) {
     return (
-      <EmptyState
-        icon={LayoutGrid}
-        title="Nothing in flight"
-        body="Once you have projects in flight, they appear here on one shared timeline."
-      />
+      <div className="p-3 @2xl:p-6">
+        <EmptyState
+          icon={LayoutGrid}
+          title="Nothing in flight"
+          body="Once you have projects in flight, they appear here on one shared timeline."
+        />
+      </div>
     );
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      {orgFilterOptions.length > 1 ? (
-        <OrgFilterChips
-          options={orgFilterOptions}
-          focusedOrgId={focusedOrgId}
-          onFocus={onFocusOrg}
-        />
-      ) : null}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Release captures crop to the axis, row labels and bars, without the controls above. */}
       <div data-collateral-part="portfolio-bars" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TimelineCanvas
@@ -295,6 +298,7 @@ function PortfolioContent({
           noun="Project"
           pluralNoun="Projects"
           canSchedule={false}
+          fullBleed
           onReschedule={noop}
           onApplyCascade={noop}
           applyingCascade={false}

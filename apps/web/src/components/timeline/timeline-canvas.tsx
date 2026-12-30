@@ -111,6 +111,11 @@ interface LastChange {
   readonly from: TimelineSpan;
 }
 
+/** Scroll container classes, adding side breathing room only when not full-bleed. */
+function scrollContainerClass(fullBleed: boolean): string {
+  return cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', !fullBleed && '-mx-0.5 px-0.5');
+}
+
 /** Own schedule consequences and discard them when the route becomes read-only. */
 function useTimelineConsequences(canSchedule: boolean) {
   const [proposal, setProposal] = useState<readonly ScheduleChange[]>([]);
@@ -409,13 +414,12 @@ export default function TimelineCanvas<T>({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scrollRef}
         data-timeline-scroll=""
-        // 2px of room at the sides for a row's focus ring. None above, where rows would show
-        // through over the sticky axis.
-        className="-mx-0.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-0.5"
+        // 2px of room at the sides for a row's focus ring unless bleeding edge-to-edge.
+        className={scrollContainerClass(fullBleed)}
       >
         {/*
           ── Sticky axis header ──────────────────────────────────────────

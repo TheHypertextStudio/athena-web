@@ -26,7 +26,7 @@ export function CompactDetailHeader({
         {...(object ? { ...objectTargetProps(object), [OBJECT_PAGE_ATTRIBUTE]: '' } : {})}
         tone="page"
         shape="none"
-        className="page-grid gap-y-2 py-3"
+        className="page-grid gap-y-2 pt-3"
       >
         <div className="flex min-w-0 items-center gap-3">
           <div className="shrink-0">{icon}</div>
@@ -42,7 +42,9 @@ export function CompactDetailHeader({
           ) : null}
         </div>
         {metadata ? <div className="min-w-0">{metadata}</div> : null}
-        <div className="min-w-0">{tabs}</div>
+        <div className="page-bleed page-grid after:bg-outline-variant relative min-w-0 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px">
+          {tabs}
+        </div>
       </Surface>
     </header>
   );

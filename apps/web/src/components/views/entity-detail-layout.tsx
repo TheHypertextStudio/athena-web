@@ -209,10 +209,9 @@ function DetailHeader({
       //
       // `floating`, not the `card` that `AppBar` takes, and the difference is what this bar
       // occludes rather than a preference. `AppBar` sits above route content on the `page` step.
-      // This bar sits above a detail page whose document body is `EntityDocument` — itself `card`
-      // — so a `card` bar and the panel scrolling beneath it are the same tone, and a half-covered
-      // heading dissolves into a field with no edge. A bar has to out-rank the furniture it
-      // covers, and `floating` is the first step that does.
+      // Detail pages scroll `card`-toned embedded artifacts and `SegmentedList` rows beneath this
+      // bar, so a `card` bar matches the furniture crossing under it. `floating` is the first step
+      // that out-ranks those rows cleanly.
       style={
         {
           '--detail-bar-resting': `var(${surfaceToneVariable('page')})`,
@@ -234,7 +233,9 @@ function DetailHeader({
         {...{ cover, eyebrow, icon, title, typeLabel, subtitle, metadata, actions, identityLayout }}
       />
 
-      <div className="detail-tabs min-w-0">{tabs}</div>
+      <div className="detail-tabs page-bleed page-grid after:bg-outline-variant relative min-w-0 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px">
+        {tabs}
+      </div>
     </header>
   );
 }

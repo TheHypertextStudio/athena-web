@@ -18,7 +18,7 @@ export function MermaidBlock({ code }: MermaidBlockProps): JSX.Element {
       source={code}
       title="Mermaid diagram"
       expandable
-      surfaceTone="page"
+      surfaceTone="card"
       surfaceShape="small"
       className="my-2.5"
     />

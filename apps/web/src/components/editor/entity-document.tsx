@@ -93,13 +93,11 @@ export function EntityDocument({
         <div
           ref={rootRef}
           data-document-presentation={presentation}
-          // `min-h-32` (128px), not `min-h-56` (224px). The floor exists so a click-to-edit body is
-          // an obvious target rather than a single bare line, and 128px is four lines of
-          // `body-medium` plus the padding — comfortably that. At 224px a one-line description
-          // rendered inside an empty box two-thirds of it tall, which reads as a loading state
-          // that never resolved; it was the largest empty region on the task detail page.
+          // The description sits directly on `<main>`'s `page` surface without a recessed wrapper
+          // card so embedded artifacts supply the only container boundary. `min-h-32` (128px) keeps
+          // an empty click-to-edit body an obvious target rather than a single bare line.
           className={cn(
-            'entity-document bg-surface-container-low flex w-full min-w-0 flex-1 flex-col rounded-xl p-4 print:bg-transparent print:p-0',
+            'entity-document flex w-full min-w-0 flex-1 flex-col',
             presentation === 'document' && 'min-h-32',
           )}
         >

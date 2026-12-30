@@ -596,7 +596,7 @@ describe('editor insets are symmetric', () => {
         const text = readFileSync(full, 'utf8');
         const path = relative(REPO_ROOT, full).split(/[\\/]/).join('/');
         for (const match of text.matchAll(/className="([^"]*\bentity-document\b[^"]*)"/g)) {
-          found.push({ path, classes: match[1] ?? '' });
+          if (/(^|\s)bg-/.test(match[1] ?? '')) found.push({ path, classes: match[1] ?? '' });
         }
         for (const match of text.matchAll(/<FreeformTextEditor[^]*?\/>/g)) {
           const classNameMatch = /className="([^"]*)"/.exec(match[0]);

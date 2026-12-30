@@ -194,6 +194,7 @@ function MermaidReadyView({
     >
       <MermaidStage
         bleed={bleed}
+        sourceTone={bleed ? 'page' : surfaceTone}
         showSource={showSource}
         renderState={renderState}
         code={code}
@@ -368,6 +369,7 @@ function MermaidActions({
 
 interface MermaidStageProps {
   readonly bleed: boolean;
+  readonly sourceTone: 'card' | 'page';
   readonly showSource: boolean;
   readonly renderState: MermaidRenderState;
   readonly code: string;
@@ -377,6 +379,7 @@ interface MermaidStageProps {
 
 function MermaidStage({
   bleed,
+  sourceTone,
   showSource,
   renderState,
   code,
@@ -386,7 +389,7 @@ function MermaidStage({
   if (showSource) {
     return (
       <Surface
-        tone="page"
+        tone={sourceTone}
         shape="none"
         className={
           bleed

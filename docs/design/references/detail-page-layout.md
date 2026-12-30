@@ -44,8 +44,9 @@ Every child of the body spans the body column. The description surface, each sec
 row, and each list row all start at the column's left edge and end at its right edge.
 
 - No body child sets its own `max-width`, `mx-auto`, or fixed width.
-- Line length for prose is held inside the editor (75ch on its blocks). The surface around the
-  prose spans the column.
+- `EntityDocument` sits directly on `<main>`'s `page` surface without a recessed wrapper card.
+  Prose blocks hold the `75ch` reading measure, and structured blocks (tables, code, diagrams,
+  figures, media) span the column.
 
 ### 3. Each property appears once
 

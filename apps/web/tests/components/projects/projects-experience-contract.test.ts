@@ -209,19 +209,20 @@ describe('Projects experience contract', () => {
     const document = source(documentPath);
     const editor = source(editorPath);
     // The contents rail sits in a right-hand column and the body is the first column, so the body
-    // stays flush with the masthead instead of being indented by a left rail. The body's surface
-    // spans its column (docs/design/references/detail-page-layout.md, rule 2); the editor inside
-    // it holds the 75ch line length.
+    // stays flush with the masthead instead of being indented by a left rail. `EntityDocument` sits
+    // directly on `<main>`'s `page` surface without a recessed wrapper card, while prose blocks
+    // inside the editor hold the 75ch line length and structured blocks span the column.
     expect(document).toContain('@4xl:grid-cols-[minmax(0,1fr)_11rem]');
     expect(document).toContain('grid min-w-0 flex-1 gap-4');
     expect(document).not.toContain('max-w-[calc(75ch+2rem)]');
-    expect(document).toContain('max-w-[75ch]');
+    expect(document).toContain('fullWidthBlocks');
+    expect(editor).toContain('max-w-[75ch]');
     expect(document).not.toContain('max-w-none');
     expect(document).not.toContain('grid-cols-[9rem');
     // The rail itself — including the compact disclosure it collapses into — is shared with the
     // create composer, so its markup lives in the extracted module the document composes.
     expect(source(documentContentsPath)).toContain('ExpandMoreRounded');
-    expect(document).toContain('bg-surface-container-low');
+    expect(document).not.toContain('bg-surface-container-low');
     expect(document).not.toContain('border-y');
     expect(editor).toContain('text-body-medium');
     // In-document headings sit a tier below the page title (headline-large) so they never compete:

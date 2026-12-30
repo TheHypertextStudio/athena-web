@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { EntityDocument } from '@/components/editor/entity-document';
 import {
   ENTITY_DETAIL_ASIDE_MIN_WIDTH,
   EntityDetailLayout,
@@ -90,5 +91,31 @@ describe('EntityDetailLayout contentMeasure', () => {
       'data-page-measure',
       'wide',
     );
+  });
+
+  it('keeps EntityDocument @container on an ancestor of its @4xl contents grid', () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class IntersectionObserverMock {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+        takeRecords = (): IntersectionObserverEntry[] => [];
+        readonly root = null;
+        readonly rootMargin = '';
+        readonly thresholds: readonly number[] = [];
+      },
+    );
+    const { container } = render(
+      <EntityDocument
+        value={'# Overview\n\nBody text.\n\n# Motivation\n\nMore text.'}
+        canEdit={false}
+        onSave={() => undefined}
+      />,
+    );
+    const grid = container.querySelector('.\\@4xl\\:grid-cols-\\[minmax\\(0\\,1fr\\)_11rem\\]');
+    expect(grid).not.toBeNull();
+    expect(grid?.classList.contains('@container')).toBe(false);
+    expect(grid?.parentElement?.classList.contains('@container')).toBe(true);
   });
 });

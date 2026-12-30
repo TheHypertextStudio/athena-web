@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import mermaid from 'mermaid';
+import { EntityDocument } from '@/components/editor/entity-document';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import { MermaidBlock } from '@/components/editor/mermaid-block';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
@@ -108,6 +109,24 @@ describe('MermaidBlock', () => {
       window.setTimeout(resolve, 0);
     });
     expect(screen.getByRole('dialog')).toBe(dialog);
+  });
+
+  it('lets structured blocks fill EntityDocument while keeping prose capped at 75ch', async () => {
+    const { wrapper: Wrapper } = makeQueryWrapper();
+    render(
+      <Wrapper>
+        <EntityDocument value="Prose paragraph." canEdit={false} onSave={vi.fn()} />
+      </Wrapper>,
+    );
+
+    const prose = await screen.findByRole('document');
+    const surface = prose.closest('[data-editor-surface]');
+    expect(surface).not.toBeNull();
+    expect(surface?.className ?? '').not.toMatch(/(^|\s)max-w-\[75ch\](\s|$)/);
+    expect(prose.className).toContain('max-w-[75ch]');
+    expect(prose.className).toContain(':not(.node-codeBlock)');
+    expect(prose.className).toContain(':not(.node-documentFigure)');
+    expect(prose.className).toContain(':not(.node-documentMedia)');
   });
 });
 

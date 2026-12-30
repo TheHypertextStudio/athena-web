@@ -1,5 +1,5 @@
 import { Plus } from '@docket/ui/icons';
-import type { JSX, RefObject } from 'react';
+import type { JSX, ReactNode, RefObject } from 'react';
 
 import { SchedulingAllDayItem } from './scheduling-all-day-item';
 import type { ScheduleLane, SchedulingCanvasProps } from './scheduling-types';
@@ -7,6 +7,28 @@ import type { SchedulingRelationshipMode } from './use-scheduling-relationship-m
 
 const CALENDAR_PRIMARY_ALL_DAY_ITEMS = 2;
 const AGENDA_PRIMARY_ALL_DAY_ITEMS = 2;
+
+/** Props for {@link SchedulingAllDayLane}. */
+export interface SchedulingAllDayLaneProps {
+  /** Calendar keeps its stacked lane header, while Agenda uses a compact content-driven row. */
+  readonly presentation: 'calendar' | 'agenda';
+  readonly lane: ScheduleLane;
+  readonly laneIndex: number;
+  readonly lanes: readonly ScheduleLane[];
+  readonly displayTimezone: string;
+  readonly laneWidth: number;
+  readonly viewportRef: RefObject<HTMLElement | null>;
+  readonly renderItem?: SchedulingCanvasProps['renderItem'];
+  readonly renderAllDayLaneContext?: SchedulingCanvasProps['renderAllDayLaneContext'];
+  /** Pre-resolved Agenda context so the header never invokes `renderAllDayLaneContext` twice. */
+  readonly resolvedAllDayLaneContext?: ReactNode;
+  readonly onOpenItem?: SchedulingCanvasProps['onOpenItem'];
+  readonly onMoveAllDayItem?: SchedulingCanvasProps['onMoveAllDayItem'];
+  readonly onResizeAllDayItem?: SchedulingCanvasProps['onResizeAllDayItem'];
+  readonly relationshipMode: SchedulingRelationshipMode;
+  readonly onGestureAnnouncementChange: (announcement: string) => void;
+  readonly onSelectAllDayRegion?: SchedulingCanvasProps['onSelectAllDayRegion'];
+}
 
 /** Keep dense all-day schedules bounded while retaining direct access to every item. */
 export function SchedulingAllDayLane({
@@ -19,43 +41,28 @@ export function SchedulingAllDayLane({
   viewportRef,
   renderItem,
   renderAllDayLaneContext,
+  resolvedAllDayLaneContext,
   onOpenItem,
   onMoveAllDayItem,
   onResizeAllDayItem,
   relationshipMode,
   onGestureAnnouncementChange,
   onSelectAllDayRegion,
-}: {
-  /** Calendar keeps its stacked lane header, while Agenda uses a compact content-driven row. */
-  readonly presentation: 'calendar' | 'agenda';
-  readonly lane: ScheduleLane;
-  readonly laneIndex: number;
-  readonly lanes: readonly ScheduleLane[];
-  readonly displayTimezone: string;
-  readonly laneWidth: number;
-  readonly viewportRef: RefObject<HTMLElement | null>;
-  readonly renderItem?: SchedulingCanvasProps['renderItem'];
-  readonly renderAllDayLaneContext?: SchedulingCanvasProps['renderAllDayLaneContext'];
-  readonly onOpenItem?: SchedulingCanvasProps['onOpenItem'];
-  readonly onMoveAllDayItem?: SchedulingCanvasProps['onMoveAllDayItem'];
-  readonly onResizeAllDayItem?: SchedulingCanvasProps['onResizeAllDayItem'];
-  readonly relationshipMode: SchedulingRelationshipMode;
-  readonly onGestureAnnouncementChange: (announcement: string) => void;
-  readonly onSelectAllDayRegion?: SchedulingCanvasProps['onSelectAllDayRegion'];
-}): JSX.Element {
+}: SchedulingAllDayLaneProps): JSX.Element {
   const allDayItems = lane.items.filter((item) => item.allDay);
   const primaryLimit =
     presentation === 'agenda' ? AGENDA_PRIMARY_ALL_DAY_ITEMS : CALENDAR_PRIMARY_ALL_DAY_ITEMS;
   const primary = allDayItems.slice(0, primaryLimit);
   const overflow = allDayItems.slice(primaryLimit);
   const allDayLaneContext =
-    renderAllDayLaneContext?.({
-      lane,
-      geometry: { laneIndex, laneWidth },
-      onAnnouncementChange: onGestureAnnouncementChange,
-    }) ?? null;
+    resolvedAllDayLaneContext !== undefined
+      ? resolvedAllDayLaneContext
+      : (renderAllDayLaneContext?.({
+          lane,
+          geometry: { laneIndex, laneWidth },
+          onAnnouncementChange: onGestureAnnouncementChange,
+        }) ?? null);
   const isAgenda = presentation === 'agenda';
-  const hasContent = allDayLaneContext !== null || allDayItems.length > 0;
   const reserveCreateTarget = isAgenda && onSelectAllDayRegion !== undefined;
   const render = (item: (typeof allDayItems)[number]): JSX.Element => (
     <SchedulingAllDayItem
@@ -80,7 +87,7 @@ export function SchedulingAllDayLane({
     <div
       className={
         isAgenda
-          ? `relative flex flex-col items-start gap-1 ${!hasContent && onSelectAllDayRegion ? 'min-h-10' : ''}`
+          ? 'relative flex flex-col items-start gap-1'
           : 'relative mt-1 flex min-h-5 flex-col items-start gap-1'
       }
       data-schedule-all-day-lane={lane.id}

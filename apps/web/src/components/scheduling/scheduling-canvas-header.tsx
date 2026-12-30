@@ -134,29 +134,13 @@ function SchedulingCalendarLaneTop({
   );
 }
 
-/** Render aligned date columns while Agenda retains its own compact content flow. */
-function SchedulingHeaderLanes({
-  lanes,
-  displayTimezone,
-  todayDate,
-  viewportRef,
-  presentation,
-  contentWidth,
-  laneWidth,
-  renderItem,
-  renderAllDayLaneContext,
-  onOpenItem,
-  onMoveAllDayItem,
-  onResizeAllDayItem,
-  relationshipMode,
-  onGestureAnnouncementChange,
-  onSelectAllDayRegion,
-}: {
+interface SchedulingHeaderLanesProps {
   readonly lanes: readonly ScheduleLane[];
   readonly displayTimezone: string;
   readonly todayDate?: string | undefined;
   readonly viewportRef: RefObject<HTMLElement | null>;
   readonly presentation: 'calendar' | 'agenda';
+  readonly agendaContexts: readonly ReactNode[];
   readonly contentWidth: number;
   readonly laneWidth: number;
   readonly renderItem?: SchedulingCanvasProps['renderItem'] | undefined;
@@ -167,7 +151,27 @@ function SchedulingHeaderLanes({
   readonly relationshipMode: SchedulingRelationshipMode;
   readonly onGestureAnnouncementChange: (announcement: string) => void;
   readonly onSelectAllDayRegion?: SchedulingCanvasProps['onSelectAllDayRegion'] | undefined;
-}): JSX.Element {
+}
+
+/** Render aligned date columns while Agenda retains its own compact content flow. */
+function SchedulingHeaderLanes({
+  lanes,
+  displayTimezone,
+  todayDate,
+  viewportRef,
+  presentation,
+  agendaContexts,
+  contentWidth,
+  laneWidth,
+  renderItem,
+  renderAllDayLaneContext,
+  onOpenItem,
+  onMoveAllDayItem,
+  onResizeAllDayItem,
+  relationshipMode,
+  onGestureAnnouncementChange,
+  onSelectAllDayRegion,
+}: SchedulingHeaderLanesProps): JSX.Element {
   const calendarContexts =
     presentation === 'calendar'
       ? lanes.map(
@@ -211,6 +215,9 @@ function SchedulingHeaderLanes({
             renderAllDayLaneContext={
               presentation === 'agenda' ? renderAllDayLaneContext : undefined
             }
+            resolvedAllDayLaneContext={
+              presentation === 'agenda' ? (agendaContexts[laneIndex] ?? null) : undefined
+            }
             onOpenItem={onOpenItem}
             onMoveAllDayItem={onMoveAllDayItem}
             onResizeAllDayItem={onResizeAllDayItem}
@@ -224,28 +231,34 @@ function SchedulingHeaderLanes({
   );
 }
 
-/** Render the canvas's sticky lane headings and their all-day items. */
-export function SchedulingCanvasHeader({
-  headerRef,
-  lanes,
-  displayTimezone,
-  todayDate,
-  viewportRef,
-  compact,
+interface ResolveAgendaContextsInput {
+  readonly presentation: 'calendar' | 'agenda';
+  readonly lanes: readonly ScheduleLane[];
+  readonly laneWidth: number;
+  readonly renderAllDayLaneContext?: SchedulingCanvasProps['renderAllDayLaneContext'] | undefined;
+  readonly onGestureAnnouncementChange: (announcement: string) => void;
+}
+
+function resolveAgendaContexts({
   presentation,
-  gutterSlot,
-  gutterWidth,
-  contentWidth,
+  lanes,
   laneWidth,
-  renderItem,
   renderAllDayLaneContext,
-  onOpenItem,
-  onMoveAllDayItem,
-  onResizeAllDayItem,
-  relationshipMode,
   onGestureAnnouncementChange,
-  onSelectAllDayRegion,
-}: {
+}: ResolveAgendaContextsInput): readonly ReactNode[] {
+  if (presentation !== 'agenda' || !renderAllDayLaneContext) return [];
+  return lanes.map(
+    (lane, laneIndex) =>
+      renderAllDayLaneContext({
+        lane,
+        geometry: { laneIndex, laneWidth },
+        onAnnouncementChange: onGestureAnnouncementChange,
+      }) ?? null,
+  );
+}
+
+/** Props for {@link SchedulingCanvasHeader}. */
+export interface SchedulingCanvasHeaderProps {
   /**
    * Measured by the canvas so an item's own title row knows how far down the scrollport the grid
    * actually starts — this header is `sticky top-0`, so anything clamping to the visible canvas has
@@ -281,12 +294,41 @@ export function SchedulingCanvasHeader({
   readonly relationshipMode: SchedulingRelationshipMode;
   readonly onGestureAnnouncementChange: (announcement: string) => void;
   readonly onSelectAllDayRegion?: SchedulingCanvasProps['onSelectAllDayRegion'] | undefined;
-}): JSX.Element {
+}
+
+/** Render the canvas's sticky lane headings and their all-day items. */
+export function SchedulingCanvasHeader({
+  headerRef,
+  lanes,
+  displayTimezone,
+  todayDate,
+  viewportRef,
+  compact,
+  presentation,
+  gutterSlot,
+  gutterWidth,
+  contentWidth,
+  laneWidth,
+  renderItem,
+  renderAllDayLaneContext,
+  onOpenItem,
+  onMoveAllDayItem,
+  onResizeAllDayItem,
+  relationshipMode,
+  onGestureAnnouncementChange,
+  onSelectAllDayRegion,
+}: SchedulingCanvasHeaderProps): JSX.Element {
+  const agendaContexts = resolveAgendaContexts({
+    presentation,
+    lanes,
+    laneWidth,
+    renderAllDayLaneContext,
+    onGestureAnnouncementChange,
+  });
   const hasAllDayContent =
     lanes.some((lane) => lane.items.some((item) => item.allDay)) ||
-    Boolean(renderAllDayLaneContext) ||
-    Boolean(gutterSlot) ||
-    Boolean(onSelectAllDayRegion);
+    agendaContexts.some((context) => context !== null) ||
+    Boolean(gutterSlot);
   return (
     // No rule under the header at all: the tonal step from `surface-container-low` onto the grid's
     // `surface` is the separation, which is how every other region on this surface is separated.
@@ -317,6 +359,7 @@ export function SchedulingCanvasHeader({
         todayDate={todayDate}
         viewportRef={viewportRef}
         presentation={presentation}
+        agendaContexts={agendaContexts}
         contentWidth={contentWidth}
         laneWidth={laneWidth}
         renderItem={renderItem}

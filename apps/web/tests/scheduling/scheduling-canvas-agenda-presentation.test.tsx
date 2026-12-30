@@ -80,15 +80,11 @@ describe('SchedulingCanvas Agenda presentation', () => {
     expect(screen.getByRole('region', { name: 'Schedule' })).not.toHaveClass('scrollbar-none');
   });
 
-  it('uses one forty-pixel create row when the Agenda all-day lane is empty', () => {
+  it('collapses the Agenda all-day header when the lane is empty', () => {
     const lane = renderAgendaAllDayState({ items: [] });
 
-    expect(lane).toHaveClass('min-h-10');
-    const create = screen.getByRole('button', {
-      name: 'Create all-day item for Agenda date label',
-    });
-    expect(create).toHaveClass('absolute', 'size-10');
-    expect(create.parentElement).toBe(lane);
+    expect(lane).not.toHaveClass('min-h-10');
+    expect(document.querySelector('[data-schedule-all-day-header]')).not.toBeVisible();
     expect(screen.queryByText('+ All day')).not.toBeInTheDocument();
   });
 

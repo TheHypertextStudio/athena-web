@@ -67,3 +67,25 @@ it('keeps consumer context and calendar headings', () => {
   view.rerender(<SchedulingCanvas {...options} presentation="calendar" />);
   expect(document.querySelector('[data-schedule-all-day-header]')).toBeVisible();
 });
+
+it('stays hidden when agenda has create and null context callbacks but no real content', () => {
+  const view = render(
+    <SchedulingCanvas
+      {...options}
+      presentation="agenda"
+      onSelectAllDayRegion={() => undefined}
+      renderAllDayLaneContext={() => null}
+    />,
+  );
+  expect(document.querySelector('[data-schedule-all-day-header]')).not.toBeVisible();
+  view.rerender(
+    <SchedulingCanvas
+      {...options}
+      presentation="agenda"
+      onSelectAllDayRegion={() => undefined}
+      renderAllDayLaneContext={() => <p>Office day</p>}
+    />,
+  );
+  expect(document.querySelector('[data-schedule-all-day-header]')).toBeVisible();
+  expect(screen.getByText('Office day')).toBeVisible();
+});

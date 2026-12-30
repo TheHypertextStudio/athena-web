@@ -18,7 +18,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@docket/ui/lib/utils';
 import { FileImage } from '@docket/ui/icons';
-import { Button } from '@docket/ui/primitives';
 import { useDebouncedAutosave } from '@/lib/use-debounced-autosave';
 import { useActiveOrgIdOptional } from '@/components/active-org';
 import MentionHydrationProvider from '@/components/mentions/mention-hydration';
@@ -51,6 +50,7 @@ import {
   resolveEditorAnnouncement,
 } from './editor-media-shortcuts';
 import type { EditorContribution } from './editor-contribution';
+import { ContextualInsert, EmptyDocumentPrompt } from './freeform-editor-overlays';
 import { createMarkdownClipboardExtension } from './markdown-clipboard';
 import { MarkdownTableKit } from './markdown-table-extension';
 import { createMediaSlashCommands } from './media-slash-commands';
@@ -92,88 +92,8 @@ export interface FreeformTextEditorProps {
   mentionOrgId?: string | undefined;
   /** Feature behavior supplied through the editor's generic contribution boundary. */
   contributions?: readonly EditorContribution[] | undefined;
-}
-
-interface ContextualInsertProps {
-  readonly visible: boolean;
-  readonly top: number;
-  readonly onOpen: () => void;
-}
-
-/**
- * Place the shared block menu beside the empty paragraph that owns the caret.
- *
- * @remarks
- * This is the mouse path to `/`, and its menu holds an image upload plus whatever slash commands a
- * contribution registered. It stays off an empty document: templates are already on the prompt row
- * there, images can be pasted or dropped, and nobody opens a description with a figure. A second
- * control on the one line a blank body has reads as a page action rather than as an insertion here.
- */
-function ContextualInsert({ visible, top, onOpen }: ContextualInsertProps): JSX.Element | null {
-  if (!visible) return null;
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      data-editor-insert=""
-      className="absolute right-0 z-10 shrink-0"
-      style={{ top }}
-      onMouseDown={(event) => {
-        event.preventDefault();
-      }}
-      onClick={onOpen}
-    >
-      Insert
-    </Button>
-  );
-}
-
-interface EmptyDocumentPromptProps {
-  readonly visible: boolean;
-  readonly editor: Editor;
-  readonly placeholder: string;
-  readonly contributions: readonly EditorContribution[];
-}
-
-/** The prompt an unwritten body shows on the line the first character will occupy. */
-function EmptyDocumentPrompt({
-  visible,
-  editor,
-  placeholder,
-  contributions,
-}: EmptyDocumentPromptProps): JSX.Element | null {
-  const promptRef = useRef<HTMLDivElement>(null);
-  // The prompt is a pointer shortcut into the editor, which keyboard users already reach
-  // directly, so it forwards a press on its text without becoming a control itself.
-  useEffect(() => {
-    const prompt = promptRef.current;
-    if (!prompt) return undefined;
-    const focusEditor = (event: MouseEvent): void => {
-      if (event.target instanceof Element && event.target.closest('button, a, [role="menuitem"]')) {
-        return;
-      }
-      event.preventDefault();
-      editor.commands.focus('end');
-    };
-    prompt.addEventListener('mousedown', focusEditor);
-    return () => {
-      prompt.removeEventListener('mousedown', focusEditor);
-    };
-  }, [editor, visible]);
-  if (!visible) return null;
-  return (
-    <div
-      ref={promptRef}
-      data-editor-empty-actions=""
-      className="text-on-surface-variant text-body-medium z-10 flex w-fit max-w-full flex-col items-start gap-1.5 self-start"
-    >
-      <span>{placeholder}</span>
-      {contributions.map((contribution) => (
-        <span key={contribution.id}>{contribution.renderEmptyAction?.(editor)}</span>
-      ))}
-    </div>
-  );
+  /** Let structured blocks (tables, code, diagrams, figures, media) span the host width while prose stays capped at 75ch. */
+  fullWidthBlocks?: boolean | undefined;
 }
 
 /** Render a bare freeform rich-text field backed by Markdown. */
@@ -189,6 +109,7 @@ export function FreeformTextEditor({
   className,
   mentionOrgId,
   contributions = [],
+  fullWidthBlocks = false,
 }: FreeformTextEditorProps): JSX.Element | null {
   const isEditingEnabled = !disabled && !readOnly;
   const activeOrgId = useActiveOrgIdOptional();
@@ -390,7 +311,7 @@ export function FreeformTextEditor({
       attributes: {
         ...editorTextboxAttributes(readOnly, disabled, ariaLabel),
         class:
-          "text-on-surface text-body-medium min-h-10 w-full flex-1 cursor-text outline-none [&_a:not([data-mention-kind])]:text-primary [&_a:not([data-mention-kind])]:underline [&_blockquote]:border-outline-variant [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_[data-inline-code]]:border-outline-variant [&_[data-inline-code]]:bg-surface-container-high [&_[data-inline-code]]:rounded [&_[data-inline-code]]:border [&_[data-inline-code]]:px-1.5 [&_[data-inline-code]]:py-0.5 [&_[data-inline-code]]:font-mono [&_.hljs-keyword]:text-primary [&_.hljs-built_in]:text-primary [&_.hljs-type]:text-primary [&_.hljs-selector-tag]:text-primary [&_.hljs-title]:text-secondary [&_.hljs-function]:text-secondary [&_.hljs-section]:text-secondary [&_.hljs-string]:text-tertiary [&_.hljs-attr]:text-tertiary [&_.hljs-addition]:text-tertiary [&_.hljs-number]:text-secondary [&_.hljs-literal]:text-secondary [&_.hljs-symbol]:text-secondary [&_.hljs-comment]:text-on-surface-variant [&_.hljs-quote]:text-on-surface-variant [&_.hljs-meta]:text-on-surface-variant [&_.hljs-deletion]:text-error [&_h1]:text-title-large-emphasized [&_h1]:mt-6 [&_h2]:text-title-large [&_h2]:mt-5 [&_h3]:text-title-medium [&_h3]:mt-4 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_figure_img]:my-0 [&_.tableWrapper]:my-3 [&_.tableWrapper]:max-w-full [&_.tableWrapper]:overflow-x-auto [&_.tableWrapper]:rounded-corner-xs [&_.tableWrapper_table]:my-0 [&_table]:min-w-full [&_table]:rounded-corner-xs [&_td]:border-outline-variant [&_td]:border [&_td]:p-2 [&_td_p]:my-0 [&_th]:border-outline-variant [&_th]:border [&_th]:p-2 [&_th]:text-left [&_th]:text-label-large [&_th_p]:my-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul[data-type='taskList']]:my-2 [&_ul[data-type='taskList']]:list-none [&_ul[data-type='taskList']]:pl-0 [&_ul[data-type='taskList']_ul[data-type='taskList']]:my-0 [&_ul[data-type='taskList']_ul[data-type='taskList']]:pl-6 [&_ul[data-type='taskList']_li[data-checked]]:flex [&_ul[data-type='taskList']_li[data-checked]]:items-start [&_ul[data-type='taskList']_li[data-checked]]:gap-2 [&_ul[data-type='taskList']_li[data-checked]]:my-1 [&_ul[data-type='taskList']_li[data-checked]>label]:relative [&_ul[data-type='taskList']_li[data-checked]>label]:mt-0.5 [&_ul[data-type='taskList']_li[data-checked]>label]:flex [&_ul[data-type='taskList']_li[data-checked]>label]:shrink-0 [&_ul[data-type='taskList']_li[data-checked]>label]:cursor-pointer [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:border-outline [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:size-4 [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:shrink-0 [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:cursor-pointer [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:appearance-none [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:rounded-[0.1875rem] [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:border-2 [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:bg-transparent [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:transition-colors [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']:checked]:border-primary [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']:checked]:bg-primary [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:border-on-primary [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:pointer-events-none [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:absolute [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:top-[2px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:left-[5px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:h-[7px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:w-[3px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:rotate-45 [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:border-r-2 [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:border-b-2 [&_ul[data-type='taskList']_li[data-checked]>div]:min-w-0 [&_ul[data-type='taskList']_li[data-checked]>div]:flex-1 [&_ul[data-type='taskList']_li[data-checked]>div_p]:my-0 [&_ul[data-type='taskList']_li[data-checked][data-checked='true']>div]:text-on-surface-variant [&_ul[data-type='taskList']_li[data-checked][data-checked='true']>div]:line-through [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&>*:not(.tableWrapper)]:max-w-[75ch]",
+          "text-on-surface text-body-medium min-h-10 w-full flex-1 cursor-text outline-none [&_a:not([data-mention-kind])]:text-primary [&_a:not([data-mention-kind])]:underline [&_blockquote]:border-outline-variant [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_[data-inline-code]]:border-outline-variant [&_[data-inline-code]]:bg-surface-container-high [&_[data-inline-code]]:rounded [&_[data-inline-code]]:border [&_[data-inline-code]]:px-1.5 [&_[data-inline-code]]:py-0.5 [&_[data-inline-code]]:font-mono [&_.hljs-keyword]:text-primary [&_.hljs-built_in]:text-primary [&_.hljs-type]:text-primary [&_.hljs-selector-tag]:text-primary [&_.hljs-title]:text-secondary [&_.hljs-function]:text-secondary [&_.hljs-section]:text-secondary [&_.hljs-string]:text-tertiary [&_.hljs-attr]:text-tertiary [&_.hljs-addition]:text-tertiary [&_.hljs-number]:text-secondary [&_.hljs-literal]:text-secondary [&_.hljs-symbol]:text-secondary [&_.hljs-comment]:text-on-surface-variant [&_.hljs-quote]:text-on-surface-variant [&_.hljs-meta]:text-on-surface-variant [&_.hljs-deletion]:text-error [&_h1]:text-title-large-emphasized [&_h1]:mt-6 [&_h2]:text-title-large [&_h2]:mt-5 [&_h3]:text-title-medium [&_h3]:mt-4 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_figure_img]:my-0 [&_.tableWrapper]:my-3 [&_.tableWrapper]:max-w-full [&_.tableWrapper]:overflow-x-auto [&_.tableWrapper]:rounded-corner-xs [&_.tableWrapper_table]:my-0 [&_table]:min-w-full [&_table]:rounded-corner-xs [&_td]:border-outline-variant [&_td]:border [&_td]:p-2 [&_td_p]:my-0 [&_th]:border-outline-variant [&_th]:border [&_th]:p-2 [&_th]:text-left [&_th]:text-label-large [&_th_p]:my-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul[data-type='taskList']]:my-2 [&_ul[data-type='taskList']]:list-none [&_ul[data-type='taskList']]:pl-0 [&_ul[data-type='taskList']_ul[data-type='taskList']]:my-0 [&_ul[data-type='taskList']_ul[data-type='taskList']]:pl-6 [&_ul[data-type='taskList']_li[data-checked]]:flex [&_ul[data-type='taskList']_li[data-checked]]:items-start [&_ul[data-type='taskList']_li[data-checked]]:gap-2 [&_ul[data-type='taskList']_li[data-checked]]:my-1 [&_ul[data-type='taskList']_li[data-checked]>label]:relative [&_ul[data-type='taskList']_li[data-checked]>label]:mt-0.5 [&_ul[data-type='taskList']_li[data-checked]>label]:flex [&_ul[data-type='taskList']_li[data-checked]>label]:shrink-0 [&_ul[data-type='taskList']_li[data-checked]>label]:cursor-pointer [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:border-outline [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:size-4 [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:shrink-0 [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:cursor-pointer [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:appearance-none [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:rounded-[0.1875rem] [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:border-2 [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:bg-transparent [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']]:transition-colors [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']:checked]:border-primary [&_ul[data-type='taskList']_li[data-checked]_input[type='checkbox']:checked]:bg-primary [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:border-on-primary [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:pointer-events-none [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:absolute [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:top-[2px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:left-[5px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:h-[7px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:w-[3px] [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:rotate-45 [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:border-r-2 [&_ul[data-type='taskList']_li[data-checked]_input:checked+span]:border-b-2 [&_ul[data-type='taskList']_li[data-checked]>div]:min-w-0 [&_ul[data-type='taskList']_li[data-checked]>div]:flex-1 [&_ul[data-type='taskList']_li[data-checked]>div_p]:my-0 [&_ul[data-type='taskList']_li[data-checked][data-checked='true']>div]:text-on-surface-variant [&_ul[data-type='taskList']_li[data-checked][data-checked='true']>div]:line-through [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&>*:not(.tableWrapper):not(.node-codeBlock):not(.node-documentFigure):not(.node-documentMedia)]:max-w-[75ch]",
       },
       handleKeyDown: (view, event) => {
         if (mentionsRef.current.handleKeyDown(view, event)) return true;
@@ -511,7 +432,8 @@ export function FreeformTextEditor({
       ref={surfaceRef}
       data-editor-surface=""
       className={cn(
-        'relative flex min-h-0 max-w-[75ch] flex-1 flex-col [&_.ProseMirror]:min-h-10 [&_.ProseMirror]:flex-1 [&_.ProseMirror]:outline-none [&_.ProseMirror_.is-editor-empty:first-child::before]:hidden [&_.tableWrapper[data-table-controls-visible]]:mt-16 sm:[&_.tableWrapper[data-table-controls-visible]]:mt-14',
+        'relative flex min-h-0 flex-1 flex-col [&_.ProseMirror]:min-h-10 [&_.ProseMirror]:flex-1 [&_.ProseMirror]:outline-none [&_.ProseMirror_.is-editor-empty:first-child::before]:hidden [&_.tableWrapper[data-table-controls-visible]]:mt-16 sm:[&_.tableWrapper[data-table-controls-visible]]:mt-14',
+        !fullWidthBlocks && 'max-w-[75ch]',
         isEditingEnabled ? 'cursor-text' : '',
         disabled ? 'cursor-default opacity-60' : '',
         className,
@@ -610,10 +532,16 @@ export interface FreeformTextProps {
   emptyText: string;
   /** Additional container styling. */
   className?: string | undefined;
+  fullWidthBlocks?: boolean | undefined;
 }
 
 /** Render stored Markdown as the same quiet text surface without editing controls. */
-export function FreeformText({ value, emptyText, className }: FreeformTextProps): JSX.Element {
+export function FreeformText({
+  value,
+  emptyText,
+  className,
+  fullWidthBlocks = false,
+}: FreeformTextProps): JSX.Element {
   const activeOrgId = useActiveOrgIdOptional();
   if (value.trim().length === 0) {
     return <p className={cn('text-on-surface-variant text-body-medium', className)}>{emptyText}</p>;
@@ -627,6 +555,7 @@ export function FreeformText({ value, emptyText, className }: FreeformTextProps)
       placeholder=""
       ariaLabel="Description"
       readOnly
+      fullWidthBlocks={fullWidthBlocks}
       className={className}
     />
   );
@@ -663,6 +592,7 @@ export interface EditableFreeformTextProps {
    * them. Compact drops to the editor's own 40px floor, which is one line plus its caret.
    */
   compact?: boolean;
+  fullWidthBlocks?: boolean | undefined;
 }
 
 /**
@@ -682,6 +612,7 @@ export function EditableFreeformText({
   className,
   contributions = [],
   compact = false,
+  fullWidthBlocks = false,
 }: EditableFreeformTextProps): JSX.Element {
   const activeOrgId = useActiveOrgIdOptional();
   const bodyClassName = cn(
@@ -724,7 +655,14 @@ export function EditableFreeformText({
   );
 
   if (!canEdit)
-    return <FreeformText value={value ?? ''} emptyText={placeholder} className={className} />;
+    return (
+      <FreeformText
+        value={value ?? ''}
+        emptyText={placeholder}
+        fullWidthBlocks={fullWidthBlocks}
+        className={className}
+      />
+    );
 
   return (
     <div
@@ -760,6 +698,7 @@ export function EditableFreeformText({
           onChange={updateDraft}
           placeholder={placeholder}
           ariaLabel="Description"
+          fullWidthBlocks={fullWidthBlocks}
           className={bodyClassName}
           contributions={contributions}
         />
@@ -770,6 +709,7 @@ export function EditableFreeformText({
             onChange={updateDraft}
             placeholder={placeholder}
             ariaLabel="Description"
+            fullWidthBlocks={fullWidthBlocks}
             className={bodyClassName}
             mentionOrgId={activeOrgId}
             contributions={contributions}

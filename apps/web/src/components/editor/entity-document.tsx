@@ -110,7 +110,8 @@ export function EntityDocument({
             canEdit={canEdit}
             onSave={onSave}
             {...(onEditStart ? { onEditStart } : {})}
-            className="flex min-h-0 max-w-[75ch] flex-1 flex-col"
+            fullWidthBlocks
+            className="flex min-h-0 flex-1 flex-col"
             contributions={contributions}
           />
         </div>

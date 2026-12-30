@@ -390,7 +390,7 @@ export async function resolveSlackUserClient(
   return token === 'mock' ? new MockSlackClient() : new RealSlackClient({ token });
 }
 
-/** Load Org Settings → Connections → Slack state and reserved Wave 3 slot count. */
+/** Load Org Settings → Connections → Slack state and channel binding count. */
 export async function loadSlackOrgSettingsView(
   orgId: string,
   database: Database = db,

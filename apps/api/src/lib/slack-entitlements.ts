@@ -37,9 +37,6 @@ export const SLACK_PAID_FEATURES = [
   'huddle_synthesis',
 ] as const;
 
-/** Deferred Phase 4 feature list; empty now that Phase 4 capabilities are active behind paid gating. */
-export const SLACK_DEFERRED_FEATURES = [] as const;
-
 /** All catalogued Slack integration features. */
 export const SLACK_FEATURES = [...SLACK_FREE_FEATURES, ...SLACK_PAID_FEATURES] as const;
 

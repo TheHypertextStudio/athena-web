@@ -192,7 +192,7 @@ export const slackOrgSettingsRoutes = new Hono<AppEnv>()
       summary: 'Read workspace Slack settings',
       response: SlackOrgSettingsViewSchema,
       description:
-        'Return the workspace Slack bot status, Focus privacy ceiling, default capture emoji, unfurl and Canvas settings, and reserved channel binding count.',
+        'Return the workspace Slack bot status, Focus privacy ceiling, default capture emoji, unfurl and Canvas settings, and channel binding count.',
     }),
     async (c) => {
       const { orgId } = c.get('actorCtx');

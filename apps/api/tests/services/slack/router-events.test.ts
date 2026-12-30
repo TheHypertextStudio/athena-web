@@ -1,15 +1,11 @@
 /**
- * `@docket/api` — unit tests for Slack inbound event and workflow_step_execute routing.
+ * `@docket/api` — unit tests for Slack inbound event and `function_executed` routing.
  */
 import { describe, expect, it, vi } from 'vitest';
 
 import { ProductRequiredError } from '../../../src/error';
 import type { IngestBoundThreadReplyResult } from '../../../src/services/slack/bound-threads';
-import {
-  routeSlackInboundEvent,
-  routeSlackInteraction,
-  type SlackRouterDeps,
-} from '../../../src/services/slack/router';
+import { routeSlackInboundEvent, type SlackRouterDeps } from '../../../src/services/slack/router';
 import type {
   CreateWorkItemStepOutput,
   RequestDecisionStepOutput,
@@ -304,9 +300,10 @@ describe('Slack router inbound events and workflow steps', () => {
     expect(dispatchAutomationEvent).toHaveBeenCalled();
   });
 
-  it('dispatches workflow_step_execute callbacks, pins caller identity, and maps errors', async () => {
-    const { deps } = makeRouterDeps();
-    const receivedAt = new Date();
+  it('dispatches function_executed callbacks, pins caller identity, and completes via functions API', async () => {
+    const { deps, slackClient } = makeRouterDeps();
+    const nowMs = Date.now();
+    const receivedAt = new Date(nowMs);
     const executeCreateWorkItemStep = vi.fn(async (): Promise<CreateWorkItemStepOutput> => ({
       ok: true,
       step: 'create_work_item',
@@ -338,148 +335,129 @@ describe('Slack router inbound events and workflow steps', () => {
       executeStartProcessStep,
       executeRequestDecisionStep,
     };
+    const sendFn = (event: Record<string, unknown>, overrideDeps: SlackRouterDeps = wfDeps) =>
+      routeSlackInboundEvent({ teamId: 'T-TEST', event, nowMs }, overrideDeps);
+
+    expect(await sendFn({ type: 'function_executed' })).toEqual({
+      handled: false,
+      reason: 'unhandled_function_callback',
+    });
 
     expect(
-      (
-        await routeSlackInteraction(
-          { payload: { type: 'workflow_step_execute' }, rawBody: '{}', receivedAt },
-          wfDeps,
-        )
-      ).body,
-    ).toEqual({ ok: true, handled: false });
+      await sendFn({
+        type: 'function_executed',
+        function: { callback_id: 'create_work_item' },
+        function_execution_id: 'Fn_missing_actor',
+      }),
+    ).toEqual({ handled: true, reason: 'unlinked_caller' });
 
     expect(
-      (
-        await routeSlackInteraction(
-          {
-            payload: { type: 'workflow_step_execute', callback_id: 'create_work_item' },
-            rawBody: '{}',
-            receivedAt,
-          },
-          wfDeps,
-        )
-      ).body,
-    ).toMatchObject({ ok: false });
-
-    expect(
-      (
-        await routeSlackInteraction(
-          {
-            payload: {
-              type: 'workflow_step_execute',
-              callback_id: 'create_work_item',
-              team: { id: 'T-TEST' },
-              user: { id: 'U-TEST' },
-            },
-            rawBody: '{}',
-            receivedAt,
-          },
-          { ...wfDeps, resolveCaller: async () => null },
-        )
-      ).body,
-    ).toMatchObject({ ok: false });
-
-    const created = await routeSlackInteraction(
-      {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'docket_create_work_item',
-          team: { id: 'T-TEST' },
-          user: { id: 'U-TEST' },
-          workflow_step: {
-            inputs: {
-              title: { value: 'Ship it' },
-              priority: 'high',
-              ignored: undefined,
-              organizationId: { value: 'evil_org' },
-              actorId: { value: 'evil_actor' },
-            },
-          },
+      await sendFn(
+        {
+          type: 'function_executed',
+          function: { callback_id: 'create_work_item' },
+          function_execution_id: 'Fn_unlinked',
+          actor: { user_id: 'U-TEST' },
         },
-        rawBody: '{}',
-        receivedAt,
-      },
-      wfDeps,
-    );
-    expect(created.body).toMatchObject({ ok: true, step: 'create_work_item' });
+        { ...wfDeps, resolveCaller: async () => null },
+      ),
+    ).toEqual({ handled: true, reason: 'unlinked_caller' });
+
+    expect(
+      await sendFn({
+        type: 'function_executed',
+        function: { callback_id: 'docket_create_work_item' },
+        function_execution_id: 'Fn_create',
+        inputs: {
+          user_id: 'U-TEST',
+          title: 'Ship it',
+          priority: 'high',
+          ignored: undefined,
+          organizationId: 'evil_org',
+          actorId: 'evil_actor',
+        },
+      }),
+    ).toEqual({ handled: true, reason: 'function_executed' });
     expect(executeCreateWorkItemStep).toHaveBeenCalledWith(
-      { title: 'Ship it', priority: 'high', organizationId: 'org_1', actorId: 'actor_1' },
+      {
+        user_id: 'U-TEST',
+        title: 'Ship it',
+        priority: 'high',
+        organizationId: 'org_1',
+        actorId: 'actor_1',
+      },
       { now: receivedAt },
     );
 
-    const started = await routeSlackInteraction(
-      {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'docket_start_process',
-          team: { id: 'T-TEST' },
-          user: { id: 'U-TEST' },
-        },
-        rawBody: '{}',
-        receivedAt,
-      },
-      wfDeps,
-    );
-    expect(started.body).toMatchObject({ ok: true, step: 'start_process' });
+    expect(
+      await sendFn({
+        type: 'function_executed',
+        function: { callback_id: 'docket_start_process' },
+        function_execution_id: 'Fn_start',
+        actor: 'U-TEST',
+      }),
+    ).toEqual({ handled: true, reason: 'function_executed' });
 
-    const requested = await routeSlackInteraction(
-      {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'docket_request_needs_you_decision',
-          team: { id: 'T-TEST' },
-          user: { id: 'U-TEST' },
-          workflow_step: { inputs: 'not-an-object' },
-        },
-        rawBody: '{}',
-        receivedAt,
-      },
-      wfDeps,
-    );
-    expect(requested.body).toMatchObject({ ok: true, step: 'request_needs_you_decision' });
+    expect(
+      await sendFn({
+        type: 'function_executed',
+        function: { callback_id: 'docket_request_needs_you_decision' },
+        function_execution_id: 'Fn_decision',
+        actor: 'U-TEST',
+        inputs: 'not-an-object',
+      }),
+    ).toEqual({ handled: true, reason: 'function_executed' });
 
-    const apiErr = await routeSlackInteraction(
-      {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'create_work_item',
-          team: { id: 'T-TEST' },
-          user: { id: 'U-TEST' },
+    expect(
+      await sendFn(
+        {
+          type: 'function_executed',
+          function: { callback_id: 'create_work_item' },
+          function_execution_id: 'Fn_api_err',
+          actor: 'U-TEST',
         },
-        rawBody: '{}',
-        receivedAt,
-      },
-      {
-        ...wfDeps,
-        executeCreateWorkItemStep: async () => {
-          throw new ProductRequiredError();
+        {
+          ...wfDeps,
+          executeCreateWorkItemStep: async () => {
+            throw new ProductRequiredError();
+          },
         },
-      },
-    );
-    expect(apiErr.body).toMatchObject({ ok: false, code: 'product_required' });
+      ),
+    ).toEqual({ handled: true, reason: 'function_failed' });
 
-    const unknownErr = await routeSlackInteraction(
-      {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'create_work_item',
-          team: { id: 'T-TEST' },
-          user: { id: 'U-TEST' },
+    expect(
+      await sendFn(
+        {
+          type: 'function_executed',
+          function: { callback_id: 'create_work_item' },
+          function_execution_id: 'Fn_unknown_err',
+          actor: 'U-TEST',
         },
-        rawBody: '{}',
-        receivedAt,
-      },
-      {
-        ...wfDeps,
-        executeCreateWorkItemStep: async () => {
-          throw new Error('boom');
+        {
+          ...wfDeps,
+          executeCreateWorkItemStep: async () => {
+            throw new Error('boom');
+          },
         },
+      ),
+    ).toEqual({ handled: true, reason: 'function_failed' });
+
+    const fnCalls = slackClient.calls.filter((c) => c.method.startsWith('functions.'));
+    expect(fnCalls.map((c) => c.method)).toEqual([
+      'functions.completeError',
+      'functions.completeError',
+      'functions.completeSuccess',
+      'functions.completeSuccess',
+      'functions.completeSuccess',
+      'functions.completeError',
+      'functions.completeError',
+    ]);
+    expect(fnCalls[6]).toEqual({
+      method: 'functions.completeError',
+      payload: {
+        functionExecutionId: 'Fn_unknown_err',
+        error: 'This Slack workflow step could not be completed.',
       },
-    );
-    expect(unknownErr.body).toEqual({
-      ok: false,
-      code: 'workflow_step_failed',
-      message: 'This Slack workflow step could not be completed.',
     });
   });
 });

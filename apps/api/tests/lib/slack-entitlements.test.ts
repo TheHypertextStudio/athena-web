@@ -22,7 +22,6 @@ import {
   assertSlackFeatureAllowed,
   isSlackFeatureAllowed,
   listSlackCapabilitiesForOrg,
-  SLACK_DEFERRED_FEATURES,
   SLACK_FREE_FEATURES,
   SLACK_PAID_FEATURES,
   slackFeatureTier,
@@ -35,10 +34,6 @@ beforeEach(() => {
 });
 
 describe('slackFeatureTier and pure checks', () => {
-  it('keeps no features deferred once Phase 4 is active', () => {
-    expect(SLACK_DEFERRED_FEATURES).toEqual([]);
-  });
-
   it.each(SLACK_FREE_FEATURES)('classifies %s as free and always allowed', (feature) => {
     expect(slackFeatureTier(feature)).toBe('free');
     expect(isSlackFeatureAllowed(feature, false)).toBe(true);

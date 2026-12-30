@@ -321,18 +321,17 @@ describe('router default handler fallbacks', () => {
       'start_process',
       'request_needs_you_decision',
     ] as const) {
-      const wfRes = await routeSlackInteraction({
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: callbackId,
-          team: { id: ws.slackTeamId },
-          user: { id: ws.slackUserId },
-          workflow_step: { inputs: {} },
+      const wfRes = await routeSlackInboundEvent({
+        teamId: ws.slackTeamId,
+        nowMs,
+        event: {
+          type: 'function_executed',
+          function: { callback_id: callbackId },
+          actor: ws.slackUserId,
+          inputs: {},
         },
-        rawBody: '{}',
-        receivedAt: new Date(nowMs),
       });
-      expect(wfRes.body).toMatchObject({ ok: false });
+      expect(wfRes).toEqual({ handled: true, reason: 'function_failed' });
     }
   });
 });

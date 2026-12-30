@@ -288,7 +288,7 @@ function buildOwnerAndTimingBlocks(input: QuickCaptureModalInput): readonly Slac
  * @remarks
  * Field order matches Section 4.1 of the Slack design brief: Title, Destination (vocabulary
  * labels), Owner and timing, unchecked `Add to Today` toggle, contextual broadcast slot, and
- * read-only `Attached context preview`. The Phase 4 `Draft with Athena` slot stays reserved.
+ * read-only `Attached context preview`. Renders `Draft with Athena` when `athenaDraftEnabled` is true.
  */
 export function buildQuickCaptureModalView(input: QuickCaptureModalInput): SlackViewPayload {
   const cleanedTitle = deriveCaptureTitle(stripSlackControlTokens(input.source.messageText));

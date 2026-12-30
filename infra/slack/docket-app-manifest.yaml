@@ -82,6 +82,7 @@ settings:
       - app_mention
       - assistant_thread_started
       - assistant_thread_context_changed
+      - function_executed
       - link_shared
       - reaction_added
       - tokens_revoked

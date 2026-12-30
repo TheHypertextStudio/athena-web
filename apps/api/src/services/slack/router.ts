@@ -99,7 +99,7 @@ import {
   handleLinkSharedEvent,
   handleReactionCaptureEvent,
 } from './router-events';
-import { dispatchWorkflowStepExecute } from './router-workflow';
+import { handleFunctionExecutedEvent } from './router-workflow';
 import type { ingestBoundThreadReply } from './bound-threads';
 import type {
   executeCreateWorkItemStep,
@@ -510,9 +510,6 @@ export async function routeSlackInteraction(
   if (type === 'view_submission') {
     return dispatchViewSubmission(input.payload, input.receivedAt, deps);
   }
-  if (type === 'workflow_step_execute') {
-    return dispatchWorkflowStepExecute(input.payload, input.receivedAt, deps);
-  }
   return UNHANDLED_INTERACTION;
 }
 
@@ -540,6 +537,7 @@ export async function routeSlackInboundEvent(
     return handleAssistantThreadContextChangedEvent(input, deps);
   }
   if (eventType === 'huddle_ended') return handleHuddleEndedEvent(input, deps);
+  if (eventType === 'function_executed') return handleFunctionExecutedEvent(input, deps);
   return { handled: false, reason: 'unhandled_event_type' };
 }
 

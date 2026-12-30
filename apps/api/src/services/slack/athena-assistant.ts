@@ -226,7 +226,7 @@ export async function handleAssistantThreadStarted(
   input: AssistantThreadStartedInput,
 ): Promise<void> {
   await assertSlackFeatureAllowed(input.organizationId, 'athena_assistant', input.database);
-  await input.slackClient.assistantThreadsSetTitle({
+  await input.slackClient.agentsSessionsRename({
     channelId: input.channelId,
     threadTs: input.threadTs,
     title: 'Athena · Docket',

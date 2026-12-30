@@ -465,13 +465,15 @@ describe('MockSlackClient', () => {
     expect(
       (await mock.appsEventAuthorizationsList({ eventContext: 'ctx_1' })).authorizations,
     ).toHaveLength(1);
-    await mock.assistantThreadsSetStatus({ channelId: 'D1', threadTs: '1.0', status: 'Thinking…' });
+    await mock.agentsSessionsSetStatus({ channelId: 'D1', threadTs: '1.0', status: 'processing' });
     await mock.assistantThreadsSetSuggestedPrompts({
       channelId: 'D1',
       threadTs: '1.0',
       prompts: [{ title: 'Check Today', message: 'Show Today.' }],
     });
-    await mock.assistantThreadsSetTitle({ channelId: 'D1', threadTs: '1.0', title: 'Athena' });
+    await mock.agentsSessionsRename({ channelId: 'D1', threadTs: '1.0', title: 'Athena' });
+    await mock.functionsCompleteSuccess({ functionExecutionId: 'Fn01', outputs: { ok: true } });
+    await mock.functionsCompleteError({ functionExecutionId: 'Fn02', error: 'Boom' });
     const stream = await mock.chatStartStream({
       channel: 'D1',
       threadTs: '1.0',
@@ -479,6 +481,6 @@ describe('MockSlackClient', () => {
     });
     await mock.chatAppendStream({ channel: stream.channel, ts: stream.ts, markdownText: '!' });
     await mock.chatStopStream({ channel: stream.channel, ts: stream.ts, blocks: [] });
-    expect(mock.calls).toHaveLength(20);
+    expect(mock.calls).toHaveLength(22);
   });
 });

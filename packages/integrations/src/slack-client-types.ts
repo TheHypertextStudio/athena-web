@@ -346,11 +346,16 @@ export interface SlackEventAuthorizationsListOutput {
   readonly responseMetadata?: SlackResponseMetadata;
 }
 
-/** Input for `assistant.threads.setStatus`. */
-export interface SlackAssistantSetStatusInput {
+/** Allowed lifecycle statuses for `agents.sessions.setStatus`. */
+export type SlackAgentSessionStatus = 'active' | 'processing' | 'suspended' | 'closed';
+
+/** Input for `agents.sessions.setStatus`. */
+export interface SlackAgentsSessionsSetStatusInput {
   readonly channelId: string;
-  readonly threadTs: string;
-  readonly status: string;
+  readonly status: SlackAgentSessionStatus;
+  readonly threadTs?: string;
+  readonly title?: string;
+  readonly initiatorUserId?: string;
 }
 
 /** One suggested prompt entry passed to `assistant.threads.setSuggestedPrompts`. */
@@ -367,11 +372,23 @@ export interface SlackAssistantSetSuggestedPromptsInput {
   readonly prompts: readonly SlackAssistantSuggestedPrompt[];
 }
 
-/** Input for `assistant.threads.setTitle`. */
-export interface SlackAssistantSetTitleInput {
+/** Input for `agents.sessions.rename`. */
+export interface SlackAgentsSessionsRenameInput {
   readonly channelId: string;
-  readonly threadTs: string;
   readonly title: string;
+  readonly threadTs?: string;
+}
+
+/** Input for `functions.completeSuccess`. */
+export interface SlackFunctionsCompleteSuccessInput {
+  readonly functionExecutionId: string;
+  readonly outputs: Record<string, unknown>;
+}
+
+/** Input for `functions.completeError`. */
+export interface SlackFunctionsCompleteErrorInput {
+  readonly functionExecutionId: string;
+  readonly error: string;
 }
 
 /** Input for `chat.startStream`. */
@@ -423,11 +440,13 @@ export interface SlackClient {
   appsEventAuthorizationsList(
     input: SlackEventAuthorizationsListInput,
   ): Promise<SlackEventAuthorizationsListOutput>;
-  assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput>;
+  agentsSessionsSetStatus(input: SlackAgentsSessionsSetStatusInput): Promise<SlackOkOutput>;
   assistantThreadsSetSuggestedPrompts(
     input: SlackAssistantSetSuggestedPromptsInput,
   ): Promise<SlackOkOutput>;
-  assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput>;
+  agentsSessionsRename(input: SlackAgentsSessionsRenameInput): Promise<SlackOkOutput>;
+  functionsCompleteSuccess(input: SlackFunctionsCompleteSuccessInput): Promise<SlackOkOutput>;
+  functionsCompleteError(input: SlackFunctionsCompleteErrorInput): Promise<SlackOkOutput>;
   chatStartStream(input: SlackChatStartStreamInput): Promise<SlackChatStartStreamOutput>;
   chatAppendStream(input: SlackChatAppendStreamInput): Promise<SlackOkOutput>;
   chatStopStream(input: SlackChatStopStreamInput): Promise<SlackOkOutput>;

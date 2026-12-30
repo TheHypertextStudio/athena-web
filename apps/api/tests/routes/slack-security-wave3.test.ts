@@ -2,7 +2,7 @@
  * `@docket/api` — Wave 3 Slack wiring acceptance tests.
  *
  * @remarks
- * Verifies `workflow_step_execute` routing and caller pinning, `routeSlackInboundEvent` dispatch
+ * Verifies `function_executed` routing and caller pinning, `routeSlackInboundEvent` dispatch
  * across `message`, `app_mention`, and `huddle_ended`, and mounting of `slackChannelBindingRoutes`
  * at `/:orgId/integrations/slack` inside `routes/orgs.ts`.
  */
@@ -41,11 +41,7 @@ import {
   enableBoundThread,
   publishTaskUpdateToBoundThread,
 } from '../../src/services/slack/bound-threads';
-import {
-  routeSlackInboundEvent,
-  routeSlackInteraction,
-  type SlackRouterDeps,
-} from '../../src/services/slack/router';
+import { routeSlackInboundEvent, type SlackRouterDeps } from '../../src/services/slack/router';
 import { getDb, one } from '../support/routes-harness';
 import {
   SECURITY_WEB_ORIGIN,
@@ -77,7 +73,7 @@ afterEach(() => {
 });
 
 describe('Slack Wave 3 wiring acceptance', () => {
-  it('routes workflow_step_execute and pins organizationId/actorId to caller', async () => {
+  it('routes function_executed and pins organizationId/actorId to caller', async () => {
     const caller: SlackCaller = {
       userId: 'usr_wf',
       organizationId: 'org_real',
@@ -86,6 +82,7 @@ describe('Slack Wave 3 wiring acceptance', () => {
       teamId: 'T_WF',
       slackUserId: 'U_WF',
     };
+    const slack = new MockSlackClient();
     const createStep = vi.fn(async () => ({
       ok: true as const,
       step: 'create_work_item' as const,
@@ -113,31 +110,30 @@ describe('Slack Wave 3 wiring acceptance', () => {
     }));
     const deps: SlackRouterDeps = {
       resolveCaller: async () => caller,
+      resolveBotClient: async () => slack,
       executeCreateWorkItemStep: createStep,
       executeStartProcessStep: startStep,
       executeRequestDecisionStep: decisionStep,
     };
 
-    await routeSlackInteraction(
+    const createdRes = await routeSlackInboundEvent(
       {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'create_work_item',
-          team: { id: 'T_WF' },
-          user: { id: 'U_WF' },
-          workflow_step: {
-            inputs: {
-              organizationId: { value: 'org_spoofed' },
-              actorId: { value: 'act_spoofed' },
-              title: { value: 'Triage incident' },
-            },
+        teamId: 'T_WF',
+        event: {
+          type: 'function_executed',
+          function: { callback_id: 'create_work_item' },
+          function_execution_id: 'Fn_1',
+          inputs: {
+            user_id: 'U_WF',
+            organizationId: 'org_spoofed',
+            actorId: 'act_spoofed',
+            title: 'Triage incident',
           },
         },
-        rawBody: '{}',
-        receivedAt: new Date(),
       },
       deps,
     );
+    expect(createdRes).toEqual({ handled: true, reason: 'function_executed' });
     expect(createStep).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: 'org_real',
@@ -147,43 +143,40 @@ describe('Slack Wave 3 wiring acceptance', () => {
       expect.any(Object),
     );
 
-    await routeSlackInteraction(
+    await routeSlackInboundEvent(
       {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'start_process',
-          team: { id: 'T_WF' },
-          user: { id: 'U_WF' },
-          workflow_step: { inputs: { seriesId: { value: 'ser_1' } } },
+        teamId: 'T_WF',
+        event: {
+          type: 'function_executed',
+          function: { callback_id: 'start_process' },
+          function_execution_id: 'Fn_2',
+          actor: 'U_WF',
+          inputs: { seriesId: 'ser_1' },
         },
-        rawBody: '{}',
-        receivedAt: new Date(),
       },
       deps,
     );
     expect(startStep).toHaveBeenCalledTimes(1);
 
-    await routeSlackInteraction(
+    await routeSlackInboundEvent(
       {
-        payload: {
-          type: 'workflow_step_execute',
-          callback_id: 'request_needs_you_decision',
-          team: { id: 'T_WF' },
-          user: { id: 'U_WF' },
-          workflow_step: {
-            inputs: {
-              askedActorId: { value: 'act_2' },
-              title: { value: 'Approve launch' },
-              note: { value: 'Need sign-off' },
-            },
-          },
+        teamId: 'T_WF',
+        event: {
+          type: 'function_executed',
+          function: { callback_id: 'request_needs_you_decision' },
+          function_execution_id: 'Fn_3',
+          actor: { user_id: 'U_WF' },
+          inputs: { askedActorId: 'act_2', title: 'Approve launch', note: 'Need sign-off' },
         },
-        rawBody: '{}',
-        receivedAt: new Date(),
       },
       deps,
     );
     expect(decisionStep).toHaveBeenCalledTimes(1);
+    expect(slack.calls.map((c) => c.method)).toEqual([
+      'functions.completeSuccess',
+      'functions.completeSuccess',
+      'functions.completeSuccess',
+    ]);
   });
 
   it('dispatches bound_thread_reply, mention, and huddle_ended through routeSlackInboundEvent', async () => {

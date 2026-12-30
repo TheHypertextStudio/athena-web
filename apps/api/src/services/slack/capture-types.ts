@@ -36,24 +36,6 @@ export const QUICK_CAPTURE_ACTION_IDS = {
   draftWithAthenaAction: 'docket_qc_draft_with_athena',
 } as const;
 
-/** Secondary `Draft with Athena` action slot contract rendered beside `Create` for paid orgs. */
-export interface ReservedSecondaryActionSlot {
-  readonly slotId: 'athena_draft';
-  readonly label: 'Draft with Athena';
-  readonly enabled: boolean;
-  readonly targetPhase: 'phase_4';
-}
-
-/**
- * Active Phase 4 contract for the `Draft with Athena` button beside `Create`.
- */
-export const RESERVED_ATHENA_DRAFT_SLOT: ReservedSecondaryActionSlot = {
-  slotId: 'athena_draft',
-  label: 'Draft with Athena',
-  enabled: true,
-  targetPhase: 'phase_4',
-};
-
 /** Maximum length for stored `slack_thread` attachment snippets. */
 export const MAX_SNIPPET_CHARS = 280;
 /** Maximum length of raw Slack message text persisted in modal `private_metadata`. */

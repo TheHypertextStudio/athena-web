@@ -31,9 +31,9 @@ import {
   type MockSlackClientFixtures,
   type RealSlackClientConfig,
   type RecordedSlackCall,
-  type SlackAssistantSetStatusInput,
+  type SlackAgentsSessionsRenameInput,
+  type SlackAgentsSessionsSetStatusInput,
   type SlackAssistantSetSuggestedPromptsInput,
-  type SlackAssistantSetTitleInput,
   type SlackCanvasesCreateInput,
   type SlackCanvasesCreateOutput,
   type SlackCanvasesEditInput,
@@ -50,6 +50,8 @@ import {
   type SlackEventAuthorization,
   type SlackEventAuthorizationsListInput,
   type SlackEventAuthorizationsListOutput,
+  type SlackFunctionsCompleteErrorInput,
+  type SlackFunctionsCompleteSuccessInput,
   type SlackOAuthExchangeInput,
   type SlackOkOutput,
   type SlackPostEphemeralInput,
@@ -291,15 +293,15 @@ export class RealSlackClient implements SlackClient {
     };
   }
 
-  /** Call `assistant.threads.setStatus`. */
-  async assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput> {
-    // Use apiCall to preserve the assistant.threads.setStatus wire method without triggering the
-    // SDK's deprecation lint error while workspaces migrate to agents.sessions.setStatus.
-    await this.run('assistant.threads.setStatus', () =>
-      this.web.apiCall('assistant.threads.setStatus', {
+  /** Call `agents.sessions.setStatus`. */
+  async agentsSessionsSetStatus(input: SlackAgentsSessionsSetStatusInput): Promise<SlackOkOutput> {
+    await this.run('agents.sessions.setStatus', () =>
+      this.web.agents.sessions.setStatus({
         channel_id: input.channelId,
-        thread_ts: input.threadTs,
         status: input.status,
+        ...(input.threadTs ? { thread_ts: input.threadTs } : {}),
+        ...(input.title ? { title: input.title } : {}),
+        ...(input.initiatorUserId ? { initiator_user_id: input.initiatorUserId } : {}),
       }),
     );
     return { ok: true };
@@ -320,15 +322,37 @@ export class RealSlackClient implements SlackClient {
     return { ok: true };
   }
 
-  /** Call `assistant.threads.setTitle`. */
-  async assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput> {
-    // Use apiCall to preserve the assistant.threads.setTitle wire method without triggering the
-    // SDK's deprecation lint error while workspaces migrate to agents.sessions.rename.
-    await this.run('assistant.threads.setTitle', () =>
-      this.web.apiCall('assistant.threads.setTitle', {
+  /** Call `agents.sessions.rename`. */
+  async agentsSessionsRename(input: SlackAgentsSessionsRenameInput): Promise<SlackOkOutput> {
+    await this.run('agents.sessions.rename', () =>
+      this.web.agents.sessions.rename({
         channel_id: input.channelId,
-        thread_ts: input.threadTs,
         title: input.title,
+        ...(input.threadTs ? { thread_ts: input.threadTs } : {}),
+      }),
+    );
+    return { ok: true };
+  }
+
+  /** Call `functions.completeSuccess`. */
+  async functionsCompleteSuccess(
+    input: SlackFunctionsCompleteSuccessInput,
+  ): Promise<SlackOkOutput> {
+    await this.run('functions.completeSuccess', () =>
+      this.web.functions.completeSuccess({
+        function_execution_id: input.functionExecutionId,
+        outputs: input.outputs,
+      }),
+    );
+    return { ok: true };
+  }
+
+  /** Call `functions.completeError`. */
+  async functionsCompleteError(input: SlackFunctionsCompleteErrorInput): Promise<SlackOkOutput> {
+    await this.run('functions.completeError', () =>
+      this.web.functions.completeError({
+        function_execution_id: input.functionExecutionId,
+        error: input.error,
       }),
     );
     return { ok: true };
@@ -505,9 +529,9 @@ export class MockSlackClient implements SlackClient {
     return { ok: true, authorizations: this.eventAuthorizations[input.eventContext] ?? [] };
   }
 
-  /** Record and acknowledge `assistant.threads.setStatus`. */
-  async assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput> {
-    this.calls.push({ method: 'assistant.threads.setStatus', payload: input });
+  /** Record and acknowledge `agents.sessions.setStatus`. */
+  async agentsSessionsSetStatus(input: SlackAgentsSessionsSetStatusInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'agents.sessions.setStatus', payload: input });
     return { ok: true };
   }
 
@@ -519,9 +543,23 @@ export class MockSlackClient implements SlackClient {
     return { ok: true };
   }
 
-  /** Record and acknowledge `assistant.threads.setTitle`. */
-  async assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput> {
-    this.calls.push({ method: 'assistant.threads.setTitle', payload: input });
+  /** Record and acknowledge `agents.sessions.rename`. */
+  async agentsSessionsRename(input: SlackAgentsSessionsRenameInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'agents.sessions.rename', payload: input });
+    return { ok: true };
+  }
+
+  /** Record and acknowledge `functions.completeSuccess`. */
+  async functionsCompleteSuccess(
+    input: SlackFunctionsCompleteSuccessInput,
+  ): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'functions.completeSuccess', payload: input });
+    return { ok: true };
+  }
+
+  /** Record and acknowledge `functions.completeError`. */
+  async functionsCompleteError(input: SlackFunctionsCompleteErrorInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'functions.completeError', payload: input });
     return { ok: true };
   }
 

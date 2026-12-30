@@ -48,7 +48,6 @@ import {
   QUICK_CAPTURE_ACTION_IDS,
   QUICK_CAPTURE_CALLBACK_ID,
   replyToSlackThreadAttachment,
-  RESERVED_ATHENA_DRAFT_SLOT,
   resolveCaptureEmojis,
   submitQuickCaptureModal,
   unlinkSlackThreadAttachment,
@@ -237,7 +236,6 @@ describe('buildQuickCaptureModalView', () => {
     expect(serialized).toContain('Attached context preview');
     expect(serialized).toContain('#q1-launch');
     expect(serialized).toContain('Priya Patel');
-    expect(RESERVED_ATHENA_DRAFT_SLOT.enabled).toBe(true);
     expect(serialized).not.toContain('Draft with Athena');
   });
 

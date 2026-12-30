@@ -66,7 +66,7 @@ describe('Phase 4 Athena-in-Slack assistant service', () => {
       database: db,
     });
     expect(slack.calls.map((c) => c.method)).toEqual([
-      'assistant.threads.setTitle',
+      'agents.sessions.rename',
       'assistant.threads.setSuggestedPrompts',
       'assistant.threads.setSuggestedPrompts',
     ]);

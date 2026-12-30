@@ -430,7 +430,7 @@ export default function TimelineCanvas<T>({
           readable through the dates.
         */}
         <div
-          className="bg-surface-container-low sticky top-0 z-30 grid"
+          className="bg-surface sticky top-0 z-30 grid"
           style={gridStyle}
           data-timeline-sticky-header=""
         >

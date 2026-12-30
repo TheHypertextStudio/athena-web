@@ -158,9 +158,6 @@
     "ad-hoc-border": 10,
     "shadow-outside-overlay": 2
   },
-  "apps/web/src/components/portfolio/org-filter-chips.tsx": {
-    "ad-hoc-border": 3
-  },
   "apps/web/src/components/programs/flow-snapshot.tsx": {
     "ad-hoc-border": 4
   },

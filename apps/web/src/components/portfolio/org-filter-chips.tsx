@@ -69,10 +69,10 @@ export function OrgFilterChips({
               onFocus(active ? null : option.id);
             }}
             className={cn(
-              'focus-visible:ring-ring text-label-large inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
+              'focus-visible:ring-ring text-label-large inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
               active
-                ? 'border-outline bg-surface-container-highest text-on-surface'
-                : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
+                ? 'bg-surface-container-highest text-on-surface'
+                : 'bg-surface-container/70 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
             )}
           >
             <span
@@ -81,7 +81,7 @@ export function OrgFilterChips({
               style={{ backgroundColor: getOrgAccent(option.id) }}
             />
             <span className="max-w-[12rem] truncate">{option.name}</span>
-            <span className="text-on-surface-variant tabular-nums">{option.count}</span>
+            <span className="text-on-surface-variant/70 tabular-nums">{option.count}</span>
           </button>
         );
       })}

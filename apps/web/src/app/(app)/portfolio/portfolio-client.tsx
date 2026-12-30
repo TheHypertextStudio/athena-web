@@ -1,13 +1,22 @@
 'use client';
 
-import { EmptyState, InlineBanner } from '@docket/ui/components';
-import { ChevronDown, LayoutGrid, TuneRounded } from '@docket/ui/icons';
+import { EmptyState, InlineBanner, useOwnPageScroll } from '@docket/ui/components';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Minus,
+  Plus,
+  TuneRounded,
+} from '@docket/ui/icons';
 import { getOrgAccent } from '@docket/ui/lib/org-accent';
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  IconButton,
   Skeleton,
 } from '@docket/ui/primitives';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
@@ -100,6 +109,7 @@ function computeOrgFilterOptions(
  * @returns the portfolio screen.
  */
 export default function PortfolioClient(): JSX.Element {
+  useOwnPageScroll();
   const router = useRouter();
   const { orgName } = useActiveOrg();
   const { display, setDisplay } = useViewState();
@@ -173,11 +183,16 @@ export default function PortfolioClient(): JSX.Element {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      <div className="flex shrink-0 flex-col gap-3 px-3 pt-4 pb-3 @2xl:px-6 @2xl:pt-5">
-        <header className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between">
+      <div className="flex shrink-0 flex-col gap-2 px-3 pt-4 pb-2 @2xl:px-6 @2xl:pt-4">
+        <header className="flex flex-col gap-2 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:justify-between">
           <h1 className="text-on-surface text-title-large min-w-0">Portfolio</h1>
           {showControls ? (
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-1">
+              <PortfolioViewportControls viewport={viewport} />
+              <span
+                aria-hidden="true"
+                className="bg-outline-variant/50 mx-1 hidden h-4 w-px @2xl:block"
+              />
               {visibleInitiatives.length > 0 ? (
                 <InitiativeFilterChips
                   initiatives={visibleInitiatives}
@@ -308,6 +323,64 @@ function PortfolioContent({
           onPrefetch={noop}
         />
       </div>
+    </div>
+  );
+}
+
+/** Props for {@link PortfolioViewportControls}. */
+interface PortfolioViewportControlsProps {
+  readonly viewport: TimelineViewport;
+}
+
+/** Compact pan, today, and zoom controls wired to the timeline viewport. */
+function PortfolioViewportControls({ viewport }: PortfolioViewportControlsProps): JSX.Element {
+  return (
+    <div className="flex items-center gap-0.5" role="group" aria-label="Timeline navigation">
+      <IconButton
+        label="Pan earlier"
+        size="sm"
+        variant="ghost"
+        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        onClick={viewport.panEarlier}
+      >
+        <ChevronLeft className="size-4" aria-hidden="true" />
+      </IconButton>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-on-surface-variant hover:text-on-surface min-h-10 px-2 @2xl:min-h-8"
+        onClick={viewport.resetToToday}
+      >
+        Today
+      </Button>
+      <IconButton
+        label="Pan later"
+        size="sm"
+        variant="ghost"
+        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        onClick={viewport.panLater}
+      >
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </IconButton>
+      <span aria-hidden="true" className="bg-outline-variant/50 mx-1 h-4 w-px" />
+      <IconButton
+        label="Zoom out"
+        size="sm"
+        variant="ghost"
+        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        onClick={viewport.zoomOut}
+      >
+        <Minus className="size-4" aria-hidden="true" />
+      </IconButton>
+      <IconButton
+        label="Zoom in"
+        size="sm"
+        variant="ghost"
+        className="text-on-surface-variant hover:text-on-surface min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+        onClick={viewport.zoomIn}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+      </IconButton>
     </div>
   );
 }

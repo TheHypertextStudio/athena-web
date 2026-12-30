@@ -44,10 +44,10 @@ function settingsRedirect(
 ): string {
   const base = webAppOrigin();
   if (tier === 'user_presence' || tier === 'user_capture') {
-    return `${base}/settings/connections?slack=${status}`;
+    return `${base}/settings/connections/slack?slack=${status}`;
   }
   if (!orgId) return `${base}/?slack=${status}`;
-  return `${base}/orgs/${orgId}/settings/connections?slack=${status}`;
+  return `${base}/orgs/${orgId}/settings/connections/slack?slack=${status}`;
 }
 
 function callbackErrorCopy(rawError: string | undefined): string {

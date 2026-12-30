@@ -305,6 +305,12 @@ export const OFFLINE_ROUTES = [
     load: async () => (await import('@/app/(app)/orgs/[orgId]/settings/connections/page')).default,
   },
   {
+    pattern: '/orgs/[orgId]/settings/connections/slack',
+    navigationContext: 'workspace',
+    load: async () =>
+      (await import('@/app/(app)/orgs/[orgId]/settings/connections/slack/page')).default,
+  },
+  {
     pattern: '/orgs/[orgId]/settings/general',
     navigationContext: 'workspace',
     load: async () => (await import('@/app/(app)/orgs/[orgId]/settings/general/page')).default,
@@ -468,6 +474,11 @@ export const OFFLINE_ROUTES = [
     pattern: '/settings/connections',
     navigationContext: 'workspace',
     load: async () => (await import('@/app/(app)/settings/connections/page')).default,
+  },
+  {
+    pattern: '/settings/connections/slack',
+    navigationContext: 'workspace',
+    load: async () => (await import('@/app/(app)/settings/connections/slack/page')).default,
   },
   {
     pattern: '/settings/data-privacy',

@@ -72,4 +72,31 @@ export const NESTED_SETTINGS_CAPABILITIES: readonly AppCapability[] = [
     },
     available: (context) => context.activeOrgId !== null && !context.activeOrgIsPersonal,
   },
+  {
+    id: 'settings:personal:connections:slack',
+    label: 'Slack',
+    description: 'Connect Slack for Anchor Cards, link previews, Quick Capture, and Focus status.',
+    aliases: ['slack connection', 'slack presence', 'slack bot'],
+    icon: connectionsIcon,
+    breadcrumb: ['Settings', 'Connections'],
+    scope: 'global',
+    requiresQuery: true,
+    target: { type: 'route', href: '/settings/connections/slack' },
+  },
+  {
+    id: 'settings:workspace:connections:slack',
+    label: 'Slack',
+    description: 'Connect Slack and manage channel bindings for the current workspace.',
+    aliases: ['slack connection', 'channel bindings', 'slack bot'],
+    icon: connectionsIcon,
+    breadcrumb: ['Settings', 'Connections'],
+    scope: 'workspace',
+    requiresQuery: true,
+    target: {
+      type: 'route',
+      href: (context) =>
+        context.activeOrgId ? `/orgs/${context.activeOrgId}/settings/connections/slack` : '',
+    },
+    available: (context) => context.activeOrgId !== null && !context.activeOrgIsPersonal,
+  },
 ];

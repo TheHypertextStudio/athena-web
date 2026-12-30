@@ -139,9 +139,9 @@ describe('GET /internal/integrations/slack/callback', () => {
     const state = signSlackConnectState({ integrationId, orgId, userId });
     const res = await app.request(`/callback?code=mock&state=${encodeURIComponent(state)}`);
     expect(res.status).toBe(302);
-    // The return lands on the org's Connections settings page, where the ?slack= flag is read.
+    // The return lands on the org's nested Slack settings page, where the ?slack= flag is read.
     expect(res.headers.get('location')).toContain(
-      `/orgs/${orgId}/settings/connections?slack=connected`,
+      `/orgs/${orgId}/settings/connections/slack?slack=connected`,
     );
 
     const slackUserId = `U-MOCK-${userId.slice(0, 12)}`;
@@ -188,7 +188,7 @@ describe('GET /internal/integrations/slack/callback', () => {
     const res = await app.request(`/callback?code=mock&state=${encodeURIComponent(state)}`);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toContain(
-      `/orgs/${orgId}/settings/connections?slack=connected`,
+      `/orgs/${orgId}/settings/connections/slack?slack=connected`,
     );
 
     const row = one(

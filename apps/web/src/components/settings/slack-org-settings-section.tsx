@@ -268,13 +268,9 @@ function OrgSettingsSkeleton(): JSX.Element {
       capability={SETTINGS_NODES.connectionsSlack}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description="Workspace bot connection for Anchor Cards, link previews, and capture defaults."
-      body="rows"
+      body="padded"
     >
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-3/4" />
-      </div>
+      <Skeleton className="h-6 w-2/3" />
     </SettingsGroup>
   );
 }
@@ -309,6 +305,7 @@ export function SlackOrgSettingsSection({
   }
 
   const view = settingsQ.data;
+  const isConnected = view.status === 'connected';
   const description = view.workspaceName
     ? `Workspace bot for ${view.workspaceName}.`
     : 'Workspace bot for Anchor Cards, link previews, and capture defaults.';
@@ -325,15 +322,17 @@ export function SlackOrgSettingsSection({
         body="rows"
         footer={<OrgSettingsFooter view={view} canManage={canManage} />}
       >
-        <OrgControlsBody
-          view={view}
-          disabled={!canManage || view.status === 'disconnected' || update.isPending}
-          onPatch={(patch) => {
-            update.mutate(patch);
-          }}
-        />
+        {isConnected ? (
+          <OrgControlsBody
+            view={view}
+            disabled={!canManage || update.isPending}
+            onPatch={(patch) => {
+              update.mutate(patch);
+            }}
+          />
+        ) : null}
       </SettingsGroup>
-      <SlackChannelBindingsSection orgId={orgId} canManage={canManage} />
+      {isConnected ? <SlackChannelBindingsSection orgId={orgId} canManage={canManage} /> : null}
     </div>
   );
 }

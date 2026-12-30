@@ -20,7 +20,7 @@ import { IntegrationsStatus } from './integrations-status';
 import { LinearAgentInstallCard } from './linear-agent-install-card';
 import { ProviderCategorySection } from './provider-category-section';
 import { ProductRequiredNotice } from './product-required-notice';
-import { ConnectedSlackOrgSection } from './slack-connect-sections';
+import { SlackConnectionRow } from './slack-connection-row';
 import { useConnectionsController } from './use-connections-controller';
 import { WorkspaceScopeHeader } from './workspace-scope-header';
 
@@ -74,8 +74,6 @@ export function ConnectionsPanel({
             grant, not a "connect your account" affordance — see LinearAgentInstallCard's remarks. */}
         <LinearAgentInstallCard orgId={c.orgId} canManage={c.canManage} />
 
-        <ConnectedSlackOrgSection orgId={c.orgId} canManage={c.canManage} />
-
         {c.gtasks ? (
           <GtasksAccountsSection
             orgId={c.orgId}
@@ -94,6 +92,14 @@ export function ConnectionsPanel({
             href={c.calendar.href}
           />
         ) : null}
+
+        <SlackConnectionRow
+          href={
+            isPersonal
+              ? '/settings/connections/slack'
+              : `/orgs/${c.orgId}/settings/connections/slack`
+          }
+        />
 
         {c.categories.map((section) => (
           <ProviderCategorySection

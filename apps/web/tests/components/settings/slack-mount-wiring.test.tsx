@@ -1,4 +1,4 @@
-/** Mounting and OAuth initiation wiring for Slack settings and thread attachment UI. */
+/** Mounting, nested-route navigation, and unlinked collapse behavior for Slack UI surfaces. */
 import '@testing-library/jest-dom/vitest';
 
 import { AttachmentOut } from '@docket/work/attachment-contract';
@@ -40,6 +40,7 @@ vi.mock('../../../src/components/settings/linear-agent-install-card', () => ({
 vi.mock('../../../src/components/settings/slack-channel-bindings-section', () => ({
   SlackChannelBindingsSection: () => <div data-testid="slack-channel-bindings" />,
 }));
+
 interface MockDrawerProps {
   readonly open: boolean;
   readonly attachmentId: string | null;
@@ -52,7 +53,10 @@ vi.mock('@/components/attachments/slack-thread-drawer', () => ({
 
 import { ResourcesTab } from '../../../src/components/entity-detail/resources-tab';
 import { ConnectionsPanel } from '../../../src/components/settings/connections-panel';
-import { ConnectedSlackPersonalSection } from '../../../src/components/settings/slack-connect-sections';
+import {
+  ConnectedSlackOrgSection,
+  ConnectedSlackPersonalSection,
+} from '../../../src/components/settings/slack-connect-sections';
 
 function withQueryClient(children: ReactNode): JSX.Element {
   const client = new QueryClient({
@@ -61,7 +65,7 @@ function withQueryClient(children: ReactNode): JSX.Element {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const ORG_SETTINGS = {
+const ORG_SETTINGS_DISCONNECTED = {
   organizationId: 'org-1',
   status: 'disconnected',
   workspaceName: null,
@@ -76,7 +80,14 @@ const ORG_SETTINGS = {
   channelBindingsCount: 0,
 };
 
-const PERSONAL_SETTINGS = {
+const ORG_SETTINGS_CONNECTED = {
+  ...ORG_SETTINGS_DISCONNECTED,
+  status: 'connected',
+  workspaceName: 'Acme Slack',
+  teamId: 'T123',
+};
+
+const PERSONAL_SETTINGS_UNLINKED = {
   status: 'disconnected',
   hasPersonalLink: false,
   workspaceName: null,
@@ -95,6 +106,15 @@ const PERSONAL_SETTINGS = {
     personalCaptureEmoji: null,
     paused: false,
   },
+};
+
+const PERSONAL_SETTINGS_LINKED = {
+  ...PERSONAL_SETTINGS_UNLINKED,
+  status: 'connected',
+  hasPersonalLink: true,
+  workspaceName: 'Acme Slack',
+  teamId: 'T123',
+  organizationId: 'org-1',
 };
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -120,10 +140,29 @@ afterEach(() => {
 });
 
 describe('Slack UI mount wiring', () => {
-  it('mounts ConnectedSlackOrgSection inside ConnectionsPanel and surfaces 409 copy cleanly', async () => {
+  it('renders Slack as one compact provider row on ConnectionsPanel linking to its nested page', () => {
+    const { rerender } = render(withQueryClient(<ConnectionsPanel orgId="org-1" canManage />));
+
+    const orgLink = screen.getByRole('link', { name: /Slack/ });
+    expect(orgLink).toHaveAttribute('href', '/orgs/org-1/settings/connections/slack');
+    expect(screen.queryByText('Focus privacy ceiling')).not.toBeInTheDocument();
+    expect(screen.queryByText('Public link previews')).not.toBeInTheDocument();
+    expect(screen.queryByText('Slack presence')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('slack-channel-bindings')).not.toBeInTheDocument();
+
+    rerender(withQueryClient(<ConnectionsPanel orgId="org-1" canManage isPersonal />));
+    expect(screen.getByRole('link', { name: /Slack/ })).toHaveAttribute(
+      'href',
+      '/settings/connections/slack',
+    );
+  });
+
+  it('hides org Slack controls and channel bindings until connected, and surfaces 409 copy cleanly', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = requestUrl(input);
-      if (url.endsWith('/integrations/slack/settings')) return jsonResponse(ORG_SETTINGS);
+      if (url.endsWith('/integrations/slack/settings')) {
+        return jsonResponse(ORG_SETTINGS_DISCONNECTED);
+      }
       if (url.endsWith('/integrations/slack/install-url')) {
         return jsonResponse({ error: 'conflict', title: 'raw internal text' }, 409);
       }
@@ -131,10 +170,13 @@ describe('Slack UI mount wiring', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(withQueryClient(<ConnectionsPanel orgId="org-1" canManage />));
+    render(withQueryClient(<ConnectedSlackOrgSection orgId="org-1" canManage />));
 
     const connectButton = await screen.findByRole('button', { name: 'Connect Slack' });
-    expect(screen.getByTestId('slack-channel-bindings')).toBeInTheDocument();
+    expect(screen.queryByText('Focus privacy ceiling')).not.toBeInTheDocument();
+    expect(screen.queryByText('Public link previews')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('slack-channel-bindings')).not.toBeInTheDocument();
+
     fireEvent.click(connectButton);
 
     await waitFor(() => {
@@ -149,10 +191,23 @@ describe('Slack UI mount wiring', () => {
     expect(screen.queryByText(/raw internal text/i)).not.toBeInTheDocument();
   });
 
-  it('calls /v1/me/slack/connect when Link Slack is clicked', async () => {
+  it('reveals org Slack controls and channel bindings once the workspace is connected', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(ORG_SETTINGS_CONNECTED)),
+    );
+
+    render(withQueryClient(<ConnectedSlackOrgSection orgId="org-1" canManage />));
+
+    expect(await screen.findByText('Focus privacy ceiling')).toBeInTheDocument();
+    expect(screen.getByText('Public link previews')).toBeInTheDocument();
+    expect(screen.getByTestId('slack-channel-bindings')).toBeInTheDocument();
+  });
+
+  it('hides personal Slack controls until linked and calls /v1/me/slack/connect', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = requestUrl(input);
-      if (url.endsWith('/v1/me/slack/settings')) return jsonResponse(PERSONAL_SETTINGS);
+      if (url.endsWith('/v1/me/slack/settings')) return jsonResponse(PERSONAL_SETTINGS_UNLINKED);
       if (url.includes('/v1/me/slack/connect')) {
         return jsonResponse({ error: 'conflict' }, 409);
       }
@@ -163,6 +218,9 @@ describe('Slack UI mount wiring', () => {
     render(withQueryClient(<ConnectedSlackPersonalSection orgId="org-1" />));
 
     const linkButton = await screen.findByRole('button', { name: 'Link Slack' });
+    expect(screen.queryByText('Focus status sync')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pause presence sync')).not.toBeInTheDocument();
+
     fireEvent.click(linkButton);
 
     await waitFor(() => {
@@ -174,6 +232,18 @@ describe('Slack UI mount wiring', () => {
     expect(
       await screen.findByText(/Could not start your personal Slack connection/i),
     ).toBeInTheDocument();
+  });
+
+  it('reveals personal Slack controls once a personal account is linked', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(PERSONAL_SETTINGS_LINKED)),
+    );
+
+    render(withQueryClient(<ConnectedSlackPersonalSection orgId="org-1" />));
+
+    expect(await screen.findByText('Focus status sync')).toBeInTheDocument();
+    expect(screen.getByText('Pause presence sync')).toBeInTheDocument();
   });
 
   it('renders SlackThreadRow inside ResourcesTab and opens SlackThreadDrawer on click', () => {

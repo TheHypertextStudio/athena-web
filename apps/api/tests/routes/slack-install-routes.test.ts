@@ -194,7 +194,7 @@ describe('Slack OAuth install and connect initiation', () => {
       `/callback?code=mock&state=${encodeURIComponent(state)}`,
     );
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toContain('/settings/connections?slack=connected');
+    expect(res.headers.get('location')).toContain('/settings/connections/slack?slack=connected');
 
     const [after] = await db
       .select()

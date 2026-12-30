@@ -351,13 +351,9 @@ function PersonalSettingsSkeleton(): JSX.Element {
       capability={SETTINGS_NODES.connectedAccountsSlackPresence}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
       description="Sync Immersive Focus, Work Schedule, and saved Places to your Slack status."
-      body="rows"
+      body="padded"
     >
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-2/3" />
-      </div>
+      <Skeleton className="h-6 w-2/3" />
     </SettingsGroup>
   );
 }
@@ -399,8 +395,8 @@ export function SlackPersonalSettingsSection({
   }
 
   const view = settingsQ.data;
-  const disabled =
-    !view.hasPersonalLink || view.status === 'error' || update.isPending || pauseMutation.isPending;
+  const isLinked = view.hasPersonalLink && view.status !== 'error';
+  const disabled = !isLinked || update.isPending || pauseMutation.isPending;
   const description = view.workspaceName
     ? `Personal link for ${view.workspaceName}.`
     : 'Sync Immersive Focus, Work Schedule, and saved Places to your Slack status.';
@@ -414,23 +410,27 @@ export function SlackPersonalSettingsSection({
       body="rows"
       footer={<PersonalSettingsFooter view={view} />}
     >
-      <PersonalFocusRows
-        view={view}
-        disabled={disabled}
-        onPatch={(patch) => {
-          update.mutate(patch);
-        }}
-      />
-      <PersonalOtherRows
-        view={view}
-        disabled={disabled}
-        onPatch={(patch) => {
-          update.mutate(patch);
-        }}
-        onTogglePause={(paused) => {
-          pauseMutation.mutate(paused);
-        }}
-      />
+      {isLinked ? (
+        <>
+          <PersonalFocusRows
+            view={view}
+            disabled={disabled}
+            onPatch={(patch) => {
+              update.mutate(patch);
+            }}
+          />
+          <PersonalOtherRows
+            view={view}
+            disabled={disabled}
+            onPatch={(patch) => {
+              update.mutate(patch);
+            }}
+            onTogglePause={(paused) => {
+              pauseMutation.mutate(paused);
+            }}
+          />
+        </>
+      ) : null}
     </SettingsGroup>
   );
 }

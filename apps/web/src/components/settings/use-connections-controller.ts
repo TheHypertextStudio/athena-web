@@ -33,6 +33,13 @@ const CONNECTOR_PATTERN: ConnectPattern = { pattern: 'connector', syncMode: 'mir
 const MULTI_ACCOUNT_PROVIDER = 'gtasks';
 /** First-party Google Calendar has dedicated nested configuration. */
 const FIRST_PARTY_CALENDAR_PROVIDER = 'calendar';
+/** Slack has dedicated nested configuration via SlackConnectionRow. */
+const DEDICATED_SLACK_PROVIDER = 'slack';
+const DEDICATED_PROVIDERS = new Set<string>([
+  MULTI_ACCOUNT_PROVIDER,
+  FIRST_PARTY_CALENDAR_PROVIDER,
+  DEDICATED_SLACK_PROVIDER,
+]);
 
 /** The Google Tasks multi-account section's inputs. */
 export interface GtasksSectionModel {
@@ -178,11 +185,7 @@ export function useConnectionsController({
       grouped
         .map(({ category, providers }) => {
           const rows = providers.flatMap((provider) => {
-            if (
-              provider.provider === MULTI_ACCOUNT_PROVIDER ||
-              provider.provider === FIRST_PARTY_CALENDAR_PROVIDER
-            )
-              return [];
+            if (DEDICATED_PROVIDERS.has(provider.provider)) return [];
             const connections = byProvider.get(provider.provider) ?? [];
             const copy = connectionCardCopy(provider.provider);
             return visibleProviderConnections(provider.provider, connections).map(

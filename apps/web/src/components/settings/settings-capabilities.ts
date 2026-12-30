@@ -367,27 +367,43 @@ export const SETTINGS_NODES = {
     'Rules',
     'Manage rules that watch for events and take actions.',
   ),
-  connectionsSlack: workspaceNode(
-    'connections-slack',
+  connectionsSlackEntry: personalNode(
+    'connections-slack-entry',
     'connections',
     'Slack',
-    'Workspace bot for Anchor Cards, link previews, and capture defaults.',
-    ['slack', 'anchor card', 'unfurl'],
+    'Connect Slack workspaces and personal status sync to Docket.',
+    ['Slack'],
   ),
-  connectionsSlackBindings: workspaceNode(
-    'connections-slack-bindings',
-    'connections',
-    'Channel bindings',
-    'Bind Slack channels to Docket work objects for Quick Capture defaults, Anchor Cards, and read-only Canvases.',
-    ['slack', 'canvas', 'binding'],
-  ),
-  connectedAccountsSlackPresence: personalNode(
-    'connected-accounts-slack-presence',
-    'connected-accounts',
-    'Slack presence',
-    'Sync Immersive Focus, Work Schedule, and saved Places to your Slack status.',
-    ['slack', 'focus', 'presence', 'dnd'],
-  ),
+  connectionsSlack: {
+    ...workspaceNode(
+      'connections-slack',
+      'connections',
+      'Slack',
+      'Workspace bot for Anchor Cards, link previews, and capture defaults.',
+      ['slack', 'anchor card', 'unfurl'],
+    ),
+    nestedPath: 'connections/slack',
+  },
+  connectionsSlackBindings: {
+    ...workspaceNode(
+      'connections-slack-bindings',
+      'connections',
+      'Channel bindings',
+      'Bind Slack channels to Docket work objects for Quick Capture defaults, Anchor Cards, and read-only Canvases.',
+      ['slack', 'canvas', 'binding'],
+    ),
+    nestedPath: 'connections/slack',
+  },
+  connectedAccountsSlackPresence: {
+    ...personalNode(
+      'connected-accounts-slack-presence',
+      'connections',
+      'Slack presence',
+      'Sync Immersive Focus, Work Schedule, and saved Places to your Slack status.',
+      ['slack', 'focus', 'presence', 'dnd'],
+    ),
+    nestedPath: 'connections/slack',
+  },
   publishingAddresses: workspaceNode(
     'publishing-addresses',
     'publishing',

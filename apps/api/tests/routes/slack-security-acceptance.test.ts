@@ -254,23 +254,28 @@ describe('Slack security and launch acceptance', () => {
       openUrl: `${SECURITY_WEB_ORIGIN}/orgs/${context.organizationId}/tasks/${context.taskId}`,
     };
     const blocks = buildAnchorCardBlocks(snapshot, tokens);
-    const actionsBlock = blocks.find((block) => block['type'] === 'actions');
-    const elements = (actionsBlock?.['elements'] ?? []) as Record<string, unknown>[];
-    const overflow = elements.find((el) => el['type'] === 'overflow');
-    const options = (overflow?.['options'] ?? []) as { value: string }[];
+    const actionsBlock = blocks.find((block) => block.type === 'actions');
+    const elements =
+      actionsBlock && 'elements' in actionsBlock && Array.isArray(actionsBlock.elements)
+        ? actionsBlock.elements
+        : [];
+    const overflow = elements.find((el) => el.type === 'overflow');
+    const options = overflow?.options ?? [];
     expect(options).toHaveLength(4);
 
     for (const option of options) {
-      expect(option.value.length).toBeLessThanOrEqual(SLACK_OVERFLOW_VALUE_MAX_LENGTH);
-      expect(option.value.split('.')[3] ?? '').toHaveLength(43);
-      expect(verifyCompactAnchorCardControl(option.value, context, nowMs)).not.toBeNull();
-      const tampered = `${option.value.slice(0, -1)}${option.value.endsWith('A') ? 'B' : 'A'}`;
+      const value = option.value ?? '';
+      expect(value.length).toBeGreaterThan(0);
+      expect(value.length).toBeLessThanOrEqual(SLACK_OVERFLOW_VALUE_MAX_LENGTH);
+      expect(value.split('.')[3] ?? '').toHaveLength(43);
+      expect(verifyCompactAnchorCardControl(value, context, nowMs)).not.toBeNull();
+      const tampered = `${value.slice(0, -1)}${value.endsWith('A') ? 'B' : 'A'}`;
       expect(verifyCompactAnchorCardControl(tampered, context, nowMs)).toBeNull();
       expect(
-        verifyCompactAnchorCardControl(option.value, { ...context, organizationId: 'evil' }, nowMs),
+        verifyCompactAnchorCardControl(value, { ...context, organizationId: 'evil' }, nowMs),
       ).toBeNull();
       expect(
-        verifyCompactAnchorCardControl(option.value, context, nowMs + 8 * 24 * 60 * 60_000),
+        verifyCompactAnchorCardControl(value, context, nowMs + 8 * 24 * 60 * 60_000),
       ).toBeNull();
     }
   });

@@ -10,7 +10,12 @@
  * user-scoped ephemeral preview with neutral copy and zero leakage of title, owner, or org name.
  */
 import { db, integration, slackChannelBinding, type Database } from '@docket/db';
-import type { SlackBlock, SlackClient, SlackUnfurlPayload } from '@docket/integrations';
+import type {
+  ActionsBlockElement,
+  SlackBlock,
+  SlackClient,
+  SlackUnfurlPayload,
+} from '@docket/integrations';
 import { and, eq, sql } from 'drizzle-orm';
 
 import { webAppOrigin } from '../../lib/github-app';
@@ -219,8 +224,8 @@ function signTaskAction(
 function buildTaskActionElements(
   card: ResolvedPublicCard,
   ctx: UnfurlLookupContext,
-): Record<string, unknown>[] {
-  const elements: Record<string, unknown>[] = [
+): ActionsBlockElement[] {
+  const elements: ActionsBlockElement[] = [
     {
       type: 'button',
       text: { type: 'plain_text', text: 'Assign to me' },

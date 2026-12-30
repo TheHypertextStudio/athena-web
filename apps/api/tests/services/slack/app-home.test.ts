@@ -119,8 +119,8 @@ describe('Slack App Home', () => {
       webOrigin: 'https://app.docket.test',
       nowMs: now.getTime(),
     });
-    const blocks = view['blocks'] as Record<string, unknown>[];
-    expect(blocks.filter((b) => b['type'] === 'header').map((b) => b['block_id'])).toEqual([
+    const blocks = view.blocks;
+    expect(blocks.filter((b) => b.type === 'header').map((b) => b.block_id)).toEqual([
       'today_focus_strip',
       'needs_you_header',
       'working_strip',

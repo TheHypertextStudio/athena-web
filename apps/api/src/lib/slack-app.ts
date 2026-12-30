@@ -19,6 +19,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { isRealValue } from '@docket/env';
+import {
+  exchangeSlackOAuthCode,
+  SlackApiError,
+  type OauthV2AccessResponse,
+} from '@docket/integrations';
 
 import { env } from '../env';
 import { signConnectState, verifyConnectState } from './oauth-state';
@@ -362,28 +367,6 @@ export function buildSlackAuthorizeUrl(
   return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
 }
 
-interface SlackAccessTeam {
-  readonly id?: string;
-  readonly name?: string;
-}
-
-interface SlackAccessAuthedUser {
-  readonly id?: string;
-  readonly access_token?: string;
-  readonly scope?: string;
-}
-
-/** The subset of Slack's `oauth.v2.access` response the exchange reads. */
-interface SlackAccessResponse {
-  readonly ok?: boolean;
-  readonly error?: string;
-  readonly access_token?: string;
-  readonly scope?: string;
-  readonly bot_user_id?: string;
-  readonly team?: SlackAccessTeam;
-  readonly authed_user?: SlackAccessAuthedUser;
-}
-
 function buildMockGrant(userId: string, tier: SlackGrantTier | undefined): SlackGrant {
   const slackUserId = `U-MOCK-${userId.slice(0, 12)}`;
   if (tier === 'bot') {
@@ -411,7 +394,7 @@ function buildMockGrant(userId: string, tier: SlackGrantTier | undefined): Slack
   };
 }
 
-function parseBotGrant(data: SlackAccessResponse): SlackGrant {
+function parseBotGrant(data: OauthV2AccessResponse): SlackGrant {
   const teamId = data.team?.id;
   const botToken = data.access_token;
   if (!teamId || !botToken) {
@@ -421,7 +404,7 @@ function parseBotGrant(data: SlackAccessResponse): SlackGrant {
   const botUserId = data.bot_user_id;
   return {
     teamId,
-    teamName: data.team.name ?? teamId,
+    teamName: data.team?.name ?? teamId,
     slackUserId: data.authed_user?.id ?? botUserId ?? teamId,
     accessToken: botToken,
     scope: botScope ?? '',
@@ -432,7 +415,7 @@ function parseBotGrant(data: SlackAccessResponse): SlackGrant {
   };
 }
 
-function parseUserGrant(data: SlackAccessResponse, tier: SlackGrantTier | undefined): SlackGrant {
+function parseUserGrant(data: OauthV2AccessResponse, tier: SlackGrantTier | undefined): SlackGrant {
   const teamId = data.team?.id;
   const authedUser = data.authed_user;
   const slackUserId = authedUser?.id;
@@ -445,7 +428,7 @@ function parseUserGrant(data: SlackAccessResponse, tier: SlackGrantTier | undefi
   const botUserId = data.bot_user_id;
   return {
     teamId,
-    teamName: data.team.name ?? teamId,
+    teamName: data.team?.name ?? teamId,
     slackUserId,
     accessToken,
     scope: authedUser.scope ?? '',
@@ -476,17 +459,20 @@ export async function exchangeSlackCode(
   if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET) {
     throw new Error('The Slack app is not configured (SLACK_CLIENT_ID is unset)');
   }
-  const res = await fetch('https://slack.com/api/oauth.v2.access', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: env.SLACK_CLIENT_ID,
-      client_secret: env.SLACK_CLIENT_SECRET,
+  let data: OauthV2AccessResponse;
+  try {
+    data = await exchangeSlackOAuthCode({
+      clientId: env.SLACK_CLIENT_ID,
+      clientSecret: env.SLACK_CLIENT_SECRET,
       code,
-      redirect_uri: slackRedirectUri(),
-    }),
-  });
-  const data = (await res.json()) as SlackAccessResponse;
-  if (!data.ok) throw new Error(`Slack token exchange failed: ${data.error ?? 'unknown error'}`);
+      redirectUri: slackRedirectUri(),
+    });
+  } catch (error) {
+    if (error instanceof SlackApiError) {
+      const reason = error.code === 'platform_error' ? 'unknown error' : error.code;
+      throw new Error(`Slack token exchange failed: ${reason}`, { cause: error });
+    }
+    throw error;
+  }
   return tier === 'bot' ? parseBotGrant(data) : parseUserGrant(data, tier);
 }

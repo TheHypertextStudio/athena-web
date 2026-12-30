@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { z } from 'zod';
 
+import type { KnownBlock } from '@slack/types';
 import type { HttpClient } from './http';
 import { RealSlackClient } from './slack-client';
 import type {
@@ -74,7 +75,7 @@ export interface SlackThreadRef extends ExternalRef {
 /** Slack message output with optional Block Kit controls. */
 export interface SlackAgentMessageInput {
   readonly text: string;
-  readonly blocks?: readonly Record<string, unknown>[];
+  readonly blocks?: readonly KnownBlock[];
 }
 
 /** Bot user identity captured on a Slack external-agent invocation. */
@@ -106,9 +107,9 @@ function equalSignature(actual: string, expected: string): boolean {
 function messageBlocks(
   text: string,
   control: CanonicalAgentControl | undefined,
-): readonly Record<string, unknown>[] | undefined {
+): readonly KnownBlock[] | undefined {
   if (!control) return undefined;
-  const section = { type: 'section', text: { type: 'mrkdwn', text } };
+  const section: KnownBlock = { type: 'section', text: { type: 'mrkdwn', text } };
   if (control.type === 'approval') {
     return [
       section,

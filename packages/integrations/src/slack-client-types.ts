@@ -1,19 +1,65 @@
 /**
- * `@docket/integrations` — types and error class for the Slack Web API client.
+ * `@docket/integrations` — types, official Slack SDK re-exports, and error class for the Slack Web API client.
  */
+import type { AnyBlock, LinkUnfurls, MessageAttachment, View } from '@slack/types';
 import type { HttpClient } from './http';
+
+export type {
+  ActionsBlock,
+  ActionsBlockElement,
+  AnyBlock,
+  Block,
+  Button,
+  Checkboxes,
+  ContextBlock,
+  ContextBlockElement,
+  Datepicker,
+  DividerBlock,
+  HeaderBlock,
+  HomeView,
+  InputBlock,
+  InputBlockElement,
+  KnownBlock,
+  LinkUnfurls,
+  MessageAttachment,
+  ModalView,
+  MrkdwnElement,
+  Option,
+  Overflow,
+  PlainTextElement,
+  PlainTextInput,
+  PlainTextOption,
+  SectionBlock,
+  SectionBlockAccessory,
+  StaticSelect,
+  TextObject,
+  UsersSelect,
+  View,
+} from '@slack/types';
+export {
+  ErrorCode,
+  LogLevel,
+  WebClient,
+  type FetchFunction,
+  type OauthV2AccessResponse,
+  type WebAPICallResult,
+  type WebClientOptions,
+} from '@slack/web-api';
 
 /** Default Slack Web API base URL. */
 export const SLACK_API_BASE = 'https://slack.com/api';
 
-/** A generic Slack Block Kit object payload. */
-export type SlackBlock = Record<string, unknown>;
+/** A Slack Block Kit object payload backed by `@slack/types`. */
+export type SlackBlock = AnyBlock;
 
-/** A generic Slack modal or App Home view payload. */
-export type SlackViewPayload = Record<string, unknown>;
+/** A Slack modal, App Home, or workflow-step view payload backed by `@slack/types`. */
+export type SlackViewPayload = View;
 
 /** A single link unfurl attachment payload keyed by URL in `chat.unfurl`. */
-export type SlackUnfurlPayload = Record<string, unknown>;
+export type SlackUnfurlPayload = MessageAttachment;
+
+/** Map of URLs to link unfurl payloads for `chat.unfurl`. */
+export type SlackLinkUnfurls = LinkUnfurls;
 
 const SLACK_AUTH_ERROR_CODES: ReadonlySet<string> = new Set([
   'invalid_auth',
@@ -28,7 +74,7 @@ const SLACK_AUTH_ERROR_CODES: ReadonlySet<string> = new Set([
 export class SlackApiError extends Error {
   /** Machine-readable Slack error code when present (never shown verbatim to end users). */
   readonly code: string;
-  /** HTTP response status code. */
+  /** HTTP response status code (`0` when the request failed before receiving a response). */
   readonly httpStatus: number;
   /** Parsed `Retry-After` delay in seconds when Slack rate-limits a call. */
   readonly retryAfterSeconds: number | null;
@@ -60,6 +106,16 @@ export function isSlackRateLimitError(error: unknown): error is SlackApiError {
   return (
     error instanceof SlackApiError && (error.httpStatus === 429 || error.code === 'ratelimited')
   );
+}
+
+/** Input for `exchangeSlackOAuthCode`. */
+export interface SlackOAuthExchangeInput {
+  readonly clientId: string;
+  readonly clientSecret: string;
+  readonly code: string;
+  readonly redirectUri: string;
+  readonly apiBase?: string;
+  readonly http?: HttpClient;
 }
 
 /** Input for `chat.postMessage`. */
@@ -150,7 +206,7 @@ export interface SlackViewOutput {
 export interface SlackChatUnfurlInput {
   readonly channel: string;
   readonly ts: string;
-  readonly unfurls: Record<string, SlackUnfurlPayload>;
+  readonly unfurls: SlackLinkUnfurls;
   readonly userAuthRequired?: boolean;
   readonly userAuthMessage?: string;
 }
@@ -228,13 +284,38 @@ export interface SlackCanvasesCreateOutput {
   readonly canvasId: string;
 }
 
-/** One atomic edit operation for `canvases.edit`. */
-export interface SlackCanvasChange {
-  readonly operation:
-    'insert_at_end' | 'insert_at_start' | 'insert_after' | 'insert_before' | 'replace' | 'delete';
-  readonly sectionId?: string;
-  readonly documentContent?: SlackCanvasDocumentContent;
+/** Canvas edit inserting content relative to an existing section. */
+export interface SlackCanvasRelativeChange {
+  readonly operation: 'insert_after' | 'insert_before';
+  readonly sectionId: string;
+  readonly documentContent: SlackCanvasDocumentContent;
 }
+
+/** Canvas edit inserting content at the start or end of a canvas. */
+export interface SlackCanvasBoundaryChange {
+  readonly operation: 'insert_at_start' | 'insert_at_end';
+  readonly documentContent: SlackCanvasDocumentContent;
+}
+
+/** Canvas edit replacing an entire canvas or a targeted section. */
+export interface SlackCanvasReplaceChange {
+  readonly operation: 'replace';
+  readonly sectionId?: string;
+  readonly documentContent: SlackCanvasDocumentContent;
+}
+
+/** Canvas edit deleting a targeted section. */
+export interface SlackCanvasDeleteChange {
+  readonly operation: 'delete';
+  readonly sectionId: string;
+}
+
+/** One atomic edit operation for `canvases.edit`. */
+export type SlackCanvasChange =
+  | SlackCanvasRelativeChange
+  | SlackCanvasBoundaryChange
+  | SlackCanvasReplaceChange
+  | SlackCanvasDeleteChange;
 
 /** Input for `canvases.edit`. */
 export interface SlackCanvasesEditInput {

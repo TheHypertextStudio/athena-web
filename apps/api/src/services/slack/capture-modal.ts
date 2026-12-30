@@ -2,7 +2,7 @@
  * `@docket/api` — Slack Quick Capture Block Kit modal builder, opener, and submission parser.
  */
 import { db, slackChannelBinding, type Database } from '@docket/db';
-import type { SlackBlock, SlackViewPayload } from '@docket/integrations';
+import type { PlainTextOption, SlackBlock, SlackViewPayload } from '@docket/integrations';
 import { truncateTitle } from '@docket/work/task-titles';
 import {
   resolveVocabularyTerm,
@@ -42,14 +42,14 @@ interface ParsedParentChoice {
   readonly id: string;
 }
 
-function plainOption(text: string, value: string): Record<string, unknown> {
+function plainOption(text: string, value: string): PlainTextOption {
   return { text: { type: 'plain_text', text: text.slice(0, 75), emoji: true }, value };
 }
 
 function findOption(
   options: readonly CaptureSelectOption[],
   id: string | undefined,
-): Record<string, unknown> | undefined {
+): PlainTextOption | undefined {
   if (!id) return undefined;
   const match = options.find((opt) => opt.id === id);
   return match ? plainOption(match.label, match.id) : undefined;
@@ -237,7 +237,7 @@ function buildOwnerAndTimingBlocks(input: QuickCaptureModalInput): readonly Slac
     plainOption('Urgent', 'urgent'),
   ];
   const initialPriority = priorityOptions.find(
-    (opt) => opt['value'] === (input.defaultPriority ?? 'none'),
+    (opt) => opt.value === (input.defaultPriority ?? 'none'),
   );
   const blocks: SlackBlock[] = [];
   const assignees = input.assignees ?? [];

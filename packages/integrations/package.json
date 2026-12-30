@@ -33,6 +33,8 @@
     "@modelcontextprotocol/sdk": "catalog:",
     "@notionhq/client": "^5.24.0",
     "@reasonabletech/lattice-client": "^0.0.1",
+    "@slack/types": "^3.6.0",
+    "@slack/web-api": "^8.10.0",
     "parse5": "8.0.1",
     "zod": "catalog:"
   },

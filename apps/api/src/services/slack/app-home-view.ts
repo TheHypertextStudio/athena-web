@@ -7,7 +7,13 @@
  * Since stories. Every untrusted string passes through {@link sanitizeSlackMrkdwn}.
  */
 import { AgentSessionId } from '@docket/athena/ids';
-import type { SlackBlock, SlackViewPayload } from '@docket/integrations';
+import type {
+  ActionsBlockElement,
+  Button,
+  SectionBlockAccessory,
+  SlackBlock,
+  SlackViewPayload,
+} from '@docket/integrations';
 import { DEFAULT_DEFERRAL_THRESHOLDS } from '@docket/planning/deferral';
 import type { z } from 'zod';
 
@@ -187,7 +193,7 @@ function buildNeedsYouItemBlocks(
   });
   return [
     section(`${label.text}${deferHint}`),
-    ...(elements.length > 0 ? [{ type: 'actions', elements }] : []),
+    ...(elements.length > 0 ? [{ type: 'actions' as const, elements }] : []),
   ];
 }
 
@@ -263,7 +269,7 @@ function refForNeedsYouItem(item: NeedsYouItemInput): HubNeedsYouRef {
   }
 }
 
-function buildNeedsYouActions(input: BuildNeedsYouActionsInput): SlackBlock[] {
+function buildNeedsYouActions(input: BuildNeedsYouActionsInput): ActionsBlockElement[] {
   const { userId, item, title, origin, nowMs, athenaEnabled } = input;
   const itemRefJson = JSON.stringify(refForNeedsYouItem(item));
   const expiresAt = item.kind === 'question' ? item.question.expiresAt : null;
@@ -301,7 +307,7 @@ function primaryNeedsYouButtons(
   title: string,
   origin: string,
   nowMs: number,
-): SlackBlock[] {
+): ActionsBlockElement[] {
   switch (item.kind) {
     case 'decision':
       return decisionButtons(userId, item, nowMs);
@@ -375,7 +381,7 @@ function decisionButtons(
   userId: string,
   item: Extract<NeedsYouItemInput, { kind: 'decision' }>,
   nowMs: number,
-): SlackBlock[] {
+): Button[] {
   const base = {
     kind: 'decision' as const,
     userId,
@@ -493,7 +499,7 @@ function header(blockId: string, text: string): SlackBlock {
   return { type: 'header', block_id: blockId, text: { type: 'plain_text', text } };
 }
 
-function section(text: string, accessory?: SlackBlock): SlackBlock {
+function section(text: string, accessory?: SectionBlockAccessory): SlackBlock {
   return { type: 'section', text: { type: 'mrkdwn', text }, ...(accessory ? { accessory } : {}) };
 }
 
@@ -506,7 +512,7 @@ function actionButton(
   actionId: string,
   value: string,
   style?: 'primary' | 'danger',
-): SlackBlock {
+): Button {
   return {
     type: 'button',
     text: { type: 'plain_text', text },
@@ -516,6 +522,6 @@ function actionButton(
   };
 }
 
-function linkButton(text: string, url: string): SlackBlock {
+function linkButton(text: string, url: string): Button {
   return { type: 'button', text: { type: 'plain_text', text }, url };
 }

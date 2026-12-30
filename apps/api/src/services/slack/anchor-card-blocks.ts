@@ -9,7 +9,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 import { actor, db, task, team, type Database } from '@docket/db';
-import type { SlackBlock } from '@docket/integrations';
+import type { PlainTextOption, SlackBlock } from '@docket/integrations';
 import type { WorkStatusCategory } from '@docket/work/work-status-contract';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
@@ -99,16 +99,6 @@ export interface AnchorCardControlTokens {
 export interface AnchorCardSnapshotRef {
   readonly organizationId: string;
   readonly taskId: string;
-}
-
-interface SlackTextObject {
-  readonly type: 'plain_text' | 'mrkdwn';
-  readonly text: string;
-}
-
-interface SlackOverflowOption {
-  readonly text: SlackTextObject;
-  readonly value: string;
 }
 
 function controlSecret(): string {
@@ -299,7 +289,7 @@ function formatMetaLine(snapshot: AnchorCardSnapshot): string {
   return segments.join(' · ');
 }
 
-function overflowOption(label: string, value: string): SlackOverflowOption {
+function overflowOption(label: string, value: string): PlainTextOption {
   if (value.length > SLACK_OVERFLOW_VALUE_MAX_LENGTH) {
     throw new RangeError(
       `Slack overflow option value exceeds ${SLACK_OVERFLOW_VALUE_MAX_LENGTH} characters (${value.length}).`,

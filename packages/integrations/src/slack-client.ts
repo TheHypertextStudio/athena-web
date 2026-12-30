@@ -1,19 +1,32 @@
 /**
- * `@docket/integrations` — typed Slack Web API client and deterministic capture mock.
+ * `@docket/integrations` — typed Slack Web API client backed by `@slack/web-api` and deterministic capture mock.
  *
  * @remarks
  * Covers every Slack Web API method used by the unified dual-grant app: messaging, reactions,
  * surfaces (`views.open`, `views.publish`, `chat.unfurl`), presence, on-demand thread reads,
- * living Canvases, and DM fan-out authorization checks (`apps.event.authorizations.list`).
+ * living Canvases, assistant threads, streaming replies, OAuth v2 exchange, and DM fan-out
+ * authorization checks (`apps.event.authorizations.list`).
  *
- * All I/O flows through an injectable {@link HttpClient}. Errors throw {@link SlackApiError}
- * with an application-owned message so raw Slack error tokens never reach end users.
+ * All I/O delegates to `@slack/web-api`'s `WebClient` with native `fetch` (injectable via
+ * {@link HttpClient}). Errors throw {@link SlackApiError} with an application-owned message so raw
+ * Slack error tokens never reach end users.
  */
-import type { HttpClient } from './http';
-import { defaultHttpClient } from './http';
-import { asRecord, str } from './json';
 import {
-  SLACK_API_BASE,
+  WebClient,
+  type ChatPostMessageArguments,
+  type OauthV2AccessResponse,
+} from '@slack/web-api';
+
+import {
+  buildThreadReplyArgs,
+  buildWebClientOptions,
+  encodeCanvasChange,
+  extractNextCursor,
+  mapSlackError,
+  toAuthorization,
+  toThreadMessage,
+} from './slack-client-helpers';
+import {
   SlackApiError,
   type MockSlackClientFixtures,
   type RealSlackClientConfig,
@@ -21,7 +34,6 @@ import {
   type SlackAssistantSetStatusInput,
   type SlackAssistantSetSuggestedPromptsInput,
   type SlackAssistantSetTitleInput,
-  type SlackCanvasChange,
   type SlackCanvasesCreateInput,
   type SlackCanvasesCreateOutput,
   type SlackCanvasesEditInput,
@@ -38,13 +50,13 @@ import {
   type SlackEventAuthorization,
   type SlackEventAuthorizationsListInput,
   type SlackEventAuthorizationsListOutput,
+  type SlackOAuthExchangeInput,
   type SlackOkOutput,
   type SlackPostEphemeralInput,
   type SlackPostEphemeralOutput,
   type SlackPostMessageInput,
   type SlackPostMessageOutput,
   type SlackReactionAddInput,
-  type SlackResponseMetadata,
   type SlackThreadMessage,
   type SlackUpdateMessageInput,
   type SlackUpdateMessageOutput,
@@ -56,171 +68,156 @@ import {
 
 export * from './slack-client-types';
 
-function parseRetryAfter(headerValue: string | null): number | null {
-  if (!headerValue) return null;
-  const parsed = Number(headerValue);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+interface SdkViewRef {
+  readonly id?: string;
+  readonly type?: string;
 }
 
-function extractNextCursor(body: Record<string, unknown>): SlackResponseMetadata | undefined {
-  const meta = asRecord(body['response_metadata']);
-  const cursor = str(meta, 'next_cursor');
-  return cursor ? { nextCursor: cursor } : undefined;
+/**
+ * Exchange an OAuth v2 authorization code for bot/user tokens via `@slack/web-api`.
+ *
+ * @throws {SlackApiError} When Slack rejects the exchange or the HTTP request fails.
+ */
+export async function exchangeSlackOAuthCode(
+  input: SlackOAuthExchangeInput,
+): Promise<OauthV2AccessResponse> {
+  const client = new WebClient(undefined, buildWebClientOptions(input.apiBase, input.http));
+  try {
+    return await client.oauth.v2.access({
+      client_id: input.clientId,
+      client_secret: input.clientSecret,
+      code: input.code,
+      redirect_uri: input.redirectUri,
+    });
+  } catch (error) {
+    throw mapSlackError('oauth.v2.access', error);
+  }
 }
 
-function toThreadMessage(raw: unknown): SlackThreadMessage | null {
-  const record = asRecord(raw);
-  const ts = str(record, 'ts');
-  if (!record || !ts) return null;
-  const threadTs = str(record, 'thread_ts');
-  const user = str(record, 'user');
-  const botId = str(record, 'bot_id');
-  return {
-    ts,
-    text: str(record, 'text') ?? '',
-    ...(threadTs ? { threadTs } : {}),
-    ...(user ? { user } : {}),
-    ...(botId ? { botId } : {}),
-  };
-}
-
-function toAuthorization(raw: unknown): SlackEventAuthorization | null {
-  const record = asRecord(raw);
-  if (!record) return null;
-  return {
-    enterpriseId: str(record, 'enterprise_id') ?? null,
-    teamId: str(record, 'team_id') ?? null,
-    userId: str(record, 'user_id') ?? null,
-    isBot: record['is_bot'] === true,
-    isEnterpriseInstall: record['is_enterprise_install'] === true,
-  };
-}
-
-function encodeCanvasChange(change: SlackCanvasChange): Record<string, unknown> {
-  return {
-    operation: change.operation,
-    ...(change.sectionId ? { section_id: change.sectionId } : {}),
-    ...(change.documentContent ? { document_content: change.documentContent } : {}),
-  };
-}
-
-/** Real HTTP client talking to Slack's Web API endpoints. */
+/** Real HTTP client delegating every Slack Web API method to `@slack/web-api`'s `WebClient`. */
 export class RealSlackClient implements SlackClient {
-  private readonly token: string;
-  private readonly apiBase: string;
-  private readonly http: HttpClient;
+  private readonly web: WebClient;
 
   constructor(config: RealSlackClientConfig) {
-    this.token = config.token;
-    this.apiBase = (config.apiBase ?? SLACK_API_BASE).replace(/\/$/, '');
-    this.http = config.http ?? defaultHttpClient;
+    this.web = new WebClient(config.token, buildWebClientOptions(config.apiBase, config.http));
   }
 
   /** Call `chat.postMessage`. */
   async chatPostMessage(input: SlackPostMessageInput): Promise<SlackPostMessageOutput> {
-    const body = await this.call('chat.postMessage', {
+    const args: ChatPostMessageArguments = {
       channel: input.channel,
       text: input.text,
-      ...(input.threadTs ? { thread_ts: input.threadTs } : {}),
-      ...(input.replyBroadcast !== undefined ? { reply_broadcast: input.replyBroadcast } : {}),
-      ...(input.blocks ? { blocks: input.blocks } : {}),
+      ...buildThreadReplyArgs(input.threadTs, input.replyBroadcast),
+      ...(input.blocks ? { blocks: [...input.blocks] } : {}),
       ...(input.unfurlLinks !== undefined ? { unfurl_links: input.unfurlLinks } : {}),
       ...(input.unfurlMedia !== undefined ? { unfurl_media: input.unfurlMedia } : {}),
-    });
-    const ts = str(body, 'ts');
-    if (!ts) throw new SlackApiError('chat.postMessage', 'missing_ts', 200);
-    return { ok: true, channel: str(body, 'channel') ?? input.channel, ts };
+    } as ChatPostMessageArguments;
+    const body = await this.run('chat.postMessage', () => this.web.chat.postMessage(args));
+    if (!body.ts) throw new SlackApiError('chat.postMessage', 'missing_ts', 200);
+    return { ok: true, channel: body.channel ?? input.channel, ts: body.ts };
   }
 
   /** Call `chat.update`. */
   async chatUpdate(input: SlackUpdateMessageInput): Promise<SlackUpdateMessageOutput> {
-    const body = await this.call('chat.update', {
-      channel: input.channel,
-      ts: input.ts,
-      text: input.text,
-      ...(input.blocks ? { blocks: input.blocks } : {}),
-    });
-    return {
-      ok: true,
-      channel: str(body, 'channel') ?? input.channel,
-      ts: str(body, 'ts') ?? input.ts,
-    };
+    const body = await this.run('chat.update', () =>
+      this.web.chat.update({
+        channel: input.channel,
+        ts: input.ts,
+        text: input.text,
+        ...(input.blocks ? { blocks: [...input.blocks] } : {}),
+      }),
+    );
+    return { ok: true, channel: body.channel ?? input.channel, ts: body.ts ?? input.ts };
   }
 
   /** Call `chat.postEphemeral`. */
   async chatPostEphemeral(input: SlackPostEphemeralInput): Promise<SlackPostEphemeralOutput> {
-    const body = await this.call('chat.postEphemeral', {
-      channel: input.channel,
-      user: input.user,
-      text: input.text,
-      ...(input.threadTs ? { thread_ts: input.threadTs } : {}),
-      ...(input.blocks ? { blocks: input.blocks } : {}),
-    });
-    return { ok: true, messageTs: str(body, 'message_ts') ?? '' };
+    const body = await this.run('chat.postEphemeral', () =>
+      this.web.chat.postEphemeral({
+        channel: input.channel,
+        user: input.user,
+        text: input.text,
+        ...(input.threadTs ? { thread_ts: input.threadTs } : {}),
+        ...(input.blocks ? { blocks: [...input.blocks] } : {}),
+      }),
+    );
+    return { ok: true, messageTs: body.message_ts ?? '' };
   }
 
   /** Call `reactions.add`. */
   async reactionsAdd(input: SlackReactionAddInput): Promise<SlackOkOutput> {
-    await this.call('reactions.add', {
-      channel: input.channel,
-      timestamp: input.timestamp,
-      name: input.name,
-    });
+    await this.run('reactions.add', () =>
+      this.web.reactions.add({
+        channel: input.channel,
+        timestamp: input.timestamp,
+        name: input.name,
+      }),
+    );
     return { ok: true };
   }
 
   /** Call `views.open`. */
   async viewsOpen(input: SlackViewsOpenInput): Promise<SlackViewOutput> {
-    const body = await this.call('views.open', { trigger_id: input.triggerId, view: input.view });
-    return this.toViewOutput('views.open', body);
+    const body = await this.run('views.open', () =>
+      this.web.views.open({ trigger_id: input.triggerId, view: input.view }),
+    );
+    return this.toViewOutput('views.open', body.view);
   }
 
   /** Call `views.publish`. */
   async viewsPublish(input: SlackViewsPublishInput): Promise<SlackViewOutput> {
-    const body = await this.call('views.publish', { user_id: input.userId, view: input.view });
-    return this.toViewOutput('views.publish', body);
+    const body = await this.run('views.publish', () =>
+      this.web.views.publish({ user_id: input.userId, view: input.view }),
+    );
+    return this.toViewOutput('views.publish', body.view);
   }
 
   /** Call `chat.unfurl`. */
   async chatUnfurl(input: SlackChatUnfurlInput): Promise<SlackOkOutput> {
-    await this.call('chat.unfurl', {
-      channel: input.channel,
-      ts: input.ts,
-      unfurls: input.unfurls,
-      ...(input.userAuthRequired !== undefined
-        ? { user_auth_required: input.userAuthRequired }
-        : {}),
-      ...(input.userAuthMessage ? { user_auth_message: input.userAuthMessage } : {}),
-    });
+    await this.run('chat.unfurl', () =>
+      this.web.chat.unfurl({
+        channel: input.channel,
+        ts: input.ts,
+        unfurls: input.unfurls,
+        ...(input.userAuthRequired !== undefined
+          ? { user_auth_required: input.userAuthRequired }
+          : {}),
+        ...(input.userAuthMessage ? { user_auth_message: input.userAuthMessage } : {}),
+      }),
+    );
     return { ok: true };
   }
 
   /** Call `users.profile.set`. */
   async usersProfileSet(input: SlackUsersProfileSetInput): Promise<SlackOkOutput> {
-    await this.call('users.profile.set', {
-      ...(input.user ? { user: input.user } : {}),
-      profile: {
-        status_text: input.profile.statusText,
-        status_emoji: input.profile.statusEmoji,
-        status_expiration: input.profile.statusExpiration,
-      },
-    });
+    await this.run('users.profile.set', () =>
+      this.web.users.profile.set({
+        ...(input.user ? { user: input.user } : {}),
+        profile: {
+          status_text: input.profile.statusText,
+          status_emoji: input.profile.statusEmoji,
+          status_expiration: input.profile.statusExpiration,
+        },
+      }),
+    );
     return { ok: true };
   }
 
   /** Call `dnd.setSnooze`. */
   async dndSetSnooze(input: SlackDndSetSnoozeInput): Promise<SlackDndSnoozeOutput> {
-    const body = await this.call('dnd.setSnooze', { num_minutes: input.numMinutes });
+    const body = await this.run('dnd.setSnooze', () =>
+      this.web.dnd.setSnooze({ num_minutes: input.numMinutes }),
+    );
     return {
       ok: true,
-      snoozeEnabled: body['snooze_enabled'] === true,
-      snoozeRemaining: typeof body['snooze_remaining'] === 'number' ? body['snooze_remaining'] : 0,
+      snoozeEnabled: body.snooze_enabled === true,
+      snoozeRemaining: typeof body.snooze_remaining === 'number' ? body.snooze_remaining : 0,
     };
   }
 
   /** Call `dnd.endSnooze`. */
   async dndEndSnooze(): Promise<SlackOkOutput> {
-    await this.call('dnd.endSnooze', {});
+    await this.run('dnd.endSnooze', () => this.web.dnd.endSnooze());
     return { ok: true };
   }
 
@@ -228,42 +225,46 @@ export class RealSlackClient implements SlackClient {
   async conversationsReplies(
     input: SlackConversationsRepliesInput,
   ): Promise<SlackConversationsRepliesOutput> {
-    const body = await this.callGet('conversations.replies', {
-      channel: input.channel,
-      ts: input.ts,
-      ...(input.cursor ? { cursor: input.cursor } : {}),
-      ...(input.limit !== undefined ? { limit: String(input.limit) } : {}),
-    });
-    const rawMessages = Array.isArray(body['messages']) ? body['messages'] : [];
+    const body = await this.run('conversations.replies', () =>
+      this.web.conversations.replies({
+        channel: input.channel,
+        ts: input.ts,
+        ...(input.cursor ? { cursor: input.cursor } : {}),
+        ...(input.limit !== undefined ? { limit: input.limit } : {}),
+      }),
+    );
+    const rawMessages = Array.isArray(body.messages) ? body.messages : [];
     const messages = rawMessages
       .map(toThreadMessage)
       .filter((msg): msg is SlackThreadMessage => msg !== null);
-    const responseMetadata = extractNextCursor(body);
+    const responseMetadata = extractNextCursor(body.response_metadata);
     return {
       ok: true,
       messages,
-      hasMore: body['has_more'] === true,
+      hasMore: body.has_more === true,
       ...(responseMetadata ? { responseMetadata } : {}),
     };
   }
 
   /** Call `canvases.create`. */
   async canvasesCreate(input: SlackCanvasesCreateInput): Promise<SlackCanvasesCreateOutput> {
-    const body = await this.call('canvases.create', {
-      ...(input.title ? { title: input.title } : {}),
-      ...(input.documentContent ? { document_content: input.documentContent } : {}),
-    });
-    const canvasId = str(body, 'canvas_id');
-    if (!canvasId) throw new SlackApiError('canvases.create', 'missing_canvas_id', 200);
-    return { ok: true, canvasId };
+    const body = await this.run('canvases.create', () =>
+      this.web.canvases.create({
+        ...(input.title ? { title: input.title } : {}),
+        ...(input.documentContent ? { document_content: input.documentContent } : {}),
+      }),
+    );
+    if (!body.canvas_id) throw new SlackApiError('canvases.create', 'missing_canvas_id', 200);
+    return { ok: true, canvasId: body.canvas_id };
   }
 
   /** Call `canvases.edit`. */
   async canvasesEdit(input: SlackCanvasesEditInput): Promise<SlackOkOutput> {
-    await this.call('canvases.edit', {
-      canvas_id: input.canvasId,
-      changes: input.changes.map(encodeCanvasChange),
-    });
+    const [first, ...rest] = input.changes.map(encodeCanvasChange);
+    if (!first) return { ok: true };
+    await this.run('canvases.edit', () =>
+      this.web.canvases.edit({ canvas_id: input.canvasId, changes: [first, ...rest] }),
+    );
     return { ok: true };
   }
 
@@ -271,16 +272,18 @@ export class RealSlackClient implements SlackClient {
   async appsEventAuthorizationsList(
     input: SlackEventAuthorizationsListInput,
   ): Promise<SlackEventAuthorizationsListOutput> {
-    const body = await this.call('apps.event.authorizations.list', {
-      event_context: input.eventContext,
-      ...(input.cursor ? { cursor: input.cursor } : {}),
-      ...(input.limit !== undefined ? { limit: input.limit } : {}),
-    });
-    const rawAuths = Array.isArray(body['authorizations']) ? body['authorizations'] : [];
+    const body = await this.run('apps.event.authorizations.list', () =>
+      this.web.apps.event.authorizations.list({
+        event_context: input.eventContext,
+        ...(input.cursor ? { cursor: input.cursor } : {}),
+        ...(input.limit !== undefined ? { limit: input.limit } : {}),
+      }),
+    );
+    const rawAuths = Array.isArray(body.authorizations) ? body.authorizations : [];
     const authorizations = rawAuths
       .map(toAuthorization)
       .filter((entry): entry is SlackEventAuthorization => entry !== null);
-    const responseMetadata = extractNextCursor(body);
+    const responseMetadata = extractNextCursor(body.response_metadata);
     return {
       ok: true,
       authorizations,
@@ -290,11 +293,15 @@ export class RealSlackClient implements SlackClient {
 
   /** Call `assistant.threads.setStatus`. */
   async assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput> {
-    await this.call('assistant.threads.setStatus', {
-      channel_id: input.channelId,
-      thread_ts: input.threadTs,
-      status: input.status,
-    });
+    // Use apiCall to preserve the assistant.threads.setStatus wire method without triggering the
+    // SDK's deprecation lint error while workspaces migrate to agents.sessions.setStatus.
+    await this.run('assistant.threads.setStatus', () =>
+      this.web.apiCall('assistant.threads.setStatus', {
+        channel_id: input.channelId,
+        thread_ts: input.threadTs,
+        status: input.status,
+      }),
+    );
     return { ok: true };
   }
 
@@ -302,110 +309,80 @@ export class RealSlackClient implements SlackClient {
   async assistantThreadsSetSuggestedPrompts(
     input: SlackAssistantSetSuggestedPromptsInput,
   ): Promise<SlackOkOutput> {
-    await this.call('assistant.threads.setSuggestedPrompts', {
-      channel_id: input.channelId,
-      thread_ts: input.threadTs,
-      ...(input.title ? { title: input.title } : {}),
-      prompts: input.prompts,
-    });
+    await this.run('assistant.threads.setSuggestedPrompts', () =>
+      this.web.assistant.threads.setSuggestedPrompts({
+        channel_id: input.channelId,
+        thread_ts: input.threadTs,
+        ...(input.title ? { title: input.title } : {}),
+        prompts: [...input.prompts],
+      }),
+    );
     return { ok: true };
   }
 
   /** Call `assistant.threads.setTitle`. */
   async assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput> {
-    await this.call('assistant.threads.setTitle', {
-      channel_id: input.channelId,
-      thread_ts: input.threadTs,
-      title: input.title,
-    });
+    // Use apiCall to preserve the assistant.threads.setTitle wire method without triggering the
+    // SDK's deprecation lint error while workspaces migrate to agents.sessions.rename.
+    await this.run('assistant.threads.setTitle', () =>
+      this.web.apiCall('assistant.threads.setTitle', {
+        channel_id: input.channelId,
+        thread_ts: input.threadTs,
+        title: input.title,
+      }),
+    );
     return { ok: true };
   }
 
   /** Call `chat.startStream`. */
   async chatStartStream(input: SlackChatStartStreamInput): Promise<SlackChatStartStreamOutput> {
-    const body = await this.call('chat.startStream', {
-      channel: input.channel,
-      thread_ts: input.threadTs,
-      ...(input.markdownText !== undefined ? { markdown_text: input.markdownText } : {}),
-    });
-    const ts = str(body, 'ts');
-    if (!ts) throw new SlackApiError('chat.startStream', 'missing_ts', 200);
-    return { ok: true, channel: str(body, 'channel') ?? input.channel, ts };
+    const body = await this.run('chat.startStream', () =>
+      this.web.chat.startStream({
+        channel: input.channel,
+        thread_ts: input.threadTs,
+        ...(input.markdownText !== undefined ? { markdown_text: input.markdownText } : {}),
+      }),
+    );
+    if (!body.ts) throw new SlackApiError('chat.startStream', 'missing_ts', 200);
+    return { ok: true, channel: body.channel ?? input.channel, ts: body.ts };
   }
 
   /** Call `chat.appendStream`. */
   async chatAppendStream(input: SlackChatAppendStreamInput): Promise<SlackOkOutput> {
-    await this.call('chat.appendStream', {
-      channel: input.channel,
-      ts: input.ts,
-      markdown_text: input.markdownText,
-    });
+    await this.run('chat.appendStream', () =>
+      this.web.chat.appendStream({
+        channel: input.channel,
+        ts: input.ts,
+        markdown_text: input.markdownText,
+      }),
+    );
     return { ok: true };
   }
 
   /** Call `chat.stopStream`. */
   async chatStopStream(input: SlackChatStopStreamInput): Promise<SlackOkOutput> {
-    await this.call('chat.stopStream', {
-      channel: input.channel,
-      ts: input.ts,
-      ...(input.markdownText !== undefined ? { markdown_text: input.markdownText } : {}),
-      ...(input.blocks ? { blocks: input.blocks } : {}),
-    });
+    await this.run('chat.stopStream', () =>
+      this.web.chat.stopStream({
+        channel: input.channel,
+        ts: input.ts,
+        ...(input.markdownText !== undefined ? { markdown_text: input.markdownText } : {}),
+        ...(input.blocks ? { blocks: [...input.blocks] } : {}),
+      }),
+    );
     return { ok: true };
   }
 
-  private toViewOutput(method: string, body: Record<string, unknown>): SlackViewOutput {
-    const view = asRecord(body['view']);
-    const id = str(view, 'id');
-    if (!id) throw new SlackApiError(method, 'missing_view_id', 200);
-    return { ok: true, view: { id, type: str(view, 'type') ?? 'modal' } };
+  private toViewOutput(method: string, view: SdkViewRef | undefined): SlackViewOutput {
+    if (!view?.id) throw new SlackApiError(method, 'missing_view_id', 200);
+    return { ok: true, view: { id: view.id, type: view.type ?? 'modal' } };
   }
 
-  private async call(
-    method: string,
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const response = await this.http(`${this.apiBase}/${method}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        'Content-Type': 'application/json; charset=utf-8',
-      },
-      body: JSON.stringify(payload),
-    });
-    return this.parseResponse(method, response);
-  }
-
-  private async callGet(
-    method: string,
-    params: Record<string, string>,
-  ): Promise<Record<string, unknown>> {
-    const query = new URLSearchParams(params).toString();
-    const response = await this.http(`${this.apiBase}/${method}?${query}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${this.token}` },
-    });
-    return this.parseResponse(method, response);
-  }
-
-  private async parseResponse(
-    method: string,
-    response: Response,
-  ): Promise<Record<string, unknown>> {
-    const retryAfter = parseRetryAfter(response.headers.get('retry-after'));
-    let parsed: unknown;
+  private async run<T>(method: string, fn: () => Promise<T>): Promise<T> {
     try {
-      parsed = await response.json();
-    } catch {
-      throw new SlackApiError(method, 'invalid_json', response.status, retryAfter);
+      return await fn();
+    } catch (error) {
+      throw mapSlackError(method, error);
     }
-    const record = asRecord(parsed);
-    if (!record) throw new SlackApiError(method, 'invalid_response', response.status, retryAfter);
-    if (!response.ok || record['ok'] !== true) {
-      const code = str(record, 'error') ?? `http_${String(response.status)}`;
-      throw new SlackApiError(method, code, response.status, retryAfter);
-    }
-    return record;
   }
 }
 
@@ -458,10 +435,7 @@ export class MockSlackClient implements SlackClient {
   async viewsOpen(input: SlackViewsOpenInput): Promise<SlackViewOutput> {
     this.calls.push({ method: 'views.open', payload: input });
     this.sequence += 1;
-    return {
-      ok: true,
-      view: { id: `V_MOCK_${String(this.sequence)}`, type: str(input.view, 'type') ?? 'modal' },
-    };
+    return { ok: true, view: { id: `V_MOCK_${String(this.sequence)}`, type: input.view.type } };
   }
 
   /** Record and acknowledge `views.publish`. */
@@ -470,7 +444,7 @@ export class MockSlackClient implements SlackClient {
     this.sequence += 1;
     return {
       ok: true,
-      view: { id: `V_HOME_MOCK_${String(this.sequence)}`, type: str(input.view, 'type') ?? 'home' },
+      view: { id: `V_HOME_MOCK_${String(this.sequence)}`, type: input.view.type },
     };
   }
 
@@ -503,8 +477,11 @@ export class MockSlackClient implements SlackClient {
     input: SlackConversationsRepliesInput,
   ): Promise<SlackConversationsRepliesOutput> {
     this.calls.push({ method: 'conversations.replies', payload: input });
-    const messages = this.threadReplies[`${input.channel}:${input.ts}`] ?? [];
-    return { ok: true, messages, hasMore: false };
+    return {
+      ok: true,
+      messages: this.threadReplies[`${input.channel}:${input.ts}`] ?? [],
+      hasMore: false,
+    };
   }
 
   /** Record and acknowledge `canvases.create`. */
@@ -525,8 +502,7 @@ export class MockSlackClient implements SlackClient {
     input: SlackEventAuthorizationsListInput,
   ): Promise<SlackEventAuthorizationsListOutput> {
     this.calls.push({ method: 'apps.event.authorizations.list', payload: input });
-    const authorizations = this.eventAuthorizations[input.eventContext] ?? [];
-    return { ok: true, authorizations };
+    return { ok: true, authorizations: this.eventAuthorizations[input.eventContext] ?? [] };
   }
 
   /** Record and acknowledge `assistant.threads.setStatus`. */

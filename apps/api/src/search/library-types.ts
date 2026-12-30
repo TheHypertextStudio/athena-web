@@ -15,6 +15,8 @@ const DOCUMENT_MIME_TYPES: readonly string[] = [
   'text/markdown',
   'text/plain',
   'text/rtf',
+  'text/vnd.mermaid',
+  'text/x-mermaid',
 ];
 
 /** Whether a MIME type names a document, ignoring parameters such as `charset`. */

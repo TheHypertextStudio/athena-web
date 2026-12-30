@@ -4,8 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import mermaid from 'mermaid';
+import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import { MermaidBlock } from '@/components/editor/mermaid-block';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
+import { makeQueryWrapper } from '../../support/query';
 
 vi.mock('mermaid', () => ({
   default: {
@@ -35,6 +37,7 @@ describe('MermaidBlock', () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText('BROKEN diagram')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open diagram in panel' })).not.toBeInTheDocument();
   });
 
   it('respects explicit light data-theme even when OS prefers dark', async () => {
@@ -64,6 +67,47 @@ describe('MermaidBlock', () => {
       delete document.documentElement.dataset['theme'];
       mediaSpy.mockRestore();
     }
+  });
+
+  it('opens the shared MermaidViewer in a pop-out panel with zoom and Source controls', async () => {
+    render(<MermaidBlock code="flowchart LR\n  A --> B" />);
+    expect(await screen.findByText('Ship')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open diagram in panel' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(await screen.findAllByText('Ship')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeInTheDocument();
+
+    const sourceRadio = screen.getAllByRole('radio', { name: 'Source' }).at(-1);
+    if (!sourceRadio) throw new Error('Expected Source radio button inside panel dialog');
+    await userEvent.click(sourceRadio);
+    expect(screen.getByText(/flowchart LR/)).toBeInTheDocument();
+  });
+
+  it('keeps the pop-out panel mounted when opened from an editable FreeformTextEditor', async () => {
+    const { wrapper: Wrapper } = makeQueryWrapper();
+    render(
+      <Wrapper>
+        <FreeformTextEditor
+          value={'```mermaid\nflowchart LR\n  A --> B\n```'}
+          onChange={vi.fn()}
+          placeholder="Write"
+          ariaLabel="Description"
+        />
+      </Wrapper>,
+    );
+
+    expect(await screen.findByText('Ship')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open diagram in panel' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(await screen.findAllByText('Ship')).toHaveLength(2);
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 0);
+    });
+    expect(screen.getByRole('dialog')).toBe(dialog);
   });
 });
 

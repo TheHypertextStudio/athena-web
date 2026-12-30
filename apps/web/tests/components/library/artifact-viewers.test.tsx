@@ -1,4 +1,5 @@
 import {
+  Blueprint,
   FileGeneric,
   FileImage,
   FilePdf,
@@ -16,12 +17,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DocxViewer } from '@/components/library/viewers/docx-viewer';
 import { isMarkdownFile, MarkdownViewer } from '@/components/library/viewers/markdown-viewer';
+import { isMermaidFile, MermaidViewer } from '@/components/library/viewers/mermaid-viewer';
 import { SlideDeckViewer } from '@/components/library/viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from '@/components/library/viewers/spreadsheet-viewer';
 import { ResourceDetails } from '@/components/library/resource-details';
 import { fileFormatIcon } from '@/components/library/resource-icon';
 import { ResourceSurface } from '@/components/library/resource-surface';
 import type { LibraryItem } from '@/components/library/resource-item-data';
+
+vi.mock('mermaid', () => ({
+  default: {
+    initialize: vi.fn(),
+    parse: vi.fn(async (code: string) => {
+      if (code.includes('BROKEN')) throw new Error('syntax error');
+    }),
+    render: vi.fn(async () => ({
+      svg: '<svg role="img" aria-label="Rendered diagram"><text>Pipeline</text></svg>',
+    })),
+  },
+}));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -311,5 +325,60 @@ describe('artifact viewers', () => {
     expect(fileFormatIcon('video/mp4', 'demo.mp4')).toBe(FileVideo);
     expect(fileFormatIcon('audio/wav', 'note.wav')).toBe(SoundWave);
     expect(fileFormatIcon('application/zip', 'archive.zip')).toBe(FileGeneric);
+    expect(fileFormatIcon('text/vnd.mermaid', 'architecture.mmd')).toBe(Blueprint);
+    expect(fileFormatIcon('application/octet-stream', 'flow.mermaid')).toBe(Blueprint);
+  });
+
+  it('renders standalone .mmd files through the unified ResourceSurface header and falls back on error', async () => {
+    expect(isMermaidFile('text/vnd.mermaid', 'architecture.mmd')).toBe(true);
+    expect(isMermaidFile('text/plain; charset=utf-8', 'flow.MERMAID')).toBe(true);
+    expect(isMermaidFile('text/plain', 'notes.txt')).toBe(false);
+
+    mockBytesResponse(strToU8('flowchart LR\n  A --> B'));
+    const item = {
+      orgId: 'org_1',
+      id: 'att_mmd',
+      title: 'System-Architecture.mmd',
+      sourceUrl: null,
+      description: null,
+      updatedAt: new Date().toISOString(),
+      usedIn: [{ kind: 'project', id: 'p1', title: 'Platform Launch' }],
+      usedBy: { total: 0, groups: [] },
+      excerpt: null,
+      metadata: {
+        kind: 'file',
+        subjectType: 'project',
+        subjectId: 'p1',
+        fileName: 'System-Architecture.mmd',
+        mimeType: 'text/vnd.mermaid',
+        byteSize: 25,
+        downloadUrl: '/v1/orgs/org1/architecture.mmd',
+      },
+    } as unknown as LibraryItem;
+
+    const { container, unmount } = render(
+      <TooltipProvider>
+        <ResourceSurface item={item} Heading="h1" />
+      </TooltipProvider>,
+    );
+
+    expect(await screen.findByText('Pipeline')).toBeInTheDocument();
+    const header = container.querySelector('header');
+    expect(header).toHaveTextContent('System-Architecture.mmd');
+    expect(header).toHaveTextContent('Diagram');
+    expect(header).toHaveTextContent('Source');
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Copy diagram source' }));
+    expect(header?.querySelector('svg[data-testid="ArchitectureOutlinedIcon"]')).not.toBeNull();
+    unmount();
+
+    mockBytesResponse(strToU8('nope'), 500);
+    render(
+      <MermaidViewer downloadUrl="/v1/orgs/org1/broken.mmd" title="Broken" fileName="broken.mmd" />,
+    );
+    expect(await screen.findByText('Could not preview this diagram.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Download/i })).toHaveAttribute(
+      'href',
+      '/v1/orgs/org1/broken.mmd',
+    );
   });
 });

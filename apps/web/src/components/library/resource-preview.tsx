@@ -11,6 +11,7 @@ import type { LibraryFileMetadata, LibraryItem } from './resource-item-data';
 import { DocxViewer } from './viewers/docx-viewer';
 import { resolveApprovedEmbed } from './viewers/embed-registry';
 import { isMarkdownFile, MarkdownViewer } from './viewers/markdown-viewer';
+import { isMermaidFile, MermaidViewer } from './viewers/mermaid-viewer';
 import { PdfViewer } from './viewers/pdf-viewer';
 import { SlideDeckViewer } from './viewers/slide-deck-viewer';
 import { SpreadsheetViewer } from './viewers/spreadsheet-viewer';
@@ -150,6 +151,9 @@ function renderDocumentViewer(
   fileName: string,
   title: string,
 ): JSX.Element | null {
+  if (isMermaidFile(mimeType, fileName)) {
+    return <MermaidViewer downloadUrl={downloadUrl} title={title} fileName={fileName} />;
+  }
   if (isMarkdownFile(mimeType, fileName)) {
     return <MarkdownViewer downloadUrl={downloadUrl} title={title} fileName={fileName} />;
   }

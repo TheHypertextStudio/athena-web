@@ -2,6 +2,7 @@
 
 /** Shared frame, utility bar, loading skeleton, and fallback states for inline artifact viewers. */
 import { InlineBanner } from '@docket/ui/components';
+import { cn } from '@docket/ui';
 import { Download } from '@docket/ui/icons';
 import { Button, Separator, Skeleton, Surface } from '@docket/ui/primitives';
 import type { JSX, KeyboardEventHandler, ReactNode } from 'react';
@@ -33,6 +34,12 @@ export interface ArtifactFrameProps {
   readonly ariaLabel: string;
   /** Optional keyboard handler for pager navigation when focused. */
   readonly onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
+  /** Surface tone used when rendered inline outside a bleed host (default `'card'`). */
+  readonly surfaceTone?: 'card' | 'page' | undefined;
+  /** Surface shape used when rendered inline outside a bleed host (default `'medium'`). */
+  readonly surfaceShape?: 'small' | 'medium' | undefined;
+  /** Extra classes applied to the inline frame container when not in bleed mode. */
+  readonly className?: string | undefined;
 }
 
 /** Props for {@link ArtifactFallback}. */
@@ -47,7 +54,18 @@ export interface ArtifactFallbackProps {
 
 /** Render the uniform compact utility bar + content surface shared by every artifact viewer. */
 export function ArtifactFrame(props: ArtifactFrameProps): JSX.Element {
-  const { meta, controls, actions, children, footer, ariaLabel, onKeyDown } = props;
+  const {
+    meta,
+    controls,
+    actions,
+    children,
+    footer,
+    ariaLabel,
+    onKeyDown,
+    surfaceTone = 'card',
+    surfaceShape = 'medium',
+    className,
+  } = props;
   const host = useViewerHost();
   if (host.bleed) {
     return (
@@ -63,12 +81,15 @@ export function ArtifactFrame(props: ArtifactFrameProps): JSX.Element {
   return (
     <Surface
       as="section"
-      tone="card"
-      shape="medium"
+      tone={surfaceTone}
+      shape={surfaceShape}
       aria-label={ariaLabel}
       tabIndex={onKeyDown ? 0 : undefined}
       onKeyDown={onKeyDown}
-      className="focus-visible:ring-primary @container flex min-w-0 flex-col overflow-hidden outline-none focus-visible:ring-2"
+      className={cn(
+        'focus-visible:ring-primary @container flex min-w-0 flex-col overflow-hidden outline-none focus-visible:ring-2',
+        className,
+      )}
     >
       {showHeader ? (
         <>

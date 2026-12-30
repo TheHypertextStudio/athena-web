@@ -4,6 +4,7 @@ import { Button, Select } from '@docket/ui/primitives';
 import type { JSX, ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { LiveAnnouncement } from '@/components/live-announcement';
 import { useCopyFeedback } from '@/lib/use-copy-feedback';
 
 import { CODE_LANGUAGES, codeLanguage, codeLanguageLabel } from './code-languages';
@@ -100,9 +101,7 @@ export function CodeBlockFrame({
         </Button>
       </div>
       <pre className="text-body-small m-0 overflow-x-auto p-4 font-mono">{children}</pre>
-      <p aria-live="polite" aria-atomic="true" className="sr-only" contentEditable={false}>
-        {announcement}
-      </p>
+      <LiveAnnouncement message={announcement} />
     </div>
   );
 }

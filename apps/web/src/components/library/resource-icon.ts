@@ -1,6 +1,7 @@
 /** Canonical format and resource-kind icon resolution shared across Library, attachments, and prose. */
 import type { AttachmentKind } from '@docket/work/attachment-contract';
 import {
+  Blueprint,
   Calendar,
   FileGeneric,
   FileImage,
@@ -83,6 +84,11 @@ const FILE_ICON_RULES: readonly FileIconRule[] = [
     icon: FileSpreadsheet,
     mimeTokens: ['spreadsheetml', 'excel', 'text/csv', 'text/tab-separated-values'],
     extensions: ['.xlsx', '.xls', '.csv', '.tsv'],
+  },
+  {
+    icon: Blueprint,
+    mimeTokens: ['text/vnd.mermaid', 'application/vnd.mermaid', 'text/x-mermaid'],
+    extensions: ['.mmd', '.mermaid'],
   },
   {
     icon: FileText,

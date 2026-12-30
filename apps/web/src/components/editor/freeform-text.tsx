@@ -39,7 +39,7 @@ import { useDocumentImageUpload } from '@/lib/use-document-image-upload';
 
 import { useSlashCommands } from './use-slash-commands';
 import { createCodeBlockExtension } from './code-block-extension';
-import CodeBlockNodeView from './code-block-node-view';
+import CodeBlockNodeView, { shouldStopCodeBlockEvent } from './code-block-node-view';
 import { DocumentFigureActionsContext, DocumentFigureNodeView } from './document-figure-node-view';
 import { createDocumentFigureExtension } from './document-figure-extension';
 import { createDocumentMediaExtension } from './document-media-extension';
@@ -337,7 +337,9 @@ export function FreeformTextEditor({
         codeBlock: false,
         code: { HTMLAttributes: { 'data-inline-code': '' } },
       }),
-      createCodeBlockExtension(ReactNodeViewRenderer(CodeBlockNodeView)),
+      createCodeBlockExtension(
+        ReactNodeViewRenderer(CodeBlockNodeView, { stopEvent: shouldStopCodeBlockEvent }),
+      ),
       TaskList,
       TaskItem.configure({ nested: true }),
       // `- [ ] ` is the Markdown spelling bodies are stored in; see the extension's remarks.

@@ -20,7 +20,8 @@
  * the top of the plot rather than painting over the dates.
  */
 import { cn } from '@docket/ui';
-import type { JSX } from 'react';
+import type * as React from 'react';
+import { type JSX, type PointerEvent as ReactPointerEvent, useCallback, useRef } from 'react';
 
 import { type TimeScale, bandLabel, pct } from './time-scale';
 
@@ -75,6 +76,8 @@ export interface TimelineAxisProps {
   scale: TimeScale;
   /** The today rule's offset as a percentage, or `null` when today is outside the window. */
   todayLeft: number | null;
+  /** Optional pan callback (fraction of the window) when the user drags the axis ruler. */
+  onPan?: (fraction: number) => void;
 }
 
 /**
@@ -83,11 +86,18 @@ export interface TimelineAxisProps {
  * @param props - The {@link TimelineAxisProps}.
  * @returns the rendered axis header.
  */
-export default function TimelineAxis({ scale, todayLeft }: TimelineAxisProps): JSX.Element {
+export default function TimelineAxis({ scale, todayLeft, onPan }: TimelineAxisProps): JSX.Element {
   const bands = buildBands(scale);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const handlePointerDown = useAxisPan(rootRef, onPan);
 
   return (
-    <div className="relative h-11 select-none">
+    <div
+      ref={rootRef}
+      onPointerDown={handlePointerDown}
+      title={onPan ? 'Drag to pan timeline' : undefined}
+      className={cn('relative h-11 select-none', onPan && 'cursor-grab active:cursor-grabbing')}
+    >
       {/* Major band — the month, the year, or the decade at coarse granularities. */}
       <div className="relative h-5 overflow-hidden">
         {bands
@@ -139,6 +149,45 @@ export default function TimelineAxis({ scale, todayLeft }: TimelineAxisProps): J
           <span className="bg-primary absolute bottom-0 left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full" />
         </div>
       ) : null}
+
+      <div
+        aria-hidden="true"
+        className="from-surface pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="from-surface pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent"
+      />
     </div>
+  );
+}
+
+/** Attach horizontal drag-to-pan behavior to the calendar axis ruler. */
+function useAxisPan(
+  rootRef: React.RefObject<HTMLDivElement | null>,
+  onPan: ((fraction: number) => void) | undefined,
+): (event: ReactPointerEvent<HTMLDivElement>) => void {
+  return useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      if (!onPan || event.button !== 0) return;
+      const el = rootRef.current;
+      if (!el) return;
+      event.preventDefault();
+      let lastX = event.clientX;
+      const move = (moveEvent: PointerEvent): void => {
+        const width = el.getBoundingClientRect().width;
+        if (width <= 0) return;
+        const dx = moveEvent.clientX - lastX;
+        lastX = moveEvent.clientX;
+        onPan(-dx / width);
+      };
+      const up = (): void => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    },
+    [onPan, rootRef],
   );
 }

@@ -452,7 +452,7 @@ export default function TimelineCanvas<T>({
               className="hover:bg-primary/40 absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize"
             />
           </div>
-          <TimelineAxis scale={scale} todayLeft={todayLeft} />
+          <TimelineAxis scale={scale} todayLeft={todayLeft} onPan={handlePan} />
           <span
             aria-hidden="true"
             className="bg-outline-variant/40 pointer-events-none absolute inset-x-0 bottom-0 h-px"

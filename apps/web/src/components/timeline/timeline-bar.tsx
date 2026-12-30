@@ -42,8 +42,8 @@ import { BAR_HEIGHT, EDGE_HANDLE_WIDTH, MARKER_SIZE, barInsetFor } from './timel
 import {
   BAR_SURFACE_CLASS,
   PROGRESS_FILL_CLASS,
-  TINT_ACCENT_CLASS,
   TINT_ANCHOR_BORDER_CLASS,
+  TINT_DOT_CLASS,
 } from './timeline-tint';
 import { type TimeWindow, pct } from './time-scale';
 
@@ -165,7 +165,7 @@ export default function TimelineBar({
         }}
         onClick={onActivate}
         className={cn(
-          'focus-visible:ring-ring text-label-large group relative flex h-full w-full min-w-0 items-center overflow-hidden rounded-md pr-2 pl-2.5 text-left transition-opacity focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none',
+          'focus-visible:ring-ring text-label-large group hover:bg-surface-container-highest relative flex h-full w-full min-w-0 items-center gap-2 overflow-hidden rounded-md px-2.5 text-left transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none',
           BAR_SURFACE_CLASS,
           schedulable && CURSOR_DRAGGABLE,
           violated && `${CRITICAL_PAINT.ring} ring-1`,
@@ -173,12 +173,7 @@ export default function TimelineBar({
         )}
       >
         <TimelineBarFill show={display.progress} progress={progress} />
-        {/* The semantic accent: a narrow stripe at the leading edge rather than a coloured slab. */}
-        <span
-          aria-hidden="true"
-          className={cn('absolute inset-y-0 left-0 w-1', TINT_ACCENT_CLASS[tint])}
-        />
-        <TimelineBarContents label={label} badges={badges} />
+        <TimelineBarContents label={label} tint={tint} badges={badges} />
       </button>
 
       {schedulable ? <TimelineResizeHandles onDragStart={onDragStart} /> : null}
@@ -209,23 +204,36 @@ function TimelineBarFill({ show, progress }: TimelineBarFillProps): JSX.Element 
 
 interface TimelineBarContentsProps {
   readonly label: string;
+  readonly tint: TimelineTint;
   readonly badges: readonly TimelineBarBadge[];
 }
 
 /**
- * The name and badges inside a bar on a wide timeline.
+ * The status dot, name, and badges inside a bar on a wide timeline.
  *
  * Badges come first on a short bar, because the label column already names the row. The name joins
  * them once there is room for both. A badge that doesn't fit wraps onto a second line, which the
  * fixed height hides, so a badge is shown whole or not at all.
  */
-function TimelineBarContents({ label, badges }: TimelineBarContentsProps): JSX.Element {
+function TimelineBarContents({ label, tint, badges }: TimelineBarContentsProps): JSX.Element {
+  const dot = (
+    <span
+      aria-hidden="true"
+      className={cn('relative size-2 shrink-0 rounded-full', TINT_DOT_CLASS[tint])}
+    />
+  );
   if (badges.length === 0) {
-    return <span className="relative hidden truncate @2xl:inline">{label}</span>;
+    return (
+      <span className="relative hidden min-w-0 items-center gap-2 @2xl:flex">
+        {dot}
+        <span className="truncate">{label}</span>
+      </span>
+    );
   }
   return (
     <span className="relative hidden min-w-0 flex-1 @2xl:block">
       <span className="@container/bar flex items-center gap-2">
+        {dot}
         <span className="hidden min-w-0 flex-1 truncate @3xs/bar:inline">{label}</span>
         <span className="ml-auto hidden h-5 flex-wrap justify-end gap-1 overflow-hidden @[5.5rem]/bar:flex">
           {badges.map((badge) => (

@@ -56,6 +56,7 @@ import type { ViewDisplayState } from '@/components/views/field-catalog';
 import CascadeProposal from './cascade-proposal';
 import TimelineAxis from './timeline-axis';
 import { TimelineDragPreview, TimelineDropIndicator } from './timeline-drag-layer';
+import { TimelineGroupHeader } from './timeline-group-header';
 import { renderPlotTrack } from './timeline-plot-track';
 import TimelineEdges, { type EdgeAnchor, edgeKey } from './timeline-edges';
 import {
@@ -218,9 +219,19 @@ export default function TimelineCanvas<T>({
     lastChange,
   );
 
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleGroup = useCallback((groupId: string): void => {
+    setCollapsedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  }, []);
+
   const layout = useMemo(
-    () => buildTimelineLayout(applied, catalog, display),
-    [applied, catalog, display],
+    () => buildTimelineLayout(applied, catalog, display, collapsedGroups),
+    [applied, catalog, collapsedGroups, display],
   );
 
   const { window, scale, setWindow } = viewport;
@@ -470,28 +481,12 @@ export default function TimelineCanvas<T>({
             />
             {layout.tracks.map((track) =>
               track.kind === 'group' ? (
-                <div
+                <TimelineGroupHeader
                   key={`group-${track.id}`}
-                  role="row"
-                  data-timeline-track="group"
-                  className={cn(
-                    'bg-surface-container/50 absolute inset-x-0 flex items-center gap-2',
-                    LABEL_PAD_CLASS,
-                  )}
-                  style={{ top: track.top, height: track.height }}
-                >
-                  {groupDotColor ? (
-                    <span
-                      aria-hidden="true"
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: groupDotColor(track.id) }}
-                    />
-                  ) : null}
-                  <span className="text-on-surface text-label-large truncate">{track.label}</span>
-                  <span className="text-on-surface-variant text-label-medium tabular-nums">
-                    {track.count}
-                  </span>
-                </div>
+                  track={track}
+                  dotColor={groupDotColor?.(track.id)}
+                  onToggle={toggleGroup}
+                />
               ) : (
                 <LabelRow
                   key={`label-${track.id}`}

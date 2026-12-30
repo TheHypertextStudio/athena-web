@@ -34,23 +34,24 @@ import type { ViewDensity, ViewDisplayState } from '@/components/views/field-cat
  */
 const ROW_HEIGHT: Record<ViewDensity, number> = {
   comfortable: 56,
-  compact: 40,
+  compact: 44,
 };
 
 /** The height of a group band header row, in pixels (also uniform, also density-driven). */
 const GROUP_HEADER_HEIGHT: Record<ViewDensity, number> = {
   comfortable: 40,
-  compact: 32,
+  compact: 36,
 };
 
 /**
  * The drawn bar height, in pixels — a constant, independent of row density.
  *
  * @remarks
- * Sized to seat a single line of label text alongside a progress fill legibly. Because it never
- * varies, a bar looks identical at both densities and only the surrounding air changes.
+ * Sized to seat a single line of label text alongside a progress fill legibly with comfortable
+ * pointer hit height. Because it never varies, a bar looks identical at both densities and only
+ * the surrounding air changes.
  */
-export const BAR_HEIGHT = 26;
+export const BAR_HEIGHT = 34;
 
 /** The drawn size of a checkpoint marker diamond, in pixels. */
 export const MARKER_SIZE = 10;

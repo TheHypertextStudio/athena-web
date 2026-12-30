@@ -52,6 +52,8 @@ export interface GroupTrack {
   readonly label: string;
   /** How many rows the band contains (shown as a count on the header). */
   readonly count: number;
+  /** Whether this group's child rows are currently hidden. */
+  readonly collapsed: boolean;
   /** The track's vertical offset from the top of the canvas, in pixels. */
   readonly top: number;
   /** The track's height, in pixels. */
@@ -110,12 +112,14 @@ export interface TimelineLayout<T> {
  * @param applied - The filtered/sorted/grouped rows from `applyView`.
  * @param catalog - The page's timeline catalog.
  * @param display - The active presentation toggles (the sole source of track heights).
+ * @param collapsedGroups - Optional set of group ids whose child rows are collapsed.
  * @returns the render-ready layout.
  */
 export function buildTimelineLayout<T>(
   applied: AppliedView<T>,
   catalog: TimelineCatalog<T>,
   display: ViewDisplayState,
+  collapsedGroups?: ReadonlySet<string>,
 ): TimelineLayout<T> {
   const rowHeight = rowHeightFor(display);
   const headerHeight = groupHeaderHeightFor(display);
@@ -155,21 +159,25 @@ export function buildTimelineLayout<T>(
       // the row count once the rows are known.
       const headerTop = top;
       top += headerHeight;
+      const collapsed = collapsedGroups?.has(group.id) ?? false;
       const headerIndex = tracks.length;
       tracks.push({
         kind: 'group',
         id: group.id,
         label: group.label,
-        count: 0,
+        count: group.rows.length,
+        collapsed,
         top: headerTop,
         height: headerHeight,
       });
+      if (collapsed) continue;
       const count = pushRows(group.rows);
       tracks[headerIndex] = {
         kind: 'group',
         id: group.id,
         label: group.label,
         count,
+        collapsed: false,
         top: headerTop,
         height: headerHeight,
       };

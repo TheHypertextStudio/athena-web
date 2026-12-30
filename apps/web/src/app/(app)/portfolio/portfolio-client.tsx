@@ -29,7 +29,7 @@ import TimelineDisplaySections from '@/components/timeline/timeline-display-sect
 import type { ViewDisplayState } from '@/components/views/field-catalog';
 import { useViewState } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
-import type { HubInitiativeSummary, HubPortfolioSwimlane } from '@/lib/contracts/hub';
+import type { HubPortfolioSwimlane } from '@/lib/contracts/hub';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { userErrorMessage } from '@/lib/problem';
 
@@ -114,9 +114,26 @@ export default function PortfolioClient(): JSX.Element {
 
   const swimlanes = useMemo(() => portfolioQ.data?.swimlanes ?? [], [portfolioQ.data]);
   const initiatives = useMemo(() => portfolioQ.data?.initiatives ?? [], [portfolioQ.data]);
+  const visibleInitiatives = useMemo(
+    () =>
+      focusedOrgId
+        ? initiatives.filter((item) => item.organizationId === focusedOrgId)
+        : initiatives,
+    [focusedOrgId, initiatives],
+  );
+  const orgNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const swimlane of swimlanes) {
+      map.set(
+        swimlane.organization.id,
+        swimlane.organization.name || orgName(swimlane.organization.id),
+      );
+    }
+    return map;
+  }, [orgName, swimlanes]);
   const spotlightedInitiative = useMemo(
-    () => initiatives.find((item) => item.id === activeInitiativeId) ?? null,
-    [activeInitiativeId, initiatives],
+    () => visibleInitiatives.find((item) => item.id === activeInitiativeId) ?? null,
+    [activeInitiativeId, visibleInitiatives],
   );
   const catalog = useMemo(
     () => buildHubTimelineCatalog(spotlightedInitiative),
@@ -143,14 +160,15 @@ export default function PortfolioClient(): JSX.Element {
     if (focusedOrgId && !orgFilterOptions.some((option) => option.id === focusedOrgId)) {
       setFocusedOrgId(null);
     }
-    if (activeInitiativeId && !initiatives.some((item) => item.id === activeInitiativeId)) {
+    if (activeInitiativeId && !visibleInitiatives.some((item) => item.id === activeInitiativeId)) {
       setActiveInitiativeId(null);
     }
-  }, [activeInitiativeId, focusedOrgId, initiatives, orgFilterOptions]);
+  }, [activeInitiativeId, focusedOrgId, orgFilterOptions, visibleInitiatives]);
 
   const error = portfolioQ.isError
     ? userErrorMessage(portfolioQ.error, 'Could not load the portfolio.')
     : null;
+  const showControls = !portfolioQ.isPending && swimlanes.length > 0 && orgFilterOptions.length > 0;
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full flex-col gap-4 px-3 py-4 @2xl:gap-5 @2xl:p-6 @4xl:p-8">
@@ -161,6 +179,23 @@ export default function PortfolioClient(): JSX.Element {
             Every venture on one timeline.
           </p>
         </div>
+        {showControls ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {visibleInitiatives.length > 0 ? (
+              <InitiativeFilterChips
+                initiatives={visibleInitiatives}
+                orgNames={orgNames}
+                activeInitiativeId={activeInitiativeId}
+                onSelect={setActiveInitiativeId}
+              />
+            ) : null}
+            <PortfolioDisplayMenu
+              display={display}
+              onDisplayChange={setDisplay}
+              viewport={viewport}
+            />
+          </div>
+        ) : null}
       </header>
       {error ? (
         <InlineBanner
@@ -182,13 +217,9 @@ export default function PortfolioClient(): JSX.Element {
         orgFilterOptions={orgFilterOptions}
         focusedOrgId={focusedOrgId}
         onFocusOrg={setFocusedOrgId}
-        initiatives={initiatives}
-        activeInitiativeId={activeInitiativeId}
-        onSelectInitiative={setActiveInitiativeId}
         applied={applied}
         catalog={catalog}
         display={display}
-        onDisplayChange={setDisplay}
         viewport={viewport}
         onActivate={(rowId) => {
           const row = applied.rows.find((entry) => catalog.id(entry) === rowId);
@@ -206,13 +237,9 @@ interface PortfolioContentProps {
   readonly orgFilterOptions: readonly OrgFilterOption[];
   readonly focusedOrgId: string | null;
   readonly onFocusOrg: (orgId: string | null) => void;
-  readonly initiatives: readonly HubInitiativeSummary[];
-  readonly activeInitiativeId: string | null;
-  readonly onSelectInitiative: (initiativeId: string | null) => void;
   readonly applied: ReturnType<typeof buildHubTimelineView>;
   readonly catalog: ReturnType<typeof buildHubTimelineCatalog>;
   readonly display: ViewDisplayState;
-  readonly onDisplayChange: (display: ViewDisplayState) => void;
   readonly viewport: TimelineViewport;
   readonly onActivate: (rowId: string) => void;
 }
@@ -224,13 +251,9 @@ function PortfolioContent({
   orgFilterOptions,
   focusedOrgId,
   onFocusOrg,
-  initiatives,
-  activeInitiativeId,
-  onSelectInitiative,
   applied,
   catalog,
   display,
-  onDisplayChange,
   viewport,
   onActivate,
 }: PortfolioContentProps): JSX.Element {
@@ -255,23 +278,11 @@ function PortfolioContent({
   }
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <PortfolioDisplayMenu
-        display={display}
-        onDisplayChange={onDisplayChange}
-        viewport={viewport}
-      />
       {orgFilterOptions.length > 1 ? (
         <OrgFilterChips
           options={orgFilterOptions}
           focusedOrgId={focusedOrgId}
           onFocus={onFocusOrg}
-        />
-      ) : null}
-      {initiatives.length > 0 ? (
-        <InitiativeFilterChips
-          initiatives={initiatives}
-          activeInitiativeId={activeInitiativeId}
-          onSelect={onSelectInitiative}
         />
       ) : null}
       {/* Release captures crop to the axis, row labels and bars, without the controls above. */}
@@ -309,26 +320,24 @@ function PortfolioDisplayMenu({
   viewport,
 }: PortfolioDisplayMenuProps): JSX.Element {
   return (
-    <div className="flex items-center justify-end">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="sm" className="min-h-10 gap-1.5 @2xl:min-h-8">
-            <TuneRounded className="size-4" aria-hidden="true" />
-            <span className="hidden @2xl:inline">Display</span>
-            <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" width="md">
-          <TimelineDisplaySections
-            display={display}
-            onDisplayChange={onDisplayChange}
-            onToday={viewport.resetToToday}
-            onZoomIn={viewport.zoomIn}
-            onZoomOut={viewport.zoomOut}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" size="sm" className="min-h-10 gap-1.5 @2xl:min-h-8">
+          <TuneRounded className="size-4" aria-hidden="true" />
+          <span className="hidden @2xl:inline">Display</span>
+          <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" width="md">
+        <TimelineDisplaySections
+          display={display}
+          onDisplayChange={onDisplayChange}
+          onToday={viewport.resetToToday}
+          onZoomIn={viewport.zoomIn}
+          onZoomOut={viewport.zoomOut}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

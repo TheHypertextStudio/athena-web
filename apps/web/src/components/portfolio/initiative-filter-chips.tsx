@@ -1,21 +1,27 @@
 'use client';
 
 /**
- * Initiative spotlight chips for the Hub Portfolio.
+ * Initiative spotlight picker for the Hub Portfolio.
  *
- * Activating a chip spotlights linked Projects and Programs (including Projects inside a linked
- * Program) and dims non-matching rows without hiding them. Activating the active chip clears it.
+ * Renders a compact searchable picker instead of a wrapped cloud of pills so the timeline stays
+ * visible regardless of how many Initiatives exist across organizations. Selecting an Initiative
+ * spotlights linked Projects and Programs (including Projects inside a linked Program) and dims
+ * non-matching rows without hiding them.
  */
-import { cn } from '@docket/ui';
+import { OptionPicker, type PickerOption } from '@docket/ui/components';
+import { ChevronDown, Target, X } from '@docket/ui/icons';
 import { getOrgAccent } from '@docket/ui/lib/org-accent';
-import type { JSX } from 'react';
+import { Button, IconButton } from '@docket/ui/primitives';
+import { type JSX, useMemo } from 'react';
 
 import type { HubInitiativeSummary } from '@/lib/contracts/hub';
 
 /** Props for {@link InitiativeFilterChips}. */
 export interface InitiativeFilterChipsProps {
-  /** Active org Initiatives available to spotlight. */
+  /** Active org Initiatives available to spotlight (pre-scoped when an org is focused). */
   readonly initiatives: readonly HubInitiativeSummary[];
+  /** Optional map of org id to display name for grouping and search keywords. */
+  readonly orgNames?: ReadonlyMap<string, string>;
   /** Currently spotlighted Initiative id, or null when all rows are at full emphasis. */
   readonly activeInitiativeId: string | null;
   /** Called with an Initiative id to spotlight, or null to clear the spotlight. */
@@ -23,51 +29,116 @@ export interface InitiativeFilterChipsProps {
 }
 
 /**
- * Render toggleable chips that spotlight one Initiative's linked work on the portfolio timeline.
+ * Render a compact searchable picker that spotlights one Initiative on the portfolio timeline.
  *
  * @param props - The {@link InitiativeFilterChipsProps}.
- * @returns the chip group, or null when no active Initiatives are present.
+ * @returns the picker trigger (plus quick-clear button when active), or null when empty.
  */
 export function InitiativeFilterChips({
   initiatives,
+  orgNames,
   activeInitiativeId,
   onSelect,
 }: InitiativeFilterChipsProps): JSX.Element | null {
+  const options = useMemo(
+    () => buildInitiativeOptions(initiatives, orgNames),
+    [initiatives, orgNames],
+  );
+  const activeInitiative = useMemo(
+    () => initiatives.find((item) => item.id === activeInitiativeId) ?? null,
+    [activeInitiativeId, initiatives],
+  );
+
   if (initiatives.length === 0) return null;
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-1.5"
-      role="group"
-      aria-label="Spotlight an initiative"
-    >
-      <span className="text-on-surface-variant text-label-medium mr-1">Initiatives</span>
-      {initiatives.map((initiative) => {
-        const active = activeInitiativeId === initiative.id;
-        return (
-          <button
-            key={initiative.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => {
-              onSelect(active ? null : initiative.id);
-            }}
-            className={cn(
-              'focus-visible:ring-ring text-label-large inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
-              active
-                ? 'bg-surface-container-highest text-on-surface'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
-            )}
+    <div className="flex items-center gap-1" role="group" aria-label="Spotlight an initiative">
+      <OptionPicker
+        options={options}
+        value={activeInitiativeId}
+        onChange={onSelect}
+        placeholder="Initiatives"
+        searchPlaceholder="Search initiatives…"
+        emptyText="No matching initiatives"
+        clearLabel="All initiatives"
+        ariaLabel="Spotlight an initiative"
+        trigger={
+          <Button
+            variant="secondary"
+            size="sm"
+            className="min-h-10 max-w-[16rem] gap-1.5 @2xl:min-h-8"
           >
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: getOrgAccent(initiative.organizationId) }}
-            />
-            <span className="max-w-[14rem] truncate">{initiative.name}</span>
-          </button>
-        );
-      })}
+            {activeInitiative ? (
+              <OrgAccentDot orgId={activeInitiative.organizationId} />
+            ) : (
+              <Target className="size-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">{activeInitiative?.name ?? 'Initiatives'}</span>
+            <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+          </Button>
+        }
+      />
+      {activeInitiative ? (
+        <IconButton
+          label="Clear initiative spotlight"
+          size="sm"
+          variant="ghost"
+          className="min-h-10 min-w-10 @2xl:min-h-8 @2xl:min-w-8"
+          onClick={() => {
+            onSelect(null);
+          }}
+        >
+          <X className="size-4" aria-hidden="true" />
+        </IconButton>
+      ) : null}
     </div>
   );
+}
+
+/** Props for {@link OrgAccentDot}. */
+interface OrgAccentDotProps {
+  readonly orgId: string;
+}
+
+/** Small deterministic org accent swatch rendered beside each Initiative option. */
+function OrgAccentDot({ orgId }: OrgAccentDotProps): JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-2 shrink-0 rounded-full"
+      style={{ backgroundColor: getOrgAccent(orgId) }}
+    />
+  );
+}
+
+/** Convert Initiatives into sorted picker options, grouped by org when spanning multiple orgs. */
+function buildInitiativeOptions(
+  initiatives: readonly HubInitiativeSummary[],
+  orgNames: ReadonlyMap<string, string> | undefined,
+): PickerOption[] {
+  const uniqueOrgIds = new Set(initiatives.map((item) => item.organizationId));
+  const showOrgGroups = uniqueOrgIds.size > 1 && orgNames !== undefined;
+
+  return [...initiatives]
+    .sort((a, b) => {
+      if (showOrgGroups) {
+        const orgCompare = (orgNames.get(a.organizationId) ?? '').localeCompare(
+          orgNames.get(b.organizationId) ?? '',
+        );
+        if (orgCompare !== 0) return orgCompare;
+      }
+      return a.name.localeCompare(b.name);
+    })
+    .map((initiative) => {
+      const orgLabel = orgNames?.get(initiative.organizationId);
+      const linkCount = initiative.projectIds.length + initiative.programIds.length;
+      return {
+        value: initiative.id,
+        label: initiative.name,
+        group: showOrgGroups && orgLabel ? orgLabel : undefined,
+        icon: <OrgAccentDot orgId={initiative.organizationId} />,
+        hint: linkCount > 0 ? String(linkCount) : undefined,
+        keywords: orgLabel ? [orgLabel] : undefined,
+      };
+    });
 }

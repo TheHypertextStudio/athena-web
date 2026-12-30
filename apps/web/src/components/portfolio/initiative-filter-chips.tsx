@@ -64,9 +64,9 @@ export function InitiativeFilterChips({
         ariaLabel="Spotlight an initiative"
         trigger={
           <Button
-            variant="secondary"
+            variant={activeInitiative ? 'secondary' : 'ghost'}
             size="sm"
-            className="min-h-10 max-w-[16rem] gap-1.5 @2xl:min-h-8"
+            className="text-on-surface-variant hover:text-on-surface min-h-10 max-w-[16rem] gap-1.5 @2xl:min-h-8"
           >
             {activeInitiative ? (
               <OrgAccentDot orgId={activeInitiative.organizationId} />

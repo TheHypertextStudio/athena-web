@@ -135,7 +135,9 @@ export default function TimelineAxis({ scale, todayLeft }: TimelineAxisProps): J
           className="bg-primary/60 absolute inset-y-0 z-[1] w-px"
           style={{ left: `${todayLeft}%` }}
           title="Today"
-        />
+        >
+          <span className="bg-primary absolute bottom-0 left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full" />
+        </div>
       ) : null}
     </div>
   );

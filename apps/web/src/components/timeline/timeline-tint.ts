@@ -60,7 +60,7 @@ export const UNSCHEDULED_LANE_CLASS = 'bg-surface-container/40';
  */
 export const TINT_ACCENT_CLASS: Record<TimelineTint, string> = {
   positive: 'bg-state-completed',
-  caution: 'bg-state-canceled',
+  caution: 'bg-health-at-risk',
   critical: 'bg-error',
   neutral: 'bg-outline',
 };
@@ -74,7 +74,7 @@ export const TINT_ACCENT_CLASS: Record<TimelineTint, string> = {
  */
 export const TINT_ANCHOR_BORDER_CLASS: Record<TimelineTint, string> = {
   positive: 'border-state-completed',
-  caution: 'border-state-canceled',
+  caution: 'border-health-at-risk',
   critical: 'border-error',
   neutral: 'border-outline',
 };
@@ -82,7 +82,7 @@ export const TINT_ANCHOR_BORDER_CLASS: Record<TimelineTint, string> = {
 /** The small swatch/dot fill per tone, for label-column dots and tray chips. */
 export const TINT_DOT_CLASS: Record<TimelineTint, string> = {
   positive: 'bg-state-completed',
-  caution: 'bg-state-canceled',
+  caution: 'bg-health-at-risk',
   critical: 'bg-error',
   neutral: 'bg-on-surface-variant',
 };

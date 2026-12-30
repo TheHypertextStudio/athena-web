@@ -169,6 +169,8 @@ export interface TimelineCanvasProps<T> {
    * among siblings, where cancelling the container's padding would break the stack's alignment.
    */
   fullBleed?: boolean;
+  /** Optional deterministic accent color for a group band heading dot. */
+  groupDotColor?: (groupId: string) => string | undefined;
   /** Persist one row's new span. */
   onReschedule: (id: string, span: TimelineSpan) => void;
   /** Persist a whole proposed ripple as one transaction. */
@@ -197,6 +199,7 @@ export default function TimelineCanvas<T>({
   pluralNoun,
   canSchedule,
   fullBleed = false,
+  groupDotColor,
   onReschedule,
   onApplyCascade,
   applyingCascade,
@@ -439,6 +442,10 @@ export default function TimelineCanvas<T>({
             />
           </div>
           <TimelineAxis scale={scale} todayLeft={todayLeft} />
+          <span
+            aria-hidden="true"
+            className="bg-outline-variant/40 pointer-events-none absolute inset-x-0 bottom-0 h-px"
+          />
         </div>
 
         {/* ── Body ────────────────────────────────────────────────────── */}
@@ -468,11 +475,18 @@ export default function TimelineCanvas<T>({
                   role="row"
                   data-timeline-track="group"
                   className={cn(
-                    'bg-surface-container-low absolute inset-x-0 flex items-center gap-2',
+                    'bg-surface-container/50 absolute inset-x-0 flex items-center gap-2',
                     LABEL_PAD_CLASS,
                   )}
                   style={{ top: track.top, height: track.height }}
                 >
+                  {groupDotColor ? (
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: groupDotColor(track.id) }}
+                    />
+                  ) : null}
                   <span className="text-on-surface text-label-large truncate">{track.label}</span>
                   <span className="text-on-surface-variant text-label-medium tabular-nums">
                     {track.count}
@@ -542,7 +556,7 @@ export default function TimelineCanvas<T>({
                 <div
                   key={`band-${track.id}`}
                   aria-hidden="true"
-                  className="bg-surface-container-low absolute inset-x-0"
+                  className="bg-surface-container/50 absolute inset-x-0"
                   style={{ top: track.top, height: track.height }}
                 />
               ) : null,

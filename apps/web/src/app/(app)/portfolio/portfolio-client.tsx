@@ -2,6 +2,7 @@
 
 import { EmptyState, InlineBanner } from '@docket/ui/components';
 import { ChevronDown, LayoutGrid, TuneRounded } from '@docket/ui/icons';
+import { getOrgAccent } from '@docket/ui/lib/org-accent';
 import {
   Button,
   DropdownMenu,
@@ -299,6 +300,7 @@ function PortfolioContent({
           pluralNoun="Projects"
           canSchedule={false}
           fullBleed
+          groupDotColor={getOrgAccent}
           onReschedule={noop}
           onApplyCascade={noop}
           applyingCascade={false}
@@ -326,7 +328,11 @@ function PortfolioDisplayMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="sm" className="min-h-10 gap-1.5 @2xl:min-h-8">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-on-surface-variant hover:text-on-surface min-h-10 gap-1.5 @2xl:min-h-8"
+        >
           <TuneRounded className="size-4" aria-hidden="true" />
           <span className="hidden @2xl:inline">Display</span>
           <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />

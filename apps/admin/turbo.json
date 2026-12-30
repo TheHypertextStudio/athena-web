@@ -6,6 +6,12 @@
     "build": {
       "env": ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_APP_URL"]
     },
+    "build:worker": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "hosting/**", "$TURBO_ROOT$/scripts/open-next-worker.ts"],
+      "env": ["DOCKET_WORKERS_BUILD", "API_URL", "NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_APP_URL"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", ".open-next/**"]
+    },
     "dev": {
       "dependsOn": ["^db:migrate", "@docket/api#build"],
       "env": ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_APP_URL"]

@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, InlineBanner, useOwnPageScroll } from '@docket/ui/components';
+import { EmptyState, InlineBanner, useOwnPageScroll, useShellRail } from '@docket/ui/components';
 import {
   ChevronDown,
   ChevronLeft,
@@ -110,6 +110,8 @@ function computeOrgFilterOptions(
  */
 export default function PortfolioClient(): JSX.Element {
   useOwnPageScroll();
+  const { requestCollapsed } = useShellRail();
+  useEffect(() => requestCollapsed(), [requestCollapsed]);
   const router = useRouter();
   const { orgName } = useActiveOrg();
   const { display, setDisplay } = useViewState();

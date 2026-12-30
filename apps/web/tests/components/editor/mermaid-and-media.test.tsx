@@ -111,7 +111,7 @@ describe('MermaidBlock', () => {
     expect(screen.getByRole('dialog')).toBe(dialog);
   });
 
-  it('lets structured blocks fill EntityDocument while keeping prose capped at --reading-measure', async () => {
+  it('lets prose and structured blocks fill EntityDocument to match the header column', async () => {
     const { wrapper: Wrapper } = makeQueryWrapper();
     render(
       <Wrapper>
@@ -123,10 +123,7 @@ describe('MermaidBlock', () => {
     const surface = prose.closest('[data-editor-surface]');
     expect(surface).not.toBeNull();
     expect(surface?.className ?? '').not.toMatch(/(^|\s)max-w-\[var\(--reading-measure\)\](\s|$)/);
-    expect(prose.className).toContain('max-w-[var(--reading-measure)]');
-    expect(prose.className).toContain(':not(.node-codeBlock)');
-    expect(prose.className).toContain(':not(.node-documentFigure)');
-    expect(prose.className).toContain(':not(.node-documentMedia)');
+    expect(prose.className).not.toContain('max-w-[var(--reading-measure)]');
   });
 });
 

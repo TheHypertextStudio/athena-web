@@ -6,8 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type * as DbModule from '@docket/db';
 import { MockSlackClient, type SlackPostMessageInput } from '@docket/integrations';
 
-import { NotFoundError, ProductRequiredError } from '../../../src/error';
-import { SlackFeatureDeferredError } from '../../../src/lib/slack-entitlements';
+import { CapabilityError, NotFoundError, ProductRequiredError } from '../../../src/error';
 import {
   disableBoundThread,
   enableBoundThread,
@@ -425,7 +424,7 @@ describe('Slack bound threads', () => {
       expect(extraTexts[5]).toContain('Shared comment:');
     });
 
-    it('hard-blocks outbound updates on Slack Connect bindings', async () => {
+    it('requires an approved snapshot for outbound updates on Slack Connect bindings', async () => {
       const ctx = await seedContext(true);
       await bind(ctx, 'explicit_only', true);
       const slack = new MockSlackClient();
@@ -440,7 +439,7 @@ describe('Slack bound threads', () => {
           },
           { slackClient: slack, database: db },
         ),
-      ).rejects.toBeInstanceOf(SlackFeatureDeferredError);
+      ).rejects.toBeInstanceOf(CapabilityError);
       expect(slack.calls).toHaveLength(0);
     });
   });

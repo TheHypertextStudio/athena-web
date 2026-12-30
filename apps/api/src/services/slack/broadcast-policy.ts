@@ -71,6 +71,8 @@ export interface AnchorCardBroadcastInput {
   readonly assigneeActorId: string | null;
   /** Priority of the captured Task. */
   readonly priority: AnchorCardPriority;
+  /** Optional Phase 4 Athena synthesis hint (only applied after Rules 1–4 hard guards). */
+  readonly synthesisHint?: 'team_commitment' | 'personal_note' | null;
 }
 
 /** Deterministic placement decision and plain-language reason shown under the modal checkbox. */
@@ -200,6 +202,12 @@ function evaluateContextualBroadcast(
   if (input.priority === 'high') {
     return broadcastDecision('contextual_broadcast', 'Checked: high priority task');
   }
+  if (input.synthesisHint === 'team_commitment') {
+    return broadcastDecision(
+      'contextual_broadcast',
+      'Checked: thread looks like a team commitment',
+    );
+  }
   return null;
 }
 
@@ -227,6 +235,10 @@ export function evaluateAnchorCardBroadcast(
 
   const contextual = evaluateContextualBroadcast(input);
   if (contextual) return contextual;
+
+  if (input.synthesisHint === 'personal_note') {
+    return threadReply('default_fallback', 'Unchecked: thread looks like a personal note');
+  }
 
   return threadReply('default_fallback', 'Unchecked: unbound channel with standard priority');
 }

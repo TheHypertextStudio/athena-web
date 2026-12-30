@@ -18,6 +18,7 @@ import { approveGroupAndResumeSession } from '../../agent/loop/approval-resume';
 import type { HubNeedsYouRef } from '../../contracts/hub-decisions';
 import { ConflictError } from '../../error';
 import { appProvenance, runWithProvenance } from '../../lib/provenance/context';
+import { assertSlackFeatureAllowed } from '../../lib/slack-entitlements';
 import { sanitizeSlackMrkdwn } from '../../lib/slack-untrusted';
 import { cancelSession } from '../../mcp/tools-shared-session';
 import { loadCallerScope } from '../../routes/hub-decisions';
@@ -31,6 +32,7 @@ import {
   delegateNeedsYouItem,
   replyToNeedsYouWork,
 } from '../needs-you/actions';
+import { createAthenaDraftSuggestionFromCapture } from './athena-assistant';
 import {
   APP_HOME_MODAL_IDS,
   publishAppHome,
@@ -171,6 +173,8 @@ async function executeVerifiedAction(
   input: AppHomeActionInput,
   now: Date,
 ): Promise<ExecutedActionOutcome> {
+  const modalOutcome = await openVerifiedActionModal(token, input, now);
+  if (modalOutcome) return modalOutcome;
   switch (token.kind) {
     case 'timer_pause':
       await pauseTimeRecord(caller.userId, token.timeRecordId);
@@ -183,6 +187,27 @@ async function executeVerifiedAction(
     case 'review_accept':
       await acceptNeedsYouReview(caller.userId, token.claimId);
       return { message: 'Review accepted and task completed.', refreshHome: true };
+    case 'defer':
+      return executeDeferAction(caller, token, input, now);
+    case 'ask_athena_context':
+      return executeAskAthenaContextAction(caller, token, now);
+    case 'session_stop':
+      await stopWorkingSession(caller, token);
+      return { message: 'Session stopped.', refreshHome: true };
+    case 'since_seen':
+      await markHubSinceSeen(caller.userId, new Date(token.through), now);
+      return { message: 'Marked caught up across all clients.', refreshHome: true };
+    default:
+      return { message: 'Opened modal.', refreshHome: false };
+  }
+}
+
+async function openVerifiedActionModal(
+  token: AppHomeTokenPayload,
+  input: AppHomeActionInput,
+  now: Date,
+): Promise<ExecutedActionOutcome | null> {
+  switch (token.kind) {
     case 'work_reply':
       return openModal(
         input,
@@ -201,21 +226,34 @@ async function executeVerifiedAction(
         APP_HOME_MODAL_IDS.contextReply,
         buildContextReplyModal(token, now.getTime()),
       );
-    case 'defer':
-      return executeDeferAction(caller, token, input, now);
     case 'delegate':
       return openModal(
         input,
         APP_HOME_MODAL_IDS.delegate,
         buildDelegateModal(token, now.getTime()),
       );
-    case 'session_stop':
-      await stopWorkingSession(caller, token);
-      return { message: 'Session stopped.', refreshHome: true };
-    case 'since_seen':
-      await markHubSinceSeen(caller.userId, new Date(token.through), now);
-      return { message: 'Marked caught up across all clients.', refreshHome: true };
+    default:
+      return null;
   }
+}
+
+async function executeAskAthenaContextAction(
+  caller: SlackCaller,
+  token: Extract<AppHomeTokenPayload, { kind: 'ask_athena_context' }>,
+  now: Date,
+): Promise<ExecutedActionOutcome> {
+  await assertSlackFeatureAllowed(token.organizationId, 'athena_assistant');
+  await createAthenaDraftSuggestionFromCapture({
+    organizationId: token.organizationId,
+    actorId: caller.actorId,
+    teamId: caller.teamId,
+    channelId: caller.slackUserId,
+    threadTs: String(Math.floor(now.getTime() / 1000)),
+    messageTs: String(Math.floor(now.getTime() / 1000)),
+    messageText: `Gather context for Needs you item: ${token.title}`,
+    authorSlackUserId: caller.slackUserId,
+  });
+  return { message: 'Asked Athena to prepare context for review in Docket.', refreshHome: true };
 }
 
 async function openModal(

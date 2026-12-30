@@ -29,20 +29,21 @@ Every scope in the manifest maps to one concrete workflow. Scopes that have no P
 
 ### Bot scopes (`xoxb-`, workspace install)
 
-| Scope             | Concrete workflow                                                                 |
-| ----------------- | --------------------------------------------------------------------------------- |
-| `commands`        | Registers `/docket` subcommands and the `Create in Docket` message shortcut.      |
-| `chat:write`      | Posts and updates Live Anchor Cards, bound thread updates, and DM notifications.  |
-| `reactions:read`  | Detects the workspace or user capture emoji via `reaction_added`.                 |
-| `reactions:write` | Adds the completion reaction (`slack.react`) when a linked task reaches Done.     |
-| `links:read`      | Receives `link_shared` events for Docket URLs matching `<web-host>`.              |
-| `links:write`     | Publishes permission-safe channel or ephemeral unfurls through `chat.unfurl`.     |
-| `canvases:read`   | Reads bound channel Canvas metadata before updating in place.                     |
-| `canvases:write`  | Creates and refreshes read-only living Canvases pinned to bound channels.         |
-| `channels:read`   | Resolves public channel names and lists bindable channels for Org Settings.       |
-| `groups:read`     | Resolves private channel names where the bot has been invited.                    |
-| `users:read`      | Resolves Slack display names for unlinked `source-person` attribution.            |
-| `im:write`        | Opens DM channels for App Home notifications and `context_request` handoff cards. |
+| Scope             | Concrete workflow                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `commands`        | Registers `/docket` subcommands and the `Create in Docket` message shortcut.       |
+| `chat:write`      | Posts and updates Live Anchor Cards, bound thread updates, and DM notifications.   |
+| `reactions:read`  | Detects the workspace or user capture emoji via `reaction_added`.                  |
+| `reactions:write` | Adds the completion reaction (`slack.react`) when a linked task reaches Done.      |
+| `links:read`      | Receives `link_shared` events for Docket URLs matching `<web-host>`.               |
+| `links:write`     | Publishes permission-safe channel or ephemeral unfurls through `chat.unfurl`.      |
+| `canvases:read`   | Reads bound channel Canvas metadata before updating in place.                      |
+| `canvases:write`  | Creates and refreshes read-only living Canvases pinned to bound channels.          |
+| `channels:read`   | Resolves public channel names and lists bindable channels for Org Settings.        |
+| `groups:read`     | Resolves private channel names where the bot has been invited.                     |
+| `users:read`      | Resolves Slack display names for unlinked `source-person` attribution.             |
+| `im:write`        | Opens DM channels for App Home notifications and `context_request` handoff cards.  |
+| `assistant:write` | Powers Phase 4 Athena split-pane threads, suggested prompts, and streamed replies. |
 
 ### User scopes (`xoxp-`, optional per-user consent)
 
@@ -69,17 +70,16 @@ Every scope in the manifest maps to one concrete workflow. Scopes that have no P
 | Message shortcut   | `callback_id: docket_quick_capture`                                | Opens the Quick Capture modal pre-filled from the message.    |
 | Unfurl domain      | `<web-host>`                                                       | Checks workspace linkage and record visibility before unfurl. |
 
-Subscribed bot events are `app_home_opened`, `link_shared`, `reaction_added`, `tokens_revoked`, `app_uninstalled`, `message.channels`, and `message.groups`. Subscribed user events are `message.channels`, `message.groups`, `message.im`, and `message.mpim`. Run production API instances with `min-instances=1` so cold starts do not push webhook ACK latency past Slack's 3-second deadline (Slack disables delivery above a 5% failure rate over 60 minutes).
+Subscribed bot events are `app_home_opened`, `app_mention`, `assistant_thread_started`, `assistant_thread_context_changed`, `link_shared`, `reaction_added`, `tokens_revoked`, `app_uninstalled`, `message.channels`, and `message.groups`. Subscribed user events are `message.channels`, `message.groups`, `message.im`, and `message.mpim`. Run production API instances with `min-instances=1` so cold starts do not push webhook ACK latency past Slack's 3-second deadline (Slack disables delivery above a 5% failure rate over 60 minutes).
 
 ## Free, Paid, and deferred entitlement contract
 
 [`apps/api/src/lib/slack-entitlements.ts`](../../../apps/api/src/lib/slack-entitlements.ts) is the single server-side gate for Slack capabilities. Paid features reuse `assertProductCapability(organizationId, 'shared_work', database)` from [`product-capability.ts`](../../../apps/api/src/product-capability.ts), which grants access to active or in-grace `docket_pro` and `docket_teams` entitlements without introducing a parallel billing model.
 
-| Tier     | Features                                                                                                                    | Enforcement behavior                                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Free     | `quick_capture`, `slack_thread_attachment`, `anchor_cards`, `link_unfurling`, `app_home`, `presence_sync`, `slash_commands` | Always allowed; `assertSlackFeatureAllowed` skips billing lookups.                                                            |
-| Paid     | `channel_canvases`, `workflow_steps`, `bound_threads`                                                                       | Requires active `shared_work` entitlement; throws `ProductRequiredError` (HTTP 402) or `BillingGraceExpiredError` (HTTP 402). |
-| Deferred | `athena_assistant`, `slack_connect_reply`, `huddle_synthesis`                                                               | Disabled in Phases 1–3; always throws `SlackFeatureDeferredError` (HTTP 403).                                                 |
+| Tier | Features                                                                                                                    | Enforcement behavior                                                                                                          |
+| ---- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Free | `quick_capture`, `slack_thread_attachment`, `anchor_cards`, `link_unfurling`, `app_home`, `presence_sync`, `slash_commands` | Always allowed; `assertSlackFeatureAllowed` skips billing lookups.                                                            |
+| Paid | `channel_canvases`, `workflow_steps`, `bound_threads`, `athena_assistant`, `slack_connect_reply`, `huddle_synthesis`        | Requires active `shared_work` entitlement; throws `ProductRequiredError` (HTTP 402) or `BillingGraceExpiredError` (HTTP 402). |
 
 Call `listSlackCapabilitiesForOrg` to drive Org Settings visibility and `assertSlackFeatureAllowed` inside every mutation or webhook dispatch handler.
 
@@ -93,20 +93,17 @@ Call `listSlackCapabilitiesForOrg` to drive Org Settings visibility and `assertS
 - **Personal-workspace and privacy guards.** Anchor Card broadcast cascade Rule 1 blocks channel broadcasts for personal workspaces, private records, and foreign orgs. Link unfurling falls back to ephemeral user-scoped previews for private or cross-workspace links. Focus sync defaults to generic (`Focusing`) for personal-workspace work unless the user opts in.
 - **Untrusted content provenance.** Pass every fetched Slack text payload through `wrapUntrustedSlackContent` (`apps/api/src/lib/slack-untrusted.ts`) before model exposure or cross-surface context injection. It strips ASCII control characters, zero-width/bidi spoofing characters, and active Slack broadcast tokens (`<!here>`, `<!channel>`, `<!everyone>`, `<!subteam^...>`) before delegating to `markProvenance(..., 'external_agent', ...)` in `apps/api/src/agent/provenance.ts`. Use `sanitizeSlackMrkdwn` before rendering untrusted Slack text inside Block Kit `mrkdwn` fields.
 
-## Phase 4 reserved Athena seams
+## Phase 4 Athena activation
 
-Three seams stay reserved so Phase 4 activates inside the same Slack app install:
+Phase 4 capabilities are active inside the same unified Slack app install behind paid `shared_work` gating:
 
-1. **Manifest room.** Add `assistant:write`, `assistant_thread_started`, `assistant_thread_context_changed`, `features.assistant_view`, and streaming APIs (`chat.startStream`, `chat.appendStream`, `chat.stopStream`) only when Phase 4 begins.
-2. **Fail-closed adapter.** [`agent-surface-slack.ts`](../../../packages/integrations/src/agent-surface-slack.ts) remains registered in `agentSurfaceAdapters`, but [`external-agent-publisher.ts`](../../../apps/api/src/lib/external-agent-publisher.ts) keeps `slack` bound to `disabledPublisher('slack')`. `assertSlackAgentSurfaceDisabled` and `isSlackPublisherDisabledError` in `apps/api/src/lib/slack-untrusted.ts` verify that boundary in unit tests.
-3. **Approval-gated outbound boundary.** Phase 4 Huddle synthesis and Slack Connect replies will reuse the exact snapshot-approval gate defined in [`athena-inbound-mail.md`](../athena-inbound-mail.md). Untrusted Slack messages cannot approve actions regardless of autonomy settings.
+1. **Manifest and client APIs.** `features.assistant_view`, `assistant:write`, `app_mention`, `assistant_thread_started`, `assistant_thread_context_changed`, and streaming methods (`chat.startStream`, `chat.appendStream`, `chat.stopStream`, with `chat.postMessage` fallback) are enabled in [`docket-app-manifest.yaml`](../../../infra/slack/docket-app-manifest.yaml) and [`slack-client.ts`](../../../packages/integrations/src/slack-client.ts).
+2. **Live external-agent publisher.** [`external-agent-publisher.ts`](../../../apps/api/src/lib/external-agent-publisher.ts) binds `slack` to `publishSlack` using [`slack-agent-credential.ts`](../../../apps/api/src/lib/slack-agent-credential.ts) and [`agent-surface-slack.ts`](../../../packages/integrations/src/agent-surface-slack.ts).
+3. **Approval-gated outbound boundary.** Slack Connect replies and Huddle synthesis follow [`athena-inbound-mail.md`](../athena-inbound-mail.md): outbound Slack Connect sends require `approvedActivityId` backed by an immutable SHA-256 snapshot hash (`computeSlackOutboundSnapshotHash` / `verifySlackOutboundApprovalSnapshot` in `apps/api/src/lib/slack-untrusted.ts`) approved by a human actor in Docket. Untrusted Slack messages cannot approve actions regardless of autonomy settings.
 
 ## Open items before Marketplace submission
 
-Five gaps remain in the repository and belong to follow-on implementation tasks:
+Two gaps remain in the repository and belong to follow-on submission work:
 
-1. `apps/api/src/lib/slack-app.ts` still requests only the legacy user-scope list (`channels:history,groups:history,im:history,mpim:history,users:read`) and must split OAuth authorize helpers into bot, Presence, and Capture tiers.
-2. `apps/api/src/routes/ingest.ts` does not yet mount `POST /internal/ingest/slack` or handle `url_verification`, `tokens_revoked`, and `app_uninstalled`.
-3. `POST /internal/integrations/slack/interactions` and `POST /internal/integrations/slack/commands` are not yet implemented.
-4. App Directory icon PNG assets (512×512 to 2000×2000) and privacy-policy/support URLs must be uploaded in the Slack App UI before submission.
-5. An `inbound_event` retention pruning job is not yet scheduled; define the exact retention window (for example, 30 days for processed payloads) before Marketplace review.
+1. App Directory icon PNG assets (512×512 to 2000×2000) and privacy-policy/support URLs must be uploaded in the Slack App UI before submission.
+2. An `inbound_event` retention pruning job is not yet scheduled; define the exact retention window (for example, 30 days for processed payloads) before Marketplace review.

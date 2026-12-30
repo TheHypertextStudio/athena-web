@@ -9,9 +9,11 @@ import {
   type SurfaceTypes,
 } from '@docket/integrations';
 
+import { env } from '../env';
 import { runExternalAgentFastAcknowledgement } from '../lib/external-agent-fast-ack';
 import { persistExternalAgentWebhook } from '../lib/external-agent-inbox';
 import { linearAgentConfigFromEnv } from '../lib/linear-agent-connect';
+import { slackSigningConfigured } from '../lib/slack-app';
 
 /** App-level verification material configured for any subset of the closed provider registry. */
 export type AgentSurfaceVerificationConfig = Partial<{
@@ -100,6 +102,9 @@ export function agentSurfaceVerificationFromEnv(): AgentSurfaceVerificationConfi
   const linear = linearAgentConfigFromEnv();
   return {
     ...(linear ? { linear: { signingSecret: linear.webhookSecret } } : {}),
+    ...(slackSigningConfigured() && env.SLACK_SIGNING_SECRET
+      ? { slack: { signingSecret: env.SLACK_SIGNING_SECRET } }
+      : {}),
   };
 }
 

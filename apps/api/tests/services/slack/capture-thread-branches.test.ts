@@ -30,7 +30,9 @@ import {
   ValidationError,
 } from '../../../src/error';
 import { sealCredential } from '../../../src/lib/credentials';
-import { SlackFeatureDeferredError } from '../../../src/lib/slack-entitlements';
+vi.mock('../../../src/lib/slack-entitlements', () => ({
+  assertSlackFeatureAllowed: vi.fn().mockResolvedValue(undefined),
+}));
 import {
   fetchSlackThreadAttachmentMessages,
   replyToSlackThreadAttachment,
@@ -335,7 +337,7 @@ describe('capture-thread branches', () => {
         slackClient,
         database,
       }),
-    ).rejects.toBeInstanceOf(SlackFeatureDeferredError);
+    ).rejects.toBeInstanceOf(CapabilityError);
 
     await expect(
       replyToSlackThreadAttachment({

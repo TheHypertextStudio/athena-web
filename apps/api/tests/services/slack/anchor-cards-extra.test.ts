@@ -252,6 +252,12 @@ describe('Live Anchor Cards flush and completion', () => {
         canvasesCreate: mock.canvasesCreate.bind(mock),
         canvasesEdit: mock.canvasesEdit.bind(mock),
         appsEventAuthorizationsList: mock.appsEventAuthorizationsList.bind(mock),
+        assistantThreadsSetStatus: mock.assistantThreadsSetStatus.bind(mock),
+        assistantThreadsSetSuggestedPrompts: mock.assistantThreadsSetSuggestedPrompts.bind(mock),
+        assistantThreadsSetTitle: mock.assistantThreadsSetTitle.bind(mock),
+        chatStartStream: mock.chatStartStream.bind(mock),
+        chatAppendStream: mock.chatAppendStream.bind(mock),
+        chatStopStream: mock.chatStopStream.bind(mock),
       };
       const result = await completeAnchorCard(
         {

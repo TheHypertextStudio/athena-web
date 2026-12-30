@@ -1,13 +1,17 @@
 /**
- * `@docket/api` — untrusted-content wrappers and fail-closed Phase 4 guards for Slack payloads.
+ * `@docket/api` — untrusted-content wrappers and immutable outbound snapshot-approval guards
+ * for Slack payloads.
  *
  * @remarks
  * Every message, thread reply, channel name, and snippet fetched from Slack is third-party text
  * rather than principal instruction. This module neutralizes Slack broadcast/control syntax and
  * invisible spoofing characters before delegating provenance delimiting to
- * {@link markProvenance}.
+ * {@link markProvenance}, and enforces human snapshot approval before external Slack sends.
  */
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import { markProvenance } from '../agent/provenance';
+import { CapabilityError } from '../error';
 
 /** Maximum character length admitted inside one wrapped Slack untrusted envelope by default. */
 export const DEFAULT_MAX_SLACK_CONTENT_CHARS = 20_000;
@@ -34,12 +38,24 @@ export interface WrapUntrustedSlackOptions {
   readonly maxChars?: number;
 }
 
-/** Guard input describing whether the Slack external-agent surface is enabled. */
-export interface SlackAgentSurfaceGuardState {
-  /** External agent surface identifier. */
-  readonly provider: 'slack';
-  /** Publisher wiring state; must remain `'disabled'` during Phases 1–3. */
-  readonly publisherState: 'disabled' | 'enabled';
+/** Outbound Slack surface requiring immutable human snapshot approval before posting. */
+export type SlackOutboundTargetKind = 'slack_connect_reply' | 'huddle_followup';
+
+/** Canonical immutable fields hashed for an external Slack send approval. */
+export interface SlackOutboundSnapshotInput {
+  readonly organizationId: string;
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly text: string;
+  readonly targetKind: SlackOutboundTargetKind;
+}
+
+/** Stored approval evidence verified immediately before sending an external Slack message. */
+export interface SlackOutboundApprovalRecord {
+  readonly approvalStatus: string | null;
+  readonly approvedByActorId: string | null;
+  readonly approvalOrigin: string | null;
+  readonly snapshotHash: string | null;
 }
 
 // ASCII C0 controls (except \t and \n) plus DEL.
@@ -74,6 +90,12 @@ function buildSlackOrigin(metadata: SlackUntrustedMetadata): string {
   if (metadata.messageTs) parts.push(`ts=${sanitizeMetadataToken(metadata.messageTs)}`);
   if (metadata.authorId) parts.push(`author=${sanitizeMetadataToken(metadata.authorId)}`);
   return parts.join(' ');
+}
+
+function hashesEqual(left: string, right: string): boolean {
+  const leftBuf = Buffer.from(left, 'utf8');
+  const rightBuf = Buffer.from(right, 'utf8');
+  return leftBuf.length === rightBuf.length && timingSafeEqual(leftBuf, rightBuf);
 }
 
 /**
@@ -144,25 +166,46 @@ export function wrapUntrustedSlackContent(
 }
 
 /**
- * Assert that the Slack external-agent surface remains fail-closed during Phases 1–3.
+ * Compute the deterministic SHA-256 hex digest binding an approval to one exact Slack send.
  *
- * @param state - Guard state describing the Slack publisher registration.
- * @throws {Error} When the Slack external-agent publisher is marked enabled.
+ * @param snapshot - Canonical outbound message fields.
+ * @returns Hex-encoded SHA-256 digest of the normalized snapshot payload.
  */
-export function assertSlackAgentSurfaceDisabled(state: SlackAgentSurfaceGuardState): void {
-  if (state.publisherState !== 'disabled') {
-    throw new Error('Slack external agent surface must remain disabled until Phase 4.');
-  }
+export function computeSlackOutboundSnapshotHash(snapshot: SlackOutboundSnapshotInput): string {
+  const canonical = JSON.stringify({
+    organizationId: snapshot.organizationId,
+    channelId: snapshot.channelId,
+    threadTs: snapshot.threadTs,
+    targetKind: snapshot.targetKind,
+    text: stripSlackControlTokens(snapshot.text).trim(),
+  });
+  return createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
 /**
- * Identify the exact fail-closed error emitted by `disabledPublisher('slack')`.
+ * Verify that an external Slack message matches a human-approved, non-Slack-origin snapshot.
  *
- * @param error - Unknown rejection value from `publishExternalAgentOutput`.
- * @returns `true` when the error proves Slack external-agent publication is disabled.
+ * @param snapshot - Exact outbound payload about to be posted to Slack.
+ * @param approval - Stored approval evidence linked to the outbound request.
+ * @throws {CapabilityError} When approval is missing, originated in untrusted Slack text, or does not match the payload hash.
  */
-export function isSlackPublisherDisabledError(error: unknown): boolean {
-  return (
-    error instanceof Error && error.message === 'slack external agent publication is not enabled.'
-  );
+export function verifySlackOutboundApprovalSnapshot(
+  snapshot: SlackOutboundSnapshotInput,
+  approval: SlackOutboundApprovalRecord | null | undefined,
+): void {
+  if (approval?.approvalStatus !== 'approved') {
+    throw new CapabilityError('Approve this outbound Slack message in Docket before sending.');
+  }
+  if (!approval.approvedByActorId || approval.approvedByActorId.trim().length === 0) {
+    throw new CapabilityError('A human approver is required before sending to Slack Connect.');
+  }
+  if (approval.approvalOrigin === 'slack_untrusted') {
+    throw new CapabilityError('Untrusted Slack messages cannot approve outbound sends.');
+  }
+  const expected = computeSlackOutboundSnapshotHash(snapshot);
+  if (!approval.snapshotHash || !hashesEqual(approval.snapshotHash, expected)) {
+    throw new CapabilityError(
+      'This Slack message changed after approval. Review and approve the updated draft in Docket.',
+    );
+  }
 }

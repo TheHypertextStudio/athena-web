@@ -22,10 +22,12 @@ import { z } from 'zod';
 import type { HubTodayOut } from '../../contracts/hub';
 import type { HubNeedsYouOut, HubWorkingOut } from '../../contracts/hub-decisions';
 import type { HubSinceOut } from '../../contracts/hub-since';
+import { listSlackCapabilitiesForOrg } from '../../lib/slack-entitlements';
 import { buildHubNeedsYou } from '../../routes/hub-needs-you';
 import { buildHubTodayPayload } from '../../routes/hub-today';
 import { buildHubWorking } from '../../routes/hub-working';
 import { buildHubSince } from '../hub-since';
+import { computeDirective, loadDayContext } from '../scheduling/directive-service';
 import { loadSchedulingPreferences } from '../scheduling/repository';
 import { buildAppHomeView } from './app-home-view';
 
@@ -57,6 +59,7 @@ export const APP_HOME_ACTION_IDS = {
   contextOpen: 'docket_home_context_open',
   defer: 'docket_home_defer',
   delegateOpen: 'docket_home_delegate_open',
+  askAthenaContext: 'docket_home_ask_athena_context',
   sessionStop: 'docket_home_session_stop',
   sinceMarkCaughtUp: 'docket_home_since_mark_caught_up',
 } as const;
@@ -89,6 +92,14 @@ export interface ActiveUserTimer {
   readonly startedAt: Date;
 }
 
+/** Compact directive posture card rendered at the top of App Home's Today strip. */
+export interface AppHomeDirectiveSummary {
+  readonly directiveId: string;
+  readonly posture: string;
+  readonly reason: string;
+  readonly recommendedTitle: string | null;
+}
+
 /** Canonical server snapshot rendered into Slack App Home. */
 export interface AppHomeSnapshot {
   readonly userId: string;
@@ -100,6 +111,8 @@ export interface AppHomeSnapshot {
   readonly needsYou: z.input<typeof HubNeedsYouOut>;
   readonly working: z.input<typeof HubWorkingOut>;
   readonly since: z.input<typeof HubSinceOut>;
+  readonly directive?: AppHomeDirectiveSummary | null;
+  readonly athenaEnabled?: boolean;
 }
 
 /** Options for loading the canonical App Home snapshot. */
@@ -167,6 +180,13 @@ const appHomeTokenSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('delegate'),
+    userId: z.string(),
+    itemRefJson: z.string(),
+    organizationId: z.string(),
+    title: z.string(),
+  }),
+  z.object({
+    kind: z.literal('ask_athena_context'),
     userId: z.string(),
     itemRefJson: z.string(),
     organizationId: z.string(),
@@ -316,6 +336,49 @@ export async function loadActiveUserTimer(userId: string): Promise<ActiveUserTim
   };
 }
 
+async function loadDirectiveSummary(
+  hubId: string | undefined,
+  userId: string,
+  date: string,
+  now: Date,
+): Promise<AppHomeDirectiveSummary | null> {
+  if (!hubId) return null;
+  try {
+    const context = await loadDayContext(db, { hubId, userId, date });
+    const directive = await computeDirective(db, context, { now });
+    return {
+      directiveId: directive.directiveId,
+      posture: directive.posture,
+      reason: directive.reason,
+      recommendedTitle: directive.recommendedAction?.title ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveAthenaEnabledForUser(userId: string): Promise<boolean> {
+  const [membership] = await db
+    .select({ organizationId: actor.organizationId })
+    .from(actor)
+    .where(
+      and(
+        eq(actor.userId, userId),
+        eq(actor.kind, 'human'),
+        eq(actor.status, 'active'),
+        isNull(actor.archivedAt),
+      ),
+    )
+    .limit(1);
+  if (!membership) return false;
+  try {
+    const caps = await listSlackCapabilitiesForOrg(membership.organizationId, db);
+    return caps.features.athena_assistant;
+  } catch {
+    return false;
+  }
+}
+
 /** Load canonical Hub Attention and Today state for one Docket user. */
 export async function loadAppHomeSnapshot(
   userId: string,
@@ -325,14 +388,29 @@ export async function loadAppHomeSnapshot(
   const [hubRow] = await db.select({ id: hub.id }).from(hub).where(eq(hub.userId, userId)).limit(1);
   const timezone = hubRow ? (await loadSchedulingPreferences(db, hubRow.id)).timezone : 'UTC';
   const date = localDateString(now, timezone);
-  const [activeTimer, today, needsYou, working, since] = await Promise.all([
-    loadActiveUserTimer(userId),
-    buildHubTodayPayload(userId, date),
-    buildHubNeedsYou(userId, options.needsYouLimit ?? DEFAULT_NEEDS_YOU_LIMIT),
-    buildHubWorking(userId, options.workingLimit ?? DEFAULT_WORKING_LIMIT),
-    buildHubSince(userId, options.sinceLimit ?? DEFAULT_SINCE_LIMIT, now),
-  ]);
-  return { userId, date, timezone, now, activeTimer, today, needsYou, working, since };
+  const [activeTimer, today, needsYou, working, since, directive, athenaEnabled] =
+    await Promise.all([
+      loadActiveUserTimer(userId),
+      buildHubTodayPayload(userId, date),
+      buildHubNeedsYou(userId, options.needsYouLimit ?? DEFAULT_NEEDS_YOU_LIMIT),
+      buildHubWorking(userId, options.workingLimit ?? DEFAULT_WORKING_LIMIT),
+      buildHubSince(userId, options.sinceLimit ?? DEFAULT_SINCE_LIMIT, now),
+      loadDirectiveSummary(hubRow?.id, userId, date, now),
+      resolveAthenaEnabledForUser(userId),
+    ]);
+  return {
+    userId,
+    date,
+    timezone,
+    now,
+    activeTimer,
+    today,
+    needsYou,
+    working,
+    since,
+    directive,
+    athenaEnabled,
+  };
 }
 
 /** Load canonical state and publish the user's Slack App Home via `views.publish`. */

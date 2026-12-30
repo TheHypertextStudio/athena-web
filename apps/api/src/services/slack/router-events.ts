@@ -12,6 +12,11 @@ import {
 import { runAutomationsForEvent } from '../../lib/automation/runtime';
 import { isSlackBotEcho } from '../../lib/slack-app';
 import { publishAppHome, resolveSlackCaller } from './app-home';
+import {
+  handleAssistantThreadContextChanged,
+  handleAssistantThreadStarted,
+  synthesizeHuddleFollowUps,
+} from './athena-assistant';
 import { ingestBoundThreadReply } from './bound-threads';
 import { matchesCaptureEmoji, openQuickCaptureModal } from './capture';
 import {
@@ -188,6 +193,88 @@ export async function handleBoundThreadMessageEvent(
   return { handled: true, action: 'bound_thread_reply', matched: true };
 }
 
+interface ParsedAssistantThreadEvent {
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly slackUserId: string;
+  readonly contextChannelName: string | null;
+}
+
+function parseAssistantThreadEvent(
+  event: Record<string, unknown>,
+): ParsedAssistantThreadEvent | null {
+  const thread = asRecord(event['assistant_thread']);
+  const channelId = readString(thread, 'channel_id') ?? readString(event, 'channel');
+  const threadTs = readString(thread, 'thread_ts') ?? readString(event, 'thread_ts');
+  const slackUserId = readString(thread, 'user_id') ?? readString(event, 'user');
+  if (!channelId || !threadTs || !slackUserId) return null;
+  const context = asRecord(thread?.['context']);
+  return {
+    channelId,
+    threadTs,
+    slackUserId,
+    contextChannelName: readString(context, 'channel_id') ?? null,
+  };
+}
+
+async function resolveAssistantTarget(input: SlackInboundEventInput, deps: SlackRouterDeps) {
+  const parsed = parseAssistantThreadEvent(input.event);
+  if (!parsed) return { error: 'incomplete_assistant_thread' as const };
+  const caller = await (deps.resolveCaller ?? resolveSlackCaller)(input.teamId, parsed.slackUserId);
+  const client = await (deps.resolveBotClient ?? defaultResolveBotClient)(input.teamId);
+  if (!caller || !client) return { error: 'unlinked_or_disconnected' as const };
+  return {
+    organizationId: caller.organizationId,
+    channelId: parsed.channelId,
+    threadTs: parsed.threadTs,
+    contextChannelName: parsed.contextChannelName,
+    slackClient: client,
+  };
+}
+
+interface AthenaMentionPayload {
+  readonly organizationId: string;
+  readonly teamId: string;
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly messageTs: string;
+  readonly slackUserId: string;
+  readonly text: string;
+}
+
+interface HuddleSynthesisPayload {
+  readonly organizationId: string;
+  readonly actorId: string;
+  readonly teamId: string;
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly messageTs: string;
+  readonly summary: string | undefined;
+  readonly authorSlackUserId: string;
+}
+
+async function emitAthenaMention(
+  mention: AthenaMentionPayload,
+  deps: SlackRouterDeps,
+): Promise<void> {
+  if (!deps.enqueueAthenaMention) return;
+  await deps.enqueueAthenaMention(mention);
+}
+
+async function emitHuddleSynthesis(
+  payload: HuddleSynthesisPayload,
+  deps: SlackRouterDeps,
+): Promise<void> {
+  const { summary } = payload;
+  if (!summary) return;
+  const synthesisInput = { ...payload, summary };
+  if (deps.synthesizeHuddle) {
+    await deps.synthesizeHuddle(synthesisInput);
+    return;
+  }
+  await synthesizeHuddleFollowUps(synthesisInput).catch(() => undefined);
+}
+
 /** Route an `app_mention` event into `source: 'slack'` automation rules after bot-echo filtering. */
 export async function handleAppMentionEvent(
   input: SlackInboundEventInput,
@@ -205,22 +292,57 @@ export async function handleAppMentionEvent(
   const caller = await (deps.resolveCaller ?? resolveSlackCaller)(input.teamId, slackUserId);
   if (!caller) return { handled: false, reason: 'unlinked_user' };
   const threadTs = readString(input.event, 'thread_ts') ?? messageTs;
+  const text = readString(input.event, 'text') ?? '';
   const automationEvent = projectSlackMention({
     organizationId: caller.organizationId,
     teamId: input.teamId,
     channelId,
     threadTs,
     messageTs,
-    text: readString(input.event, 'text') ?? '',
+    text,
     occurredAt: new Date(input.nowMs ?? Date.now()),
     ...(deps.ownBotUserId ? { ownBotUserId: deps.ownBotUserId } : {}),
     ...readEventMeta(input.event),
   });
   await (deps.dispatchAutomationEvent ?? dispatchSlackAutomationEvent)(automationEvent);
+  await emitAthenaMention(
+    {
+      organizationId: caller.organizationId,
+      teamId: input.teamId,
+      channelId,
+      threadTs,
+      messageTs,
+      slackUserId,
+      text,
+    },
+    deps,
+  );
   return { handled: true, action: 'mention', matched: true };
 }
 
-/** Route a `huddle_ended` event into `source: 'slack'` automation rules. */
+/** Handle `assistant_thread_started` by setting title and context-aware suggested prompts. */
+export async function handleAssistantThreadStartedEvent(
+  input: SlackInboundEventInput,
+  deps: SlackRouterDeps,
+): Promise<SlackInboundEventResult> {
+  const target = await resolveAssistantTarget(input, deps);
+  if ('error' in target) return { handled: false, reason: target.error };
+  await (deps.handleAssistantStarted ?? handleAssistantThreadStarted)(target);
+  return { handled: true, action: 'assistant_thread_started' };
+}
+
+/** Handle `assistant_thread_context_changed` by refreshing suggested prompts for the focused channel. */
+export async function handleAssistantThreadContextChangedEvent(
+  input: SlackInboundEventInput,
+  deps: SlackRouterDeps,
+): Promise<SlackInboundEventResult> {
+  const target = await resolveAssistantTarget(input, deps);
+  if ('error' in target) return { handled: false, reason: target.error };
+  await (deps.handleAssistantContextChanged ?? handleAssistantThreadContextChanged)(target);
+  return { handled: true, action: 'assistant_thread_context_changed' };
+}
+
+/** Route a `huddle_ended` event into `source: 'slack'` automation rules and optional synthesis. */
 export async function handleHuddleEndedEvent(
   input: SlackInboundEventInput,
   deps: SlackRouterDeps,
@@ -250,6 +372,19 @@ export async function handleHuddleEndedEvent(
     ...readEventMeta(input.event),
   });
   await (deps.dispatchAutomationEvent ?? dispatchSlackAutomationEvent)(automationEvent);
+  await emitHuddleSynthesis(
+    {
+      organizationId: caller.organizationId,
+      actorId: caller.actorId,
+      teamId: input.teamId,
+      channelId,
+      threadTs,
+      messageTs,
+      summary,
+      authorSlackUserId: slackUserId,
+    },
+    deps,
+  );
   return { handled: true, action: 'huddle_ended', matched: true };
 }
 

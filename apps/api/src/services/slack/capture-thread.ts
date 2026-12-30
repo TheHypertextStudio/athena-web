@@ -3,6 +3,7 @@
  */
 import { account, attachment, db, integration, task, type Database } from '@docket/db';
 import {
+  isSlackRateLimitError,
   RealSlackClient,
   SlackApiError,
   type SlackClient,
@@ -21,15 +22,20 @@ import {
   ValidationError,
 } from '../../error';
 import { unsealCredential } from '../../lib/credentials';
-import { SlackFeatureDeferredError } from '../../lib/slack-entitlements';
+import { assertSlackFeatureAllowed } from '../../lib/slack-entitlements';
 import { stripSlackControlTokens, wrapUntrustedSlackContent } from '../../lib/slack-untrusted';
 import { recordTaskChanges } from '../../lib/task-audit';
+import {
+  assertApprovedSlackConnectOutbound,
+  proposeSlackConnectOutboundReply,
+} from './athena-assistant';
 import {
   formatSlackTs,
   SlackThreadAttachmentMetadata,
   type FetchSlackThreadMessagesInput,
   type ReplyToSlackThreadInput,
   type SlackThreadMessageOut,
+  type SlackThreadProposalOut,
   type SlackThreadReadOut,
   type SlackThreadReplyOut,
   type SlackThreadUnlinkOut,
@@ -118,10 +124,10 @@ async function resolveSlackClientForUser(
 }
 
 function mapSlackApiError(error: unknown, fallbackMessage: string): never {
+  if (isSlackRateLimitError(error)) {
+    throw new RateLimitedError(60);
+  }
   if (error instanceof SlackApiError) {
-    if (error.httpStatus === 429 || error.code === 'ratelimited') {
-      throw new RateLimitedError(60);
-    }
     throw new ApiError(502, 'internal', fallbackMessage);
   }
   throw error;
@@ -298,8 +304,24 @@ export async function replyToSlackThreadAttachment(
     database,
   );
   const meta = parseThreadMetadata(row);
+  const cleanedText = stripSlackControlTokens(input.text).trim();
+  if (!cleanedText) {
+    throw new ValidationError(
+      new z.ZodError([
+        { code: 'custom', path: ['text'], message: 'Write a reply before sending.' },
+      ]),
+    );
+  }
   if (input.isSlackConnect === true || meta.isSlackConnect) {
-    throw new SlackFeatureDeferredError('slack_connect_reply');
+    await assertSlackFeatureAllowed(input.orgId, 'slack_connect_reply', database);
+    await assertApprovedSlackConnectOutbound({
+      organizationId: input.orgId,
+      channelId: meta.channelId,
+      threadTs: meta.threadTs,
+      text: cleanedText,
+      approvedActivityId: input.approvedActivityId,
+      database,
+    });
   }
   const resolved = input.slackClient
     ? { client: input.slackClient, hasToken: true }
@@ -313,14 +335,6 @@ export async function replyToSlackThreadAttachment(
   const hasPostingAuthority = input.hasPostingAuthority ?? resolved.hasToken;
   if (!hasPostingAuthority || (!input.slackClient && !resolved.hasToken)) {
     throw new CapabilityError('You do not have permission to reply to this Slack thread.');
-  }
-  const cleanedText = stripSlackControlTokens(input.text).trim();
-  if (!cleanedText) {
-    throw new ValidationError(
-      new z.ZodError([
-        { code: 'custom', path: ['text'], message: 'Write a reply before sending.' },
-      ]),
-    );
   }
   try {
     const posted = await resolved.client.chatPostMessage({
@@ -344,6 +358,50 @@ export async function replyToSlackThreadAttachment(
   } catch (err) {
     mapSlackApiError(err, 'Your reply could not be posted to Slack. Try again shortly.');
   }
+}
+
+/**
+ * Create an immutable approval-gated outbound proposal for a linked Slack Connect thread.
+ */
+export async function proposeSlackConnectThreadReply(
+  input: ReplyToSlackThreadInput,
+): Promise<SlackThreadProposalOut> {
+  const database = input.database ?? db;
+  const row = await loadSlackThreadAttachment(database, input.orgId, input.attachmentId);
+  await authorizeResourceSubject(
+    {
+      orgId: input.orgId,
+      actorId: input.actorId,
+      subjectType: row.subjectType as WorkResourceSubjectType,
+      subjectId: row.subjectId,
+    },
+    'contribute',
+    database,
+  );
+  const meta = parseThreadMetadata(row);
+  const cleanedText = stripSlackControlTokens(input.text).trim();
+  if (!cleanedText) {
+    throw new ValidationError(
+      new z.ZodError([
+        { code: 'custom', path: ['text'], message: 'Write a reply before sending.' },
+      ]),
+    );
+  }
+  const proposal = await proposeSlackConnectOutboundReply({
+    organizationId: input.orgId,
+    actorId: input.actorId,
+    channelId: meta.channelId,
+    threadTs: meta.threadTs,
+    text: cleanedText,
+    taskId: row.subjectType === 'task' ? row.subjectId : null,
+    database,
+  });
+  return {
+    proposalId: proposal.proposalId,
+    sessionId: proposal.sessionId,
+    snapshotHash: proposal.snapshotHash ?? '',
+    status: proposal.status,
+  };
 }
 
 /**

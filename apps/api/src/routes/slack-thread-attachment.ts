@@ -21,7 +21,9 @@ import { zJson, zParam, zQuery } from '../lib/validate';
 import { orgContextMiddleware } from '../permissions/org-context-middleware';
 import {
   fetchSlackThreadAttachmentMessages,
+  proposeSlackConnectThreadReply,
   replyToSlackThreadAttachment,
+  SlackThreadProposalOut,
   SlackThreadReadOut,
   SlackThreadReplyBody,
   SlackThreadReplyOut,
@@ -77,7 +79,7 @@ export const slackThreadAttachmentRoutes = new Hono<AppEnv>()
       capability: 'contribute',
       response: SlackThreadReplyOut,
       description:
-        'Posts a reply inside the linked Slack thread. Rejected with 403 on Slack Connect channels during Phases 1–3 or when the caller lacks posting authority.',
+        'Posts a reply inside the linked Slack thread. Slack Connect channels require a paid entitlement and an approved draft snapshot ID from Docket.',
     }),
     zParam(threadParam),
     zJson(SlackThreadReplyBody),
@@ -93,8 +95,37 @@ export const slackThreadAttachmentRoutes = new Hono<AppEnv>()
         userId: session.user.id,
         attachmentId: id,
         text: body.text,
+        ...(body.approvedActivityId ? { approvedActivityId: body.approvedActivityId } : {}),
       });
       return ok(c, SlackThreadReplyOut, result);
+    },
+  )
+  .post(
+    '/orgs/:orgId/attachments/:id/slack-thread/proposals',
+    apiDoc({
+      tag: 'Tasks',
+      summary: 'Propose an approval-gated Slack Connect thread reply',
+      capability: 'contribute',
+      response: SlackThreadProposalOut,
+      description:
+        'Creates a pending Athena proposal storing an immutable SHA-256 snapshot of the exact Slack Connect reply text for human approval inside Docket.',
+    }),
+    zParam(threadParam),
+    zJson(SlackThreadReplyBody),
+    async (c) => {
+      const session = c.get('session');
+      if (!session?.user) throw new AuthError();
+      const { orgId, actorId } = c.get('actorCtx');
+      const { id } = c.req.valid('param');
+      const body = c.req.valid('json');
+      const result = await proposeSlackConnectThreadReply({
+        orgId,
+        actorId,
+        userId: session.user.id,
+        attachmentId: id,
+        text: body.text,
+      });
+      return ok(c, SlackThreadProposalOut, result);
     },
   )
   .delete(

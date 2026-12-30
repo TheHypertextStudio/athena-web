@@ -1,7 +1,7 @@
 /**
  * `@docket/api` — pure Slack presence constants, emoji validators, and zero-leak error class.
  */
-import { SlackApiError } from '@docket/integrations';
+import { isSlackAuthError, isSlackRateLimitError } from '@docket/integrations';
 import { z } from 'zod';
 
 /** Default Slack status emoji used during Immersive Focus sessions. */
@@ -116,25 +116,17 @@ export function normalizeProfileStatusEmoji(raw: string | null | undefined): str
 /** Convert any thrown Slack/network error to a zero-leak {@link SlackPresenceSyncError}. */
 export function toPresenceSyncError(error: unknown): SlackPresenceSyncError {
   if (error instanceof SlackPresenceSyncError) return error;
-  if (error instanceof SlackApiError) {
-    if (error.httpStatus === 429 || error.code === 'ratelimited') {
-      return new SlackPresenceSyncError(
-        'slack_rate_limited',
-        'Slack is limiting status updates right now. Try again shortly.',
-      );
-    }
-    if (
-      error.code === 'invalid_auth' ||
-      error.code === 'token_revoked' ||
-      error.code === 'account_inactive' ||
-      error.code === 'missing_scope' ||
-      error.httpStatus === 401
-    ) {
-      return new SlackPresenceSyncError(
-        'slack_disconnected',
-        'Slack disconnected. Reconnect Slack in Settings to resume status sync.',
-      );
-    }
+  if (isSlackRateLimitError(error)) {
+    return new SlackPresenceSyncError(
+      'slack_rate_limited',
+      'Slack is limiting status updates right now. Try again shortly.',
+    );
+  }
+  if (isSlackAuthError(error)) {
+    return new SlackPresenceSyncError(
+      'slack_disconnected',
+      'Slack disconnected. Reconnect Slack in Settings to resume status sync.',
+    );
   }
   return new SlackPresenceSyncError(
     'slack_sync_failed',

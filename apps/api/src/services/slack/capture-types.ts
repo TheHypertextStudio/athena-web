@@ -32,24 +32,25 @@ export const QUICK_CAPTURE_ACTION_IDS = {
   addToTodayAction: 'add_to_today_toggle',
   broadcastBlock: 'qc_broadcast',
   broadcastAction: 'broadcast_checkbox',
+  draftWithAthenaBlock: 'qc_athena_draft',
+  draftWithAthenaAction: 'docket_qc_draft_with_athena',
 } as const;
 
-/** Reserved Phase 4 secondary slot contract (deferred; not rendered into the modal yet). */
+/** Secondary `Draft with Athena` action slot contract rendered beside `Create` for paid orgs. */
 export interface ReservedSecondaryActionSlot {
   readonly slotId: 'athena_draft';
   readonly label: 'Draft with Athena';
-  readonly enabled: false;
+  readonly enabled: boolean;
   readonly targetPhase: 'phase_4';
 }
 
 /**
- * Contract for the future Phase 4 `Draft with Athena` button beside `Create`.
- * Kept as a metadata/type contract only so Phases 1–3 stay deterministic.
+ * Active Phase 4 contract for the `Draft with Athena` button beside `Create`.
  */
 export const RESERVED_ATHENA_DRAFT_SLOT: ReservedSecondaryActionSlot = {
   slotId: 'athena_draft',
   label: 'Draft with Athena',
-  enabled: false,
+  enabled: true,
   targetPhase: 'phase_4',
 };
 
@@ -147,6 +148,8 @@ export interface QuickCaptureModalInput {
   readonly defaultPriority?: CapturePriority;
   readonly defaultDueDate?: string;
   readonly broadcastSlot: QuickCaptureBroadcastSlot;
+  /** When `true`, renders the Phase 4 `Draft with Athena` action button for paid orgs. */
+  readonly athenaDraftEnabled?: boolean;
 }
 
 /** Metadata stored inside Slack's modal `private_metadata` JSON string. */
@@ -320,9 +323,20 @@ export type SlackThreadReadOut = z.infer<typeof SlackThreadReadOut>;
 /** Request body for `POST /orgs/:orgId/attachments/:id/slack-thread/reply`. */
 export const SlackThreadReplyBody = z.object({
   text: z.string().trim().min(1, 'Write a reply before sending.').max(MAX_REPLY_CHARS),
+  approvedActivityId: z.string().min(1).optional(),
 });
 /** Request body value for posting a thread reply. */
 export type SlackThreadReplyBody = z.infer<typeof SlackThreadReplyBody>;
+
+/** Response shape for `POST /orgs/:orgId/attachments/:id/slack-thread/proposals`. */
+export const SlackThreadProposalOut = z.object({
+  proposalId: z.string(),
+  sessionId: z.string(),
+  snapshotHash: z.string(),
+  status: z.literal('proposed'),
+});
+/** Response value for creating an approval-gated Slack Connect draft proposal. */
+export type SlackThreadProposalOut = z.infer<typeof SlackThreadProposalOut>;
 
 /** Response shape for `POST /orgs/:orgId/attachments/:id/slack-thread/reply`. */
 export const SlackThreadReplyOut = z.object({
@@ -366,6 +380,7 @@ export interface ReplyToSlackThreadInput {
   readonly slackClient?: SlackClient;
   readonly hasPostingAuthority?: boolean;
   readonly isSlackConnect?: boolean;
+  readonly approvedActivityId?: string;
   readonly database?: Database;
 }
 

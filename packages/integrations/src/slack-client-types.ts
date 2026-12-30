@@ -15,6 +15,15 @@ export type SlackViewPayload = Record<string, unknown>;
 /** A single link unfurl attachment payload keyed by URL in `chat.unfurl`. */
 export type SlackUnfurlPayload = Record<string, unknown>;
 
+const SLACK_AUTH_ERROR_CODES: ReadonlySet<string> = new Set([
+  'invalid_auth',
+  'token_revoked',
+  'account_inactive',
+  'not_authed',
+  'missing_scope',
+  'token_expired',
+]);
+
 /** Error thrown when Slack rejects a Web API request or returns an unexpected response. */
 export class SlackApiError extends Error {
   /** Machine-readable Slack error code when present (never shown verbatim to end users). */
@@ -36,6 +45,21 @@ export class SlackApiError extends Error {
     this.httpStatus = httpStatus;
     this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+/** Whether an error indicates revoked, expired, missing, or unauthorized Slack credentials. */
+export function isSlackAuthError(error: unknown): error is SlackApiError {
+  return (
+    error instanceof SlackApiError &&
+    (error.httpStatus === 401 || SLACK_AUTH_ERROR_CODES.has(error.code))
+  );
+}
+
+/** Whether an error indicates Slack rate-limiting (`429` or `ratelimited`). */
+export function isSlackRateLimitError(error: unknown): error is SlackApiError {
+  return (
+    error instanceof SlackApiError && (error.httpStatus === 429 || error.code === 'ratelimited')
+  );
 }
 
 /** Input for `chat.postMessage`. */
@@ -241,6 +265,63 @@ export interface SlackEventAuthorizationsListOutput {
   readonly responseMetadata?: SlackResponseMetadata;
 }
 
+/** Input for `assistant.threads.setStatus`. */
+export interface SlackAssistantSetStatusInput {
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly status: string;
+}
+
+/** One suggested prompt entry passed to `assistant.threads.setSuggestedPrompts`. */
+export interface SlackAssistantSuggestedPrompt {
+  readonly title: string;
+  readonly message: string;
+}
+
+/** Input for `assistant.threads.setSuggestedPrompts`. */
+export interface SlackAssistantSetSuggestedPromptsInput {
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly title?: string;
+  readonly prompts: readonly SlackAssistantSuggestedPrompt[];
+}
+
+/** Input for `assistant.threads.setTitle`. */
+export interface SlackAssistantSetTitleInput {
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly title: string;
+}
+
+/** Input for `chat.startStream`. */
+export interface SlackChatStartStreamInput {
+  readonly channel: string;
+  readonly threadTs: string;
+  readonly markdownText?: string;
+}
+
+/** Output for `chat.startStream`. */
+export interface SlackChatStartStreamOutput {
+  readonly ok: true;
+  readonly channel: string;
+  readonly ts: string;
+}
+
+/** Input for `chat.appendStream`. */
+export interface SlackChatAppendStreamInput {
+  readonly channel: string;
+  readonly ts: string;
+  readonly markdownText: string;
+}
+
+/** Input for `chat.stopStream`. */
+export interface SlackChatStopStreamInput {
+  readonly channel: string;
+  readonly ts: string;
+  readonly markdownText?: string;
+  readonly blocks?: readonly SlackBlock[];
+}
+
 /** Port implemented by both `RealSlackClient` and `MockSlackClient`. */
 export interface SlackClient {
   chatPostMessage(input: SlackPostMessageInput): Promise<SlackPostMessageOutput>;
@@ -261,6 +342,14 @@ export interface SlackClient {
   appsEventAuthorizationsList(
     input: SlackEventAuthorizationsListInput,
   ): Promise<SlackEventAuthorizationsListOutput>;
+  assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput>;
+  assistantThreadsSetSuggestedPrompts(
+    input: SlackAssistantSetSuggestedPromptsInput,
+  ): Promise<SlackOkOutput>;
+  assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput>;
+  chatStartStream(input: SlackChatStartStreamInput): Promise<SlackChatStartStreamOutput>;
+  chatAppendStream(input: SlackChatAppendStreamInput): Promise<SlackOkOutput>;
+  chatStopStream(input: SlackChatStopStreamInput): Promise<SlackOkOutput>;
 }
 
 /** Configuration for `RealSlackClient`. */

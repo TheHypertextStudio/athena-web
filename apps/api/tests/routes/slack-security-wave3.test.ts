@@ -17,18 +17,20 @@ import { MockSlackClient } from '@docket/integrations';
 
 import type { AppEnv } from '../../src/context';
 import { env } from '../../src/env';
-import { ProductRequiredError } from '../../src/error';
+import { CapabilityError, ProductRequiredError } from '../../src/error';
 import type { AutomationEvent } from '../../src/lib/automation/event';
-import { publishExternalAgentOutput } from '../../src/lib/external-agent-publisher';
+import {
+  ExternalAgentInstallationError,
+  publishExternalAgentOutput,
+} from '../../src/lib/external-agent-publisher';
 import { SLACK_DISCONNECTED_COPY } from '../../src/lib/slack-app';
 import {
   assertSlackFeatureAllowed,
   listSlackCapabilitiesForOrg,
-  SlackFeatureDeferredError,
 } from '../../src/lib/slack-entitlements';
 import {
-  assertSlackAgentSurfaceDisabled,
-  isSlackPublisherDisabledError,
+  computeSlackOutboundSnapshotHash,
+  verifySlackOutboundApprovalSnapshot,
 } from '../../src/lib/slack-untrusted';
 import {
   partitionSlackSuppressedNotifications,
@@ -393,7 +395,7 @@ describe('Slack Wave 3 wiring acceptance', () => {
     }
   });
 
-  it('enforces entitlements, disabled agent publisher, and Slack Connect block', async () => {
+  it('enforces paid entitlements, live agent publisher gating, and Slack Connect snapshot approval', async () => {
     const freeOrg = await seedOrgWithSlackTask(db, schema, {
       slackTeamId: 'T_ENT_FREE',
       title: 'Free task',
@@ -415,30 +417,69 @@ describe('Slack Wave 3 wiring acceptance', () => {
     ).resolves.toBeUndefined();
     await expect(
       assertSlackFeatureAllowed(paidOrg.orgId, 'athena_assistant', db),
-    ).rejects.toBeInstanceOf(SlackFeatureDeferredError);
-    const caps = await listSlackCapabilitiesForOrg(freeOrg.orgId, db);
-    expect(caps.features).toMatchObject({
+    ).resolves.toBeUndefined();
+    await expect(
+      assertSlackFeatureAllowed(freeOrg.orgId, 'athena_assistant', db),
+    ).rejects.toBeInstanceOf(ProductRequiredError);
+    const freeCaps = await listSlackCapabilitiesForOrg(freeOrg.orgId, db);
+    expect(freeCaps.features).toMatchObject({
       link_unfurling: true,
       bound_threads: false,
+      athena_assistant: false,
       slack_connect_reply: false,
+      huddle_synthesis: false,
+    });
+    const paidCaps = await listSlackCapabilitiesForOrg(paidOrg.orgId, db);
+    expect(paidCaps.features).toMatchObject({
+      athena_assistant: true,
+      slack_connect_reply: true,
+      huddle_synthesis: true,
     });
 
+    const snapshot = {
+      organizationId: paidOrg.orgId,
+      channelId: 'C_CONNECT',
+      threadTs: '1700000050.000100',
+      text: 'Approved copy',
+      targetKind: 'slack_connect_reply' as const,
+    };
+    const hash = computeSlackOutboundSnapshotHash(snapshot);
     expect(() => {
-      assertSlackAgentSurfaceDisabled({ provider: 'slack', publisherState: 'enabled' });
-    }).toThrow();
-    let publisherError: unknown;
-    try {
-      await publishExternalAgentOutput({
+      verifySlackOutboundApprovalSnapshot(snapshot, {
+        approvalStatus: 'approved',
+        approvedByActorId: paidOrg.actorId,
+        approvalOrigin: 'slack_untrusted',
+        snapshotHash: hash,
+      });
+    }).toThrow(CapabilityError);
+
+    await expect(
+      publishExternalAgentOutput({
+        provider: 'slack',
+        kind: 'prepare_session',
+        organizationId: freeOrg.orgId,
+        externalUrl: `${SECURITY_WEB_ORIGIN}/orgs/${freeOrg.orgId}`,
+        session: {
+          id: 'C_FREE:1.0',
+          channelId: 'C_FREE',
+          threadTs: '1.0',
+        },
+      }),
+    ).rejects.toBeInstanceOf(ProductRequiredError);
+
+    await expect(
+      publishExternalAgentOutput({
         provider: 'slack',
         kind: 'prepare_session',
         organizationId: paidOrg.orgId,
         externalUrl: `${SECURITY_WEB_ORIGIN}/orgs/${paidOrg.orgId}`,
-        session: { id: 'sess_disabled' },
-      } as Parameters<typeof publishExternalAgentOutput>[0]);
-    } catch (error) {
-      publisherError = error;
-    }
-    expect(isSlackPublisherDisabledError(publisherError)).toBe(true);
+        session: {
+          id: 'C_PAID:1.0',
+          channelId: 'C_PAID',
+          threadTs: '1.0',
+        },
+      }),
+    ).rejects.toBeInstanceOf(ExternalAgentInstallationError);
 
     await enableBoundThread(
       {
@@ -462,6 +503,6 @@ describe('Slack Wave 3 wiring acceptance', () => {
         },
         { slackClient: new MockSlackClient(), database: db },
       ),
-    ).rejects.toBeInstanceOf(SlackFeatureDeferredError);
+    ).rejects.toBeInstanceOf(CapabilityError);
   });
 });

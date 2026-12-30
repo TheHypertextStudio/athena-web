@@ -8,7 +8,13 @@
  * omitted in both the snapshot loader and renderer. Canvas edits NEVER write back into Docket.
  */
 import { account, db, integration, type Database, type SlackBindingTargetKind } from '@docket/db';
-import { RealSlackClient, SlackApiError, type SlackClient } from '@docket/integrations';
+import {
+  isSlackAuthError,
+  isSlackRateLimitError,
+  RealSlackClient,
+  SlackApiError,
+  type SlackClient,
+} from '@docket/integrations';
 import { resolveVocabularyTerm, type VocabularySkin } from '@docket/work/vocabulary';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -269,26 +275,21 @@ export async function resolveSlackBotClientForOrg(
 }
 
 function mapCanvasSlackError(error: unknown): never {
+  if (isSlackRateLimitError(error)) {
+    throw new ApiError(
+      429,
+      'rate_limited',
+      'Slack is limiting Canvas updates right now. Try again shortly.',
+    );
+  }
+  if (isSlackAuthError(error)) {
+    throw new ApiError(
+      409,
+      'conflict',
+      'Slack disconnected or lacks Canvas permissions. Reconnect Slack in Organization Settings.',
+    );
+  }
   if (error instanceof SlackApiError) {
-    if (error.httpStatus === 429 || error.code === 'ratelimited') {
-      throw new ApiError(
-        429,
-        'rate_limited',
-        'Slack is limiting Canvas updates right now. Try again shortly.',
-      );
-    }
-    if (
-      error.code === 'invalid_auth' ||
-      error.code === 'token_revoked' ||
-      error.code === 'missing_scope' ||
-      error.httpStatus === 401
-    ) {
-      throw new ApiError(
-        409,
-        'conflict',
-        'Slack disconnected or lacks Canvas permissions. Reconnect Slack in Organization Settings.',
-      );
-    }
     throw new ApiError(502, 'internal', 'Could not update the Slack channel Canvas. Try again.');
   }
   throw error;

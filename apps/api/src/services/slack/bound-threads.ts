@@ -4,8 +4,8 @@
  * @remarks
  * Disabled by default on ordinary Tasks. Enabling, publishing, and inbound syncing require an
  * active paid `shared_work` entitlement (`assertSlackFeatureAllowed(orgId, 'bound_threads')`).
- * Unmarked internal comments never leave Docket, and Slack Connect outbound replies fail closed
- * through `slack_connect_reply` until Phase 4 approval snapshots.
+ * Unmarked internal comments never leave Docket, and Slack Connect outbound replies require a
+ * paid `slack_connect_reply` entitlement plus a human-approved immutable snapshot in Docket.
  */
 import { db, integration, slackBoundThread, task, type Database } from '@docket/db';
 import type { SlackBlock } from '@docket/integrations';
@@ -15,6 +15,7 @@ import { NotFoundError } from '../../error';
 import { assertSlackFeatureAllowed } from '../../lib/slack-entitlements';
 import { sanitizeSlackMrkdwn } from '../../lib/slack-untrusted';
 import { safePermalink } from './activity-links';
+import { assertApprovedSlackConnectOutbound } from './athena-assistant';
 import type {
   BoundThreadCommentUpdate,
   BoundThreadDeliverableAttachedUpdate,
@@ -253,10 +254,18 @@ export async function publishTaskUpdateToBoundThread(
   if (!binding) return { published: false, reason: 'not_bound' };
 
   await assertSlackFeatureAllowed(binding.organizationId, 'bound_threads', database);
+  const message = formatOutboundMessage(update);
   if (binding.isSlackConnect) {
     await assertSlackFeatureAllowed(binding.organizationId, 'slack_connect_reply', database);
+    await assertApprovedSlackConnectOutbound({
+      organizationId: binding.organizationId,
+      channelId: binding.channelId,
+      threadTs: binding.threadTs,
+      text: message.text,
+      approvedActivityId: update.approvedActivityId,
+      database,
+    });
   }
-  const message = formatOutboundMessage(update);
   const posted = await deps.slackClient.chatPostMessage({
     channel: binding.channelId,
     threadTs: binding.threadTs,

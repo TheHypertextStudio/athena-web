@@ -68,6 +68,8 @@ interface BoundThreadUpdateCommon {
   readonly openUrl?: string | null;
   /** Optional human or agent name performing the update. */
   readonly actorName?: string | null;
+  /** Required human-approved `session_activity.id` snapshot when posting to Slack Connect. */
+  readonly approvedActivityId?: string;
 }
 
 /** Outbound update emitted on a Task workflow state transition. */

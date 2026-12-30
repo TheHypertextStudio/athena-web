@@ -439,12 +439,85 @@ describe('MockSlackClient', () => {
     expect(auths.authorizations).toHaveLength(1);
     const missingReplies = await mock.conversationsReplies({ channel: 'C_NONE', ts: '9.9' });
     expect(missingReplies.messages).toEqual([]);
-    const missingAuths = await mock.appsEventAuthorizationsList({ eventContext: 'ctx_none' });
-    expect(missingAuths.authorizations).toEqual([]);
+    await expect(mock.appsEventAuthorizationsList({ eventContext: 'ctx_none' })).resolves.toEqual({
+      ok: true,
+      authorizations: [],
+    });
     const fallbackModal = await mock.viewsOpen({ triggerId: 'trg', view: {} });
     expect(fallbackModal.view.type).toBe('modal');
     const fallbackHome = await mock.viewsPublish({ userId: 'U2', view: {} });
     expect(fallbackHome.view.type).toBe('home');
-    expect(mock.calls).toHaveLength(18);
+    await expect(
+      mock.assistantThreadsSetStatus({ channelId: 'D1', threadTs: '1.0', status: 'Thinking…' }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      mock.assistantThreadsSetSuggestedPrompts({
+        channelId: 'D1',
+        threadTs: '1.0',
+        title: 'Next steps',
+        prompts: [{ title: 'Check Today', message: 'Show Today.' }],
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      mock.assistantThreadsSetTitle({ channelId: 'D1', threadTs: '1.0', title: 'Athena' }),
+    ).resolves.toEqual({ ok: true });
+    const stream = await mock.chatStartStream({
+      channel: 'D1',
+      threadTs: '1.0',
+      markdownText: 'Hello ',
+    });
+    expect(stream.ok).toBe(true);
+    await expect(
+      mock.chatAppendStream({ channel: stream.channel, ts: stream.ts, markdownText: 'world' }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      mock.chatStopStream({ channel: stream.channel, ts: stream.ts, blocks: [] }),
+    ).resolves.toEqual({ ok: true });
+    expect(mock.calls).toHaveLength(24);
+  });
+
+  it('calls assistant and streaming endpoints on RealSlackClient', async () => {
+    const http = vi.fn(async (input: string) => {
+      if (input.endsWith('/chat.startStream')) {
+        return jsonResponse({ ok: true, channel: 'D1', ts: '1700000001.000300' });
+      }
+      return jsonResponse({ ok: true });
+    });
+    const client = new RealSlackClient({ token: 'xoxb-test', http });
+    await expect(
+      client.assistantThreadsSetStatus({ channelId: 'D1', threadTs: '1.0', status: 'Working…' }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      client.assistantThreadsSetSuggestedPrompts({
+        channelId: 'D1',
+        threadTs: '1.0',
+        prompts: [{ title: 'Today', message: 'Show Today' }],
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      client.assistantThreadsSetTitle({ channelId: 'D1', threadTs: '1.0', title: 'Athena' }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      client.chatStartStream({ channel: 'D1', threadTs: '1.0', markdownText: 'Part 1' }),
+    ).resolves.toEqual({ ok: true, channel: 'D1', ts: '1700000001.000300' });
+    await expect(
+      client.chatAppendStream({ channel: 'D1', ts: '1700000001.000300', markdownText: 'Part 2' }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      client.chatStopStream({
+        channel: 'D1',
+        ts: '1700000001.000300',
+        markdownText: 'Done',
+        blocks: [],
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const missingTsClient = new RealSlackClient({
+      token: 'xoxb-test',
+      http: vi.fn(async () => jsonResponse({ ok: true })),
+    });
+    await expect(
+      missingTsClient.chatStartStream({ channel: 'D1', threadTs: '1.0' }),
+    ).rejects.toMatchObject({ code: 'missing_ts' });
   });
 });

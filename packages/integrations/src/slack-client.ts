@@ -18,10 +18,17 @@ import {
   type MockSlackClientFixtures,
   type RealSlackClientConfig,
   type RecordedSlackCall,
+  type SlackAssistantSetStatusInput,
+  type SlackAssistantSetSuggestedPromptsInput,
+  type SlackAssistantSetTitleInput,
   type SlackCanvasChange,
   type SlackCanvasesCreateInput,
   type SlackCanvasesCreateOutput,
   type SlackCanvasesEditInput,
+  type SlackChatAppendStreamInput,
+  type SlackChatStartStreamInput,
+  type SlackChatStartStreamOutput,
+  type SlackChatStopStreamInput,
   type SlackChatUnfurlInput,
   type SlackClient,
   type SlackConversationsRepliesInput,
@@ -281,6 +288,72 @@ export class RealSlackClient implements SlackClient {
     };
   }
 
+  /** Call `assistant.threads.setStatus`. */
+  async assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput> {
+    await this.call('assistant.threads.setStatus', {
+      channel_id: input.channelId,
+      thread_ts: input.threadTs,
+      status: input.status,
+    });
+    return { ok: true };
+  }
+
+  /** Call `assistant.threads.setSuggestedPrompts`. */
+  async assistantThreadsSetSuggestedPrompts(
+    input: SlackAssistantSetSuggestedPromptsInput,
+  ): Promise<SlackOkOutput> {
+    await this.call('assistant.threads.setSuggestedPrompts', {
+      channel_id: input.channelId,
+      thread_ts: input.threadTs,
+      ...(input.title ? { title: input.title } : {}),
+      prompts: input.prompts,
+    });
+    return { ok: true };
+  }
+
+  /** Call `assistant.threads.setTitle`. */
+  async assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput> {
+    await this.call('assistant.threads.setTitle', {
+      channel_id: input.channelId,
+      thread_ts: input.threadTs,
+      title: input.title,
+    });
+    return { ok: true };
+  }
+
+  /** Call `chat.startStream`. */
+  async chatStartStream(input: SlackChatStartStreamInput): Promise<SlackChatStartStreamOutput> {
+    const body = await this.call('chat.startStream', {
+      channel: input.channel,
+      thread_ts: input.threadTs,
+      ...(input.markdownText !== undefined ? { markdown_text: input.markdownText } : {}),
+    });
+    const ts = str(body, 'ts');
+    if (!ts) throw new SlackApiError('chat.startStream', 'missing_ts', 200);
+    return { ok: true, channel: str(body, 'channel') ?? input.channel, ts };
+  }
+
+  /** Call `chat.appendStream`. */
+  async chatAppendStream(input: SlackChatAppendStreamInput): Promise<SlackOkOutput> {
+    await this.call('chat.appendStream', {
+      channel: input.channel,
+      ts: input.ts,
+      markdown_text: input.markdownText,
+    });
+    return { ok: true };
+  }
+
+  /** Call `chat.stopStream`. */
+  async chatStopStream(input: SlackChatStopStreamInput): Promise<SlackOkOutput> {
+    await this.call('chat.stopStream', {
+      channel: input.channel,
+      ts: input.ts,
+      ...(input.markdownText !== undefined ? { markdown_text: input.markdownText } : {}),
+      ...(input.blocks ? { blocks: input.blocks } : {}),
+    });
+    return { ok: true };
+  }
+
   private toViewOutput(method: string, body: Record<string, unknown>): SlackViewOutput {
     const view = asRecord(body['view']);
     const id = str(view, 'id');
@@ -454,5 +527,48 @@ export class MockSlackClient implements SlackClient {
     this.calls.push({ method: 'apps.event.authorizations.list', payload: input });
     const authorizations = this.eventAuthorizations[input.eventContext] ?? [];
     return { ok: true, authorizations };
+  }
+
+  /** Record and acknowledge `assistant.threads.setStatus`. */
+  async assistantThreadsSetStatus(input: SlackAssistantSetStatusInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'assistant.threads.setStatus', payload: input });
+    return { ok: true };
+  }
+
+  /** Record and acknowledge `assistant.threads.setSuggestedPrompts`. */
+  async assistantThreadsSetSuggestedPrompts(
+    input: SlackAssistantSetSuggestedPromptsInput,
+  ): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'assistant.threads.setSuggestedPrompts', payload: input });
+    return { ok: true };
+  }
+
+  /** Record and acknowledge `assistant.threads.setTitle`. */
+  async assistantThreadsSetTitle(input: SlackAssistantSetTitleInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'assistant.threads.setTitle', payload: input });
+    return { ok: true };
+  }
+
+  /** Record and acknowledge `chat.startStream`. */
+  async chatStartStream(input: SlackChatStartStreamInput): Promise<SlackChatStartStreamOutput> {
+    this.calls.push({ method: 'chat.startStream', payload: input });
+    this.sequence += 1;
+    return {
+      ok: true,
+      channel: input.channel,
+      ts: `1700000${String(this.sequence).padStart(3, '0')}.000300`,
+    };
+  }
+
+  /** Record and acknowledge `chat.appendStream`. */
+  async chatAppendStream(input: SlackChatAppendStreamInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'chat.appendStream', payload: input });
+    return { ok: true };
+  }
+
+  /** Record and acknowledge `chat.stopStream`. */
+  async chatStopStream(input: SlackChatStopStreamInput): Promise<SlackOkOutput> {
+    this.calls.push({ method: 'chat.stopStream', payload: input });
+    return { ok: true };
   }
 }

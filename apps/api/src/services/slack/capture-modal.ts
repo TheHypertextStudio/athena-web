@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { ValidationError } from '../../error';
 import { deriveCaptureTitle } from '../../lib/capture-title';
 import { sanitizeSlackMrkdwn, stripSlackControlTokens } from '../../lib/slack-untrusted';
+import { buildAthenaDraftSlot } from './athena-assistant';
 import {
   buildCaptureIdempotencyKey,
   formatSlackTs,
@@ -350,6 +351,7 @@ export function buildQuickCaptureModalView(input: QuickCaptureModalInput): Slack
       },
     },
     ...buildBroadcastBlocks(input.broadcastSlot),
+    ...(input.athenaDraftEnabled ? buildAthenaDraftSlot(input.source) : []),
     ...buildAttachedContextPreview(input.source),
   ];
 

@@ -12,18 +12,20 @@
 # token_rotation_enabled stays false so xoxp- user tokens do not expire without refresh logic.
 # Revocation and uninstall are handled immediately via tokens_revoked and app_uninstalled events.
 #
-# Phase 4 reserved Athena seams (NOT enabled in Phases 1-3):
+# Phase 4 Athena assistant capabilities are active in this same dual-grant app manifest:
 #   - Bot scope: assistant:write
-#   - Bot events: assistant_thread_started, assistant_thread_context_changed
+#   - Bot events: app_mention, assistant_thread_started, assistant_thread_context_changed
 #   - App feature: features.assistant_view
 #   - Streaming APIs: chat.startStream, chat.appendStream, chat.stopStream
-# Keep bot and user grants in this single app so Phase 4 activates without a second install.
+# Paid organizations (`shared_work`) unlock Athena, Huddle synthesis, and approval-gated Slack Connect replies.
 display_information:
   name: Docket
   description: Capture and track Docket in Slack.
   background_color: '#1a1a2e'
   long_description: Docket connects Slack conversations to structured work without turning channels into a second task tracker. Capture messages as tasks with attached threads, keep Live Anchor Cards updated in place, review Needs you items in App Home, sync Focus status, and bind channels to read-only Canvases.
 features:
+  assistant_view:
+    is_enabled: true
   app_home:
     home_tab_enabled: true
     messages_tab_enabled: true
@@ -61,6 +63,7 @@ oauth_config:
       - groups:read # Resolve private channel names where the bot is a member
       - users:read # Resolve Slack display names and source-person attribution
       - im:write # Open DM channels for App Home notifications and context_request cards
+      - assistant:write # Athena split-pane assistant threads, suggested prompts, and streaming replies
     user:
       # Presence tier (requested when a user enables Focus / Work Schedule sync):
       - users.profile:write # Set Focus, timebox, OOO, and working-location status with expiration
@@ -76,6 +79,9 @@ settings:
     request_url: https://<api-host>/internal/ingest/slack
     bot_events:
       - app_home_opened
+      - app_mention
+      - assistant_thread_started
+      - assistant_thread_context_changed
       - link_shared
       - reaction_added
       - tokens_revoked

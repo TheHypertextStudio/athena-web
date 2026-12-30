@@ -40,10 +40,8 @@ export function buildAppHomeView(
   const origin = options.webOrigin ?? webAppOrigin();
   const nowMs = options.nowMs ?? snapshot.now.getTime();
   const blocks: SlackBlock[] = [
-    // Reserved Phase 4 seam: Directive Posture card slot (`curfew-integration.md`) sits at top of Today strip.
     ...buildTodaySection(snapshot, origin, nowMs),
     { type: 'divider' },
-    // Reserved Phase 4 seam: `Ask Athena for context` sits beside teammate context delegation inside Needs you.
     ...buildNeedsYouSection(snapshot, origin, nowMs),
     { type: 'divider' },
     ...buildWorkingSection(snapshot, nowMs),
@@ -53,9 +51,26 @@ export function buildAppHomeView(
   return { type: 'home', blocks: blocks.slice(0, 100) };
 }
 
+function buildDirectiveBanner(snapshot: AppHomeSnapshot): SlackBlock[] {
+  const directive = snapshot.directive;
+  if (!directive) return [];
+  const label = directive.posture.replaceAll('_', ' ');
+  const focus = directive.recommendedTitle
+    ? `\nNext focus: ${sanitizeSlackMrkdwn(directive.recommendedTitle)}`
+    : '';
+  return [
+    section(
+      `*Directive posture · ${sanitizeSlackMrkdwn(label)}*\n${sanitizeSlackMrkdwn(directive.reason)}${focus}`,
+    ),
+  ];
+}
+
 function buildTodaySection(snapshot: AppHomeSnapshot, origin: string, nowMs: number): SlackBlock[] {
   const timer = snapshot.activeTimer;
-  const blocks: SlackBlock[] = [header('today_focus_strip', `Today · ${snapshot.date}`)];
+  const blocks: SlackBlock[] = [
+    ...buildDirectiveBanner(snapshot),
+    header('today_focus_strip', `Today · ${snapshot.date}`),
+  ];
   if (timer) {
     const elapsedMin = Math.max(0, Math.floor((nowMs - timer.startedAt.getTime()) / 60_000));
     const pauseTok = signAppHomeToken(
@@ -124,7 +139,15 @@ function buildNeedsYouSection(
     return blocks;
   }
   for (const item of snapshot.needsYou.items) {
-    blocks.push(...buildNeedsYouItemBlocks(snapshot.userId, item, origin, nowMs));
+    blocks.push(
+      ...buildNeedsYouItemBlocks(
+        snapshot.userId,
+        item,
+        origin,
+        nowMs,
+        snapshot.athenaEnabled === true,
+      ),
+    );
   }
   const omitted = snapshot.needsYou.total - snapshot.needsYou.items.length;
   if (omitted > 0) {
@@ -133,18 +156,35 @@ function buildNeedsYouSection(
   return blocks;
 }
 
+interface BuildNeedsYouActionsInput {
+  readonly userId: string;
+  readonly item: NeedsYouItemInput;
+  readonly title: string;
+  readonly origin: string;
+  readonly nowMs: number;
+  readonly athenaEnabled: boolean;
+}
+
 function buildNeedsYouItemBlocks(
   userId: string,
   item: NeedsYouItemInput,
   origin: string,
   nowMs: number,
+  athenaEnabled: boolean,
 ): SlackBlock[] {
   const label = describeNeedsYouLabel(item);
   const deferHint =
     (item.deferCount ?? 0) >= DEFAULT_DEFERRAL_THRESHOLDS.itemDeferralThreshold - 1
       ? '\n_Next deferral requires a private reason._'
       : '';
-  const elements = buildNeedsYouActions(userId, item, label.title, origin, nowMs);
+  const elements = buildNeedsYouActions({
+    userId,
+    item,
+    title: label.title,
+    origin,
+    nowMs,
+    athenaEnabled,
+  });
   return [
     section(`${label.text}${deferHint}`),
     ...(elements.length > 0 ? [{ type: 'actions', elements }] : []),
@@ -223,13 +263,8 @@ function refForNeedsYouItem(item: NeedsYouItemInput): HubNeedsYouRef {
   }
 }
 
-function buildNeedsYouActions(
-  userId: string,
-  item: NeedsYouItemInput,
-  title: string,
-  origin: string,
-  nowMs: number,
-): SlackBlock[] {
+function buildNeedsYouActions(input: BuildNeedsYouActionsInput): SlackBlock[] {
+  const { userId, item, title, origin, nowMs, athenaEnabled } = input;
   const itemRefJson = JSON.stringify(refForNeedsYouItem(item));
   const expiresAt = item.kind === 'question' ? item.question.expiresAt : null;
   const deferBtn = actionButton(
@@ -237,20 +272,27 @@ function buildNeedsYouActions(
     APP_HOME_ACTION_IDS.defer,
     signAppHomeToken({ kind: 'defer', userId, itemRefJson, title, expiresAt }, nowMs),
   );
-  const delegateBtn =
-    item.kind !== 'context_request' && item.organizationId
-      ? [
-          actionButton(
-            'Ask teammate',
-            APP_HOME_ACTION_IDS.delegateOpen,
-            signAppHomeToken(
-              { kind: 'delegate', userId, itemRefJson, organizationId: item.organizationId, title },
-              nowMs,
-            ),
-          ),
-        ]
-      : [];
-  return [...primaryNeedsYouButtons(userId, item, title, origin, nowMs), deferBtn, ...delegateBtn];
+  const buttons = [...primaryNeedsYouButtons(userId, item, title, origin, nowMs), deferBtn];
+  if (item.kind !== 'context_request' && item.organizationId) {
+    const scope = { userId, itemRefJson, organizationId: item.organizationId, title };
+    buttons.push(
+      actionButton(
+        'Ask teammate',
+        APP_HOME_ACTION_IDS.delegateOpen,
+        signAppHomeToken({ kind: 'delegate', ...scope }, nowMs),
+      ),
+    );
+    if (athenaEnabled) {
+      buttons.push(
+        actionButton(
+          'Ask Athena for context',
+          APP_HOME_ACTION_IDS.askAthenaContext,
+          signAppHomeToken({ kind: 'ask_athena_context', ...scope }, nowMs),
+        ),
+      );
+    }
+  }
+  return buttons;
 }
 
 function primaryNeedsYouButtons(

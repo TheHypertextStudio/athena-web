@@ -30,7 +30,9 @@ vi.mock('../../../src/lib/work-status', () => ({
 }));
 
 import { CapabilityError, ValidationError } from '../../../src/error';
-import { SlackFeatureDeferredError } from '../../../src/lib/slack-entitlements';
+vi.mock('../../../src/lib/slack-entitlements', () => ({
+  assertSlackFeatureAllowed: vi.fn().mockResolvedValue(undefined),
+}));
 import {
   buildQuickCaptureModalView,
   fetchSlackThreadAttachmentMessages,
@@ -222,7 +224,7 @@ describe('buildQuickCaptureModalView', () => {
     expect(serialized).toContain('Attached context preview');
     expect(serialized).toContain('#q1-launch');
     expect(serialized).toContain('Priya Patel');
-    expect(RESERVED_ATHENA_DRAFT_SLOT.enabled).toBe(false);
+    expect(RESERVED_ATHENA_DRAFT_SLOT.enabled).toBe(true);
     expect(serialized).not.toContain('Draft with Athena');
   });
 
@@ -430,7 +432,7 @@ describe('slack_thread read, reply, and unlink', () => {
         slackClient,
         database: createFakeDb(seedThreadStore(true)),
       }),
-    ).rejects.toBeInstanceOf(SlackFeatureDeferredError);
+    ).rejects.toBeInstanceOf(CapabilityError);
 
     await expect(
       replyToSlackThreadAttachment({

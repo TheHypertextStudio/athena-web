@@ -44,10 +44,18 @@ import {
   type PublishAppHomeInput,
   type SlackCaller,
 } from './app-home';
+import type {
+  AssistantThreadContextChangedInput,
+  AssistantThreadStartedInput,
+  AthenaProposalResult,
+  CreateAthenaDraftInput,
+  SynthesizeHuddleInput,
+} from './athena-assistant';
 import { evaluateAnchorCardBroadcast, resolveUserBroadcastChoice } from './broadcast-policy';
 import {
   openQuickCaptureModal,
   parseQuickCaptureSubmission,
+  QUICK_CAPTURE_ACTION_IDS,
   QUICK_CAPTURE_CALLBACK_ID,
   QUICK_CAPTURE_SHORTCUT_CALLBACK_ID,
   submitQuickCaptureModal,
@@ -74,9 +82,18 @@ import {
   type QuickCaptureOrgContext,
 } from './router-context';
 import {
+  handleAthenaControlBlockAction,
+  handleDraftWithAthenaAction,
+  handleUnfurlBlockAction,
+  type AthenaControlActionInput,
+  type AthenaControlActionResult,
+} from './router-athena';
+import {
   dispatchSlackAutomationEvent,
   handleAppHomeOpenedEvent,
   handleAppMentionEvent,
+  handleAssistantThreadContextChangedEvent,
+  handleAssistantThreadStartedEvent,
   handleBoundThreadMessageEvent,
   handleHuddleEndedEvent,
   handleLinkSharedEvent,
@@ -90,7 +107,6 @@ import type {
   executeStartProcessStep,
 } from './workflow-steps';
 import {
-  handleUnfurlAction,
   UNFURL_ACTION_IDS,
   type HandleSlackLinkSharedInput,
   type HandleSlackLinkSharedResult,
@@ -112,6 +128,23 @@ const UNFURL_INTERACTIVE_ACTION_ID_SET: ReadonlySet<string> = new Set([
   UNFURL_ACTION_IDS.add_to_today,
   UNFURL_ACTION_IDS.start_timer,
 ]);
+
+const ATHENA_CONTROL_ACTION_ID_SET: ReadonlySet<string> = new Set([
+  'athena_approve',
+  'athena_reject',
+  'athena_stop',
+]);
+
+/** Enqueued Athena mention metadata passed to an external-agent ingest hook. */
+export interface AthenaMentionEnvelope {
+  readonly organizationId: string;
+  readonly teamId: string;
+  readonly channelId: string;
+  readonly threadTs: string;
+  readonly messageTs: string;
+  readonly slackUserId: string;
+  readonly text: string;
+}
 
 /** Injectable dependencies for testing {@link routeSlackInteraction} and {@link routeSlackInboundEvent}. */
 export interface SlackRouterDeps {
@@ -155,6 +188,16 @@ export interface SlackRouterDeps {
   readonly executeCreateWorkItemStep?: typeof executeCreateWorkItemStep;
   readonly executeStartProcessStep?: typeof executeStartProcessStep;
   readonly executeRequestDecisionStep?: typeof executeRequestDecisionStep;
+  readonly handleAssistantStarted?: (input: AssistantThreadStartedInput) => Promise<void>;
+  readonly handleAssistantContextChanged?: (
+    input: AssistantThreadContextChangedInput,
+  ) => Promise<void>;
+  readonly createAthenaDraft?: (input: CreateAthenaDraftInput) => Promise<AthenaProposalResult>;
+  readonly synthesizeHuddle?: (input: SynthesizeHuddleInput) => Promise<AthenaProposalResult>;
+  readonly enqueueAthenaMention?: (mention: AthenaMentionEnvelope) => Promise<void>;
+  readonly handleAthenaControlAction?: (
+    input: AthenaControlActionInput,
+  ) => Promise<AthenaControlActionResult>;
 }
 
 /** Normalized Slack Events API input passed to {@link routeSlackInboundEvent}. */
@@ -174,7 +217,9 @@ export interface SlackInboundEventResult {
     | 'reaction_capture'
     | 'bound_thread_reply'
     | 'mention'
-    | 'huddle_ended';
+    | 'huddle_ended'
+    | 'assistant_thread_started'
+    | 'assistant_thread_context_changed';
   readonly matched?: boolean;
   readonly reason?: string;
 }
@@ -212,35 +257,6 @@ const UNHANDLED_INTERACTION: SlackInteractionDispatchResult = {
   status: 200,
   body: { ok: true, handled: false },
 };
-
-function parseUnfurlActionInput(ctx: BlockActionContext): HandleUnfurlActionInput | null {
-  if (!ctx.channelId) return null;
-  if (ctx.actionId === UNFURL_ACTION_IDS.change_status) {
-    const raw = extractActionValue(ctx.action);
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw) as { token?: unknown; statusKey?: unknown };
-      if (typeof parsed.token !== 'string') return null;
-      return {
-        token: parsed.token,
-        slackTeamId: ctx.teamId,
-        slackUserId: ctx.slackUserId,
-        channelId: ctx.channelId,
-        ...(typeof parsed.statusKey === 'string' ? { selectedStatusKey: parsed.statusKey } : {}),
-      };
-    } catch {
-      return null;
-    }
-  }
-  const token = readString(ctx.action, 'value');
-  if (!token) return null;
-  return {
-    token,
-    slackTeamId: ctx.teamId,
-    slackUserId: ctx.slackUserId,
-    channelId: ctx.channelId,
-  };
-}
 
 async function handleHomeBlockAction(
   ctx: BlockActionContext,
@@ -283,20 +299,6 @@ async function handleOverflowBlockAction(
   return { status: 200, body: { ok: result.ok, message: result.message } };
 }
 
-async function handleUnfurlBlockAction(
-  ctx: BlockActionContext,
-): Promise<SlackInteractionDispatchResult> {
-  const parsed = parseUnfurlActionInput(ctx);
-  if (!parsed) return { status: 200, body: { ok: false, message: 'Invalid preview action.' } };
-  const result = await (ctx.deps.handleUnfurlAction ?? handleUnfurlAction)({
-    ...parsed,
-    nowMs: ctx.receivedAt.getTime(),
-  });
-  const client = await (ctx.deps.resolveBotClient ?? defaultResolveBotClient)(ctx.teamId);
-  await notifyEphemeral(client, ctx.channelId, ctx.slackUserId, result.message);
-  return { status: 200, body: { ok: result.ok, message: result.message } };
-}
-
 async function dispatchBlockActions(
   payload: Record<string, unknown>,
   receivedAt: Date,
@@ -321,6 +323,12 @@ async function dispatchBlockActions(
   };
   if (APP_HOME_ACTION_ID_SET.has(actionId)) return handleHomeBlockAction(ctx);
   if (actionId === ANCHOR_CARD_OVERFLOW_ACTION_ID) return handleOverflowBlockAction(ctx);
+  if (actionId === QUICK_CAPTURE_ACTION_IDS.draftWithAthenaAction) {
+    return handleDraftWithAthenaAction(ctx);
+  }
+  if (ATHENA_CONTROL_ACTION_ID_SET.has(actionId)) {
+    return handleAthenaControlBlockAction(ctx);
+  }
   if (UNFURL_INTERACTIVE_ACTION_ID_SET.has(actionId) && ctx.channelId) {
     return handleUnfurlBlockAction(ctx);
   }
@@ -525,6 +533,12 @@ export async function routeSlackInboundEvent(
   if (eventType === 'reaction_added') return handleReactionCaptureEvent(input, deps);
   if (eventType === 'message') return handleBoundThreadMessageEvent(input, deps);
   if (eventType === 'app_mention') return handleAppMentionEvent(input, deps);
+  if (eventType === 'assistant_thread_started') {
+    return handleAssistantThreadStartedEvent(input, deps);
+  }
+  if (eventType === 'assistant_thread_context_changed') {
+    return handleAssistantThreadContextChangedEvent(input, deps);
+  }
   if (eventType === 'huddle_ended') return handleHuddleEndedEvent(input, deps);
   return { handled: false, reason: 'unhandled_event_type' };
 }

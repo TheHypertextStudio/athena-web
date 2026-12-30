@@ -44,6 +44,7 @@ export const SLACK_BOT_SCOPES = [
   'groups:read',
   'users:read',
   'im:write',
+  'assistant:write',
 ] as const;
 
 /** Personal Presence tier user scopes (`xoxp-`) granted per user. */

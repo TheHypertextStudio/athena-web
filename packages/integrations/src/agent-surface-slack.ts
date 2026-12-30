@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
 import type { HttpClient } from './http';
-import { defaultHttpClient } from './http';
+import { RealSlackClient } from './slack-client';
 import type {
   AgentSurfaceAdapter,
   CanonicalAgentControl,
@@ -18,11 +18,16 @@ const slackEventSchema = z.object({
   event_id: z.string(),
   event: z
     .object({
-      type: z.enum(['app_mention', 'message']),
-      user: z.string(),
-      text: z.string(),
-      channel: z.string(),
-      ts: z.string(),
+      type: z.enum([
+        'app_mention',
+        'message',
+        'assistant_thread_started',
+        'assistant_thread_context_changed',
+      ]),
+      user: z.string().optional(),
+      text: z.string().optional(),
+      channel: z.string().optional(),
+      ts: z.string().optional(),
       thread_ts: z.string().optional(),
       channel_type: z.string().optional(),
       bot_id: z.string().optional(),
@@ -161,6 +166,91 @@ function messageBlocks(
   ];
 }
 
+function normalizeBlockAction(payload: Extract<SlackAgentWebhook, { type: 'block_actions' }>) {
+  const action = payload.actions[0];
+  if (!action) return [];
+  const externalSessionId = `${payload.channel.id}:${payload.message.thread_ts ?? payload.message.ts}`;
+  const actor = {
+    externalId: payload.user.id,
+    ...(payload.user.name ? { displayName: payload.user.name } : {}),
+  };
+  if (action.action_id === 'athena_stop') {
+    return [
+      {
+        type: 'stop_requested' as const,
+        externalSessionId,
+        externalActivityId: action.action_ts,
+        actor,
+        stopToken: action.value,
+      },
+    ];
+  }
+  return [
+    {
+      type: 'approval_selected' as const,
+      externalSessionId,
+      externalActivityId: action.action_ts,
+      actor,
+      choiceToken: action.value,
+    },
+  ];
+}
+
+function shouldIgnoreSlackEvent(
+  event: Extract<SlackAgentWebhook, { type: 'event_callback' }>['event'],
+  botUserId: string,
+): boolean {
+  if (
+    event.type === 'assistant_thread_started' ||
+    event.type === 'assistant_thread_context_changed'
+  ) {
+    return true;
+  }
+  return (
+    Boolean(event.bot_id) ||
+    event.subtype === 'bot_message' ||
+    !event.user ||
+    !event.channel ||
+    !event.ts ||
+    event.user === botUserId
+  );
+}
+
+function normalizeSlackEvent(
+  payload: Extract<SlackAgentWebhook, { type: 'event_callback' }>,
+  botUserId: string,
+) {
+  const event = payload.event;
+  if (shouldIgnoreSlackEvent(event, botUserId) || !event.user || !event.channel || !event.ts) {
+    return [];
+  }
+  const threadTs = event.thread_ts ?? event.ts;
+  const externalSessionId = `${event.channel}:${threadTs}`;
+  const prompt = (event.text ?? '').replace(new RegExp(`<@${botUserId}>`, 'g'), '').trim();
+  const actor = { externalId: event.user };
+  if (event.thread_ts) {
+    return [
+      {
+        type: 'prompt_received' as const,
+        externalSessionId,
+        externalActivityId: event.ts,
+        actor,
+        body: prompt,
+      },
+    ];
+  }
+  return [
+    {
+      type: 'session_started' as const,
+      workspaceId: payload.team_id,
+      externalSessionId,
+      actor,
+      context: { prompt, guidance: [], references: [] },
+      trigger: event.type === 'app_mention' ? ('mention' as const) : ('message' as const),
+    },
+  ];
+}
+
 /** Slack Agent adapter. */
 export const slackAgentSurface: AgentSurfaceAdapter<'slack', SlackSurfaceTypes> = {
   provider: 'slack',
@@ -182,8 +272,8 @@ export const slackAgentSurface: AgentSurfaceAdapter<'slack', SlackSurfaceTypes> 
     stopAuthority: 'signed_control',
   },
   nativeContext(connection) {
-    const botUserId = connection['botUserId'];
-    if (typeof botUserId !== 'string') {
+    const botUserId = connection['appActorId'] ?? connection['botUserId'];
+    if (typeof botUserId !== 'string' || botUserId.length === 0) {
       throw new Error('Slack agent install is missing botUserId.');
     }
     return { botUserId };
@@ -231,62 +321,9 @@ export const slackAgentSurface: AgentSurfaceAdapter<'slack', SlackSurfaceTypes> 
   async normalize(input, context) {
     const payload = input.payload;
     if (payload.type === 'block_actions') {
-      const action = payload.actions[0];
-      if (!action) return [];
-      const externalSessionId = `${payload.channel.id}:${payload.message.thread_ts ?? payload.message.ts}`;
-      const actor = {
-        externalId: payload.user.id,
-        ...(payload.user.name ? { displayName: payload.user.name } : {}),
-      };
-      if (action.action_id === 'athena_stop') {
-        return [
-          {
-            type: 'stop_requested',
-            externalSessionId,
-            externalActivityId: action.action_ts,
-            actor,
-            stopToken: action.value,
-          },
-        ];
-      }
-      return [
-        {
-          type: 'approval_selected',
-          externalSessionId,
-          externalActivityId: action.action_ts,
-          actor,
-          choiceToken: action.value,
-        },
-      ];
+      return normalizeBlockAction(payload);
     }
-    const event = payload.event;
-    if (event.bot_id || event.subtype === 'bot_message' || event.user === context.botUserId)
-      return [];
-    const threadTs = event.thread_ts ?? event.ts;
-    const externalSessionId = `${event.channel}:${threadTs}`;
-    const prompt = event.text.replace(new RegExp(`<@${context.botUserId}>`, 'g'), '').trim();
-    const actor = { externalId: event.user };
-    if (event.thread_ts) {
-      return [
-        {
-          type: 'prompt_received',
-          externalSessionId,
-          externalActivityId: event.ts,
-          actor,
-          body: prompt,
-        },
-      ];
-    }
-    return [
-      {
-        type: 'session_started',
-        workspaceId: payload.team_id,
-        externalSessionId,
-        actor,
-        context: { prompt, guidance: [], references: [] },
-        trigger: event.type === 'app_mention' ? 'mention' : 'message',
-      },
-    ];
+    return normalizeSlackEvent(payload, context.botUserId);
   },
   render(activity) {
     const text = canonicalActivityText(activity);
@@ -294,22 +331,16 @@ export const slackAgentSurface: AgentSurfaceAdapter<'slack', SlackSurfaceTypes> 
     return { text, ...(blocks ? { blocks } : {}) };
   },
   async publish(install, session, output) {
-    const http = install.http ?? defaultHttpClient;
-    const response = await http('https://slack.com/api/chat.postMessage', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${install.botToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        channel: session.channelId,
-        thread_ts: session.threadTs,
-        text: output.text,
-        ...(output.blocks ? { blocks: output.blocks } : {}),
-      }),
+    const client = new RealSlackClient({
+      token: install.botToken,
+      ...(install.http ? { http: install.http } : {}),
     });
-    const result = z
-      .object({ ok: z.boolean(), ts: z.string().optional(), error: z.string().optional() })
-      .parse(await response.json());
-    if (!response.ok || !result.ok || !result.ts)
-      throw new Error('Slack did not accept the agent message.');
-    return { id: result.ts };
+    const posted = await client.chatPostMessage({
+      channel: session.channelId,
+      threadTs: session.threadTs,
+      text: output.text,
+      ...(output.blocks ? { blocks: output.blocks } : {}),
+    });
+    return { id: posted.ts };
   },
 };

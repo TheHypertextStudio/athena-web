@@ -1,17 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-vi.mock('../../src/lib/linear-agent-credential', () => ({
-  findLinearAgentIntegration: vi.fn(),
-  buildLinearAgentPortForIntegration: vi.fn(),
-}));
-
-import { publishExternalAgentOutput } from '../../src/lib/external-agent-publisher';
+import { CapabilityError } from '../../src/error';
 import {
-  assertSlackAgentSurfaceDisabled,
+  computeSlackOutboundSnapshotHash,
   DEFAULT_MAX_SLACK_CONTENT_CHARS,
-  isSlackPublisherDisabledError,
   sanitizeSlackMrkdwn,
   stripSlackControlTokens,
+  verifySlackOutboundApprovalSnapshot,
   wrapUntrustedSlackContent,
 } from '../../src/lib/slack-untrusted';
 
@@ -22,6 +17,14 @@ const BASE_METADATA = {
   threadTs: '1735400000.000100',
   messageTs: '1735400010.000200',
   authorId: 'U0456789',
+};
+
+const SNAPSHOT = {
+  organizationId: '01KY1N724K30F3MCPQMRC7GVD3',
+  channelId: 'C_CONNECT_1',
+  threadTs: '1735400000.000100',
+  text: 'Confirmed shipping schedule for Jan 8.',
+  targetKind: 'slack_connect_reply' as const,
 };
 
 describe('stripSlackControlTokens', () => {
@@ -97,33 +100,58 @@ describe('wrapUntrustedSlackContent', () => {
   });
 });
 
-describe('Slack external-agent fail-closed guards', () => {
-  it('accepts disabled state and rejects enabled state', () => {
+describe('Slack outbound approval snapshot guards', () => {
+  it('accepts an exact human-approved snapshot from Docket', () => {
+    const hash = computeSlackOutboundSnapshotHash(SNAPSHOT);
     expect(() => {
-      assertSlackAgentSurfaceDisabled({ provider: 'slack', publisherState: 'disabled' });
+      verifySlackOutboundApprovalSnapshot(SNAPSHOT, {
+        approvalStatus: 'approved',
+        approvedByActorId: 'act_human_1',
+        approvalOrigin: 'docket_app',
+        snapshotHash: hash,
+      });
     }).not.toThrow();
-    expect(() => {
-      assertSlackAgentSurfaceDisabled({ provider: 'slack', publisherState: 'enabled' });
-    }).toThrow('Slack external agent surface must remain disabled until Phase 4.');
   });
 
-  it('keeps publishExternalAgentOutput fail-closed behind disabledPublisher("slack")', async () => {
-    const error = await publishExternalAgentOutput({
-      provider: 'slack',
-      organizationId: '01KY1N724K30F3MCPQMRC7GVD3',
-      session: {
-        id: 'C0987654:1735400000.000100',
-        channelId: 'C0987654',
-        threadTs: '1735400000.000100',
-      },
-      kind: 'activity',
-      output: {
-        text: 'Athena reply should stay disabled.',
-      },
-    }).catch((caught: unknown) => caught);
-
-    expect(isSlackPublisherDisabledError(error)).toBe(true);
-    expect(isSlackPublisherDisabledError(new Error('other error'))).toBe(false);
-    expect(isSlackPublisherDisabledError('not an error')).toBe(false);
+  it('rejects unapproved, missing approver, Slack-origin approval, and tampered messages', () => {
+    const hash = computeSlackOutboundSnapshotHash(SNAPSHOT);
+    expect(() => {
+      verifySlackOutboundApprovalSnapshot(SNAPSHOT, null);
+    }).toThrow(CapabilityError);
+    expect(() => {
+      verifySlackOutboundApprovalSnapshot(SNAPSHOT, {
+        approvalStatus: 'proposed',
+        approvedByActorId: 'act_human_1',
+        approvalOrigin: 'docket_app',
+        snapshotHash: hash,
+      });
+    }).toThrow(CapabilityError);
+    expect(() => {
+      verifySlackOutboundApprovalSnapshot(SNAPSHOT, {
+        approvalStatus: 'approved',
+        approvedByActorId: ' ',
+        approvalOrigin: 'docket_app',
+        snapshotHash: hash,
+      });
+    }).toThrow(CapabilityError);
+    expect(() => {
+      verifySlackOutboundApprovalSnapshot(SNAPSHOT, {
+        approvalStatus: 'approved',
+        approvedByActorId: 'act_human_1',
+        approvalOrigin: 'slack_untrusted',
+        snapshotHash: hash,
+      });
+    }).toThrow(CapabilityError);
+    expect(() => {
+      verifySlackOutboundApprovalSnapshot(
+        { ...SNAPSHOT, text: 'Tampered text.' },
+        {
+          approvalStatus: 'approved',
+          approvedByActorId: 'act_human_1',
+          approvalOrigin: 'docket_app',
+          snapshotHash: hash,
+        },
+      );
+    }).toThrow(CapabilityError);
   });
 });

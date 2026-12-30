@@ -2,6 +2,8 @@
 import {
   isAgentSurfaceProvider,
   isConnectorError,
+  isSlackAuthError,
+  slackAgentSurface,
   type AgentSurfaceProvider,
   type ExternalRef,
 } from '@docket/integrations';
@@ -11,6 +13,8 @@ import {
   buildLinearAgentPortForIntegration,
   findLinearAgentIntegration,
 } from './linear-agent-credential';
+import { findSlackAgentIntegration, resolveSlackAgentInstall } from './slack-agent-credential';
+import { assertSlackFeatureAllowed } from './slack-entitlements';
 
 /** Stable failure raised when a provider install cannot publish until a human reconnects it. */
 export class ExternalAgentInstallationError extends Error {
@@ -102,7 +106,33 @@ async function publishLinear(request: ExternalAgentPublishRequest<'linear'>): Pr
   }
 }
 
-function disabledPublisher<P extends Exclude<AgentSurfaceProvider, 'linear'>>(
+async function publishSlack(request: ExternalAgentPublishRequest<'slack'>): Promise<ExternalRef> {
+  await assertSlackFeatureAllowed(request.organizationId, 'athena_assistant');
+  const installed = await findSlackAgentIntegration(request.organizationId);
+  if (installed?.status !== 'connected') {
+    throw new ExternalAgentInstallationError('slack');
+  }
+  const install = await resolveSlackAgentInstall(installed);
+  if (!install) {
+    throw new ExternalAgentInstallationError('slack');
+  }
+  if (request.kind === 'prepare_session') {
+    return { id: request.session.id, url: request.externalUrl };
+  }
+  if (install.botToken === 'mock-bot') {
+    return { id: `mock-ts-${request.session.threadTs}` };
+  }
+  try {
+    return await slackAgentSurface.publish(install, request.session, request.output);
+  } catch (error) {
+    if (isSlackAuthError(error) || (isConnectorError(error) && error.kind === 'auth')) {
+      throw new ExternalAgentInstallationError('slack');
+    }
+    throw error;
+  }
+}
+
+function disabledPublisher<P extends Exclude<AgentSurfaceProvider, 'linear' | 'slack'>>(
   provider: P,
 ): ExternalAgentPublicationHandler<P> {
   return async () => {
@@ -112,7 +142,7 @@ function disabledPublisher<P extends Exclude<AgentSurfaceProvider, 'linear'>>(
 
 const externalAgentPublicationHandlers = {
   linear: publishLinear,
-  slack: disabledPublisher('slack'),
+  slack: publishSlack,
   github: disabledPublisher('github'),
   jira_a2a: disabledPublisher('jira_a2a'),
 } satisfies ExternalAgentPublicationRegistry;

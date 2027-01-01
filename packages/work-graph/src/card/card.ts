@@ -228,13 +228,14 @@ export class WorkGraphCard {
     const back = (): void => {
       this.back();
     };
-    const parts = [drawHeader(host, place.data, leaves ? back : null)];
-    // In a list, details take the list's place, so they are never below what fits on a phone.
+    // In a list, details take the list's place, so they are never below what fits on a phone. The
+    // graph's heading goes with the list, so what was picked is what leads.
     if (list && details !== null) {
       stage.append(details);
-      root.replaceChildren(...parts, body);
+      root.replaceChildren(body);
       return;
     }
+    const parts = [drawHeader(host, place.data, leaves ? back : null)];
     const input = this.toolsInput(place, scene, list);
     this.levels = drawLevels(input, list ? this.shownLevel(scene.model) : this.map.level);
     parts.push(drawTools(input, this.levels));

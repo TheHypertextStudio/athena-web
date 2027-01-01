@@ -10,8 +10,7 @@ import { type JSX, type ReactNode, useMemo } from 'react';
 
 import Link from '@/components/docket-link';
 import { ExcerptMarkdown } from '@/components/mentions/excerpt-markdown';
-import { useApiQuery } from '@/lib/query';
-import { taskDetailDef } from '@/lib/use-task-detail';
+import { useTaskDetail } from '@/lib/use-task-detail';
 
 import type { DependencyWrites } from './use-work-graph';
 import { type GraphLookups, ProgressBar, WorkTypeIcon } from './work-graph-labels';
@@ -24,7 +23,7 @@ import {
 } from '@docket/work-graph/model';
 import { taskFacts } from '@docket/work-graph/facts';
 import { WorkGraphDetailsFrame } from './work-graph-details-frame';
-import { WorkGraphProperties } from './work-graph-facts';
+import { WorkGraphTaskControls } from './work-graph-task-controls';
 import { WorkGraphTaskPicker } from './work-graph-task-picker';
 
 /** Props for {@link WorkGraphInspector}. */
@@ -54,7 +53,10 @@ interface SectionProps {
 
 function Section({ title, action, children }: SectionProps): JSX.Element {
   return (
-    <section aria-label={title} className="flex flex-col">
+    <section
+      aria-label={title}
+      className="bg-surface-container-high rounded-corner-lg flex flex-col px-3 py-1.5"
+    >
       <div className="-mr-2 flex min-h-8 items-center justify-between">
         <h3 className="text-on-surface-variant text-label-large">{title}</h3>
         {action}
@@ -77,7 +79,7 @@ function DetailRow({ title, leading, onSelect }: DetailRowProps): JSX.Element {
     <button
       type="button"
       onClick={onSelect}
-      className="hover:bg-surface-container-high coarse:min-h-10 coarse:py-2.5 -mx-2 flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 text-left"
+      className="hover:bg-surface-container-highest coarse:min-h-10 coarse:py-2.5 -mx-2 flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 text-left"
     >
       <span className="flex h-5 shrink-0 items-center">{leading}</span>
       <span className="text-on-surface text-body-medium line-clamp-2 min-w-0 flex-1">{title}</span>
@@ -210,7 +212,7 @@ const EXCERPT = 600;
 
 /** How a Task's description starts, once it is here. */
 function Description({ orgId, taskId }: DescriptionProps): JSX.Element | null {
-  const text = useApiQuery(taskDetailDef(orgId, taskId)).data?.description?.trim();
+  const text = useTaskDetail(orgId, taskId).task?.description?.trim();
   if (text === undefined || text === '') return null;
   return (
     <ExcerptMarkdown
@@ -223,31 +225,20 @@ function Description({ orgId, taskId }: DescriptionProps): JSX.Element | null {
 /** What is set on a Task, and how its description starts. */
 function TaskSummary({
   orgId,
-  graph,
   task,
   lookups,
   sheet,
-}: Pick<WorkGraphInspectorProps, 'orgId' | 'graph' | 'lookups' | 'sheet'> &
+}: Pick<WorkGraphInspectorProps, 'orgId' | 'lookups' | 'sheet'> &
   Pick<TaskDependenciesProps, 'task'>): JSX.Element {
   const type = lookups.typeOf(task.workTypeId);
-  const project = graph.projects.find((item) => item.id === task.projectId);
   return (
-    <div className="flex flex-col gap-2">
-      <WorkGraphProperties
+    <div className="flex flex-col gap-3">
+      <WorkGraphTaskControls
+        key={task.id}
+        orgId={orgId}
         task={task}
         facts={taskFacts(task, lookups.book)}
         oneLine={sheet}
-        project={
-          project ? (
-            <Link
-              href={`/orgs/${orgId}/projects/${project.id}`}
-              className="hover:text-on-surface flex max-w-64 items-center gap-1.5"
-            >
-              <Folder aria-hidden="true" className="size-4 shrink-0" />
-              <span className="truncate">{project.name}</span>
-            </Link>
-          ) : null
-        }
         type={
           type && !type.isBase ? (
             <span className="flex shrink-0 items-center gap-1.5">
@@ -354,7 +345,6 @@ export function WorkGraphInspector(props: WorkGraphInspectorProps): JSX.Element 
       >
         <TaskSummary
           orgId={orgId}
-          graph={graph}
           task={task}
           lookups={props.lookups}
           sheet={sheet}

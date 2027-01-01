@@ -6,9 +6,10 @@ import WorkGraphPage from '@/components/work-graph/work-graph-page';
 
 import { GRAPH, id, ORG } from '@docket/work-graph/testing';
 
-const { graphGet, taskGet, post, remove, push, search } = vi.hoisted(() => ({
+const { graphGet, taskGet, setState, post, remove, push, search } = vi.hoisted(() => ({
   graphGet: vi.fn(),
   taskGet: vi.fn(),
+  setState: vi.fn(),
   post: vi.fn(),
   remove: vi.fn(),
   push: vi.fn(),
@@ -22,7 +23,11 @@ vi.mock('@/lib/api', () => ({
         ':orgId': {
           'work-graph': { $get: graphGet },
           tasks: {
-            ':id': { $get: taskGet, dependencies: { $post: post, ':depId': { $delete: remove } } },
+            ':id': {
+              'aggregate-detail': { $get: taskGet },
+              state: { $post: setState },
+              dependencies: { $post: post, ':depId': { $delete: remove } },
+            },
           },
         },
       },
@@ -51,7 +56,8 @@ vi.mock('@/lib/org-collection-pages', async (load) => ({
   fetchAllTeams: async () => ok({ items: [] }),
   fetchAllLabels: async () => ok({ items: [] }),
 }));
-vi.mock('@/lib/use-org-membership', () => ({
+vi.mock('@/lib/use-org-membership', async (load) => ({
+  ...(await load<object>()),
   useOrgMembership: () => ({ members: [], roles: [] }),
 }));
 vi.mock('@/lib/use-org-capability', () => ({ useOrgCapability: () => true }));
@@ -91,6 +97,32 @@ function open(query = '') {
   );
 }
 
+/** The selected Task as its page reads it. */
+const detail = (description: string | null) =>
+  ok({
+    capabilities: { comment: true, contribute: true, assign: true, manage: true },
+    defaultView: {
+      task: {
+        id: id('T', 1),
+        organizationId: ORG,
+        teamId: id('M', 1),
+        title: 'Publish the app',
+        state: 'todo',
+        priority: 'none',
+        projectId: null,
+        description,
+        labels: [],
+      },
+    },
+    references: {
+      workflowStates: [
+        { key: 'todo', name: 'Todo', type: 'unstarted' },
+        { key: 'done', name: 'Done', type: 'completed' },
+      ],
+    },
+    viewer: { actorId: id('A', 1) },
+  });
+
 const item = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}`, 'u') });
 
 /** Press a button that has to be there. */
@@ -102,7 +134,8 @@ const section = (name: string) => screen.findByRole('region', { name });
 
 beforeEach(() => {
   graphGet.mockResolvedValue(ok(GRAPH));
-  taskGet.mockResolvedValue(ok({ description: null }));
+  taskGet.mockResolvedValue(detail(null));
+  setState.mockResolvedValue(ok({ state: 'done' }));
   post.mockResolvedValue(ok({}));
   remove.mockResolvedValue(ok({}));
   vi.stubGlobal('matchMedia', () => ({
@@ -245,7 +278,7 @@ describe('the work graph on a computer', () => {
   });
 
   it('says what is set on a Task, and how its description starts', async () => {
-    taskGet.mockResolvedValue(ok({ description: '## Goal\n\nPut it in **both** stores.' }));
+    taskGet.mockResolvedValue(detail('## Goal\n\nPut it in **both** stores.'));
     open();
     fireEvent.click(await item('Publish the app'));
 
@@ -253,9 +286,22 @@ describe('the work graph on a computer', () => {
     expect(await within(details).findByText(/in/u, { selector: 'p' })).toHaveTextContent(
       'Goal Put it in both stores.',
     );
-    expect(within(details).getByRole('link', { name: 'App' })).toBeVisible();
+    expect(await within(details).findByRole('button', { name: /^Status/u })).toBeEnabled();
     // The list of what it blocks is right there, so the count would only repeat it.
     expect(details).not.toHaveTextContent('Blocks 1 task');
+  });
+
+  it('changes the status of a Task where it is read', async () => {
+    open();
+    fireEvent.click(await item('Publish the app'));
+    const status = await screen.findByRole('button', { name: /^Status/u });
+    fireEvent.keyDown(status, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Done/u }));
+    await waitFor(() => {
+      expect(setState).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { state: 'done' } }),
+      );
+    });
   });
 
   it('jumps to a zoom level by name', async () => {

@@ -429,7 +429,7 @@ export function DocumentFigureNodeView({
       data-upload-status={attrs.status}
       itemScope
       itemType="https://schema.org/ImageObject"
-      className="border-outline-variant focus-visible:ring-primary relative my-4 max-w-full rounded-xl border border-transparent outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [.ProseMirror-focused_&]:data-[selected=true]:border-current"
+      className="focus-visible:ring-primary data-[selected=true]:ring-primary relative my-4 max-w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [.ProseMirror-focused_&]:data-[selected=true]:ring-2"
       onClick={(event: ReactMouseEvent<HTMLElement>) => {
         if (editor.isEditable && !isFigureControl(event.target)) focusFigure();
       }}

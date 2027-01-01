@@ -82,8 +82,9 @@ export function PictureCard(props: PictureCardProps): JSX.Element {
             // The header's view button is the keyboard's way in; this is the pointer's.
             onClick={props.onPicturePress ?? show}
             className={cn(
-              // See-through parts show a checkerboard. The card is the only frame.
-              'picture-backing focus-visible:ring-inset',
+              // See-through parts show a checkerboard. The card is the only frame, so the corners
+              // stay square against the prose rule that rounds pictures.
+              'picture-backing rounded-none! focus-visible:ring-inset',
               focusRing,
               'h-auto max-w-full cursor-zoom-in object-contain',
               props.compact ? 'max-h-40' : 'max-h-[60dvh]',

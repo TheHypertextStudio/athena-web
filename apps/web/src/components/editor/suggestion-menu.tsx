@@ -64,8 +64,9 @@ export interface SuggestionMenuProps {
 /**
  * Menu geometry. Width and max height are this menu's own — it positions itself against a caret
  * rather than an element, so Radix cannot measure them — but the row height comes from
- * {@link MENU_METRICS} so the height estimate below cannot drift from what actually renders. It
- * had: the estimate assumed 40px rows while the rows were 36px.
+ * {@link MENU_METRICS} so the height estimate below cannot fall behind what actually renders. It
+ * uses the touch row, the taller of the two: the estimate only caps the menu, so a mouse's
+ * shorter rows simply fit inside it.
  */
 const MAX_HEIGHT = 288;
 

@@ -4,7 +4,7 @@
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import type { TaskActivityCategory, TaskActivityOut } from '@docket/connections/activity-contract';
 import { ActorAvatar, InlineBanner } from '@docket/ui/components';
-import { ArrowUp, ChevronDown, MessageSquare } from '@docket/ui/icons';
+import { ChevronDown, MessageSquare } from '@docket/ui/icons';
 import {
   Button,
   DecorativeIcon,
@@ -24,6 +24,7 @@ import { useMemo, useState } from 'react';
 
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
 import { QueryLoadFailure } from '@/components/feedback';
+import { COMPOSER_LINE_FIELD, ComposerSubmit } from '@/components/entity-detail/composer-line';
 import { DeliverableList, DeliverablePicker } from '@/components/entity-detail/deliverables';
 import { api } from '@/lib/api';
 import { apiInfiniteQueryOptions, queryKeys, useInfiniteApiQuery } from '@/lib/query';
@@ -335,21 +336,15 @@ function TaskCommentBox({
               onSubmit={() => {
                 void post();
               }}
-              // 20px of text and 12px of inset: the editor's own 40px floor is for a body field.
-              className="rounded-md px-2 py-1.5 [&_.ProseMirror]:min-h-5"
+              className={COMPOSER_LINE_FIELD}
             />
           }
           primaryAction={
-            <Button
-              type="submit"
-              size="sm"
-              className="max-sm:w-8 max-sm:px-0"
-              aria-label={posting ? 'Posting…' : 'Comment'}
-              disabled={posting || filesBusy || body.trim().length === 0}
-            >
-              <ArrowUp aria-hidden="true" className="sm:hidden" />
-              <span className="hidden sm:inline">{posting ? 'Posting…' : 'Comment'}</span>
-            </Button>
+            <ComposerSubmit
+              label="Comment"
+              posting={posting}
+              disabled={filesBusy || body.trim().length === 0}
+            />
           }
         />
       </Surface>

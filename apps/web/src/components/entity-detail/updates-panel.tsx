@@ -17,6 +17,7 @@
  * renders a {@link QueryLoadFailure} panel in place of the history.
  */
 import type { DeliverableOut } from '@docket/work/attachment-contract';
+import { COMPOSER_LINE_FIELD, ComposerSubmit } from './composer-line';
 import { DeliverableList, DeliverablePicker } from './deliverables';
 import type { Health } from '@docket/work/capability-contract';
 import type { UpdateOut } from '@docket/work/update-contract';
@@ -107,24 +108,10 @@ export interface UpdatesPanelProps {
 /**
  * The Program updates panel.
  *
- * @remarks
- * Keyed by the subject, so another program, project or workspace never inherits what was typed or
- * attached here.
- *
  * @param props - The {@link UpdatesPanelProps}.
  * @returns the rendered panel.
  */
-export function UpdatesPanel(props: UpdatesPanelProps): JSX.Element {
-  return <UpdatesPanelBody key={props.submissionScope} {...props} />;
-}
-
-/**
- * The Program updates panel body.
- *
- * @param props - The {@link UpdatesPanelProps}.
- * @returns the rendered panel.
- */
-function UpdatesPanelBody({
+export function UpdatesPanel({
   orgId,
   submissionScope,
   updates,
@@ -135,13 +122,107 @@ function UpdatesPanelBody({
   onPost,
   showHealthComposer = true,
 }: UpdatesPanelProps): JSX.Element {
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Keyed so another subject never inherits what was typed or attached. */}
+      <UpdateComposer
+        key={submissionScope}
+        orgId={orgId}
+        submissionScope={submissionScope}
+        posting={posting}
+        onPost={onPost}
+        showHealthComposer={showHealthComposer}
+      />
+
+      {/* placeholder: the posted updates — how many there are, who wrote each one, when, and what
+          it says. The composer above stays usable throughout, so someone can post before the
+          history has arrived. */}
+      <UpdateHistory
+        updates={updates}
+        loading={loading}
+        loadFailure={loadFailure}
+        resolveActor={resolveActor}
+      />
+    </div>
+  );
+}
+
+/** What the composer needs from {@link UpdatesPanelProps}. */
+type UpdateComposerProps = Pick<
+  UpdatesPanelProps,
+  'orgId' | 'submissionScope' | 'posting' | 'onPost'
+> & { readonly showHealthComposer: boolean };
+
+/** The one-line box an update is written in: the same composer as a task comment. */
+function UpdateComposer(props: UpdateComposerProps): JSX.Element {
+  const { posting, showHealthComposer, submissionScope } = props;
+  const draft = useUpdateDraft(props);
+  const contextOrgId = useActiveOrgIdOptional();
+  const activeOrgId = props.orgId ?? contextOrgId;
+  const healthAction = showHealthComposer ? (
+    <UpdateHealthPicker health={draft.health} onChange={draft.setHealth} />
+  ) : null;
+  const submitAction = (
+    <ComposerSubmit
+      label="Post update"
+      posting={posting}
+      disabled={draft.filesBusy || draft.body.trim().length === 0}
+    />
+  );
+  const editor = (
+    <FreeformTextEditor
+      key={draft.composerKey}
+      value={draft.body}
+      onChange={draft.setBody}
+      {...(activeOrgId === null ? {} : { mentionOrgId: activeOrgId })}
+      ariaLabel="Post an update"
+      placeholder="Post an update…"
+      className={COMPOSER_LINE_FIELD}
+      disabled={posting}
+      onSubmit={() => {
+        void draft.submit();
+      }}
+    />
+  );
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void draft.submit();
+      }}
+    >
+      <Surface tone="floating" pad="tight">
+        {activeOrgId ? (
+          <DeliverablePicker
+            orgId={activeOrgId}
+            box={submissionScope}
+            files={draft.files}
+            onChange={draft.setFiles}
+            onBusy={draft.setFilesBusy}
+            disabled={posting}
+            field={editor}
+            secondaryActions={healthAction}
+            primaryAction={submitAction}
+          />
+        ) : (
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">{editor}</div>
+            {healthAction}
+            {submitAction}
+          </div>
+        )}
+      </Surface>
+    </form>
+  );
+}
+
+/** The update being written: its text, files and health, kept until the post is saved. */
+function useUpdateDraft({ submissionScope, posting, onPost }: UpdateComposerProps) {
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<DeliverableOut[]>([]);
   const [filesBusy, setFilesBusy] = useState(false);
   const bodyRef = useRef('');
   const [composerKey, setComposerKey] = useState(0);
-  const contextOrgId = useActiveOrgIdOptional();
-  const activeOrgId = orgId ?? contextOrgId;
   const [health, setHealth] = useState<HealthChoice>('');
 
   /**
@@ -172,71 +253,21 @@ function UpdatesPanelBody({
     setHealth('');
   }
 
-  const healthAction = showHealthComposer ? (
-    <UpdateHealthPicker health={health} onChange={setHealth} />
-  ) : null;
-  const submitAction = (
-    <Button type="submit" size="sm" disabled={posting || filesBusy || body.trim().length === 0}>
-      {posting ? 'Posting…' : 'Post update'}
-    </Button>
-  );
-  return (
-    <div className="flex flex-col gap-6">
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <Surface tone="card" pad="roomy" className="flex flex-col gap-3">
-          <p className="text-on-surface text-label-large">Post an update</p>
-          <FreeformTextEditor
-            key={composerKey}
-            value={body}
-            onChange={(next) => {
-              bodyRef.current = next;
-              setBody(next);
-            }}
-            {...(activeOrgId === null ? {} : { mentionOrgId: activeOrgId })}
-            ariaLabel="Post an update"
-            placeholder="Share how this line of work is flowing — wins, risks, or what changed…"
-            className="bg-surface-container-high hover:bg-surface-container-highest min-h-20 rounded-lg p-3 transition-colors"
-            disabled={posting}
-            onSubmit={() => {
-              void submit();
-            }}
-          />
-          {activeOrgId ? (
-            <DeliverablePicker
-              orgId={activeOrgId}
-              box={submissionScope}
-              files={files}
-              onChange={setFiles}
-              onBusy={setFilesBusy}
-              disabled={posting}
-              secondaryActions={healthAction}
-              primaryAction={submitAction}
-            />
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              {healthAction}
-              {submitAction}
-            </div>
-          )}
-        </Surface>
-      </form>
-
-      {/* placeholder: the posted updates — how many there are, who wrote each one, when, and what
-          it says. The composer above stays usable throughout, so someone can post before the
-          history has arrived. */}
-      <UpdateHistory
-        updates={updates}
-        loading={loading}
-        loadFailure={loadFailure}
-        resolveActor={resolveActor}
-      />
-    </div>
-  );
+  return {
+    body,
+    setBody: (next: string): void => {
+      bodyRef.current = next;
+      setBody(next);
+    },
+    files,
+    setFiles,
+    filesBusy,
+    setFilesBusy,
+    health,
+    setHealth,
+    composerKey,
+    submit,
+  };
 }
 
 /** Send one update under a retry key, and drop what was kept for it once it is saved. */

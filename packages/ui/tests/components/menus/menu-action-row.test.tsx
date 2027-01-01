@@ -52,15 +52,18 @@ describe('MenuActionRow', () => {
     expect(screen.getByText('Quarterly planning notes')).toBeInTheDocument();
   });
 
-  it('keeps the standard menu treatment while fixing the row at 44 pixels', () => {
+  it('keeps the standard menu treatment at 32 pixels with a mouse and 44 on touch', () => {
     renderRow();
 
     const row = screen.getByRole('listitem');
     expect(row).toHaveClass(
       'relative',
-      'h-11',
-      'min-h-11',
+      'h-8',
+      'min-h-8',
+      'coarse:h-11',
+      'coarse:min-h-11',
       'py-0',
+      'coarse:py-0',
       'px-4',
       'text-on-surface',
       'hover:bg-on-surface/8',
@@ -103,15 +106,17 @@ describe('MenuActionRow', () => {
     expect(primary.closest('[data-menu-action-primary]')).toHaveClass('pr-10');
   });
 
-  it('aligns a 40 pixel action target around a centered 28 pixel state layer', () => {
+  it('aligns the action target, 40 pixels on touch, around a centered 28 pixel state layer', () => {
     renderRow();
 
     const action = screen.getByRole('button', { name: 'Close quarterly planning notes' });
     expect(action).toHaveClass(
       'absolute',
-      'right-[5px]',
+      'right-[9px]',
+      'coarse:right-[5px]',
       'top-1/2',
-      'size-10',
+      'size-8',
+      'coarse:size-10',
       '-translate-y-1/2',
       'items-center',
       'justify-center',

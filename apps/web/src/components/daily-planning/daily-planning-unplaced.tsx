@@ -89,7 +89,6 @@ function UnplacedTask({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" width="md">
             <DropdownMenuItem
-              className="min-h-10"
               disabled={plan.deferPending || plan.confirming || Boolean(plan.preview)}
               onSelect={() => {
                 if (plan.isMovingTask() || plan.confirming || plan.preview) return;
@@ -99,7 +98,6 @@ function UnplacedTask({
               Move to another day
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="min-h-10"
               disabled={Boolean(plan.preview)}
               onSelect={() => {
                 plan.removeTask(task.taskId);

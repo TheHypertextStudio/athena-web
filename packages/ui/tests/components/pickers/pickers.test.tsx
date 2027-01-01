@@ -340,7 +340,7 @@ describe('PickerList', () => {
 
     const row = within(screen.getByRole('option', { name: /Migration/ })).getByRole('button');
     expect(row).toHaveClass(
-      'min-h-9',
+      'min-h-8',
       'gap-2',
       'px-3',
       'py-1.5',

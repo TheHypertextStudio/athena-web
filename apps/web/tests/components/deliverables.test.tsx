@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -285,28 +285,82 @@ describe('posted deliverables', () => {
     { mimeType: 'video/mp4', tag: 'video' },
     { mimeType: 'AUDIO/MPEG', tag: 'audio' },
     { mimeType: 'VIDEO/MP4', tag: 'video' },
-  ])('offers native playback controls for $mimeType', ({ mimeType, tag }) => {
-    render(<DeliverableList files={[{ ...uploaded, mimeType }]} />);
-    const player = screen.getByLabelText(uploaded.title);
-    expect(player.tagName.toLowerCase()).toBe(tag);
-    expect(player).toHaveAttribute('controls');
+  ])('offers Docket playback controls for $mimeType', ({ mimeType, tag }) => {
+    const { container } = render(<DeliverableList files={[{ ...uploaded, mimeType }]} />);
+    const player = container.querySelector(tag);
     expect(player).toHaveAttribute('src', uploaded.previewUrl);
-    expect(screen.getByRole('link', { name: uploaded.title })).toHaveAttribute(
+    expect(player).not.toHaveAttribute('controls');
+    expect(screen.getByRole('button', { name: `Play ${uploaded.title}` })).toBeVisible();
+    expect(screen.getByRole('slider', { name: `Position in ${uploaded.title}` })).toBeDisabled();
+    expect(screen.getByRole('link', { name: `Download ${uploaded.title}` })).toHaveAttribute(
       'download',
       uploaded.fileName,
     );
   });
 
-  it('offers a named download and a safe raster preview', () => {
-    render(<DeliverableList files={[{ ...uploaded, mimeType: 'IMAGE/PNG' }]} />);
-    expect(screen.getByRole('link', { name: uploaded.title })).toHaveAttribute(
-      'href',
-      uploaded.downloadUrl,
+  it('plays, mutes, and seeks through the Docket controls', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { container } = render(
+      <DeliverableList files={[{ ...uploaded, mimeType: 'audio/mpeg' }]} />,
     );
+    const audio = container.querySelector('audio');
+    if (!audio) throw new Error('Expected an audio element.');
+    Object.defineProperty(audio, 'duration', { value: 65, configurable: true });
+    fireEvent.loadedMetadata(audio);
+    expect(screen.getByText('0:00 / 1:05')).toBeVisible();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: `Play ${uploaded.title}` }));
+    expect(play).toHaveBeenCalledOnce();
+    fireEvent.change(screen.getByRole('slider', { name: `Position in ${uploaded.title}` }), {
+      target: { value: '30' },
+    });
+    fireEvent.timeUpdate(audio);
+    expect(screen.getByText('0:30 / 1:05')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: `Mute ${uploaded.title}` }));
+    fireEvent.volumeChange(audio);
+    expect(audio.muted).toBe(true);
+    expect(screen.getByRole('button', { name: `Unmute ${uploaded.title}` })).toBeVisible();
+  });
+
+  it('leads with the picture and offers its download once it is open', async () => {
+    render(<DeliverableList files={[{ ...uploaded, mimeType: 'IMAGE/PNG' }]} />);
     expect(screen.getByRole('img', { name: uploaded.title })).toHaveAttribute(
       'src',
       uploaded.previewUrl,
     );
-    expect(screen.getByRole('link')).toHaveAttribute('download', uploaded.fileName);
+    expect(screen.queryByText(uploaded.title)).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: `View ${uploaded.title} full size` }));
+    const viewer = within(screen.getByRole('dialog', { name: uploaded.title }));
+    expect(viewer.getByRole('link', { name: 'Download' })).toHaveAttribute(
+      'href',
+      uploaded.downloadUrl,
+    );
+    await user.click(viewer.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens a PDF in place from one row of actions', async () => {
+    render(
+      <DeliverableList
+        files={[
+          { ...uploaded, title: 'Plan.pdf', fileName: 'Plan.pdf', mimeType: 'application/pdf' },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Download Plan.pdf' })).toHaveAttribute(
+      'href',
+      uploaded.downloadUrl,
+    );
+    const preview = screen.getByRole('button', { name: 'Preview Plan.pdf' });
+    expect(preview).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.setup().click(preview);
+    expect(screen.getByRole('button', { name: 'Hide preview of Plan.pdf' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 });

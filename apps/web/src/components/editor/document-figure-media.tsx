@@ -3,6 +3,7 @@
 /** The picture inside a figure block, with its upload states and its full-size view. */
 import { InlineBanner } from '@docket/ui/components';
 import { FileImage } from '@docket/ui/icons';
+import { cn } from '@docket/ui/lib/utils';
 import { Button } from '@docket/ui/primitives';
 import { type JSX, useEffect, useRef } from 'react';
 
@@ -32,7 +33,11 @@ export function FigureMedia(props: FigureMediaProps): JSX.Element {
   const { attrs, onRetry, onRemove } = props;
   return (
     <div
-      className="bg-surface-container relative overflow-hidden rounded-xl"
+      // Only an unfinished upload needs a backing; a finished picture is shown as itself.
+      className={cn(
+        'relative overflow-hidden rounded-xl',
+        attrs.status === 'ready' ? '' : 'bg-surface-container',
+      )}
       contentEditable={false}
     >
       <FigurePicture {...props} />

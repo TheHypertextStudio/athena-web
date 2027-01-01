@@ -442,3 +442,36 @@ describe('MockUnfurler', () => {
     expect(first).toEqual(second);
   });
 });
+
+describe('RealUnfurler for YouTube', () => {
+  const watch = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+
+  it('asks the oEmbed endpoint for the video title and keeps no thumbnail', async () => {
+    const fetchImpl = respondWith(
+      JSON.stringify({ title: 'Big Buck Bunny', thumbnail_url: 'https://i.ytimg.com/vi/x/hq.jpg' }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+    const outcome = await new RealUnfurler(fetchImpl).unfurl(watch);
+
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(
+      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`,
+    );
+    expect(outcome).toMatchObject({
+      status: 'ok',
+      metadata: { title: 'Big Buck Bunny', siteName: 'YouTube', resourceType: 'video' },
+    });
+    expect(outcome.status === 'ok' && outcome.metadata.thumbnailUrl).toBeUndefined();
+  });
+
+  it('fails when the video is private or the answer has no title', async () => {
+    await expect(
+      new RealUnfurler(respondWith('Unauthorized', { status: 401 })).unfurl(watch),
+    ).resolves.toEqual({ status: 'failed', reason: 'http_401' });
+    await expect(
+      new RealUnfurler(respondWith('{}', { status: 200 })).unfurl('https://youtu.be/aqz-KE-bpKQ'),
+    ).resolves.toEqual({ status: 'failed', reason: 'no_title' });
+    await expect(
+      new RealUnfurler(failingWith(new TypeError('offline'))).unfurl(watch),
+    ).resolves.toEqual({ status: 'failed', reason: 'TypeError' });
+  });
+});

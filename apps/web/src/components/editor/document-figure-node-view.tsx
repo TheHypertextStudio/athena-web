@@ -3,6 +3,7 @@
 import type { NodeViewProps } from '@tiptap/core';
 import { NodeViewWrapper } from '@tiptap/react';
 import { FileImage, Info, MoreHorizontal, Trash2 } from '@docket/ui/icons';
+import { cn } from '@docket/ui/lib/utils';
 import {
   Button,
   Checkbox,
@@ -189,16 +190,30 @@ interface FigureCaptionProps {
   readonly attrs: DocumentFigureAttributes;
   readonly editable: boolean;
   readonly onChange: (caption: string) => void;
+  readonly selected: boolean;
 }
 
 /** Render the editable caption for authors and plain figure phrasing for readers. */
-function FigureCaption({ attrs, editable, onChange }: FigureCaptionProps): JSX.Element | null {
+function FigureCaption({
+  attrs,
+  editable,
+  selected,
+  onChange,
+}: FigureCaptionProps): JSX.Element | null {
   const hasAttribution = Boolean(
     attrs.creditText || attrs.sourceUrl || attrs.licenseText || attrs.licenseUrl,
   );
-  if (!editable && !attrs.caption && !hasAttribution) return null;
+  // An empty caption box takes room only while its picture is the thing being worked on.
+  if (!attrs.caption && !hasAttribution && !(editable && selected)) return null;
   return (
-    <figcaption className="text-on-surface-variant text-body-medium flex flex-col gap-1 px-1 pt-2">
+    <figcaption
+      // The selection can rest on a block nobody is editing; an empty caption stays away until
+      // the writer is actually in the document.
+      className={cn(
+        'text-on-surface-variant text-body-medium flex flex-col gap-1 px-1 pt-2',
+        !(attrs.caption || hasAttribution) && '[.ProseMirror:not(:focus-within)_&]:hidden',
+      )}
+    >
       {editable ? (
         <Textarea
           variant="plain"
@@ -207,7 +222,7 @@ function FigureCaption({ attrs, editable, onChange }: FigureCaptionProps): JSX.E
           placeholder="Add a caption"
           value={attrs.caption}
           itemProp="caption"
-          className="text-body-medium min-h-8 resize-y rounded-none border-transparent bg-transparent px-0 py-1"
+          className="text-body-medium field-sizing-content min-h-8 resize-none rounded-none border-transparent bg-transparent px-0 py-1"
           onChange={(event) => {
             onChange(event.target.value);
           }}
@@ -443,6 +458,7 @@ export function DocumentFigureNodeView({
       <FigureCaption
         attrs={attrs}
         editable={editor.isEditable}
+        selected={selected}
         onChange={(caption) => {
           updateAttributes({ caption });
         }}

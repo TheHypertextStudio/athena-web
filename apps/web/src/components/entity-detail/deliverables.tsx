@@ -2,18 +2,12 @@
 
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import { InlineBanner } from '@docket/ui/components';
-import { FileText, OpenInNew, Paperclip, X } from '@docket/ui/icons';
-import {
-  Button,
-  Surface,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  focusRing,
-} from '@docket/ui/primitives';
+import { FileText, Paperclip, X } from '@docket/ui/icons';
+import { Button, Surface, Tooltip, TooltipContent, TooltipTrigger } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
-import { PdfDisclosure } from '@/components/media/pdf-disclosure';
+import { FileCard } from '@/components/media/file-card';
+import { AudioPlayer, VideoPlayer } from '@/components/media/media-player';
 import { ZoomableImage } from '@/components/media/zoomable-image';
 import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliverable-draft';
 
@@ -47,74 +41,47 @@ export function DeliverableList({
   return (
     <ul aria-label="Attached files" className="mt-2 flex min-w-0 flex-col gap-2">
       {files.map((file) => (
-        <Surface
-          as="li"
-          tone="card"
-          shape="small"
-          pad="tight"
-          key={file.id}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('image/') ? (
-            <ZoomableImage
-              src={file.previewUrl}
-              alt={file.title}
-              loading="lazy"
-              frameClassName="self-start"
-              className="max-h-80 max-w-full rounded-md object-contain"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('audio/') ? (
-            <audio
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-w-full"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('video/') ? (
-            <video
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-h-80 max-w-full self-start rounded-md"
-            />
-          ) : null}
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-            <FileText
-              aria-hidden="true"
-              className="text-on-surface-variant size-4 shrink-0 self-center"
-            />
-            <a
-              href={file.downloadUrl}
-              download={file.fileName}
-              className={`text-primary text-body-medium coarse:min-h-10 coarse:min-w-10 coarse:py-2.5 min-w-0 break-words underline underline-offset-2 ${focusRing}`}
-            >
-              {file.title}
-            </a>
-            <span className="text-on-surface-variant text-body-medium shrink-0 tabular-nums">
-              {fileSize(file.byteSize)}
-            </span>
-            {file.previewUrl && file.mimeType.toLowerCase() === 'application/pdf' ? (
-              <a
-                href={file.previewUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-primary text-label-medium inline-flex shrink-0 items-center gap-1 underline-offset-2 hover:underline ${focusRing}`}
-              >
-                <OpenInNew aria-hidden="true" className="size-3.5" />
-                Open
-              </a>
-            ) : null}
-          </div>
-          {file.previewUrl && file.mimeType.toLowerCase() === 'application/pdf' ? (
-            <PdfDisclosure src={file.previewUrl} fileName={file.fileName} />
-          ) : null}
-        </Surface>
+        <li key={file.id} className="flex min-w-0 flex-col gap-1">
+          <Deliverable file={file} />
+        </li>
       ))}
     </ul>
+  );
+}
+
+/** One attached file: a picture is shown as itself, and everything else says what it is. */
+function Deliverable({ file }: { readonly file: DeliverableOut }): JSX.Element {
+  const type = file.mimeType.toLowerCase();
+  const { previewUrl, title } = file;
+  if (previewUrl && type.startsWith('image/')) {
+    return (
+      <ZoomableImage
+        src={previewUrl}
+        alt={title}
+        downloadHref={file.downloadUrl}
+        loading="lazy"
+        frameClassName="self-start"
+        className="max-h-80 max-w-full rounded-md object-contain"
+      />
+    );
+  }
+  return (
+    <>
+      {previewUrl && type.startsWith('video/') ? (
+        <VideoPlayer src={previewUrl} label={title} />
+      ) : null}
+      {previewUrl && type.startsWith('audio/') ? (
+        <AudioPlayer src={previewUrl} label={title} />
+      ) : null}
+      <FileCard
+        name={title}
+        fileName={file.fileName}
+        mimeType={file.mimeType}
+        byteSize={file.byteSize}
+        downloadHref={file.downloadUrl}
+        previewSrc={previewUrl}
+      />
+    </>
   );
 }
 
@@ -260,22 +227,10 @@ function SelectedDeliverables({
             />
           ) : null}
           {file.previewUrl && file.mimeType.toLowerCase().startsWith('audio/') ? (
-            <audio
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-w-full"
-            />
+            <AudioPlayer src={file.previewUrl} label={file.title} />
           ) : null}
           {file.previewUrl && file.mimeType.toLowerCase().startsWith('video/') ? (
-            <video
-              controls
-              preload="metadata"
-              src={file.previewUrl}
-              aria-label={file.title}
-              className="max-h-28 max-w-full self-start rounded-md"
-            />
+            <VideoPlayer src={file.previewUrl} label={file.title} />
           ) : null}
           <div className="text-body-medium flex min-w-0 items-center gap-2">
             <FileText aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />

@@ -46,8 +46,40 @@ const GraphQuery = z.object({
     ),
 });
 
+/**
+ * The task columns a graph read uses: the node projection plus what the view filter reads.
+ *
+ * @remarks
+ * Deliberately not the whole row. An organization graph covers every active task, and a task's
+ * description is most of its bytes while never appearing on a node.
+ */
+const GRAPH_TASK_COLUMNS = {
+  id: task.id,
+  title: task.title,
+  state: task.state,
+  priority: task.priority,
+  visibility: task.visibility,
+  teamId: task.teamId,
+  projectId: task.projectId,
+  programId: task.programId,
+  assigneeId: task.assigneeId,
+  parentTaskId: task.parentTaskId,
+  startDate: task.startDate,
+  dueDate: task.dueDate,
+  estimate: task.estimate,
+  milestoneId: task.milestoneId,
+  cycleId: task.cycleId,
+} as const;
+
+/** One task as the graph reads it. */
+type GraphTaskRow = Pick<TaskRow, keyof typeof GRAPH_TASK_COLUMNS>;
+
+/** The same ordering as `localeCompare` with no arguments, without rebuilding a collator per pair. */
+const collator = new Intl.Collator();
+const compareText = (left: string, right: string): number => collator.compare(left, right);
+
 /** Project a task row into the slim graph-node shape. */
-function toGraphNode(t: TaskRow, labelIds: readonly string[]): z.input<typeof TaskGraphNode> {
+function toGraphNode(t: GraphTaskRow, labelIds: readonly string[]): z.input<typeof TaskGraphNode> {
   return {
     id: t.id,
     title: t.title,
@@ -65,6 +97,76 @@ function toGraphNode(t: TaskRow, labelIds: readonly string[]): z.input<typeof Ta
     milestoneId: t.milestoneId,
     cycleId: t.cycleId,
   };
+}
+
+/** The tasks in the requested scope, before access filtering. */
+async function readGraphCandidates(
+  orgId: string,
+  scope: z.output<typeof GraphQuery>,
+): Promise<readonly GraphTaskRow[]> {
+  if (scope.rootTaskId !== undefined) {
+    return loadNeighborhood(orgId, scope.rootTaskId, scope.depth ?? 2);
+  }
+  return db
+    .select(GRAPH_TASK_COLUMNS)
+    .from(task)
+    .where(
+      and(
+        eq(task.organizationId, orgId),
+        isNull(task.archivedAt),
+        ...(scope.projectId !== undefined ? [eq(task.projectId, scope.projectId)] : []),
+      ),
+    );
+}
+
+/** Read the label and dependency rows that may touch the node set. */
+async function readGraphLinks(orgId: string, ids: string[], wholeOrganization: boolean) {
+  // An organization graph already covers every task, so naming each id would only send the whole
+  // node set back to the database. The caller still prunes every row to the node set.
+  return Promise.all([
+    db
+      .select({ taskId: taskLabel.taskId, labelId: taskLabel.labelId })
+      .from(taskLabel)
+      .where(
+        and(
+          eq(taskLabel.organizationId, orgId),
+          wholeOrganization ? undefined : inArray(taskLabel.taskId, ids),
+        ),
+      ),
+    db
+      .select({ blocking: taskDependency.blockingTaskId, blocked: taskDependency.blockedTaskId })
+      .from(taskDependency)
+      .where(
+        and(
+          eq(taskDependency.organizationId, orgId),
+          wholeOrganization
+            ? undefined
+            : and(
+                inArray(taskDependency.blockingTaskId, ids),
+                inArray(taskDependency.blockedTaskId, ids),
+              ),
+        ),
+      ),
+  ]);
+}
+
+/** Parent-to-child edges, where both ends are in the node set. */
+function subtaskEdges(
+  nodes: readonly GraphTaskRow[],
+  ids: ReadonlySet<string>,
+): z.input<typeof GraphOut>['edges'] {
+  return nodes.flatMap((t) =>
+    t.parentTaskId !== null && ids.has(t.parentTaskId)
+      ? [
+          {
+            id: subtaskEdgeId(t.parentTaskId, t.id),
+            source: t.parentTaskId,
+            target: t.id,
+            kind: 'subtask' as const,
+          },
+        ]
+      : [],
+  );
 }
 
 /**
@@ -85,24 +187,12 @@ Archived and inaccessible tasks are excluded. Docket also excludes any edge whos
   zQuery(GraphQuery),
   async (c) => {
     const { orgId, actorId } = c.get('actorCtx');
-    const { projectId, rootTaskId, depth } = c.req.valid('query');
+    const scope = c.req.valid('query');
 
     const canView = await buildTaskViewFilter(orgId, actorId);
 
     // 1. Candidate node set by scope, before access filtering.
-    const candidates =
-      rootTaskId !== undefined
-        ? await loadNeighborhood(orgId, rootTaskId, depth ?? 2)
-        : await db
-            .select()
-            .from(task)
-            .where(
-              and(
-                eq(task.organizationId, orgId),
-                isNull(task.archivedAt),
-                ...(projectId !== undefined ? [eq(task.projectId, projectId)] : []),
-              ),
-            );
+    const candidates = await readGraphCandidates(orgId, scope);
 
     // 2. Keep only what the caller may view; edges live within this set.
     // Postgres does not preserve row order without an ORDER BY, and an UPDATE may move one tuple
@@ -111,36 +201,21 @@ Archived and inaccessible tasks are excluded. Docket also excludes any edge whos
     // edit must not make the same graph jump to a different arrangement.
     const viewable = candidates
       .filter(canView)
-      .sort((left, right) => left.id.localeCompare(right.id));
+      .sort((left, right) => compareText(left.id, right.id));
     const ids = new Set(viewable.map((t) => t.id));
-    const idsArr = [...ids];
 
-    const edges: z.input<typeof GraphOut>['edges'] = [];
+    // Subtask edges come from the nodes themselves; dependency edges need both ends viewable.
+    const edges = subtaskEdges(viewable, ids);
     const labelIdsByTask = new Map<string, string[]>();
-
-    // Dependency edges: both endpoints must be viewable.
-    if (idsArr.length > 0) {
-      const labelRows = await db
-        .select({ taskId: taskLabel.taskId, labelId: taskLabel.labelId })
-        .from(taskLabel)
-        .where(and(eq(taskLabel.organizationId, orgId), inArray(taskLabel.taskId, idsArr)));
+    if (ids.size > 0) {
+      const wholeOrganization = scope.rootTaskId === undefined && scope.projectId === undefined;
+      const [labelRows, depRows] = await readGraphLinks(orgId, [...ids], wholeOrganization);
       for (const row of labelRows) {
+        if (!ids.has(row.taskId)) continue;
         labelIdsByTask.set(row.taskId, [...(labelIdsByTask.get(row.taskId) ?? []), row.labelId]);
       }
-      const depRows = await db
-        .select({
-          blocking: taskDependency.blockingTaskId,
-          blocked: taskDependency.blockedTaskId,
-        })
-        .from(taskDependency)
-        .where(
-          and(
-            eq(taskDependency.organizationId, orgId),
-            inArray(taskDependency.blockingTaskId, idsArr),
-            inArray(taskDependency.blockedTaskId, idsArr),
-          ),
-        );
       for (const d of depRows) {
+        if (!ids.has(d.blocking) || !ids.has(d.blocked)) continue;
         edges.push({
           id: dependencyEdgeId(d.blocking, d.blocked),
           source: d.blocking,
@@ -149,19 +224,7 @@ Archived and inaccessible tasks are excluded. Docket also excludes any edge whos
         });
       }
     }
-
-    // Subtask edges: derivable from the nodes themselves (parent → child), parent in-set.
-    for (const t of viewable) {
-      if (t.parentTaskId !== null && ids.has(t.parentTaskId)) {
-        edges.push({
-          id: subtaskEdgeId(t.parentTaskId, t.id),
-          source: t.parentTaskId,
-          target: t.id,
-          kind: 'subtask',
-        });
-      }
-    }
-    edges.sort((left, right) => left.id.localeCompare(right.id));
+    edges.sort((left, right) => compareText(left.id, right.id));
 
     return ok(c, GraphOut, {
       nodes: viewable.map((row) => toGraphNode(row, labelIdsByTask.get(row.id) ?? [])),

@@ -88,7 +88,8 @@ function FigureToolbar({
       aria-keyshortcuts="Alt+F10"
       data-figure-toolbar=""
       contentEditable={false}
-      className="border-outline-variant bg-surface-container-high absolute top-2 right-2 z-10 flex max-w-[calc(100%-1rem)] flex-nowrap items-center gap-0.5 rounded-xl border p-1 whitespace-nowrap"
+      // Above the card, so it never covers the card's own name and buttons.
+      className="border-outline-variant bg-surface-container-high absolute right-0 bottom-full z-10 mb-1 flex max-w-full flex-nowrap items-center gap-0.5 rounded-xl border p-1 whitespace-nowrap [.ProseMirror:not(:focus-within)_&]:hidden"
       onKeyDownCapture={(event) => {
         if (event.key !== 'Escape') return;
         event.preventDefault();
@@ -428,7 +429,7 @@ export function DocumentFigureNodeView({
       data-upload-status={attrs.status}
       itemScope
       itemType="https://schema.org/ImageObject"
-      className="border-outline-variant focus-visible:ring-primary relative my-4 max-w-full rounded-xl border border-transparent outline-none focus-visible:ring-2 focus-visible:ring-offset-2 data-[selected=true]:border-current"
+      className="border-outline-variant focus-visible:ring-primary relative my-4 max-w-full rounded-xl border border-transparent outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [.ProseMirror-focused_&]:data-[selected=true]:border-current"
       onClick={(event: ReactMouseEvent<HTMLElement>) => {
         if (editor.isEditable && !isFigureControl(event.target)) focusFigure();
       }}

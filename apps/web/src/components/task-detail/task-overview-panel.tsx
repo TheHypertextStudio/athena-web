@@ -14,6 +14,7 @@
 import type { TaskDetail } from '@docket/work/task-model';
 import type { JSX } from 'react';
 
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { TaskRepeatingWorkBacklink } from '@/components/recurrence/repeating-work-backlink';
 import type { TaskMutations } from '@/lib/use-task-mutations';
 
@@ -61,16 +62,18 @@ export function TaskOverviewPanel({
   const taskId = task.id;
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <TaskDetails
-        orgId={orgId}
-        task={task}
-        currentActorId={currentActorId}
-        canEdit={canEdit}
-        onSave={(description) => {
-          mutations.patchTask({ description: description ?? '' });
-        }}
-        expansion={expansion}
-      />
+      <MediaOriginProvider value={`In the description of ${task.title}`}>
+        <TaskDetails
+          orgId={orgId}
+          task={task}
+          currentActorId={currentActorId}
+          canEdit={canEdit}
+          onSave={(description) => {
+            mutations.patchTask({ description: description ?? '' });
+          }}
+          expansion={expansion}
+        />
+      </MediaOriginProvider>
       <TaskRepeatingWorkBacklink orgId={orgId} entityId={taskId} />
       <div className="border-outline-variant divide-outline-variant flex min-w-0 flex-col divide-y border-t *:pt-2 *:pb-3">
         <Subtasks task={task} mutations={mutations} canEdit={canEdit} />

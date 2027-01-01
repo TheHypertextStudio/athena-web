@@ -22,7 +22,7 @@ import Link from '@/components/docket-link';
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
 import { LinkEmbed } from '@/components/media/link-embed';
 import { MediaBody } from '@/components/media/media-body';
-import { AudioPlayer, VideoPlayer } from '@/components/media/media-player';
+import { PictureCard } from '@/components/media/picture-card';
 import { ZoomableImage } from '@/components/media/zoomable-image';
 
 import { MarkdownTable, MarkdownTaskItem, type MarkdownTableCell } from './markdown-block-parts';
@@ -120,7 +120,7 @@ function renderHtmlBlockToken(
   return <p key={key}>{html.text}</p>;
 }
 
-/** A player in a published document, with the same controls as inside Docket. */
+/** Media in a published document: the same cards as inside Docket, without downloads. */
 function renderPublishedMedia(
   media: DocumentMedia,
   key: string,
@@ -136,18 +136,17 @@ function renderPublishedMedia(
       </p>
     );
   }
-  // A video shows what it is. An audio player shows nothing, so it is named when uncaptioned.
-  const caption = media.caption ?? (media.kind === 'audio' ? media.fileName : null);
   return (
-    <figure key={key} data-docket-media="1" data-media-kind={media.kind}>
-      {media.kind === 'video' ? (
-        <VideoPlayer src={src} label={media.fileName} />
-      ) : (
-        <div className="bg-surface-container-low rounded-lg px-2 py-1">
-          <AudioPlayer src={src} label={media.fileName} />
-        </div>
-      )}
-      {caption ? <figcaption>{caption}</figcaption> : null}
+    <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
+      <MediaBody
+        kind={media.kind}
+        src={src}
+        fileName={media.fileName}
+        mimeType={media.mimeType}
+        byteSize={media.byteSize}
+        downloadable={false}
+      />
+      {media.caption ? <figcaption>{media.caption}</figcaption> : null}
     </figure>
   );
 }
@@ -189,8 +188,14 @@ function renderFigure(
       itemScope
       itemType="https://schema.org/ImageObject"
     >
-      {options.zoomableImages ? (
-        <ZoomableImage src={src} alt={figure.decorative ? '' : figure.alt} itemProp="contentUrl" />
+      {options.zoomableImages && !figure.decorative ? (
+        <PictureCard
+          src={src}
+          alt={figure.alt}
+          itemProp="contentUrl"
+          // A public page is for reading; it offers no downloads.
+          downloadable={!options.nativeLinks}
+        />
       ) : (
         <img src={src} alt={figure.decorative ? '' : figure.alt} itemProp="contentUrl" />
       )}
@@ -377,12 +382,32 @@ function renderTable(table: Tokens.Table, key: string, options: MarkdownRenderOp
   );
 }
 
+/** The image a paragraph consists of, when it holds nothing else. */
+function soleImage(paragraph: Tokens.Paragraph): Tokens.Image | null {
+  const [sole, ...rest] = paragraph.tokens;
+  return sole?.type === 'image' && rest.length === 0 ? (sole as Tokens.Image) : null;
+}
+
 /** Render a standalone approved embed link as the embed itself, or keep ordinary prose. */
 function renderParagraph(
   paragraph: Tokens.Paragraph,
   key: string,
   options: MarkdownRenderOptions,
 ): ReactNode {
+  const picture = soleImage(paragraph);
+  const pictureSrc = picture ? resolvedImageSource(picture.href, options) : undefined;
+  if (options.zoomableImages && picture && pictureSrc !== undefined) {
+    return (
+      <div key={key} className="my-4">
+        <PictureCard
+          src={pictureSrc}
+          alt={picture.text}
+          title={picture.title ?? undefined}
+          downloadable={!options.nativeLinks}
+        />
+      </div>
+    );
+  }
   if (!options.nativeLinks && paragraph.tokens.length === 1) {
     const sole = paragraph.tokens[0];
     if (sole?.type === 'link') {

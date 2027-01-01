@@ -1,19 +1,42 @@
 'use client';
 
-/** Video and audio players with Docket's own controls. */
+/** The video player and the audio card, with Docket's own controls. */
 import { Maximize, Pause, Play, VolumeOff, VolumeOn } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
-import { type JSX, type RefObject, type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import {
+  type JSX,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  type SyntheticEvent,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 
-/** Props for {@link VideoPlayer} and {@link AudioPlayer}. */
+import { DownloadAction } from './download-action';
+import { MediaShell } from './media-row';
+
+/** Props for {@link VideoPlayer}. */
 export interface MediaPlayerProps {
   /** Authorized address of the uploaded bytes. */
   readonly src: string;
   /** What the player is called for assistive technology, usually the file name. */
   readonly label: string;
-  /** Whether the player draws its own container. Only {@link VideoPlayer} has one. */
+  /** Whether the player draws its own container. */
   readonly framed?: boolean | undefined;
+  /**
+   * Lets a card around a {@link VideoPlayer} offer full screen in its header. The player then leaves
+   * that button out of its own controls.
+   */
+  readonly handle?: Ref<VideoHandle> | undefined;
+}
+
+/** What a card can ask of the video inside it. */
+export interface VideoHandle {
+  readonly fillScreen: () => void;
 }
 
 /** One tonal container around a picture and the controls that belong to it. */
@@ -26,10 +49,15 @@ const BOX = 'bg-surface-container-low border-outline-variant overflow-hidden rou
  * `framed` puts both in one container. A player inside a file's row is not framed, because the row
  * is already the container.
  */
-export function VideoPlayer({ src, label, framed = true }: MediaPlayerProps): JSX.Element {
+export function VideoPlayer(props: MediaPlayerProps): JSX.Element {
+  const { src, label, framed = true, handle } = props;
   const frame = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement>(null);
   const { playback, read } = usePlayback(media);
+  const fill = (): void => {
+    fillScreen(frame.current, media.current);
+  };
+  useImperativeHandle(handle, () => ({ fillScreen: fill }));
   return (
     <div
       ref={frame}
@@ -63,26 +91,70 @@ export function VideoPlayer({ src, label, framed = true }: MediaPlayerProps): JS
           media={media}
           playback={playback}
           label={label}
-          onFullscreen={() => {
-            fillScreen(frame.current, media.current);
-          }}
+          onFullscreen={handle ? undefined : fill}
         />
       </div>
     </div>
   );
 }
 
-/** An audio file as one row of controls. */
-export function AudioPlayer({ src, label }: MediaPlayerProps): JSX.Element {
+/** Props for {@link AudioCard}. */
+export interface AudioCardProps {
+  /** Authorized address of the uploaded bytes. */
+  readonly src: string;
+  /** What the recording is called on screen. */
+  readonly name: string;
+  /** What it is saved as. */
+  readonly fileName: string;
+  /** Where it downloads from; omitted where a reader is only meant to listen. */
+  readonly downloadHref?: string | undefined;
+  /** One more icon button after download. */
+  readonly trailing?: ReactNode;
+}
+
+/**
+ * An audio file as one compact card: play, then the name over the position, then download.
+ *
+ * @remarks
+ * The play button stands where other cards show a type icon, and the length stands in for the size.
+ */
+export function AudioCard(props: AudioCardProps): JSX.Element {
+  const { src, name, fileName, downloadHref } = props;
   const media = useRef<HTMLAudioElement>(null);
   const { playback, read } = usePlayback(media);
   return (
-    <div className="min-w-0">
+    <MediaShell>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Button
+          type="button"
+          variant="secondary"
+          controlSize="sm"
+          iconOnly
+          className="rounded-full"
+          aria-label={playback.playing ? `Pause ${name}` : `Play ${name}`}
+          onClick={() => {
+            toggle(media.current);
+          }}
+        >
+          <PlayGlyph playing={playback.playing} />
+        </Button>
+        <div className="min-w-0 flex-1">
+          <span className="text-on-surface text-title-small block wrap-anywhere">{name}</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <Clock playback={playback} />
+            <SeekBar media={media} playback={playback} label={name} />
+          </div>
+        </div>
+        {downloadHref ? (
+          <DownloadAction name={name} fileName={fileName} href={downloadHref} />
+        ) : null}
+        {props.trailing}
+      </div>
       <audio
         ref={media}
         preload="metadata"
         src={src}
-        aria-label={label}
+        aria-label={name}
         onLoadedMetadata={read}
         onDurationChange={read}
         onTimeUpdate={read}
@@ -90,8 +162,7 @@ export function AudioPlayer({ src, label }: MediaPlayerProps): JSX.Element {
         onPause={read}
         onVolumeChange={read}
       />
-      <PlayerBar media={media} playback={playback} label={label} />
-    </div>
+    </MediaShell>
   );
 }
 
@@ -148,12 +219,11 @@ interface PlayerBarProps {
   readonly media: RefObject<HTMLMediaElement | null>;
   readonly playback: Playback;
   readonly label: string;
-  readonly onFullscreen?: () => void;
+  readonly onFullscreen?: (() => void) | undefined;
 }
 
 function PlayerBar({ media, playback, label, onFullscreen }: PlayerBarProps): JSX.Element {
-  const { playing, muted, time, duration } = playback;
-  const played = duration > 0 ? (time / duration) * 100 : 0;
+  const { playing, muted } = playback;
   return (
     // Pulled out by the buttons' own padding, so their glyphs sit on the column's edges.
     <div className="-mx-1.5 flex min-w-0 items-center gap-2">
@@ -167,32 +237,10 @@ function PlayerBar({ media, playback, label, onFullscreen }: PlayerBarProps): JS
           toggle(media.current);
         }}
       >
-        {playing ? (
-          <Pause aria-hidden className="size-5" />
-        ) : (
-          <Play aria-hidden className="size-5" />
-        )}
+        <PlayGlyph playing={playing} />
       </Button>
-      <span className="text-on-surface-variant text-label-medium shrink-0 font-mono tabular-nums">
-        {clock(time)} / {clock(duration)}
-      </span>
-      <input
-        type="range"
-        aria-label={`Position in ${label}`}
-        aria-valuetext={`${clock(time)} of ${clock(duration)}`}
-        min={0}
-        max={duration || 1}
-        step="any"
-        value={time}
-        disabled={duration === 0}
-        onChange={(event) => {
-          if (media.current) media.current.currentTime = Number(event.target.value);
-        }}
-        style={{
-          backgroundImage: `linear-gradient(to right, var(--color-primary) ${String(played)}%, var(--color-outline-variant) ${String(played)}%)`,
-        }}
-        className="focus-visible:ring-primary [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:bg-primary h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full"
-      />
+      <Clock playback={playback} />
+      <SeekBar media={media} playback={playback} label={label} />
       <Button
         type="button"
         variant="ghost"
@@ -222,6 +270,53 @@ function PlayerBar({ media, playback, label, onFullscreen }: PlayerBarProps): JS
         </Button>
       ) : null}
     </div>
+  );
+}
+
+interface PlayGlyphProps {
+  readonly playing: boolean;
+}
+
+function PlayGlyph({ playing }: PlayGlyphProps): JSX.Element {
+  const Glyph = playing ? Pause : Play;
+  return <Glyph aria-hidden className="size-5" />;
+}
+
+interface ClockProps {
+  readonly playback: Playback;
+}
+
+/** "0:12 / 1:30". */
+function Clock({ playback }: ClockProps): JSX.Element {
+  return (
+    <span className="text-on-surface-variant text-label-medium shrink-0 font-mono tabular-nums">
+      {clock(playback.time)} / {clock(playback.duration)}
+    </span>
+  );
+}
+
+/** The position, filled up to where playback is, which can be dragged. */
+function SeekBar({ media, playback, label }: Omit<PlayerBarProps, 'onFullscreen'>): JSX.Element {
+  const { time, duration } = playback;
+  const played = duration > 0 ? (time / duration) * 100 : 0;
+  return (
+    <input
+      type="range"
+      aria-label={`Position in ${label}`}
+      aria-valuetext={`${clock(time)} of ${clock(duration)}`}
+      min={0}
+      max={duration || 1}
+      step="any"
+      value={time}
+      disabled={duration === 0}
+      onChange={(event) => {
+        if (media.current) media.current.currentTime = Number(event.target.value);
+      }}
+      style={{
+        backgroundImage: `linear-gradient(to right, var(--color-primary) ${String(played)}%, var(--color-outline-variant) ${String(played)}%)`,
+      }}
+      className="focus-visible:ring-primary [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:bg-primary h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full"
+    />
   );
 }
 

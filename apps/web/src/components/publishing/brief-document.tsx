@@ -165,6 +165,7 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
         <div className="brief-prose">
           {renderBlocks(parsePersistedMarkdown(brief.description), 'brief', {
             nativeLinks: true,
+            zoomableImages: true,
             resolveImageSource,
             resolveMediaSource: resolveBriefMediaSource(brief, imageRoute),
           })}

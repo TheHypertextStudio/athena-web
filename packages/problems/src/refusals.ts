@@ -12,7 +12,7 @@ export const REFUSALS = {
   already_done: 'That is already done.',
   already_answered: 'Someone already answered this.',
   changed_elsewhere:
-    'Someone else changed this item while you were working. Check the latest version.',
+    'This item changed while you were working. Check the latest version.',
   cycle_managed_by_provider:
     'A connected app manages this team’s cycles. Change cycles in that app.',
   task_hierarchy_cycle: 'A task’s parent can’t be one of that task’s subtasks.',

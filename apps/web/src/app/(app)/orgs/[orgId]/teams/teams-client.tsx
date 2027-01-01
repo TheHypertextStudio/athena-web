@@ -246,7 +246,7 @@ export default function TeamsListClient(): JSX.Element {
         <div className="flex flex-col gap-1">
           <h1 className="text-on-surface text-title-large">Teams</h1>
           <p className="text-on-surface-variant text-body-medium">
-            The units that own your work — each with its own workflow, cycles, and triage queue.
+            Each team has a separate workflow, cycles and triage queue.
           </p>
         </div>
         <Button type="button" className="gap-1.5" onClick={openTeamComposer}>

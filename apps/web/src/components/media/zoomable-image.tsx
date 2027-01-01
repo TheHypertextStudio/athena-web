@@ -77,10 +77,11 @@ export function ImageViewer({
           alt={alt}
           onLoad={zoom.measure}
           style={scale === null || !pixels ? undefined : { width: pixels.width * scale }}
+          // No outline here: the band behind the picture already marks the edge.
           className={cn(
-            PICTURE_EDGE,
+            'picture-backing',
             scale === null
-              ? 'max-h-[calc(min(85dvh,48rem)-11rem)] max-w-full object-contain'
+              ? 'max-h-[calc(min(85dvh,48rem)-11rem)] max-w-full object-contain max-sm:max-h-[calc(100dvh-15rem)]'
               : 'max-w-none',
           )}
         />
@@ -214,7 +215,7 @@ function ZoomTools({ zoom, src }: ZoomToolsProps): JSX.Element {
       >
         <ZoomOut aria-hidden className="size-5" />
       </Button>
-      <span className="text-label-medium w-12 text-center font-mono tabular-nums">
+      <span className="text-label-medium w-12 text-center tabular-nums">
         {shown === null ? '' : `${String(Math.round(shown * 100))}%`}
       </span>
       <Button

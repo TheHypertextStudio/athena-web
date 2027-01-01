@@ -73,7 +73,7 @@ export function LinkEmbed({ embed, label }: LinkEmbedProps): JSX.Element {
         }
         loading="lazy"
         className={cn(
-          'bg-surface-container w-full rounded-md border-0',
+          'bg-surface-container block w-full border-0',
           video ? 'aspect-video' : 'h-[480px]',
         )}
       />

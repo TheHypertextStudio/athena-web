@@ -22,6 +22,8 @@ export interface FileCardProps {
   readonly fileName: string;
   readonly mimeType: string;
   readonly byteSize: number;
+  /** The line under the name, for a kind that says more than its type and size. */
+  readonly facts?: string | undefined;
   /** Where the bytes download from; omitted where a reader is only meant to look. */
   readonly downloadHref?: string | undefined;
   /** Where a PDF is read from, when it can be previewed. */
@@ -44,7 +46,8 @@ export function FileCard(props: FileCardProps): JSX.Element {
   const { name, fileName, previewSrc, downloadHref } = props;
   const [reading, setReading] = useState(false);
   const pdf = props.mimeType.toLowerCase() === 'application/pdf' && previewSrc ? previewSrc : null;
-  const facts = `${kindLabel(props.mimeType, fileName)} · ${formatBytes(props.byteSize)}`;
+  const facts =
+    props.facts ?? `${kindLabel(props.mimeType, fileName)} · ${formatBytes(props.byteSize)}`;
   const view = pdf
     ? () => {
         setReading(true);

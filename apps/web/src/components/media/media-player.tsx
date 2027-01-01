@@ -32,6 +32,8 @@ export interface MediaPlayerProps {
    * that button out of its own controls.
    */
   readonly handle?: Ref<VideoHandle> | undefined;
+  /** Told the length in seconds once a {@link VideoPlayer} has read it. */
+  readonly onLength?: ((seconds: number) => void) | undefined;
 }
 
 /** What a card can ask of the video inside it. */
@@ -50,10 +52,14 @@ const BOX = 'bg-surface-container-low border-outline-variant overflow-hidden rou
  * is already the container.
  */
 export function VideoPlayer(props: MediaPlayerProps): JSX.Element {
-  const { src, label, framed = true, handle } = props;
+  const { src, label, framed = true, handle, onLength } = props;
   const frame = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement>(null);
   const { playback, read } = usePlayback(media);
+  const { duration } = playback;
+  useEffect(() => {
+    if (duration > 0) onLength?.(duration);
+  }, [duration, onLength]);
   const fill = (): void => {
     fillScreen(frame.current, media.current);
   };
@@ -75,10 +81,7 @@ export function VideoPlayer(props: MediaPlayerProps): JSX.Element {
         onClick={() => {
           toggle(media.current);
         }}
-        className={cn(
-          'bg-surface-container-highest max-h-[60dvh] w-full cursor-pointer',
-          !framed && 'rounded-md',
-        )}
+        className="bg-surface-container-highest max-h-[60dvh] w-full cursor-pointer"
         onLoadedMetadata={read}
         onDurationChange={read}
         onTimeUpdate={read}
@@ -86,7 +89,7 @@ export function VideoPlayer(props: MediaPlayerProps): JSX.Element {
         onPause={read}
         onVolumeChange={read}
       />
-      <div className={cn(framed && 'px-2 py-1')}>
+      <div className="px-2 py-1">
         <PlayerBar
           media={media}
           playback={playback}
@@ -177,6 +180,12 @@ interface Playback {
 
 const STOPPED: Playback = { playing: false, muted: false, time: 0, duration: 0 };
 
+/** `1:05` for 65 seconds. */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 /** Mirror the element's state, and keep the controls honest however playback changes. */
 function usePlayback(media: RefObject<HTMLMediaElement | null>): {
   readonly playback: Playback;
@@ -201,12 +210,6 @@ function playbackOf(media: HTMLMediaElement): Playback {
     time: media.currentTime,
     duration: Number.isFinite(media.duration) ? media.duration : 0,
   };
-}
-
-/** `1:05` for 65 seconds. */
-function clock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, '0')}`;
 }
 
 function toggle(media: HTMLMediaElement | null): void {
@@ -289,7 +292,7 @@ interface ClockProps {
 /** "0:12 / 1:30". */
 function Clock({ playback }: ClockProps): JSX.Element {
   return (
-    <span className="text-on-surface-variant text-label-medium shrink-0 font-mono tabular-nums">
+    <span className="text-on-surface-variant text-label-medium shrink-0 tabular-nums">
       {clock(playback.time)} / {clock(playback.duration)}
     </span>
   );

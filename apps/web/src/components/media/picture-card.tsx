@@ -9,7 +9,7 @@ import { type JSX, type ReactNode, useState } from 'react';
 
 import { DownloadAction } from './download-action';
 import { MediaRow } from './media-row';
-import { ImageViewer, PICTURE_EDGE, savable } from './zoomable-image';
+import { ImageViewer, savable } from './zoomable-image';
 
 /** Props for {@link PictureCard}. */
 export interface PictureCardProps {
@@ -37,7 +37,7 @@ export interface PictureCardProps {
 }
 
 /**
- * The picture's name, type and size with view and download, then the picture on a surface of its own.
+ * The picture's name, type and size with view and download, then the picture to both edges of the card.
  */
 export function PictureCard(props: PictureCardProps): JSX.Element {
   const { src, alt, byteSize, downloadable = true } = props;
@@ -68,7 +68,7 @@ export function PictureCard(props: PictureCardProps): JSX.Element {
           />
         }
       >
-        <div className="bg-surface-container-highest flex justify-center rounded-md p-2">
+        <div className="flex justify-center">
           <img
             src={src}
             alt={alt}
@@ -82,7 +82,8 @@ export function PictureCard(props: PictureCardProps): JSX.Element {
             // The header's view button is the keyboard's way in; this is the pointer's.
             onClick={props.onPicturePress ?? show}
             className={cn(
-              PICTURE_EDGE,
+              // See-through parts show a checkerboard. The card is the only frame.
+              'picture-backing focus-visible:ring-inset',
               focusRing,
               'h-auto max-w-full cursor-zoom-in object-contain',
               props.compact ? 'max-h-40' : 'max-h-[60dvh]',

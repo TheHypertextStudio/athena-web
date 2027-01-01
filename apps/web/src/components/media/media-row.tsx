@@ -39,9 +39,7 @@ export function MediaRow(props: MediaRowProps): JSX.Element {
       <Icon aria-hidden className="text-on-surface-variant size-5 shrink-0" />
       <span className="min-w-0">
         <span className="text-on-surface text-title-small block wrap-anywhere">{title}</span>
-        <span className="text-on-surface-variant text-label-medium block font-mono tabular-nums">
-          {meta}
-        </span>
+        <span className="text-on-surface-variant text-label-medium block tabular-nums">{meta}</span>
       </span>
     </>
   );
@@ -58,7 +56,10 @@ export function MediaRow(props: MediaRowProps): JSX.Element {
         )}
         <div className="flex shrink-0 items-center gap-1">{props.actions}</div>
       </div>
-      {props.children}
+      {props.children ? (
+        // The picture or player runs to both edges, with one line between it and the name.
+        <div className="border-outline-variant -mx-2 -mb-2 border-t">{props.children}</div>
+      ) : null}
     </MediaShell>
   );
 }
@@ -79,7 +80,7 @@ export function MediaShell({ label, children }: MediaShellProps): JSX.Element {
       tone="card"
       shape="small"
       pad="tight"
-      className="border-outline-variant flex min-w-0 flex-col gap-2 border"
+      className="border-outline-variant flex min-w-0 flex-col gap-2 overflow-hidden border"
     >
       <div ref={pressable} className="contents">
         {children}

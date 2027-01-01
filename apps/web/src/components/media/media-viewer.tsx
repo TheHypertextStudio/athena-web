@@ -29,8 +29,9 @@ export interface MediaViewerProps {
  * floating toolbar with download set apart as the main action.
  *
  * @remarks
- * A panel over the dimmed page, so the page it was opened from stays in sight. The header and the
- * controls never sit on the media, so a white, dark or see-through picture keeps its edge.
+ * The whole screen on a phone, and a panel over the dimmed page where there is room. The media sits
+ * on one band of its own tone, which the header and the controls never cover, so a white, dark or
+ * see-through picture keeps its edge without an outline.
  */
 export function MediaViewer(props: MediaViewerProps): JSX.Element {
   const origin = useMediaOrigin();
@@ -38,7 +39,7 @@ export function MediaViewer(props: MediaViewerProps): JSX.Element {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
-        presentation={{ kind: 'centered', size: 'workspace' }}
+        presentation={{ kind: 'responsive-fullscreen', size: 'workspace' }}
         showClose={false}
         aria-describedby={undefined}
       >
@@ -50,15 +51,13 @@ export function MediaViewer(props: MediaViewerProps): JSX.Element {
           </DialogClose>
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-title-medium wrap-anywhere">{name}</DialogTitle>
-            <p className="text-on-surface-variant text-label-medium font-mono tabular-nums">
-              {props.facts}
-            </p>
+            <p className="text-on-surface-variant text-label-medium tabular-nums">{props.facts}</p>
             {origin ? (
               <p className="text-on-surface-variant text-body-medium line-clamp-2">{origin}</p>
             ) : null}
           </div>
         </div>
-        <div className="bg-surface-container-highest mx-2 flex min-h-40 flex-1 overflow-auto rounded-2xl">
+        <div className="bg-surface-container-highest flex min-h-40 flex-1 overflow-auto">
           {props.children}
         </div>
         <div className="flex shrink-0 items-center justify-center gap-2 p-3">

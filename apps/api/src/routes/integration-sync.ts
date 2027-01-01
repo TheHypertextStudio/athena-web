@@ -565,6 +565,26 @@ export interface SweepResult {
   readonly skipped: number;
 }
 
+/** The longest a connection the provider refused waits before it is tried again. */
+const REFUSED_RETRY_MAX_MS = 24 * 60 * 60_000;
+
+/**
+ * Whether the provider refused this connection too recently to ask again.
+ *
+ * @remarks
+ * Each wait is as long as the connection has already been failing, up to a day, so the waits double.
+ * It never stops completely, because a short outage while a token is refreshed looks the same as
+ * access that was taken away. Reconnecting clears the error, and "Sync now" does not come through
+ * here, so neither one waits.
+ */
+function awaitsReconnect(row: IntegrationRow, now: Date): boolean {
+  if (row.status !== 'error' || row.lastErrorKind !== 'auth' || !row.lastErrorAt) return false;
+  const lastWorked = row.lastSyncedAt ?? row.createdAt;
+  const failingFor = row.lastErrorAt.getTime() - lastWorked.getTime();
+  const wait = Math.min(failingFor, REFUSED_RETRY_MAX_MS);
+  return now.getTime() - row.lastErrorAt.getTime() < wait;
+}
+
 /**
  * Run the background connector-sync sweep: find every mirror integration whose cadence is due
  * and sync it once, honestly recording each outcome.
@@ -597,6 +617,7 @@ export async function sweepConnectorSync(now: Date): Promise<SweepResult> {
   const due = candidates.filter((row) => {
     const cadenceMs = (row.syncCadenceMinutes ?? 0) * 60_000;
     if (cadenceMs <= 0) return false;
+    if (awaitsReconnect(row, now)) return false;
     if (!row.lastSyncedAt) return true;
     return now.getTime() - row.lastSyncedAt.getTime() >= cadenceMs;
   });

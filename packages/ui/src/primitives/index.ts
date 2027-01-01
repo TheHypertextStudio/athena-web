@@ -261,3 +261,5 @@ export {
 } from './exclusive-choice';
 
 export { Timeline, TimelineItem, TimelineMarker, type TimelineItemProps } from './timeline';
+
+export { OPENER_ATTRIBUTE, useMarkOpener } from './opener';

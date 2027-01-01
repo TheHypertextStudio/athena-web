@@ -24,8 +24,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from 'react';
-import type { PopoverVirtualAnchor } from '@docket/ui/primitives';
+import { useMarkOpener, type PopoverVirtualAnchor } from '@docket/ui/primitives';
 
 import type { ObjectRef } from '@/lib/actions';
 import type { RelationId } from '@docket/work/relation-contract';
@@ -134,6 +135,43 @@ export function capturePickerAnchor(anchor: HTMLElement | null): CapturedPickerA
     },
     focusTarget: anchor,
   };
+}
+
+/**
+ * {@link capturePickerAnchor}, once per picker, keeping the element it was opened from looking
+ * pressed while the picker is up.
+ *
+ * @param anchor - The element the request named, or `null`.
+ * @param fallback - Where to position and return focus when the request named none. It is not
+ *   marked: a focused element may be a whole list.
+ * @returns The anchor captured on first render.
+ */
+export function usePickerAnchor(
+  anchor: HTMLElement | null | undefined,
+  fallback: HTMLElement | null = null,
+): CapturedPickerAnchor {
+  const captured = useRef(capturePickerAnchor(anchor ?? fallback)).current;
+  useMarkOpener(anchor);
+  return captured;
+}
+
+/**
+ * An anchor ref on the element a picker was opened from, kept looking pressed while it is up.
+ *
+ * @param anchor - The element the request named. Without one the focused element positions the
+ *   picker, unmarked.
+ * @returns A ref holding the element itself, so focus can be returned to it.
+ */
+export function useElementAnchorRef(
+  anchor: HTMLElement | null | undefined,
+): RefObject<HTMLElement | null> {
+  useMarkOpener(anchor);
+  return useRef(
+    anchor ??
+      (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null),
+  );
 }
 
 /** What `usePickerOverlay()` exposes. */

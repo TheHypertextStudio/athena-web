@@ -101,7 +101,12 @@ function useContextMenuSections(): MenuSections {
 export const ContextMenu = ContextMenuPrimitive.Root;
 
 /** The region whose right-click / long-press opens the menu at the cursor (Radix passthrough). */
-export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
+export function ContextMenuTrigger(
+  props: React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Trigger>,
+): React.JSX.Element {
+  // Marks the region so it stays tinted while its menu is open.
+  return <ContextMenuPrimitive.Trigger data-context-trigger="" {...props} />;
+}
 
 /**
  * A block of related rows — the spec's "Grouped" layout configuration.

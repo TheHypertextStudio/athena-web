@@ -1,13 +1,13 @@
 'use client';
 
 import { PickerList, type PickerOption } from '@docket/ui/components';
+import { useElementAnchorRef } from './picker-overlay';
 import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
 import { Calendar, GanttChart, ListChecks, Users } from '@docket/ui/icons';
 import {
   Popover,
   PopoverAnchor,
   PopoverContent,
-  type PopoverVirtualAnchor,
   Button,
   FieldError,
   Skeleton,
@@ -193,12 +193,7 @@ export function RelationTargetPickerOverlay({
         return [];
     }
   }, [calendarQ.data, composer, targetKind, tasksQ.data, teamsQ.data]);
-  const anchorRef = useRef<PopoverVirtualAnchor | null>(
-    request.anchor ??
-      (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null),
-  );
+  const anchorRef = useElementAnchorRef(request.anchor);
   const closedRef = useRef(false);
   const close = useCallback(() => {
     if (closedRef.current) return;

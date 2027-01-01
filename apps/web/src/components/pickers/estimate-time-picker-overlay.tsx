@@ -28,7 +28,7 @@ import { useSetTaskEstimate } from '@/lib/use-set-task-estimate';
 import { EstimateTimeList } from './estimate-time-picker';
 import { OverlayErrorBanner } from './overlay-error-banner';
 import { resolveCloseFocusTarget } from './label-picker-overlay';
-import { capturePickerAnchor, type EstimateTimePickerRequest } from './picker-overlay';
+import { usePickerAnchor, type EstimateTimePickerRequest } from './picker-overlay';
 
 /** Props for {@link EstimateTimePickerOverlay}. */
 export interface EstimateTimePickerOverlayProps {
@@ -88,14 +88,12 @@ export function EstimateTimePickerOverlay({
 
   // Captured once at mount (the overlay remounts per request), as Radix needs for its first
   // measurement.
-  const capturedAnchor = useRef(
-    capturePickerAnchor(
-      request.anchor ??
-        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null),
-    ),
-  ).current;
+  const capturedAnchor = usePickerAnchor(
+    request.anchor,
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
   const anchorRef = useRef<PopoverVirtualAnchor | null>(capturedAnchor.virtual);
 
   return (

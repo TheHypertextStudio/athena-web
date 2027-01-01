@@ -24,6 +24,7 @@ import { env } from './env';
 import { API_REVISION, API_VERSION } from './api-version';
 import {
   accessForOperation,
+  REST_OPERATION_ACCESS,
   REST_OAUTH_SCOPE_DESCRIPTIONS,
   type ApiAccess,
 } from './auth/rest-access-policy';
@@ -355,19 +356,30 @@ function securityForAccess(access: ApiAccess): readonly SecurityRequirement[] {
   }
 }
 
+/** Key one operation the way the generated document spells it: `{id}` where the router has `:id`. */
+function documentOperationKey(method: string, path: string): string {
+  return `${method.toUpperCase()} ${path.replace(/:([^/]+)/gu, '{$1}')}`;
+}
+
 function applyRestOperationSecurity(document: PublicDocument, app: AppInstance): PublicDocument {
-  const declaredAccess = new Map(
-    collectApiOperationContracts(app).map(({ method, path, contract }) => [
-      `${method.toUpperCase()} ${path.replace(/:([^/]+)/gu, '{$1}')}`,
+  // Both sources write parameters as the router does (`:orgId`), while the document writes
+  // `{orgId}`. A contract declared on the route wins over the path registry, as it does at runtime.
+  const declaredAccess = new Map<string, ApiAccess>([
+    ...[...REST_OPERATION_ACCESS].map(([key, access]): [string, ApiAccess] => {
+      const [method = '', path = ''] = key.split(' ');
+      return [documentOperationKey(method, path), access];
+    }),
+    ...collectApiOperationContracts(app).map(({ method, path, contract }): [string, ApiAccess] => [
+      documentOperationKey(method, path),
       contract.access,
     ]),
-  );
+  ]);
   for (const [path, pathItem] of Object.entries(document.paths)) {
     for (const method of OPENAPI_METHODS) {
       const operation = pathItem[method];
       if (!operation) continue;
       const access =
-        declaredAccess.get(`${method.toUpperCase()} ${path}`) ?? accessForOperation(method, path);
+        declaredAccess.get(documentOperationKey(method, path)) ?? accessForOperation(method, path);
       operation.security = [...securityForAccess(access)];
     }
   }

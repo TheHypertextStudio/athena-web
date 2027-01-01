@@ -69,7 +69,6 @@ const WORK_READ_ROUTES: readonly string[] = [
   'GET /v1/orgs/:orgId/projects/:id/progress',
   'GET /v1/orgs/:orgId/projects/:id/work',
   'GET /v1/orgs/:orgId/projects/:id/rollup',
-  'GET /v1/orgs/:orgId/projects/:id/resources',
   'GET /v1/orgs/:orgId/projects/:id/dependencies',
   'GET /v1/orgs/:orgId/projects/:id/milestones',
   'GET /v1/orgs/:orgId/projects/:id/milestones/:milestoneId',
@@ -83,7 +82,6 @@ const WORK_READ_ROUTES: readonly string[] = [
   'GET /v1/orgs/:orgId/initiatives/:id/aggregate-detail',
   'GET /v1/orgs/:orgId/initiatives/:id/aggregate',
   'GET /v1/orgs/:orgId/initiatives/:id/labels',
-  'GET /v1/orgs/:orgId/initiatives/:id/resources',
   'GET /v1/orgs/:orgId/initiatives/:id/mentions',
   // Programs
   'GET /v1/orgs/:orgId/programs',
@@ -141,8 +139,6 @@ const WORK_WRITE_ROUTES: readonly string[] = [
   'PATCH /v1/orgs/:orgId/projects/:id',
   'DELETE /v1/orgs/:orgId/projects/:id',
   'POST /v1/orgs/:orgId/projects/:id/labels',
-  'POST /v1/orgs/:orgId/projects/:id/resources',
-  'DELETE /v1/orgs/:orgId/projects/:id/resources/:resourceId',
   'POST /v1/orgs/:orgId/projects/:id/dependencies',
   'DELETE /v1/orgs/:orgId/projects/:id/dependencies/:depId',
   'POST /v1/orgs/:orgId/projects/:id/milestones',
@@ -157,8 +153,6 @@ const WORK_WRITE_ROUTES: readonly string[] = [
   'DELETE /v1/orgs/:orgId/initiatives/:id/projects/:projectId',
   'POST /v1/orgs/:orgId/initiatives/:id/programs',
   'DELETE /v1/orgs/:orgId/initiatives/:id/programs/:programId',
-  'POST /v1/orgs/:orgId/initiatives/:id/resources',
-  'DELETE /v1/orgs/:orgId/initiatives/:id/resources/:resourceId',
   // Programs
   'POST /v1/orgs/:orgId/programs',
   'PATCH /v1/orgs/:orgId/programs/:id',

@@ -369,7 +369,7 @@ describe('openapi', () => {
           shareToken: { type: string; in: string };
         };
       };
-      paths: Record<string, unknown>;
+      paths: Record<string, Record<string, { security: Record<string, string[]>[] }>>;
     };
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.info.title).toBe('Docket API');
@@ -386,6 +386,19 @@ describe('openapi', () => {
     // and every documented path is prefixed by the app's `/v1` basePath.
     expect(typeof doc.paths).toBe('object');
     for (const path of Object.keys(doc.paths)) expect(path.startsWith('/v1/')).toBe(true);
+
+    // Every operation the access policy opens to OAuth says so in the published document.
+    const { REST_OPERATION_ACCESS } = await import('../../src/auth/rest-access-policy');
+    const unpublished = [...REST_OPERATION_ACCESS].filter(([key, access]) => {
+      const [method = '', path = ''] = key.split(' ');
+      const operation = doc.paths[path.replace(/:([^/]+)/gu, '{$1}')]?.[method.toLowerCase()];
+      return (
+        method !== 'HEAD' &&
+        access.kind === 'session-or-oauth' &&
+        !operation?.security.some((requirement) => 'restOAuth' in requirement)
+      );
+    });
+    expect(unpublished.map(([key]) => key)).toEqual([]);
   });
 
   it('registerOpenapi serves the owned Scalar reference and local assets', async () => {

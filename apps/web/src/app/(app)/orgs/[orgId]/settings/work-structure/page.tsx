@@ -202,11 +202,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             ))}
           </fieldset>
 
-          <SettingRowStatus
-            pending={saveDepth.isPending}
-            saved={saveDepth.isSuccess}
-            idleLabel={`Current maximum: ${settingsQ.data.initiativeMaxDepth}`}
-          />
+          <SettingRowStatus pending={saveDepth.isPending} saved={saveDepth.isSuccess} />
 
           <div>
             <h3 id="parent-completion" className="text-on-surface text-title-small">
@@ -218,25 +214,21 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             </p>
           </div>
 
-          <label className="text-on-surface text-body-medium inline-flex w-fit items-center gap-2">
-            <Switch
-              aria-label="Complete parent tasks automatically"
-              checked={autoCompleteParents}
-              disabled={permissionLoading || !canManage || saveParentCompletion.isPending}
-              onCheckedChange={(next) => {
-                setAutoCompleteParents(next);
-                if (next !== settingsQ.data.autoCompleteParentTasks) {
-                  saveParentCompletion.mutate(next);
-                }
-              }}
-            />
-            {autoCompleteParents ? 'On' : 'Off'}
-          </label>
+          <Switch
+            aria-label="Complete parent tasks automatically"
+            checked={autoCompleteParents}
+            disabled={permissionLoading || !canManage || saveParentCompletion.isPending}
+            onCheckedChange={(next) => {
+              setAutoCompleteParents(next);
+              if (next !== settingsQ.data.autoCompleteParentTasks) {
+                saveParentCompletion.mutate(next);
+              }
+            }}
+          />
 
           <SettingRowStatus
             pending={saveParentCompletion.isPending}
             saved={saveParentCompletion.isSuccess}
-            idleLabel={autoCompleteParents ? 'On' : 'Off'}
           />
 
           <AgentPickupSetting orgId={orgId} value={settingsQ.data.agentPickup} />
@@ -288,11 +280,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             })}
           </fieldset>
 
-          <SettingRowStatus
-            pending={saveScale.isPending}
-            saved={saveScale.isSuccess}
-            idleLabel={`Current scale: ${ESTIMATION_SCALE_LABEL[settingsQ.data.estimationScale]}`}
-          />
+          <SettingRowStatus pending={saveScale.isPending} saved={saveScale.isSuccess} />
 
           <div>
             <h3 id="fiscal-calendar" className="text-on-surface text-title-small">
@@ -325,11 +313,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             </Select>
           </Field>
 
-          <SettingRowStatus
-            pending={saveFiscalMonth.isPending}
-            saved={saveFiscalMonth.isSuccess}
-            idleLabel={`Current start: ${MONTH_NAMES[settingsQ.data.fiscalYearStartMonth] ?? 'January'}`}
-          />
+          <SettingRowStatus pending={saveFiscalMonth.isPending} saved={saveFiscalMonth.isSuccess} />
         </section>
       )}
     </SettingsSectionPage>

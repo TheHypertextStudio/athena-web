@@ -98,7 +98,6 @@ describe('work structure planning calendar', () => {
       name: 'Complete parent tasks automatically',
     });
     expect(parentCompletion).toHaveAttribute('aria-checked', 'false');
-    expect(parentCompletion.closest('label')).toHaveTextContent('Off');
   });
 
   it('lets a manager open unassigned tasks to agents', async () => {

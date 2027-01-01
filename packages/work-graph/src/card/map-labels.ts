@@ -31,9 +31,9 @@ export function clampedTitle(host: CardHost, title: string, lines: number): HTML
   return node;
 }
 
-/** How much of a box is finished, or null before the first Task is done. */
+/** How much of a box is finished, or null when it holds no Tasks. */
 export function progressBar(host: CardHost, box: GraphBoxInfo): HTMLElement | null {
-  if (box.completed === 0 || box.total === 0) return null;
+  if (box.total === 0) return null;
   const bar = host.el('span', 'wg-progress');
   const done = host.el('span', 'wg-progress-done');
   done.style.width = `${String((box.completed / box.total) * 100)}%`;
@@ -57,17 +57,17 @@ interface DrawnLabel {
 function boxContent(host: CardHost, placed: PlacedBox): LabelContent {
   const { box, large, whole, frame } = placed;
   const progress = progressText(box);
-  const { rows, names, titleLines } = fitBox(placed, frame.height);
+  const { rows, bar: hasBar, names, titleLines } = fitBox(placed, frame);
   const said = progress !== null && rows >= titleLines ? progress : null;
   const solid = frame.opacity === 1 ? ' wg-solid' : '';
   return {
-    key: JSON.stringify([box.title, said, rows >= 2, names, titleLines, solid, whole, large]),
+    key: JSON.stringify([box.title, said, hasBar, names, titleLines, solid, whole, large]),
     className: `wg-label wg-box${large ? ' wg-large' : ''}${solid}`,
     spoken: [box.title, progress].filter(Boolean).join('. '),
     fill: (label) => {
       label.append(clampedTitle(host, box.title, titleLines));
       if (said !== null) label.append(host.el('span', 'wg-line', said));
-      const bar = rows >= 2 ? progressBar(host, box) : null;
+      const bar = hasBar ? progressBar(host, box) : null;
       if (bar !== null) label.append(bar);
       for (const name of names) label.append(host.el('span', 'wg-line', name));
     },

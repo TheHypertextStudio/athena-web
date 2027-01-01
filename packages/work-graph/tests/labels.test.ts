@@ -67,8 +67,19 @@ describe('where labels go', () => {
     const inside = ['One', 'Two', 'Three'];
     const words = { box: boxOf({ total: 3 }), large: true, whole: true, inside };
 
-    expect(fitBox(words, 24 + 12 + 60).names).toEqual(['One', 'Two']);
-    expect(fitBox({ ...words, inside: [] }, 200).titleLines).toBe(3);
+    expect(fitBox(words, { width: 200, height: 24 + 12 + 80 }).names).toEqual(['One', 'Two']);
+  });
+
+  it('gives a name the lines it needs, and then a bar when there is room under the count', () => {
+    const box = boxOf({ title: 'A project with a name on two lines', total: 3 });
+    const words = { box, large: false, whole: true, inside: [] };
+
+    expect(fitBox(words, { width: 160, height: 90 })).toMatchObject({ titleLines: 2, bar: true });
+    expect(fitBox(words, { width: 160, height: 55 }).bar).toBe(false);
+    expect(fitBox({ ...words, box: boxOf({}) }, { width: 160, height: 90 })).toMatchObject({
+      titleLines: 1,
+      bar: false,
+    });
   });
 
   it('labels the Projects and Tasks on screen, and fades what is not related', () => {

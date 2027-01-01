@@ -146,6 +146,9 @@ export function WorkGraphZoom({
           if (chosen) onLevel(chosen);
         }}
         items={levels.map((value) => ({ value, label: labels[value] }))}
+        // The bar is already a box, so the choices sit in it directly, as far from its edges as the
+        // button beside them.
+        className="gap-1 bg-transparent p-0"
       />
       {onFit === undefined ? null : (
         <Button

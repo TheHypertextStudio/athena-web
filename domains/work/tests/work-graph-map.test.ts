@@ -92,6 +92,21 @@ describe('layoutWorkGraph', () => {
     expect(new Set(lanes.map((lane) => lane.x))).toEqual(new Set([0]));
   });
 
+  it('gives projects of about the same size one size, and keeps a clear difference', () => {
+    const sized = (id: string, count: number) =>
+      Array.from({ length: count }, (_, index) => task(`${id}-${String(index)}`, id));
+    const map = layoutWorkGraph({
+      ...empty,
+      containers: ['small', 'medium', 'huge'].map((id) => ({ id, groupId: 'team' })),
+      tasks: [...sized('small', 5), ...sized('medium', 8), ...sized('huge', 400)],
+    });
+    const [small, medium, huge] = ['small', 'medium', 'huge'].map((id) => get(map.items, id));
+
+    expect(small).toMatchObject({ width: medium?.width, height: medium?.height });
+    expect(huge?.height).toBeGreaterThan(medium?.height ?? Infinity);
+    expectTidy(map.items);
+  });
+
   it('puts what comes first to the left when tasks are spread out', () => {
     const map = layoutWorkGraph(company(9, 6));
     const first = get(map.items, 'p0t0');
@@ -166,6 +181,21 @@ describe('arrangeBoxes', () => {
     expect(wrapped.routes.size).toBe(0);
     const order = [...wrapped.at].sort(([, p], [, q]) => p.y - q.y || p.x - q.x).map(([id]) => id);
     expect(order).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('says how tall the row of each wrapped box is', () => {
+    const mixed = [30, 50, 20].map((height, index) => ({
+      id: `b${String(index)}`,
+      width: 100,
+      height,
+    }));
+    const { rowHeights } = arrangeBoxes(mixed, [], { gapX: 10, gapY: 10, wrapWidth: 210 });
+
+    expect([...rowHeights]).toEqual([
+      ['b0', 50],
+      ['b1', 50],
+      ['b2', 20],
+    ]);
   });
 
   it('puts boxes with no line underneath the ones that have one', () => {

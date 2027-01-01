@@ -7,6 +7,7 @@ import type { WorkGraphModel } from '../src/model';
 import {
   GRAPH_COLOR_TOKENS,
   type GraphColors,
+  groupCorner,
   paintWorkGraph,
   readGraphColors,
 } from '../src/paint';
@@ -90,6 +91,11 @@ function paint(camera: Camera, options: PaintOptions = {}) {
 
 const count = (marks: readonly Mark[], color: string) =>
   marks.filter((mark) => mark.color === color && mark.kind === 'fill').length;
+
+it('rounds a group around the corner of what is in it', () => {
+  expect(groupCorner({ compact: false }, 0.1)).toBe(21);
+  expect(groupCorner({ compact: false }, 1)).toBe(32);
+});
 
 describe('painting the graph', () => {
   it('colours Task blocks by whether they can be worked on', () => {

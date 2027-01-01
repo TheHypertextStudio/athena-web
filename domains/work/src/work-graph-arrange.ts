@@ -42,6 +42,8 @@ export interface Arranged {
   readonly at: ReadonlyMap<string, GraphPoint>;
   /** Keyed by {@link linkKey}. Empty after wrapping, when lines are drawn directly. */
   readonly routes: ReadonlyMap<string, readonly GraphPoint[]>;
+  /** How tall the row is that a box was set in. Boxes placed by their lines are left out. */
+  readonly rowHeights: ReadonlyMap<string, number>;
 }
 
 /** The stable key of a line. */
@@ -69,7 +71,13 @@ export class LinkIndex {
   }
 }
 
-const NOTHING: Arranged = { width: 0, height: 0, at: new Map(), routes: new Map() };
+const NOTHING: Arranged = {
+  width: 0,
+  height: 0,
+  at: new Map(),
+  routes: new Map(),
+  rowHeights: new Map(),
+};
 
 /** How much wider than tall a block of unconnected boxes should be. */
 const LOOSE_ASPECT = 1.7;
@@ -207,7 +215,7 @@ function rank(
   const routes = new Map(
     lines.map(({ link }, index) => [linkKey(link.from, link.to), ranked.routes[index] ?? []]),
   );
-  return { width, height, at, routes };
+  return { width, height, at, routes, rowHeights: new Map() };
 }
 
 /** Reading order for boxes that were ranked: left to right, then top to bottom. */
@@ -226,22 +234,31 @@ function readingOrder(boxes: readonly GraphBox[], ranked: Arranged): GraphBox[] 
 /** Set boxes in rows like words in a paragraph, starting below `top`. */
 function flow(boxes: readonly GraphBox[], limit: number, top: number, gap: number): Arranged {
   const at = new Map<string, GraphPoint>();
+  const rowHeights = new Map<string, number>();
+  let members: string[] = [];
   let x = 0;
   let y = top;
   let row = 0;
   let width = 0;
+  const closeRow = (): void => {
+    for (const id of members) rowHeights.set(id, row);
+    members = [];
+  };
   for (const box of boxes) {
     if (x > 0 && x + box.width > limit + 1) {
+      closeRow();
       x = 0;
       y += row + gap;
       row = 0;
     }
     at.set(box.id, { x, y });
+    members.push(box.id);
     x += box.width + gap;
     row = Math.max(row, box.height);
     width = Math.max(width, x - gap);
   }
-  return { width, height: y + row, at, routes: new Map() };
+  closeRow();
+  return { width, height: y + row, at, routes: new Map(), rowHeights };
 }
 
 function looseWidth(boxes: readonly GraphBox[], gap: number): number {
@@ -334,6 +351,7 @@ function placeRanked(
     height: rows.height,
     at: new Map([...ranked.at, ...rows.at]),
     routes: ranked.routes,
+    rowHeights: rows.rowHeights,
   };
 }
 

@@ -57,6 +57,13 @@ export function topPadding(height: number, lines: number): number {
   return Math.max(0, Math.min(ROOMY_EDGE, (height - lines * LINE.body) / 2));
 }
 
+/** How many lines a title takes at a width. */
+export function titleLinesNeeded(title: string, width: number): number {
+  // Words do not fill a line exactly, so allow a little for the ragged edge.
+  const share = titleWidth(title) / Math.max(1, width);
+  return share <= 1 ? 1 : Math.ceil(share + 0.08);
+}
+
 /**
  * Fit a title and count the whole lines left for details.
  *
@@ -65,9 +72,6 @@ export function topPadding(height: number, lines: number): number {
  */
 export function fitTitle(title: string, box: TextBox): TextFit {
   const rows = Math.max(1, Math.floor((box.height - EDGE * 2 + 1) / LINE.body));
-  // Words do not fill a line exactly, so allow a little for the ragged edge.
-  const share = titleWidth(title) / Math.max(1, box.width);
-  const needed = share <= 1 ? 1 : Math.ceil(share + 0.08);
-  const titleLines = Math.max(1, Math.min(needed, rows, 3));
+  const titleLines = Math.max(1, Math.min(titleLinesNeeded(title, box.width), rows, 3));
   return { titleLines, spareLines: rows - titleLines };
 }

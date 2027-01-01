@@ -72,11 +72,11 @@ const styleOf = (frame: LabelFrame): CSSProperties => ({
 
 const LABEL = 'absolute top-0 left-0 flex overflow-hidden text-left focus-visible:outline-2';
 
-/** How much of a box is finished. Nothing is drawn before the first Task is done. */
+/** How much of a box is finished. Nothing is drawn for a box without Tasks. */
 export function ProgressBar({ box }: ProgressBarProps): JSX.Element | null {
-  if (box.completed === 0 || box.total === 0) return null;
+  if (box.total === 0) return null;
   return (
-    <span className="bg-surface-container-highest my-1 h-1 w-40 max-w-full shrink-0 overflow-hidden rounded-full">
+    <span className="bg-outline-variant my-1 h-1 w-40 max-w-full shrink-0 overflow-hidden rounded-full">
       <span
         className="bg-state-completed block h-full"
         style={{ width: `${String((box.completed / box.total) * 100)}%` }}
@@ -108,7 +108,7 @@ const BoxLabel = memo(function BoxLabel({
   ...frame
 }: BoxLabelProps): JSX.Element {
   const progress = progressText(box);
-  const { rows, names, titleLines } = fitBox({ box, large, whole, inside }, frame.height);
+  const { rows, bar, names, titleLines } = fitBox({ box, large, whole, inside }, frame);
   const backing = cn('max-w-full self-start shrink-0', behindWords(frame.opacity, large));
   return (
     <button
@@ -140,7 +140,7 @@ const BoxLabel = memo(function BoxLabel({
           {progress}
         </span>
       ) : null}
-      {rows >= 2 ? <ProgressBar box={box} /> : null}
+      {bar ? <ProgressBar box={box} /> : null}
       {names.map((name, index) => (
         <span
           key={`${String(index)}:${name}`}

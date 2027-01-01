@@ -10334,6 +10334,7 @@
     },
     {
       "include": [
+        "apps/api/src/mcp/apps/work-graph-card.generated.ts",
         "apps/api/src/mcp/skill-catalog.generated.ts",
         "domains/work/src/generated/chat-import-prompts.ts"
       ],

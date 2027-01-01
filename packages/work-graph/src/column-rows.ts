@@ -8,7 +8,7 @@ import {
   type SideLine,
 } from './column';
 import { type FactBook, factRows, type TaskFact, taskFacts } from './facts';
-import { factsUnder, nameList, progressText } from './labels';
+import { BAR_HEIGHT, factsUnder, nameList, progressText } from './labels';
 import type { WorkGraphModel } from './model';
 import { fitTitle, LINE } from './text';
 
@@ -103,7 +103,7 @@ function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): Ro
   const { titleLines } = fitTitle(title, { width: room, height: 68 });
   const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
   const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
-  const bar = box !== undefined && box.completed > 0 ? 12 : 0;
+  const bar = box !== undefined && box.total > 0 ? BAR_HEIGHT : 0;
   const height = (titleLines + facts.length + lines.length) * LINE.body + ROW_PADDING + bar;
   const spoken = [title, ...all.map((fact) => fact.spoken), ...lines].join('. ');
   return { title, facts, lines, spoken, titleLines, height };

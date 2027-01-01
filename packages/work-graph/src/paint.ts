@@ -6,7 +6,12 @@
  * zoom smoothly. Words are ordinary elements placed on top, so they can be read, focused and
  * selected like the rest of the app.
  */
-import type { MapItem, MapLink, WorkGraphMap } from '@docket/work/work-graph-map';
+import {
+  GROUP_SIDE,
+  type MapItem,
+  type MapLink,
+  type WorkGraphMap,
+} from '@docket/work/work-graph-map';
 
 import { type Camera, type Detail, detailAt, mix } from './camera';
 import type { Highlight } from './highlight';
@@ -95,6 +100,18 @@ export function readGraphColors(host: Element): GraphColors {
   };
 }
 
+/** How round boxes are, in pixels. */
+const CORNER = { container: 12, largest: 32 } as const;
+
+/**
+ * How round a group is. Its corner runs parallel to the corner of the container inside it, which
+ * takes that container's radius and the space between the two.
+ */
+export function groupCorner(map: Pick<WorkGraphMap, 'compact'>, zoom: number): number {
+  const side = map.compact ? GROUP_SIDE.compact : GROUP_SIDE.roomy;
+  return Math.min(CORNER.largest, CORNER.container + side * zoom);
+}
+
 /** Draws one frame. A class only so that the many small steps can share the frame. */
 class Painter {
   private readonly detail: Detail;
@@ -115,10 +132,12 @@ class Painter {
     const { containers, containerLinks, blocks, tasks } = this.detail;
     // Lines between boxes go behind them, so that they never cross a title or a Task.
     for (const link of index.groupLinks) this.link(link, map.hasGroups ? 1 - containerLinks : 0);
-    for (const item of index.groups) this.box(item, 22, this.colors.group, 1);
+    const around = groupCorner(map, this.frame.camera.zoom);
+    for (const item of index.groups) this.box(item, around, this.colors.group, 1);
     for (const link of index.containerLinks) this.link(link, containerLinks * (1 - tasks));
     if (containers < 0.02) return;
-    for (const item of index.containers) this.box(item, 14, this.colors.container, containers);
+    for (const item of index.containers)
+      this.box(item, CORNER.container, this.colors.container, containers);
     if (blocks >= 0.02) this.contents(this.visibleContents());
   }
 

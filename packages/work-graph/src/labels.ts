@@ -15,7 +15,7 @@ import { indexOf } from './graph-index';
 import type { Highlight } from './highlight';
 import { onScreen, type ScreenRect } from './lines';
 import { type GraphBoxInfo, openBlockers, type WorkGraphModel } from './model';
-import { fitTitle, LINE, type TextBox, topPadding } from './text';
+import { fitTitle, LINE, type TextBox, titleLinesNeeded, topPadding } from './text';
 
 /** One label's place and strength. */
 export interface LabelFrame extends ScreenRect {
@@ -135,17 +135,31 @@ export interface BoxWords {
 export interface BoxFit {
   /** How many lines fit under the first line of the name. */
   readonly rows: number;
+  /** Whether the bar under the count fits. */
+  readonly bar: boolean;
   readonly names: readonly string[];
   readonly titleLines: number;
 }
 
+/** What the progress bar takes, with the space around it. */
+export const BAR_HEIGHT = 12;
+
+/** The space beside and above a box's words. */
+const BOX_EDGE = { large: { side: 16, top: 12 }, small: { side: 12, top: 8 } } as const;
+
 /** Divide a box's height between its name, its progress and the names of what it holds. */
-export function fitBox({ box, large, whole, inside }: BoxWords, height: number): BoxFit {
-  const rows = Math.floor((height - 12 - (large ? LINE.heading : LINE.body)) / LINE.body);
-  const used = (box.total === 0 ? 0 : 1) + (box.completed > 0 ? 0.5 : 0);
+export function fitBox({ box, large, whole, inside }: BoxWords, room: TextBox): BoxFit {
+  const line = large ? LINE.heading : LINE.body;
+  const edge = large ? BOX_EDGE.large : BOX_EDGE.small;
+  const rows = Math.floor((room.height - 12 - line) / LINE.body);
+  const used = box.total === 0 ? 0 : 1 + BAR_HEIGHT / LINE.body;
   const names = inside.slice(0, Math.max(0, Math.floor(rows - used)));
-  const titleLines = whole && names.length === 0 ? Math.max(1, Math.min(3, rows)) : 1;
-  return { rows, names, titleLines };
+  const even = titleLinesNeeded(box.title, room.width - edge.side * 2);
+  // Long words leave short lines in a box this narrow, so a name that wraps may take one more.
+  const needed = even === 1 ? 1 : even + 1;
+  const titleLines = whole && names.length === 0 ? Math.max(1, Math.min(3, needed, rows)) : 1;
+  const under = edge.top + titleLines * line + LINE.body + BAR_HEIGHT;
+  return { rows, bar: box.total > 0 && under <= room.height, names, titleLines };
 }
 
 /** Where an item is on screen, or null when it cannot be seen. */
@@ -222,7 +236,7 @@ export function levelLabels(groupBy: WorkGraphField | null): Readonly<Record<Zoo
 /** The part of a box above its contents, kept in view while the box runs off the left edge. */
 function headerFrame(view: LabelView, item: MapItem, frame: LabelFrame): LabelFrame {
   const { compact } = view.map;
-  const heights = compact ? { group: 100, other: 92 } : { group: 360, other: 130 };
+  const heights = compact ? { group: 100, other: 92 } : { group: 400, other: 130 };
   const world = item.level === 'group' ? heights.group : heights.other;
   const x = Math.min(Math.max(frame.x, 0), frame.x + Math.max(0, frame.width - 240));
   return {

@@ -103,6 +103,9 @@ const READABLE_TASKS = 30;
 /** How far a single-screen graph may be enlarged. */
 const MAX_FIT = 1.05;
 
+/** The space between a group's sides and the containers in it, in a compact layout and a roomy one. */
+export const GROUP_SIDE = { compact: 34, roomy: 90 } as const;
+
 /** Room kept clear inside a box. The top holds its title. */
 interface Padding {
   readonly x: number;
@@ -122,7 +125,7 @@ interface Spacing {
 const COMPACT: Spacing = {
   containerPad: { x: 34, top: 92, bottom: 34 },
   containerMin: { width: 320, height: 0 },
-  groupPad: { x: 34, top: 100, bottom: 34 },
+  groupPad: { x: GROUP_SIDE.compact, top: 100, bottom: 34 },
   groupMinWidth: 420,
   containers: { gapX: 90, gapY: 60 },
   outer: { gapX: 64, gapY: 60 },
@@ -131,7 +134,7 @@ const COMPACT: Spacing = {
 const ROOMY: Spacing = {
   containerPad: { x: 40, top: 130, bottom: 34 },
   containerMin: { width: 620, height: 280 },
-  groupPad: { x: 90, top: 360, bottom: 90 },
+  groupPad: { x: GROUP_SIDE.roomy, top: 400, bottom: 90 },
   groupMinWidth: 1300,
   containers: { gapX: 190, gapY: 110 },
   outer: { gapX: 420, gapY: 260 },
@@ -298,7 +301,7 @@ function taskTree(root: MapTask, relations: GraphRelations): FilledBox {
     id: root.id,
     width: TASK_BOX.width + deepest * TASK_BOX.indent,
     height: bottom,
-    inside: { width: 0, height: 0, at: new Map(), routes: new Map() },
+    inside: { width: 0, height: 0, at: new Map(), routes: new Map(), rowHeights: new Map() },
     items,
   };
 }
@@ -309,6 +312,41 @@ function placeInside(boxes: readonly FilledBox[], arranged: Arranged, offset: Gr
     const at = arranged.at.get(box.id) ?? { x: 0, y: 0 };
     return box.items.map((item) => move(item, { x: at.x + offset.x, y: at.y + offset.y }));
   });
+}
+
+/** The same box at another size. What is in it stays where it is. */
+function resized(box: FilledBox, size: Partial<GraphSize>): FilledBox {
+  const items = box.items.map((item) => (item.id === box.id ? { ...item, ...size } : item));
+  return { ...box, ...size, items };
+}
+
+/** A box up to this many times the smallest one shares a size with it. */
+const ALIKE = 2.5;
+
+/** The size that boxes share: the largest that is still like the smallest. */
+function sharedSize(sizes: readonly number[]): number {
+  const limit = sizes.reduce((least, size) => Math.min(least, size), Infinity) * ALIKE;
+  return sizes.reduce((most, size) => (size <= limit ? Math.max(most, size) : most), 0);
+}
+
+/**
+ * Give Projects one size, except those that need clearly more room.
+ *
+ * @remarks
+ * A box is as large as the Tasks in it need. Before those are drawn, two boxes that differ a little
+ * look like a mistake, so only a large difference is kept.
+ */
+function evenSizes(boxes: readonly FilledBox[]): FilledBox[] {
+  const width = sharedSize(boxes.map((box) => box.width));
+  const height = sharedSize(boxes.map((box) => box.height));
+  return boxes.map((box) =>
+    resized(box, { width: Math.max(box.width, width), height: Math.max(box.height, height) }),
+  );
+}
+
+/** Make every box that was set in a row as tall as its row. */
+function fillRows(boxes: readonly FilledBox[], { rowHeights }: Arranged): FilledBox[] {
+  return boxes.map((box) => resized(box, { height: rowHeights.get(box.id) ?? box.height }));
 }
 
 const idsOf = (boxes: readonly GraphBox[]): string[] => boxes.map((box) => box.id);
@@ -377,7 +415,7 @@ function fillGroup(
     width,
     height,
     inside,
-    items: [self, ...placeInside(containers, inside, { x: pad.x, y: pad.top })],
+    items: [self, ...placeInside(fillRows(containers, inside), inside, { x: pad.x, y: pad.top })],
   };
 }
 
@@ -404,11 +442,19 @@ function stackLanes(boxes: readonly FilledBox[], gap: number): [readonly FilledB
   const widened = boxes.map((box) => {
     at.set(box.id, { x: 0, y });
     y += box.height + gap;
-    const items = box.items.map((item) => (item.id === box.id ? { ...item, width } : item));
-    return { ...box, width, items };
+    return resized(box, { width });
   });
-  return [widened, { width, height: Math.max(0, y - gap), at, routes: new Map() }];
+  return [
+    widened,
+    { width, height: Math.max(0, y - gap), at, routes: new Map(), rowHeights: new Map() },
+  ];
 }
+
+/** Boxes with their arrangement, each as tall as the row it was set in. */
+const inRows = (
+  boxes: readonly FilledBox[],
+  arranged: Arranged,
+): [readonly FilledBox[], Arranged] => [fillRows(boxes, arranged), arranged];
 
 /** How large the arrangement appears once it is fitted to the view. */
 function fitScale(size: GraphSize, view: GraphSize): number {
@@ -515,12 +561,10 @@ function fillGroups(
 
 function assemble(input: MapInput, relations: GraphRelations, compact: boolean): WorkGraphMap {
   const spacing = compact ? COMPACT : ROOMY;
-  const containers = new Map(
-    input.containers.map((container) => [
-      container.id,
-      fillContainer(container, relations, spacing, compact),
-    ]),
+  const filled = input.containers.map((container) =>
+    fillContainer(container, relations, spacing, compact),
   );
+  const containers = new Map(evenSizes(filled).map((box) => [box.id, box]));
   const groups = fillGroups(containers, relations, spacing, input.lanes);
   const free = input.containers
     .filter((container) => container.groupId === null)
@@ -531,7 +575,7 @@ function assemble(input: MapInput, relations: GraphRelations, compact: boolean):
   const legible = legibleZoom(outer, groups.length > 0);
   const [boxes, arranged] = input.lanes
     ? stackLanes(outer, spacing.outer.gapY * (compact ? 1 : 0.77))
-    : [outer, arrangeOuter(outer, outerLinks, gaps, input.view, legible)];
+    : inRows(outer, arrangeOuter(outer, outerLinks, gaps, input.view, legible));
   const items = new Map(
     placeInside(boxes, arranged, { x: 0, y: 0 }).map((item) => [item.id, item]),
   );

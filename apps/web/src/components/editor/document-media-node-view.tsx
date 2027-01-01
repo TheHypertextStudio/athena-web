@@ -4,6 +4,7 @@
 import type { NodeViewProps } from '@tiptap/core';
 import { NodeViewWrapper } from '@tiptap/react';
 import { InlineBanner } from '@docket/ui/components';
+import { cn } from '@docket/ui/lib/utils';
 import { FileGeneric, FileVideo, Mic, Trash2 } from '@docket/ui/icons';
 import { Button, Surface, Textarea } from '@docket/ui/primitives';
 import {
@@ -103,6 +104,7 @@ export function DocumentMediaNodeView({
       <MediaCaption
         caption={attrs.caption}
         editable={editor.isEditable}
+        selected={selected}
         onChange={(caption) => {
           updateAttributes({ caption });
         }}
@@ -163,13 +165,27 @@ function MediaToolbar({ replaceRef, onRemove, onReplace }: MediaToolbarProps): J
 interface MediaCaptionProps {
   readonly caption: string;
   readonly editable: boolean;
+  readonly selected: boolean;
   readonly onChange: (caption: string) => void;
 }
 
-function MediaCaption({ caption, editable, onChange }: MediaCaptionProps): JSX.Element | null {
-  if (!editable && !caption) return null;
+function MediaCaption({
+  caption,
+  editable,
+  selected,
+  onChange,
+}: MediaCaptionProps): JSX.Element | null {
+  // An empty caption box takes room only while its block is the thing being worked on.
+  if (!caption && !(editable && selected)) return null;
   return (
-    <figcaption className="text-on-surface-variant text-body-medium px-1 pt-2">
+    <figcaption
+      // The selection can rest on a block nobody is editing; an empty caption stays away until
+      // the writer is actually in the document.
+      className={cn(
+        'text-on-surface-variant text-body-medium px-1 pt-2',
+        !caption && '[.ProseMirror:not(:focus-within)_&]:hidden',
+      )}
+    >
       {editable ? (
         <Textarea
           variant="plain"
@@ -177,7 +193,7 @@ function MediaCaption({ caption, editable, onChange }: MediaCaptionProps): JSX.E
           aria-label="Media caption"
           placeholder="Add a caption"
           value={caption}
-          className="text-body-medium min-h-8 resize-y rounded-none border-transparent bg-transparent px-0 py-1"
+          className="text-body-medium field-sizing-content min-h-8 resize-none rounded-none border-transparent bg-transparent px-0 py-1"
           onChange={(event) => {
             onChange(event.target.value);
           }}
@@ -198,7 +214,7 @@ interface MediaSurfaceProps {
 function MediaSurface({ attrs, onRetry, onRemove }: MediaSurfaceProps): JSX.Element {
   const Icon = attrs.kind === 'video' ? FileVideo : attrs.kind === 'audio' ? Mic : FileGeneric;
   return (
-    <Surface tone="card" shape="medium" contentEditable={false} className="flex flex-col gap-2 p-3">
+    <div contentEditable={false} className="flex min-w-0 flex-col gap-2">
       {attrs.status === 'uploading' ? (
         <div
           role="status"
@@ -227,6 +243,6 @@ function MediaSurface({ attrs, onRetry, onRemove }: MediaSurfaceProps): JSX.Elem
           byteSize={attrs.byteSize}
         />
       )}
-    </Surface>
+    </div>
   );
 }

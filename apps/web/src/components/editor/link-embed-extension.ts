@@ -6,7 +6,7 @@
  * @remarks
  * Posted text already does this in `render-markdown-tokens.tsx`; descriptions are drawn by the
  * editor, so it needs the same rule. The preview is a decoration: the stored Markdown stays a plain
- * link, and {@link ThirdPartyEmbed} requests nothing from the provider until the reader asks.
+ * link, and {@link LinkEmbed} requests nothing from the provider until the reader asks.
  */
 import { Extension } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
@@ -15,8 +15,8 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { ReactRenderer } from '@tiptap/react';
 
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
-import { ThirdPartyEmbed } from '@/components/library/viewers/third-party-embed';
 import { MENTION_NODE } from '@/components/mentions/mention-extension';
+import { LinkEmbed } from '@/components/media/link-embed';
 
 /** The one link that is a paragraph's whole content. */
 export interface SoleLink {
@@ -67,14 +67,17 @@ export function createLinkEmbedExtension() {
           // Keyed by address, so typing elsewhere keeps a loaded preview loaded.
           const occurrence = seen.get(link.href) ?? 0;
           seen.set(link.href, occurrence + 1);
-          const title = link.label.trim() || embed.providerLabel;
+          // The card says where the link goes, so the bare address shows only while writing.
           found.push(
+            Decoration.node(position, position + node.nodeSize, {
+              class: '[.ProseMirror:not(.ProseMirror-focused)_&]:hidden',
+            }),
             Decoration.widget(
               position + node.nodeSize,
               () => {
-                const renderer = new ReactRenderer(ThirdPartyEmbed, {
+                const renderer = new ReactRenderer(LinkEmbed, {
                   editor,
-                  props: { embed, title },
+                  props: { embed, label: link.label },
                   className: 'my-4 block',
                 });
                 renderer.element.contentEditable = 'false';
@@ -82,7 +85,7 @@ export function createLinkEmbedExtension() {
                 return renderer.element;
               },
               {
-                key: `embed:${link.href}:${occurrence}:${title}`,
+                key: `embed:${link.href}:${occurrence}:${link.label}`,
                 ignoreSelection: true,
                 stopEvent: () => true,
                 destroy: (element) => {

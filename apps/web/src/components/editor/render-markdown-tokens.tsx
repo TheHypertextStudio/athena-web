@@ -17,11 +17,10 @@ import {
   type DocumentFigure,
   type DocumentMedia,
 } from '@docket/markdown-tree';
-import { Surface } from '@docket/ui/primitives';
 
 import Link from '@/components/docket-link';
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
-import { ThirdPartyEmbed } from '@/components/library/viewers/third-party-embed';
+import { LinkEmbed } from '@/components/media/link-embed';
 import { MediaBody } from '@/components/media/media-body';
 import { ZoomableImage } from '@/components/media/zoomable-image';
 
@@ -132,14 +131,17 @@ function renderPublishedMedia(
       <p key={key}>
         {media.fileName}
         {media.caption ? ` — ${media.caption}` : ''}
+        <span className="brief-muted"> · Not shared on this page</span>
       </p>
     );
   }
   const label = { src, 'aria-label': media.fileName, controls: true, preload: 'metadata' };
+  // A video shows what it is. An audio player shows nothing, so it is named when uncaptioned.
+  const caption = media.caption ?? (media.kind === 'audio' ? media.fileName : null);
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind}>
       {media.kind === 'video' ? <video {...label} playsInline /> : <audio {...label} />}
-      <figcaption>{media.caption ?? media.fileName}</figcaption>
+      {caption ? <figcaption>{caption}</figcaption> : null}
     </figure>
   );
 }
@@ -149,15 +151,13 @@ function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderO
   if (options.nativeLinks) return renderPublishedMedia(media, key, options);
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
-      <Surface tone="page" shape="small" className="flex flex-col gap-2 p-2.5">
-        <MediaBody
-          kind={media.kind}
-          src={media.src}
-          fileName={media.fileName}
-          mimeType={media.mimeType}
-          byteSize={media.byteSize}
-        />
-      </Surface>
+      <MediaBody
+        kind={media.kind}
+        src={media.src}
+        fileName={media.fileName}
+        mimeType={media.mimeType}
+        byteSize={media.byteSize}
+      />
       {media.caption ? (
         <figcaption className="text-on-surface-variant text-body-medium px-1 pt-2">
           {media.caption}
@@ -384,10 +384,9 @@ function renderParagraph(
       const href = safeHref(link.href);
       const embed = href ? resolveApprovedEmbed(href) : null;
       if (embed) {
-        const label = link.text.trim() || embed.providerLabel;
         return (
           <div key={key} className="my-4">
-            <ThirdPartyEmbed embed={embed} title={label} />
+            <LinkEmbed embed={embed} label={link.text} />
           </div>
         );
       }

@@ -55,6 +55,9 @@ const UNFURL_LIMITS: SafeNetworkLimits = {
   maxBodyBytes: 512 * 1024,
 };
 
+/** Addresses answered by YouTube's oEmbed endpoint. */
+const YOUTUBE_HOST = /^(?:(?:www|m|music)\.)?youtube\.com$|^youtu\.be$/i;
+
 /** Content types worth parsing. Anything else is described from its headers, not opened. */
 const PARSEABLE = ['text/html', 'application/xhtml+xml'];
 
@@ -184,6 +187,22 @@ function metadataFromHeaders(finalUrl: string, contentType: string): UnfurlMetad
   };
 }
 
+/**
+ * The address to fetch, or `null` for one that is refused.
+ *
+ * @remarks
+ * http:// is refused rather than upgraded. Fetching it would leak the request in cleartext, and
+ * guessing at https would attribute metadata to a URL nobody wrote.
+ */
+function httpsUrl(url: string): URL | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fetches real URLs through the hardened boundary. */
 export class RealUnfurler implements Unfurler {
   readonly #fetch: typeof safeOutboundFetch;
@@ -199,15 +218,9 @@ export class RealUnfurler implements Unfurler {
   }
 
   async unfurl(url: string): Promise<UnfurlOutcome> {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return { status: 'unsupported' };
-    }
-    // http:// is refused rather than upgraded. Fetching it would leak the request in cleartext,
-    // and guessing at https would attribute metadata to a URL nobody wrote.
-    if (parsed.protocol !== 'https:') return { status: 'unsupported' };
+    const parsed = httpsUrl(url);
+    if (!parsed) return { status: 'unsupported' };
+    if (YOUTUBE_HOST.test(parsed.hostname)) return this.#youtube(parsed);
 
     try {
       const response = await this.#fetch(parsed, {
@@ -222,6 +235,44 @@ export class RealUnfurler implements Unfurler {
         return { status: 'ok', metadata: metadataFromHeaders(finalUrl, contentType) };
       }
       return { status: 'ok', metadata: parseHeadMetadata(await response.text(), finalUrl) };
+    } catch (err) {
+      return { status: 'failed', reason: err instanceof Error ? err.name : 'unknown' };
+    }
+  }
+
+  /**
+   * Ask YouTube for a video's title.
+   *
+   * @remarks
+   * A watch page declares its title some 800 KB in, past what {@link UNFURL_LIMITS} reads, so the
+   * oEmbed endpoint is the only way to learn it. No thumbnail is kept: a stored image address
+   * would be loaded by every reader's browser.
+   */
+  async #youtube(url: URL): Promise<UnfurlOutcome> {
+    const endpoint = new URL('https://www.youtube.com/oembed');
+    endpoint.searchParams.set('format', 'json');
+    endpoint.searchParams.set('url', url.toString());
+    try {
+      const response = await this.#fetch(endpoint, {
+        method: 'GET',
+        headers: { accept: 'application/json' },
+      });
+      if (!response.ok) return { status: 'failed', reason: `http_${response.status}` };
+      const body = (await response.json()) as { readonly title?: unknown };
+      if (typeof body.title !== 'string' || body.title === '') {
+        return { status: 'failed', reason: 'no_title' };
+      }
+      return {
+        status: 'ok',
+        metadata: {
+          title: body.title,
+          description: undefined,
+          siteName: 'YouTube',
+          iconUrl: 'https://www.youtube.com/favicon.ico',
+          thumbnailUrl: undefined,
+          resourceType: 'video',
+        },
+      };
     } catch (err) {
       return { status: 'failed', reason: err instanceof Error ? err.name : 'unknown' };
     }

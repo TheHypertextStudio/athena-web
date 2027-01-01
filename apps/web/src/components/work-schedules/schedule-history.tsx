@@ -16,10 +16,9 @@ import {
   Surface,
 } from '@docket/ui/primitives';
 import { InlineBanner } from '@docket/ui/components';
-import { useState } from 'react';
 import Link from '@/components/docket-link';
 import { useApiQuery, useInfiniteApiQuery } from '@/lib/query';
-import { userErrorMessage } from '@/lib/problem';
+import { QueryLoadFailure } from '@/components/feedback';
 import { workTemplateIdentityDef } from '@/components/templates/work-template-identity-queries';
 import { workScheduleRunsDef, useWorkScheduleWrites } from './work-schedule-queries';
 import { scheduleDateLabel } from './schedule-presentations';
@@ -62,14 +61,9 @@ export function ScheduleHistory({
 }): JSX.Element {
   const history = useInfiniteApiQuery(workScheduleRunsDef(orgId, schedule.id));
   const writes = useWorkScheduleWrites(orgId);
-  const [failure, setFailure] = useState<string | null>(null);
   const retry = async (occurrenceId: string): Promise<void> => {
-    setFailure(null);
-    try {
-      await writes.retry.mutateAsync({ id: schedule.id, occurrenceId });
-    } catch (error) {
-      setFailure(userErrorMessage(error, 'Could not create work for this run. Try again.'));
-    }
+    // The write reports its own failure.
+    await writes.retry.mutateAsync({ id: schedule.id, occurrenceId }).catch(() => undefined);
   };
   const runs = history.data?.pages.flatMap((page) => page.items) ?? [];
   // placeholder: the schedule's run history and missed-occurrence records — unknown until the history query resolves
@@ -85,18 +79,13 @@ export function ScheduleHistory({
           </DialogDescription>
         </DialogHeader>
         <DialogBody inset="responsive" className="flex flex-col gap-4">
-          {failure ? (
-            <InlineBanner tone="critical" title="Work was not created">
-              {failure}
-            </InlineBanner>
-          ) : null}
           {history.isPending ? <p role="status">Loading run history…</p> : null}
           {history.isError ? (
-            <InlineBanner tone="critical" title="Could not load all run history">
-              <Button variant="ghost" onClick={() => void history.refetch()}>
-                Try again
-              </Button>
-            </InlineBanner>
+            <QueryLoadFailure
+              title="Could not load all run history."
+              query={history}
+              size="panel"
+            />
           ) : null}
           {!history.isPending && !history.isError && runs.length === 0 ? (
             <Surface tone="card" shape="large" className="p-6">

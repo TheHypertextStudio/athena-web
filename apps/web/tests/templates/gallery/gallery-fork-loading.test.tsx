@@ -8,6 +8,7 @@ import type {
 import type { GalleryWorkspaceState } from '@/components/templates/gallery/gallery-workspace';
 import { GalleryBrowsePage } from '@/components/templates/gallery/gallery-browse-page';
 import { galleryItems } from './gallery-fixture';
+import '../../support/toaster';
 vi.mock('@/components/templates/gallery/template-tailoring-panel', () => ({
   TemplateTailoringPanel: () => null,
 }));
@@ -88,14 +89,14 @@ it.each([
   { release: 1, fork: 'startup', items: [] } satisfies WorkTemplateGalleryForkSet,
 ])(
   'does not turn missing or wrong-fork response %j into empty authoritative membership',
-  (data) => {
+  async (data) => {
     read.isPending = false;
     read.isFetching = false;
     read.data = data;
     render(<GalleryBrowsePage />);
     expect(screen.queryByRole('button', { name: /All nonprofit work/ })).not.toBeInTheDocument();
     expect(screen.queryByText('No templates match these filters.')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reload starting points' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeVisible();
   },
 );
 

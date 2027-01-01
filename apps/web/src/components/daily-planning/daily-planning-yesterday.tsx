@@ -8,6 +8,7 @@ import { DatePicker, formatDay } from '@/components/date-picker';
 import type { JSX } from 'react';
 
 import type { DayData, ReadyPlanningController, Task } from './daily-planning-controller';
+import { failureSentence } from '@/lib/failure-presentation';
 
 type ReviewTask = Pick<Task, 'taskId' | 'title' | 'organizationId' | 'planItemId'> & {
   plannedDate?: string;
@@ -153,8 +154,8 @@ async function finishYesterdayReview(
     const next = reviewedDraft(plan, unfinished);
     plan.editDraft(next);
     await plan.go('plan', next);
-  } catch {
-    plan.setError('Could not finish this day’s review. Try again.');
+  } catch (error) {
+    plan.setError(failureSentence(error, 'Could not finish this day’s review.'));
   }
 }
 

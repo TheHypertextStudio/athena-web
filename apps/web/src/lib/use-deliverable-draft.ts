@@ -15,6 +15,7 @@ import {
   selectUploads,
 } from './deliverable-upload-queue';
 import type { PendingDeliverableUpload, UploadQueueContext } from './deliverable-upload-queue';
+import { failureSentence } from '@/lib/failure-presentation';
 export type { PendingDeliverableUpload } from './deliverable-upload-queue';
 
 /** Inputs for private uploads shared by comment and update composers. */
@@ -159,7 +160,7 @@ function useDiscardDraft(
       await discard.mutateAsync(id);
     } catch (caught) {
       if (!(caught instanceof ApiRequestError && caught.status === 404)) {
-        setError('Could not remove that file. Try again.');
+        setError(failureSentence(caught, 'Could not remove that file.'));
         return;
       }
     }

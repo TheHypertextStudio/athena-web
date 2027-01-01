@@ -146,7 +146,7 @@ async function resolvePersonalSlackTarget(
 
   const memberships = await findUserMemberships(userId);
   if (memberships.length === 0) {
-    throw new ConflictError('Join or create a workspace before linking Slack.');
+    throw new ConflictError('Join or create a workspace before linking Slack.', 'needs_workspace');
   }
 
   const orgIds = memberships.map((item) => item.organizationId);
@@ -160,7 +160,8 @@ async function resolvePersonalSlackTarget(
 
   const fallback = memberships.find((item) => item.isPersonal) ?? memberships[0];
   /* v8 ignore next -- @preserve defensive: memberships is checked non-empty above */
-  if (!fallback) throw new ConflictError('Join or create a workspace before linking Slack.');
+  if (!fallback)
+    throw new ConflictError('Join or create a workspace before linking Slack.', 'needs_workspace');
   return findOrCreateOrgSlackIntegration(fallback.organizationId, fallback.actorId);
 }
 
@@ -188,7 +189,7 @@ export const slackOrgSettingsRoutes = new Hono<AppEnv>()
         tier: 'bot',
       });
       const url = buildSlackAuthorizeUrl(state, { tier: 'bot' });
-      if (!url) throw new ConflictError(SLACK_NOT_CONFIGURED_COPY);
+      if (!url) throw new ConflictError(SLACK_NOT_CONFIGURED_COPY, 'not_set_up');
       return ok(c, SlackInstallUrlOutSchema, { url });
     },
   )
@@ -252,7 +253,7 @@ export const slackPersonalSettingsRoutes = new Hono<AppEnv>()
         tier: 'user_presence',
       });
       const url = buildSlackAuthorizeUrl(state, { tier: 'user_presence' });
-      if (!url) throw new ConflictError(SLACK_NOT_CONFIGURED_COPY);
+      if (!url) throw new ConflictError(SLACK_NOT_CONFIGURED_COPY, 'not_set_up');
       return ok(c, SlackInstallUrlOutSchema, { url });
     },
   )

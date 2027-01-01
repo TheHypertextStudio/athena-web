@@ -25,6 +25,7 @@ vi.mock('../../src/lib/api', () => ({
 import { RepeatProjectWork } from '../../src/components/recurrence/repeat-project-steps';
 import { RepeatProjectDialog } from '../../src/components/recurrence/repeat-project-dialog';
 import { assertDefined } from '@docket/test-utils';
+import '../support/toaster';
 
 afterEach(() => {
   cleanup();

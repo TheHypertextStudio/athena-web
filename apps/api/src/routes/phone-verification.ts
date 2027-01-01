@@ -416,8 +416,10 @@ export class PhoneVerificationService {
    * @throws {ConflictError} When the number is already verified or has been blocked.
    */
   async submit(number: PhoneNumberRow, code: string): Promise<VerificationResult> {
-    if (number.status === 'blocked') throw new ConflictError('This number cannot be used.');
-    if (number.status === 'verified') throw new ConflictError('This number is already verified.');
+    if (number.status === 'blocked')
+      throw new ConflictError('This number cannot be used.', 'phone_number_unavailable');
+    if (number.status === 'verified')
+      throw new ConflictError('This number is already verified.', 'phone_number_verified');
 
     const now = this.now();
     const challenge = await outstandingChallenge(number.id);
@@ -469,7 +471,10 @@ export class PhoneVerificationService {
       });
     } catch (error) {
       if (hasSqlState(error, '23505')) {
-        throw new ConflictError('This phone number is linked to another account.');
+        throw new ConflictError(
+          'This phone number is linked to another account.',
+          'phone_number_unavailable',
+        );
       }
       throw error;
     }

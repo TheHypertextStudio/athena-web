@@ -319,7 +319,10 @@ export async function resolveSourcePerson(
       decision.expectedUpdatedAt &&
       identity.updatedAt.toISOString() !== decision.expectedUpdatedAt
     )
-      throw new ConflictError('This identity changed. Refresh before choosing a person.');
+      throw new ConflictError(
+        'This identity changed. Refresh before choosing a person.',
+        'changed_elsewhere',
+      );
     if (
       decision.action === 'create_actor' &&
       !decision.expectedUpdatedAt &&

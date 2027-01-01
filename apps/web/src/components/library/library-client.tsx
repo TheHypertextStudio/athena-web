@@ -21,7 +21,7 @@ import {
 } from 'react';
 
 import {
-  PartialLoadBanner,
+  PartialLoadNotice,
   type QueryFailureSource,
   QueryLoadFailure,
 } from '@/components/feedback';
@@ -436,9 +436,7 @@ function renderLibraryEndAdornment({
   }
   if (showError) {
     return (
-      <PartialLoadBanner density="compact" title="More resources could not load" onRetry={onRetry}>
-        The resources above are still current.
-      </PartialLoadBanner>
+      <PartialLoadNotice title="More resources could not load" onRetry={onRetry} />
     );
   }
   return undefined;

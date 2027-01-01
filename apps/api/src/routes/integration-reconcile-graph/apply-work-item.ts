@@ -288,7 +288,10 @@ async function archiveLinkedItem(
   const canceled =
     statuses.find((status) => status.category === 'canceled') ?? statuses[statuses.length - 1];
   if (canceled === undefined) {
-    throw new ConflictError('Team has no statuses to archive a tombstoned work item into');
+    throw new ConflictError(
+      'Team has no statuses to archive a tombstoned work item into',
+      'no_statuses',
+    );
   }
   const cascades = await db.transaction(async (tx) => {
     const before = await tx

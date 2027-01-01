@@ -95,7 +95,8 @@ function numberedSlug(base: string, number: number): string {
 export async function resolveUniqueSlug(base: string, explicit: boolean): Promise<string> {
   const requested = await firstUsableSlug([base]);
   if (requested !== undefined) return requested;
-  if (explicit) throw new ConflictError(`The slug '${base}' is already taken.`);
+  if (explicit)
+    throw new ConflictError(`The slug '${base}' is already taken.`, 'public_name_taken');
 
   // Ends because there are finitely many organizations to collide with.
   for (let first = 2; ; first += SLUG_CANDIDATE_BATCH) {

@@ -170,7 +170,10 @@ export async function loadNotionDiscoveryContext(
   );
   if (!permission.allow) throw new CapabilityError();
   if (row.status === 'disconnected')
-    throw new ConflictError('Reconnect Notion before reviewing adoption');
+    throw new ConflictError(
+      'Reconnect Notion before reviewing adoption',
+      'credential_reauth_required',
+    );
   return {
     organizationId,
     integrationId,

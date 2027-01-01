@@ -57,7 +57,10 @@ function assertAcyclic(parents: ReadonlyMap<string, string | null>): void {
     let current: string | null = startId;
     while (current !== null) {
       if (path.has(current)) {
-        throw new CycleError('Reparenting would create a task hierarchy cycle');
+        throw new CycleError(
+          'Reparenting would create a task hierarchy cycle',
+          'task_hierarchy_cycle',
+        );
       }
       path.add(current);
       current = parents.get(current) ?? null;

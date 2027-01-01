@@ -87,7 +87,10 @@ export function resolveStateKeys(sets: StatusSets, teamId: string): ReconcileSta
   const completed = sets.firstOfCategory('task', 'completed', teamId);
   const canceled = sets.firstOfCategory('task', 'canceled', teamId);
   if (open === undefined || completed === undefined || canceled === undefined) {
-    throw new ConflictError('This workspace has no task statuses to reconcile work into');
+    throw new ConflictError(
+      'This workspace has no task statuses to reconcile work into',
+      'no_statuses',
+    );
   }
   const categories = new Map(
     sets.for('task', teamId).map((status) => [status.key, status.category] as const),
@@ -168,7 +171,7 @@ export async function reconcileTasks(
     .where(and(eq(team.id, teamId), eq(team.organizationId, orgId)))
     .limit(1);
   if (teamRows.length === 0) {
-    throw new ConflictError('Organization has no team to reconcile work into');
+    throw new ConflictError('Organization has no team to reconcile work into', 'no_team');
   }
   const sets = await loadStatusSets(orgId, { entityTypes: ['task'], teamIds: [teamId] });
   const keys = resolveStateKeys(sets, teamId);

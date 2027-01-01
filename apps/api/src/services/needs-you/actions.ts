@@ -237,7 +237,8 @@ async function holdForContext(
         )`,
     })
     .returning({ id: needsYouHold.id });
-  if (!hold) throw new ConflictError('Someone is already gathering context for this');
+  if (!hold)
+    throw new ConflictError('Someone is already gathering context for this', 'already_gathering');
   return hold.id;
 }
 

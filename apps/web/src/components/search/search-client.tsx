@@ -12,7 +12,7 @@ import {
   searchResultSourceLabel,
 } from '@/components/command-palette/use-hub-search';
 import Link from '@/components/docket-link';
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { OrgChip } from '@/components/org-chip';
 import { useSearchPeopleOverlay } from '@/components/people/cached-person-search';
 import { TaskTimerButton } from '@/components/time-tracking';
@@ -20,7 +20,7 @@ import { api } from '@/lib/api';
 import { useAppPathname, useAppSearchParams } from '@/lib/app-location';
 import type { SearchResult } from '@/lib/contracts/search';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
-import { userErrorMessage } from '@/lib/problem';
+import { failureMessage } from '@/lib/failure-presentation';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { hrefForSearchResult, isExternalSearchHref } from '@/lib/search-route';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
@@ -179,7 +179,7 @@ export function SearchClient({ scope, orgId }: SearchClientProps): JSX.Element {
   const loadingInitial = hasSearchRequest && searchQ.isPending && cursor === null;
   const loadingMore = hasSearchRequest && searchQ.isPending && cursor !== null;
   const error = searchQ.isError
-    ? userErrorMessage(searchQ.error, 'Could not search your work.')
+    ? failureMessage(searchQ.error, 'Could not search your work.')
     : null;
 
   useEffect(() => {
@@ -360,9 +360,9 @@ function SearchResultsPane({
   if (error) {
     return (
       <main className="min-w-0">
-        <PartialLoadBanner title="Search did not answer" onRetry={onRetry}>
+        <PartialLoadNotice title="Search did not answer" onRetry={onRetry}>
           {error}
-        </PartialLoadBanner>
+        </PartialLoadNotice>
       </main>
     );
   }

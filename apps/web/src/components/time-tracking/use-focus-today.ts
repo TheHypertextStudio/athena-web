@@ -3,8 +3,8 @@
 /** Focus-sized access to today's personal Time Ledger. */
 import type { TimeRecordOut } from '../../lib/contracts/time';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, STALE, useApiQuery } from '@/lib/query';
 
 /** A local calendar day represented as the API's half-open ISO range. */
@@ -53,6 +53,6 @@ export function useFocusToday(): FocusTodayData {
   return {
     records,
     isPending: query.isPending,
-    error: query.isError ? userErrorMessage(query.error, 'Could not load today’s time.') : null,
+    error: query.isError ? failureMessage(query.error, 'Could not load today’s time.') : null,
   };
 }

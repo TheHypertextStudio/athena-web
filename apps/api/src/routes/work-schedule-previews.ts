@@ -30,7 +30,7 @@ async function reviewScheduledRoot(
   optionalChoices: OptionalChoice[],
 ): Promise<WorkSchedulePreviewOut> {
   const root = batch.roots[0];
-  if (!root) throw new ConflictError('Choose work to schedule');
+  if (!root) throw new ConflictError('Choose work to schedule', 'nothing_selected');
   const command = root.command;
   const title =
     command.kind === 'task'
@@ -38,7 +38,8 @@ async function reviewScheduledRoot(
       : command.kind === 'project'
         ? command.body.name
         : null;
-  if (title === null) throw new ConflictError('Choose Task or Project work to schedule');
+  if (title === null)
+    throw new ConflictError('Choose Task or Project work to schedule', 'nothing_selected');
   const preview = await previewBlueprintCreation(tx, command, { optionalChoices });
   return { ...preview, scheduledFor: date, title };
 }
@@ -58,7 +59,7 @@ const workSchedulePreviews = new Hono<AppEnv>()
       const body = c.req.valid('json');
       const caller = c.get('actorCtx');
       const date = firstScheduleRunDate(body.trigger, body.effectiveFrom);
-      if (!date) throw new ConflictError('The cadence has no future run');
+      if (!date) throw new ConflictError('The cadence has no future run', 'no_future_dates');
       const result = await db.transaction(async (tx) => {
         const live = await loadCreationActor(tx, caller.orgId, caller.actorId);
         if (body.ownerProgramId) await requireWorkAccess(tx, live, 'program', body.ownerProgramId);
@@ -88,7 +89,7 @@ const workSchedulePreviews = new Hono<AppEnv>()
       const body = c.req.valid('json');
       const caller = c.get('actorCtx');
       const date = firstScheduleRunDate(body.trigger, body.effectiveFrom);
-      if (!date) throw new ConflictError('The cadence has no future run');
+      if (!date) throw new ConflictError('The cadence has no future run', 'no_future_dates');
       const result = await db.transaction(async (tx) => {
         const batch = await prepareWorkScheduleRevisionCommand(tx, {
           organizationId: caller.orgId,

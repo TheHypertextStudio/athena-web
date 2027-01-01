@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkTemplateArchiveImpact } from '@docket/work/work-template-contract';
 import { WorkTemplateArchiveAction } from '@/components/templates/work-template-archive-action';
+import '../support/toaster';
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   definition: vi.fn(),
@@ -72,7 +73,10 @@ describe('template archive impact review', () => {
     query({
       data: undefined,
       isError: true,
-      error: new UserFacingError('Private backend text', { status: 503 }),
+      error: new UserFacingError('Could not load where this template is used.', {
+        status: 503,
+        cause: new Error('Private backend text'),
+      }),
     });
     render(<WorkTemplateArchiveAction orgId="org" id="template" />);
     const dialog = open();
@@ -103,8 +107,6 @@ describe('template archive impact review', () => {
     render(<WorkTemplateArchiveAction orgId="org" id="template" />);
     const dialog = open();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Archive template' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Could not archive the template. Try again.',
-    );
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Could not archive the template.');
   });
 });

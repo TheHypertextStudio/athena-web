@@ -601,7 +601,10 @@ export async function resolveAthenaWorkInvocation(
     .limit(1);
   const workspaceId = rows[0]?.workspaceId;
   if (!workspaceId) {
-    throw new ConflictError('Create a Personal workspace before handing work to Athena');
+    throw new ConflictError(
+      'Create a Personal workspace before handing work to Athena',
+      'needs_personal_workspace',
+    );
   }
   return resolveAthenaInvocation(userId, { workspaceId });
 }

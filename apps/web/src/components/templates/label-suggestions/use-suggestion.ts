@@ -13,6 +13,7 @@ import {
   useLabelSuggestionPreview,
   useLabelSuggestionRequest,
 } from './queries';
+import { failureSentence } from '@/lib/failure-presentation';
 
 /** Plain, explicit source choices; generation never receives caller-authored source text. */
 export type LabelSuggestionSelection = z.input<typeof LabelTemplateSuggestionSelection>;
@@ -47,8 +48,8 @@ export function useLabelSuggestion(orgId: string, requestId: string) {
     setFailure(null);
     try {
       await preview.mutateAsync(selection);
-    } catch {
-      setFailure('These examples could not be reviewed. Check your selection and try again.');
+    } catch (error) {
+      setFailure(failureSentence(error, 'These examples could not be reviewed.'));
     }
   }
   async function ask(): Promise<void> {
@@ -68,7 +69,7 @@ export function useLabelSuggestion(orgId: string, requestId: string) {
       setFailure(
         error instanceof UserFacingError && error.status === 409
           ? 'These examples changed. Review your selection again.'
-          : 'This request could not be started. Try again; the saved request will be reused.',
+          : 'Try again. Your choices are still here.',
       );
       preview.reset();
     }

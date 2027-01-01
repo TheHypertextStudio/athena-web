@@ -85,7 +85,7 @@ async function deleteLabelBatches(
       )
       .returning();
     if (deleted.length !== batch.length) {
-      throw new ConflictError('Label associations changed concurrently');
+      throw new ConflictError('Label associations changed concurrently', 'changed_elsewhere');
     }
   }
 }
@@ -122,7 +122,7 @@ async function insertLabelBatches(
             .onConflictDoNothing()
             .returning({ id: projectLabel.projectId });
     if (inserted.length !== batch.length) {
-      throw new ConflictError('Label associations changed concurrently');
+      throw new ConflictError('Label associations changed concurrently', 'changed_elsewhere');
     }
   }
 }
@@ -267,7 +267,7 @@ async function applyForwardInitiativeAssociation(input: ForwardAssociationInput)
         .onConflictDoNothing()
         .returning({ projectId: initiativeProject.projectId });
       if (inserted.length !== batch.length) {
-        throw new ConflictError('Initiative associations changed concurrently');
+        throw ConflictError.refused('changed_elsewhere');
       }
     } else {
       const deleted = await tx
@@ -287,7 +287,7 @@ async function applyForwardInitiativeAssociation(input: ForwardAssociationInput)
         )
         .returning({ projectId: initiativeProject.projectId });
       if (deleted.length !== batch.length) {
-        throw new ConflictError('Initiative associations changed concurrently');
+        throw ConflictError.refused('changed_elsewhere');
       }
     }
   }

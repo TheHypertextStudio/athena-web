@@ -1,12 +1,12 @@
 'use client';
 
 import type { DeliverableOut } from '@docket/work/attachment-contract';
-import { InlineBanner } from '@docket/ui/components';
 import { formatBytes } from '@docket/ui';
 import { type LucideIcon, Paperclip, RefreshCw, X } from '@docket/ui/icons';
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
+import { FailureNotice } from '@/components/feedback';
 import { fileFormatIcon } from '@/components/library/resource-icon';
 import { FileCard } from '@/components/media/file-card';
 import { AudioCard } from '@/components/media/media-player';
@@ -115,7 +115,7 @@ export function DeliverablePicker({
         cancel={cancel}
         removePending={removePending}
       />
-      {error ? <InlineBanner tone="critical" density="compact" title={error} /> : null}
+      {error ? <FailureNotice title={error} /> : null}
       <DeliverableActions
         busy={busy}
         disabled={disabled}

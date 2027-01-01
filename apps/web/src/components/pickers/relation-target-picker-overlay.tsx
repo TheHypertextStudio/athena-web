@@ -2,7 +2,8 @@
 
 import { PickerList, type PickerOption } from '@docket/ui/components';
 import { useElementAnchorRef } from './picker-overlay';
-import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
+import { failureMessage } from '@/lib/failure-presentation';
+import { OverlayFailureNotice } from '@/components/pickers/overlay-failure-notice';
 import { Calendar, GanttChart, ListChecks, Users } from '@docket/ui/icons';
 import {
   Popover,
@@ -30,7 +31,6 @@ import {
 import { useActionDispatch, useActionRegistry } from '@/lib/actions';
 import { api } from '@/lib/api';
 import { fetchAllTasks, fetchAllTeams } from '@/lib/org-collection-pages';
-import { userErrorMessage } from '@/lib/problem';
 import { taskDetailDef } from '@/lib/use-task-detail';
 import { apiQueryOptions, queryKeys, STALE, useApiListQuery, useApiQuery } from '@/lib/query';
 
@@ -222,8 +222,8 @@ export function RelationTargetPickerOverlay({
         }}
       >
         {activeError ? (
-          <OverlayErrorBanner
-            title={userErrorMessage(activeError, `Could not load ${plural(targetNoun)}.`)}
+          <OverlayFailureNotice
+            title={failureMessage(activeError, `Could not load ${plural(targetNoun)}.`)}
           />
         ) : loading ? (
           <div className="flex flex-col gap-1.5 p-1.5" aria-hidden="true">

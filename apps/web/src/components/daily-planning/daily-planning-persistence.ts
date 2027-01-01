@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { UserFacingError } from '@/lib/problem';
 import type { Stage } from './daily-planning-controller';
 import { useSaveDailyDraft } from './daily-planning-queries';
+import { failureSentence } from '@/lib/failure-presentation';
 
 function resumeStep(stage: Stage): 'review_yesterday' | 'review_plan' | 'plan_today' {
   return stage === 'yesterday'
@@ -61,7 +62,10 @@ export function useGuardedPersistence(date: string, initialRevision: number | un
             setError(
               'This plan changed on another device. Your edits are still here. Review the saved plan before choosing which version to use.',
             );
-          } else setError('Your edits are still here. Save failed.');
+          } else
+            setError(
+              failureSentence(failure, 'Your plan wasn’t saved. Your edits are still here.'),
+            );
           throw failure;
         }
       });

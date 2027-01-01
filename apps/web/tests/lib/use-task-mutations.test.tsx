@@ -305,7 +305,7 @@ describe('useTaskMutations — task title', () => {
     expect(options.headers['Idempotency-Key']).toBe(request.json.commandId);
   });
 
-  it('keeps an offline-queued title visible and tells the person it is saved on the device', async () => {
+  it('keeps an offline-queued title visible and says nothing more', async () => {
     const renamed = 'Publish the launch note offline';
     objectCommandsPost.mockRejectedValue(new QueuedOfflineWriteError('queued-title-command'));
     const { result, read } = mountMutations();
@@ -317,8 +317,8 @@ describe('useTaskMutations — task title', () => {
     await waitFor(() => {
       expect(read()?.title).toBe(renamed);
     });
-    // A queued write is a neutral notice, not a failure alert.
-    await screen.findByRole('status');
+    // A queued write is not a failure, and the unsent changes bar is the one place that lists it.
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(taskPatch).not.toHaveBeenCalled();
   });

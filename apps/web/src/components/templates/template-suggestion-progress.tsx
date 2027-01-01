@@ -2,7 +2,7 @@
 import type { JSX } from 'react';
 import { TemplateTailoringStatus } from '@docket/work/template-gallery-contract';
 import { Button } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
+import { FailureNotice } from '@/components/feedback';
 import { useLiveApiQuery } from '@/lib/query';
 import Link from '@/components/docket-link';
 import { tailoringStatusDef, useTailoringRetry } from './gallery/template-tailoring-queries';
@@ -32,16 +32,10 @@ export function TemplateSuggestionProgress({
   const parsed = TemplateTailoringStatus.safeParse(query.data);
   if (query.isError)
     return (
-      <InlineBanner tone="critical" title="This request is unavailable">
-        <Button
-          variant="ghost"
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </InlineBanner>
+      <FailureNotice
+        title="This request did not load."
+        action={{ label: 'Try again', onSelect: () => void query.refetch() }}
+      />
     );
   // placeholder: the tailoring request status and generated proposal links — unknown until the status query resolves
   if (!parsed.success)
@@ -79,10 +73,10 @@ export function TemplateSuggestionProgress({
         </div>
       ) : null}
       {retry.isError ? (
-        <InlineBanner tone="critical" title="Request could not resume">
-          The context or your access may have changed. Choose other context to review the current
-          saved records.
-        </InlineBanner>
+        <FailureNotice
+          title="This request could not continue."
+          detail="Your access or the context may have changed. Choose other context."
+        />
       ) : null}
     </div>
   );

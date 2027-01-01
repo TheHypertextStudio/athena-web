@@ -292,7 +292,8 @@ export async function prepareTaskTimerStart(
     current.category === 'unstarted'
       ? statuses.for('task', before.teamId).find((status) => status.category === 'started')
       : current;
-  if (!next) throw new ConflictError('The task workflow has no started status');
+  if (!next)
+    throw new ConflictError('The task workflow has no started status', 'no_started_status');
 
   const stateChanged = next.id !== before.statusId;
   const assigneeChanged = before.assigneeId === null;

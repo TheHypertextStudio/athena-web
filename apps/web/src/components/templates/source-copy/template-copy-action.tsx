@@ -3,10 +3,10 @@ import { useState, type JSX } from 'react';
 import type { WorkTemplateOut, WorkTemplateVersionOut } from '@docket/work/work-template-contract';
 import type { WorkTemplateCopySourceSelection } from '@docket/work/template-copy';
 import { Button } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
+import { failureMessage } from '@/lib/failure-presentation';
+import { FailureNotice } from '@/components/feedback';
 import { useSession } from '@/lib/auth-client';
 import { useAppRouter } from '@/lib/interactions/navigation';
-import { userErrorMessage } from '@/lib/problem';
 import { workTemplateHref } from '../work-template-navigation';
 import { createSourceCopy, sourceCopyChoices } from './source-copy-session';
 
@@ -39,7 +39,7 @@ export function TemplateCopyAction({
       );
       router.push(`${workTemplateHref(template.organizationId)}/copy/${value.id}`);
     } catch (failure) {
-      setError(userErrorMessage(failure, 'Could not start this copy. Try again.'));
+      setError(failureMessage(failure, 'Could not start this copy.'));
     }
   }
   return (
@@ -54,11 +54,7 @@ export function TemplateCopyAction({
       >
         {version ? `Copy version ${version.number}` : 'Copy to a workspace'}
       </Button>
-      {error ? (
-        <InlineBanner tone="critical" title="Could not start this copy">
-          {error}
-        </InlineBanner>
-      ) : null}
+      {error ? <FailureNotice title="The copy did not start." detail={error} /> : null}
     </div>
   );
 }

@@ -26,12 +26,12 @@ import { MediaOriginProvider } from '@/components/media/media-origin';
 import { useHighlightedIds } from '@/components/athena/proposal-highlight';
 import { useProposedTaskChanges } from '@/lib/athena/proposed-changes';
 import { labelsDef, useCreateLabel } from '@/components/labels/queries';
-import { ConfirmDestructiveDialog, InlineBanner, type PickerOption } from '@docket/ui/components';
+import { ConfirmDestructiveDialog, type PickerOption } from '@docket/ui/components';
 import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
 import { ProjectRepeatingWorkBacklink } from '@/components/recurrence/repeating-work-backlink';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
 import { EditableTitle } from '@/components/editor/editable-title';
-import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
+import { PartialLoadNotice, QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { EntityIconPicker } from '@/components/entity-display/entity-icon-picker';
 import { EntityIconSlot } from '@/components/entity-display/entity-icon-glyph';
 import { useEntityDisplay } from '@/components/entity-display/use-entity-display';
@@ -465,9 +465,10 @@ export default function ProjectDetailPage(): JSX.Element {
             </p>
           </div>
           {restoreFailure ? (
-            <InlineBanner tone="critical" title={`${projectNoun} restore did not finish`}>
-              {restoreFailure}
-            </InlineBanner>
+            <FailureNotice
+              title={`The ${projectNoun.toLowerCase()} was not restored.`}
+              detail={restoreFailure}
+            />
           ) : null}
           <div className="flex flex-wrap gap-2">
             <ProjectRestorePrimaryAction
@@ -516,9 +517,7 @@ export default function ProjectDetailPage(): JSX.Element {
           snapshot={navigationSnapshot}
         />
         {aggregateQ.isError ? (
-          <div className="mx-auto max-w-7xl px-6 pb-6">
-            <PartialLoadBanner title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
-          </div>
+          <PartialLoadNotice title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
         ) : null}
       </>
     );
@@ -726,7 +725,7 @@ export default function ProjectDetailPage(): JSX.Element {
       }
     >
       {aggregateQ.isError ? (
-        <PartialLoadBanner title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
+        <PartialLoadNotice title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
       ) : null}
       <TabPanel
         hidden={!(tab === 'overview')}
@@ -762,7 +761,7 @@ export default function ProjectDetailPage(): JSX.Element {
               resolveActor={resolveUpdateActor}
             />
             {workQ.isError ? (
-              <PartialLoadBanner title={workTitle} onRetry={() => void workQ.refetch()} />
+              <PartialLoadNotice title={workTitle} onRetry={() => void workQ.refetch()} />
             ) : null}
             <OverviewSummary tasks={milestoneTasks} />
             <ProjectMilestonesPanel

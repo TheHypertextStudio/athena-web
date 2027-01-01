@@ -169,7 +169,7 @@ async function repeatedProposal(
       );
     if (existing) {
       if (!isDeepStrictEqual(existing.input, input.input))
-        throw new ConflictError('Proposal changed');
+        throw new ConflictError('Proposal changed', 'changed_elsewhere');
       return existing.activityId;
     }
   }

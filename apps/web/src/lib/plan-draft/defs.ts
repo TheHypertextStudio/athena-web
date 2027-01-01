@@ -28,9 +28,10 @@ import { PlanOpError, applyPlanOps } from '@docket/work/plan-draft';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
 import { useOrgChatThread } from '@/lib/athena/chat-defs';
-import { UserFacingError, userErrorMessage } from '@/lib/problem';
+import { UserFacingError } from '@/lib/problem';
 import { STALE, apiQueryOptions, unwrap } from '@/lib/query-core';
 import { queryKeys, useApiMutation, useLiveApiQuery } from '@/lib/query';
 
@@ -143,7 +144,7 @@ export function usePlanOps(planId: string): PlanOpsController {
       queryClient.setQueryData(key, data);
     },
     onError: (caught) => {
-      setError(userErrorMessage(caught, 'Could not save that change.'));
+      setError(failureMessage(caught, 'Could not save that change.'));
       void queryClient.invalidateQueries({ queryKey: key });
     },
   });

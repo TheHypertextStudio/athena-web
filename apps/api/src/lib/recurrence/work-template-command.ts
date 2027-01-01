@@ -22,7 +22,7 @@ function rootCommand(
   invocation: OrdinaryWorkCommand['invocation'],
 ): OrdinaryWorkCommand {
   if (!root.workTypeId || !root.workTypeVersionId)
-    throw new ConflictError('Publish the process before running it.');
+    throw new ConflictError('Publish the process before running it.', 'not_published');
   const raw = {
     ...preset.fields,
     ...preset.override.dates,

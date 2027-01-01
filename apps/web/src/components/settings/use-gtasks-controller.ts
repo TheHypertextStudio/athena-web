@@ -21,9 +21,9 @@ import type { TeamOut } from '../../lib/contracts/team';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { presentFailure } from '@/components/feedback';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, unwrap, useApiQuery } from '@/lib/query';
 
 import type { ConfirmDisconnectModel } from './use-integrations-data';
@@ -205,7 +205,7 @@ export function useGtasksController({
         );
         await refresh();
       } catch (err) {
-        setAccountError(account.id, userErrorMessage(err, 'Could not reconnect this account.'));
+        setAccountError(account.id, failureMessage(err, 'Could not reconnect this account.'));
       } finally {
         setBusy(null);
       }
@@ -235,7 +235,7 @@ export function useGtasksController({
           }, 5000);
         }
       } catch (err) {
-        setAccountError(id, userErrorMessage(err, 'Sync failed.'));
+        setAccountError(id, failureMessage(err, 'Sync failed.'));
       } finally {
         setBusy(null);
       }
@@ -253,7 +253,7 @@ export function useGtasksController({
         );
         await refresh();
       } catch (err) {
-        setAccountError(id, userErrorMessage(err, 'Could not disconnect this account.'));
+        setAccountError(id, failureMessage(err, 'Could not disconnect this account.'));
       } finally {
         setBusy(null);
       }

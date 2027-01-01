@@ -227,10 +227,10 @@ export async function validateProcessDefinitionReferences(
       ? teamRow.workflowStates.find((state) => state.key === step.state)
       : teamRow.workflowStates[0];
     if (step.state && !requestedState) {
-      throw new ConflictError(`Task state ${step.state} is not available on its team`);
+      throw new ConflictError(`No ${step.state} status on that team`, 'status_unavailable');
     }
     if (requestedState?.type === 'completed' || requestedState?.type === 'canceled') {
-      throw new ConflictError('A process task must begin in a non-terminal workflow state');
+      throw ConflictError.refused('repeat_needs_open_status');
     }
     const allowedLabels = new Set(
       labels
@@ -245,7 +245,7 @@ export async function validateProcessDefinitionReferences(
       step.projectId &&
       milestoneProject.get(step.milestoneId) !== step.projectId
     ) {
-      throw new ConflictError('A fixed milestone must belong to the fixed project');
+      throw ConflictError.refused('milestone_other_project');
     }
   }
   const projectDefinition = definition.project;
@@ -584,7 +584,7 @@ async function captureProcessDefinitionFromProject(
       .where(eq(projectLabel.projectId, sourceProject.id)),
   ]);
   if (sourceTasks.length === 0) {
-    throw new ConflictError('Add at least one task before making this project repeatable');
+    throw ConflictError.refused('repeat_needs_task');
   }
   const taskIds = sourceTasks.map((value) => value.id);
   const [sourceTaskLabels, sourceDependencies] = await Promise.all([
@@ -708,8 +708,7 @@ export async function appendPublishedProcessRevision(
       .for('update')
       .limit(1);
     if (!existing[0]) throw new NotFoundError('Process definition not found');
-    if (existing[0].status === 'archived')
-      throw new ConflictError('Archived process cannot change');
+    if (existing[0].status === 'archived') throw ConflictError.refused('template_archived');
     await validateProcessDefinitionReferences(tx, command.organizationId, definition);
     const latest = await tx
       .select({ number: processRevision.number })
@@ -730,7 +729,7 @@ export async function appendPublishedProcessRevision(
       .for('update')
       .limit(1);
     if (head?.canonicalAuthoringAt && (head.archivedAt || head.status === 'archived'))
-      throw new ConflictError('Archived process cannot change');
+      throw ConflictError.refused('template_archived');
     if (!head?.canonicalAuthoringAt)
       await tx
         .update(processDefinition)

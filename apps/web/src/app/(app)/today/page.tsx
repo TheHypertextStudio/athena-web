@@ -3,7 +3,7 @@
 import { Stack } from '@docket/ui/primitives';
 import { type JSX, useMemo } from 'react';
 
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { DayRecapEntry } from '@/components/today/day-recap-entry';
 import { DailyPlanningEntry } from '@/components/daily-planning/daily-planning-entry';
 import { DeferReasonDialog } from '@/components/daily-planning/defer-reason-dialog';
@@ -242,9 +242,9 @@ export default function TodayPage(): JSX.Element {
       <MorningReview onChanged={refetch} />
 
       {error ? (
-        <PartialLoadBanner title="Today did not load" onRetry={refetch}>
+        <PartialLoadNotice title="Today did not load" onRetry={refetch}>
           {error}
-        </PartialLoadBanner>
+        </PartialLoadNotice>
       ) : null}
 
       <TodayWork

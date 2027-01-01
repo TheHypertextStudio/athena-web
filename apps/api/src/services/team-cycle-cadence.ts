@@ -58,7 +58,10 @@ async function assertNativeCadenceOwner(
     )
     .limit(1);
   if (providerRows.length > 0) {
-    throw new ConflictError('Cycle cadence is managed by its provider');
+    throw new ConflictError(
+      'Cycle cadence is managed by its provider',
+      'cycle_managed_by_provider',
+    );
   }
 }
 

@@ -94,7 +94,7 @@ export async function startAthenaChapter(
         ),
       )
       .limit(1);
-    if (open) throw new ConflictError('Finish the current saved place first');
+    if (open) throw new ConflictError('Finish the current saved place first', 'finish_saved_place');
     const [created] = await tx
       .insert(athenaConversationChapter)
       .values({
@@ -129,13 +129,14 @@ export async function endAthenaChapter(
     )
     .limit(1);
   if (!chapter) throw new NotFoundError('Saved place not found');
-  if (chapter.endActivityId) throw new ConflictError('Saved place already finished');
+  if (chapter.endActivityId)
+    throw new ConflictError('Saved place already finished', 'already_done');
   const start = await chapterMessage(sessionId, chapter.startActivityId);
   if (
     end.createdAt < start.createdAt ||
     (end.createdAt.getTime() === start.createdAt.getTime() && end.id <= start.id)
   ) {
-    throw new ConflictError('The end must follow the start');
+    throw new ConflictError('The end must follow the start', 'end_before_start');
   }
   const [updated] = await db
     .update(athenaConversationChapter)
@@ -147,7 +148,7 @@ export async function endAthenaChapter(
       ),
     )
     .returning();
-  if (!updated) throw new ConflictError('Saved place already finished');
+  if (!updated) throw new ConflictError('Saved place already finished', 'already_done');
   return chapterOut(updated);
 }
 

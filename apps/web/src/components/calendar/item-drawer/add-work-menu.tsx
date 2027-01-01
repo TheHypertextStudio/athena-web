@@ -21,7 +21,6 @@ import {
 import { type JSX } from 'react';
 
 import { useCreateObject } from '@/components/create-object/create-object-provider';
-import { queuedOfflineWrite } from '@/components/pwa/offline-write';
 
 import { useLinkTaskToItem } from '../calendar-mutations';
 import { ARC_BAND_ADD_LABEL, ARC_BAND_TASK_ROLE, type ArcBandId } from './arc-model';
@@ -52,7 +51,6 @@ export function AddWorkMenu({
   const link = useLinkTaskToItem(item.id);
   const role = ARC_BAND_TASK_ROLE[band];
 
-  const queued = queuedOfflineWrite(link.error);
   return (
     <div className="flex flex-col gap-1">
       <DropdownMenu>
@@ -103,38 +101,28 @@ export function AddWorkMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <LinkFeedback pending={link.isPending} queued={queued !== null} />
+      <LinkFeedback pending={link.isPending} />
     </div>
   );
 }
 
 interface LinkFeedbackProps {
   readonly pending: boolean;
-  readonly queued: boolean;
 }
 
 /**
- * Say where a task that was just created stands with the event.
+ * Say that a task just created is still being attached to the event.
  *
  * @remarks
- * Creating a task and attaching it are two writes, and the second can be queued offline on its
- * own. A failed attach is presented by the link mutation as a notice; the two states worth a line
- * here are the ones where nothing has failed.
+ * Creating a task and attaching it are two writes. A failed attach is presented by the link mutation
+ * as a notice, and one queued offline is listed with the other unsent changes, so only the wait
+ * needs a line here.
  */
-function LinkFeedback({ pending, queued }: LinkFeedbackProps): JSX.Element | null {
-  if (pending) {
-    return (
-      <p role="status" className="text-on-surface-variant text-body-medium px-2">
-        Attaching task…
-      </p>
-    );
-  }
-  if (queued) {
-    return (
-      <p role="status" className="text-on-surface-variant text-body-medium px-2">
-        Saved on this device. Docket will sync it as soon as you&apos;re back online.
-      </p>
-    );
-  }
-  return null;
+function LinkFeedback({ pending }: LinkFeedbackProps): JSX.Element | null {
+  if (!pending) return null;
+  return (
+    <p role="status" className="text-on-surface-variant text-body-medium px-2">
+      Attaching task…
+    </p>
+  );
 }

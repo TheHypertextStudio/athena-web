@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReadyPlanningController } from '../../src/components/daily-planning/daily-planning-controller';
 import { DailyPlanningHeader } from '../../src/components/daily-planning/daily-planning-header';
+import '../support/toaster';
 
 afterEach(cleanup);
 function controller(confirming: boolean): ReadyPlanningController {
@@ -26,15 +27,13 @@ function controller(confirming: boolean): ReadyPlanningController {
   } as unknown as ReadyPlanningController;
 }
 describe('confirmation freezes saved-plan recovery controls', () => {
-  it('disables saved-plan and recovery actions throughout confirmation', () => {
+  it('disables saved-plan replacement and offers no recovery throughout confirmation', () => {
     const plan = controller(true);
     render(<DailyPlanningHeader plan={plan} />);
     const apply = screen.getByRole('button', { name: 'Use saved plan' });
-    const review = screen.getByRole('button', { name: 'Review saved plan' });
     expect(apply).toBeDisabled();
-    expect(review).toBeDisabled();
     fireEvent.click(apply);
-    fireEvent.click(review);
+    expect(screen.queryByRole('button', { name: 'Review saved plan' })).not.toBeInTheDocument();
     expect(plan.applySavedDraft).not.toHaveBeenCalled();
     expect(plan.reviewSavedDraft).not.toHaveBeenCalled();
   });
@@ -47,13 +46,7 @@ describe('confirmation freezes saved-plan recovery controls', () => {
   it('disables navigation and saved-plan replacement while a task moves', () => {
     const plan = { ...controller(false), deferPending: true, isMovingTask: () => true };
     render(<DailyPlanningHeader plan={plan} />);
-    for (const name of [
-      'Today',
-      /^Plan (day|today|tomorrow)$/,
-      'Review plan',
-      'Use saved plan',
-      'Review saved plan',
-    ]) {
+    for (const name of ['Today', /^Plan (day|today|tomorrow)$/, 'Review plan', 'Use saved plan']) {
       const button = screen.getByRole('button', { name });
       expect(button).toBeDisabled();
       fireEvent.click(button);

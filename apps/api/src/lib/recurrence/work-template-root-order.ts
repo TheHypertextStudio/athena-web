@@ -17,7 +17,8 @@ export function orderRetainedRoots(
   const seen = new Set<string>();
   const visit = (key: string): void => {
     if (seen.has(key)) return;
-    if (visiting.has(key)) throw new ConflictError('Process hierarchy changed');
+    if (visiting.has(key))
+      throw new ConflictError('Process hierarchy changed', 'changed_elsewhere');
     const root = byKey.get(key);
     if (!root) throw new ConflictError('Process root is missing');
     visiting.add(key);

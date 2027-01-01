@@ -1,10 +1,10 @@
 'use client';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useEffect, useState } from 'react';
 import {
   WorkTemplateGalleryPreview,
   WorkTemplateGalleryPreviewRequest,
 } from '@docket/work/template-gallery-contract';
-import { userErrorMessage } from '@/lib/problem';
 import { useTemplateGalleryPreview } from '../work-template-gallery-queries';
 import type { GalleryTabChoices } from './gallery-session';
 
@@ -55,7 +55,7 @@ export function useGalleryReview(
       .catch((failure: unknown) => {
         if (current)
           setError(
-            userErrorMessage(
+            failureMessage(
               failure,
               'This selection could not be prepared. Keep your choices and try again.',
             ),

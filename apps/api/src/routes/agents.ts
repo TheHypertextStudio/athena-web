@@ -106,7 +106,8 @@ The agent may start sessions after registration. Its actions remain subject to t
             .from(agent)
             .where(and(eq(agent.actorId, body.actorId), eq(agent.organizationId, orgId)))
             .limit(1);
-          if (existing[0]) throw new ConflictError('Agent already registered for this actor');
+          if (existing[0])
+            throw new ConflictError('Agent already registered for this actor', 'already_done');
           agentActorId = body.actorId;
         } else {
           if (!body.displayName) {

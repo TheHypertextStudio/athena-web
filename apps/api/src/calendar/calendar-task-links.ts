@@ -248,7 +248,7 @@ export async function linkTaskToItem(
       )
       .limit(1);
     if (existingLinkRows[0] !== undefined) {
-      throw new ConflictError('This task is already linked to this calendar item');
+      throw new ConflictError('This task is already linked to this calendar item', 'already_done');
     }
 
     const link = await insertLink(db, {

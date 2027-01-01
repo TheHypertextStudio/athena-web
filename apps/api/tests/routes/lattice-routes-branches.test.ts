@@ -461,7 +461,7 @@ describe('the Lattice routes on a deployment with no Lovelace client', () => {
     expect(responses.map((response) => response.status)).toEqual([409, 409, 409, 409]);
     const [authorize] = responses;
     expect((await assertDefined(authorize).json()) as Record<string, unknown>).toMatchObject({
-      code: 'conflict',
+      code: 'not_set_up',
     });
     // Nothing was written on the way to the refusal: no consent flow, no device choice.
     expect(await readConnection(owner)).toMatchObject({

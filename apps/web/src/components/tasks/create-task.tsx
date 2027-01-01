@@ -67,7 +67,7 @@ import { templatePatch } from '@/components/templates/queries';
 import { TeamPicker } from '@/components/teams/team-picker';
 import { useSession } from '@/lib/auth-client';
 import { useEstimationScale } from '@/lib/use-estimation-scale';
-import { userErrorMessage } from '@/lib/problem';
+import { creationFailureMessage } from '@/lib/failure-presentation';
 import { seedTaskRecord } from '@/lib/entity-records';
 import { queryKeys } from '@/lib/query';
 import {
@@ -430,7 +430,7 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
           setCompletionFailed(true);
           setCompletedTask(createdTask);
         }
-        setError(userErrorMessage(caught, 'Something went wrong creating the task.'));
+        setError(creationFailureMessage(caught, 'task', createdTask !== null));
       } finally {
         continuation.finishSubmission();
         setCreating(false);

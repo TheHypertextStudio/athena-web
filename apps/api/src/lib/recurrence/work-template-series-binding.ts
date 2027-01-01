@@ -29,14 +29,14 @@ export async function recurrenceBlueprintBinding(
       ),
     )
     .limit(1);
-  if (!row) throw new ConflictError('Publish the process before scheduling it.');
+  if (!row) throw new ConflictError('Publish the process before scheduling it.', 'not_published');
   const manifest = row.invocation.manifest;
   if (
     manifest.kind !== 'published' ||
     manifest.legacyProcessRevisionId !== processRevisionId ||
     !manifest.roots.length
   )
-    throw new ConflictError('Publish the process before scheduling it.');
+    throw new ConflictError('Publish the process before scheduling it.', 'not_published');
   const root = manifest.roots.length === 1 ? manifest.roots[0] : undefined;
   return {
     blueprintInvocationId: row.invocation.id,

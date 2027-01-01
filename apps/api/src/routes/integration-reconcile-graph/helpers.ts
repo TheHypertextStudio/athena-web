@@ -46,7 +46,10 @@ export function resolveStatus(
 ): ResolvedStatus {
   const status = pickStatus(statuses, toStatusCategory(stateType));
   if (status === undefined) {
-    throw new ConflictError('Team has no statuses to map an external work item onto');
+    throw new ConflictError(
+      'Team has no statuses to map an external work item onto',
+      'no_statuses',
+    );
   }
   return status;
 }
@@ -94,6 +97,7 @@ export async function teamStatuses(
 ): Promise<readonly ResolvedStatus[]> {
   const sets = await loadStatusSets(orgId, { entityTypes: ['task'], teamIds: [teamId] });
   const statuses = sets.for('task', teamId);
-  if (statuses.length === 0) throw new ConflictError('Team has no statuses to reconcile against');
+  if (statuses.length === 0)
+    throw new ConflictError('Team has no statuses to reconcile against', 'no_statuses');
   return statuses;
 }

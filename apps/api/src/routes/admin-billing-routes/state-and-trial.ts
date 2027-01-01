@@ -195,7 +195,7 @@ async function extendOrganizationTrial(organizationId: string, days: number, sta
   const gateway = getContainer().billing;
   const current = await loadSingleCurrentSubscription(gateway, organizationId);
   if (current?.status !== 'trialing' || !current.trialEnd) {
-    throw new ConflictError('Only an existing Stripe trial can be extended');
+    throw new ConflictError('Only an existing Stripe trial can be extended', 'trial_missing');
   }
   const operationKey = [
     'docket',

@@ -99,12 +99,20 @@ export async function ensureElicitationTask(
   const organizationId =
     sessionOrganizationId(session) ?? (ownerUserId ? await personalWorkspaceOf(ownerUserId) : null);
   if (!organizationId || !ownerUserId) {
-    throw new ConflictError('This work has no workspace to track a task in yet.');
+    throw new ConflictError(
+      'This work has no workspace to track a task in yet.',
+      'needs_workspace',
+    );
   }
   const actorId = await ownerActorIn(ownerUserId, organizationId);
-  if (!actorId) throw new ConflictError('This work has no workspace to track a task in yet.');
+  if (!actorId)
+    throw new ConflictError(
+      'This work has no workspace to track a task in yet.',
+      'needs_workspace',
+    );
   const landing = await resolveLandingTarget(organizationId, actorId);
-  if (!landing) throw new ConflictError('This workspace has no team to file work into yet.');
+  if (!landing)
+    throw new ConflictError('This workspace has no team to file work into yet.', 'no_team');
 
   const taskId = await insertElicitationTask({
     organizationId,

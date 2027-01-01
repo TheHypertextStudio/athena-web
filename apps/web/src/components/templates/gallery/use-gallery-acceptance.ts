@@ -7,7 +7,8 @@ import {
   type WorkTemplateGalleryPreview,
 } from '@docket/work/template-gallery-contract';
 import { useGalleryOriginalOutcome } from './use-gallery-original-outcome';
-import { UserFacingError, userErrorMessage } from '@/lib/problem';
+import { failureMessage } from '@/lib/failure-presentation';
+import { UserFacingError } from '@/lib/problem';
 import {
   galleryAttempt,
   galleryScopeOwner,
@@ -102,7 +103,7 @@ function acceptanceFailure(failure: unknown): Pick<AttemptState, 'needsReview' |
     needsReview: stale,
     error: stale
       ? 'This review changed. Review the updated copies before continuing.'
-      : userErrorMessage(failure, 'Could not save these templates. Your choices are still here.'),
+      : failureMessage(failure, 'Could not save these templates. Your choices are still here.'),
   };
 }
 /** Preserve catalog compatibility through the same canonical union-source acceptance lifecycle. */

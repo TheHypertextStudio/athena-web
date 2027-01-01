@@ -73,7 +73,7 @@ export function registerAthenaMailTools(
           .where(eq(athenaMailbox.ownerUserId, ctx.principal.userId));
         const authority = mailbox ? await mailChannelAuthority(mailbox.id) : null;
         if (authority?.organizationId !== input.orgId)
-          throw new ConflictError('Email channel is unavailable');
+          throw new ConflictError('Email channel is unavailable', 'not_set_up');
         const attachments = [];
         for (const ref of input.attachments ?? []) {
           const snapshot = await snapshotMailAttachment(
@@ -83,7 +83,7 @@ export function registerAthenaMailTools(
             ref,
           );
           if (!sameMailAttachmentRefs([ref], [snapshot]))
-            throw new ConflictError('Attachment content changed');
+            throw new ConflictError('Attachment content changed', 'changed_elsewhere');
           attachments.push(snapshot);
         }
         const id = `email-action-${approved.id}`;

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AthenaConversation from '../../src/components/athena/athena-conversation';
 import { queryKeys } from '../../src/lib/query';
 import { okResponse } from '../support/query';
+import '../support/toaster';
 
 const ORG_ID = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 

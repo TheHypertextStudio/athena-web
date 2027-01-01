@@ -2,6 +2,7 @@
 
 import type { CycleOut } from '@docket/work/cycle-contract';
 import type { CycleSchedule } from '@docket/work/cycle-schedule';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useCallback, useMemo } from 'react';
 
 import { api } from '@/lib/api';
@@ -58,11 +59,10 @@ function cadenceRevision(value: number | undefined): { readonly cadenceRevision?
 function loaderError(
   cyclesFailed: boolean,
   teamFailed: boolean,
-  ensureFailed: boolean,
+  ensureError: unknown,
 ): string | null {
-  return cyclesFailed || teamFailed || ensureFailed
-    ? 'Could not load future cycles. Try again.'
-    : null;
+  if (ensureError) return failureMessage(ensureError, 'Could not load future cycles.');
+  return cyclesFailed || teamFailed ? 'Could not load future cycles.' : null;
 }
 
 /** Query and mutation state used to materialize a future cycle roster. */
@@ -75,6 +75,22 @@ export interface FutureCycleLoaderState {
   readonly cadenceRevision?: number;
   readonly providerOwned: boolean;
   readonly ensureThrough: (date: string) => Promise<readonly CycleOut[]>;
+}
+
+/** Create the cycles for a date range. The cycle picker says what failed. */
+function useEnsureCycles(input: { readonly orgId: string; readonly teamId: string }) {
+  return useApiMutation({
+    failure: 'silent',
+    mutationFn: (range: { fromDate: string; throughDate: string }) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId'].cycles.ensure.$post({
+            param: { orgId: input.orgId },
+            json: { teamId: input.teamId, ...range },
+          }),
+        'Could not load future cycles.',
+      ),
+  });
 }
 
 /** Load team cadence metadata and materialize bounded future ranges on demand. */
@@ -105,17 +121,7 @@ export function useFutureCycleLoader(input: {
       { enabled: input.enabled && needsSchedule, staleTime: STALE.static },
     ),
   );
-  const ensureMutation = useApiMutation({
-    mutationFn: (range: { fromDate: string; throughDate: string }) =>
-      unwrap(
-        () =>
-          api.v1.orgs[':orgId'].cycles.ensure.$post({
-            param: { orgId: input.orgId },
-            json: { teamId: input.teamId, ...range },
-          }),
-        'Could not load future cycles.',
-      ),
-  });
+  const ensureMutation = useEnsureCycles(input);
   const schedule = useMemo<CycleSchedule>(
     () => ({
       anchorDate: input.cadenceAnchor ?? teamQuery.data?.cycleCadenceAnchor ?? '2024-01-01',
@@ -154,7 +160,7 @@ export function useFutureCycleLoader(input: {
     providerOwned: teamQuery.data?.cycleCadenceProviderOwned ?? false,
     ready: cyclesQuery.data !== undefined && (!needsSchedule || teamQuery.data !== undefined),
     loading: cyclesQuery.isLoading || teamQuery.isLoading || ensureMutation.isPending,
-    error: loaderError(cyclesQuery.isError, teamQuery.isError, ensureMutation.isError),
+    error: loaderError(cyclesQuery.isError, teamQuery.isError, ensureMutation.error),
     ensureThrough,
   };
 }

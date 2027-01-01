@@ -277,7 +277,8 @@ const athenaMail = new Hono<AppEnv>()
           ),
         )
         .limit(1);
-      if (existing) throw new ConflictError('This message is already attached to that item');
+      if (existing)
+        throw new ConflictError('This message is already attached to that item', 'already_done');
 
       const [row] = await db
         .insert(attachment)

@@ -86,7 +86,7 @@ async function assertKeyAvailable(orgId: string, key: string, exceptId?: string)
     .where(and(eq(team.organizationId, orgId), eq(team.key, key)))
     .limit(2);
   const clash = rows.find((r) => r.id !== exceptId);
-  if (clash) throw new ConflictError('A team with this key already exists');
+  if (clash) throw new ConflictError('A team with this key already exists', 'team_key_taken');
 }
 
 async function cadenceChangeForPatch(

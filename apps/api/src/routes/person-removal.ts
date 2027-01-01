@@ -23,7 +23,8 @@ export async function archiveWorkspacePerson(
       try {
         await lastOwnerGuard(tx, orgId, actorId);
       } catch (error) {
-        if (error instanceof LastOwnerError) throw new ConflictError(error.message);
+        if (error instanceof LastOwnerError)
+          throw new ConflictError(error.message, 'last_owner_guard');
         throw error;
       }
     }

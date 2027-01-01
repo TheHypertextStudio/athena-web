@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkSchedulePreviewOut } from '@docket/work/work-schedule-management';
 import { ScheduleEditor } from '../../src/components/work-schedules/schedule-editor';
 import { scheduleFixture } from './schedule-fixtures';
+import '../support/toaster';
 
 const state = vi.hoisted(() => ({ previewPending: false, previewError: false }));
 const fixture = scheduleFixture();
@@ -187,7 +188,9 @@ describe('schedule definition', () => {
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Review' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start schedule' }));
-    await screen.findByText('Schedule was not saved');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Start schedule' })).toBeEnabled();
+    });
     expect(screen.queryByText('private provider dump')).not.toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('tab', { name: 'Work' }));

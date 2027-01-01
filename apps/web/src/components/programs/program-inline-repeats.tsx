@@ -11,11 +11,12 @@
  */
 import type { WorkTemplateOut } from '@docket/work/work-template-contract';
 import type { WorkScheduleCreate, WorkScheduleOut } from '@docket/work/work-schedule-management';
-import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
+import { ConfirmDestructiveDialog } from '@docket/ui/components';
 import { Plus, RefreshCw } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
 import { type JSX, useMemo, useState } from 'react';
 
+import { QueryLoadFailure } from '@/components/feedback';
 import { workTemplatesDef } from '@/components/templates/work-template-queries';
 import { ScheduleCard } from '@/components/work-schedules/schedule-card';
 import { ScheduleEditor } from '@/components/work-schedules/schedule-editor';
@@ -25,7 +26,6 @@ import {
   useWorkScheduleWrites,
   workSchedulesDef,
 } from '@/components/work-schedules/work-schedule-queries';
-import { userErrorMessage } from '@/lib/problem';
 import { useApiQuery, useInfiniteApiQuery } from '@/lib/query';
 
 /** Props for {@link ProgramInlineRepeats}. */
@@ -53,7 +53,6 @@ function useInlineRepeatState(orgId: string) {
   const [history, setHistory] = useState<WorkScheduleOut | null>(null);
   const [ending, setEnding] = useState<WorkScheduleOut | null>(null);
   const [running, setRunning] = useState<WorkScheduleOut | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
 
   const handleLifecycle = async (
     schedule: WorkScheduleOut,
@@ -63,12 +62,8 @@ function useInlineRepeatState(orgId: string) {
       setEnding(schedule);
       return;
     }
-    setFailure(null);
-    try {
-      await writes.lifecycle.mutateAsync({ id: schedule.id, action });
-    } catch (error) {
-      setFailure(userErrorMessage(error, 'Could not change this schedule. Try again.'));
-    }
+    // The write reports its own failure.
+    await writes.lifecycle.mutateAsync({ id: schedule.id, action }).catch(() => undefined);
   };
 
   const handleSave = async (input: WorkScheduleCreate): Promise<void> => {
@@ -94,8 +89,6 @@ function useInlineRepeatState(orgId: string) {
     setEnding,
     running,
     setRunning,
-    failure,
-    setFailure,
     handleLifecycle,
     handleSave,
   };
@@ -115,7 +108,7 @@ function InlineRepeatDialogs({
   state,
 }: InlineRepeatDialogsProps): JSX.Element {
   const { editor, setEditor, history, setHistory, ending, setEnding, running, setRunning } = state;
-  const { writes, setFailure, handleSave } = state;
+  const { writes, handleSave } = state;
   return (
     <>
       {editor ? (
@@ -162,15 +155,12 @@ function InlineRepeatDialogs({
         pending={writes.lifecycle.isPending}
         onConfirm={() => {
           if (!ending) return;
-          setFailure(null);
           void writes.lifecycle
             .mutateAsync({ id: ending.id, action: 'end' })
             .then(() => {
               setEnding(null);
             })
-            .catch((error: unknown) => {
-              setFailure(userErrorMessage(error, 'Could not end this schedule. Try again.'));
-            });
+            .catch(() => undefined);
         }}
       />
     </>
@@ -274,16 +264,7 @@ export function ProgramInlineRepeats({
         }}
       />
       {schedules.isError ? (
-        <InlineBanner tone="critical" title="Could not load repeating work">
-          <Button variant="ghost" size="sm" onClick={() => void schedules.refetch()}>
-            Try again
-          </Button>
-        </InlineBanner>
-      ) : null}
-      {state.failure ? (
-        <InlineBanner tone="critical" title="Schedule was not changed">
-          {state.failure}
-        </InlineBanner>
+        <QueryLoadFailure title="Could not load repeating work." query={schedules} size="panel" />
       ) : null}
       {items.length > 0 ? (
         <InlineRepeatList

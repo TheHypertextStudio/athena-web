@@ -266,7 +266,7 @@ export function toLatticeStatus(
  */
 function assertLatticeAvailable(): void {
   if (!latticeConfigured()) {
-    throw new ConflictError('Lattice is not configured for this deployment');
+    throw new ConflictError('Lattice is not configured for this deployment', 'not_set_up');
   }
 }
 

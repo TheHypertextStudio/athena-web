@@ -111,6 +111,7 @@ Docket creates or reuses the organization's pending \`linear_agent\` integration
       if (!config) {
         throw new ConflictError(
           'The Linear Agent app is not configured (LINEAR_AGENT_CLIENT_ID/LINEAR_AGENT_CLIENT_SECRET/LINEAR_AGENT_WEBHOOK_SECRET are unset)',
+          'not_set_up',
         );
       }
 

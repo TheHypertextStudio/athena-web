@@ -47,6 +47,7 @@ import {
   ConnectedSlackOrgSection,
   ConnectedSlackPersonalSection,
 } from '../../../src/components/settings/slack-connect-sections';
+import '../../support/toaster';
 
 function withQueryClient(children: ReactNode): JSX.Element {
   const client = new QueryClient({

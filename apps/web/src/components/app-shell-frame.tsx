@@ -19,6 +19,7 @@ import {
 } from '@docket/work/entity-display-contract';
 import { VocabularyProvider } from '@docket/ui/hooks';
 import { GanttChart, MessageSquare, RefreshCw, Search, TaskAlt } from '@docket/ui/icons';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { useAppPathname } from '@/lib/app-location';
 import { AppShellAccountSkeleton, AppShellAgendaSkeleton } from '@/components/app-shell-skeletons';
@@ -63,7 +64,6 @@ import { OpenDocumentsProvider, useOpenDocuments } from '@/components/tabs';
 import { type TimerStatus, useTimerStatus } from '@/components/time-tracking';
 import { api } from '@/lib/api';
 import { useSidebarPersonalization } from '@/components/navigation-preferences/use-navigation-customization';
-import { userErrorMessage } from '@/lib/problem';
 import { STALE, apiQueryOptions, queryKeys, useApiQuery, useLiveApiQuery } from '@/lib/query';
 // Type-only: `server-session.ts` reaches for `next/headers`, so a value import would drag a
 // server-only module into this `'use client'` boundary. The type is erased at compile time.
@@ -182,7 +182,7 @@ export function AppShellFrame({
     [identitySwitching, orgsQ.data],
   );
   const orgsError = orgsQ.error
-    ? userErrorMessage(orgsQ.error, 'Could not load your workspaces.')
+    ? failureMessage(orgsQ.error, 'Could not load your workspaces.')
     : null;
 
   // One identity source feeds every identity-bound shell region, including the account row. The
@@ -578,8 +578,9 @@ function AppShellInner({
   // the shell owns the disclosure the same way it owns the offline and update notices.
   const outbox = useOutboxSummary();
   const hasQueuedWork = outbox.pending > 0 || outbox.stalled > 0;
+  // One indicator at a time: the unsent changes bar already says why they have not been sent.
   const standingNotice =
-    offline && !unavailable ? (
+    offline && !unavailable && !hasQueuedWork ? (
       <OfflineBanner online={offline.online} onRetry={offline.onRetry} />
     ) : null;
 

@@ -6,8 +6,9 @@ import type {
   LabelTemplateConversionReceipt,
 } from '@docket/work/work-template-contract';
 import { useQueryClient } from '@tanstack/react-query';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useSession } from '@/lib/auth-client';
-import { UserFacingError, userErrorMessage } from '@/lib/problem';
+import { UserFacingError } from '@/lib/problem';
 import { useConversionTransport, conversionReceiptDef } from './queries';
 import {
   conversionAttemptKey,
@@ -101,7 +102,7 @@ function useRecovery(
         if (valid)
           update({
             phase: 'unknown',
-            error: userErrorMessage(error, 'The saved request could not be checked.'),
+            error: failureMessage(error, 'The saved request could not be checked.'),
           });
       });
     return () => {
@@ -119,7 +120,7 @@ function usePerformer(scope: ConversionCommandScope | null, state: State, update
       update(await action());
     } catch (error) {
       update({
-        error: userErrorMessage(
+        error: failureMessage(
           error,
           'This action could not be completed. Your selection is still here.',
         ),
@@ -183,7 +184,7 @@ export function useConversionCommand(orgId: string, templateId: string, versionI
       clearConversionAttempt(scope);
       update({ ...initial(state.owner), phase: 'ready' });
     } catch (error) {
-      update({ error: userErrorMessage(error, 'Could not start another batch.') });
+      update({ error: failureMessage(error, 'Could not start another batch.') });
     }
   }
   return {

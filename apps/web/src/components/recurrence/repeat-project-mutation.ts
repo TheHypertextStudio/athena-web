@@ -57,6 +57,8 @@ export function useRepeatProjectMutation({
     creationMode,
   });
   const create = useApiMutation<{ id: string }, undefined>({
+    // The dialog says what failed.
+    failure: 'silent',
     mutationFn: async () => {
       setFailure(null);
       definitionSaved.current = false;
@@ -92,7 +94,6 @@ export function useRepeatProjectMutation({
       );
     },
     invalidateKeys: [queryKeys.processDefinitions(orgId), queryKeys.recurrenceSeries(orgId)],
-    failureTitle: 'Could not finish setup',
     onError: () => {
       setFailure(
         definitionSaved.current

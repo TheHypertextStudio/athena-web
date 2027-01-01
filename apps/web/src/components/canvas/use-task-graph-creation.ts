@@ -3,8 +3,8 @@
 /** Task creation retained outside the canvas undo and redo history. */
 import { useCallback, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { queryKeys, unwrap, useApiMutation } from '@/lib/query';
 
 import { type TaskGraphScope } from './scope';
@@ -29,6 +29,8 @@ export function useTaskGraphCreation(scope: TaskGraphScope): TaskGraphCreation {
   const { orgId } = scope;
   const [error, setError] = useState<string | null>(null);
   const mutation = useApiMutation<unknown, { parentTaskId: string; title: string }>({
+    // The canvas says what failed.
+    failure: 'silent',
     mutationFn: ({ parentTaskId, title }) =>
       unwrap(
         () =>
@@ -42,7 +44,7 @@ export function useTaskGraphCreation(scope: TaskGraphScope): TaskGraphCreation {
       setError(null);
     },
     onError: (cause) => {
-      setError(userErrorMessage(cause, 'Could not create the subtask.'));
+      setError(failureMessage(cause, 'Could not create the subtask.'));
     },
     invalidateKeys: [['org', orgId, 'task-graph'], queryKeys.tasks(orgId)],
   });

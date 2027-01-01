@@ -190,7 +190,7 @@ export async function enqueueRunGeneration(
       latest.leaseExpiresAt !== null &&
       latest.leaseExpiresAt.getTime() > now.getTime()
     ) {
-      throw new ConflictError('Session generation is already running');
+      throw new ConflictError('Session generation is already running', 'athena_busy');
     }
 
     if (current.executorKind === 'athena') {
@@ -214,7 +214,7 @@ export async function enqueueRunGeneration(
       /* v8 ignore next -- @preserve defensive: a bare count() aggregate with no GROUP BY always
          returns exactly one row, so `active` is never undefined and the `?? 0` fallback is dead */
       if ((active?.value ?? 0) >= limit) {
-        throw new ConflictError('Athena has reached the concurrent run limit');
+        throw new ConflictError('Athena has reached the concurrent run limit', 'athena_busy');
       }
     }
 
@@ -331,7 +331,7 @@ export async function claimQueuedRunGeneration(
       /* v8 ignore next -- @preserve defensive: a bare count() aggregate with no GROUP BY always
          returns exactly one row, so `active` is never undefined and the `?? 0` fallback is dead */
       if ((active?.value ?? 0) >= limit) {
-        throw new ConflictError('Athena has reached the concurrent run limit');
+        throw new ConflictError('Athena has reached the concurrent run limit', 'athena_busy');
       }
     }
 
@@ -428,7 +428,7 @@ export async function claimRunGeneration(
       latest.leaseExpiresAt !== null &&
       latest.leaseExpiresAt.getTime() > now.getTime()
     ) {
-      throw new ConflictError('Session generation is already running');
+      throw new ConflictError('Session generation is already running', 'athena_busy');
     }
 
     if (current.executorKind === 'athena') {
@@ -450,7 +450,7 @@ export async function claimRunGeneration(
       /* v8 ignore next -- @preserve defensive: a bare count() aggregate with no GROUP BY always
          returns exactly one row, so `active` is never undefined and the `?? 0` fallback is dead */
       if ((active?.value ?? 0) >= limit) {
-        throw new ConflictError('Athena has reached the concurrent run limit');
+        throw new ConflictError('Athena has reached the concurrent run limit', 'athena_busy');
       }
     }
 

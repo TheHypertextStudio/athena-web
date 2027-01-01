@@ -57,7 +57,10 @@ export const adminDiscountApplicationDecisionRoutes = new Hono<AppEnv>()
       const { staffUserId } = c.get('staffCtx');
       const { application, org } = await loadApplication(applicationId);
       if (application.status !== 'submitted') {
-        throw new ConflictError('Only a submitted application can request more information');
+        throw new ConflictError(
+          'Only a submitted application can request more information',
+          'application_closed',
+        );
       }
       const now = new Date();
       const [updated] = await db
@@ -108,7 +111,10 @@ export const adminDiscountApplicationDecisionRoutes = new Hono<AppEnv>()
       const { applicationId } = c.req.valid('param');
       const { application } = await loadApplication(applicationId);
       if (application.status !== 'submitted') {
-        throw new ConflictError('Only a submitted application can be approved');
+        throw new ConflictError(
+          'Only a submitted application can be approved',
+          'application_closed',
+        );
       }
       const preview = await previewApproval(application);
       const confirmation = await storeApprovalPreview(preview);
@@ -136,7 +142,10 @@ export const adminDiscountApplicationDecisionRoutes = new Hono<AppEnv>()
         return ok(c, AdminDiscountApprovalOut, await findExistingApproval(application, org));
       }
       if (application.status !== 'submitted') {
-        throw new ConflictError('Only a submitted application can be approved');
+        throw new ConflictError(
+          'Only a submitted application can be approved',
+          'application_closed',
+        );
       }
       const now = new Date();
       const preview = await loadApprovalPreview(confirmation, application);
@@ -172,7 +181,10 @@ export const adminDiscountApplicationDecisionRoutes = new Hono<AppEnv>()
       const { staffUserId } = c.get('staffCtx');
       const { application, org } = await loadApplication(applicationId);
       if (!['submitted', 'needs_information'].includes(application.status)) {
-        throw new ConflictError('This application already has a final decision');
+        throw new ConflictError(
+          'This application already has a final decision',
+          'already_answered',
+        );
       }
       const now = new Date();
       const [updated] = await db

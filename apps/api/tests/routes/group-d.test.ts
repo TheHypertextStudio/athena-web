@@ -685,7 +685,7 @@ describe('orgs router', () => {
       body: JSON.stringify({ name: 'Beta Org', slug: 'beta-team' }),
     });
     expect(second.status).toBe(409);
-    expect((await body<{ code: string }>(second)).code).toBe('conflict');
+    expect((await body<{ code: string }>(second)).code).toBe('public_name_taken');
   });
 
   it('GET /:orgId 404s for a non-member (existence-hiding)', async () => {

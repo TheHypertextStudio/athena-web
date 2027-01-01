@@ -7,7 +7,6 @@
  * Separated from `work-view-page.tsx` so the page reads as its layout rather than as its error
  * handling, and so each state's suppression rule lives with the state it suppresses.
  */
-import { InlineBanner } from '@docket/ui/components';
 import { RefreshCw } from '@docket/ui/icons';
 import {
   Button,
@@ -16,6 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
 import type { JSX } from 'react';
 
 /**
@@ -85,9 +85,11 @@ interface OperationFailureProps {
 function OperationFailure({ title, detail, onRetry }: OperationFailureProps): JSX.Element {
   return (
     <div className="px-3 py-2">
-      <InlineBanner tone="critical" title={title} action={{ label: 'Retry', onSelect: onRetry }}>
-        {detail}
-      </InlineBanner>
+      <FailureNotice
+        title={title}
+        detail={detail}
+        action={{ label: 'Try again', onSelect: onRetry }}
+      />
     </div>
   );
 }

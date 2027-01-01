@@ -11,6 +11,7 @@ import type { QueryKey } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
+import { failurePresentation } from '@/lib/failure-presentation';
 import { apiQueryOptions, unwrap, useApiMutation, useApiQuery } from '@/lib/query';
 
 import {
@@ -147,6 +148,11 @@ function replayFailureTitle(entry: CanvasHistoryEntry, direction: 'undo' | 'redo
   return `${replayActionName(entry)} was not ${direction === 'undo' ? 'undone' : 'restored'}`;
 }
 
+/** Why a canvas write was refused, or `fallback` when the failure says nothing more. */
+function failureDetail(error: unknown, fallback: string): string {
+  return failurePresentation(error, fallback).detail ?? fallback;
+}
+
 function replayNoticeDetail(
   entry: CanvasHistoryEntry,
   direction: 'undo' | 'redo',
@@ -192,6 +198,23 @@ function replayAccessDef(
   );
 }
 
+/** Send one object command. The canvas notice says what failed. */
+function useObjectCommand(orgId: string, invalidateKeys: readonly QueryKey[]) {
+  return useApiMutation<ObjectCommandResult, ObjectCommandRequest>({
+    failure: 'silent',
+    mutationFn: (request) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId']['object-commands'].$post(
+            { param: { orgId }, json: request },
+            { headers: { 'Idempotency-Key': request.commandId } },
+          ),
+        'Could not apply this change.',
+      ),
+    invalidateKeys,
+  });
+}
+
 /**
  * Bind the typed object-command endpoint to one graph route and scope.
  *
@@ -211,18 +234,7 @@ export function useCanvasCommandHistory(
   const [notice, setNotice] = useState<CanvasCommandNotice | null>(null);
   const replayInFlight = useRef(false);
   const applyReceipt = useCanvasReceiptApplier(onReceipt);
-  const mutation = useApiMutation<ObjectCommandResult, ObjectCommandRequest>({
-    mutationFn: (request) =>
-      unwrap(
-        () =>
-          api.v1.orgs[':orgId']['object-commands'].$post(
-            { param: { orgId }, json: request },
-            { headers: { 'Idempotency-Key': request.commandId } },
-          ),
-        'Could not apply this change.',
-      ),
-    invalidateKeys,
-  });
+  const mutation = useObjectCommand(orgId, invalidateKeys);
   const refresh = useCallback(() => {
     setVersion((current) => current + 1);
   }, []);
@@ -233,7 +245,6 @@ export function useCanvasCommandHistory(
   const redoReceipt = newestRedo?.receipt ?? null;
   const undoAccess = useApiQuery(replayAccessDef(orgId, scopeKey, 'undo', undoReceipt));
   const redoAccess = useApiQuery(replayAccessDef(orgId, scopeKey, 'redo', redoReceipt));
-
   const execute = useCallback(
     async (
       command: ObjectCommandIn,
@@ -255,10 +266,10 @@ export function useCanvasCommandHistory(
           tone: 'status',
         });
         return result;
-      } catch {
+      } catch (error) {
         setNotice({
-          title: 'Change failed',
-          detail: 'Your selection was kept',
+          title: 'That change was not applied',
+          detail: failureDetail(error, 'Your selection was kept'),
           offerUndo: false,
           tone: 'error',
         });
@@ -337,13 +348,13 @@ export function useCanvasCommandHistory(
           offerUndo: false,
           tone: 'status',
         });
-      } catch {
+      } catch (error) {
         // Put the untouched entry back on its original stack. The replay did not succeed, so the
         // opposite action must not become available over a receipt the server never applied.
         commandHistory.restoreFailedReplay(scopeKey, direction, entry);
         setNotice({
           title: replayFailureTitle(entry, direction),
-          detail: 'No collaborator changes were overwritten',
+          detail: failureDetail(error, 'No collaborator changes were overwritten'),
           offerUndo: false,
           tone: 'error',
         });

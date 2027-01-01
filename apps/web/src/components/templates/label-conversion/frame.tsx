@@ -1,7 +1,8 @@
 import { useEffect, useRef, type JSX, type ReactNode } from 'react';
 import { Button } from '@docket/ui/primitives';
-import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
+import { ImmersiveShell } from '@docket/ui/components';
 import { ChevronLeft } from '@docket/ui/icons';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import { useOptionalActiveOrg } from '@/components/active-org';
 import { workTemplateHref } from '../work-template-navigation';
@@ -53,9 +54,7 @@ export function ConversionFrame({
       <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 px-3 pb-6 sm:px-6">
         {command.error ? (
           <div ref={error} tabIndex={-1} className="outline-none">
-            <InlineBanner tone="critical" title="This change needs attention">
-              {command.error}
-            </InlineBanner>
+            <FailureNotice title="This change did not go through." detail={command.error} />
           </div>
         ) : null}
         {children}

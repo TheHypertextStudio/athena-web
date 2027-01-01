@@ -1,5 +1,5 @@
 /** Failure and refusal states for the canvas Properties editor. */
-import { InlineBanner } from '@docket/ui/components';
+import { FailureNotice } from '@/components/feedback';
 import { Text } from '@docket/ui/primitives';
 
 /** Props for {@link SourceError}. */
@@ -14,14 +14,7 @@ export interface SourceErrorProps {
 
 /** A property source that failed to load, kept beside the controls that still work. */
 export function SourceError({ message, retryLabel, onRetry }: SourceErrorProps): React.JSX.Element {
-  return (
-    <InlineBanner
-      tone="critical"
-      density="compact"
-      title={message}
-      action={{ label: retryLabel, onSelect: onRetry }}
-    />
-  );
+  return <FailureNotice title={message} action={{ label: retryLabel, onSelect: onRetry }} />;
 }
 
 /** Props for {@link SelectionIssue}. */

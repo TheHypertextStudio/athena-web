@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useActiveOrg } from '@/components/active-org';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
 import { PersonCreateConfirmation } from '@/components/people/person-create-confirmation';
 import { useAddPerson } from '@/components/people/people-queries';
-import { userErrorMessage } from '@/lib/problem';
 import type { MentionItem } from '@/lib/contracts/mention';
 import type { CreatePersonMentionChoice } from './mention-choice';
 
@@ -121,7 +121,7 @@ async function submitPersonCreation(
     setAttempt(null);
   } catch (caught) {
     if (alive.current && origin.current.revision === revision)
-      setError(userErrorMessage(caught, 'Could not add this person.'));
+      setError(failureMessage(caught, 'Could not add this person.'));
   } finally {
     busy.current = false;
   }

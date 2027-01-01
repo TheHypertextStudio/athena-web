@@ -16,10 +16,9 @@
 import type { HighlightsDayOut } from '../../lib/contracts/highlights';
 import { Skeleton, Stack, Text } from '@docket/ui/primitives';
 import { EntityList } from '@docket/ui/components';
+import { failureMessage } from '@/lib/failure-presentation';
 import Link from '@/components/docket-link';
 import type { JSX } from 'react';
-
-import { userErrorMessage } from '@/lib/problem';
 
 import { DayHighlightRow } from './day-highlight-row';
 import { joinLabels, sourceLabel, summarizeDay } from './highlight-view';
@@ -77,7 +76,7 @@ export function DayHighlights({ date, mode, headingLevel = 3 }: DayHighlightsPro
   if (query.isError) {
     return shell(
       <Text token="body-medium" tone="muted" role="alert">
-        {userErrorMessage(query.error, 'Could not load what happened today.')}
+        {failureMessage(query.error, 'Could not load what happened today.')}
       </Text>,
     );
   }

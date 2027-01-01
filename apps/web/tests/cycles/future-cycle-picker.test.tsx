@@ -21,6 +21,7 @@ vi.mock('../../src/lib/api', () => ({
 
 import { FutureCyclePicker } from '../../src/components/pickers/future-cycle-picker';
 import { jsonResponse } from '../support/http';
+import '../support/toaster';
 
 const CYCLES = [
   {
@@ -138,9 +139,7 @@ describe('FutureCyclePicker', () => {
     ensurePost.mockResolvedValue(jsonResponse(false, { code: 'conflict' }, 409));
     renderPicker();
     await openPicker(/Cycle — not set/i);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load future cycles. Try again.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load future cycles.');
     expect(screen.getByText('Sep 14 – Sep 20')).toBeTruthy();
   });
 });

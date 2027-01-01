@@ -20,8 +20,9 @@ import {
   Skeleton,
 } from '@docket/ui/primitives';
 import { Ellipsis, Filter as FilterIcon, Plus, X } from '@docket/ui/icons';
-import { EntityList, EntityListRow, EntitySelect, InlineBanner } from '@docket/ui/components';
+import { EntityList, EntityListRow, EntitySelect } from '@docket/ui/components';
 import { useId, useRef, useState, type JSX } from 'react';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import type { ReadyPlanningController } from './daily-planning-controller';
 import type { DailyWorkBrowserController } from './daily-work-browser-controller';
@@ -323,15 +324,9 @@ function BrowserStatus({
     );
   if (plan.searchQ.isError && !plan.searchQ.isFetchNextPageError)
     return (
-      <InlineBanner
-        tone="critical"
-        title="Could not load existing tasks."
-        action={{
-          label: 'Retry',
-          onSelect: () => {
-            void plan.searchQ.refetch();
-          },
-        }}
+      <FailureNotice
+        title="Existing tasks did not load."
+        action={{ label: 'Try again', onSelect: () => void plan.searchQ.refetch() }}
       />
     );
   if (count || plan.searchQ.hasNextPage) return null;
@@ -483,15 +478,10 @@ export function ExistingWorkBrowser({
         </Button>
       ) : null}
       {plan.searchQ.isFetchNextPageError ? (
-        <InlineBanner
-          tone="critical"
-          title="Could not load more tasks. Your selections are still here."
-          action={{
-            label: 'Retry',
-            onSelect: () => {
-              void plan.searchQ.fetchNextPage();
-            },
-          }}
+        <FailureNotice
+          title="More tasks did not load."
+          detail="Your selections are still here."
+          action={{ label: 'Try again', onSelect: () => void plan.searchQ.fetchNextPage() }}
         />
       ) : null}
     </section>

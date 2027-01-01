@@ -28,5 +28,5 @@ export async function rejectChangedProposal(
     .select({ id: sessionActivity.id })
     .from(sessionActivity)
     .where(and(eq(sessionActivity.id, action.id), eq(sessionActivity.approvalStatus, 'proposed')));
-  if (pending) throw new ConflictError('Proposal changed during review');
+  if (pending) throw new ConflictError('Proposal changed during review', 'changed_elsewhere');
 }

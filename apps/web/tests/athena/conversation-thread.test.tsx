@@ -62,6 +62,7 @@ import AthenaConversation, {
 } from '../../src/components/athena/athena-conversation';
 import type { PersonalAthenaSessionSummary } from '../../src/lib/athena/presentation';
 import type { PersonalAthenaTransport } from '../../src/lib/athena/query-defs';
+import '../support/toaster';
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -412,7 +413,7 @@ describe('AthenaConversation thread structure', () => {
     expect(scroller.querySelector('svg')).toBeNull();
   });
 
-  it('keeps a failed send visible in the thread with the draft available to retry', async () => {
+  it('says a send failed and keeps the draft to send again', async () => {
     chatGet.mockResolvedValue(okResponse(thread([])));
     personalPost.mockRejectedValue(new Error('network down'));
     renderConversation();
@@ -423,7 +424,6 @@ describe('AthenaConversation thread structure', () => {
 
     const failure = await screen.findByRole('alert');
     expect(failure).not.toHaveTextContent('network down');
-    expect(failure.closest('[data-slot="athena-thread"]')).not.toBeNull();
     expect(composer).toHaveValue('Plan my day');
   });
 

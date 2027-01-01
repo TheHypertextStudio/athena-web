@@ -147,7 +147,7 @@ describe('define_labels', () => {
       }),
     );
     expect(result.skipped).toEqual([
-      expect.objectContaining({ kind: 'label', title: 'bug', reason: 'conflict' }),
+      expect.objectContaining({ kind: 'label', title: 'bug', reason: 'name_in_use' }),
     ]);
     expect(result.changes.map((r) => r.title)).toEqual(['Chore']);
   });

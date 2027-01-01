@@ -488,13 +488,13 @@ describe('process materialization', () => {
     };
     await expect(
       createPublishedProcessDefinition(db, { organizationId, actorId, definition: invalidState }),
-    ).rejects.toThrow(/state.*not available/i);
+    ).rejects.toThrow(/status on that team/);
 
     const terminalState = bookClubDefinition();
     terminalState.tasks[0] = { ...assertDefined(terminalState.tasks[0]), state: 'done' };
     await expect(
       createPublishedProcessDefinition(db, { organizationId, actorId, definition: terminalState }),
-    ).rejects.toThrow(/non-terminal/i);
+    ).rejects.toThrow(/status that isn’t finished/);
 
     const [otherTeam] = await db
       .insert(team)
@@ -559,7 +559,7 @@ describe('process materialization', () => {
         definitionId: authored.definitionId,
         revision: bookClubDefinition('A revision that must not publish'),
       }),
-    ).rejects.toThrow(/archived.*cannot change/i);
+    ).rejects.toThrow('This template is archived.');
     await expect(
       updateProcessDefinitionMetadata(db, {
         organizationId,

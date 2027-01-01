@@ -1,8 +1,8 @@
 'use client';
 
 import { Button, Text } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
 import type { JSX } from 'react';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import type { DayData } from '@/components/daily-planning/daily-planning-controller';
 import {
@@ -22,15 +22,9 @@ export default function FocusDayContext({
   const day = useDailyPlanningDay(date, preferences.isSuccess);
   if (day.isError)
     return (
-      <InlineBanner
-        tone="critical"
-        title="Could not load today's context."
-        action={{
-          label: 'Retry',
-          onSelect: () => {
-            void day.refetch();
-          },
-        }}
+      <FailureNotice
+        title="Today’s context did not load."
+        action={{ label: 'Try again', onSelect: () => void day.refetch() }}
       />
     );
   const data = day.data;

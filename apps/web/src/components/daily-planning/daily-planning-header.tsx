@@ -5,6 +5,7 @@ import { InlineBanner } from '@docket/ui/components';
 import { Button } from '@docket/ui/primitives';
 import { ChevronLeft } from '@docket/ui/icons';
 import { addDays } from '@docket/planning/zoned-time';
+import { FailureNotice } from '@/components/feedback';
 import { formatDay } from '@/components/date-picker';
 import { PageHeader, PageHeading, PageTitle } from '@/components/views/page-layout';
 import type { JSX, ReactNode } from 'react';
@@ -177,17 +178,22 @@ function RecoveryControls({
         />
       ) : null}
       {plan.error ? (
-        <InlineBanner
-          tone="critical"
+        <FailureNotice
           title={plan.error}
-          action={{
-            label: plan.conflict ? 'Review saved plan' : 'Retry',
-            onSelect: () => {
-              if (plan.confirming || plan.isMovingTask()) return;
-              if (plan.conflict) void plan.reviewSavedDraft();
-              else void plan.persist(plan.draft, plan.stage, plan.revision).catch(() => undefined);
-            },
-          }}
+          action={
+            plan.confirming || plan.isMovingTask()
+              ? undefined
+              : {
+                  label: plan.conflict ? 'Review saved plan' : 'Try again',
+                  onSelect: () => {
+                    if (plan.conflict) void plan.reviewSavedDraft();
+                    else
+                      void plan
+                        .persist(plan.draft, plan.stage, plan.revision)
+                        .catch(() => undefined);
+                  },
+                }
+          }
         />
       ) : null}
     </fieldset>

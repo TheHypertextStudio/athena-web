@@ -113,7 +113,7 @@ export default function RecoverPage(): JSX.Element {
       }
       setPhase('enroll');
     } catch {
-      setError('Docket could not verify that recovery code. Try again.');
+      setError('Your code wasn’t checked. Check your connection and try again.');
     } finally {
       setPending(false);
     }

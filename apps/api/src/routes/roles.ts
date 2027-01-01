@@ -282,7 +282,7 @@ Deleting a custom role also removes permissions granted through that role and cl
           .limit(1);
         const target = existing[0];
         if (!target) throw new NotFoundError('Role not found');
-        if (target.isSystem) throw new ConflictError('Cannot delete a system role');
+        if (target.isSystem) throw new ConflictError('Cannot delete a system role', 'system_role');
 
         // Deleting the role sets these foreign keys to null. Capture the members now so the
         // post-commit invalidation can still address the sessions whose tools just changed.

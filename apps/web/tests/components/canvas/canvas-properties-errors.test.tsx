@@ -70,6 +70,7 @@ vi.mock('@/lib/use-fiscal-year-start-month', () => ({
 }));
 
 import CanvasPropertiesEditor from '@/components/canvas/canvas-properties-editor';
+import '../../support/toaster';
 
 const task: Extract<CanvasPropertySnapshot, { kind: 'task' }> = {
   kind: 'task',
@@ -97,17 +98,17 @@ beforeEach(() => {
 });
 
 describe('canvas Properties source failures', () => {
-  it('shows owned errors with retry actions without disabling unrelated scalars', () => {
+  it('shows owned errors with retry actions without disabling unrelated scalars', async () => {
     render(<CanvasPropertiesEditor snapshots={[task]} />);
 
-    expect(screen.getByText('Could not load some property choices.')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load some property choices.')).toBeInTheDocument();
     expect(screen.getByText('Could not load statuses.')).toBeInTheDocument();
     expect(screen.getByText('Could not load estimation settings.')).toBeInTheDocument();
     expect(screen.queryByText('Estimation is disabled for this workspace.')).toBeNull();
     expect(screen.getByRole('button', { name: /Priority/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Assignee/ })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry property choices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry property choices' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retry statuses' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retry estimation settings' }));
     expect(sources.retryOptions).toHaveBeenCalledOnce();

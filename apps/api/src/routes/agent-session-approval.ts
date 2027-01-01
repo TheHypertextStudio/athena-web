@@ -75,7 +75,7 @@ async function settleLatticeDecision(
       .set({ approvalStatus: 'rejected' })
       .where(and(eq(sessionActivity.id, action.id), eq(sessionActivity.approvalStatus, 'proposed')))
       .returning();
-    if (!rejected) throw new ConflictError('Activity is not a proposed action');
+    if (!rejected) throw ConflictError.refused('already_answered');
     await insertAuditEvents(tx, 'reject_action', {
       organizationId: delegation.organizationId,
       actorId: null,
@@ -221,7 +221,7 @@ async function settleLatticeDecision(
     })
     .where(and(eq(sessionActivity.id, action.id), eq(sessionActivity.approvalStatus, 'proposed')))
     .returning();
-  if (!applied) throw new ConflictError('Activity is not a proposed action');
+  if (!applied) throw ConflictError.refused('already_answered');
   await insertAuditEvents(tx, 'approve_action', {
     organizationId: delegation.organizationId,
     actorId: ownerActor?.id ?? null,
@@ -403,7 +403,7 @@ export async function resolveAction(
       .limit(1);
     const session = assertSessionContext(sessionRows[0], orgId);
     if (session.status !== 'awaiting_approval') {
-      throw new ConflictError('Session is not awaiting approval');
+      throw ConflictError.refused('already_answered');
     }
 
     const pending = await tx
@@ -419,14 +419,14 @@ export async function resolveAction(
       .orderBy(desc(sessionActivity.createdAt))
       .limit(1);
     const action = pending[0];
-    if (!action) throw new ConflictError('No proposed action awaiting approval');
+    if (!action) throw ConflictError.refused('already_answered');
 
     const [decided] = await tx
       .update(sessionActivity)
       .set({ approvalStatus: decision })
       .where(and(eq(sessionActivity.id, action.id), eq(sessionActivity.approvalStatus, 'proposed')))
       .returning({ id: sessionActivity.id });
-    if (!decided) throw new ConflictError('No proposed action awaiting approval');
+    if (!decided) throw ConflictError.refused('already_answered');
     const nextStatus = decision === 'approved' ? 'running' : 'canceled';
     const [updated] = await tx
       .update(agentSession)
@@ -494,7 +494,7 @@ export async function decideActivity(
     const target = targetRows[0];
     if (!target) throw new NotFoundError('Activity not found');
     if (target.type !== 'action' || target.approvalStatus !== 'proposed') {
-      throw new ConflictError('Activity is not a proposed action');
+      throw ConflictError.refused('already_answered');
     }
     if (session.executionSurface === 'lattice') {
       return await settleLatticeDecision(tx, session, target, decision.decision);
@@ -538,7 +538,7 @@ export async function decideActivity(
       if (!decidedRow) {
         await rejectChangedProposal(tx, action);
         if (action.id === activityId) {
-          throw new ConflictError('Activity is not a proposed action');
+          throw ConflictError.refused('already_answered');
         }
         continue;
       }
@@ -761,7 +761,7 @@ export async function replyToElicitation(
         .from(sessionActivity)
         .where(and(eq(sessionActivity.sessionId, sessionId), eq(sessionActivity.type, 'response')));
       if (priorResponses.some((response) => response.body['toolUseId'] === toolUseId)) {
-        throw new ConflictError('Elicitation already has a reply');
+        throw ConflictError.refused('already_answered');
       }
     }
 

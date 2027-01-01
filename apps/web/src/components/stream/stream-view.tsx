@@ -24,7 +24,7 @@ import { Activity } from '@docket/ui/icons';
 import { Badge, Button, Surface } from '@docket/ui/primitives';
 import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { LoadFailure, PartialLoadBanner } from '@/components/feedback';
+import { LoadFailure, PartialLoadNotice } from '@/components/feedback';
 import {
   type FieldCatalog,
   type ViewFilterTerm,
@@ -208,12 +208,10 @@ export function StreamView(props: StreamViewProps): JSX.Element {
         ) : null}
 
         {props.error !== null && props.events.length > 0 ? (
-          <div className="pb-4">
-            <PartialLoadBanner
-              title="Could not refresh the activity stream"
-              onRetry={props.onRetry}
-            />
-          </div>
+          <PartialLoadNotice
+            title="Could not refresh the activity stream"
+            onRetry={props.onRetry}
+          />
         ) : null}
 
         {props.error !== null && props.events.length === 0 ? (

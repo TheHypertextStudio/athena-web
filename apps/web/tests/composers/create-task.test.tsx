@@ -109,6 +109,7 @@ import { UserFacingError } from '../../src/lib/problem';
 import { queryKeys } from '../../src/lib/query';
 import { firstJson, jsonResponse, statusMessages } from '../support/http';
 import { seededQueryClient } from '../support/seeded-query-client';
+import '../support/toaster';
 
 // Branded ids (ActorId / ProjectId / TeamId / LabelId) are ULIDs, so the composer's `*.parse(...)`
 // guards only accept the canonical 26-char Crockford-base32 shape. Use valid ULIDs throughout.

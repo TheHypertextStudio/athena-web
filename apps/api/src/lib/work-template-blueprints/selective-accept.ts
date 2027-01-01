@@ -105,7 +105,8 @@ export async function applySelectiveAssignment(
   ]);
   const after = await readBlueprintWork(tx, caller.orgId, { kind, id });
   const before = review.snapshot.rowsByRef.get(`${kind}:${id}`);
-  if (!before || after.kind === 'milestone') throw new ConflictError('Reviewed root changed.');
+  if (!before || after.kind === 'milestone')
+    throw new ConflictError('Reviewed root changed.', 'changed_elsewhere');
   const changes = selectiveReceiptChanges([
     ...inserted.changes,
     ...existing.changes,
@@ -137,7 +138,8 @@ export async function applySelectiveAssignment(
     summary: review.preview.mode === 'update' ? 'Updated template' : 'Changed template',
     changes,
   });
-  if (!after.row.blueprintState) throw new ConflictError('Reviewed root state changed.');
+  if (!after.row.blueprintState)
+    throw new ConflictError('Reviewed root state changed.', 'changed_elsewhere');
   await tx
     .update(workTables[kind])
     .set({ blueprintState: { ...after.row.blueprintState, lastApplicationChangeSetId: receipt } })

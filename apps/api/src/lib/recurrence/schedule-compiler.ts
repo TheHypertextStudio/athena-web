@@ -165,13 +165,13 @@ function assertAcceptedSelection(
     accepted &&
     (accepted.kind !== draft.root.kind || accepted.workTypeId !== draft.template.workTypeId)
   )
-    throw new ConflictError('The accepted schedule selection changed.');
+    throw new ConflictError('The accepted schedule selection changed.', 'changed_elsewhere');
   if (
     accepted &&
     draft.template.selection.kind === 'pinned' &&
     accepted.versionId !== draft.template.selection.workTypeVersionId
   )
-    throw new ConflictError('The accepted schedule pin changed.');
+    throw new ConflictError('The accepted schedule pin changed.', 'changed_elsewhere');
 }
 function projectDestination(
   specified: string | null | undefined,
@@ -226,15 +226,15 @@ export function compileScheduleCommand(input: CompileScheduleCommand): WorkCreat
   BlueprintCivilDate.parse(input.runDate);
   const document = parseScheduleDocument(input.document);
   if (document.kind === 'forest' && document.state !== 'published')
-    throw new ConflictError('Publish the schedule before running it.');
+    throw new ConflictError('Publish the schedule before running it.', 'not_published');
   const roots = scheduleDocumentRoots(document).map(({ key, draft }) => ({
     key,
     command: compileRoot(input, key, draft),
   }));
   const first = roots[0];
-  if (!first) throw new ConflictError('The schedule has no selected work.');
+  if (!first) throw new ConflictError('The schedule has no selected work.', 'nothing_selected');
   if (input.acceptedRoots && input.acceptedRoots.length !== roots.length)
-    throw new ConflictError('The accepted schedule roots changed.');
+    throw new ConflictError('The accepted schedule roots changed.', 'changed_elsewhere');
   return {
     roots,
     edges: document.kind === 'forest' ? document.dependencies : [],
@@ -260,7 +260,7 @@ export function scheduleNodeOverrides(
     if (node?.kind !== override.kind)
       throw new ConflictError('A schedule override requires a selected matching template step.');
     const context = assignments[index + 1];
-    if (!context) throw new ConflictError('The schedule override changed.');
+    if (!context) throw new ConflictError('The schedule override changed.', 'changed_elsewhere');
     const fields = override.fields
       ? Object.fromEntries(
           Object.entries(override.fields).filter(([, value]) => value !== undefined),

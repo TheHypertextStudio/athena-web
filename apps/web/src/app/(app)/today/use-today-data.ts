@@ -4,12 +4,12 @@ import type { HubTodayOut } from '../../../lib/contracts/hub';
 import { useContextState } from '@docket/ui/components';
 import { useMemo } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { useActiveOrg } from '@/components/active-org';
 import { dateKeyForInstant, useHydratedScheduleTimezone } from '@/components/scheduling';
 import { api } from '@/lib/api';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { todayISODate } from '@/lib/today';
-import { userErrorMessage } from '@/lib/problem';
 
 /** All data + state the Today page needs from the data layer. */
 export interface TodayPageData {
@@ -65,7 +65,7 @@ export function useTodayData(): TodayPageData {
   return {
     data,
     loading: todayQ.isPending,
-    error: todayQ.error ? userErrorMessage(todayQ.error, 'Could not load today.') : null,
+    error: todayQ.error ? failureMessage(todayQ.error, 'Could not load today.') : null,
     refetch: () => {
       void todayQ.refetch();
     },

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TemplateEditorDialog } from '@/components/templates/template-editor';
+import '../support/toaster';
 
 vi.mock('@/components/pickers/use-composer-options', () => ({
   useComposerOptions: () => ({

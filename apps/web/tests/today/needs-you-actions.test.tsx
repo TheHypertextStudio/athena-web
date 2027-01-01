@@ -208,7 +208,7 @@ it('puts the row back when the defer fails', async () => {
   open([review], [task]);
   await choose('Until tomorrow morning');
 
-  expect(await screen.findByText('Something went wrong on our side.')).toBeInTheDocument();
+  expect(await screen.findByText('Could not defer that.')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Needs attention/ })).toBeInTheDocument();
 });
 

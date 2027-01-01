@@ -188,7 +188,7 @@ describe('POST / and PATCH /:id — resolveActorConnectorIdentity failure is sur
     expect(problem.code).toBe('account_selection_required');
   });
 
-  it('POST / with a non-linear provider + explicit externalAccountId: plain "conflict" (not account_selection_required)', async () => {
+  it('POST / with a non-linear provider + explicit externalAccountId: provider_account_unlinked (not account_selection_required)', async () => {
     const { orgId } = await seedBaseOrg(db, schema);
     const userId = await seedUserWithHub(db, schema, 'NoGtasksLink2');
     const actorId = await addMember(db, schema, orgId, userId, 'member');
@@ -204,7 +204,7 @@ describe('POST / and PATCH /:id — resolveActorConnectorIdentity failure is sur
     });
     expect(res.status).toBe(409);
     const problem = await body<{ code?: string }>(res);
-    expect(problem.code).toBe('conflict');
+    expect(problem.code).toBe('provider_account_unlinked');
   });
 
   it('PATCH /:id with a new externalAccountId: 409 when that account is not linked to the actor', async () => {

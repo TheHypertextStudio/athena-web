@@ -157,7 +157,10 @@ One request can create at most 400 cycle windows. Use adjacent date ranges to cr
       const body = c.req.valid('json');
       const teamRow = await loadTeam(orgId, body.teamId);
       if (await hasActiveLinkedCycle(orgId, teamRow.id)) {
-        throw new ConflictError('Cycle cadence is managed by its provider');
+        throw new ConflictError(
+          'Cycle cadence is managed by its provider',
+          'cycle_managed_by_provider',
+        );
       }
 
       const fromDate = body.fromDate ?? teamRow.cycleCadenceAnchor;

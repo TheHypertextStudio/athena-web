@@ -26,6 +26,7 @@ import type {
 import type { TeamOut } from '../../lib/contracts/team';
 import { oauthScopesForConnector } from '@docket/identity-access/google-oauth-contract';
 import { useQueryClient } from '@tanstack/react-query';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useAppRouter as useRouter } from '@/lib/interactions/navigation';
 import { useAppSearchParams } from '@/lib/app-location';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -34,7 +35,7 @@ import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { fetchAllIntegrations, fetchAllTeams } from '@/lib/org-collection-pages';
 import { useAuthenticationRecovery } from '@/components/authentication-interlock';
-import { UserFacingError, userErrorMessage } from '@/lib/problem';
+import { UserFacingError } from '@/lib/problem';
 import { connectorAvailable, connectorOAuthConfigured, usePublicConfig } from '@/lib/public-config';
 import {
   apiQueryOptions,
@@ -298,7 +299,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
         await refreshIntegrations();
         await finishConnection(created.id, provider, externalAccountId !== undefined);
       } catch (err) {
-        setActionError(provider, userErrorMessage(err, 'Could not connect this integration.'));
+        setActionError(provider, failureMessage(err, 'Could not connect this integration.'));
       } finally {
         setBusyProvider(null);
       }
@@ -322,7 +323,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
       try {
         await finishConnection(existing.id, existing.provider, existing.status === 'pending');
       } catch (err) {
-        setActionError(existing.id, userErrorMessage(err, 'Could not reconnect this integration.'));
+        setActionError(existing.id, failureMessage(err, 'Could not reconnect this integration.'));
       } finally {
         setBusyProvider(null);
       }
@@ -352,10 +353,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
         router.replace(window.location.pathname);
       },
       onError: (err: unknown) => {
-        setActionError(
-          verifyReturnId,
-          userErrorMessage(err, 'Could not validate this connection.'),
-        );
+        setActionError(verifyReturnId, failureMessage(err, 'Could not validate this connection.'));
       },
     });
   }, [verifyReturnId, router, setActionError]);
@@ -390,7 +388,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
     onError: (err: unknown, id: string) => {
       setSyncingId(null);
       const provider = integrations.find((i) => i.id === id)?.provider;
-      if (provider) setActionError(provider, userErrorMessage(err, 'Sync failed.'));
+      if (provider) setActionError(provider, failureMessage(err, 'Sync failed.'));
     },
     invalidateKeys: [queryKeys.integrations(orgId)],
     failure: 'silent',
@@ -411,7 +409,7 @@ export function useIntegrationsData(orgId: string): IntegrationsData {
       setDisconnectingId(null);
       const provider = integrations.find((i) => i.id === id)?.provider;
       if (provider) {
-        setActionError(provider, userErrorMessage(err, 'Could not disconnect this integration.'));
+        setActionError(provider, failureMessage(err, 'Could not disconnect this integration.'));
       }
     },
     invalidateKeys: [queryKeys.integrations(orgId)],

@@ -191,7 +191,7 @@ describe('resolveAction — session-level decisions', () => {
     const fixture = await seedFixture('not-awaiting');
     const sessionId = await seedSession(fixture, 'running');
     await expect(resolveAction(fixture.orgId, sessionId, 'rejected')).rejects.toThrow(
-      'Session is not awaiting approval',
+      'Someone already answered this.',
     );
   });
 
@@ -258,6 +258,6 @@ describe('replyToElicitation — duplicate replies', () => {
     await replyToElicitation(fixture.orgId, sessionId, elicitationId, 'The first one.');
     await expect(
       replyToElicitation(fixture.orgId, sessionId, elicitationId, 'Changed my mind.'),
-    ).rejects.toThrow('Elicitation already has a reply');
+    ).rejects.toThrow('Someone already answered this.');
   });
 });

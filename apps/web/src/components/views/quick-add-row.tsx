@@ -23,11 +23,10 @@
  * entering two names that both fail leaves both of them on screen — putting them back one at a time
  * into a single box means the second one silently overwrites nothing and is simply lost.
  */
+import { failureMessage } from '@/lib/failure-presentation';
 import { InlineBanner } from '@docket/ui/components';
 import { Plus } from '@docket/ui/icons';
 import { type JSX, useRef, useState } from 'react';
-
-import { userErrorMessage } from '@/lib/problem';
 
 /** Props for {@link QuickAddRow}. */
 export interface QuickAddRowProps {
@@ -76,7 +75,7 @@ export function QuickAddRow({
   /** Submit one captured name, parking it as retryable if the server refuses. */
   const submit = (submitted: string): void => {
     void onAdd(submitted).catch((caught: unknown) => {
-      const reason = userErrorMessage(caught, `Could not add that ${noun}.`);
+      const reason = failureMessage(caught, `Could not add that ${noun}.`);
       setRefused((current) => [...current, { key: nextKey.current++, value: submitted, reason }]);
     });
   };

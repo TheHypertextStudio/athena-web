@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EstimateTimePickerOverlay } from '@/components/pickers/estimate-time-picker-overlay';
 import type { EstimateTimePickerRequest } from '@/components/pickers/picker-overlay';
 import { makeQueryWrapper } from '../../support/query';
+import '../../support/toaster';
 
 const { TASK_GET, TASK_PATCH, PRESENT_FAILURE } = vi.hoisted(() => ({
   TASK_GET: vi.fn(),

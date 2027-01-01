@@ -35,13 +35,13 @@ import type { PopoverVirtualAnchor } from '@docket/ui/primitives';
 import { useQueries } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState, type JSX } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { objectKey } from '@/lib/actions';
 import { api } from '@/lib/api';
-import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
+import { OverlayFailureNotice } from '@/components/pickers/overlay-failure-notice';
 import { labelOptions } from '@/components/pickers/options';
 import { labelsDef, useCreateLabel } from '@/components/labels/queries';
 import { taskDetailDef } from '@/lib/use-task-detail';
-import { userErrorMessage } from '@/lib/problem';
 import { queryKeys, unwrap, useApiListQuery, useApiMutation } from '@/lib/query';
 
 import { usePickerAnchor, type LabelPickerRequest } from './picker-overlay';
@@ -80,6 +80,23 @@ export function resolveCloseFocusTarget(anchor: PopoverVirtualAnchor | null): HT
   if (!(anchor instanceof HTMLElement)) return null;
   const grid = anchor.closest<HTMLElement>('[role="grid"], [role="treegrid"]');
   return grid ?? anchor;
+}
+
+/** The write behind each toggle. The picker says what failed, so the mutation stays quiet. */
+function useApplyLabels(orgId: string) {
+  return useApiMutation<TaskOut, ApplyLabelsVariables>({
+    failure: 'silent',
+    mutationFn: ({ taskId, labelIds }) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId'].tasks[':id'].$patch({
+            param: { orgId, id: taskId },
+            json: { labels: labelIds.map((id) => LabelId.parse(id)) },
+          }),
+        WRITE_ERROR_FALLBACK,
+      ),
+    invalidateKeys: [['org', orgId, 'task-graph'], queryKeys.tasks(orgId)],
+  });
 }
 
 /** The popover {@link PickerOverlayProvider} mounts while a labels request is open. */
@@ -129,18 +146,7 @@ export function LabelPickerOverlay({ request, onClose }: LabelPickerOverlayProps
 
   const [writeError, setWriteError] = useState<string | null>(null);
 
-  const applyLabelsMutation = useApiMutation<TaskOut, ApplyLabelsVariables>({
-    mutationFn: ({ taskId, labelIds }) =>
-      unwrap(
-        () =>
-          api.v1.orgs[':orgId'].tasks[':id'].$patch({
-            param: { orgId, id: taskId },
-            json: { labels: labelIds.map((id) => LabelId.parse(id)) },
-          }),
-        WRITE_ERROR_FALLBACK,
-      ),
-    invalidateKeys: [['org', orgId, 'task-graph'], queryKeys.tasks(orgId)],
-  });
+  const applyLabelsMutation = useApplyLabels(orgId);
 
   const applyToggle = useCallback(
     (labelId: string) => {
@@ -180,7 +186,7 @@ export function LabelPickerOverlay({ request, onClose }: LabelPickerOverlayProps
               reverted.set(key, previous);
               return reverted;
             });
-            setWriteError(userErrorMessage(error, WRITE_ERROR_FALLBACK));
+            setWriteError(failureMessage(error, WRITE_ERROR_FALLBACK));
           }
         }),
       );
@@ -212,9 +218,9 @@ export function LabelPickerOverlay({ request, onClose }: LabelPickerOverlayProps
   const anchorRef = useRef<PopoverVirtualAnchor | null>(capturedAnchor.virtual);
 
   const readError = detailFailed
-    ? userErrorMessage(detailResults.find((r) => r.isError)?.error, DETAIL_ERROR_FALLBACK)
+    ? failureMessage(detailResults.find((r) => r.isError)?.error, DETAIL_ERROR_FALLBACK)
     : labelsQ.isError
-      ? userErrorMessage(labelsQ.error, LABELS_ERROR_FALLBACK)
+      ? failureMessage(labelsQ.error, LABELS_ERROR_FALLBACK)
       : null;
 
   // placeholder: the workspace's labels, and which of them this record carries.
@@ -238,9 +244,9 @@ export function LabelPickerOverlay({ request, onClose }: LabelPickerOverlayProps
           }
         }}
       >
-        {writeError ? <OverlayErrorBanner title={writeError} /> : null}
+        {writeError ? <OverlayFailureNotice title={writeError} /> : null}
         {readError ? (
-          <OverlayErrorBanner title={readError} />
+          <OverlayFailureNotice title={readError} />
         ) : localCurrent === null ? (
           <div className="flex flex-col gap-1.5 p-1.5" aria-hidden="true">
             <Skeleton className="h-8 w-full rounded-md" />

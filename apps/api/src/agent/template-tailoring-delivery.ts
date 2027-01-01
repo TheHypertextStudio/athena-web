@@ -88,7 +88,8 @@ export async function deliverTailoredRequest(
 ): Promise<z.infer<typeof TemplateTailoringStatus>> {
   const session = await ownedRequest(caller, sessionId);
   if (session.status !== 'pending') return tailoringStatus(caller, sessionId);
-  if (!(await tailoredSessionAuthorized(session))) throw new ConflictError('Saved context changed');
+  if (!(await tailoredSessionAuthorized(session)))
+    throw new ConflictError('Saved context changed', 'changed_elsewhere');
   try {
     const admission = await admitAthenaGeneration(session, { runnableStatuses: ['pending'] });
     if (admission.mode === 'sync') await driveSession(caller.orgId, session.id);
@@ -104,7 +105,8 @@ export async function retryTailoredRequest(
   sessionId: string,
 ): Promise<z.infer<typeof TemplateTailoringStatus>> {
   const session = await ownedRequest(caller, sessionId);
-  if (!(await tailoredSessionAuthorized(session))) throw new ConflictError('Saved context changed');
+  if (!(await tailoredSessionAuthorized(session)))
+    throw new ConflictError('Saved context changed', 'changed_elsewhere');
   if (session.status === 'pending') return deliverTailoredRequest(caller, sessionId);
   if (session.status === 'failed')
     await postReplyAndResume(

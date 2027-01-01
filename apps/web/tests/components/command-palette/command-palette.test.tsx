@@ -16,6 +16,7 @@ import {
 } from '@/components/command-palette/page-commands';
 import { SignOutCleanupError } from '@/lib/sign-out';
 import { makeQueryWrapper } from '../../support/query';
+import '../../support/toaster';
 
 afterEach(() => {
   vi.restoreAllMocks();

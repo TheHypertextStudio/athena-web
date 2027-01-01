@@ -262,10 +262,10 @@ export function createPhoneNumberRoutes(
 
         const existing = await loadByValue(userId, e164);
         if (existing?.status === 'verified') {
-          throw new ConflictError('This number is already verified on your account.');
+          throw ConflictError.refused('phone_number_verified');
         }
         if (existing?.status === 'blocked') {
-          throw new ConflictError('This number cannot be used.');
+          throw ConflictError.refused('phone_number_unavailable');
         }
 
         const row =
@@ -302,9 +302,9 @@ export function createPhoneNumberRoutes(
         const userId = requireUserId(c);
         const row = await requireOwned(userId, c.req.valid('param').id);
         if (row.status !== 'verified' || !row.callingEnabled) {
-          throw new ConflictError('Turn on calling for this verified number first.');
+          throw ConflictError.refused('calling_off');
         }
-        if (!deps) throw new ConflictError('Phone callbacks are not available right now.');
+        if (!deps) throw ConflictError.refused('not_set_up');
         const authorization = await createDocketCallbackAuthorization(row);
         const started = await startCallbackAuthorization(
           authorization.id,
@@ -333,9 +333,7 @@ export function createPhoneNumberRoutes(
         const userId = requireUserId(c);
         requireVerificationAvailable(c, deps);
         const row = await requireOwned(userId, c.req.valid('param').id);
-        if (row.status !== 'pending') {
-          throw new ConflictError('This number is not awaiting verification.');
-        }
+        if (row.status !== 'pending') throw notAwaitingCode(row);
         let verification: PhoneVerificationService;
         try {
           verification = createVerification();
@@ -383,7 +381,7 @@ export function createPhoneNumberRoutes(
         if (enabled) requireFreshSession(c);
         const row = await requireOwned(userId, c.req.valid('param').id);
         if (row.status !== 'verified') {
-          throw new ConflictError('Verify this number before turning calling on.');
+          throw ConflictError.refused('number_unverified');
         }
         const [updated] = await db
           .update(phoneNumber)
@@ -419,6 +417,13 @@ export function createPhoneNumberRoutes(
     );
 }
 
+/** Why a number that is not pending takes no code: it is blocked, or already verified. */
+function notAwaitingCode(row: PhoneNumberRow): ConflictError {
+  return ConflictError.refused(
+    row.status === 'blocked' ? 'phone_number_unavailable' : 'phone_number_verified',
+  );
+}
+
 /** Issue a challenge and project it, or translate the limit that refused it. */
 async function issue(
   verification: PhoneVerificationService,
@@ -430,6 +435,7 @@ async function issue(
       result.refusal === 'resend-too-soon'
         ? 'A code was just sent. Wait a moment before asking for another.'
         : 'Too many codes have been sent to this number. Try again later.',
+      result.refusal === 'resend-too-soon' ? 'code_recently_sent' : 'code_send_limit',
     );
   }
   // The same limits ride on the embedded number too, so a client can treat a just-issued challenge
@@ -455,16 +461,17 @@ function refusalToError(
 ): ApiError {
   switch (refusal) {
     case 'no-challenge':
-      return new ConflictError('Ask for a new code, then enter it here.');
+      return ConflictError.refused('code_expired');
     case 'expired':
-      return new ConflictError('That code has expired. Ask for a new one.');
+      return ConflictError.refused('code_expired');
     case 'attempts-exhausted':
-      return new ConflictError('Too many incorrect codes. Ask for a new one.');
+      return ConflictError.refused('code_attempts_used');
     case 'wrong-code':
       return new ConflictError(
         remaining === 1
           ? 'That code is not right. One more try before you need a new code.'
           : `That code is not right. ${String(remaining)} tries left.`,
+        'code_wrong',
       );
     case 'provider-unavailable':
       return new PhoneVerificationUnavailableError();

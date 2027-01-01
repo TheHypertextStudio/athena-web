@@ -5,9 +5,9 @@ import type {
   WorkTemplateCopyUndoResult,
 } from '@docket/work/template-gallery-contract';
 import { Button, Surface } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
 import Link from '@/components/docket-link';
 import { workTemplateHref } from '../work-template-navigation';
-import { InlineBanner } from '@docket/ui/components';
 
 /** Actual aggregate reversal state; a click alone never marks a persisted copy undone. */
 export interface GalleryBundleUndoState {
@@ -45,9 +45,7 @@ export function GalleryBundleUndo({
         </div>
       ) : null}
       {state.error ? (
-        <InlineBanner tone="critical" title="Could not undo this copy">
-          {state.error}
-        </InlineBanner>
+        <FailureNotice title="This copy was not undone." detail={state.error} />
       ) : null}
       {state.outcome?.retained.length ? (
         <Surface as="section" shape="medium" tone="well" pad="comfortable">

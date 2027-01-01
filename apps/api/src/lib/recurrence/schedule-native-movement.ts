@@ -25,7 +25,7 @@ export async function moveNativeScheduleOccurrence(
   BlueprintCivilDate.parse(input.scheduledFor);
   const before = await authorizeNativeScheduleOccurrence(tx, input);
   if (before.occurrence.externalOccurrenceKey !== input.externalOccurrenceKey)
-    throw new ConflictError('Calendar occurrence binding changed');
+    throw new ConflictError('Calendar occurrence binding changed', 'changed_elsewhere');
   if (before.occurrence.scheduledFor === input.scheduledFor) return [];
   if (before.occurrence.status === 'completed' || before.occurrence.status === 'canceled')
     return [];

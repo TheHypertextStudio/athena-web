@@ -14,6 +14,7 @@ import type { GraphOut } from '@docket/work/task-model';
 import { type Edge, type Node } from '@xyflow/react';
 import { useMemo } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { unknownStatus, type WorkStatusDisplay } from '@/components/entity-display/work-status';
 import { useStatusRegistry } from '@/components/statuses/status-registry';
 import { api } from '@/lib/api';
@@ -25,7 +26,6 @@ import { computeInsights } from './graph-insight';
 import { type TaskGraphScope, taskGraphScopeKey } from './scope';
 import type { ResolvedAssignee, TaskNodeData } from './task-node';
 import type { CanvasDensity } from './use-dagre-layout';
-import { userErrorMessage } from '@/lib/problem';
 
 export type { TaskGraphScope } from './scope';
 
@@ -206,7 +206,7 @@ export function useTaskGraph(
     edges,
     isLoading: q.isLoading,
     error: q.isError
-      ? userErrorMessage(q.error, 'Could not load the task graph.') ||
+      ? failureMessage(q.error, 'Could not load the task graph.') ||
         'Could not load the task graph.'
       : null,
     isEmpty: !q.isLoading && nodes.length === 0,

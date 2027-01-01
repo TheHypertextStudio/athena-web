@@ -69,7 +69,7 @@ import { useDefaultedStatus } from '@/components/entity-display/use-work-status'
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { templatePatch } from '@/components/templates/queries';
 import { useSession } from '@/lib/auth-client';
-import { userErrorMessage } from '@/lib/problem';
+import { creationFailureMessage } from '@/lib/failure-presentation';
 import { seedInitiativeRecord } from '@/lib/entity-records';
 import { useFiscalYearStartMonth } from '@/lib/use-fiscal-year-start-month';
 import { invalidateWorkTargetQueries } from '@/lib/work-target-invalidation';
@@ -254,6 +254,7 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
       if (trimmed.length === 0 || !canSubmit || !continuation.beginSubmission()) return;
       setCreating(true);
       setError(null);
+      let saved = false;
       try {
         if (!(await blueprintReview.ensureReviewed())) return;
         const res = await api.v1.orgs[':orgId'].initiatives.$post({
@@ -266,6 +267,7 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
           );
           return;
         }
+        saved = true;
         const created = await res.json();
         await persistence.commit();
         if (globalCreation !== undefined) {
@@ -283,9 +285,7 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
         }
         onOpenChange(false);
       } catch (caught) {
-        setError(
-          userErrorMessage(caught, `Something went wrong creating the ${initiativeNounLower}.`),
-        );
+        setError(creationFailureMessage(caught, initiativeNounLower, saved));
       } finally {
         continuation.finishSubmission();
         setCreating(false);

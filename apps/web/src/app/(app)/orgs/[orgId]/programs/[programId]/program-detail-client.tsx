@@ -20,7 +20,7 @@ import { useEntityDisplay } from '@/components/entity-display/use-entity-display
 import { useCategoryOf } from '@/components/entity-display/use-work-status';
 import { WorkResourcesPanel } from '@/components/entity-detail/work-resources-panel';
 import { LatestUpdateSummary } from '@/components/entity-detail/latest-update-summary';
-import { PartialLoadBanner, QueryLoadFailure } from '@/components/feedback';
+import { PartialLoadNotice, QueryLoadFailure } from '@/components/feedback';
 import { PageContainer } from '@/components/views/page-layout';
 import { ProgramPrintSummary } from '@/components/programs/program-print-summary';
 import { ContainerDetailLoading } from '@/components/views/entity-snapshot-metadata';
@@ -222,9 +222,7 @@ export default function ProgramDetailPage(): JSX.Element {
           snapshot={navigationSnapshot}
         />
         {aggregateQ.isError ? (
-          <div className="px-6 pb-6">
-            <PartialLoadBanner title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
-          </div>
+          <PartialLoadNotice title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
         ) : null}
       </>
     );
@@ -375,7 +373,7 @@ export default function ProgramDetailPage(): JSX.Element {
       }
     >
       {aggregateQ.isError ? (
-        <PartialLoadBanner title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
+        <PartialLoadNotice title={refreshTitle} onRetry={() => void aggregateQ.refetch()} />
       ) : null}
       <TabPanel
         hidden={!(tab === 'overview')}
@@ -384,12 +382,10 @@ export default function ProgramDetailPage(): JSX.Element {
         render={() => (
           <>
             {programWorkQ.isError ? (
-              <PartialLoadBanner
+              <PartialLoadNotice
                 title={`${programLabel} flow could not load`}
                 onRetry={() => void programWorkQ.refetch()}
-              >
-                The rest of this {programLabel.toLowerCase()} still works.
-              </PartialLoadBanner>
+              />
             ) : null}
             <FlowSnapshot
               health={health}

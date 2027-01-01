@@ -38,7 +38,7 @@ export async function templateCopyUndoSteps(
     entries.map(async (entry) => {
       const row = rows.get(entry.destinationWorkTypeId);
       if (!row || !entry.afterStateFingerprint)
-        throw new ConflictError('Copy can no longer be undone');
+        throw new ConflictError('Copy can no longer be undone', 'undo_unavailable');
       const current = await fingerprintCopiedTemplateState(
         row,
         offerings

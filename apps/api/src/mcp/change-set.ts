@@ -710,9 +710,9 @@ export async function undoChangeSetAtomically(
     const rowById = new Map(rows.map((row) => [row.id, row]));
     for (const entry of taskEntries) {
       const row = rowById.get(entry.entityId);
-      if (!row) throw new ConflictError('Expansion can no longer be undone');
+      if (!row) throw ConflictError.refused('undo_unavailable');
       if (entry.after && !unchangedSince(row, entry.after)) {
-        throw new ConflictError('Expansion can no longer be undone');
+        throw ConflictError.refused('undo_unavailable');
       }
     }
     await authorizeRecordedIdentities(tx, orgId, taskEntries);
@@ -722,7 +722,7 @@ export async function undoChangeSetAtomically(
     for (const entry of orderedAtomicUndoEntries(entries)) {
       if (entry.entityKind === 'task') {
         const row = rowById.get(entry.entityId);
-        if (!row) throw new ConflictError('Expansion can no longer be undone');
+        if (!row) throw ConflictError.refused('undo_unavailable');
         if (entry.op === 'create') {
           await tx
             .update(task)
@@ -737,7 +737,7 @@ export async function undoChangeSetAtomically(
             .set(taskPatchFromSnapshot(entry.before, row))
             .where(and(eq(task.id, row.id), eq(task.organizationId, orgId)));
         } else {
-          throw new ConflictError('Expansion can no longer be undone');
+          throw ConflictError.refused('undo_unavailable');
         }
         outcomes.push({ kind: entry.entityKind, id: entry.entityId, reverted: true });
         continue;
@@ -745,24 +745,23 @@ export async function undoChangeSetAtomically(
       if (isCompanionKind(entry.entityKind)) {
         // The whole transaction rolls back on a refusal, so nothing is half-undone.
         const { outcome, settle } = await revertCompanionIn(entry, orgId, tx);
-        if (!outcome.reverted) throw new ConflictError('Expansion can no longer be undone');
+        if (!outcome.reverted) throw ConflictError.refused('undo_unavailable');
         outcomes.push(outcome);
         if (settle) settles.push(settle);
         continue;
       }
       if (isAtomicContainerKind(entry.entityKind)) {
         const outcome = await revertAtomicContainer(entry, orgId, tx);
-        if (!outcome.reverted) throw new ConflictError('Expansion can no longer be undone');
+        if (!outcome.reverted) throw ConflictError.refused('undo_unavailable');
         outcomes.push(outcome);
         continue;
       }
-      if (!isRelation(entry.entityKind))
-        throw new ConflictError('Expansion can no longer be undone');
+      if (!isRelation(entry.entityKind)) throw ConflictError.refused('undo_unavailable');
       const edge = entry.after ?? entry.before;
       const from = edge?.['from'];
       const to = edge?.['to'];
       if (typeof from !== 'string' || typeof to !== 'string' || !entry.after) {
-        throw new ConflictError('Expansion can no longer be undone');
+        throw ConflictError.refused('undo_unavailable');
       }
       const relation = RELATIONS[entry.entityKind];
       const table = relation.table as PgTable & { organizationId: AnyPgColumn };
@@ -771,7 +770,7 @@ export async function undoChangeSetAtomically(
         .from(table)
         .where(and(eq(relation.from, from), eq(relation.to, to), eq(table.organizationId, orgId)))
         .for('update');
-      if (current.length !== 1) throw new ConflictError('Expansion can no longer be undone');
+      if (current.length !== 1) throw ConflictError.refused('undo_unavailable');
       await tx
         .delete(table)
         .where(and(eq(relation.from, from), eq(relation.to, to), eq(table.organizationId, orgId)));

@@ -63,7 +63,7 @@ const nextConfig: NextConfig = {
     : {}),
   output: 'standalone',
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
-  transpilePackages: ['@docket/ui', 'domain packages', '@docket/env'],
+  transpilePackages: ['@docket/ui', 'domain packages', '@docket/env', '@docket/problems'],
   // Portless serves dev over https://admin.docket.localhost; allow its HMR/devtools
   // resources so hot-reload works (Next 16 blocks cross-origin dev resources by default).
   //

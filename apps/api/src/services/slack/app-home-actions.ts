@@ -457,7 +457,7 @@ async function stopWorkingSession(
       ),
     )
     .returning({ id: agentSession.id });
-  if (!updated) throw new ConflictError('Session is no longer running.');
+  if (!updated) throw new ConflictError('Session is no longer running.', 'athena_work_ended');
 }
 
 function modalFieldError(blockId: string, message: string): AppHomeModalSubmitResult {

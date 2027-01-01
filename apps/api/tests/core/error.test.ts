@@ -148,7 +148,7 @@ describe('onError mapping', () => {
     const res = await appThrowing(new ValidationError(assertDefined(r.error))).request('/');
     const body = (await res.json()) as { fieldErrors: Record<string, FieldIssue[]> };
     expect(body.fieldErrors['password']).toEqual([
-      { code: 'too_small', minimum: 8, inclusive: true },
+      { code: 'too_small', minimum: 8, inclusive: true, origin: 'string' },
     ]);
     expect(JSON.stringify(body)).not.toContain('hunter2');
   });

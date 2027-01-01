@@ -17,7 +17,7 @@ import {
 } from '@docket/ui/primitives';
 import { type JSX, useRef, useState } from 'react';
 
-import { userErrorMessage } from '@/lib/problem';
+import { failureMessage } from '@/lib/failure-presentation';
 import DocketLink from '@/components/docket-link';
 
 import { type AthenaAssignmentTarget, useAthenaAssignment } from './athena-assignment-mutations';
@@ -72,7 +72,7 @@ function useAssignmentPrompt({
   };
 
   const error = assignment.error
-    ? userErrorMessage(assignment.error, `Could not start Athena on this ${noun}. Try again.`)
+    ? failureMessage(assignment.error, `Could not start Athena on this ${noun}.`)
     : null;
   return { objective, setObjective, pending: assignment.isPending, error, changeOpen, start };
 }

@@ -6,6 +6,7 @@
 import type { AthenaApprovalMode } from '@docket/planning/hub-preferences-contract';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { useAuthenticationRecovery } from '@/components/authentication-interlock';
 import {
   activateProTrial,
@@ -36,7 +37,6 @@ import type { OrgCreate } from '@/lib/contracts/organization';
 import { currentReturnTarget, invitationReturnPath } from '@/lib/auth-navigation';
 import { passkey, useSession } from '@/lib/auth-client';
 import { useAppRouter } from '@/lib/interactions/navigation';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { createWorkspace } from '@/lib/workspace-creation';
 
@@ -113,7 +113,7 @@ const PRIMARY_STEP_HANDLERS: Partial<
       const result = await passkey.addPasskey();
       if (result.error)
         throw new Error(
-          userErrorMessage(result.error, 'Could not add a passkey. You can add one later.'),
+          failureMessage(result.error, 'Could not add a passkey. You can add one later.'),
         );
     }, 'Could not add a passkey. You can add one later in Settings.');
     if (ok) ctx.onFinish();
@@ -295,7 +295,7 @@ function useProvisioningHelpers(params: UseProvisioningHelpersInput) {
         await task();
         return true;
       } catch (caught) {
-        setError(userErrorMessage(caught, fallback));
+        setError(failureMessage(caught, fallback));
         return false;
       } finally {
         setPending(false);

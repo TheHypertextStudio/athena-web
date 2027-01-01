@@ -90,7 +90,7 @@ describe('detail route ownership', () => {
     expect(source).toContain('seedNavigationSnapshot(aggregate.snapshot)');
     expect(source).toContain('Could not refresh this');
     expect(source).toContain('relationshipsQ.isError');
-    expect(source).toContain('PartialLoadBanner');
+    expect(source).toContain('PartialLoadNotice');
     expectDeferredResources(source, 'initiative');
   });
 

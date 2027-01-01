@@ -135,10 +135,7 @@ async function setVerifiedLinearIntegration(
         ),
       );
     if (duplicates.some((candidate) => candidate.id !== id)) {
-      throw new ConflictError(
-        'That Linear workspace is already connected to this Docket workspace.',
-        'linear_workspace_already_connected',
-      );
+      throw ConflictError.refused('linear_workspace_already_connected');
     }
     const [updated] = await tx
       .update(integration)
@@ -275,7 +272,7 @@ The integration starts with status \`pending\` and any previous error is cleared
             err instanceof Error ? err.message : 'The selected provider account is not linked.',
             body.provider === 'linear' && body.externalAccountId === undefined
               ? 'account_selection_required'
-              : 'conflict',
+              : 'provider_account_unlinked',
           );
         }
       }
@@ -399,7 +396,7 @@ Requires \`manage\` — it touches live provider credentials and configures sync
       // Enumerating the provider's task lists needs a live credential, so a broken connection
       // surfaces here as a real reason (not an empty list that looks like "no lists").
       const token = await resolveConnectorToken(row.createdBy, provider, row.externalAccountId);
-      if (!token.ok) throw new ConflictError(token.message);
+      if (!token.ok) throw new ConflictError(token.message, 'credential_reauth_required');
 
       const resources = await listTaskSources(connectorFor(provider, token.token), {
         connectionId: row.id,
@@ -484,9 +481,7 @@ Enabling \`config.emailToTask\` creates the organization's default email automat
       const existing = await loadIntegration(orgId, id);
       if (body.externalAccountId !== undefined) {
         if (existing.externalAccountId && existing.externalAccountId !== body.externalAccountId) {
-          throw new ConflictError(
-            'This connection is already bound to an account. Disconnect it to choose another.',
-          );
+          throw ConflictError.refused('connection_bound');
         }
         const provider = asConnectorProvider(existing.provider);
         if (provider) {
@@ -495,6 +490,7 @@ Enabling \`config.emailToTask\` creates the organization's default email automat
           } catch (err) {
             throw new ConflictError(
               err instanceof Error ? err.message : 'The selected provider account is not linked.',
+              'provider_account_unlinked',
             );
           }
         }
@@ -775,6 +771,7 @@ Requires \`contribute\`. Ongoing organization-wide synchronization through \`POS
         });
         throw new ConflictError(
           `Sign in with ${socialProviderId(provider)} to import from this integration.`,
+          'provider_account_unlinked',
         );
       }
 
@@ -798,7 +795,7 @@ Requires \`contribute\`. Ongoing organization-wide synchronization through \`POS
           lastErrorKind: providerErrorKind(err),
           lastErrorAt: new Date(),
         });
-        throw new ConflictError(message);
+        throw new ConflictError(message, 'provider_failed');
       }
 
       // Onboarding sends `assignToImporter: true` so the owner's freshly-mirrored work lands
@@ -843,7 +840,7 @@ For a configured Notion mirror, this operation also starts a separate \`notion_m
       }
 
       const run = await runSync(row, { actorId, trigger: 'manual' });
-      if (!run) throw new ConflictError('A sync is already in progress for this integration.');
+      if (!run) throw ConflictError.refused('sync_running');
 
       scheduleConfiguredNotionMirror(row, actorId);
       return ok(c, SyncRunOut, toSyncRunOut(run));
@@ -866,8 +863,7 @@ For a configured Notion mirror, this operation also starts a separate \`notion_m
       const row = await loadIntegration(orgId, id);
       if (row.provider === 'github') {
         const url = buildInstallUrl(signInstallState({ integrationId: id, orgId }));
-        if (!url)
-          throw new ConflictError('The GitHub App is not configured (GITHUB_APP_SLUG is unset)');
+        if (!url) throw ConflictError.refused('not_set_up');
         return c.json({ url });
       }
       throw new ConflictError('A connect URL is only available for GitHub integrations');

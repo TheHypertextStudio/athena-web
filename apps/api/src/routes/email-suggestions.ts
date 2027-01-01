@@ -96,7 +96,8 @@ async function loadPending(orgId: string, id: string): Promise<SuggestionRow> {
     .limit(1);
   const row = rows[0];
   if (!row) throw new NotFoundError('Suggestion not found');
-  if (row.status !== 'pending') throw new ConflictError('Suggestion already resolved');
+  if (row.status !== 'pending')
+    throw new ConflictError('Suggestion already resolved', 'already_answered');
   return row;
 }
 
@@ -167,7 +168,7 @@ Works for a suggestion in any status, so an accepted task can still be traced ba
 
       const token = await resolveConnectorToken(integ.createdBy, provider, integ.externalAccountId);
       // 409: the grant expired — the client surfaces a reconnect prompt, not a hard failure.
-      if (!token.ok) throw new ConflictError(token.message);
+      if (!token.ok) throw new ConflictError(token.message, 'credential_reauth_required');
       const mail = connectorFor(provider, token.token).asMailActor?.();
       if (!mail) throw new ConflictError(`${provider} has no mail capability`);
 
@@ -219,7 +220,7 @@ Docket returns 409 when the suggestion is no longer pending and 404 when it cann
       });
       if (result.kind === 'not_found') throw new NotFoundError('Suggestion not found');
       if (result.kind === 'already_resolved')
-        throw new ConflictError('Suggestion already resolved');
+        throw new ConflictError('Suggestion already resolved', 'already_answered');
       if (result.kind === 'no_team') throw new NotFoundError('No team to accept into');
 
       return ok(c, EmailSuggestionOut, toOut(result.suggestionRow));

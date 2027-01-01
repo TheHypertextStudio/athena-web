@@ -300,11 +300,13 @@ export class ApiRequestError extends UserFacingError {
     status: number;
     code?: Problem['code'] | undefined;
     organizationId?: string | undefined;
+    fieldErrors?: UserFacingError['fieldErrors'];
     cause?: unknown;
   }) {
     super(details.message, {
       status: details.status,
       ...(details.code ? { code: details.code } : {}),
+      fieldErrors: details.fieldErrors,
       cause: details.cause,
     });
     this.name = 'ApiRequestError';
@@ -393,6 +395,7 @@ export async function unwrap(
       status: response.status,
       ...(error.code ? { code: error.code } : {}),
       ...(organizationId ? { organizationId } : {}),
+      ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
     });
   }
   // A 204 has no body to parse. The write happened, so an empty answer is not a contract mismatch.

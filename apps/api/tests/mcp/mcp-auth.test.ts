@@ -227,12 +227,12 @@ describe('result helpers', () => {
     expect(text).not.toContain('secret validator diagnostic');
   });
 
-  it('runTool maps an unexpected error to a generic Internal error', async () => {
+  it('runTool tells the caller to check before repeating after an unexpected error', async () => {
     const res = await resultMod.runTool(async () => {
       throw new Error('unexpected');
     });
     expect(res.isError).toBe(true);
-    expect((res.content[0] as { text: string }).text).toBe('Internal error');
+    expect((res.content[0] as { text: string }).text).toMatch(/Check whether the change was made/);
   });
 
   it('runTool returns the body result on success', async () => {

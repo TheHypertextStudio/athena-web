@@ -31,7 +31,6 @@
  * optimistic recipe, prefetch/prime, SSR hydration, and pitfalls).
  * @see {@link api} for the underlying typed Hono RPC client.
  */
-import { notify } from '@docket/ui/components';
 import { useCallback, useEffect, useRef } from 'react';
 
 import {
@@ -260,13 +259,6 @@ export interface ApiMutationOptions<TData, TVariables, TContext> extends Omit<
 /** What a failed write says when it carries nothing more specific and the caller named nothing. */
 const DEFAULT_FAILURE_TITLE = "That change didn't save.";
 
-/** What a write the offline queue has taken says, once per session of queued writes. */
-const QUEUED_OFFLINE_NOTICE = {
-  title: 'Saved on this device',
-  detail: "Docket will sync it as soon as you're back online.",
-  dedupeKey: 'offline-queued',
-} as const;
-
 /**
  * Write hook: a typed Hono RPC mutation with optimistic update, rollback, and invalidation.
  *
@@ -338,10 +330,8 @@ export function useApiMutation<TData, TVariables, TContext = unknown>(
       // A queued write is not a failure. Running the caller's `onError` here would roll the
       // optimistic cache back — undoing on screen the very change the queue has promised to
       // deliver, which is the one outcome worse than not queueing at all.
-      if (queuedOfflineWrite(error)) {
-        notify(QUEUED_OFFLINE_NOTICE);
-        return;
-      }
+      // Nothing is announced either: the unsent changes bar already lists it.
+      if (queuedOfflineWrite(error)) return;
       onError?.(error, variables, onMutateResult, context);
       if (failure === 'silent') return;
       presentFailure(error, failureTitle, {

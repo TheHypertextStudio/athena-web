@@ -234,7 +234,10 @@ const router = new Hono<AppEnv>()
         .from(integration)
         .where(and(eq(integration.organizationId, orgId), eq(integration.provider, 'mcp')));
       if (existing.some((row) => (row.config as unknown as McpConfig).alias === body.alias)) {
-        throw new ConflictError(`Alias "${body.alias}" is already in use in this organization`);
+        throw new ConflictError(
+          `Alias "${body.alias}" is already in use in this organization`,
+          'name_in_use',
+        );
       }
 
       if (authMode === 'bearer' && !body.bearerToken) {
@@ -371,7 +374,10 @@ const router = new Hono<AppEnv>()
             (peer) => peer.id !== id && (peer.config as unknown as McpConfig).alias === body.alias,
           )
         ) {
-          throw new ConflictError(`Alias "${body.alias}" is already in use in this workspace`);
+          throw new ConflictError(
+            `Alias "${body.alias}" is already in use in this workspace`,
+            'name_in_use',
+          );
         }
       }
       const updatedRows = await db

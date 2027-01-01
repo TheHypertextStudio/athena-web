@@ -39,7 +39,7 @@ export async function preflightScheduleClaim(
     command.roots.map((root, index) => {
       const selected = prepared[index];
       if (!selected || (selected.command.kind !== 'task' && selected.command.kind !== 'project'))
-        throw new ConflictError('The schedule root changed.');
+        throw new ConflictError('The schedule root changed.', 'changed_elsewhere');
       return {
         key: StepKey.parse(root.key),
         kind: selected.command.kind,

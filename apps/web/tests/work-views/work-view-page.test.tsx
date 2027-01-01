@@ -313,6 +313,7 @@ vi.mock('../../src/lib/query', () => ({
 }));
 
 import { WorkViewPage } from '../../src/components/work-views/work-view-page';
+import '../support/toaster';
 
 const ROUTE_ORG = local.organizationId;
 const clipboardWriteText = vi.fn<(text: string) => Promise<void>>();
@@ -506,7 +507,7 @@ describe('WorkViewPage failure altitudes', () => {
     expect(screen.queryByRole('button', { name: /saved views.*retry/i })).not.toBeInTheDocument();
   });
 
-  it('reports a failed preference write while the surface is otherwise usable', () => {
+  it('reports a failed preference write while the surface is otherwise usable', async () => {
     failures.preferencesError = new ApiRequestError({
       message: 'preference write failed',
       status: 0,
@@ -514,6 +515,8 @@ describe('WorkViewPage failure altitudes', () => {
 
     render(<WorkViewPage organizationId={ROUTE_ORG} target="task" />);
 
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save your view preferences',
+    );
   });
 });

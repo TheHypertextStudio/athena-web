@@ -108,7 +108,7 @@ export async function tryUndoTemplateCopyChangeSet(
     const outcomes: TemplateCopyUndoOutcome[] = [];
     for (const step of steps) {
       const entry = byKey.get(step.entryKey);
-      if (!entry) throw new ConflictError('Copy can no longer be undone');
+      if (!entry) throw new ConflictError('Copy can no longer be undone', 'undo_unavailable');
       outcomes.push(
         await applyTemplateCopyUndoStep(tx, principal, {
           bundleId: bundle.id,

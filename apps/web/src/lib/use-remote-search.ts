@@ -38,9 +38,9 @@
  *
  * @see {@link useDebouncedValue} for the settle step this composes.
  */
+import { failureMessage } from '@/lib/failure-presentation';
 import type { QueryKey } from '@tanstack/react-query';
 
-import { userErrorMessage } from './problem';
 import { type ApiQueryOptions, type RpcResponse, apiQueryOptions, useApiListQuery } from './query';
 import { useDebouncedValue } from './use-debounced-value';
 
@@ -151,6 +151,6 @@ export function useRemoteSearch<T>({
     // while the previous term's rows are still displayed — see `RemoteSearchState.pending`.
     pending: active && (trimmed !== term || searchQ.isPending || searchQ.isPlaceholderData),
     failed: searchQ.isError,
-    error: searchQ.isError ? userErrorMessage(searchQ.error, fallbackMessage) : null,
+    error: searchQ.isError ? failureMessage(searchQ.error, fallbackMessage) : null,
   };
 }

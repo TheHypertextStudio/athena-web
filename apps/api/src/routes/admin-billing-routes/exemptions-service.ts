@@ -51,6 +51,7 @@ async function assertNoActiveStripeEntitlement(organizationId: string): Promise<
   ) {
     throw new ConflictError(
       'Resolve the active Stripe subscription before granting complimentary Docket Pro',
+      'subscription_active',
     );
   }
 }
@@ -108,6 +109,7 @@ async function verifyNoProviderSubscription(
   if (providerSubscription) {
     throw new ConflictError(
       'Resolve the active Stripe subscription before granting complimentary Docket Pro',
+      'subscription_active',
     );
   }
 }
@@ -172,7 +174,10 @@ async function insertExemptionTransaction(
     });
   } catch (err) {
     if (isUniqueViolation(err)) {
-      throw new ConflictError('An active billing exemption already exists for this organization');
+      throw new ConflictError(
+        'An active billing exemption already exists for this organization',
+        'exemption_exists',
+      );
     }
     const message = sqlErrorSummary(err, 'Complimentary entitlement transaction failed');
     await db

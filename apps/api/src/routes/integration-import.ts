@@ -50,7 +50,8 @@ export async function resolveImportTeam(orgId: string, row: IntegrationRow): Pro
     .where(eq(team.organizationId, orgId))
     .orderBy(asc(team.createdAt))
     .limit(1);
-  if (!firstTeam[0]) throw new ConflictError('Organization has no team to import work into');
+  if (!firstTeam[0])
+    throw new ConflictError('Organization has no team to import work into', 'no_team');
   return firstTeam[0].id;
 }
 

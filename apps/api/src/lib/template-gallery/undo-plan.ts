@@ -15,7 +15,7 @@ export interface CopyUndoStep {
 }
 
 function invalid(): never {
-  throw new ConflictError('Copy can no longer be undone');
+  throw new ConflictError('Copy can no longer be undone', 'undo_unavailable');
 }
 
 /** Derive parent-before-dependency reversal from the complete trusted graph, regardless of query order. */

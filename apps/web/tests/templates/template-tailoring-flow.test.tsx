@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { TemplateTailoringPanel } from '@/components/templates/gallery/template-tailoring-panel';
+import '../support/toaster';
 const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
   request: vi.fn(),
@@ -100,9 +101,7 @@ it('keeps a failed generation request honest and retryable without inventing a r
   fireEvent.click(screen.getByRole('checkbox', { name: 'Neighborhood planning' }));
   fireEvent.click(screen.getByRole('button', { name: 'Review selected context' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Ask Athena' }));
-  await screen.findByText(
-    'This request could not be started. Try again; the saved request will be reused.',
-  );
+  await screen.findByText('Try again. Your choices are still here.');
   expect(screen.getByRole('region', { name: 'Review needed' })).toHaveFocus();
   expect(screen.queryByText('provider diagnostic must stay private')).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Review proposed template' })).not.toBeInTheDocument();

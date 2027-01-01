@@ -198,7 +198,8 @@ export async function archiveWorkTemplate(actor: TemplateActor, id: string): Pro
   await requireTemplateAuthor(actor);
   return db.transaction(async (tx) => {
     const current = await lockTemplate(tx, actor.orgId, id, actor.actorId);
-    if (current.isBase) throw new ConflictError('Base templates cannot be archived');
+    if (current.isBase)
+      throw new ConflictError('Base templates cannot be archived', 'built_in_template');
     const [archived] = await tx
       .update(template)
       .set({

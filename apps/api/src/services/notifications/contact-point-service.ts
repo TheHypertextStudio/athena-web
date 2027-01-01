@@ -58,7 +58,7 @@ export class NotificationContactPointService {
       input.type,
       normalized,
     );
-    if (existing) throw new ConflictError('Contact point already exists');
+    if (existing) throw new ConflictError('Contact point already exists', 'already_done');
 
     const [created] = await this.db
       .insert(contactPoint)
@@ -84,9 +84,10 @@ export class NotificationContactPointService {
     input: z.input<typeof ContactPointVerify>,
   ): Promise<z.input<typeof ContactPointOut>> {
     const row = await this.requireOwned(id, userId);
-    if (row.status !== 'pending') throw new ConflictError('Contact point is not pending');
+    if (row.status !== 'pending')
+      throw new ConflictError('Contact point is not pending', 'already_done');
     if (row.verificationCodeHash !== verificationCodeHash(input.code)) {
-      throw new ConflictError('Invalid verification code');
+      throw new ConflictError('Invalid verification code', 'code_wrong');
     }
 
     const hasPrimary = await this.hasPrimary(row.userId, row.type);
@@ -108,7 +109,10 @@ export class NotificationContactPointService {
   async makePrimary(userId: string, id: string): Promise<z.input<typeof ContactPointOut>> {
     const row = await this.requireOwned(id, userId);
     if (row.status !== 'active' || !row.verifiedAt) {
-      throw new ConflictError('Only active verified contact points can be primary');
+      throw new ConflictError(
+        'Only active verified contact points can be primary',
+        'contact_unverified',
+      );
     }
 
     await this.db

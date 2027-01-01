@@ -306,9 +306,7 @@ export async function applyDesignPatch(
     const required = spec.fields.find((f) => f.required === true);
     const chosen = new Set(patch.columns.map((c) => c.field));
     if (required && !chosen.has(required.field)) {
-      throw new ConflictError(
-        `The ${required.label} column cannot be removed — Notion requires one title column.`,
-      );
+      throw ConflictError.refused('notion_title_column');
     }
     // Companions are derived from their parent's representation, so a client echoing back the map
     // it was given — which is exactly what the designer does — must have them dropped BEFORE
@@ -335,6 +333,7 @@ export async function applyDesignPatch(
       if (claimed !== undefined) {
         throw new ConflictError(
           `Two columns are both called "${column.title.trim()}". Notion needs each column to have its own name.`,
+          'name_in_use',
         );
       }
       seenTitles.set(key, column.field);
@@ -395,6 +394,7 @@ export async function applyDesignPatch(
         if (claimed !== undefined) {
           throw new ConflictError(
             `Adding a Notion account column for ${binding.title} needs the name "${companionTitle}", which another column already uses.`,
+            'name_in_use',
           );
         }
         seenTitles.set(companionTitle.trim().toLowerCase(), companionField);

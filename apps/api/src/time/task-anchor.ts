@@ -225,7 +225,8 @@ export async function resolveTargetOrganization(
     // `desc` on a boolean puts `true` first, so the personal space wins whenever one exists.
     .orderBy(desc(organization.isPersonal), asc(organization.createdAt));
   const chosen = memberships[0];
-  if (!chosen) throw new ConflictError('Create a workspace before tracking time');
+  if (!chosen)
+    throw new ConflictError('Create a workspace before tracking time', 'needs_workspace');
   return chosen.id;
 }
 
@@ -247,7 +248,7 @@ async function anchorToNewTask(
     .orderBy(asc(team.createdAt))
     .limit(1);
   const teamRow = teamRows[0];
-  if (!teamRow) throw new ConflictError('Create a team before tracking time');
+  if (!teamRow) throw new ConflictError('Create a team before tracking time', 'no_team');
   await assertLandingTeamContribution(executor, actorId, organizationId, teamRow.id);
   const landing = await landingStatus(organizationId, 'task', teamRow.id, executor);
   const inserted = await executor

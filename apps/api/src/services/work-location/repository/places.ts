@@ -217,7 +217,10 @@ async function requireNoCanonicalScheduleReference(
     );
   });
   if (planUsesPlace || datedChangeUsesPlace) {
-    throw new ConflictError('Move this place out of the current and future work schedule first');
+    throw new ConflictError(
+      'Move this place out of the current and future work schedule first',
+      'place_in_use',
+    );
   }
 }
 
@@ -241,7 +244,10 @@ async function requireNoAssertionPlaceReferences(
       assertion.placeId === placeId && scheduleHasCurrentOrFuture(assertion.schedule, now),
   );
   if (relevant.length > 0) {
-    throw new ConflictError('Retire or move active and future work-location assertions first');
+    throw new ConflictError(
+      'Retire or move active and future work-location assertions first',
+      'place_in_use',
+    );
   }
   if (assertions.length === 0) return;
   const replacements = await database
@@ -258,7 +264,10 @@ async function requireNoAssertionPlaceReferences(
       ),
     );
   if (replacements.some((replacement) => replacement.date >= now.toISOString().slice(0, 10))) {
-    throw new ConflictError('Move future work-location occurrence replacements first');
+    throw new ConflictError(
+      'Move future work-location occurrence replacements first',
+      'place_in_use',
+    );
   }
 }
 
@@ -402,7 +411,10 @@ export async function archiveWorkPlace(
       .limit(1)
   )[0];
   if (profile?.homePlaceId === placeId) {
-    throw new ConflictError('Remove the home designation before retiring this place');
+    throw new ConflictError(
+      'Remove the home designation before retiring this place',
+      'place_is_home',
+    );
   }
   await requireNoCanonicalScheduleReference(database, hubId, placeId, now);
   await requireNoAssertionPlaceReferences(database, hubId, placeId, now);

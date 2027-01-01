@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 
 import { ApiRequestError } from '../../src/lib/query-core';
 import { ResourcesTab } from '../../src/components/entity-detail/resources-tab';
+import '../support/toaster';
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof NextNavigation>()),
@@ -139,7 +140,7 @@ const mentionedExternal: readonly EntityMention[] = [
 ].map((mention) => EntityMention.parse(mention));
 
 describe('task Resources', () => {
-  it('shows permission recovery instead of an empty collection or a futile retry', () => {
+  it('shows permission recovery instead of an empty collection or a futile retry', async () => {
     render(
       <ResourcesTab
         resources={[]}
@@ -163,8 +164,8 @@ describe('task Resources', () => {
     );
     expect(screen.queryByText('No resources yet')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/permission/i);
-    expect(screen.getByRole('link')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/permission/i);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('offers a keyboard-accessible retry after a resource read fails', async () => {
@@ -183,7 +184,7 @@ describe('task Resources', () => {
         onRetry={retry}
       />,
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load resources.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load resources.');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledOnce();
   });

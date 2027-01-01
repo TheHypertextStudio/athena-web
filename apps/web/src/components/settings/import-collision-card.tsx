@@ -10,6 +10,7 @@ import type {
 import { Button, DecorativeIcon } from '@docket/ui/primitives';
 import type { JSX } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
 import NextLink from '@/components/docket-link';
 
 import { CardNote } from './card-note';
@@ -103,7 +104,7 @@ export function ImportCollisionCard({
           Manage in Connections
         </NextLink>
       </CardNote>
-      {actionError ? <CardNote tone="error">{actionError}</CardNote> : null}
+      {actionError ? <FailureNotice title={actionError} /> : null}
     </li>
   );
 }

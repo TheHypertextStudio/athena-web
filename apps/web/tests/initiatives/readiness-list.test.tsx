@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ReadinessList } from '@/components/initiatives/kind-screen/readiness-list';
 import type * as QueryModule from '@/lib/query';
+import '../support/toaster';
 
 interface MockLinkProps {
   readonly href: string;
@@ -159,10 +160,10 @@ describe('ReadinessList', () => {
     expect(screen.queryByRole('button', { name: 'New project' })).not.toBeInTheDocument();
   });
 
-  it('shows a retry banner when readiness fails to load', () => {
+  it('says readiness failed to load and offers a retry', async () => {
     mocks.isError = true;
     renderList(true);
-    expect(screen.getByText('Projects could not load')).toBeVisible();
+    expect(await screen.findByText('Projects could not load')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(mocks.refetch).toHaveBeenCalledOnce();
   });

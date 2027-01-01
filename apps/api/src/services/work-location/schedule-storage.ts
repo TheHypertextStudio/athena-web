@@ -140,7 +140,8 @@ export async function insertWorkSchedulePlanVersion(
       ),
     )
     .limit(1);
-  if (future[0]) throw new ConflictError('A later work-schedule version already exists');
+  if (future[0])
+    throw new ConflictError('A later work-schedule version already exists', 'schedule_date_taken');
   const current = (
     await transaction
       .select()
@@ -159,7 +160,10 @@ export async function insertWorkSchedulePlanVersion(
       .limit(1)
   )[0];
   if (current?.effectiveFrom === input.effectiveFrom) {
-    throw new ConflictError('A work-schedule version already starts on that date');
+    throw new ConflictError(
+      'A work-schedule version already starts on that date',
+      'schedule_date_taken',
+    );
   }
   if (current) {
     await transaction

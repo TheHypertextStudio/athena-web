@@ -5,8 +5,8 @@ import type { TaskReparentBatchOut } from '@docket/work/task-model';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { queryKeys, unwrap, useApiMutation } from '@/lib/query';
 import { useParentReopenOffer } from '@/lib/use-parent-reopen-offer';
 
@@ -160,7 +160,7 @@ export function useTaskHierarchyMutation(): TaskHierarchyMutationController {
     },
     onError: (caught, _variables, snapshot) => {
       snapshot?.rollback();
-      setError(userErrorMessage(caught, 'Could not change the task hierarchy.'));
+      setError(failureMessage(caught, 'Could not change the task hierarchy.'));
     },
     onSuccess: (result, variables) => {
       if (!variables.offerUndo || result.moves.length === 0) return;

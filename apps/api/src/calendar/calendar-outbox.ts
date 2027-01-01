@@ -516,7 +516,7 @@ export async function retryCalendarItemWrite(
   const item = itemRows[0];
   if (item === undefined) throw new NotFoundError('Calendar item not found');
   if (item.syncState !== 'conflict' && item.syncState !== 'provider_error') {
-    throw new ConflictError('This item has no retryable write');
+    throw new ConflictError('This item has no retryable write', 'already_done');
   }
 
   const writeRows = await db
@@ -541,7 +541,7 @@ export async function retryCalendarItemWrite(
       .update(calendarItemWrite)
       .set({ status: 'failed', lastError })
       .where(eq(calendarItemWrite.id, write.id));
-    throw new ConflictError(lastError);
+    throw new ConflictError(lastError, 'calendar_retry_unavailable');
   }
 
   const updatedAtRaw = snapshot?.['updatedExternalAt'];

@@ -146,7 +146,7 @@ export async function approveLatestAndResume(
     .limit(1);
   if (!session) throw new NotFoundError('Session not found');
   if (session.status !== 'awaiting_approval') {
-    throw new ConflictError('Session is not awaiting approval');
+    throw new ConflictError('Session is not awaiting approval', 'already_answered');
   }
   const [proposedAction] = await db
     .select({ id: sessionActivity.id })
@@ -175,7 +175,7 @@ export async function approveLatestAndResume(
         .orderBy(desc(sessionActivity.createdAt))
         .limit(1);
   const action = proposedAction ?? approvedAction;
-  if (!action) throw new ConflictError('No proposed action awaiting approval');
+  if (!action) throw new ConflictError('No proposed action awaiting approval', 'already_answered');
   return approveAndResumeSession({
     orgId,
     approverActorId,

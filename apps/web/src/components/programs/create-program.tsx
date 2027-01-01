@@ -57,7 +57,7 @@ import { useDefaultedStatus } from '@/components/entity-display/use-work-status'
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { templatePatch } from '@/components/templates/queries';
 import { useSession } from '@/lib/auth-client';
-import { userErrorMessage } from '@/lib/problem';
+import { creationFailureMessage } from '@/lib/failure-presentation';
 import { seedProgramRecord } from '@/lib/entity-records';
 import { invalidateWorkTargetQueries } from '@/lib/work-target-invalidation';
 
@@ -214,6 +214,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
       if (trimmed.length === 0 || !canSubmit || !continuation.beginSubmission()) return;
       setCreating(true);
       setError(null);
+      let saved = false;
       try {
         if (!(await blueprintReview.ensureReviewed())) return;
         const res = await api.v1.orgs[':orgId'].programs.$post({
@@ -226,6 +227,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
           );
           return;
         }
+        saved = true;
         const created = await res.json();
         await persistence.commit();
         completeNamedWork({
@@ -242,9 +244,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
           },
         });
       } catch (caught) {
-        setError(
-          userErrorMessage(caught, `Something went wrong creating the ${programNounLower}.`),
-        );
+        setError(creationFailureMessage(caught, programNounLower, saved));
       } finally {
         continuation.finishSubmission();
         setCreating(false);

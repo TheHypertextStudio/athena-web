@@ -198,15 +198,16 @@ async function lockSet(
  * @throws {ConflictError} When the set would lose one of the three.
  */
 function assertSetRemainsUsable(remaining: readonly { category: WorkStatusCategory }[]): void {
-  if (remaining.length === 0) throw new ConflictError('A status set needs at least one status');
+  if (remaining.length === 0)
+    throw new ConflictError('A status set needs at least one status', 'status_set_empty');
   if (!remaining.some((status) => status.category === 'completed')) {
-    throw new ConflictError('A status set needs a way to finish work');
+    throw new ConflictError('A status set needs a way to finish work', 'status_set_needs_finish');
   }
   if (!remaining.some((status) => status.category === 'canceled')) {
-    throw new ConflictError('A status set needs a way to abandon work');
+    throw new ConflictError('A status set needs a way to abandon work', 'status_set_needs_cancel');
   }
   if (!remaining.some((status) => !isTerminalCategory(status.category))) {
-    throw new ConflictError('A status set needs a status for work that has not ended');
+    throw ConflictError.refused('status_set_needs_open');
   }
 }
 
@@ -311,9 +312,7 @@ const workStatuses = new Hono<AppEnv>()
           // against a team that still follows the workspace, this one row would become the whole
           // of that team's statuses and strand every task on it.
           if (existing.length === 0) {
-            throw new ConflictError(
-              'This team follows the workspace statuses. Customize them for the team first.',
-            );
+            throw ConflictError.refused('statuses_follow_workspace');
           }
           const owned = await tx
             .select({ id: team.id })
@@ -546,9 +545,7 @@ const workStatuses = new Hono<AppEnv>()
             ]);
           }
           if (current.isDefault) {
-            throw new ConflictError(
-              'This is where new work starts. Make another status the default first.',
-            );
+            throw ConflictError.refused('status_is_default');
           }
           assertSetRemainsUsable(siblings.filter((status) => status.id !== statusId));
 
@@ -658,7 +655,7 @@ const teamStatusFork = new Hono<AppEnv>()
 
         const already = await lockSet(tx, orgId, 'task', teamId);
         if (already.length > 0) {
-          throw new ConflictError('This team already keeps its own task statuses');
+          throw new ConflictError('This team already keeps its own task statuses', 'already_done');
         }
 
         const source = await lockSet(tx, orgId, 'task', null);
@@ -733,7 +730,8 @@ const teamStatusFork = new Hono<AppEnv>()
             workspace.find((status) => status.isDefault) ??
             workspace[0];
           /* v8 ignore next -- @preserve the workspace set is never empty */
-          if (!replacement) throw new ConflictError('This workspace has no task statuses');
+          if (!replacement)
+            throw new ConflictError('This workspace has no task statuses', 'no_statuses');
           await tx
             .update(task)
             .set({ statusId: replacement.id, state: replacement.key })

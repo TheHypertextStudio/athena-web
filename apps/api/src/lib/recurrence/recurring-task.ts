@@ -203,7 +203,7 @@ export async function materializeRecurringTask(
           return expandCalendarSchedule(body.schedule, window);
         })();
   if (dates.length === 0) {
-    throw new ConflictError('The recurrence schedule has no upcoming occurrence');
+    throw ConflictError.refused('no_future_dates');
   }
   for (const scheduledFor of dates) {
     await materializeSeriesOccurrence(database, {

@@ -102,7 +102,7 @@ describe('task reparenting', () => {
     // Making B a child of A would close the loop A→B→A.
     const res = await reparent(app, b, a);
     expect(res.status).toBe(409);
-    expect(((await res.json()) as { code: string }).code).toBe('dependency_cycle');
+    expect(((await res.json()) as { code: string }).code).toBe('task_hierarchy_cycle');
   });
 
   it('404s when the new parent is missing / cross-org', async () => {

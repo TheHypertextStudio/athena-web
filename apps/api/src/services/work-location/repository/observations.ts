@@ -67,7 +67,8 @@ export async function setManualCurrentWorkLocation(
   const expiresAt = input.expiresAt
     ? new Date(input.expiresAt)
     : instantAt(addCalendarDays(localDateString(now, timezone), 1), 0, timezone);
-  if (expiresAt <= now) throw new ConflictError('Current-location override must end in the future');
+  if (expiresAt <= now)
+    throw new ConflictError('Current-location override must end in the future', 'end_in_past');
   await database.transaction(async (tx) => {
     await tx
       .delete(workLocationObservation)

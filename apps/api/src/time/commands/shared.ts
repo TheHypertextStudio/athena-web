@@ -90,7 +90,7 @@ export async function getOwnedRecord(id: string, hubId: string): Promise<TimeRec
  */
 export function assertMutableRecord(record: TimeRecordRow): void {
   if (record.status === 'submitted' || record.status === 'superseded') {
-    throw new ConflictError('This time record can no longer be changed');
+    throw new ConflictError('This time record can no longer be changed', 'time_entry_locked');
   }
 }
 

@@ -336,7 +336,7 @@ describe('rolling recurrence sweep', () => {
           },
         },
       }),
-    ).rejects.toThrow('Future schedule changes cannot begin in the past');
+    ).rejects.toThrow('Pick today or a later date.');
 
     await editRecurrenceSeries(db, {
       organizationId,
@@ -384,7 +384,7 @@ describe('rolling recurrence sweep', () => {
           },
         },
       }),
-    ).rejects.toThrow('Future schedule changes must follow the latest schedule version');
+    ).rejects.toThrow('Pick a date after the schedule’s last change.');
   });
 
   it('retires generated work when one materialized occurrence moves', async () => {

@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { PartialLoadBanner } from '@/components/feedback';
+import { PartialLoadNotice } from '@/components/feedback';
 import { api } from '@/lib/api';
 import { UserFacingError } from '@/lib/problem';
 import {
@@ -120,13 +120,12 @@ export function BillingRecovery(): JSX.Element | null {
         </p>
       ) : null}
       {billingQ.isError ? (
-        <PartialLoadBanner
+        <PartialLoadNotice
           title="Could not confirm who can manage billing"
-          density="compact"
           onRetry={() => void billingQ.refetch()}
         >
           Payment settings stay unavailable until this loads.
-        </PartialLoadBanner>
+        </PartialLoadNotice>
       ) : null}
 
       <div className="flex flex-nowrap items-center justify-end gap-2 overflow-x-auto">

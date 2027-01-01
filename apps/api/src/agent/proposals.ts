@@ -45,7 +45,7 @@ export async function latestProposedAction(
     )
     .orderBy(desc(sessionActivity.createdAt), desc(sessionActivity.id))
     .limit(1);
-  if (!rows[0]) throw new ConflictError('No proposed action awaiting approval');
+  if (!rows[0]) throw new ConflictError('No proposed action awaiting approval', 'already_answered');
   return rows[0];
 }
 
@@ -336,7 +336,7 @@ export async function editProposalInput(
     if (!row) throw new NotFoundError('Activity not found');
     const action = row.body.action;
     if (row.type !== 'action' || row.approvalStatus !== 'proposed' || !action?.toolCall) {
-      throw new ConflictError('Activity is not an editable pending proposal');
+      throw new ConflictError('Activity is not an editable pending proposal', 'already_answered');
     }
     requireOrdinaryProposal(action.toolCall.input);
     const inputOrganizationId = proposalInputOrganizationId(input);
@@ -385,7 +385,8 @@ export async function editProposalInput(
         ),
       )
       .returning();
-    if (!updated) throw new ConflictError('Activity is not an editable pending proposal');
+    if (!updated)
+      throw new ConflictError('Activity is not an editable pending proposal', 'already_answered');
     return updated;
   });
 }

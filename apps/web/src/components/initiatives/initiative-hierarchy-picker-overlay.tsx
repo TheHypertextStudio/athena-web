@@ -18,7 +18,8 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { OverlayErrorBanner } from '@/components/pickers/overlay-error-banner';
+import { failureMessage } from '@/lib/failure-presentation';
+import { OverlayFailureNotice } from '@/components/pickers/overlay-failure-notice';
 import {
   invalidateInitiativeHierarchyRoute,
   initiativeDragObjectFromRef,
@@ -39,7 +40,6 @@ import {
 import { api } from '@/lib/api';
 import { initiativeHierarchyCandidatesDef } from '@/lib/fetch-initiative-hierarchy-candidates';
 import { initiativeOverviewDef } from '@/lib/fetch-initiative-overview';
-import { userErrorMessage } from '@/lib/problem';
 import { queryKeys, useApiQuery } from '@/lib/query';
 
 /** Props for {@link InitiativeHierarchyPickerOverlay}. */
@@ -252,7 +252,7 @@ export function InitiativeHierarchyPickerOverlay({
       try {
         await writeInitiativeHierarchyMutation(orgId, mutation);
       } catch (error) {
-        writeErrorMessage = userErrorMessage(error, 'Could not change this initiative hierarchy.');
+        writeErrorMessage = failureMessage(error, 'Could not change this initiative hierarchy.');
       }
 
       const pending = {
@@ -312,21 +312,21 @@ export function InitiativeHierarchyPickerOverlay({
         }}
       >
         {operation?.phase === 'refresh_failed' ? (
-          <OverlayErrorBanner
+          <OverlayFailureNotice
             title="Could not refresh the initiative hierarchy."
             action={{ label: 'Retry refresh', onSelect: retryRefresh }}
           >
             The change was saved; the list here is the one from before it.
-          </OverlayErrorBanner>
+          </OverlayFailureNotice>
         ) : writeError ? (
-          <OverlayErrorBanner title={writeError}>
+          <OverlayFailureNotice title={writeError}>
             The hierarchy shown is the one that last saved.
-          </OverlayErrorBanner>
+          </OverlayFailureNotice>
         ) : null}
         {(overview.isError && overview.data === undefined) ||
         (candidatesQuery.isError && candidatesQuery.data === undefined) ? (
-          <OverlayErrorBanner
-            title={userErrorMessage(
+          <OverlayFailureNotice
+            title={failureMessage(
               overview.data === undefined && overview.error
                 ? overview.error
                 : candidatesQuery.error,

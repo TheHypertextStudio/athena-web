@@ -140,7 +140,7 @@ describe('useApiMutation failure presentation', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('reports a queued offline write as a calm status, never a failure', async () => {
+  it('says nothing about a queued offline write, which the sync indicator covers', async () => {
     const onError = vi.fn();
     const { result } = renderHook(
       () =>
@@ -155,7 +155,7 @@ describe('useApiMutation failure presentation', () => {
       await result.current.mutateAsync('title').catch(() => undefined);
     });
 
-    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(onError).not.toHaveBeenCalled();
   });

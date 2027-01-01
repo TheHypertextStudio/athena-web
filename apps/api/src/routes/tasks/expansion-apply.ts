@@ -142,7 +142,7 @@ async function lockAndVerifyExpansionSnapshot(
   const afterValues = taskSnapshotValues(lockedBefore);
   const beforeValues = taskSnapshotValues(before);
   if (afterValues.some((value, index) => value !== beforeValues[index])) {
-    throw new ConflictError('Task changed while expansion was running');
+    throw new ConflictError('Task changed while expansion was running', 'changed_elsewhere');
   }
 
   const lockedLabels = await tx
@@ -156,7 +156,7 @@ async function lockAndVerifyExpansionSnapshot(
     lockedLabels.length !== snapshotLabelIds.length ||
     lockedLabels.some((candidate, index) => candidate.labelId !== snapshotLabelIds[index])
   ) {
-    throw new ConflictError('Task changed while expansion was running');
+    throw new ConflictError('Task changed while expansion was running', 'changed_elsewhere');
   }
   if (expansion.patch.assigneeId !== undefined) {
     await assertTaskAssignmentEdit(orgId, actorId, lockedBefore, tx);

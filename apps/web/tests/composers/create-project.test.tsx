@@ -119,6 +119,7 @@ import {
   TEAM_ID,
   TEAMS,
 } from './create-project-fixtures';
+import '../support/toaster';
 
 beforeEach(() => {
   projectPost.mockReset();

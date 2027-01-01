@@ -5,11 +5,11 @@ import type { NotificationOut } from '@docket/notifications/notification-contrac
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { presentFailure, presentRejectedResponse } from '@/components/feedback';
 import { isApproval, notificationNeedsAction } from '@/components/inbox/notification-meta';
 import type { SegmentDef } from '@/components/inbox/segmented-tabs';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, useLiveApiQuery } from '@/lib/query';
 
 /** The Inbox's attention slices and passive activity feed. */
@@ -258,7 +258,7 @@ export function useInboxPage(): InboxPageData {
     unreadCount,
     pendingApprovals,
     loading: inboxQ.isPending,
-    error: inboxQ.error ? userErrorMessage(inboxQ.error, 'Could not load the inbox.') : null,
+    error: inboxQ.error ? failureMessage(inboxQ.error, 'Could not load the inbox.') : null,
     pendingIds,
     markingAll,
     segments,

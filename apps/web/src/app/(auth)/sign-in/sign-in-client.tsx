@@ -361,10 +361,10 @@ export function SignInClient({
         setError(SESSION_COOKIE_ERROR);
         return;
       }
-      setError('We could not load your workspaces. Please try signing in again.');
+      setError('Your workspaces didn’t load. Sign in again.');
     } catch {
       if (!isMounted()) return;
-      setError('We could not load your workspaces. Please try signing in again.');
+      setError('Your workspaces didn’t load. Sign in again.');
       return;
     }
   }, [router, returnPath, invitationPath]);

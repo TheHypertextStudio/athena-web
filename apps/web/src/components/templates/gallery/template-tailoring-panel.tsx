@@ -5,7 +5,7 @@ import {
   type TemplateTailoringSelection,
 } from '@docket/work/template-gallery-contract';
 import { Button } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
+import { FailureNotice } from '@/components/feedback';
 import { useApiQuery } from '@/lib/query';
 import { useAppSearchParams } from '@/lib/app-location';
 import { useAppRouter } from '@/lib/interactions/navigation';
@@ -19,6 +19,7 @@ import {
   useTailoringPreview,
   useTailoringRequest,
 } from './template-tailoring-queries';
+import { failureSentence } from '@/lib/failure-presentation';
 
 interface PanelProps {
   readonly orgId: string;
@@ -47,8 +48,8 @@ function useTailoringSetup({ orgId, fork }: PanelProps) {
     setFailure(null);
     try {
       await preview.mutateAsync({ ...selection, fork });
-    } catch {
-      setFailure('This context could not be reviewed. Check your selection and try again.');
+    } catch (error) {
+      setFailure(failureSentence(error, 'This context could not be reviewed.'));
     }
   }
   async function ask(): Promise<void> {
@@ -69,7 +70,7 @@ function useTailoringSetup({ orgId, fork }: PanelProps) {
       setFailure(
         error instanceof UserFacingError && error.status === 409
           ? 'The saved context changed. Review your selection again.'
-          : 'This request could not be started. Try again; the saved request will be reused.',
+          : 'Try again. Your choices are still here.',
       );
       preview.reset();
     }
@@ -91,9 +92,7 @@ export function TemplateTailoringPanel(props: PanelProps): JSX.Element {
       <TemplateDisclosure title="Ask Athena to tailor this" defaultOpen={Boolean(state.id)}>
         {state.failure ? (
           <div role="region" aria-label="Review needed" tabIndex={-1} ref={focusReviewFailure}>
-            <InlineBanner tone="critical" title="Review needed">
-              {state.failure}
-            </InlineBanner>
+            <FailureNotice title="The request did not go through." detail={state.failure} />
           </div>
         ) : null}
         {state.id ? (
@@ -124,16 +123,10 @@ function TailoringSetup({
   const parsed = TemplateTailoringSources.safeParse(state.sources.data);
   if (state.sources.isError)
     return (
-      <InlineBanner tone="critical" title="Saved context is unavailable">
-        <Button
-          variant="ghost"
-          onClick={() => {
-            void state.sources.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </InlineBanner>
+      <FailureNotice
+        title="Saved context did not load."
+        action={{ label: 'Try again', onSelect: () => void state.sources.refetch() }}
+      />
     );
   // placeholder: the saved sessions and imported tasks available for tailoring — unknown until the sources query resolves
   if (!parsed.success)

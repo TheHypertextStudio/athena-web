@@ -31,6 +31,7 @@
     "@docket/api": "workspace:*",
     "@docket/env": "workspace:*",
     "@docket/identity-access": "workspace:*",
+    "@docket/problems": "workspace:*",
     "@docket/ui": "workspace:*",
     "@emotion/cache": "^11.14.0",
     "@emotion/server": "^11.11.0",

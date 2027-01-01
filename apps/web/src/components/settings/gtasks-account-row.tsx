@@ -1,6 +1,7 @@
 import type { TeamOut } from '../../lib/contracts/team';
 import { TaskAlt } from '@docket/ui/icons';
 import { DecorativeIcon } from '@docket/ui/primitives';
+import { FailureNotice } from '@/components/feedback';
 import type { JSX } from 'react';
 
 import { CardNote } from './card-note';
@@ -74,7 +75,7 @@ export function GtasksAccountRow({
       </div>
 
       {state.feedback ? <CardNote tone="muted">{state.feedback}</CardNote> : null}
-      {state.error ? <CardNote tone="error">{state.error}</CardNote> : null}
+      {state.error ? <FailureNotice title={state.error} /> : null}
 
       {state.configOpen ? (
         <IntegrationConfigPanel orgId={orgId} integration={account} teams={teams} />

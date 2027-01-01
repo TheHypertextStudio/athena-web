@@ -39,7 +39,7 @@ async function retainedRoots(
     retained.draftFingerprint !==
       scheduleDraftFingerprint(parseScheduleDocument(revision.scheduleDraft))
   )
-    throw new ConflictError('The schedule retained selection changed.');
+    throw new ConflictError('The schedule retained selection changed.', 'changed_elsewhere');
   return retained.roots;
 }
 
@@ -57,7 +57,7 @@ function matchesRetainedRoot(
       saved.versionId !== selection.selection.workTypeVersionId) ||
     JSON.stringify(saved.optionalChoices) !== JSON.stringify(root.draft.optionalChoices)
   )
-    throw new ConflictError('The schedule retained selection changed.');
+    throw new ConflictError('The schedule retained selection changed.', 'changed_elsewhere');
   return saved.resolvedManifest.some((entry) => entry.workTypeId === targetId);
 }
 async function rootReferences(

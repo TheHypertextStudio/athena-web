@@ -232,6 +232,9 @@ importers:
       '@docket/identity-access':
         specifier: workspace:*
         version: link:../../domains/identity-access
+      '@docket/problems':
+        specifier: workspace:*
+        version: link:../../packages/problems
       '@docket/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -377,6 +380,9 @@ importers:
       '@docket/planning':
         specifier: workspace:*
         version: link:../../domains/planning
+      '@docket/problems':
+        specifier: workspace:*
+        version: link:../../packages/problems
       '@docket/work':
         specifier: workspace:*
         version: link:../../domains/work
@@ -700,6 +706,9 @@ importers:
       '@docket/planning':
         specifier: workspace:*
         version: link:../../domains/planning
+      '@docket/problems':
+        specifier: workspace:*
+        version: link:../../packages/problems
       '@docket/service-worker':
         specifier: workspace:*
         version: link:../../packages/service-worker
@@ -1637,6 +1646,28 @@ importers:
       vite:
         specifier: ^8.0.0
         version: 8.1.2(@types/node@26.1.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.1)
+
+  packages/problems:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@docket/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint-config
+      '@docket/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
+      '@docket/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/tsconfig
+      vite:
+        specifier: ^8.0.0
+        version: 8.1.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.0)
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@opentelemetry/api@1.9.0)(@types/node@26.1.1)(@vitest/coverage-istanbul@4.1.11)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@2.2.0))(vite@8.1.2(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.36.0)(tsx@4.23.12)(yaml@2.9.0))
 
   packages/service-worker:
     devDependencies:

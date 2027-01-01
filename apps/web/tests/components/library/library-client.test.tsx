@@ -164,6 +164,7 @@ vi.mock('@docket/ui/components', async (importOriginal) => {
 
 import LibraryClient from '@/components/library/library-client';
 import { InPageSearchProvider } from '@/components/in-page-search/in-page-search-provider';
+import '../../support/toaster';
 
 const ORG_ID = OrganizationId.parse('01HZZZ0000000000000000000G');
 
@@ -501,7 +502,7 @@ describe('LibraryClient cursor and presentation behavior', () => {
     expect(screen.getByRole('link', { name: 'search-row' })).toBeInTheDocument();
   });
 
-  it('keeps loaded rows and exposes Retry when a later cursor page fails', () => {
+  it('keeps loaded rows and exposes Retry when a later cursor page fails', async () => {
     harness.queryResult = queryResult([page([resource('one')], 'next')], {
       isError: true,
       error: new Error('provider prose must not render'),
@@ -512,9 +513,9 @@ describe('LibraryClient cursor and presentation behavior', () => {
     render(<LibraryFixture />);
 
     expect(screen.getByRole('link', { name: 'one' })).toBeInTheDocument();
-    const banner = screen.getByRole('alert');
+    const banner = await screen.findByRole('alert');
     expect(banner.textContent).not.toContain('provider prose');
-    fireEvent.click(within(banner).getByRole('button'));
+    fireEvent.click(within(banner).getByRole('button', { name: 'Try again' }));
     expect(harness.fetchNextPage).toHaveBeenCalledTimes(1);
   });
 
@@ -553,7 +554,7 @@ describe('LibraryClient cursor and presentation behavior', () => {
     });
   });
 
-  it('offers Retry when the page after an empty loaded page fails', () => {
+  it('offers Retry when the page after an empty loaded page fails', async () => {
     harness.queryResult = queryResult([page([], 'next')], {
       isError: true,
       error: new Error('provider prose must not render'),
@@ -563,7 +564,7 @@ describe('LibraryClient cursor and presentation behavior', () => {
 
     render(<LibraryFixture />);
 
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText('provider prose')).not.toBeInTheDocument();
   });
 

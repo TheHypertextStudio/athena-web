@@ -102,7 +102,10 @@ async function loadWaitingGeneration(message: RunGenerationMessage): Promise<Ses
     latest.generation !== message.generation ||
     latest.workflowInstanceId !== message.workflowId
   ) {
-    throw new ConflictError('Workflow generation is not the current human wait');
+    throw new ConflictError(
+      'Workflow generation is not the current human wait',
+      'already_answered',
+    );
   }
   const [session] = await db
     .select()
@@ -134,7 +137,7 @@ export async function advanceCloudflareGeneration(
       return { state: 'complete' };
     }
     if (waiting.status !== 'awaiting_input' && waiting.status !== 'awaiting_approval') {
-      throw new ConflictError('Session is not waiting for a person');
+      throw new ConflictError('Session is not waiting for a person', 'already_answered');
     }
     const next = await dependencies.enqueue(waiting, {
       runnableStatuses: ['awaiting_input', 'awaiting_approval'],

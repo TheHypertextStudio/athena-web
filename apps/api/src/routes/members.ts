@@ -424,7 +424,8 @@ Returns the updated \`MemberOut\`. Note this endpoint does NOT change \`displayN
           await lastOwnerGuard(db, orgId, actorId);
           /* v8 ignore start -- @preserve lastOwnerGuard only ever throws LastOwnerError, so the non-LastOwnerError rethrow is unreachable */
         } catch (err) {
-          if (err instanceof LastOwnerError) throw new ConflictError(err.message);
+          if (err instanceof LastOwnerError)
+            throw new ConflictError(err.message, 'last_owner_guard');
           throw err;
         }
         /* v8 ignore stop */
@@ -481,7 +482,8 @@ Returns the updated \`MemberOut\`. Note this endpoint does NOT change \`displayN
           await lastOwnerGuard(db, orgId, actorId);
           /* v8 ignore start -- @preserve lastOwnerGuard only ever throws LastOwnerError, so the non-LastOwnerError rethrow is unreachable */
         } catch (err) {
-          if (err instanceof LastOwnerError) throw new ConflictError(err.message);
+          if (err instanceof LastOwnerError)
+            throw new ConflictError(err.message, 'last_owner_guard');
           throw err;
         }
         /* v8 ignore stop */

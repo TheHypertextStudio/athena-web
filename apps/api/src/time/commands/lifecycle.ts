@@ -130,7 +130,7 @@ export async function startTimeRecord(userId: string, id: string): Promise<TimeR
     if (joined) return joined;
   }
   if (record.status === 'closed') {
-    throw new ConflictError('Closed time records cannot be resumed');
+    throw new ConflictError('Closed time records cannot be resumed', 'time_entry_closed');
   }
   const outcome = await db.transaction((tx) =>
     executeStartRecordTx(tx, { id, hubId, userId, record, anchor, now }),
@@ -172,7 +172,8 @@ export async function pauseTimeRecord(userId: string, id: string): Promise<TimeR
       ),
     )
     .returning();
-  if (!closed[0]) throw new ConflictError('Time record is not actively tracking');
+  if (!closed[0])
+    throw new ConflictError('Time record is not actively tracking', 'time_entry_closed');
   const [updated] = await db
     .update(timeRecord)
     .set({ status: 'paused' })

@@ -199,7 +199,9 @@ describe('useAthenaActions', () => {
       </QueryClientProvider>,
     );
 
-    vi.mocked(api.decide).mockResolvedValueOnce(problemResponse('conflict', 409, 'conflict'));
+    vi.mocked(api.decide).mockResolvedValueOnce(
+      problemResponse('already answered', 409, 'already_answered'),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Decide' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('This decision was already made.');
   });

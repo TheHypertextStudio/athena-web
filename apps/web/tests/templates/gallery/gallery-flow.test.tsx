@@ -17,6 +17,7 @@ import {
   galleryPreview,
   fullStartupPreview,
 } from './gallery-fixture';
+import '../../support/toaster';
 vi.mock('@/components/docket-link', () => ({
   default: ({ children, ...props }: ComponentProps<'a'>) => <a {...props}>{children}</a>,
 }));
@@ -173,7 +174,7 @@ describe('real callback gallery review', () => {
       expect(screen.getByRole('button', { name: 'Inspect Product launch' })).toHaveFocus();
     });
   });
-  it('requires a newly checked visibility preview and blocks acceptance while it is updating', () => {
+  it('requires a newly checked visibility preview and blocks acceptance while it is updating', async () => {
     const preview = galleryPreview(),
       onMode = vi.fn(),
       onAccept = vi.fn();
@@ -205,7 +206,7 @@ describe('real callback gallery review', () => {
       />,
     );
     expect(screen.getByText(/Members of Neighborhood association can see/)).toBeVisible();
-    expect(screen.getByText('Review the updated selection.')).toBeVisible();
+    expect(await screen.findByText('Review the updated selection.')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Publish to workspace' }));
     expect(onAccept).toHaveBeenCalledExactlyOnceWith({ ...preview, mode: 'published' });
   });

@@ -28,6 +28,7 @@ import {
   resolveCloseFocusTarget,
 } from '@/components/pickers/label-picker-overlay';
 import { makeQueryWrapper } from '../../support/query';
+import '../../support/toaster';
 
 // `vi.mock` factories are hoisted above this file's own top-level statements, so the mock
 // functions the factory below closes over must come from `vi.hoisted` rather than plain `const`s

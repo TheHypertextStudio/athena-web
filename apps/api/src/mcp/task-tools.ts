@@ -10,6 +10,8 @@ import {
   type McpTaskInputRequest,
 } from '@docket/integrations/mcp-tasks-contract';
 
+import { ApiError } from '../error';
+import { describeApiError, UNEXPECTED_TOOL_FAILURE } from './result';
 import { requestTaskInput, waitForTaskInputResponse } from './task-store';
 
 const DEFAULT_TASK_TTL_MS = 5 * 60 * 1000;
@@ -72,7 +74,7 @@ export function createTaskToolHandler<InputArgs extends z.ZodRawShape>(
           try {
             await extra.taskStore.storeTaskResult(task.taskId, 'failed', {
               code: MCP_INTERNAL_ERROR,
-              message: err instanceof Error ? err.message : 'Internal error',
+              message: err instanceof ApiError ? describeApiError(err) : UNEXPECTED_TOOL_FAILURE,
             });
           } catch {
             // The task already reached a terminal status (e.g. `tasks/cancel` won the race); that

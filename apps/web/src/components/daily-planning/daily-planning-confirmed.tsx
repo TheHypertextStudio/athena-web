@@ -15,6 +15,7 @@ import CalendarItemDrawer from '@/components/calendar/calendar-item-drawer';
 import Link from '@/components/docket-link';
 import { clock } from './daily-planning-agenda';
 import type { ReadyPlanningController } from './daily-planning-controller';
+import { failureSentence } from '@/lib/failure-presentation';
 
 function focusTitle(
   plan: ReadyPlanningController,
@@ -135,8 +136,10 @@ function StartTaskAction({
               await plan.timerControls.start({ taskId, label: plan.titleFor(taskId) });
             }
             window.location.assign('/focus');
-          } catch {
-            plan.setError('Could not start tracking. Your plan is still saved.');
+          } catch (error) {
+            plan.setError(
+              failureSentence(error, 'Could not start tracking. Your plan is still saved.'),
+            );
             setStarting(false);
           }
         })();

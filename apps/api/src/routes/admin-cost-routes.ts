@@ -159,7 +159,10 @@ export const adminCostRoutes = new Hono<AppEnv>()
         .returning();
       const row = rows[0];
       if (!row)
-        throw new ConflictError('A rate already exists for this resource, dimension and date');
+        throw new ConflictError(
+          'A rate already exists for this resource, dimension and date',
+          'rate_exists',
+        );
       await audit(db, staffUserId, 'usage_rate.created', 'usage_rate', row.id, {
         resource: row.resource,
         dimension: row.dimension,

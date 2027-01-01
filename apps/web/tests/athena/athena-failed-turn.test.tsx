@@ -35,6 +35,7 @@ vi.mock('../../src/lib/api', () => ({
 }));
 
 import AthenaConversation from '../../src/components/athena/athena-conversation';
+import '../support/toaster';
 
 afterEach(() => {
   vi.restoreAllMocks();

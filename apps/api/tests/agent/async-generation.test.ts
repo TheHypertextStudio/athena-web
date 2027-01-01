@@ -369,7 +369,7 @@ describe('queued Athena generations', () => {
     expect(lifecycleResult.status).toBe('rejected');
     if (lifecycleResult.status === 'rejected') {
       expect(lifecycleResult.reason).toBeInstanceOf(Error);
-      expect((lifecycleResult.reason as Error).message).toMatch(/terminal state/i);
+      expect((lifecycleResult.reason as Error).message).toMatch(/already ended/i);
     }
   });
 

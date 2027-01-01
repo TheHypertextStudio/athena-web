@@ -88,7 +88,7 @@ async function taskPlan(
   });
   if (options.rejectDraft) {
     expect(drafted.isError, errorText(drafted)).toBe(true);
-    expect(errorText(drafted)).toMatch(/^conflict:/);
+    expect(errorText(drafted)).toMatch(/^changed_elsewhere:/);
     const [unchanged] = await schema.db
       .select({ revision: schema.planDraft.revision, document: schema.planDraft.document })
       .from(schema.planDraft)

@@ -1,6 +1,6 @@
 'use client';
 import type { JSX, ReactNode } from 'react';
-import { EntitySelect, InlineBanner } from '@docket/ui/components';
+import { EntitySelect } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import {
   Button,
@@ -20,6 +20,7 @@ import type {
   BlueprintPreviewSummary,
 } from '@docket/work/work-template-blueprint';
 import { TeamId } from '@docket/identity-access/ids';
+import { FailureNotice } from '@/components/feedback';
 import type { TeamOut } from '@/lib/contracts/team';
 import { BlueprintPreviewConsequences } from './blueprint-preview-consequences';
 import { BlueprintDefaultScheduleReview } from './blueprint-default-schedule-review';
@@ -104,9 +105,7 @@ export function BlueprintCreationPreviewDialog({
             />
           ) : null}
           {error ? (
-            <InlineBanner tone="critical" title="Could not review included work">
-              {error}
-            </InlineBanner>
+            <FailureNotice title="Included work could not be reviewed." detail={error} />
           ) : null}
           {preview ? (
             <BlueprintReviewBody

@@ -9,6 +9,7 @@ import type { BlueprintPreviewSummary } from '@docket/work/work-template-bluepri
 import { ActorId, TeamId } from '@docket/identity-access/ids';
 import { Button, Field, Surface } from '@docket/ui/primitives';
 import { EnumPicker, InlineBanner } from '@docket/ui/components';
+import { QueryLoadFailure } from '@/components/feedback';
 import { BlueprintPreviewConsequences } from '@/components/composer/blueprint-preview-consequences';
 import { BlueprintReviewBody } from '@/components/composer/blueprint-creation-preview';
 import { WorkspaceActorPicker } from '@/components/people/workspace-actor-picker';
@@ -18,6 +19,7 @@ import { scheduleDateLabel } from './schedule-presentations';
 import { scheduleTitleExample, scheduleTriggerSummary } from './schedule-draft';
 
 interface SchedulePreviewState {
+  error: unknown;
   data: WorkSchedulePreviewOut | undefined;
   isPending: boolean;
   isError: boolean;
@@ -301,14 +303,7 @@ function IncludedWorkStatus({
       </p>
     );
   if (!preview.isError) return null;
-  return (
-    <InlineBanner tone="critical" title="Could not review included work">
-      Your choices are kept. Try again before starting this schedule.
-      <Button variant="ghost" onClick={() => void preview.refetch()}>
-        Try again
-      </Button>
-    </InlineBanner>
-  );
+  return <QueryLoadFailure title="Could not review included work." query={preview} size="panel" />;
 }
 function ScheduleSelectedWorkReview({
   input,
@@ -321,11 +316,7 @@ function ScheduleSelectedWorkReview({
 }): JSX.Element {
   if (preview.isError)
     return (
-      <InlineBanner tone="critical" title="Could not review included work">
-        <Button variant="ghost" onClick={() => void preview.refetch()}>
-          Try again
-        </Button>
-      </InlineBanner>
+      <QueryLoadFailure title="Could not review included work." query={preview} size="panel" />
     );
   if (!preview.data) return <p role="status">Reviewing included work and dates…</p>;
   const selected = preview.data.descendants.filter((node) => node.selected);

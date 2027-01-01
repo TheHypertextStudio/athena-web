@@ -33,7 +33,7 @@ export async function lockTemplateCopyUndoBundle(
     .for('update');
   if (!bundle) throw new NotFoundError('Change set not found');
   if (bundle.state === 'installing' || bundle.acceptingActorId !== actor.actorId)
-    throw new ConflictError('Copy can no longer be undone');
+    throw new ConflictError('Copy can no longer be undone', 'undo_unavailable');
   return bundle;
 }
 
@@ -132,6 +132,7 @@ export async function lockTemplateCopyUndoTargets(
     )
     .orderBy(asc(template.id))
     .for('no key update');
-  if (rows.length !== entries.length) throw new ConflictError('Copy can no longer be undone');
+  if (rows.length !== entries.length)
+    throw new ConflictError('Copy can no longer be undone', 'undo_unavailable');
   return new Map(rows.map((row) => [row.id, row]));
 }

@@ -30,7 +30,10 @@ export async function deleteProgramPreservingScheduleHistory(
       )
       .limit(1);
     if (owned)
-      throw new ConflictError('Archive this Program to preserve its recurring work history.');
+      throw new ConflictError(
+        'Archive this Program to preserve its recurring work history.',
+        'program_has_history',
+      );
     const [removed] = await tx.delete(program).where(predicate).returning();
     if (!removed) throw new NotFoundError('Program not found');
     await removeWorkResources(tx, {

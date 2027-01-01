@@ -6,13 +6,13 @@
  * @remarks
  * The one path from a rejected write to the screen. It reads no `.message`: the copy and the
  * action come from `failurePresentation`, which branches on the failure's stable code and status
- * only, so a 403 offers the destination that can resolve it and a 500 offers retry. Notices
- * without a retry action are keyed by that code, so passive repeated failures do not stack.
+ * only, so a 500 offers retry and a billing refusal links to billing. Notices without a retry
+ * action are keyed by that code and title, so passive repeated failures do not stack.
  * Retry actions retain their own operation and remain reachable until acted on.
  */
 import { dismissNotice, notifyFailure } from '@docket/ui/components';
 
-import { failureAction, failurePresentation } from '@/lib/failure-presentation';
+import { type FailureAction, failureAction, failurePresentation } from '@/lib/failure-presentation';
 import { readProblemError } from '@/lib/problem';
 
 /** What a caller can add to a failure notice. */
@@ -28,7 +28,7 @@ export interface PresentFailureOptions {
  * @param fallbackTitle - Application-owned copy naming the operation, used only when the failure
  *   carries neither a code nor a usable status.
  * @param options - See {@link PresentFailureOptions}.
- * @returns the notice's id.
+ * @returns the notice's id, or an empty string when there was nothing to say.
  */
 export function presentFailure(
   error: unknown,
@@ -36,6 +36,8 @@ export function presentFailure(
   options: PresentFailureOptions = {},
 ): string {
   const failure = failurePresentation(error, fallbackTitle);
+  // The thing asked for is already true. The refetch after the write shows it.
+  if (failure.alreadyDone) return '';
   const destination = failureAction(failure);
   const retry = failure.canRetry ? options.retry : undefined;
   const action = retry
@@ -46,14 +48,14 @@ export function presentFailure(
           retry();
         },
       }
-    : destination
-      ? { label: destination.label, href: destination.href }
-      : undefined;
+    : destination && noticeAction(destination);
   const id = notifyFailure({
     title: failure.title,
     detail: failure.detail,
     action,
-    dedupeKey: retry ? undefined : `failure:${failure.code ?? failure.status ?? 'unknown'}`,
+    dedupeKey: retry
+      ? undefined
+      : `failure:${failure.code ?? failure.status ?? 'unknown'}:${failure.title}`,
     // A retry may hold the only remaining File/reference to an interrupted transfer.
     // Keep it reachable until the person retries or dismisses the notice.
     durationMs: retry ? Infinity : undefined,
@@ -80,4 +82,16 @@ export async function presentRejectedResponse(
   options: PresentFailureOptions = {},
 ): Promise<string> {
   return presentFailure(await readProblemError(response, fallbackTitle), fallbackTitle, options);
+}
+
+/** A recovery action in the shape a notice takes. */
+function noticeAction(action: FailureAction) {
+  return 'href' in action
+    ? { label: action.label, href: action.href }
+    : {
+        label: action.label,
+        onSelect: () => {
+          window.location.reload();
+        },
+      };
 }

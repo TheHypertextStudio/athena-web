@@ -178,7 +178,8 @@ async function commitAnswer(input: CommitAnswerInput): Promise<ElicitationRow> {
     const current = locked[0];
     /* v8 ignore next -- @preserve defensive: the row was read a statement ago */
     if (!current) throw new NotFoundError('Question not found');
-    if (current.status !== 'pending') throw new ConflictError('This question is already settled.');
+    if (current.status !== 'pending')
+      throw new ConflictError('This question is already settled.', 'already_answered');
 
     const [updated] = await tx
       .update(agentElicitation)
@@ -251,7 +252,8 @@ export async function answerElicitation(
   if (input.userId && existing.askedUserId !== input.userId) {
     throw new NotFoundError('Question not found');
   }
-  if (existing.status !== 'pending') throw new ConflictError('This question is already settled.');
+  if (existing.status !== 'pending')
+    throw new ConflictError('This question is already settled.', 'already_answered');
 
   const parsed = parseElicitationAnswer(existing.spec, input.value);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };

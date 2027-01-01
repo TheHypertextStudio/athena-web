@@ -8,7 +8,7 @@
  * field anywhere in this section.
  */
 import { Computer } from '@docket/ui/icons';
-import { ConfirmDestructiveDialog, InlineBanner } from '@docket/ui/components';
+import { ConfirmDestructiveDialog } from '@docket/ui/components';
 import {
   Button,
   ControlGroup,
@@ -23,7 +23,7 @@ import { type JSX, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
-import { QueryLoadFailure } from '@/components/feedback';
+import { QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { SettingsGroup } from '@/components/settings/settings-group';
 import { SettingRow } from '@/components/settings/setting-row';
 import { SETTINGS_NODES } from '@/components/settings/settings-capabilities';
@@ -77,9 +77,7 @@ const CEREMONY_ISSUE_DETAIL = 'Connect again to try once more.';
 function CeremonyIssue({ message }: { readonly message: string }): JSX.Element {
   return (
     <div className="px-4 pb-4">
-      <InlineBanner tone="critical" title={message}>
-        {CEREMONY_ISSUE_DETAIL}
-      </InlineBanner>
+      <FailureNotice title={message} detail={CEREMONY_ISSUE_DETAIL} />
     </div>
   );
 }

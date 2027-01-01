@@ -46,8 +46,8 @@ import {
 import { Globe } from '@docket/ui/icons';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
+import { failureMessage } from '@/lib/failure-presentation';
 import { api } from '@/lib/api';
-import { userErrorMessage } from '@/lib/problem';
 import { apiQueryOptions, queryKeys, useApiQuery } from '@/lib/query';
 import { useWorkResources } from '@/lib/use-work-resources';
 
@@ -259,7 +259,7 @@ function PublishActionContent({
             <Field
               label="Address"
               description="Lowercase letters, numbers, and hyphens. This is the last part of the link."
-              {...(error ? { error: userErrorMessage(error, 'Could not save this address.') } : {})}
+              {...(error ? { error: failureMessage(error, 'Could not save this address.') } : {})}
             >
               <Input
                 controlSize="lg"

@@ -44,8 +44,10 @@ export async function lockTemplate(
 
 /** Refuse stale clients and edits to archived definitions. */
 export function requireRevision(row: TemplateRow, expectedRevision: number): void {
-  if (row.draftRevision !== expectedRevision) throw new ConflictError('Template draft changed');
-  if (row.publicationState === 'archived') throw new ConflictError('Template is archived');
+  if (row.draftRevision !== expectedRevision)
+    throw new ConflictError('Template draft changed', 'changed_elsewhere');
+  if (row.publicationState === 'archived')
+    throw new ConflictError('Template is archived', 'template_archived');
 }
 
 /** Validate that a starting draft cannot change the immutable work kind. */
@@ -66,7 +68,7 @@ export async function replaceOfferings(
   canManageOfferings: boolean,
 ): Promise<void> {
   if (row.isBase && teamIds.length > 0)
-    throw new ConflictError('Base templates cannot be narrowed');
+    throw new ConflictError('Base templates cannot be narrowed', 'built_in_template');
   const existing = await tx
     .select({ id: workTypeTeam.teamId })
     .from(workTypeTeam)
@@ -117,6 +119,7 @@ export async function legacyTemplateDefinition(
   if (!isDeepStrictEqual(WorkTemplateDefinition.parse(row.draftDefinition), published)) {
     throw new ConflictError(
       'Publish or resolve the pending template draft before editing this starting point',
+      'draft_pending',
     );
   }
   return published;

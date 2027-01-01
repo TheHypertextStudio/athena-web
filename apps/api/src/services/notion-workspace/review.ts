@@ -39,7 +39,10 @@ export async function reviewNotionAdoption(
       return;
     const nextRevision = existing ? existing.revision + 1 : 1;
     if (policy.revision !== nextRevision)
-      throw new ConflictError('Reload the adoption review before saving changes');
+      throw new ConflictError(
+        'Reload the adoption review before saving changes',
+        'changed_elsewhere',
+      );
     const values = {
       providerWorkspaceId: snapshot.workspaceId,
       homePageId: policy.homePageId,

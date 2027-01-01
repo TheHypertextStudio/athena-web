@@ -1,7 +1,7 @@
 'use client';
+import { failureMessage } from '@/lib/failure-presentation';
 import { useRef, useState } from 'react';
 import { WorkTemplateCopyUndoResult } from '@docket/work/template-gallery-contract';
-import { userErrorMessage } from '@/lib/problem';
 import { useTemplateGalleryCopyUndo } from '../work-template-gallery-queries';
 import type { GalleryBundleUndoState } from './gallery-bundle-undo';
 
@@ -27,7 +27,7 @@ export function useGalleryBundleUndo(orgId: string, bundleId: string): GalleryBu
       setState({
         bundleId,
         outcome: null,
-        error: userErrorMessage(
+        error: failureMessage(
           failure,
           'This copy could not be undone. Your saved templates are still here.',
         ),

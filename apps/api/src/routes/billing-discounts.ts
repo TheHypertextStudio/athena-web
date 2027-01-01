@@ -275,10 +275,7 @@ async function submitApplication(
     });
   } catch (error) {
     if (hasSqlState(error, '23505')) {
-      throw new ConflictError(
-        'This workspace already has a discount application in review',
-        'discount_application_pending',
-      );
+      throw ConflictError.refused('discount_application_pending');
     }
     throw error;
   }
@@ -423,19 +420,17 @@ const billingDiscounts = new Hono<AppEnv>()
       await assertDiscountApplicationAvailable(orgId);
       if (input.programKey === 'student') {
         if (!org.isPersonal) {
-          throw new ConflictError('Student discounts apply only to a personal workspace');
+          throw ConflictError.refused('discount_personal_only');
         }
         if (
           input.evidenceType === 'institutional_email' &&
           (!session.user.emailVerified ||
             session.user.email.toLowerCase() !== input.institutionalEmail?.toLowerCase())
         ) {
-          throw new ConflictError(
-            'Use the verified email on your Docket account for institutional-email evidence',
-          );
+          throw ConflictError.refused('discount_needs_account_email');
         }
       } else if (org.isPersonal) {
-        throw new ConflictError('Nonprofit discounts apply only to nonprofit organizations');
+        throw ConflictError.refused('discount_nonprofit_only');
       }
       const application = await submitApplication(orgId, session.user.id, input);
       const events = await db
@@ -484,7 +479,7 @@ const billingDiscounts = new Hono<AppEnv>()
         )
         .limit(1);
       if (award?.programKey !== input.programKey) {
-        throw new ConflictError('This workspace has no matching discount to renew');
+        throw ConflictError.refused('nothing_to_renew');
       }
       if (
         input.programKey === 'student' &&
@@ -492,9 +487,7 @@ const billingDiscounts = new Hono<AppEnv>()
         (!session.user.emailVerified ||
           session.user.email.toLowerCase() !== input.institutionalEmail?.toLowerCase())
       ) {
-        throw new ConflictError(
-          'Use the verified email on your Docket account for institutional-email evidence',
-        );
+        throw ConflictError.refused('discount_needs_account_email');
       }
       const application = await submitApplication(orgId, session.user.id, input);
       const events = await db
@@ -525,7 +518,7 @@ const billingDiscounts = new Hono<AppEnv>()
       const input = c.req.valid('json');
       const application = await loadOwnedApplication(orgId, applicationId, session.user.id);
       if (application.status !== 'needs_information') {
-        throw new ConflictError('This application is not waiting for more information');
+        throw ConflictError.refused('application_closed');
       }
       if (
         application.programKey === 'student' &&
@@ -533,9 +526,7 @@ const billingDiscounts = new Hono<AppEnv>()
         (!session.user.emailVerified ||
           session.user.email.toLowerCase() !== input.institutionalEmail.toLowerCase())
       ) {
-        throw new ConflictError(
-          'Use the verified email on your Docket account for institutional-email evidence',
-        );
+        throw ConflictError.refused('discount_needs_account_email');
       }
       const updated = await db.transaction(async (tx) => {
         const [row] = await tx
@@ -585,7 +576,7 @@ const billingDiscounts = new Hono<AppEnv>()
       const { applicationId } = c.req.valid('param');
       const application = await loadOwnedApplication(orgId, applicationId, session.user.id);
       if (!['submitted', 'needs_information'].includes(application.status)) {
-        throw new ConflictError('This application can no longer be withdrawn');
+        throw ConflictError.refused('application_closed');
       }
       const now = new Date();
       const updated = await db.transaction(async (tx) => {
@@ -636,7 +627,7 @@ const billingDiscounts = new Hono<AppEnv>()
       const { file } = c.req.valid('form');
       const application = await loadOwnedApplication(orgId, applicationId, session.user.id);
       if (!['submitted', 'needs_information'].includes(application.status)) {
-        throw new ConflictError('This application no longer accepts evidence');
+        throw ConflictError.refused('application_closed');
       }
       const evidenceId = genId();
       const blobKey = `billing-discount-evidence/${orgId}/${application.id}/${evidenceId}`;

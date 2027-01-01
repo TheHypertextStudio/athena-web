@@ -18,10 +18,10 @@ import type {
   TemplateOut,
   TemplateTargetType,
 } from '@docket/work/template-contract';
-import { InlineBanner } from '@docket/ui/components';
 
 import { type JSX, useState } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
 import type { ComposerShellProps } from '@/components/composer/composer-shell';
 import { ComposerClosePrompt } from '@/components/composer/composer-close-prompt';
 import {
@@ -128,9 +128,7 @@ function TemplateWorkflowContent(props: TemplateWorkflowProps): JSX.Element {
         </DialogBody>
         <DialogFooter inset="responsive" className="flex-col gap-3 sm:flex-col sm:items-stretch">
           {props.error ? (
-            <InlineBanner tone="critical" density="compact" title="Could not save the template">
-              {props.error}
-            </InlineBanner>
+            <FailureNotice title="The template was not saved." detail={props.error} />
           ) : null}
           {prompt.confirming ? (
             <ComposerClosePrompt onKeepEditing={prompt.keepEditing} onDiscard={prompt.discard} />

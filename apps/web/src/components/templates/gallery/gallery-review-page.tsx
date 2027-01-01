@@ -3,7 +3,6 @@ import type { JSX } from 'react';
 import { WorkTemplateCopyReceipt } from '@docket/work/template-gallery-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Skeleton } from '@docket/ui/primitives';
-import { InlineBanner } from '@docket/ui/components';
 import { useActiveOrg } from '@/components/active-org';
 import { useComposerOptions } from '@/components/pickers/use-composer-options';
 import { useCanManageOrg } from '@/components/settings/use-can-manage-org';
@@ -15,7 +14,7 @@ import {
   templateGalleryCopyStatusDef,
   useTemplateGalleryAccept,
 } from '../work-template-gallery-queries';
-import { QueryLoadFailure } from '@/components/feedback';
+import { QueryLoadFailure, FailureNotice } from '@/components/feedback';
 import { useGalleryCatalog, type GalleryCatalogState } from './use-gallery-catalog';
 import { gallerySelectedOutcomes, galleryReviewedMetadata } from './gallery-review-context';
 import { GalleryReview, galleryReviewRecovery } from './gallery-review';
@@ -70,9 +69,7 @@ function ReviewWaiting({
         </>
       ) : error ? (
         <>
-          <InlineBanner tone="critical" title="Could not prepare this selection">
-            {error}
-          </InlineBanner>
+          <FailureNotice title="This selection could not be prepared." detail={error} />
           <Button className="mx-3 sm:mx-0" onClick={refresh}>
             Review again
           </Button>
@@ -139,12 +136,11 @@ function ReviewAlerts({
       ) : null}
 
       {error ? (
-        <InlineBanner tone="critical" title="Could not load destination choices">
-          {error}
-          <Button variant="ghost" onClick={retry}>
-            Retry choices
-          </Button>
-        </InlineBanner>
+        <FailureNotice
+          title="Destination choices did not load."
+          detail={error}
+          action={{ label: 'Try again', onSelect: retry }}
+        />
       ) : null}
     </>
   );
@@ -159,9 +155,7 @@ function OriginalWaiting({ acceptance }: { readonly acceptance: GalleryAcceptanc
         </p>
       ) : null}
       {acceptance.error ? (
-        <InlineBanner tone="critical" title="Could not check the original copy">
-          {acceptance.error}
-        </InlineBanner>
+        <FailureNotice title="The original copy could not be checked." detail={acceptance.error} />
       ) : null}
       {!acceptance.pending ? (
         <Button

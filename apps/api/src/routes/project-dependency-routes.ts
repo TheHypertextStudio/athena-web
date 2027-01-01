@@ -170,7 +170,7 @@ export const projectDependencyRoutes = new Hono<AppEnv>()
             ),
           )
           .limit(1);
-        if (existing[0]) throw new ConflictError('Dependency edge already exists');
+        if (existing[0]) throw new ConflictError('Dependency edge already exists', 'already_done');
         if (await wouldCreateProjectCycle(tx, orgId, blockingProjectId, blockedProjectId)) {
           throw new CycleError();
         }

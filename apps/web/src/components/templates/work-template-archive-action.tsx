@@ -7,6 +7,7 @@ import { QueryLoadFailure } from '@/components/feedback';
 import { useApiQuery } from '@/lib/query';
 import { workTemplateArchiveImpactDef } from './work-template-archive-queries';
 import { useWorkTemplateWrites } from './work-template-queries';
+import { failureSentence } from '@/lib/failure-presentation';
 
 function ImpactPage({
   title,
@@ -110,8 +111,8 @@ export function WorkTemplateArchiveAction({
             onSuccess: () => {
               setOpen(false);
             },
-            onError: () => {
-              setError('Could not archive the template. Try again.');
+            onError: (failure) => {
+              setError(failureSentence(failure, 'Could not archive the template.'));
             },
           });
         }}

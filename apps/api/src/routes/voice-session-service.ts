@@ -193,6 +193,7 @@ async function resolveVoiceResponderRuntime(
   if (connection?.enabled && connection.deviceId) {
     throw new ConflictError(
       'Voice mode cannot run on your selected computer yet. Use text chat or change your Athena computer in Settings.',
+      'voice_needs_other_computer',
     );
   }
   return null;

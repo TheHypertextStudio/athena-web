@@ -111,7 +111,7 @@ async function persistFileProgress(
 export async function prepareMailAttachments(message: Inbound): Promise<Inbound> {
   if (!message.attachments.length) return message;
   if (!(await mailChannelAuthority(message.mailboxId, message.channelRevision ?? -1)))
-    throw new ConflictError('Email channel is unavailable');
+    throw new ConflictError('Email channel is unavailable', 'not_set_up');
   let current = message;
   for (const [index, original] of message.attachments.entries()) {
     const file = current.attachments.find((item) => item.id === original.id) ?? original;
@@ -177,7 +177,8 @@ export async function snapshotMailAttachment(
   ref: { messageId: string; id: string; digest: string },
 ): Promise<AthenaMailAttachmentSnapshot> {
   const file = await readyFile(owner, mailboxId, revision, ref.messageId, ref.id);
-  if (file.digest !== ref.digest) throw new ConflictError('Attachment content changed');
+  if (file.digest !== ref.digest)
+    throw new ConflictError('Attachment content changed', 'changed_elsewhere');
   return {
     messageId: ref.messageId,
     id: ref.id,
@@ -228,7 +229,7 @@ export async function resolveOutboundAttachments(
       snapshot.contentType !== ref.contentType ||
       snapshot.size !== ref.size
     )
-      throw new ConflictError('Attachment content changed');
+      throw new ConflictError('Attachment content changed', 'changed_elsewhere');
     const file = await readMailAttachment(owner, ref.messageId, ref.id);
     result.push({
       filename: ref.filename,

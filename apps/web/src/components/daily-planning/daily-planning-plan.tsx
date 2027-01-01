@@ -32,6 +32,7 @@ import { useAppRouter } from '@/lib/interactions/navigation';
 import { PlanningTimeSelection } from './daily-planning-time-selection';
 import type { ScheduleRegionSelection } from '@/components/scheduling';
 import { WorkColumn } from './daily-planning-work';
+import { failureSentence } from '@/lib/failure-presentation';
 
 function agendaActions(plan: ReadyPlanningController) {
   const editable = (): boolean => {
@@ -268,8 +269,12 @@ async function confirmPlan(plan: ReadyPlanningController): Promise<void> {
     if (!plan.isCurrentDate()) return;
     plan.serverRevision.current = accepted.revision;
     plan.setStage('confirmed');
-  } catch {
-    if (plan.isCurrentDate()) plan.setError('Your edits are still here. Confirm failed.');
+  } catch (error) {
+    if (plan.isCurrentDate()) {
+      plan.setError(
+        failureSentence(error, 'Your plan wasn’t confirmed. Your edits are still here.'),
+      );
+    }
   } finally {
     plan.setConfirming(false);
   }

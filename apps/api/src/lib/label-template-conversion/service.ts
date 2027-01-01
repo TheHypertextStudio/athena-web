@@ -54,7 +54,7 @@ async function knownReceipt(
     receipt.origin.tool !== 'label_template_conversion' ||
     (fingerprint && receipt.origin.ref?.commandFingerprint !== fingerprint)
   )
-    throw new ConflictError('This request already has different choices.');
+    throw new ConflictError('This request already has different choices.', 'changed_elsewhere');
   const entries = await tx
     .select({ kind: changeSetEntry.entityKind, id: changeSetEntry.entityId })
     .from(changeSetEntry)
@@ -97,7 +97,10 @@ export async function confirmLabelTemplateConversion(caller: ConversionReviewer,
     if (known) return { receipt: known, affected: [] };
     const checked = await prepareLabelTemplateConversion(tx, caller, choices);
     if (checked.review.reviewFingerprint !== request.expectedReviewFingerprint)
-      throw new ConflictError('Review the current work and labels before confirming.');
+      throw new ConflictError(
+        'Review the current work and labels before confirming.',
+        'changed_elsewhere',
+      );
     const changes: StoredChange[] = [];
     for (const { item, identity, currentLabels } of checked.prepared) {
       const applied = await writePreparedTemplateIdentityOnly(tx, identity);

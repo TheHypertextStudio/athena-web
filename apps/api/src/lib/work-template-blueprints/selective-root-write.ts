@@ -44,7 +44,8 @@ export async function updateSelectiveRoot(
 ): Promise<StartingStatusWrite> {
   const { caller, kind, snapshot, graph } = review;
   const before = snapshot.rowsByRef.get(`${kind}:${snapshot.root.id}`);
-  if (!before || before.kind === 'milestone') throw new ConflictError('Reviewed root changed.');
+  if (!before || before.kind === 'milestone')
+    throw new ConflictError('Reviewed root changed.', 'changed_elsewhere');
   const fields = selection.applyFields ?? [],
     table = workTables[kind];
   const patch = Object.fromEntries(

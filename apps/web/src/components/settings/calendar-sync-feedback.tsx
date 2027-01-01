@@ -8,7 +8,7 @@
  * so it stays in flow as a banner naming which calendars; a clean pass is one quiet line.
  */
 import type { CalendarListOut } from '@docket/planning/calendar-contract';
-import { InlineBanner } from '@docket/ui/components';
+import { FailureNotice } from '@/components/feedback';
 import type { JSX } from 'react';
 
 /** What one manual Calendar sync did, as the sync route reports it. */
@@ -68,11 +68,7 @@ export interface SyncFeedbackProps {
 export function SyncFeedback({ result, calendars }: SyncFeedbackProps): JSX.Element {
   const summary = syncSummary(result, calendars);
   if (result.errors.length > 0) {
-    return (
-      <InlineBanner tone="critical" density="compact" title="Some calendars did not sync.">
-        {summary}
-      </InlineBanner>
-    );
+    return <FailureNotice title="Some calendars did not sync." detail={summary} />;
   }
   return <p className="text-on-surface-variant text-body-medium">{summary}</p>;
 }

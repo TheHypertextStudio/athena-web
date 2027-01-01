@@ -23,6 +23,7 @@ vi.mock('../../src/lib/api', () => ({
 
 import { TeamCycleSettings } from '../../src/components/team-detail/team-cycle-settings';
 import { jsonResponse } from '../support/http';
+import '../support/toaster';
 
 const TEAM = {
   id: TeamId.parse('01ARZ3NDEKTSV4RRFFQ69G5FAV'),

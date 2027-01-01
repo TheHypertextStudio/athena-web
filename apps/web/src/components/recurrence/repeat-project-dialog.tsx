@@ -16,6 +16,7 @@ import {
 } from '@docket/ui/primitives';
 import { type JSX, useState } from 'react';
 
+import { FailureNotice } from '@/components/feedback';
 import { withComposerReset } from '@/components/composer/reset-on-open';
 import { useDiscardPrompt } from '@/components/composer/use-discard-prompt';
 import {
@@ -166,11 +167,7 @@ function RepeatProjectComposer({
                 Intervals and occurrence counts must be positive whole numbers.
               </InlineBanner>
             ) : null}
-            {failure ? (
-              <InlineBanner tone="critical" title="Could not finish setup">
-                {failure}
-              </InlineBanner>
-            ) : null}
+            {failure ? <FailureNotice title="Setup did not finish." detail={failure} /> : null}
             {tasks.length === 0 ? (
               <InlineBanner tone="critical" title="Nothing to repeat yet">
                 Add at least one task before making this {projectNoun.toLowerCase()} repeatable.

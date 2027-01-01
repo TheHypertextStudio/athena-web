@@ -241,11 +241,7 @@ export default function TodayPage(): JSX.Element {
 
       <MorningReview onChanged={refetch} />
 
-      {error ? (
-        <PartialLoadNotice title="Today did not load" onRetry={refetch}>
-          {error}
-        </PartialLoadNotice>
-      ) : null}
+      {error ? <PartialLoadNotice title={error} onRetry={refetch} /> : null}
 
       <TodayWork
         data={data}

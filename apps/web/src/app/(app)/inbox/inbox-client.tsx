@@ -77,11 +77,7 @@ export default function InboxClient(): JSX.Element {
           ) : null}
         </div>
 
-        {error ? (
-          <PartialLoadNotice title="Inbox did not answer" onRetry={refetch}>
-            {error}
-          </PartialLoadNotice>
-        ) : null}
+        {error ? <PartialLoadNotice title={error} onRetry={refetch} /> : null}
 
         {/* ── Inbox feed (actionable) ───────────────────────────────────────── */}
         <LazyTabPanels

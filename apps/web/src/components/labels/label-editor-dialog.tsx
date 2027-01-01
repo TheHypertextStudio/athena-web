@@ -17,6 +17,7 @@ import type { LabelColorKey, LabelCreate, LabelOut } from '@docket/work/label-co
 import {
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -172,13 +173,15 @@ export function LabelEditorDialog({
                   : `“${label?.name}” will be deleted. This cannot be undone.`}
               </DialogDescription>
             </DialogHeader>
-            <div className="flex items-center gap-2">
-              <LabelChip name={label?.name ?? ''} color={label?.color} />
-              <span aria-hidden="true" className="text-on-surface-variant">
-                →
-              </span>
-              <LabelChip name={mergeTarget.name} color={mergeTarget.color} />
-            </div>
+            <DialogBody>
+              <div className="flex items-center gap-2">
+                <LabelChip name={label?.name ?? ''} color={label?.color} />
+                <span aria-hidden="true" className="text-on-surface-variant">
+                  →
+                </span>
+                <LabelChip name={mergeTarget.name} color={mergeTarget.color} />
+              </div>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={backToEdit} disabled={pending}>
                 Back
@@ -199,7 +202,7 @@ export function LabelEditorDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex flex-col gap-4">
+            <DialogBody className="flex flex-col gap-4">
               <Field label="Name" {...(nameError === undefined ? {} : { error: nameError })}>
                 <Input
                   ref={nameRef}
@@ -226,7 +229,7 @@ export function LabelEditorDialog({
                 <span className="text-on-surface-variant text-label-large">Preview</span>
                 <LabelChip name={trimmed || 'label'} color={color} />
               </div>
-            </div>
+            </DialogBody>
 
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={close} disabled={pending}>

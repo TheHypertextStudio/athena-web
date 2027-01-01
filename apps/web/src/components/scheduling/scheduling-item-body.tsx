@@ -79,6 +79,21 @@ const TITLE_CLAMP_CLASS = {
   3: 'line-clamp-3',
 } as const;
 
+/**
+ * The one-line title style that fits inside a block under 24px tall without being cut off.
+ *
+ * @remarks
+ * Line height equals the font size, and the block's 1px borders take 2px. Only the width is clipped,
+ * because clipping the height at that line height would cut the tails off g and y. A block under 16px
+ * (about eleven minutes on the planner's agenda) has no room for a line at the smallest text size, so
+ * its title is left to screen readers, the tooltip and, in the planner, the list of short blocks under
+ * the agenda.
+ */
+function markerTitleClass(height: number): string {
+  if (height < 16) return 'sr-only';
+  return 'sticky block overflow-x-clip text-ellipsis whitespace-nowrap text-label-large leading-(--text-label-large)';
+}
+
 /** Render the visible title/time content shared by interactive and opaque item bodies. */
 function ItemBodyContent({
   item,
@@ -98,14 +113,10 @@ function ItemBodyContent({
     : STICKY_LABEL_STYLE;
   const startOnly = width < 136 && timeRange.includes(' – ');
   const visibleTime = startOnly ? (timeRange.split(' – ')[0] ?? timeRange) : timeRange;
-  // A block too short for a time line still gets its title. It used to render as a featureless
-  // coloured bar with the title only in the accessibility tree — a dead element on the one surface
-  // whose entire job is saying what is happening. Solid leading (line-height = the token's own
-  // font size, via the theme variable rather than a raw utility) and no vertical padding is what
-  // buys one 14px line inside an 18px block, so the round-3 type floor holds.
+  // A block too short for a time line still shows its title when one line fits.
   if (density === 'marker') {
     return (
-      <span className={`text-label-large sticky block truncate ${labelClass}`} style={labelStyle}>
+      <span className={`${markerTitleClass(height)} ${labelClass}`} style={labelStyle}>
         {content}
       </span>
     );
@@ -165,7 +176,7 @@ export function SchedulingItemBody(props: SchedulingItemBodyProps): JSX.Element 
   // line's descenders ran under the card's bottom edge. Compact keeps 2px of top room instead.
   const bodyClassName =
     density === 'marker'
-      ? 'text-(--schedule-item-foreground) focus-visible:ring-ring relative z-10 flex size-full min-w-0 flex-col justify-center rounded-sm px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset'
+      ? 'text-(--schedule-item-foreground) focus-visible:ring-ring relative z-10 flex size-full min-w-0 flex-col justify-center rounded-sm px-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset'
       : `text-(--schedule-item-foreground) text-label-large focus-visible:ring-ring relative z-10 flex size-full min-w-0 flex-col rounded-sm px-1.5 ${density === 'compact' ? 'py-0.5' : 'py-1'} text-left outline-none focus-visible:ring-2 focus-visible:ring-inset`;
   const describedBy = !editable && item.readOnlyLabel ? readOnlyDescriptionId : undefined;
   const title = `${item.title} · ${timeRange}`;

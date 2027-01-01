@@ -177,6 +177,7 @@ describe('GET /hub/needs-you reviews', () => {
         contextUnavailable: false,
         deferCount: 0,
         resources: [],
+        pages: [],
         claimId,
         organizationId: org.orgId,
         agent: { actorId: agentActor, name: 'Claude Code', spawnLabel: null },
@@ -245,6 +246,98 @@ describe('GET /hub/needs-you reviews', () => {
       resources: [
         { organizationId: org.orgId, kind: 'url', title: 'brief' },
         { organizationId: org.orgId, kind: 'url', title: 'draft' },
+      ],
+    });
+  });
+
+  it('carries the pages the Task and its comments link to, once, and not the attached ones', async () => {
+    const userId = await seedUser();
+    const org = await seedBaseOrg(db, schema);
+    const me = await join(org, userId);
+    const review = await seedTask(db, schema, org.statusId, {
+      organizationId: org.orgId,
+      teamId: org.teamId,
+      title: 'Check the venue',
+      state: 'in_progress',
+      assigneeId: me,
+      updatedAt: T0,
+    });
+    await submitted({ org, taskId: review.id, claimantActorId: me, outcome: 'needs_review' });
+    const page = async (path: string, title: string | null) =>
+      one(
+        await db
+          .insert(schema.externalResource)
+          .values({
+            organizationId: org.orgId,
+            provider: 'web',
+            canonicalKey: `web:${path}:${String(++seq)}`,
+            canonicalUrl: `https://example.com/${path}`,
+            title,
+          })
+          .returning({ id: schema.externalResource.id }),
+      ).id;
+    const hall = await page('hall', 'Harbor Street Hall');
+    const menu = await page('menu', null);
+    const attached = await page('flyer', 'Flyer');
+    const commentId = one(
+      await db
+        .insert(schema.comment)
+        .values({
+          organizationId: org.orgId,
+          subjectType: 'task',
+          subjectId: review.id,
+          body: 'See the menu',
+          createdBy: me,
+        })
+        .returning({ id: schema.comment.id }),
+    ).id;
+    const mention = (
+      subjectType: 'task' | 'comment',
+      subjectId: string,
+      position: number,
+      externalResourceId: string,
+      label: string,
+    ) =>
+      db.insert(schema.mention).values({
+        organizationId: org.orgId,
+        subjectType,
+        subjectId,
+        field: subjectType === 'task' ? 'description' : 'body',
+        position,
+        targetKind: 'external',
+        externalResourceId,
+        label,
+      });
+    await mention('comment', commentId, 0, menu, 'catering menu');
+    await mention('task', review.id, 1, attached, 'flyer');
+    await mention('task', review.id, 0, hall, 'the hall');
+    await mention('comment', commentId, 1, hall, 'the hall again');
+    await db.insert(schema.attachment).values({
+      organizationId: org.orgId,
+      subjectType: 'task',
+      subjectId: review.id,
+      kind: 'url',
+      title: 'Flyer',
+      url: 'https://example.com/flyer',
+      externalResourceId: attached,
+    });
+
+    const [item] = (await needsYou(userId)).items;
+
+    expect(item).toMatchObject({
+      pages: [
+        {
+          id: hall,
+          organizationId: org.orgId,
+          title: 'Harbor Street Hall',
+          url: 'https://example.com/hall',
+        },
+        {
+          id: menu,
+          organizationId: org.orgId,
+          title: 'catering menu',
+          url: 'https://example.com/menu',
+        },
       ],
     });
   });

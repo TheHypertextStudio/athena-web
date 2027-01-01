@@ -16,6 +16,7 @@ import { ElicitationOut } from '@docket/athena/elicitation-api';
 import { AgentSessionId } from '@docket/athena/ids';
 import { ActorId, OrganizationId } from '@docket/identity-access/ids';
 import { DeferralReason } from '@docket/planning/deferral';
+import { ExternalResourceId } from '@docket/connections/ids';
 import { AttachmentKind } from '@docket/work/attachment-contract';
 import { AttachmentId, TaskId } from '@docket/work/ids';
 
@@ -127,12 +128,32 @@ export const HubNeedsYouResource = z
   })
   .meta({ id: 'HubNeedsYouResource', description: 'A file or link on the Task being decided.' });
 
+/** A page the Task's description or its comments link to. */
+export const HubNeedsYouPage = z
+  .object({
+    id: ExternalResourceId.describe(
+      'The page. Read it as a Library item of kind `external_resource`.',
+    ),
+    organizationId: OrganizationId.describe('The workspace the page belongs to.'),
+    title: z
+      .string()
+      .describe('The page’s fetched title, or the link text while it is being fetched.'),
+    url: z.string().describe('Where the page lives.'),
+  })
+  .meta({ id: 'HubNeedsYouPage', description: 'A page linked from the Task being decided.' });
+
 /** What every item the caller can defer or delegate carries besides the item itself. */
 const decidingMaterial = {
   resources: z
     .array(HubNeedsYouResource)
     .describe(
       'Files and links attached to the Task or sent with its comments, oldest first. Attach one to the Task to add it here. Empty when the item has no Task.',
+    ),
+  pages: z
+    .array(HubNeedsYouPage)
+    .default([])
+    .describe(
+      'Pages the Task’s description or its comments link to, in the order they appear, without the ones already attached. Empty when the item has no Task.',
     ),
   context: HubNeedsYouContext.nullable().describe(
     'Context that arrived after the caller delegated this item, or null.',

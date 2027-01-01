@@ -21,7 +21,7 @@ import {
   type NeedsYouSourceItem,
   needsYouTaskId,
 } from '../../routes/hub-needs-you-queue';
-import { taskResources } from './resources';
+import { taskPages, taskResources } from './resources';
 
 type Item = z.input<typeof HubNeedsYouItem>;
 type ContextRequest = z.input<typeof HubNeedsYouContextRequest>;
@@ -152,7 +152,8 @@ export async function applyNeedsYouHolds(
     return !hold || !hides(hold, now);
   };
   const waiting = sources.filter((item) => shown(needsYouItemKey(item)));
-  const resources = await taskResources(waiting.flatMap((item) => needsYouTaskId(item) ?? []));
+  const taskIds = waiting.flatMap((item) => needsYouTaskId(item) ?? []);
+  const [resources, pages] = await Promise.all([taskResources(taskIds), taskPages(taskIds)]);
   return [
     ...waiting.map((item): Item => {
       const hold = holds.get(needsYouItemKey(item));
@@ -161,6 +162,7 @@ export async function applyNeedsYouHolds(
         context: hold?.context ?? null,
         contextUnavailable: hold ? contextUnavailable(hold, now) : false,
         resources: [...(resources.get(needsYouTaskId(item) ?? '') ?? [])],
+        pages: [...(pages.get(needsYouTaskId(item) ?? '') ?? [])],
         deferCount: hold?.row.deferCount ?? 0,
       };
     }),

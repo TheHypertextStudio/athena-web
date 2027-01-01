@@ -61,7 +61,7 @@ describe('confirmation freezes saved-plan recovery controls', () => {
     expect(plan.go).not.toHaveBeenCalled();
     expect(plan.applySavedDraft).not.toHaveBeenCalled();
   });
-  it('names the reviewed current day in the title and current step', () => {
+  it('titles the page with the date and names the stage once, in the current step', () => {
     render(
       <DailyPlanningHeader
         plan={{
@@ -72,10 +72,16 @@ describe('confirmation freezes saved-plan recovery controls', () => {
         }}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Review today' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Wednesday, October 7' })).toBeVisible();
+    expect(screen.getAllByText('Review today')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Review today' })).toHaveAttribute(
       'aria-current',
       'step',
     );
+  });
+  it('titles a stage that has no steps with its own name', () => {
+    render(<DailyPlanningHeader plan={{ ...controller(false), stage: 'add' }} />);
+    expect(screen.getByRole('heading', { name: 'Add work' })).toBeVisible();
+    expect(screen.getByText('Wednesday, October 7')).toBeVisible();
   });
 });

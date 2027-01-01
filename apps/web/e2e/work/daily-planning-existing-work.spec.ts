@@ -5,6 +5,7 @@ import { signUpAndOnboard } from '../helpers/app';
 import {
   captureDailyPlanningEvidence,
   openPlan,
+  planningStep,
   saveDraft,
   setupPlan,
   showPlanningPanel,
@@ -160,7 +161,7 @@ test.describe('planning timezone defaults', () => {
   }) => {
     await signUpAndOnboard(page, 'planning-timezone');
     await page.goto('/plan/day', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Plan today', exact: true })).toBeVisible();
+    await expect(planningStep(page, 'Plan today')).toBeVisible();
     await expect
       .poll(
         async () => (await apiJson<{ timezone?: string }>(page, '/v1/hub/preferences')).timezone,

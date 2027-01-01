@@ -1,6 +1,7 @@
 import { instantAt } from '@docket/planning/zoned-time';
 
 import { signUpAndOnboard } from '../helpers/app';
+import { planningStep } from '../helpers/daily-planning';
 import { expect, test } from '../helpers/fixtures';
 import { apiJson } from '../helpers/net';
 import { setColorScheme } from '../helpers/ui';
@@ -102,7 +103,7 @@ test('an open app enters the saved daily planner at workday start and does not r
   await page.clock.runFor(1_000);
   await expect(page).toHaveURL(`/plan/day?date=${date}`);
   await page.clock.resume();
-  await expect(page.getByRole('heading', { name: 'Review plan', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Review plan')).toBeVisible();
   await expect(page.getByText('Write the launch update').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('planner-phone.png') });
   await page.setViewportSize({ width: 1440, height: 900 });

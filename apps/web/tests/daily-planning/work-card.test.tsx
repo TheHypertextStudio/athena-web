@@ -81,7 +81,7 @@ describe('compact work card actions', () => {
 
   it('shows the day capacity in hours and minutes', () => {
     mount(0, 105);
-    expect(screen.getByRole('status')).toHaveTextContent('1h 45m remaining · 8h available');
+    expect(screen.getByRole('status')).toHaveTextContent('1h 45m remaining 8h available');
   });
 
   it('opens a fully scheduled block through the menu with the keyboard', async () => {

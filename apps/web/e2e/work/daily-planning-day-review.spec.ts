@@ -4,6 +4,7 @@ import {
   captureDailyPlanningEvidence,
   planningTimezone,
   openPlan,
+  planningStep,
   reviewPlan,
   saveDraft,
   setupPlan,
@@ -62,14 +63,14 @@ test('Review day applies bulk choices while preserving the saved tomorrow draft 
   await expect(page).toHaveURL(/\/today$/);
   await page.getByRole('link', { name: 'Review day', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`date=${tomorrow}.*review=day`));
-  await expect(page.getByRole('heading', { name: 'Review today', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Review today')).toBeVisible();
   await expect(page.getByRole('combobox', { name: /^Decision for/ })).toHaveCount(3);
   await page.getByRole('button', { name: 'Move all to tomorrow', exact: true }).click();
   await page
     .getByRole('combobox', { name: 'Decision for Finish today checklist' })
     .selectOption('done');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Plan tomorrow', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Plan tomorrow')).toBeVisible();
   const saved = await apiJson<DayRead>(page, `/v1/daily-plan/day/${tomorrow}`);
   expect(saved.draft?.tasks.map((task) => [task.taskId, task.plannedMinutes])).toEqual(
     draft.tasks.map((task) => [task.taskId, task.plannedMinutes]),

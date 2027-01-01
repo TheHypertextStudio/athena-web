@@ -222,7 +222,7 @@ export function YesterdayStage({ plan }: { readonly plan: ReadyPlanningControlle
   const today = new Date().toLocaleDateString('en-CA', { timeZone: plan.timezone });
   const targetLabel = plan.date === addDays(today, 1) ? 'Tomorrow' : 'Today';
   return (
-    <section className="max-w-3xl space-y-4">
+    <section className="max-w-3xl space-y-4 px-4 sm:px-0">
       <p className="text-on-surface-variant">
         {formatDay(plan.previousDate, {
           weekday: 'long',

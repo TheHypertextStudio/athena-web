@@ -3,6 +3,7 @@ import { apiJson } from '../helpers/net';
 import { signUpAndOnboard } from '../helpers/app';
 import { createMobileAuditFixture } from '../helpers/mobile-audit-fixture';
 import { orgHref, TIMEOUTS } from '../helpers/constants';
+import { planningStep } from '../helpers/daily-planning';
 import { expect, test } from '../helpers/fixtures';
 
 test.use({ serviceWorkers: 'block' });
@@ -16,7 +17,7 @@ test('content tabs preserve panel associations and reach every destination at na
   const preferences = await apiJson<{ timezone: string }>(page, '/v1/schedule-week/preferences');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: preferences.timezone });
   await page.goto(`/plan/day?date=${today}`);
-  await expect(page.getByRole('heading', { name: 'Plan today' })).toBeVisible();
+  await expect(planningStep(page, 'Plan today')).toBeVisible();
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const routes = [

@@ -42,13 +42,16 @@ interface DailyAgendaProps {
   readonly timezone: string;
   readonly startAt: string;
   readonly workStartAt: string;
-  readonly draft: DailyPlanSnapshot;
+  /** Only the blocks and the end of the workday are drawn, so a day without a draft can be shown. */
+  readonly draft: DailyPlanSnapshot | Pick<DailyPlanSnapshot, 'sessions' | 'finishAt'>;
   readonly events: readonly EventBlock[];
   readonly names: ReadonlyMap<string, string>;
   readonly onEdit: (session: DailyPlanSession) => void;
   readonly onDropTask: (taskId: string, minute: number) => void;
   readonly onAddToBlock: (taskId: string, sessionId: string) => void;
   readonly onChangeSession: (session: DailyPlanSession, startsAt: string, endsAt: string) => void;
+  /** Shown while the day has nothing on it. Empty text shows nothing. */
+  readonly emptyMessage?: string;
   readonly onOpenEvent?: (id: string) => void;
   readonly onSelectRegion?: (selection: ScheduleRegionSelection) => void;
   readonly onToggleAllDayBlocking?: (id: string, blocks: boolean) => void;
@@ -256,6 +259,7 @@ export function DailyAgenda(props: DailyAgendaProps): JSX.Element {
         <SchedulingCanvas
           presentation="agenda"
           preserveTimedGeometry
+          emptyMessage={props.emptyMessage}
           displayTimezone={props.timezone}
           lanes={[{ id: props.date, date: props.date, label: 'Agenda', items }]}
           pixelsPerHour={84}

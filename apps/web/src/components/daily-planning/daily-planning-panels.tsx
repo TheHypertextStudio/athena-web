@@ -11,6 +11,12 @@ import {
 import type { JSX } from 'react';
 import { useMediaQuery } from '@docket/ui/hooks';
 
+/**
+ * A planning panel's title. Below the width that shows both panels, the pressed Work or Agenda
+ * control already names the panel, so the title is left to screen readers.
+ */
+export const PANEL_HEADING_CLASS = 'text-title-large max-lg:sr-only';
+
 /** Visible panels within the planning activity; this does not change the selected work. */
 export interface PlanningPanels {
   readonly work: boolean;

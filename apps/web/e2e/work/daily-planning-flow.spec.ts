@@ -6,6 +6,7 @@ import {
   editPlanningTouchWork,
   confirmPlanningTouchPlan,
   openPlan,
+  planningStep,
   reviewPlan,
   saveDraft,
   setupPlan,
@@ -86,7 +87,7 @@ test('a late proposal preserves actual work, excludes completed tasks, and resum
     ),
   ).toBe(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Review plan', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Review plan')).toBeVisible();
   const resumed = await apiJson<DayRead>(page, `/v1/daily-plan/day/${context.date}`);
   expect(resumed.draft).toEqual(saved.draft);
 });
@@ -356,7 +357,7 @@ test('one yesterday review consolidates missed days and applies bulk choices', a
     },
   });
   await page.goto(`/plan/day?date=${today}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Review yesterday', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Review yesterday')).toBeVisible();
   await expect(page.getByText('15 minutes recorded', { exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: /^Decision for/ })).toHaveCount(3);
   await captureDailyPlanningEvidence(page, testInfo, 'yesterday');
@@ -371,7 +372,7 @@ test('one yesterday review consolidates missed days and applies bulk choices', a
     .getByRole('combobox', { name: 'Decision for Finish the old checklist' })
     .selectOption('done');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Plan today', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Plan today')).toBeVisible();
   const saved = await apiJson<DayRead & { carryover: unknown[] }>(
     page,
     `/v1/daily-plan/day/${today}`,

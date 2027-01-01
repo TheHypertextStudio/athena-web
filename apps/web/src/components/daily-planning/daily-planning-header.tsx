@@ -9,29 +9,35 @@ import { formatDay } from '@/components/date-picker';
 import { PageHeader, PageHeading, PageTitle } from '@/components/views/page-layout';
 import type { JSX, ReactNode } from 'react';
 
-import type { ReadyPlanningController } from './daily-planning-controller';
+import type { ReadyPlanningController, Stage } from './daily-planning-controller';
 
-const HEADINGS = {
-  add: 'Add work',
-  review: 'Review plan',
-} as const;
-
-function PlanningSteps({
-  plan,
-  planLabel,
-}: {
-  readonly plan: ReadyPlanningController;
+/** What titles the planner; see {@link planningHeading}. */
+interface PlanningHeading {
   readonly planLabel: string;
-}): JSX.Element | null {
-  if (plan.stage === 'confirmed' || plan.stage === 'add') return null;
-  const hasYesterday =
-    plan.dayReview ||
-    (plan.dayQ.data?.carryover.length ?? 0) +
-      (plan.previousQ.data?.tasks.length ?? 0) +
-      (plan.previousQ.data?.actual.length ?? 0) >
-      0;
+  readonly heading: string | null;
+}
+
+interface PlanningStepsProps {
+  readonly stage: Stage;
+  readonly reviewLabel: string;
+  readonly planLabel: string;
+  readonly hasYesterday: boolean;
+  readonly disabled: boolean;
+  readonly onSelect: (step: Stage) => void;
+}
+
+/** The numbered stages of the flow; disabled until there is a draft to move between them. */
+export function PlanningSteps({
+  stage,
+  reviewLabel,
+  planLabel,
+  hasYesterday,
+  disabled,
+  onSelect,
+}: PlanningStepsProps): JSX.Element | null {
+  if (stage === 'confirmed' || stage === 'add') return null;
   const compactLabels = {
-    yesterday: plan.reviewLabel === 'Review today' ? 'Today' : 'Yesterday',
+    yesterday: reviewLabel === 'Review today' ? 'Today' : 'Yesterday',
     plan: 'Plan',
     review: 'Review',
   };
@@ -40,21 +46,21 @@ function PlanningSteps({
       <ol className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {(
           [
-            ...(hasYesterday ? ([['yesterday', plan.reviewLabel]] as const) : []),
+            ...(hasYesterday ? ([['yesterday', reviewLabel]] as const) : []),
             ['plan', planLabel],
             ['review', 'Review plan'],
           ] as const
         ).map(([step, label], index) => (
           <li key={step}>
             <Button
-              disabled={plan.confirming || plan.deferPending}
+              disabled={disabled}
               size="sm"
               variant="link"
-              className={`min-h-10 min-w-10 px-1 sm:min-h-8 ${plan.stage === step ? 'text-on-surface' : 'text-on-surface-variant'}`}
+              className={`min-h-10 min-w-10 px-1 sm:min-h-8 ${stage === step ? 'text-on-surface' : 'text-on-surface-variant'}`}
               aria-label={label}
-              aria-current={plan.stage === step ? 'step' : undefined}
+              aria-current={stage === step ? 'step' : undefined}
               onClick={() => {
-                void plan.go(step);
+                onSelect(step);
               }}
             >
               <span
@@ -65,7 +71,7 @@ function PlanningSteps({
               </span>
               <span
                 className={
-                  plan.stage === step
+                  stage === step
                     ? 'decoration-primary underline decoration-2 underline-offset-8'
                     : ''
                 }
@@ -81,7 +87,28 @@ function PlanningSteps({
   );
 }
 
-function planningHeading(plan: ReadyPlanningController) {
+/** Whether the day before left anything to review, once both days have been read. */
+export function hasDayToReview(
+  plan: Pick<ReadyPlanningController, 'dayReview' | 'dayQ' | 'previousQ'>,
+): boolean {
+  return (
+    plan.dayReview ||
+    (plan.dayQ.data?.carryover.length ?? 0) +
+      (plan.previousQ.data?.tasks.length ?? 0) +
+      (plan.previousQ.data?.actual.length ?? 0) >
+      0
+  );
+}
+
+/**
+ * The name of the planning step for this date, and the heading for a stage that has no steps.
+ *
+ * @returns `heading` is null while {@link PlanningSteps} shows, because the current step names the
+ *   stage and the date titles the page.
+ */
+export function planningHeading(
+  plan: Pick<ReadyPlanningController, 'date' | 'timezone' | 'stage' | 'wasAdjustment'>,
+): PlanningHeading {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: plan.timezone });
   const planLabel =
     plan.date === today
@@ -94,12 +121,35 @@ function planningHeading(plan: ReadyPlanningController) {
       ? plan.wasAdjustment
         ? 'Plan updated'
         : 'Your plan is set'
-      : plan.stage === 'plan'
-        ? planLabel
-        : plan.stage === 'yesterday'
-          ? plan.reviewLabel
-          : HEADINGS[plan.stage];
+      : plan.stage === 'add'
+        ? 'Add work'
+        : null;
   return { planLabel, heading };
+}
+
+interface PlanningTitleRowProps {
+  readonly date: string;
+  readonly heading: string | null;
+  readonly exit: ReactNode;
+}
+
+/** The way back to Today, then the date, under the stage's own heading when it has one. */
+export function PlanningTitleRow({ date, heading, exit }: PlanningTitleRowProps): JSX.Element {
+  const day = formatDay(date, { weekday: 'long', month: 'long', day: 'numeric' });
+  return (
+    <div>
+      {/* The button's own padding is pulled out, so its arrow lines up with the title. */}
+      <div className="-ml-3">{exit}</div>
+      <PageHeader>
+        <PageHeading>
+          <PageTitle className="text-title-large sm:text-headline-small">
+            {heading ?? day}
+          </PageTitle>
+          {heading ? <p className="text-on-surface-variant text-label-large">{day}</p> : null}
+        </PageHeading>
+      </PageHeader>
+    </div>
+  );
 }
 
 function RecoveryControls({
@@ -155,40 +205,43 @@ export function DailyPlanningHeader({
   const { planLabel, heading } = planningHeading(plan);
   return (
     <div className="space-y-1 sm:space-y-3">
-      <PageHeader className="items-center">
-        <PageHeading>
-          <p className="text-on-surface-variant text-label-large">
-            {formatDay(plan.date, {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
-          <PageTitle className="text-title-large sm:text-headline-small">{heading}</PageTitle>
-        </PageHeading>
-        <Button
-          variant="ghost"
-          disabled={plan.confirming || plan.deferPending}
-          onClick={() => {
-            if (plan.isMovingTask()) return;
-            void (async () => {
-              if (plan.stage !== 'confirmed') {
-                try {
-                  await plan.persist(plan.draft, plan.stage, plan.revision);
-                } catch {
-                  return;
+      <PlanningTitleRow
+        date={plan.date}
+        heading={heading}
+        exit={
+          <Button
+            variant="ghost"
+            disabled={plan.confirming || plan.deferPending}
+            onClick={() => {
+              if (plan.isMovingTask()) return;
+              void (async () => {
+                if (plan.stage !== 'confirmed') {
+                  try {
+                    await plan.persist(plan.draft, plan.stage, plan.revision);
+                  } catch {
+                    return;
+                  }
                 }
-              }
-              if (plan.isCurrentDate()) window.location.assign('/today');
-            })();
-          }}
-        >
-          <ChevronLeft aria-hidden="true" />
-          Today
-        </Button>
-      </PageHeader>
+                if (plan.isCurrentDate()) window.location.assign('/today');
+              })();
+            }}
+          >
+            <ChevronLeft aria-hidden="true" />
+            Today
+          </Button>
+        }
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <PlanningSteps plan={plan} planLabel={planLabel} />
+        <PlanningSteps
+          stage={plan.stage}
+          reviewLabel={plan.reviewLabel}
+          planLabel={planLabel}
+          hasYesterday={hasDayToReview(plan)}
+          disabled={plan.confirming || plan.deferPending}
+          onSelect={(step) => {
+            void plan.go(step);
+          }}
+        />
         {panelControls}
       </div>
       <RecoveryControls plan={plan} />

@@ -26,6 +26,7 @@ import {
   setPlannedMinutes,
   capacityMinutes,
 } from './daily-planning-model';
+import { PANEL_HEADING_CLASS } from './daily-planning-panels';
 import { useWorkRowDropTarget } from '@/components/dnd';
 import { formatDuration } from '@/components/time-tracking/format-duration';
 import { ExistingWorkBrowser } from './daily-planning-add';
@@ -342,12 +343,12 @@ function WorkSignals({ plan }: { readonly plan: ReadyPlanningController }): JSX.
   const available = capacityMinutes(plan.startAt, plan.draft.finishAt, plan.fixed);
   return (
     <>
-      <p className="text-on-surface-variant text-body-medium" role="status">
-        {formatDuration(selected * 60_000)} remaining · {formatDuration(available * 60_000)}
-        {' available'}
-        {selected > available
-          ? ` · ${formatDuration((selected - available) * 60_000)} over capacity`
-          : ''}
+      <p className="text-on-surface-variant text-body-medium flex flex-wrap gap-x-4" role="status">
+        <span>{formatDuration(selected * 60_000)} remaining</span>{' '}
+        <span>{formatDuration(available * 60_000)} available</span>{' '}
+        {selected > available ? (
+          <span>{formatDuration((selected - available) * 60_000)} over capacity</span>
+        ) : null}
       </p>
       {recorded > 0 ? (
         <p className="text-on-surface-variant text-body-medium">
@@ -369,9 +370,12 @@ export function WorkColumn({ plan }: { readonly plan: ReadyPlanningController })
   const completed = plan.dayQ.data?.tasks.filter((task) => task.completedAt !== null) ?? [];
   return (
     <section className="min-w-0 space-y-3">
-      <h2 className="text-title-large">Work</h2>
+      <h2 className={PANEL_HEADING_CLASS}>Work</h2>
       {plan.draft.tasks.length > 0 ? (
-        <section aria-label="Selected work" className="space-y-2">
+        <section
+          aria-label="Selected work"
+          className="animate-in fade-in-0 space-y-2 duration-(--dur-base) motion-reduce:animate-none"
+        >
           <h3 className="text-label-large">In your plan</h3>
           <WorkSignals plan={plan} />
           <EntityList aria-label="Work selected for today" className="bg-transparent p-0">

@@ -1,7 +1,7 @@
 'use client';
 
 import { instantAt } from '@docket/planning/zoned-time';
-import { AlarmClock, Sparkles } from '@docket/ui/icons';
+import { AlarmClock, GanttChart } from '@docket/ui/icons';
 import {
   Button,
   IconButton,
@@ -154,7 +154,7 @@ export function OrganizeDay({ plan }: { readonly plan: ReadyPlanningController }
         void plan.rebuild();
       }}
     >
-      <Sparkles />
+      <GanttChart />
     </IconButton>
   );
 }

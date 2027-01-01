@@ -6,7 +6,11 @@ import { instantAt } from '@docket/planning/zoned-time';
 import { Button, Card, CardContent, Checkbox, IconButton } from '@docket/ui/primitives';
 import { Calendar } from '@docket/ui/icons';
 import { useId, useState, type JSX } from 'react';
-import { visiblePlanningPanels, type PlanningPanels } from './daily-planning-panels';
+import {
+  PANEL_HEADING_CLASS,
+  visiblePlanningPanels,
+  type PlanningPanels,
+} from './daily-planning-panels';
 import { useMediaQuery } from '@docket/ui/hooks';
 import { ActivityPanels, InlineBanner } from '@docket/ui/components';
 
@@ -118,8 +122,8 @@ function AgendaHeading({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-title-large">Agenda</h2>
-        <div className="flex items-center gap-1">
+        <h2 className={PANEL_HEADING_CLASS}>Agenda</h2>
+        <div className="ml-auto flex items-center gap-1">
           <WorkdayControls plan={plan} />
           <IconButton label="Schedule work" disabled={Boolean(plan.preview)} onClick={onSchedule}>
             <Calendar />

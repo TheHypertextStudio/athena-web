@@ -47,6 +47,11 @@ export interface DayRead {
 const FIXTURE_WEEK = [0, 1, 2, 3, 4, 5, 6];
 const FIXTURE_HOURS = { startMinute: 9 * 60, endMinute: 17 * 60 };
 
+/** The planner's current step, which names the stage while the date titles the page. */
+export function planningStep(page: Page, name: string | RegExp): Locator {
+  return page.locator('[aria-current="step"]').and(page.getByRole('button', { name, exact: true }));
+}
+
 /**
  * Onboard a person who works 9 to 5 every day in the fixture's timezone.
  *
@@ -165,13 +170,25 @@ export async function saveDraft(
 /** Switch the focused phone view; wide layouts keep both panels visible. */
 export async function showPlanningPanel(page: Page, name: 'Work' | 'Agenda'): Promise<void> {
   const button = page.getByRole('button', { name, exact: true });
-  if ((page.viewportSize()?.width ?? 1440) < 1024) await button.click();
+  if ((page.viewportSize()?.width ?? 1440) >= 1024) return;
+  // The switch is in the page's first HTML, so a tap can land before the page responds to it.
+  await expect(async () => {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+  }).toPass();
 }
 
 /** Open and apply the initial proposed schedule before editing. */
 export async function openPlan(page: Page, date: string): Promise<void> {
+  // A saved day shows before its first proposal returns, and the proposal may then offer changes.
+  const proposed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/v1/daily-plan/day/${date}/proposal`) &&
+      response.request().method() === 'POST',
+  );
   await page.goto(`/plan/day?date=${date}`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /^Plan (today|tomorrow|day)$/ })).toBeVisible();
+  await (await proposed).finished();
+  await expect(planningStep(page, /^Plan (today|tomorrow|day)$/)).toBeVisible();
   await showPlanningPanel(page, 'Agenda');
   await expect(page.getByRole('button', { name: 'Organize day', exact: true })).toBeEnabled();
   const apply = page.getByRole('button', { name: 'Apply schedule', exact: true });
@@ -180,7 +197,7 @@ export async function openPlan(page: Page, date: string): Promise<void> {
 /** Persist the visible draft and move to the shared review stage. */
 export async function reviewPlan(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Review plan', exact: true }).last().click();
-  await expect(page.getByRole('heading', { name: 'Review plan', exact: true })).toBeVisible();
+  await expect(planningStep(page, 'Review plan')).toBeVisible();
 }
 /** Drag through the same activation and drop targets used by a pointer. */
 export async function dragTo(page: Page, source: Locator, target: Locator): Promise<void> {
@@ -314,7 +331,7 @@ async function assertPlanningEvidenceStage(page: Page, stage: string): Promise<v
     exact: true,
     includeHidden: true,
   });
-  await expect(stageHeading).toBeVisible();
+  await expect(stageHeading.or(planningStep(page, heading))).toBeVisible();
   if (!stage.startsWith('short-blocks-')) {
     await page.locator('#main-content').evaluate((element) => {
       element.scrollTop = 0;

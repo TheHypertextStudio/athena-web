@@ -3,6 +3,7 @@ import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { WorkTemplateDefinition, type WorkTemplateOut } from '@docket/work/work-template-contract';
 import type { TemplateTargetType } from '@docket/work/template-contract';
 import type { ComposerDraftOut } from '@docket/work/composer-draft-contract';
+import { planningStep } from './daily-planning';
 import { apiJson } from './net';
 import { signUpAndOnboard } from './app';
 import { createMobileAuditFixture, type MobileAuditFixture } from './mobile-audit-fixture';
@@ -55,7 +56,7 @@ export async function visitBlueprintDailyPlanner(page: Page): Promise<void> {
     waitUntil: 'commit',
     timeout: TIMEOUTS.pageReady,
   });
-  await page.getByRole('heading', { name: /^Plan (today|tomorrow|day)$/ }).waitFor();
+  await planningStep(page, /^Plan (today|tomorrow|day)$/).waitFor();
 }
 async function populatedBlueprintWorkspace(page: Page): Promise<MobileAuditFixture> {
   const session = process.env['E2E_WORK_TEMPLATE_SESSION'];

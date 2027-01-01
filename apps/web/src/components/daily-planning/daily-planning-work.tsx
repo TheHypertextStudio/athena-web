@@ -371,7 +371,10 @@ export function WorkColumn({ plan }: { readonly plan: ReadyPlanningController })
     <section className="min-w-0 space-y-3">
       <h2 className="text-title-large">Work</h2>
       {plan.draft.tasks.length > 0 ? (
-        <section aria-label="Selected work" className="space-y-2">
+        <section
+          aria-label="Selected work"
+          className="animate-in fade-in-0 space-y-2 duration-(--dur-base) motion-reduce:animate-none"
+        >
           <h3 className="text-label-large">In your plan</h3>
           <WorkSignals plan={plan} />
           <EntityList aria-label="Work selected for today" className="bg-transparent p-0">

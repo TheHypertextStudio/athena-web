@@ -21,6 +21,10 @@ test('an empty day opens Plan today with existing tasks beside the agenda', asyn
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('status', { name: 'Loading daily plan' })).toBeVisible();
+  // The date, the way back and the stage are there before the day is read, and nothing can be saved.
+  await expect(page.getByRole('heading', { name: 'Plan today', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review plan', exact: true }).last()).toBeDisabled();
   releaseDay();
   await expect(page.getByRole('heading', { name: 'Plan today' })).toBeVisible();
   await page.unrouteAll({ behavior: 'wait' });

@@ -2,8 +2,7 @@
 
 /** Focused morning planning flow, separate from the default Today page. */
 import { ImmersiveShell, InlineBanner } from '@docket/ui/components';
-import { Skeleton, SkeletonText } from '@docket/ui/primitives';
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { Button } from '@docket/ui/primitives';
 import Link from '@/components/docket-link';
 import { useOptionalResolvedAccountId } from '@/components/resolved-account';
@@ -17,6 +16,7 @@ import {
 } from './daily-planning-controller';
 import { DeferReasonDialog } from './defer-reason-dialog';
 import { DailyPlanningHeader } from './daily-planning-header';
+import { PlanningOpening } from './daily-planning-opening';
 import { PlanningPanelControls, type PlanningPanels } from './daily-planning-panels';
 import { PlanStage, PlanningActions } from './daily-planning-plan';
 import { YesterdayStage } from './daily-planning-yesterday';
@@ -38,40 +38,6 @@ function StageView({
     default:
       return <PlanStage plan={plan} panels={panels} />;
   }
-}
-
-function PlanningLoading({ exit }: { readonly exit: ReactNode }): JSX.Element {
-  // placeholder: the daily plan's active stage, scheduled items, and candidate tasks
-  return (
-    <ImmersiveShell header={exit}>
-      <div
-        role="status"
-        aria-label="Loading daily plan"
-        className="flex w-full flex-col gap-4 px-3 pb-3 sm:px-6 sm:pb-6"
-      >
-        <div className="space-y-2">
-          <SkeletonText className="w-44" />
-          <SkeletonText scale="headline" className="w-56" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-8 w-24" />
-          <Skeleton className="h-8 w-28" />
-        </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div className="space-y-4">
-            <SkeletonText scale="title" className="w-24" />
-            <Skeleton className="h-10 w-full rounded-xl" />
-            <Skeleton className="h-44 w-full rounded-xl" />
-          </div>
-          <div className="space-y-4">
-            <SkeletonText scale="title" className="w-28" />
-            <Skeleton className="h-96 w-full rounded-xl" />
-          </div>
-        </div>
-      </div>
-    </ImmersiveShell>
-  );
 }
 
 function planningLoadFailed(controller: ReturnType<typeof useDailyPlanningController>): boolean {
@@ -124,7 +90,7 @@ export function DailyPlanningSurface(): JSX.Element {
     );
   }
   if (controller.dayQ.isPending || controller.previousQ.isPending || !controller.draft) {
-    return <PlanningLoading exit={exit} />;
+    return <PlanningOpening plan={controller} panels={panels} onPanelsChange={setPanels} />;
   }
   const plan: ReadyPlanningController = { ...controller, draft: controller.draft };
   return (

@@ -42,7 +42,8 @@ interface DailyAgendaProps {
   readonly timezone: string;
   readonly startAt: string;
   readonly workStartAt: string;
-  readonly draft: DailyPlanSnapshot;
+  /** Only the blocks and the end of the workday are drawn, so a day without a draft can be shown. */
+  readonly draft: DailyPlanSnapshot | Pick<DailyPlanSnapshot, 'sessions' | 'finishAt'>;
   readonly events: readonly EventBlock[];
   readonly names: ReadonlyMap<string, string>;
   readonly onEdit: (session: DailyPlanSession) => void;

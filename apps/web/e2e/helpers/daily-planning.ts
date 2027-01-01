@@ -170,7 +170,14 @@ export async function showPlanningPanel(page: Page, name: 'Work' | 'Agenda'): Pr
 
 /** Open and apply the initial proposed schedule before editing. */
 export async function openPlan(page: Page, date: string): Promise<void> {
+  // A saved day shows before its first proposal returns, and the proposal may then offer changes.
+  const proposed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/v1/daily-plan/day/${date}/proposal`) &&
+      response.request().method() === 'POST',
+  );
   await page.goto(`/plan/day?date=${date}`, { waitUntil: 'domcontentloaded' });
+  await (await proposed).finished();
   await expect(page.getByRole('heading', { name: /^Plan (today|tomorrow|day)$/ })).toBeVisible();
   await showPlanningPanel(page, 'Agenda');
   await expect(page.getByRole('button', { name: 'Organize day', exact: true })).toBeEnabled();

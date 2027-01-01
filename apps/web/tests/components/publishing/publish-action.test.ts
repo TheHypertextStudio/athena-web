@@ -39,10 +39,10 @@ describe('publicationDialogState', () => {
 
   it('states that inline figures and their attribution become public', () => {
     expect(publicationDialogDescription('unpublished', 'project')).toContain(
-      'Inline images, captions, credits, and license details become public',
+      'Inline images, video, audio, captions, credits, and license details become public',
     );
     expect(publicationDialogDescription('published', 'project')).toContain(
-      'Inline images, captions, credits, and license details are public',
+      'Inline images, video, audio, captions, credits, and license details are public',
     );
   });
 

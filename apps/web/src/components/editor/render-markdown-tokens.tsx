@@ -55,6 +55,8 @@ function safeImageSrc(src: string): string | undefined {
 export interface MarkdownRenderOptions {
   /** Resolve or rewrite one safe image source before it enters an `img` element. */
   readonly resolveImageSource?: (src: string) => string | undefined;
+  /** Give a video or audio file a public address. Without one, only its name is shown. */
+  readonly resolveMediaSource?: (src: string) => string | undefined;
   /** Render ordinary anchors with the browser alone, for a server-only public document. */
   readonly nativeLinks?: boolean;
   /** Let the reader open a picture at full size. Off where a picture is only part of a preview. */
@@ -118,9 +120,14 @@ function renderHtmlBlockToken(
   return <p key={key}>{html.text}</p>;
 }
 
-/** Render one codec-owned inline video, audio, or downloadable file card. */
-function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderOptions): ReactNode {
-  if (options.nativeLinks) {
+/** A player in a published document, drawn by the browser alone. */
+function renderPublishedMedia(
+  media: DocumentMedia,
+  key: string,
+  options: MarkdownRenderOptions,
+): ReactNode {
+  const src = media.kind === 'file' ? undefined : options.resolveMediaSource?.(media.src);
+  if (src === undefined) {
     return (
       <p key={key}>
         {media.fileName}
@@ -128,6 +135,18 @@ function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderO
       </p>
     );
   }
+  const label = { src, 'aria-label': media.fileName, controls: true, preload: 'metadata' };
+  return (
+    <figure key={key} data-docket-media="1" data-media-kind={media.kind}>
+      {media.kind === 'video' ? <video {...label} playsInline /> : <audio {...label} />}
+      <figcaption>{media.caption ?? media.fileName}</figcaption>
+    </figure>
+  );
+}
+
+/** Render one codec-owned inline video, audio, or downloadable file card. */
+function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderOptions): ReactNode {
+  if (options.nativeLinks) return renderPublishedMedia(media, key, options);
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
       <Surface tone="page" shape="small" className="flex flex-col gap-2 p-2.5">

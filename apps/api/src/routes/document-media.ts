@@ -1,6 +1,4 @@
 /** `@docket/api` — org-scoped prose media routes (`/v1/orgs/:orgId/document-media`). */
-import { createHash } from 'node:crypto';
-import type { BlobRange } from '@docket/blob-store';
 import { db, documentMedia, genId } from '@docket/db';
 import { mediaKindForMimeType, type DocumentMediaKind } from '@docket/markdown-tree';
 import { and, eq } from 'drizzle-orm';
@@ -8,6 +6,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { getContainer } from '../container';
+import { documentMediaResponse } from '../content/document-media-stream';
 import type { AppEnv } from '../context';
 import { NotFoundError } from '../error';
 import { created, ok } from '../lib/ok';
@@ -33,8 +32,6 @@ export type DocumentMediaOut = z.infer<typeof DocumentMediaOut>;
 /** Max upload size for one prose media block (50 MiB). */
 const MAX_DOCUMENT_MEDIA_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_MEDIA_MB = 50;
-
-const INLINE_MEDIA_RE = /^(?:video\/(?:mp4|webm|ogg)|audio\/(?:mpeg|mp4|ogg|wav|webm))$/;
 
 interface UploadedMediaFile {
   readonly name: string;
@@ -124,31 +121,7 @@ const documentMediaRoutes = new Hono<AppEnv>()
         .where(and(eq(documentMedia.id, mediaId), eq(documentMedia.organizationId, orgId)))
         .limit(1);
       if (!row) throw new NotFoundError('Media not found');
-      const blob = getContainer().blob;
-      const meta = await blob.transfer.stat(row.blobKey);
-      if (!meta) throw new NotFoundError('Media is no longer available.');
-      const inline = INLINE_MEDIA_RE.test(row.mimeType.toLowerCase());
-      const rangeHeader = c.req.header('Range');
-      const range = rangeHeader ? parseRange(rangeHeader, meta.byteSize) : undefined;
-      const headers = new Headers({
-        'Content-Type': inline ? row.mimeType : 'application/octet-stream',
-        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(row.fileName)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': 'private, max-age=3600',
-        'Content-Security-Policy': "sandbox; default-src 'none'; media-src 'self'",
-        ETag: `"${createHash('sha256').update(`${row.id}:${meta.generation}:${meta.byteSize}`).digest('hex')}"`,
-      });
-      if (range === null) {
-        headers.set('Content-Range', `bytes */${meta.byteSize}`);
-        return new Response(null, { status: 416, headers });
-      }
-      if (range) headers.set('Content-Range', `bytes ${range.start}-${range.end}/${meta.byteSize}`);
-      headers.set('Content-Length', String(range ? range.end - range.start + 1 : meta.byteSize));
-      return new Response(await blob.transfer.stream(row.blobKey, range), {
-        status: range ? 206 : 200,
-        headers,
-      });
+      return documentMediaResponse(row, c.req.header('Range'), 'private, max-age=3600');
     },
   )
   .delete(
@@ -195,21 +168,4 @@ function toOut(row: typeof documentMedia.$inferSelect): DocumentMediaOut {
     byteSize: row.byteSize,
     createdAt: row.createdAt.toISOString(),
   };
-}
-
-function parseRange(value: string, size: number): BlobRange | null {
-  const match = /^bytes=(\d*)-(\d*)$/u.exec(value);
-  if (!match || (!match[1] && !match[2])) return null;
-  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
-  const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
-  if (
-    !Number.isSafeInteger(start) ||
-    !Number.isSafeInteger(end) ||
-    start < 0 ||
-    start > end ||
-    start >= size
-  ) {
-    return null;
-  }
-  return { start, end };
 }

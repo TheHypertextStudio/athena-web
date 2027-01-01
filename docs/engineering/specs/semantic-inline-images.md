@@ -85,7 +85,10 @@ its slug, or moving it across workspaces revokes the prior URL on the next reque
 
 The public brief uses the server-safe Markdown renderer. That renderer emits semantic figures and
 rewrites private image sources to the matching shared-host or custom-domain public route. The
-publish dialog states that inline images and their attribution become public.
+publish dialog states that inline images, video, audio, and attribution become public.
+
+Video and audio in the description play on the public brief, from routes that follow the same rules
+as the image routes and accept byte ranges. File cards stay private and show only their name.
 
 ## Rejected scope
 

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { serializeDocumentFigure } from '@docket/markdown-tree';
+import { serializeDocumentFigure, serializeDocumentMedia } from '@docket/markdown-tree';
 import type { PublicBriefOut } from '@docket/work/publish-contract';
 import { WorkEntityId } from '@docket/work/ids';
 
@@ -51,6 +51,38 @@ describe('BriefDocument Markdown', () => {
       '/v1/public/briefs/rtc/route-redesign/images/image-1',
     );
     expect(screen.getByText('The current Route 109 bus.')).toBeVisible();
+  });
+
+  it('plays a video from the public route and leaves a file card as its name', () => {
+    const video = serializeDocumentMedia({
+      version: 1,
+      kind: 'video',
+      src: '/v1/orgs/org-1/document-media/media-1',
+      fileName: 'walkthrough.mp4',
+      mimeType: 'video/mp4',
+      byteSize: 4,
+    });
+    const file = serializeDocumentMedia({
+      version: 1,
+      kind: 'file',
+      src: '/v1/orgs/org-1/document-media/media-2',
+      fileName: 'budget.xlsx',
+      mimeType: 'application/vnd.ms-excel',
+      byteSize: 4,
+    });
+    const { container } = render(
+      <BriefDocument
+        brief={briefWithDescription(`${video}\n\n${file}`)}
+        imageRoute={{ kind: 'shared' }}
+      />,
+    );
+
+    expect(screen.getByLabelText('walkthrough.mp4')).toHaveAttribute(
+      'src',
+      '/v1/public/briefs/rtc/route-redesign/media/media-1',
+    );
+    expect(screen.getByText('budget.xlsx')).toBeVisible();
+    expect(container.innerHTML).not.toContain('document-media/media-2');
   });
 
   it('includes the current host in a custom-domain public image route', () => {

@@ -126,9 +126,9 @@ export function publicationDialogDescription(
   if (state === 'loading') return 'Checking whether this page is already published.';
   if (state === 'error') return 'Try again before changing this page’s publication.';
   if (state === 'published') {
-    return 'Anyone with the link can read this page. Inline images, captions, credits, and license details are public. The page always shows the current record.';
+    return 'Anyone with the link can read this page. Inline images, video, audio, captions, credits, and license details are public. The page always shows the current record.';
   }
-  return `Anyone with the link will be able to read this ${lowerNoun} as a public page. Inline images, captions, credits, and license details become public. The page stays in step with the record automatically.`;
+  return `Anyone with the link will be able to read this ${lowerNoun} as a public page. Inline images, video, audio, captions, credits, and license details become public. The page stays in step with the record automatically.`;
 }
 
 /** Compare two included-resource opt-in lists ignoring array order. */

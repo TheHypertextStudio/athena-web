@@ -29,6 +29,7 @@ export {
   DOCUMENT_MEDIA_VERSION,
   documentMediaIdFromSource,
   documentMediaPlainText,
+  extractDocumentMedia,
   mediaKindForMimeType,
   parseDocumentMediaHtml,
   serializeDocumentMedia,

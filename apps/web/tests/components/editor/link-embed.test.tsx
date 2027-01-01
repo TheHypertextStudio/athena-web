@@ -24,6 +24,18 @@ afterEach(() => {
 });
 
 describe('a link that stands alone', () => {
+  it('shows the page itself with nothing to press, and tells YouTube only which site asks', () => {
+    mention.mockReturnValue({ card: undefined, pending: true });
+    render(<LinkEmbed embed={embed} label={url} />);
+
+    const frame = screen.getByTitle('YouTube video');
+    expect(frame).toHaveAttribute('src', embed.embedUrl);
+    expect(frame).toHaveAttribute('loading', 'lazy');
+    expect(frame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    expect(screen.queryByText(url)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('is named after the page once the server has looked it up', () => {
     mention.mockReturnValue({
       card: { kind: 'external', url, resource: { title: 'Big Buck Bunny' } },
@@ -31,21 +43,15 @@ describe('a link that stands alone', () => {
     });
     render(<LinkEmbed embed={embed} label={url} />);
 
-    expect(screen.getByText('Big Buck Bunny')).toBeVisible();
-    expect(screen.queryByText(url)).not.toBeInTheDocument();
+    expect(screen.getByTitle('Big Buck Bunny')).toBeInTheDocument();
     expect(register).toHaveBeenCalledWith({ kind: 'external', url });
-    expect(screen.getByRole('button', { name: 'Load preview from YouTube' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Open externally' })).toHaveAttribute('href', url);
-    expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('keeps the words the author gave it, and never shows the bare address', () => {
+  it('keeps the words the author gave it', () => {
     mention.mockReturnValue({ card: undefined, pending: true });
-    const { rerender } = render(<LinkEmbed embed={embed} label="Our trailer" />);
-    expect(screen.getByText('Our trailer')).toBeVisible();
+    render(<LinkEmbed embed={embed} label="Our trailer" />);
 
-    rerender(<LinkEmbed embed={embed} label={url} />);
-    expect(screen.getByText('YouTube video')).toBeVisible();
-    expect(screen.queryByText(url)).not.toBeInTheDocument();
+    expect(screen.getByText('Our trailer')).toBeVisible();
+    expect(screen.getByTitle('Our trailer')).toBeInTheDocument();
   });
 });

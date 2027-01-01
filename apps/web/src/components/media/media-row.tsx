@@ -26,8 +26,8 @@ export interface MediaRowProps {
  * An icon, a title, and its actions on one line.
  *
  * @remarks
- * A tonal container on a wide pane, and flush with the text column on a phone. Each action is an
- * icon button, so the title keeps the width.
+ * One tonal container at every width, so the row reads as one object. It is never put inside another.
+ * Each action is an icon button, so the title keeps the width.
  */
 export function MediaRow(props: MediaRowProps): JSX.Element {
   const { icon: Icon, title, meta, onOpen } = props;
@@ -49,7 +49,7 @@ export function MediaRow(props: MediaRowProps): JSX.Element {
       tone="card"
       shape="small"
       pad="tight"
-      className="flex min-w-0 flex-col gap-2 max-sm:bg-transparent max-sm:px-0"
+      className="flex min-w-0 flex-col gap-2"
     >
       <div className="flex min-w-0 items-center gap-1">
         {onOpen ? (
@@ -60,7 +60,7 @@ export function MediaRow(props: MediaRowProps): JSX.Element {
         ) : (
           <div className={layout}>{identity}</div>
         )}
-        <div className="flex shrink-0 items-center gap-1 max-sm:-mr-1.5">{props.actions}</div>
+        <div className="flex shrink-0 items-center gap-1">{props.actions}</div>
       </div>
       {props.children}
     </Surface>

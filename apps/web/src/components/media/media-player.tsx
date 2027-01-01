@@ -3,7 +3,8 @@
 /** Video and audio players with Docket's own controls. */
 import { Maximize, Pause, Play, VolumeOff, VolumeOn } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
-import { type JSX, type RefObject, type SyntheticEvent, useRef, useState } from 'react';
+import { cn } from '@docket/ui/lib/utils';
+import { type JSX, type RefObject, type SyntheticEvent, useEffect, useRef, useState } from 'react';
 
 /** Props for {@link VideoPlayer} and {@link AudioPlayer}. */
 export interface MediaPlayerProps {
@@ -11,17 +12,31 @@ export interface MediaPlayerProps {
   readonly src: string;
   /** What the player is called for assistive technology, usually the file name. */
   readonly label: string;
+  /** Whether the player draws its own container. Only {@link VideoPlayer} has one. */
+  readonly framed?: boolean | undefined;
 }
 
-/** A video with its controls below it, so they never cover the picture. */
-export function VideoPlayer({ src, label }: MediaPlayerProps): JSX.Element {
+/** One tonal container around a picture and the controls that belong to it. */
+const BOX = 'bg-surface-container-low border-outline-variant overflow-hidden rounded-lg border';
+
+/**
+ * A video with its controls below it, so they never cover the picture.
+ *
+ * @remarks
+ * `framed` puts both in one container. A player inside a file's row is not framed, because the row
+ * is already the container.
+ */
+export function VideoPlayer({ src, label, framed = true }: MediaPlayerProps): JSX.Element {
   const frame = useRef<HTMLDivElement>(null);
   const media = useRef<HTMLVideoElement>(null);
-  const { playback, read } = usePlayback();
+  const { playback, read } = usePlayback(media);
   return (
     <div
       ref={frame}
-      className="fullscreen:bg-surface fullscreen:justify-center fullscreen:p-4 flex min-w-0 flex-col gap-1"
+      className={cn(
+        'fullscreen:bg-surface fullscreen:justify-center fullscreen:p-4 flex min-w-0 flex-col',
+        framed && BOX,
+      )}
     >
       <video
         ref={media}
@@ -32,7 +47,10 @@ export function VideoPlayer({ src, label }: MediaPlayerProps): JSX.Element {
         onClick={() => {
           toggle(media.current);
         }}
-        className="bg-surface-container max-h-[60dvh] w-full cursor-pointer rounded-md"
+        className={cn(
+          'bg-surface-container-highest max-h-[60dvh] w-full cursor-pointer',
+          !framed && 'rounded-md',
+        )}
         onLoadedMetadata={read}
         onDurationChange={read}
         onTimeUpdate={read}
@@ -40,14 +58,16 @@ export function VideoPlayer({ src, label }: MediaPlayerProps): JSX.Element {
         onPause={read}
         onVolumeChange={read}
       />
-      <PlayerBar
-        media={media}
-        playback={playback}
-        label={label}
-        onFullscreen={() => {
-          fillScreen(frame.current, media.current);
-        }}
-      />
+      <div className={cn(framed && 'px-2 py-1')}>
+        <PlayerBar
+          media={media}
+          playback={playback}
+          label={label}
+          onFullscreen={() => {
+            fillScreen(frame.current, media.current);
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -55,7 +75,7 @@ export function VideoPlayer({ src, label }: MediaPlayerProps): JSX.Element {
 /** An audio file as one row of controls. */
 export function AudioPlayer({ src, label }: MediaPlayerProps): JSX.Element {
   const media = useRef<HTMLAudioElement>(null);
-  const { playback, read } = usePlayback();
+  const { playback, read } = usePlayback(media);
   return (
     <div className="min-w-0">
       <audio
@@ -87,21 +107,29 @@ interface Playback {
 const STOPPED: Playback = { playing: false, muted: false, time: 0, duration: 0 };
 
 /** Mirror the element's state, and keep the controls honest however playback changes. */
-function usePlayback(): {
+function usePlayback(media: RefObject<HTMLMediaElement | null>): {
   readonly playback: Playback;
   readonly read: (event: SyntheticEvent<HTMLMediaElement>) => void;
 } {
   const [playback, setPlayback] = useState(STOPPED);
+  // A server-rendered player can load its length before React is listening for it.
+  useEffect(() => {
+    const element = media.current;
+    if (element && element.readyState > 0) setPlayback(playbackOf(element));
+  }, [media]);
   const read = (event: SyntheticEvent<HTMLMediaElement>): void => {
-    const media = event.currentTarget;
-    setPlayback({
-      playing: !media.paused,
-      muted: media.muted,
-      time: media.currentTime,
-      duration: Number.isFinite(media.duration) ? media.duration : 0,
-    });
+    setPlayback(playbackOf(event.currentTarget));
   };
   return { playback, read };
+}
+
+function playbackOf(media: HTMLMediaElement): Playback {
+  return {
+    playing: !media.paused,
+    muted: media.muted,
+    time: media.currentTime,
+    duration: Number.isFinite(media.duration) ? media.duration : 0,
+  };
 }
 
 /** `1:05` for 65 seconds. */

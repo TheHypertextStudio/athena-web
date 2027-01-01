@@ -63,8 +63,15 @@ function ComposerContext({
   if (contextRow !== undefined) {
     return (
       // Pulled out by the quiet controls' own padding, so their icons sit on the title's edge.
-      <div data-composer-context-row="" className={cn('-ml-2 min-w-0', cornerRoom)}>
-        <EntityMetadataRow ariaLabel="Composer context" className="text-label-large min-w-0">
+      // On touch the close button is 40px tall, so the row is too and the two share a center line.
+      <div
+        data-composer-context-row=""
+        className={cn(
+          'coarse:flex coarse:min-h-10 coarse:items-center max-sm:coarse:mt-1 -ml-2 min-w-0',
+          cornerRoom,
+        )}
+      >
+        <EntityMetadataRow ariaLabel="Composer context" className="text-label-large w-full min-w-0">
           {contextRow}
         </EntityMetadataRow>
       </div>
@@ -246,21 +253,21 @@ function ComposerDocumentIdentityFields({
 }: IdentityFieldsProps): JSX.Element {
   return (
     <div className="flex flex-col gap-1">
-      <input
-        aria-label={titlePlaceholder}
-        placeholder={titlePlaceholder}
-        value={title}
-        ref={titleInputRef}
-        disabled={editDisabled}
-        onChange={(event) => {
-          onTitleChange(event.target.value);
-        }}
-        className={cn(
-          'placeholder:text-on-surface-variant text-on-surface text-headline-small w-full bg-transparent outline-none disabled:opacity-50',
-          titleClassName,
-        )}
-      />
-      {titleDetail}
+      {/* What identifies the object shares the title's line, and wraps anything longer under it. */}
+      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', titleClassName)}>
+        <input
+          aria-label={titlePlaceholder}
+          placeholder={titlePlaceholder}
+          value={title}
+          ref={titleInputRef}
+          disabled={editDisabled}
+          onChange={(event) => {
+            onTitleChange(event.target.value);
+          }}
+          className="placeholder:text-on-surface-variant text-on-surface text-headline-small min-w-0 flex-1 bg-transparent outline-none disabled:opacity-50"
+        />
+        {titleDetail}
+      </div>
       {onSummaryChange ? (
         <input
           aria-label={summaryPlaceholder ?? 'Summary'}

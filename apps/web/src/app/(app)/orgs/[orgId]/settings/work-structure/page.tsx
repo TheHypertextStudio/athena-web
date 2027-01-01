@@ -6,7 +6,7 @@ import {
   type EstimationScale,
   type WorkspaceSettingsOut,
 } from '../../../../../../lib/contracts/organization';
-import { Field, Select, Skeleton } from '@docket/ui/primitives';
+import { Field, Select, Skeleton, Switch } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryLoadFailure } from '@/components/feedback';
 import { useTypedRoute } from '@/lib/app-location';
@@ -218,31 +218,20 @@ export default function WorkStructureSettingsPage(): JSX.Element {
             </p>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autoCompleteParents}
-            aria-label="Complete parent tasks automatically"
-            disabled={permissionLoading || !canManage || saveParentCompletion.isPending}
-            onClick={() => {
-              const next = !autoCompleteParents;
-              setAutoCompleteParents(next);
-              if (next !== settingsQ.data.autoCompleteParentTasks) {
-                saveParentCompletion.mutate(next);
-              }
-            }}
-            className="text-on-surface hover:bg-surface-container-high text-body-medium focus-visible:ring-ring inline-flex w-fit items-center gap-2 rounded-md px-2 py-1.5 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <span
-              aria-hidden="true"
-              className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                autoCompleteParents ? 'bg-primary justify-end' : 'bg-outline-variant'
-              }`}
-            >
-              <span className="bg-surface h-3 w-3 rounded-full" />
-            </span>
+          <label className="text-on-surface text-body-medium inline-flex w-fit items-center gap-2">
+            <Switch
+              aria-label="Complete parent tasks automatically"
+              checked={autoCompleteParents}
+              disabled={permissionLoading || !canManage || saveParentCompletion.isPending}
+              onCheckedChange={(next) => {
+                setAutoCompleteParents(next);
+                if (next !== settingsQ.data.autoCompleteParentTasks) {
+                  saveParentCompletion.mutate(next);
+                }
+              }}
+            />
             {autoCompleteParents ? 'On' : 'Off'}
-          </button>
+          </label>
 
           <SettingRowStatus
             pending={saveParentCompletion.isPending}

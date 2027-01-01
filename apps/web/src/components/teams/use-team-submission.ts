@@ -11,7 +11,9 @@ import {
   failurePresentation,
   failureSentence,
 } from '@/lib/failure-presentation';
+import { fetchAllTeams } from '@/lib/org-collection-pages';
 import { readProblemError } from '@/lib/problem';
+import { apiQueryOptions, queryKeys, useApiListQuery } from '@/lib/query';
 
 import type { TeamOut } from '../../lib/contracts/team';
 import type { TeamDraft, TeamGlobalCreation } from './create-team';
@@ -65,7 +67,11 @@ export function useTeamSubmission({
   onCreated,
   globalCreation,
 }: TeamSubmissionOptions): TeamSubmission {
-  const { error, keyError, setError, showRefusal } = useTeamRefusal(draft.key, teamNounLower);
+  const { error, keyError, setError, showRefusal } = useTeamRefusal(
+    orgId,
+    draft.key,
+    teamNounLower,
+  );
 
   const handOver = useCallback(
     (team: TeamOut, continueCreating: boolean): void => {
@@ -147,7 +153,7 @@ interface TeamRefusal {
 }
 
 /** A taken key is the key field's problem; anything else is the dialog's. */
-function useTeamRefusal(key: string, teamNounLower: string): TeamRefusal {
+function useTeamRefusal(orgId: string, key: string, teamNounLower: string): TeamRefusal {
   const [error, setError] = useState<string | null>(null);
   const [refusedKey, setRefusedKey] = useState<RefusedKey | null>(null);
 
@@ -165,8 +171,21 @@ function useTeamRefusal(key: string, teamNounLower: string): TeamRefusal {
     [key, teamNounLower],
   );
 
-  const keyError = refusedKey?.key === key ? refusedKey.reason : null;
-  return { error, keyError, setError, showRefusal };
+  const refused = refusedKey?.key === key ? refusedKey : null;
+  // The refusal names no team, so look up which one holds the key and say so.
+  const teams = useApiListQuery(
+    apiQueryOptions(
+      queryKeys.teams(orgId),
+      () => fetchAllTeams(api, orgId),
+      'Could not load teams.',
+      { enabled: refused !== null },
+    ),
+  );
+  const wanted = refused?.key.trim().toUpperCase();
+  const holder = teams.data?.items.find((team) => team.key === wanted);
+  const keyError =
+    refused && holder ? `${holder.name} already uses ${holder.key}.` : refused?.reason;
+  return { error, keyError: keyError ?? null, setError, showRefusal };
 }
 
 /** The create request, with the optional framing fields left out while blank. */

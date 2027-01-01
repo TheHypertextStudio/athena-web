@@ -464,7 +464,7 @@ export function ComposerShell({
              *  interleave them with its own text. */}
             <DialogFooter
               inset="responsive"
-              className="flex-col gap-3 sm:flex-col sm:items-stretch sm:justify-start"
+              className="flex-col items-stretch gap-3 sm:flex-col sm:justify-start"
             >
               {!confirmingDiscard && propertyLayout === 'compact' ? (
                 <PropertyStrip ariaLabel={propertyAriaLabel}>{children}</PropertyStrip>

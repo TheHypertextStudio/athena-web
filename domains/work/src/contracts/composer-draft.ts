@@ -177,6 +177,8 @@ export const ProjectDraftPayload = z
     startTimeframe: ComposerTimeframe.nullable().optional().describe('The planned start.'),
     targetTimeframe: ComposerTimeframe.nullable().optional().describe('The planned finish.'),
     initiativeIds: z.array(InitiativeId).optional().describe('Initiatives the project serves.'),
+    priority: Priority.optional().describe('The chosen priority.'),
+    labelIds: z.array(LabelId).optional().describe('Labels to attach on create.'),
     milestones: z
       .array(ComposerMilestoneDraft)
       .max(50)
@@ -203,6 +205,7 @@ export const InitiativeDraftPayload = z
     health: Health.nullable().optional().describe('The chosen health, or null for unset.'),
     priority: InitiativePriority.optional().describe('The chosen priority.'),
     updateCadence: InitiativeUpdateCadence.optional().describe('The expected update interval.'),
+    labelIds: z.array(LabelId).optional().describe('Labels to attach on create.'),
   })
   .meta({ id: 'InitiativeDraftPayload', description: 'A saved initiative composer draft.' });
 /** Initiative draft payload value. */

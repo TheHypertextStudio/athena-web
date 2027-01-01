@@ -57,6 +57,8 @@ const PAYLOADS = {
     startTimeframe: { date: '2026-10-01', resolution: 'quarter', fiscalYearStartMonth: 0 },
     targetTimeframe: null,
     initiativeIds: [],
+    priority: 'high',
+    labelIds: [LABEL],
     milestones: [{ name: 'Kickoff', targetDate: '2026-10-03', description: '' }],
   },
   initiative: {
@@ -70,6 +72,7 @@ const PAYLOADS = {
     health: null,
     priority: 'medium',
     updateCadence: 'weekly',
+    labelIds: [LABEL],
   },
   program: {
     kind: 'program',

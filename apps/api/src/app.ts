@@ -48,6 +48,7 @@ import {
 } from './lib/http-limits';
 import { mediaTypes } from './lib/media-types';
 import { provenanceMiddleware } from './lib/provenance/rest-middleware';
+import { slowRequestLog } from './lib/slow-request-log';
 import { idempotency } from './lib/idempotency';
 import { conditionalWriteFor } from './lib/work-schedule-conditional';
 import dailyPlan from './routes/daily-plan';
@@ -107,6 +108,9 @@ export const app = new Hono<AppEnv>().basePath('/v1');
 
 /** The type of the `/v1` {@link app} instance (used to type the OpenAPI generator input). */
 export type AppInstance = typeof app;
+
+// Outermost, so its timing covers authentication and every other layer.
+app.use('*', slowRequestLog);
 
 // Sessions are normally served from a signed cookie that can outlive the row by up to the cache
 // window (see `SESSION_COOKIE_CACHE_MAX_AGE_S`). On these surfaces that staleness would be the

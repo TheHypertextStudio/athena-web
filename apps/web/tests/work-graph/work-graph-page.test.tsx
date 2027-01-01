@@ -362,6 +362,8 @@ describe('the work graph on a computer', () => {
       'Goal Put it in both stores.',
     );
     expect(await within(details).findByRole('button', { name: /^Status/u })).toBeEnabled();
+    for (const label of ['Priority', 'Assignee', 'Due'])
+      expect(within(details).getByText(label)).toBeInTheDocument();
     // The list of what it blocks is right there, so the count would only repeat it.
     expect(details).not.toHaveTextContent('Blocks 1 task');
   });

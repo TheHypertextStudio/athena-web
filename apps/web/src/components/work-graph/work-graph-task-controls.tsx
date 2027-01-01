@@ -7,15 +7,20 @@
 import type { TaskDetail } from '@docket/work/task-model';
 import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 import type { TaskFact } from '@docket/work-graph/facts';
+import { cn } from '@docket/ui/lib/utils';
 import type { JSX, ReactNode } from 'react';
 
+import { PropertyRow } from '@/components/task-detail/PropertyRow';
 import {
   AssigneeField,
   DueField,
+  MENU_CHIP_CLASS,
   PriorityField,
   ProjectField,
   StatusField,
+  type TaskPropertyModel,
 } from '@/components/task-detail/task-masthead-properties';
+import { ROW_CONTROL_CLASS } from '@/components/task-detail/task-properties-panel';
 import {
   CycleField,
   EstimateField,
@@ -26,15 +31,15 @@ import {
 } from '@/components/task-detail/task-secondary-properties';
 import { useTaskPropertyModel } from '@/components/task-detail/use-task-property-model';
 import { useTaskRosters } from '@/components/task-detail/use-task-rosters';
+import { ENTITY_METADATA_CHIP_CLASS } from '@/components/views/entity-detail-layout';
 import { type TaskDetailData, useTaskDetail } from '@/lib/use-task-detail';
 import { useTaskMutations } from '@/lib/use-task-mutations';
 
 import { WorkGraphProperties } from './work-graph-facts';
 import { ScrollFade } from './work-graph-fade';
 
-/** MD3's filled tonal button, so that a property reads as pressable on the sheet in both themes. */
-const CONTROL =
-  'bg-secondary-container text-on-secondary-container hover:bg-secondary-container/80 text-body-medium rounded-corner-md h-10 w-auto max-w-64 shrink-0 justify-start px-3';
+/** A chip keeps its whole value in view, because the line scrolls. */
+const CHIP_SIZE = 'text-body-medium h-10 w-auto max-w-64 shrink-0';
 
 /** Props for {@link WorkGraphTaskControls}. */
 export interface WorkGraphTaskControlsProps {
@@ -42,7 +47,7 @@ export interface WorkGraphTaskControlsProps {
   /** The Task as the graph knows it, which is shown until the whole Task has been read. */
   readonly task: WorkGraphTask;
   readonly facts: readonly TaskFact[];
-  /** Keep to one line that scrolls sideways, in place of as many lines as it takes. */
+  /** One line of chips that scrolls sideways, in place of a labelled row for each property. */
   readonly oneLine: boolean;
   /** What sort of Task it is, when it is more than a plain one. */
   readonly type: ReactNode;
@@ -58,9 +63,7 @@ export function WorkGraphTaskControls({
 }: WorkGraphTaskControlsProps): JSX.Element {
   const detail = useTaskDetail(orgId, task.id);
   if (detail.task === null) {
-    return (
-      <WorkGraphProperties task={task} facts={facts} oneLine={oneLine} project={null} type={type} />
-    );
+    return <WorkGraphProperties task={task} facts={facts} oneLine={oneLine} type={type} />;
   }
   return (
     <Controls orgId={orgId} task={detail.task} detail={detail} oneLine={oneLine} type={type} />
@@ -84,36 +87,99 @@ function Controls({ orgId, task, detail, oneLine, type }: ControlsProps): JSX.El
     rosters,
     mutations,
   });
-  const field = { model, triggerClassName: CONTROL };
-  const row = (
-    <div
-      role="group"
-      aria-label="Task properties"
-      className={
-        oneLine
-          ? 'text-body-medium flex items-center gap-2 px-4'
-          : 'text-body-medium flex flex-wrap items-center gap-2'
-      }
-    >
-      <StatusField {...field} />
-      <PriorityField {...field} />
-      <AssigneeField {...field} />
-      <DueField {...field} />
-      <ProjectField {...field} />
-      {task.milestoneId ? <MilestoneField {...field} /> : null}
-      {task.programId ? <ProgramField {...field} /> : null}
-      {task.cycleId ? <CycleField {...field} /> : null}
-      {task.estimate != null && hasEstimate(model.secondary.estimationScale) ? (
-        <EstimateField {...field} />
+  return oneLine ? (
+    <PropertyChips model={model} type={type} />
+  ) : (
+    <PropertyRows model={model} type={type} />
+  );
+}
+
+/** Props for {@link PropertyRows} and {@link PropertyChips}. */
+interface PropertiesProps extends Pick<WorkGraphTaskControlsProps, 'type'> {
+  readonly model: TaskPropertyModel;
+}
+
+/** One labelled row for each property, like the list beside a task on its own page. */
+function PropertyRows({ model, type }: PropertiesProps): JSX.Element {
+  const { task, secondary } = model;
+  const field = { model, triggerClassName: ROW_CONTROL_CLASS };
+  return (
+    <div role="group" aria-label="Task properties" className="text-body-medium flex flex-col">
+      <PropertyRow label="Status">
+        <StatusField {...field} />
+      </PropertyRow>
+      <PropertyRow label="Priority">
+        <PriorityField {...field} />
+      </PropertyRow>
+      <PropertyRow label="Assignee">
+        <AssigneeField {...field} />
+      </PropertyRow>
+      <PropertyRow label={model.projectLabel}>
+        <ProjectField {...field} />
+      </PropertyRow>
+      {task.milestoneId ? (
+        <PropertyRow label="Milestone">
+          <MilestoneField {...field} />
+        </PropertyRow>
       ) : null}
-      {task.labels.length > 0 ? <LabelsField {...field} /> : null}
-      {type}
+      {task.cycleId ? (
+        <PropertyRow label={secondary.cycleLabel}>
+          <CycleField {...field} />
+        </PropertyRow>
+      ) : null}
+      {task.programId ? (
+        <PropertyRow label={secondary.programLabel}>
+          <ProgramField {...field} />
+        </PropertyRow>
+      ) : null}
+      {task.labels.length > 0 ? (
+        <PropertyRow label="Labels">
+          <LabelsField {...field} />
+        </PropertyRow>
+      ) : null}
+      <PropertyRow label="Due">
+        <DueField {...field} />
+      </PropertyRow>
+      {task.estimate != null && hasEstimate(secondary.estimationScale) ? (
+        <PropertyRow label="Estimate">
+          <EstimateField {...field} />
+        </PropertyRow>
+      ) : null}
+      {type === null ? null : (
+        <PropertyRow label="Type">
+          <div className="px-2">{type}</div>
+        </PropertyRow>
+      )}
     </div>
   );
-  if (!oneLine) return row;
+}
+
+/** One line of chips that scrolls sideways, like the ones on a task's own page on a phone. */
+function PropertyChips({ model, type }: PropertiesProps): JSX.Element {
+  const { task, secondary } = model;
+  const menuChip = { model, triggerClassName: cn(MENU_CHIP_CLASS, CHIP_SIZE) };
+  const chip = { model, triggerClassName: cn(ENTITY_METADATA_CHIP_CLASS, CHIP_SIZE) };
   return (
     <ScrollFade axis="x" className="-mx-4">
-      {row}
+      <div
+        role="group"
+        aria-label="Task properties"
+        className="text-body-medium flex items-center gap-2 px-4"
+      >
+        <StatusField {...menuChip} />
+        <PriorityField {...menuChip} />
+        <AssigneeField {...chip} />
+        <ProjectField {...chip} />
+        <DueField {...chip} />
+        {task.milestoneId ? <MilestoneField {...chip} /> : null}
+        {task.programId ? <ProgramField {...chip} /> : null}
+        {task.cycleId ? <CycleField {...chip} /> : null}
+        {task.estimate != null && hasEstimate(secondary.estimationScale) ? (
+          <EstimateField {...chip} />
+        ) : null}
+        {task.labels.length > 0 ? <LabelsField {...chip} /> : null}
+        {type}
+      </div>
     </ScrollFade>
   );
 }

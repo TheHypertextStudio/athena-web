@@ -15,7 +15,7 @@ import {
 } from 'react';
 
 /** The panel's width, and the gap around it, in pixels. */
-export const PANEL_WIDTH = 320;
+export const PANEL_WIDTH = 360;
 const PANEL_GAP = 8;
 
 /** How much of the graph's right edge an open panel covers. */

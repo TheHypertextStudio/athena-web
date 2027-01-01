@@ -35,7 +35,7 @@ import { TaskParentField } from './task-parent-field';
 import { TaskSecondaryProperties, type TaskSecondaryModel } from './task-secondary-properties';
 
 /** The geometry a status or priority menu trigger needs to sit beside the other chips. */
-const MENU_CHIP_CLASS = cn(
+export const MENU_CHIP_CLASS = cn(
   ENTITY_METADATA_CHIP_CLASS,
   'text-body-medium h-auto max-w-full justify-start px-2 py-1.5',
 );
@@ -116,6 +116,7 @@ export function AssigneeField({ model, triggerClassName }: LeadFieldProps): JSX.
       readOnly={!model.canEdit}
       loading={model.membersLoading}
       onOpenChange={model.onMembersOpenChange}
+      triggerVariant="ghost"
       triggerClassName={triggerClassName}
     />
   );

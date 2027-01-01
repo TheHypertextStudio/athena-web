@@ -47,7 +47,7 @@ import {
  * row; `text-body-medium` overrides the `text-xs` that `Button size="sm"` contributes; and the
  * menu triggers (status, priority) start-align so their glyph sits where every picker's does.
  */
-const ROW_CONTROL_CLASS = 'h-9 text-body-medium max-w-full justify-start px-2';
+export const ROW_CONTROL_CLASS = 'h-9 text-body-medium max-w-full justify-start px-2';
 
 /**
  * Render the properties sidebar.

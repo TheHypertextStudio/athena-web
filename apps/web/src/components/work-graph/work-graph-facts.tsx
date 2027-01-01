@@ -3,12 +3,12 @@
 /** The facts of a Task on the graph. Which ones, and in what order, comes from `@docket/work-graph/facts`. */
 import { ActorAvatar, labelColorKey, RowMeta, StatusIcon } from '@docket/ui/components';
 import { ArrowRight, Calendar, Flag, Timer } from '@docket/ui/icons';
-import { cn } from '@docket/ui/lib/utils';
 import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 import type { TaskFact } from '@docket/work-graph/facts';
 import type { JSX, ReactNode } from 'react';
 
 import { PriorityGlyph } from '@/components/task-detail/PriorityGlyph';
+import { PropertyRow } from '@/components/task-detail/PropertyRow';
 
 import { ScrollFade } from './work-graph-fade';
 
@@ -41,10 +41,8 @@ export function WorkGraphFacts({ task, facts }: WorkGraphFactsProps): JSX.Elemen
 export interface WorkGraphPropertiesProps {
   readonly task: WorkGraphTask;
   readonly facts: readonly TaskFact[];
-  /** Keep to one line that scrolls sideways, in place of as many lines as it takes. */
+  /** One line that scrolls sideways, in place of a labelled row for each fact. */
   readonly oneLine: boolean;
-  /** The link to the Task's Project, when it has one. */
-  readonly project: ReactNode;
   /** What sort of Task it is, when it is more than a plain one. */
   readonly type: ReactNode;
 }
@@ -95,11 +93,19 @@ function Fact({ fact, mark }: FactProps): JSX.Element {
   );
 }
 
-/** The kinds of facts that come before the Project. */
-const BEFORE_PROJECT = new Set(['status', 'due', 'priority', 'person']);
+/** The rows a Task always has, and the ones it has when they are set. */
+const ROWS = [
+  { kind: 'status', label: 'Status', always: true },
+  { kind: 'priority', label: 'Priority', always: true },
+  { kind: 'person', label: 'Assignee', always: true },
+  { kind: 'milestone', label: 'Milestone', always: false },
+  { kind: 'label', label: 'Labels', always: false },
+  { kind: 'due', label: 'Due', always: true },
+  { kind: 'estimate', label: 'Estimate', always: false },
+] as const;
 
 /**
- * Everything set on the selected Task.
+ * Everything the graph knows about the selected Task, until its controls are ready.
  *
  * @remarks
  * How many Tasks it blocks is left out, because the list of them is right below.
@@ -108,7 +114,6 @@ export function WorkGraphProperties({
   task,
   facts,
   oneLine,
-  project,
   type,
 }: WorkGraphPropertiesProps): JSX.Element {
   const draw = (fact: TaskFact): JSX.Element => (
@@ -124,24 +129,27 @@ export function WorkGraphProperties({
       }
     />
   );
-  const row = (
-    <div
-      className={cn(
-        'text-on-surface-variant text-body-medium flex items-center gap-x-4',
-        oneLine ? 'h-8 px-4' : 'flex-wrap gap-y-2',
-      )}
-    >
-      {facts.filter(({ kind }) => BEFORE_PROJECT.has(kind)).map(draw)}
-      {project}
-      {facts.filter(({ kind }) => !BEFORE_PROJECT.has(kind) && kind !== 'blocks').map(draw)}
-      {type}
-    </div>
-  );
-  if (!oneLine) return row;
+  if (!oneLine) {
+    return (
+      <div className="text-body-medium flex flex-col">
+        {ROWS.map(({ kind, label, always }) => {
+          const set = facts.filter((fact) => fact.kind === kind);
+          return always || set.length > 0 ? (
+            <PropertyRow key={kind} label={label}>
+              <div className="flex min-w-0 gap-3 overflow-hidden px-2">{set.map(draw)}</div>
+            </PropertyRow>
+          ) : null;
+        })}
+      </div>
+    );
+  }
   // The line runs to the edges of the sheet, so what is cut off is plainly further along.
   return (
     <ScrollFade axis="x" className="-mx-4">
-      {row}
+      <div className="text-on-surface-variant text-body-medium flex h-10 items-center gap-x-4 px-4">
+        {facts.filter(({ kind }) => kind !== 'blocks').map(draw)}
+        {type}
+      </div>
     </ScrollFade>
   );
 }

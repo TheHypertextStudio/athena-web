@@ -70,13 +70,24 @@ function grown(before: number | null, after: number | null): number | null {
   return before === null || after === null ? null : Math.round(after - before);
 }
 
-/** Time one query that does no work, which is the distance to the database and back. */
-async function measureRoundTrip(): Promise<number | null> {
+/** One round trip to the database, and the setting that decides whether it compiles queries. */
+interface DatabaseProbe {
+  readonly roundTripMs: number;
+  readonly jit: string | null;
+}
+
+/** Time one query that reads no table, which is the distance to the database and back. */
+async function probeDatabase(): Promise<DatabaseProbe | null> {
   if (performance.now() - lastProbe < PROBE_INTERVAL_MILLIS) return null;
   lastProbe = performance.now();
   const started = performance.now();
-  await db.execute(sql`select 1`);
-  return Math.round(performance.now() - started);
+  const result: unknown = await db.execute(sql`select current_setting('jit') as jit`);
+  const roundTripMs = Math.round(performance.now() - started);
+  // postgres-js returns the rows themselves, and PGlite wraps them.
+  const rows = (Array.isArray(result) ? result : (result as { rows: unknown[] }).rows) as {
+    jit?: string;
+  }[];
+  return { roundTripMs, jit: rows[0]?.jit ?? null };
 }
 
 /**
@@ -84,8 +95,8 @@ async function measureRoundTrip(): Promise<number | null> {
  *
  * @remarks
  * `processCpuMs`, `throttledMs` and `stolenMs` cover the whole process while the request ran, so
- * they include whatever other requests did in that time. `roundTripMs` is measured after the
- * response, and is `null` when one was measured in the last minute.
+ * they include whatever other requests did in that time. `database` is measured after the
+ * response, and is `null` when it was measured in the last minute.
  */
 export const slowRequestLog = createMiddleware(async (c, next) => {
   const count: QueryCount = { queries: 0 };
@@ -111,7 +122,7 @@ export const slowRequestLog = createMiddleware(async (c, next) => {
       ...line,
       throttledMs: grown(before.throttledMs, after.throttledMs),
       stolenMs: grown(before.stolenMs, after.stolenMs),
-      roundTripMs: await measureRoundTrip(),
+      database: await probeDatabase(),
     });
   });
 });

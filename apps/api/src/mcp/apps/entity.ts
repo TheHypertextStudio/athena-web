@@ -390,7 +390,7 @@ const SCRIPT = String.raw`
       for (const part of parts) if (part) view.appendChild(part);
       if (['task','project','program','initiative'].includes(type)) {
         const item = items[0];
-        view.appendChild(d.button(type === 'task' || type === 'project' ? 'View dependencies' : 'View work graph', () => graph.open({ kind: type, id: item.id }, d.input.orgId, draw)));
+        view.appendChild(d.button(type === 'task' || type === 'project' ? 'View dependencies' : 'View work graph', () => graph.open({ orgId: d.input.orgId, scope: { kind: type, id: item.id }, onBack: draw })));
       }
     } else {
       view.appendChild(d.header({ kind: type, title: plural(items.length, labelOf(type).toLowerCase()) }));

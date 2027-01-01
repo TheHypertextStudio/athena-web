@@ -50,6 +50,7 @@
     "@docket/service-worker": "workspace:*",
     "@docket/ui": "workspace:*",
     "@docket/work": "workspace:*",
+    "@docket/work-graph": "workspace:*",
     "@emotion/cache": "^11.14.0",
     "@emotion/server": "^11.11.0",
     "@js-temporal/polyfill": "^0.5.1",

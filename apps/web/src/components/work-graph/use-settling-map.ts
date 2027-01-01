@@ -6,11 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { prefersReducedMotion } from '@/lib/motion';
 
-import { animateFor } from './use-graph-camera';
-import { mix } from './work-graph-camera';
-import type { ScreenRect } from './work-graph-lines';
-
-const SLIDE_MS = 480;
+import type { ScreenRect } from '@docket/work-graph/lines';
+import { animateFor, easeSlide, placeBetween, SLIDE_MS } from '@docket/work-graph/motion';
 
 /** Where items are while they move, in graph units. */
 export interface SettlingMap {
@@ -20,19 +17,11 @@ export interface SettlingMap {
 
 interface Slide {
   readonly map: WorkGraphMap;
-  readonly from: ReadonlyMap<string, ScreenRect>;
+  readonly from: WorkGraphMap['items'];
   readonly progress: number;
 }
 
-/** The rectangle of an item that was not there before: it opens out from its own middle. */
-const opening = (item: MapItem): ScreenRect => ({
-  x: item.x + item.width / 2,
-  y: item.y + item.height / 2,
-  width: 1,
-  height: 1,
-});
-
-const NOWHERE: ReadonlyMap<string, ScreenRect> = new Map();
+const NOWHERE: WorkGraphMap['items'] = new Map();
 
 /**
  * Follow a layout, sliding from the previous one when it changes.
@@ -50,21 +39,14 @@ export function useSettlingMap(map: WorkGraphMap): SettlingMap {
       return undefined;
     }
     return animateFor(SLIDE_MS, (progress) => {
-      setSlide({ map, from: before.items, progress: 1 - (1 - progress) ** 3 });
+      setSlide({ map, from: before.items, progress: easeSlide(progress) });
     });
   }, [map]);
 
   const moving = slide.map === map && slide.progress < 1;
   const place = useCallback(
     (item: MapItem): ScreenRect => {
-      if (!moving) return item;
-      const from = slide.from.get(item.id) ?? opening(item);
-      return {
-        x: mix(from.x, item.x, slide.progress),
-        y: mix(from.y, item.y, slide.progress),
-        width: mix(from.width, item.width, slide.progress),
-        height: mix(from.height, item.height, slide.progress),
-      };
+      return moving ? placeBetween(slide.from, item, slide.progress) : item;
     },
     [moving, slide],
   );

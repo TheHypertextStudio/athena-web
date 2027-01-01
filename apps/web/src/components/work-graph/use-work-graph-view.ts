@@ -14,9 +14,13 @@ import { useOrgCapability } from '@/lib/use-org-capability';
 import { useOrgMembership } from '@/lib/use-org-membership';
 
 import { useWorkGraph } from './use-work-graph';
-import { type WorkGraphField, workGraphCatalog, type WorkGraphNames } from './work-graph-catalog';
+import {
+  type WorkGraphField,
+  workGraphCatalog,
+  type WorkGraphNames,
+} from '@docket/work-graph/catalog';
 import type { GraphLookups } from './work-graph-labels';
-import { buildWorkGraphModel, type WorkGraphModel } from './work-graph-model';
+import { buildWorkGraphModel, type WorkGraphModel } from '@docket/work-graph/model';
 import { scopeFromParams } from './work-graph-scope';
 
 /** How each scope is divided until a person or a link says otherwise. */

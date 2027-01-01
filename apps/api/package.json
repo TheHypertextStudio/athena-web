@@ -32,6 +32,8 @@
     "test:watch": "vitest",
     "openapi:export": "tsx scripts/export-openapi.ts",
     "skills:generate": "tsx scripts/generate-skill-catalog.ts",
+    "work-graph:generate": "tsx scripts/generate-work-graph-card.ts",
+    "work-graph:verify": "tsx scripts/verify-work-graph-card.ts",
     "clean": "rm -rf dist .turbo *.tsbuildinfo",
     "test:coverage": "vitest run --coverage --exclude tests/work-views/performance.test.ts",
     "test:performance": "vitest run tests/work-views/performance.test.ts --maxWorkers=1"
@@ -56,6 +58,7 @@
     "@docket/notifications": "workspace:*",
     "@docket/planning": "workspace:*",
     "@docket/work": "workspace:*",
+    "@docket/work-graph": "workspace:*",
     "@electric-sql/pglite": "catalog:",
     "@fontsource-variable/ibm-plex-sans": "5.3.0",
     "@hono/node-server": "^2.0.8",

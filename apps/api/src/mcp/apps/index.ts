@@ -155,8 +155,7 @@ const DOCUMENTS: Readonly<Record<string, { title: string; description: string; h
   },
   [WIDGET.workGraph]: {
     title: 'Work graph',
-    description:
-      'Remaining work, completed branches and recorded dependencies in expandable groups.',
+    description: 'Remaining work and what blocks what, as a graph to zoom, filter and explore.',
     html: WORK_GRAPH_HTML,
   },
   [WIDGET.workload]: {

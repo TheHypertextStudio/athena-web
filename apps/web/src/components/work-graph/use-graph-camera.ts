@@ -5,9 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { prefersReducedMotion } from '@/lib/motion';
 
-import { type Camera, cameraBetween, type Viewport } from './work-graph-camera';
-
-const GLIDE_MS = 440;
+import { type Camera, cameraBetween, type Viewport } from '@docket/work-graph/camera';
+import { animateFor, easeCamera, GLIDE_MS } from '@docket/work-graph/motion';
 
 /** A camera and the two ways to move it. */
 export interface GraphCamera {
@@ -16,25 +15,6 @@ export interface GraphCamera {
   readonly jump: (next: (camera: Camera) => Camera) => void;
   /** Travel there, for a button or a double-click. */
   readonly glide: (to: Camera) => void;
-}
-
-const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-
-/**
- * Run a callback every frame for a while.
- *
- * @returns a function that stops it early.
- */
-export function animateFor(duration: number, step: (progress: number) => void): () => void {
-  const started = performance.now();
-  let handle = requestAnimationFrame(function tick(now) {
-    const progress = Math.min(1, Math.max(0, now - started) / duration);
-    step(progress);
-    if (progress < 1) handle = requestAnimationFrame(tick);
-  });
-  return () => {
-    cancelAnimationFrame(handle);
-  };
 }
 
 /**
@@ -72,7 +52,7 @@ export function useGraphCamera(view: Viewport): GraphCamera {
       }
       const from = current.current;
       stop.current = animateFor(GLIDE_MS, (progress) => {
-        move(cameraBetween(from, to, ease(progress), size.current));
+        move(cameraBetween(from, to, easeCamera(progress), size.current));
       });
     },
     [move],

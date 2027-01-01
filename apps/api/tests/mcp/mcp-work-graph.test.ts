@@ -1,5 +1,3 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -12,7 +10,8 @@ import type * as DbModule from '@docket/db';
 import { getMigratedDb } from '../support/db';
 import { seedMcpSurfaceOrg } from './mcp-surface-fixtures';
 import { resetAuthMocks } from '../support/auth-mock';
-import type { GraphSnapshot } from '../../src/work-graph/contract';
+import { WORK_GRAPH_META_KEY, type WorkGraphCardData } from '@docket/work-graph/card-data';
+import type { WorkGraphAnswer } from '../../src/work-graph/contract';
 
 let schema: typeof DbModule;
 let register: typeof RegisterGraph;
@@ -54,33 +53,60 @@ async function seedGraph() {
   });
   return { ...s, client };
 }
-function evidence(name: string, data: unknown) {
-  const dir = process.env['GRAPH_EVIDENCE_DIR'];
-  if (!dir) return;
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, name + '.json'), JSON.stringify(data));
+type Seed = Awaited<ReturnType<typeof seedGraph>>;
+
+/** Call the tool and give back what the assistant reads and what the card is sent. */
+async function view(s: Seed, args: Record<string, unknown>) {
+  const result = await s.client.callTool({ name: 'view_work_graph', arguments: args });
+  return {
+    result,
+    text: JSON.stringify(result),
+    answer: result.structuredContent as WorkGraphAnswer,
+    card: result._meta?.[WORK_GRAPH_META_KEY] as WorkGraphCardData,
+  };
 }
+
+/** Put the caller of one seed in another seed's workspace too. */
+async function joinWorkspace(user: Seed, other: Seed) {
+  await schema.db
+    .update(schema.actor)
+    .set({ userId: user.userId })
+    .where(eq(schema.actor.id, other.actorId));
+}
+
 describe('view_work_graph', () => {
-  it('exposes a read-only graph with visible external blockers and a real app resource', async () => {
+  it('is read-only and opens the graph card', async () => {
     const s = await seedGraph();
     const tool = (await s.client.listTools()).tools.find((t) => t.name === 'view_work_graph');
     expect(tool?.annotations?.readOnlyHint).toBe(true);
     expect(tool?._meta?.['ui']).toMatchObject({ resourceUri: 'ui://docket/work-graph' });
-    const result = await s.client.callTool({
-      name: 'view_work_graph',
-      arguments: { orgId: s.orgId, scope: { kind: 'project', id: s.projectId } },
-    });
-    expect(result.isError).not.toBe(true);
-    const data = result.structuredContent as GraphSnapshot;
-    expect(data.totals.total).toBe(1);
-    expect(data.nodes.find((n) => n.id === s.task2Id)?.external).toBe(true);
-    expect(data.edges).toContainEqual(
-      expect.objectContaining({ source: `task:${s.task2Id}`, target: `task:${s.taskId}` }),
-    );
-    evidence('resource', await s.client.readResource({ uri: 'ui://docket/work-graph' }));
-    evidence('populated', data);
+    const page = await s.client.readResource({ uri: 'ui://docket/work-graph' });
+    expect(JSON.stringify(page.contents)).toContain('docketGraph');
   });
-  it('never exposes private dependency titles, identities or counts and rechecks revoked access', async () => {
+
+  it('finds work by the words a person uses, and shows what blocks it from outside', async () => {
+    const s = await seedGraph();
+    await schema.db
+      .update(schema.project)
+      .set({ name: 'Launch Lantern' })
+      .where(eq(schema.project.id, s.projectId));
+    const { result, answer, card } = await view(s, { about: 'launching Lantern' });
+    expect(result.isError).not.toBe(true);
+    expect(answer.about).toMatchObject({ kind: 'project', id: s.projectId });
+    expect(answer.counts).toMatchObject({ remaining: 1, blocked: 1, ready: 0 });
+    expect(answer.blocked).toEqual([{ id: s.taskId, title: 'Ship', blockedBy: ['Ship 2'] }]);
+    expect(card.holds).toBe('all');
+    expect(card.graph.tasks.map((task) => task.id).sort()).toEqual([s.taskId, s.task2Id].sort());
+  });
+
+  it('says so when nothing has that name', async () => {
+    const s = await seedGraph();
+    const { result, text } = await view(s, { about: 'zeppelin' });
+    expect(result.isError).toBe(true);
+    expect(text).toContain('matches');
+  });
+
+  it('never shows private work, and checks access again on every call', async () => {
     const s = await seedGraph();
     await schema.db
       .update(schema.grant)
@@ -88,22 +114,16 @@ describe('view_work_graph', () => {
       .where(eq(schema.grant.organizationId, s.orgId));
     await schema.db
       .update(schema.task)
-      .set({
-        visibility: 'private',
-        projectId: s.projectId,
-        title: 'Restricted prerequisite sentinel',
-      })
+      .set({ visibility: 'private', projectId: s.projectId, title: 'Restricted sentinel' })
       .where(eq(schema.task.id, s.task2Id));
     const args = { orgId: s.orgId, scope: { kind: 'project', id: s.projectId } };
-    const result = await s.client.callTool({ name: 'view_work_graph', arguments: args });
-    expect(JSON.stringify(result)).not.toContain(s.task2Id);
-    expect((result.structuredContent as GraphSnapshot).totals.total).toBe(1);
-    const searched = await s.client.callTool({
-      name: 'view_work_graph',
-      arguments: { ...args, search: 'restricted sentinel' },
-    });
-    expect(JSON.stringify(searched)).not.toContain(s.task2Id);
-    expect((searched.structuredContent as GraphSnapshot).search.total).toBe(0);
+    const shown = await view(s, args);
+    expect(shown.text).not.toContain(s.task2Id);
+    expect(shown.text).not.toContain('Restricted sentinel');
+    expect(shown.answer.counts.remaining).toBe(1);
+    const named = await view(s, { orgId: s.orgId, about: 'Restricted sentinel' });
+    expect(named.result.isError).toBe(true);
+    expect(named.text).not.toContain(s.task2Id);
     await schema.db
       .update(schema.project)
       .set({ visibility: 'private' })
@@ -111,12 +131,14 @@ describe('view_work_graph', () => {
     await schema.db
       .delete(schema.grant)
       .where(and(eq(schema.grant.organizationId, s.orgId), eq(schema.grant.resourceId, s.orgId)));
-    const denied = await s.client.callTool({ name: 'view_work_graph', arguments: args });
-    expect(denied.isError).toBe(true);
-    expect(JSON.stringify(denied)).not.toContain('Proj');
+    const denied = await view(s, args);
+    expect(denied.result.isError).toBe(true);
+    expect(denied.text).not.toContain('Proj');
   });
-  it('traverses program placement and initiative contributions without duplicate work', async () => {
+
+  it('counts work once when an initiative holds it through a project and a program', async () => {
     const s = await seedGraph();
+    const link = { organizationId: s.orgId, initiativeId: s.initiativeId };
     await schema.db
       .update(schema.project)
       .set({ programId: s.programId })
@@ -125,39 +147,39 @@ describe('view_work_graph', () => {
       .update(schema.task)
       .set({ programId: s.programId })
       .where(eq(schema.task.id, s.task2Id));
-    await schema.db
-      .insert(schema.initiativeProject)
-      .values({ organizationId: s.orgId, initiativeId: s.initiativeId, projectId: s.projectId });
-    await schema.db
-      .insert(schema.initiativeProgram)
-      .values({ organizationId: s.orgId, initiativeId: s.initiativeId, programId: s.programId });
-    const result = await s.client.callTool({
-      name: 'view_work_graph',
-      arguments: {
-        orgId: s.orgId,
-        scope: { kind: 'initiative', id: s.initiativeId },
-        display: 'fullscreen',
-        expanded: [`program:${s.programId}`, `project:${s.projectId}`],
-      },
-    });
-    expect(result.isError).not.toBe(true);
-    const data = result.structuredContent as GraphSnapshot;
-    expect(data.totals.total).toBe(2);
-    expect(new Set(data.nodes.map((n) => n.key)).size).toBe(data.nodes.length);
-    expect(data.relations.some((r) => r.kind === 'contributes')).toBe(true);
-    evidence('grouped', data);
+    await schema.db.insert(schema.initiativeProject).values({ ...link, projectId: s.projectId });
+    await schema.db.insert(schema.initiativeProgram).values({ ...link, programId: s.programId });
+    const { answer, card } = await view(s, { scope: { kind: 'initiative', id: s.initiativeId } });
+    expect(answer.counts.remaining).toBe(2);
+    expect(new Set(card.graph.tasks.map((task) => task.id)).size).toBe(card.graph.tasks.length);
   });
+
   it('does not accept a root from another workspace', async () => {
     const s = await seedGraph();
     const other = await seedMcpSurfaceOrg(schema.db, schema, ['view']);
-    const result = await s.client.callTool({
-      name: 'view_work_graph',
-      arguments: { orgId: s.orgId, scope: { kind: 'project', id: other.projectId } },
-    });
+    const scope = { kind: 'project', id: other.projectId };
+    const { result, text } = await view(s, { orgId: s.orgId, scope });
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result)).not.toContain(other.projectId);
+    expect(text).not.toContain(other.projectId);
   });
-  it('uses custom status categories and highlights list matches without removing dependency context', async () => {
+
+  it('looks in every workspace, and asks which one when nothing is named', async () => {
+    const s = await seedGraph();
+    const other = await seedGraph();
+    await joinWorkspace(s, other);
+    await schema.db
+      .update(schema.project)
+      .set({ name: 'Garden party' })
+      .where(eq(schema.project.id, other.projectId));
+    const { answer } = await view(s, { about: 'the garden party' });
+    expect(answer).toMatchObject({ orgId: other.orgId, about: { id: other.projectId } });
+    const unnamed = await view(s, {});
+    expect(unnamed.result.isError).toBe(true);
+    expect(unnamed.text).toContain(s.orgId);
+    expect(unnamed.text).toContain(other.orgId);
+  });
+
+  it('counts a custom status by its category, and shows closed work only when asked', async () => {
     const s = await seedGraph();
     const [status] = await schema.db
       .insert(schema.workStatus)
@@ -174,29 +196,48 @@ describe('view_work_graph', () => {
     await schema.db
       .update(schema.task)
       .set({ state: 'released', statusId: status.id, completedAt: new Date() })
-      .where(eq(schema.task.id, s.taskId));
-    const result = await s.client.callTool({
-      name: 'view_work_graph',
-      arguments: {
-        orgId: s.orgId,
-        scope: { kind: 'project', id: s.projectId },
-        completion: 'all',
-        focusFilter: { project: s.projectId, state: ['released'] },
-      },
+      .where(eq(schema.task.id, s.task2Id));
+    const open = await view(s, { orgId: s.orgId });
+    expect(open.answer.counts).toMatchObject({ remaining: 1, completed: 1, blocked: 0 });
+    expect(open.card.graph.tasks.map((task) => task.id)).toEqual([s.taskId]);
+    const all = await view(s, { orgId: s.orgId, show: 'all' });
+    expect(all.card.graph.tasks.find((task) => task.id === s.task2Id)?.statusName).toBe('Released');
+  });
+
+  it('filters by name and explains a name it does not know', async () => {
+    const s = await seedGraph();
+    await schema.db
+      .update(schema.task)
+      .set({ assigneeId: s.actorId })
+      .where(eq(schema.task.id, s.task2Id));
+    const mine = await view(s, { filters: [{ field: 'assignee', values: ['me'] }] });
+    expect(mine.answer.next.map((task) => task.id)).toEqual([s.task2Id]);
+    expect(mine.answer.counts.remaining).toBe(1);
+    expect(mine.card.filters).toEqual([{ field: 'assignee', op: 'in', value: [s.actorId] }]);
+    const others = await view(s, { filters: [{ field: 'assignee', values: ['Ada'], not: true }] });
+    expect(others.answer.counts.remaining).toBe(1);
+    const nobody = await view(s, { filters: [{ field: 'assignee', values: ['Zebedee'] }] });
+    expect(nobody.result.isError).toBe(true);
+    expect(nobody.text).toContain('Zebedee');
+    expect(nobody.text).toContain('Ada');
+  });
+
+  it('passes the grouping, zoom, search and starting point on to the card', async () => {
+    const s = await seedGraph();
+    const { card } = await view(s, {
+      groupBy: 'status',
+      level: 'tasks',
+      search: 'Ship',
+      focus: 'Ship 2',
     });
-    expect(result.isError).not.toBe(true);
-    const data = result.structuredContent as GraphSnapshot;
-    expect(data.totals.completed).toBe(1);
-    expect(data.nodes.find((n) => n.id === s.taskId)).toMatchObject({
-      category: 'completed',
-      status: 'Released',
-      matched: true,
-    });
-    expect(data.nodes.find((n) => n.id === s.task2Id)).toMatchObject({
-      external: true,
-      matched: false,
+    expect(card).toMatchObject({
+      groupBy: 'status',
+      level: 'tasks',
+      search: 'Ship',
+      selectedId: s.task2Id,
     });
   });
+
   it('does not disclose a private project identity through the list graph entrypoint', async () => {
     const s = await seedGraph();
     await schema.db
@@ -221,12 +262,13 @@ describe('view_work_graph', () => {
     expect(response.graphScope).toBeUndefined();
     expect(JSON.stringify(result)).not.toContain(s.projectId);
   });
+
   it('requires organization read authorization as well as workspace membership', async () => {
     const s = await seedGraph();
     await schema.db.delete(schema.grant).where(eq(schema.grant.organizationId, s.orgId));
-    const result = await s.client.callTool({
-      name: 'view_work_graph',
-      arguments: { orgId: s.orgId, scope: { kind: 'project', id: s.projectId } },
+    const { result } = await view(s, {
+      orgId: s.orgId,
+      scope: { kind: 'project', id: s.projectId },
     });
     expect(result.isError).toBe(true);
   });

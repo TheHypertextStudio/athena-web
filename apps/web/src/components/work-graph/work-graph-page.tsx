@@ -18,22 +18,24 @@ import { userErrorMessage } from '@/lib/problem';
 import { type GraphCamera, useGraphCamera } from './use-graph-camera';
 import { useDependencyWrites } from './use-work-graph';
 import { useWorkGraphView, type WorkGraphViewState } from './use-work-graph-view';
-import { graphTitle, levelLabels, WorkGraphBar, WorkGraphZoom } from './work-graph-bar';
+import { levelLabels } from '@docket/work-graph/labels';
+import { graphTitle, WorkGraphBar, WorkGraphZoom } from './work-graph-bar';
 import { WorkGraphBoard } from './work-graph-board';
 import {
   cameraForLevel,
   cameraShowing,
   detailAt,
   homeCamera,
+  wholeCamera,
   levelAt,
   levelsOf,
   type Viewport,
   type ZoomLevel,
-} from './work-graph-camera';
+} from '@docket/work-graph/camera';
 import { WorkGraphColumn } from './work-graph-column';
-import { type ColumnLevel, columnLevels } from './work-graph-column-model';
+import { type ColumnLevel, columnLevels } from '@docket/work-graph/column';
 import { WorkGraphInspector } from './work-graph-inspector';
-import type { WorkGraphModel } from './work-graph-model';
+import type { WorkGraphModel } from '@docket/work-graph/model';
 import { PANEL_COVERS, WorkGraphPanel } from './work-graph-panel';
 
 /** The room the floating controls take at each edge. */
@@ -236,7 +238,7 @@ function GraphStage({ orgId, state, model, view }: GraphStageProps): JSX.Element
           legend={showsBlocks(map, camera.camera.zoom)}
           onLevel={showLevel}
           onFit={() => {
-            glide(homeCamera(map, free));
+            glide(wholeCamera(map, free));
           }}
         />
       </div>

@@ -131,6 +131,44 @@ export function scopeWorkGraph(
   return keepReferenced(graph, tasks, projectIds, members);
 }
 
+/**
+ * Leave out Tasks and Projects with nothing left to do.
+ *
+ * @remarks
+ * A closed Project stays while it still holds an open Task, because that Task would otherwise have
+ * nowhere to be drawn. Task counts on Projects keep counting completed Tasks.
+ */
+export function withoutClosedWork(graph: WorkGraphOut): WorkGraphOut {
+  const open = graph.tasks.filter((task) => !isClosedWork(task));
+  const ids = new Set<string>(open.map((task) => task.id));
+  const busy = new Set(open.map((task) => task.projectId));
+  return narrowWorkGraph(graph, {
+    tasks: open.map((task) =>
+      task.parentTaskId === null || ids.has(task.parentTaskId)
+        ? task
+        : { ...task, parentTaskId: null },
+    ),
+    projectIds: new Set(
+      graph.projects
+        .filter((project) => !isClosedWork(project) || busy.has(project.id))
+        .map((project) => project.id),
+    ),
+  });
+}
+
+/** The part of a graph to keep. */
+export interface WorkGraphPart {
+  readonly tasks: WorkGraphOut['tasks'];
+  readonly projectIds: ReadonlySet<string>;
+}
+
+/** Keep some Tasks and Projects, with only what they refer to and the dependencies between them. */
+export function narrowWorkGraph(graph: WorkGraphOut, part: WorkGraphPart): WorkGraphOut {
+  const none: ReadonlySet<string> = new Set<string>();
+  const members = { initiatives: none, programs: none, projects: none };
+  return keepReferenced(graph, part.tasks, part.projectIds, members);
+}
+
 /** Keep only the containers, types and dependencies that the chosen Tasks and Projects refer to. */
 function keepReferenced(
   graph: WorkGraphOut,

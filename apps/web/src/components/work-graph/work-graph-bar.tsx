@@ -21,8 +21,7 @@ import Link from '@/components/docket-link';
 import { FilterToolbar } from '@/components/views/filter-toolbar';
 
 import type { WorkGraphViewState } from './use-work-graph-view';
-import type { ZoomLevel } from './work-graph-camera';
-import type { WorkGraphField } from './work-graph-catalog';
+import type { ZoomLevel } from '@docket/work-graph/camera';
 import { paramsForScope, scopeName, scopeValue } from './work-graph-scope';
 
 /** Props for {@link ScopePicker}. */
@@ -169,22 +168,6 @@ function GraphFilters({ state }: Pick<WorkGraphBarProps, 'state'>): JSX.Element 
       }
     />
   );
-}
-
-/** What each zoom level is called, which depends on how the graph is divided. */
-export function levelLabels(groupBy: WorkGraphField | null): Readonly<Record<ZoomLevel, string>> {
-  const plural = groupBy === null ? '' : pluralLabel(groupBy.label);
-  return {
-    groups: plural,
-    containers: groupBy?.divides === 'task' ? plural : 'Projects',
-    tasks: 'Tasks',
-    details: 'Details',
-  };
-}
-
-function pluralLabel(label: string): string {
-  if (label.endsWith('y')) return `${label.slice(0, -1)}ies`;
-  return label.endsWith('s') ? `${label}es` : `${label}s`;
 }
 
 /** Props for {@link WorkGraphZoom}. */

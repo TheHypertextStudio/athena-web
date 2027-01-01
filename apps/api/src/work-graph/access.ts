@@ -3,12 +3,12 @@ import { actor, db, role } from '@docket/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import { resolveResourceAccessForActors, resourceAccessKey } from '../permissions/resource-access';
 import type { McpActor } from '../mcp/auth';
-import type { GraphWork } from './contract';
+import type { GraphKind } from './contract';
 
 /** Return authorized container keys for the live actor, including public-baseline and grant access. */
 export async function graphViewableKeys(
   actorContext: McpActor,
-  nodes: readonly Pick<GraphWork, 'id' | 'kind'>[],
+  nodes: readonly { readonly id: string; readonly kind: GraphKind }[],
 ): Promise<Set<string>> {
   const { orgId, actorId } = actorContext;
   const [caller] = await db

@@ -60,3 +60,4 @@ docs/design/footer-studies/assets/studio-credit/
 # the generator emits. The generator owns this file's shape, as with the files above.
 apps/api/src/mcp/skill-catalog.generated.ts
 domains/work/src/generated/chat-import-prompts.ts
+apps/api/src/mcp/apps/work-graph-card.generated.ts

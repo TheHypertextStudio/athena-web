@@ -81,7 +81,10 @@
     "./work-graph": "./src/work-graph.ts",
     "./work-graph-map": "./src/work-graph-map.ts",
     "./work-graph-arrange": "./src/work-graph-arrange.ts",
-    "./work-graph-contract": "./src/contracts/work-graph.ts"
+    "./work-graph-contract": "./src/contracts/work-graph.ts",
+    "./view-fields": "./src/view-fields.ts",
+    "./work-labels": "./src/work-labels.ts",
+    "./name-match": "./src/name-match.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

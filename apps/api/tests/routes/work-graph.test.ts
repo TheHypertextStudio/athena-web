@@ -5,19 +5,16 @@ import type * as DbModule from '@docket/db';
 import { WorkGraphOut, WorkGraphRead } from '@docket/work/work-graph-contract';
 
 import type workGraphRouter from '../../src/routes/work-graph';
-import type { readGraphData as ReadGraphData } from '../../src/work-graph/source';
 import { appWithActor, getDb, one, seedBaseOrg } from '../support/routes-harness';
 
 let schema!: typeof DbModule;
 let db!: typeof DbModule.db;
 let router!: typeof workGraphRouter;
-let readGraphData!: typeof ReadGraphData;
 
 beforeAll(async () => {
   schema = await getDb();
   db = schema.db;
   router = (await import('../../src/routes/work-graph')).default;
-  readGraphData = (await import('../../src/work-graph/source')).readGraphData;
 });
 
 /** A launch with two projects, where one waits on the other and one blocker is private. */
@@ -147,19 +144,5 @@ describe('work graph', () => {
     expect((await app.request(`/?scopeKind=program&scopeId=${s.app.id}`)).status).toBe(404);
     expect((await app.request('/?scopeKind=project&scopeId=nope')).status).toBe(404);
     expect((await app.request('/?scopeKind=project')).status).toBe(422);
-  });
-
-  it('gives the assistant view the same work and links', async () => {
-    const s = await seedLaunch();
-    const data = await readGraphData(s.orgId, s.humanActorId);
-    expect(data.nodes.map((node) => node.title)).not.toContain('Sign contract');
-    expect(data.relations).toEqual(
-      expect.arrayContaining([
-        { source: `task:${s.cert.id}`, target: `task:${s.sign.id}`, kind: 'task_dependency' },
-        { source: `project:${s.app.id}`, target: `task:${s.sign.id}`, kind: 'contains' },
-        { source: `task:${s.sign.id}`, target: `task:${s.notes.id}`, kind: 'contains' },
-        { source: `initiative:${s.launch.id}`, target: `project:${s.app.id}`, kind: 'contributes' },
-      ]),
-    );
   });
 });

@@ -27,7 +27,7 @@ claude mcp add --transport http docket https://api.clearthedocket.com/mcp
 
 ## Build
 
-Installing Docket's dependencies needs access to private Hypertext Studio packages, so only Studio members can build it today. [Development](docs/DEVELOPMENT.md) has the steps.
+Installing Docket's dependencies needs access to private [Hypertext Studio](https://hypertext.studio) packages, so only Studio members can build it today. [Development](docs/DEVELOPMENT.md) has the steps.
 
 ## Code
 

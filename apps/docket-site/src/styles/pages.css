@@ -913,6 +913,25 @@
   height: auto;
 }
 
+.about-illustration-narrow {
+  display: none;
+}
+
+/* The wide drawings are three times as wide as tall, too small to read on a phone. */
+@media (max-width: 40rem) {
+  .about-illustration-narrow {
+    display: block;
+  }
+
+  /* Kept in the document, since the narrow drawing reuses its shapes and grid pattern. */
+  .about-illustration-wide {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+}
+
 .about-act-body {
   display: grid;
   gap: 24px;

@@ -206,19 +206,23 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
             project, nothing changes your commitments until a person confirms it.
           </p>
         </div>
-        <div class="about-ai-col">
-          <h3>Docket and Athena</h3>
-          <p>
-            Docket stays agent-agnostic and works with your team or your own connected assistants.
-            Alongside it, we build <a href={siteEnv.siblingUrl}>Athena</a>, a digital chief of staff
-            that reads Docket’s record to prepare briefings, weigh competing priorities, and draft
-            follow-up.
-          </p>
-          <p>
-            Athena is open by invite during early access and included with Docket Pro and Docket for
-            Teams at launch.
-          </p>
-        </div>
+        {
+          siteEnv.aboutAthenaEnabled && (
+            <div class="about-ai-col">
+              <h3>Docket and Athena</h3>
+              <p>
+                Docket stays agent-agnostic and works with your team or your own connected assistants.
+                Alongside it, we build <a href={siteEnv.siblingUrl}>Athena</a>, a digital chief of staff
+                that reads Docket’s record to prepare briefings, weigh competing priorities, and draft
+                follow-up.
+              </p>
+              <p>
+                Athena is open by invite during early access and included with Docket Pro and Docket for
+                Teams at launch.
+              </p>
+            </div>
+          )
+        }
       </div>
     </div>
   </section>
@@ -235,10 +239,10 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
         </div>
         <div class="about-act-body about-records-stack">
           <div class="about-studio-copy">
-            <p>Hypertext Studio is an independent software studio in Las Vegas.</p>
+            <p>Hypertext Studio is an independent software studio based in Las Vegas.</p>
             <p>
-              We build and run Docket and Athena ourselves. We don’t run ads or sell your data, and
-              you can export your records at any time.
+              We build and run {siteEnv.aboutAthenaEnabled ? 'Docket and Athena' : 'Docket'} ourselves.
+              We don’t run ads or sell your data, and you can export your records at any time.
             </p>
           </div>
 

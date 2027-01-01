@@ -10,6 +10,7 @@ declare module 'virtual:marketing-env' {
     readonly apiUrl: string;
     readonly docsUrl: string;
     readonly androidPlayStoreUrl: string;
+    readonly aboutAthenaEnabled: boolean;
   }
   export const siteEnv: MarketingSiteEnv;
 }

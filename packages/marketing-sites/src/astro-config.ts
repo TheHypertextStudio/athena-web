@@ -25,6 +25,8 @@ export interface MarketingSiteEnv {
   apiUrl: string;
   docsUrl: string;
   androidPlayStoreUrl: string;
+  /** Whether the About page shows its Athena section. Off unless `PUBLIC_ABOUT_ATHENA_ENABLED=true`. */
+  aboutAthenaEnabled: boolean;
 }
 
 interface CloudflareConfigFactoryResult {
@@ -216,6 +218,7 @@ function resolveSiteEnv(product: MarketingProduct, cwd: string): MarketingSiteEn
     androidPlayStoreUrl: resolveAndroidPlayStoreUrl(
       pickEnv(env, ['PUBLIC_ANDROID_PLAY_STORE_URL', 'VITE_ANDROID_PLAY_STORE_URL']),
     ),
+    aboutAthenaEnabled: pickEnv(env, ['PUBLIC_ABOUT_ATHENA_ENABLED']) === 'true',
   };
   if (siteEnv.isPublic) {
     const { siteUrl, siblingUrl } = siteEnv;

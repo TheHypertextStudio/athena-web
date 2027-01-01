@@ -601,6 +601,7 @@ jobs:
           PUBLIC_APP_URL: ${{ vars.WEB_URL }}
           PUBLIC_DOCS_URL: ${{ vars.WEB_URL }}/docs
           PUBLIC_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+          PUBLIC_ABOUT_ATHENA_ENABLED: ${{ vars.ABOUT_ATHENA_ENABLED }}
         run: |
           PUBLIC_SITE_URL="${{ vars.DOCKET_SITE_URL }}" PUBLIC_ATHENA_URL="${{ vars.ATHENA_SITE_URL }}" \
             pnpm --filter @docket/docket-site build:public
@@ -643,6 +644,7 @@ jobs:
           PUBLIC_APP_URL: ${{ vars.WEB_URL }}
           PUBLIC_DOCS_URL: ${{ vars.WEB_URL }}/docs
           PUBLIC_ANDROID_PLAY_STORE_URL: ${{ vars.ANDROID_PLAY_STORE_URL }}
+          PUBLIC_ABOUT_ATHENA_ENABLED: ${{ vars.ABOUT_ATHENA_ENABLED }}
         run: |
           PUBLIC_SITE_URL="${{ vars.DOCKET_SITE_URL }}" PUBLIC_ATHENA_URL="${{ vars.ATHENA_SITE_URL }}" \
             pnpm --filter @docket/docket-site build:public

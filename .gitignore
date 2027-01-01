@@ -34,6 +34,7 @@ apps/*/.env
 apps/*/.env.local
 packages/*/.env
 .env.vercel.*
+.env*.bak
 
 # IDE
 .idea/

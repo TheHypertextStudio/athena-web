@@ -5,6 +5,8 @@ import { docketVitest } from '../../tooling/vitest/preset';
 // tautological tests written only to satisfy a percentage.
 export default docketVitest({
   coverageThreshold: 85,
+  // Copied verbatim from product-standards, which tests it. It is not Docket's code to cover.
+  coverageExclude: ['src/vendor/**'],
   env: {
     APP_MODE: 'test',
     API_URL: 'http://localhost:4000',

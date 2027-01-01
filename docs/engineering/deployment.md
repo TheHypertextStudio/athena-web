@@ -1050,6 +1050,16 @@ gcloud secrets create docket-apple-private-key --project=athena-services --repli
 > cannot mount a missing secret. Create the secrets first. Apple returns the user's email only on
 > the first authorization; Better Auth persists it then.
 
+### Google security events (Cross-Account Protection)
+
+The API receives Google's security events at `/webhooks/security-events/google` and accepts those
+addressed to `GOOGLE_CLIENT_ID`, or to the comma-separated `GOOGLE_RISC_CLIENT_IDS` when set. Google
+sends nothing until the endpoint is registered as the project's event stream: enable the RISC API in
+the Google Cloud project, create a service account with the RISC Configuration Admin role, and
+register `https://api.clearthedocket.com/webhooks/security-events/google`. Follow
+[Google's guide](https://developers.google.com/identity/protocols/risc). There is no script for this
+yet.
+
 ### Native Google Sign-In
 
 `pnpm integrations -- --env production --provider google` creates or imports the web OAuth client.

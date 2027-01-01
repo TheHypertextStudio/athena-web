@@ -12,6 +12,12 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/a
 import { and, eq, inArray, ne } from 'drizzle-orm';
 
 import { passkeyAddedEmail, recoveryCodeUsedEmail } from '../emails';
+import { CONNECTORS_BY_IDENTITY } from '../identity-connectors';
+import {
+  isProviderIdentityDisabled,
+  isUserProviderDisabled,
+  signInProviderOf,
+} from '../security-events';
 import { dispatchSecurityNotice, isReturnedObject } from '../security-notices';
 import {
   adminGoogleSsoEnabled,
@@ -40,14 +46,6 @@ type DeletedAccountRecord = Parameters<AccountDeleteAfter>[0];
  * grant is gone, right up until the next sync fails — which is precisely the "never report
  * success when nothing happened" invariant being broken.
  */
-const CONNECTORS_BY_IDENTITY: Readonly<Record<string, readonly string[]>> = {
-  google: ['calendar', 'drive', 'gmail', 'gtasks'],
-  github: ['github'],
-  linear: ['linear'],
-  microsoft: ['outlook'],
-  notion: ['notion'],
-};
-
 /** Require `/sign-out` to carry the matching expected session owner header. */
 async function enforceSignOutOwner(ctx: AuthMiddlewareCtx): Promise<void> {
   const expectedUserId = ctx.getHeader(SESSION_OWNER_HEADER);
@@ -270,9 +268,29 @@ export function buildDatabaseHooks(): DatabaseHooks {
       },
     },
     account: {
+      create: {
+        before: async (createdAccount) => {
+          if (
+            typeof createdAccount.providerId === 'string' &&
+            typeof createdAccount.accountId === 'string' &&
+            (await isProviderIdentityDisabled(createdAccount.providerId, createdAccount.accountId))
+          ) {
+            return false;
+          }
+          return true;
+        },
+      },
       delete: {
         after: async (deletedAccount) => {
           await demoteConnectorsForUnlinkedAccount(deletedAccount);
+        },
+      },
+    },
+    session: {
+      create: {
+        before: async (createdSession, context) => {
+          const provider = signInProviderOf(context);
+          return !provider || !(await isUserProviderDisabled(createdSession.userId, provider));
         },
       },
     },

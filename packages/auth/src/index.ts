@@ -7,6 +7,7 @@
  * the module docstring there for the detailed rationale (passwordless-passkey-first,
  * env-gated plugins, MCP/OIDC binding decisions).
  */
+import { decryptOAuthToken } from 'better-auth/oauth2';
 import { env } from '@docket/env/api';
 import { buildMailerFromEnv, type Mailer } from '@docket/mail';
 import { betterAuth } from 'better-auth';
@@ -25,6 +26,15 @@ export {
   type RecoveryCodeStatus,
 } from './backup-codes';
 export { pruneUndecryptableJwks } from './jwks-recovery';
+export {
+  SECURITY_EVENTS_WEBHOOK_BASE_PATH,
+  handleDocketSecurityEvent,
+  isProviderIdentityDisabled,
+  isUserProviderDisabled,
+  type DocketSecurityEventEnv,
+  type DocketSecurityEventOptions,
+  type DocketSecurityEventStore,
+} from './security-events';
 /**
  * Locally verify an OAuth Bearer access token (JWT, `jose`-based signature, audience and issuer
  * check against the AS's own `/jwks` endpoint — no DB round-trip). It rejects a DPoP-bound token,
@@ -173,6 +183,16 @@ export const auth = {
   ...configuredAuth,
   handler: withOAuthRateLimitResponse(configuredAuth.handler),
 };
+
+/**
+ * Read a provider token from the `account` table, which Better Auth stores encrypted.
+ *
+ * @param stored - The stored column value.
+ * @returns the token the provider issued.
+ */
+export async function readStoredOAuthToken(stored: string): Promise<string> {
+  return decryptOAuthToken(stored, await auth.$context);
+}
 
 /** The inferred type of the configured Better Auth instance. */
 export type Auth = typeof auth;

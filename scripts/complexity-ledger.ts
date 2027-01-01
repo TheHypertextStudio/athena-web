@@ -95,6 +95,8 @@ const files = execFileSync('git', ['ls-files', '*.ts', '*.tsx', '*.mts', '*.cts'
   // existsSync: `git ls-files` reads the index, which can list a file that is deleted on disk
   // but not yet staged as such. That is a normal working state, not a reason to crash.
   .filter((file) => file !== '' && !file.endsWith('.d.ts') && existsSync(resolve(ROOT, file)))
+  // Vendored files are copied verbatim, so there is nothing here to refactor.
+  .filter((file) => !file.includes('/src/vendor/'))
   .sort();
 
 const worst: Record<string, Record<string, DebtEntry>> = {};

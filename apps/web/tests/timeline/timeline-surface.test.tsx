@@ -70,7 +70,8 @@ describe('the sticky header is opaque', () => {
     if (!(header instanceof HTMLElement)) throw new Error('expected the sticky header');
 
     expect(header.className).toContain('sticky');
-    expect(header.className).toContain('bg-surface-container-low');
+    // The page's own surface, so the header, its filters, and the axis read as one.
+    expect(header.className).toMatch(/(^|\s)bg-surface(\s|$)/);
     // A translucent header lets the rows sliding under it read through the dates — the exact
     // defect the launch review photographed. Alpha suffixes and backdrop blur are both bans.
     expect(header.className).not.toMatch(/bg-[\w-]+\/\d/);
@@ -192,7 +193,7 @@ describe('a narrow timeline names each row once', () => {
     expect(barLabels.length).toBeGreaterThan(0);
     for (const label of barLabels) {
       expect(label.className).toContain('hidden');
-      expect(label.className).toContain('@2xl:inline');
+      expect(label.className).toMatch(/(^|\s)@2xl:(inline|flex|block)(\s|$)/);
     }
   });
 });

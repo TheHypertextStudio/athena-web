@@ -536,7 +536,7 @@ describe('the document contents rail', () => {
 });
 
 describe('the reading measure', () => {
-  it('caps the surface a host paints, not just its text blocks', async () => {
+  it('leaves the width to the column, so a painted surface and its text match', async () => {
     renderEditor(
       <ComposerShell
         open
@@ -560,15 +560,13 @@ describe('the reading measure', () => {
     const prose = await screen.findByRole('textbox', { name: 'Add description' });
     const painted = assertDefined(prose.closest('[data-editor-surface]'));
 
-    // Matched as patterns, not literal class strings. The invariant is *where* the measure lives,
-    // not what it is worth or how it is spelled: a different value, a token, or another selector
-    // should all be free to change without touching this test.
-    //
-    // A container never draws wider than the text it holds — the host paints this element a tint,
-    // a radius, and padding, and `max-w-[75ch]` is on the same div so the box itself, not just its
-    // text, is capped.
+    // The host paints this element a tint, a radius, and padding. The column it sits in owns the
+    // measure, so neither the box nor its text may add a narrower cap. A cap on only one of them
+    // leaves a painted box wider than its text; a cap on both wraps prose narrower than the title
+    // and summary above it.
     expect(painted.className).toMatch(/(^|\s)bg-/);
-    expect(painted.className).toMatch(/(^|\s)max-w-\[/);
+    expect(painted.className).not.toMatch(/(^|\s)max-w-\[/);
+    expect(prose.className).not.toContain('max-w-[var(--reading-measure)]');
   });
 });
 

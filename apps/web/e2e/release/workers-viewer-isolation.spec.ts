@@ -1,11 +1,12 @@
-import { loseDevice, newUser, signUp } from '../helpers/app';
+import { loseDevice, newUser, signUpAndOnboard } from '../helpers/app';
 import { expect, test } from '../helpers/fixtures';
 
 test('keeps authenticated documents private across logout and a different viewer', async ({
   page,
 }) => {
   const first = newUser('WorkerPrivateFirst');
-  await signUp(page, first);
+  // Each viewer needs a workspace: without one, Today sends them back to first-run setup.
+  await signUpAndOnboard(page, 'WorkerPrivateFirst', first);
   const firstDocument = await page.request.get('/today');
   expect(firstDocument.status()).toBe(200);
   expect(firstDocument.headers()['cache-control']).toContain('private');
@@ -17,7 +18,7 @@ test('keeps authenticated documents private across logout and a different viewer
   expect(await signedOut.text()).not.toContain(first.email);
 
   const second = newUser('WorkerPrivateSecond');
-  await signUp(page, second);
+  await signUpAndOnboard(page, 'WorkerPrivateSecond', second);
   const secondDocument = await page.request.get('/today');
   expect(secondDocument.status()).toBe(200);
   expect(secondDocument.headers()['cache-control']).toContain('private');

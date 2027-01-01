@@ -56,6 +56,30 @@ export function onboardingPath(returnPath: string | null, stepOffset?: number): 
   return withReturnPath(href, invitationReturnPath(returnPath));
 }
 
+/** Signed-in pages that work for an account with no workspace: account, billing and joining one. */
+const WORKSPACE_FREE_SEGMENTS: ReadonlySet<string> = new Set([
+  'billing',
+  'exports',
+  'external-agent',
+  'invitations',
+  'settings',
+  'workspaces',
+]);
+
+/**
+ * Whether an account that belongs to no workspace should be sent to first-run setup instead of the
+ * page it asked for.
+ *
+ * @remarks
+ * Someone who leaves setup before their workspace exists has no other way back into it, and every
+ * page that shows work is empty without one.
+ *
+ * @param returnPath - The application path being opened, which may carry a query.
+ */
+export function needsWorkspaceSetup(returnPath: string): boolean {
+  return !WORKSPACE_FREE_SEGMENTS.has(returnPath.split(/[/?#]/)[1] ?? '');
+}
+
 /**
  * Resolve a return target against the browser's origin, rejecting anything that would leave it.
  *

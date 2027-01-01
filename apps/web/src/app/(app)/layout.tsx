@@ -8,6 +8,7 @@ import { AppProviders } from '@/components/app-providers';
 import RouteSlot from '@/components/pwa/route-slot';
 import { AutomaticLocationProvider } from '@/components/work-location/automatic-location-provider';
 import { AppLocationProvider } from '@/lib/app-location';
+import { needsWorkspaceSetup, onboardingPath } from '@/lib/auth-navigation';
 import { unwrap } from '@/lib/query-core';
 import { fetchAllOrganizations } from '@/lib/org-collection-pages';
 import { queryKeys } from '@/lib/query-keys';
@@ -40,6 +41,9 @@ const DEFAULT_RETURN_PATH = '/today';
  * The caller's organizations are prefetched here under the same `queryKeys.orgs()` key
  * {@link AppShellFrame} reads, so the sidebar's workspace switcher hydrates from data rather than a
  * skeleton. A failed prefetch degrades gracefully: nothing is cached and the client fetches it.
+ *
+ * An account confirmed to belong to no workspace is sent to first-run setup from every page that
+ * needs one ({@link needsWorkspaceSetup}).
  *
  * @param props - The route group's children.
  * @returns The authenticated shell wrapping the active page.
@@ -81,6 +85,17 @@ export default async function AppGroupLayout({
   }
 
   await workspacesPrefetched;
+
+  // Only a confirmed empty list counts. A failed read leaves the cache empty, not the list.
+  const workspaces = queryClient.getQueryData<{ items: readonly unknown[] }>(queryKeys.orgs());
+  if (
+    session.state === 'authenticated' &&
+    workspaces?.items.length === 0 &&
+    serverPath !== null &&
+    needsWorkspaceSetup(serverPath)
+  ) {
+    redirect(onboardingPath(null));
+  }
   // Lets the server name the workspace this browser last used, as its first render will.
   const lastOrgId = (await cookies()).get(LAST_ORG_COOKIE_NAME)?.value ?? null;
 

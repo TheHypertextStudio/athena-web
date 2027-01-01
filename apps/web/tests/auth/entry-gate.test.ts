@@ -64,7 +64,7 @@ vi.mock('../../src/lib/app-location', () => ({
 }));
 
 vi.mock('../../src/lib/query-server', () => ({
-  getServerQueryClient: () => ({ prefetchQuery }),
+  getServerQueryClient: () => ({ prefetchQuery, getQueryData: () => undefined }),
   getServerApi: async () => ({ v1: { orgs: { $get: orgsGet } } }),
   dehydrate: () => ({ queries: [] }),
 }));

@@ -1,5 +1,6 @@
 import { db } from '@docket/db';
 
+import { deferAfterResponse } from '../lib/after-response';
 import { advanceCompletedProcessTask } from '../lib/recurrence/advance';
 import {
   closeCompletingUserTaskTimers,
@@ -34,8 +35,12 @@ export async function finishTaskPatch(input: {
   readonly completedAt: Date | null | undefined;
   readonly timerStops: readonly CompletedTaskTimerStop[];
   readonly cascades: readonly TaskStateMutation[];
+  /** Whether the description moved, so its mention and image edges must be current on return. */
+  readonly proseChanged: boolean;
 }): Promise<void> {
-  await enqueueSearchUpsert(input.orgId, 'task', input.row.id);
+  const announce = (): Promise<void> => enqueueSearchUpsert(input.orgId, 'task', input.row.id);
+  if (input.proseChanged) await announce();
+  else deferAfterResponse('task-search-upsert', announce);
   await emitCompletedTaskTimerStops(input.timerStops);
   if (input.completedAt) {
     await advanceCompletedProcessTask(db, {
@@ -46,6 +51,6 @@ export async function finishTaskPatch(input: {
     });
   }
   for (const cascade of input.cascades) {
-    await finishTaskStateTransition({ actorId: null }, cascade);
+    await finishTaskStateTransition({ actorId: null, afterResponse: true }, cascade);
   }
 }

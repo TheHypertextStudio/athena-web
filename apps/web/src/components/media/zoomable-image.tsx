@@ -7,7 +7,7 @@
  * Shared by every surface that shows an uploaded or linked image, so a screenshot reads the same in
  * a description, a comment, an update, and a list of attached files.
  */
-import { FitScreen, OpenInNew, ZoomIn, ZoomOut } from '@docket/ui/icons';
+import { FitScreen, ZoomIn, ZoomOut } from '@docket/ui/icons';
 import { cn } from '@docket/ui/lib/utils';
 import { Button, focusRing } from '@docket/ui/primitives';
 import { type JSX, type RefObject, useRef, useState } from 'react';
@@ -32,8 +32,8 @@ export interface ImageViewerProps {
 }
 
 /**
- * One picture in the {@link MediaViewer}, with zoom, fit, and opening the original. Pressing the
- * picture switches between fitted and actual size.
+ * One picture over the whole window in the {@link MediaViewer}. A click or a double tap switches
+ * between fitted and actual size.
  */
 export function ImageViewer({
   src,
@@ -53,39 +53,29 @@ export function ImageViewer({
       }}
       name={alt || 'Image'}
       facts={pixels ? `Image · ${String(pixels.width)} × ${String(pixels.height)}` : 'Image'}
+      openHref={src}
       downloadHref={downloadHref}
-      tools={<ZoomTools zoom={zoom} src={src} />}
+      tools={<ZoomTools zoom={zoom} />}
+      onPress={() => {
+        if (scale === null) zoom.to(1);
+        else zoom.fit();
+      }}
     >
-      <button
-        type="button"
-        aria-label={scale === null ? 'Show actual size' : 'Fit to screen'}
-        onClick={() => {
-          if (scale === null) zoom.to(1);
-          else zoom.fit();
-        }}
-        // `m-auto` centers a picture smaller than the surface and still lets a larger one scroll
-        // from its top-left corner, which flex centering would cut off.
+      <img
+        ref={zoom.picture}
+        src={src}
+        alt={alt}
+        onLoad={zoom.measure}
+        style={scale === null || !pixels ? undefined : { width: pixels.width * scale }}
+        // `m-auto` centers a picture smaller than the window and still lets a larger one scroll from
+        // its top-left corner, which flex centering would cut off.
         className={cn(
-          'm-auto block p-4',
-          scale === null ? 'max-w-full cursor-zoom-in' : 'cursor-zoom-out',
-          focusRing,
+          'picture-backing m-auto',
+          scale === null
+            ? 'max-h-full max-w-full cursor-zoom-in object-contain'
+            : 'max-w-none shrink-0 cursor-zoom-out',
         )}
-      >
-        <img
-          ref={zoom.picture}
-          src={src}
-          alt={alt}
-          onLoad={zoom.measure}
-          style={scale === null || !pixels ? undefined : { width: pixels.width * scale }}
-          // No outline here: the band behind the picture already marks the edge.
-          className={cn(
-            'picture-backing',
-            scale === null
-              ? 'max-h-[calc(min(85dvh,48rem)-11rem)] max-w-full object-contain max-sm:max-h-[calc(100dvh-15rem)]'
-              : 'max-w-none',
-          )}
-        />
-      </button>
+      />
     </MediaViewer>
   );
 }
@@ -157,7 +147,7 @@ interface Zoom {
   readonly picture: RefObject<HTMLImageElement | null>;
   /** The picture's own size, once it has loaded. */
   readonly pixels: PictureSize | null;
-  /** The chosen fraction of its own size, or `null` while it is fitted to the panel. */
+  /** The chosen fraction of its own size, or `null` while it is fitted to the window. */
   readonly scale: number | null;
   /** The fraction of its own size it is drawn at now, fitted or not. */
   readonly shown: number | null;
@@ -192,11 +182,10 @@ function useZoom(): Zoom {
 
 interface ZoomToolsProps {
   readonly zoom: Zoom;
-  readonly src: string;
 }
 
-/** Zoom out, how far in it is, zoom in, fit, and the original in its own tab. */
-function ZoomTools({ zoom, src }: ZoomToolsProps): JSX.Element {
+/** Zoom out, how far in it is, zoom in, and fit. */
+function ZoomTools({ zoom }: ZoomToolsProps): JSX.Element {
   const { shown } = zoom;
   const smaller = shown === null ? undefined : SCALES.filter((step) => step < shown - 0.001).at(-1);
   const larger = shown === null ? undefined : SCALES.find((step) => step > shown + 0.001);
@@ -241,11 +230,6 @@ function ZoomTools({ zoom, src }: ZoomToolsProps): JSX.Element {
         onClick={zoom.fit}
       >
         <FitScreen aria-hidden className="size-5" />
-      </Button>
-      <Button asChild variant="ghost" controlSize="sm" iconOnly>
-        <a href={src} target="_blank" rel="noopener noreferrer" aria-label="Open original">
-          <OpenInNew aria-hidden className="size-5" />
-        </a>
       </Button>
     </>
   );

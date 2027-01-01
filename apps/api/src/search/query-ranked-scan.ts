@@ -16,8 +16,11 @@ import {
 } from './query-visibility';
 import type { ScoredRow, SearchAbortSignal, SearchQueryParams } from './query-types';
 
-/** Maximum rows held for one permission and scoring batch during ranked search. */
-const SEARCH_CANDIDATE_BATCH_SIZE = 250;
+/** Rows in the first batch. A specific query usually fits here and never reads a second one. */
+const SEARCH_FIRST_BATCH_SIZE = 250;
+
+/** Rows in every later batch, so a broad query pays for fewer round trips. At most two are held. */
+const SEARCH_LATER_BATCH_SIZE = 1000;
 
 interface RankedCandidateScanInput {
   ownerUserId: string | null;
@@ -54,26 +57,32 @@ export async function scanRankedCandidates(
   const best = new Map<string, ScoredRow[]>();
   const globalKey = '__global__';
   const facetCounts = createFacetCounts();
-  let afterId: string | undefined;
-
-  for (;;) {
-    throwIfSearchAborted(input.signal);
-    const candidates = await loadCandidateRows({
+  const load = (afterId: string | undefined, limit: number) =>
+    loadCandidateRows({
       ownerUserId: input.ownerUserId,
       orgIds: input.orgIds,
       query: input.query,
       includeArchived: input.includeArchived,
       ...candidateFilters(input.params),
       afterId,
-      limit: SEARCH_CANDIDATE_BATCH_SIZE,
+      limit,
     });
-    if (candidates.length === 0) break;
-    afterId = candidates.at(-1)?.id;
+  let limit = SEARCH_FIRST_BATCH_SIZE;
+  throwIfSearchAborted(input.signal);
+  let candidates = await load(undefined, limit);
 
-    const visible = await filterVisibleRows(candidates, {
-      ownerUserId: input.ownerUserId,
-      accessByOrg: input.accessByOrg,
-    });
+  while (candidates.length > 0) {
+    throwIfSearchAborted(input.signal);
+    const hasMore = candidates.length === limit;
+    // The next page needs only this page's last id, so it loads while this page is authorized.
+    // Nothing from it is scored until its own turn through the same permission filter.
+    const [visible, following] = await Promise.all([
+      filterVisibleRows(candidates, {
+        ownerUserId: input.ownerUserId,
+        accessByOrg: input.accessByOrg,
+      }),
+      hasMore ? load(candidates.at(-1)?.id, SEARCH_LATER_BATCH_SIZE) : Promise.resolve([]),
+    ]);
     throwIfSearchAborted(input.signal);
     for (const row of visible.rows) {
       if (!filterRow(row, input.params, input.fromTime, input.toTime)) continue;
@@ -94,7 +103,8 @@ export async function scanRankedCandidates(
       best.set(key, rows);
     }
 
-    if (candidates.length < SEARCH_CANDIDATE_BATCH_SIZE) break;
+    candidates = following;
+    limit = SEARCH_LATER_BATCH_SIZE;
   }
 
   const scored = [...best.values()].flat().sort(compareScoredRows);

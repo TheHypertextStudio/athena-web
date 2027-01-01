@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "next build",
-    "build:worker": "DOCKET_WORKERS_BUILD=1 NODE_OPTIONS=--max-old-space-size=4096 next build --webpack && node ../../scripts/open-next-worker.ts build",
+    "build:worker": "DOCKET_WORKERS_BUILD=1 NODE_OPTIONS=--max-old-space-size=4096 next build && node ../../scripts/open-next-worker.ts build",
     "preview:worker": "node ../../scripts/open-next-worker.ts preview",
     "deploy:worker": "node ../../scripts/open-next-worker.ts deploy",
     "upload:worker": "node ../../scripts/open-next-worker.ts upload",
@@ -48,7 +48,7 @@
     "@docket/eslint-config": "workspace:*",
     "@docket/notifications": "workspace:*",
     "@docket/tsconfig": "workspace:*",
-    "@opennextjs/cloudflare": "1.20.10",
+    "@opennextjs/cloudflare": "1.21.2",
     "@tailwindcss/postcss": "^4.3.2",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

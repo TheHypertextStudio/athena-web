@@ -157,27 +157,6 @@ function authAllowedDevOrigins(): string[] {
 const NON_DOCS_ROUTES = '/:path((?!docs$|docs/).*)';
 
 /**
- * Browser-only packages dynamically imported inside client effects.
- *
- * Webpack still compiles `'use client'` modules for SSR, which pulls these libraries and their
- * grammar/diagram chunks into the OpenNext Worker bundle and pushes sourcemaps past Cloudflare's
- * 60 MiB upload cap.
- */
-const SERVER_EXCLUDED_BROWSER_PACKAGES = ['mermaid', 'maplibre-gl', 'pdfjs-dist'] as const;
-
-interface WebpackResolveConfig {
-  alias?: unknown;
-}
-
-interface WebpackServerConfig {
-  resolve?: WebpackResolveConfig;
-}
-
-interface WebpackBuildContext {
-  readonly isServer: boolean;
-}
-
-/**
  * Next.js config for the Docket product app.
  *
  * @remarks
@@ -216,26 +195,6 @@ const nextConfig: NextConfig = {
   // Portless serves dev over https://web.docket.localhost; allow its HMR/devtools resources
   // so hot-reload works (Next 16 blocks cross-origin dev resources by default).
   allowedDevOrigins: ['web.docket.localhost', '*.docket.localhost', ...authAllowedDevOrigins()],
-  // Next 16 requires an explicit `turbopack` key when a custom `webpack` hook is present.
-  turbopack: {},
-  webpack(config: WebpackServerConfig, context: WebpackBuildContext): WebpackServerConfig {
-    if (!context.isServer) return config;
-    const currentResolve = config.resolve ?? {};
-    const existingAlias =
-      currentResolve.alias &&
-      typeof currentResolve.alias === 'object' &&
-      !Array.isArray(currentResolve.alias)
-        ? (currentResolve.alias as Record<string, unknown>)
-        : {};
-    const exclusions = Object.fromEntries(
-      SERVER_EXCLUDED_BROWSER_PACKAGES.map((pkg) => [pkg, false]),
-    );
-    config.resolve = {
-      ...currentResolve,
-      alias: { ...existingAlias, ...exclusions },
-    };
-    return config;
-  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

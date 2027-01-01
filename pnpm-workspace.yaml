@@ -114,7 +114,7 @@ catalog:
   ulid: ^3.0.2
 
   # Next.js app stack (Next 16 + React 19 + React Compiler)
-  next: ^16.2.7
+  next: ^16.5.3
   react: ^19.2.7
   react-dom: ^19.2.7
   '@types/react': ^19.2.17

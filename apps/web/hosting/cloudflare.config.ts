@@ -20,7 +20,8 @@ export default defineConfig(({ mode }) => {
       previewUrls: false,
       ...(domains ? { domains: [...domains] } : {}),
       observability: { enabled: true, headSamplingRate: 1 },
-      assets: { runWorkerFirst: true },
+      // The Worker runs before assets, so an asset must answer only at its exact path, as in Next.
+      assets: { htmlHandling: 'none', runWorkerFirst: true },
       env: {
         ...Object.fromEntries(
           Object.entries(vars).flatMap(([key, value]) =>

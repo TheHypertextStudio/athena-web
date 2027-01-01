@@ -24,6 +24,7 @@ interface Binding {
 
 /** Asset routing settings read from a Cloudflare Worker config. */
 export interface OpenNextWorkerAssets {
+  readonly htmlHandling: 'none';
   readonly runWorkerFirst: boolean;
 }
 
@@ -76,7 +77,10 @@ export function openNextConfiguration(worker: OpenNextWorker): Record<string, un
     name: worker.name,
     compatibility_date: worker.compatibilityDate,
     compatibility_flags: worker.compatibilityFlags,
-    assets: { run_worker_first: worker.assets.runWorkerFirst },
+    assets: {
+      html_handling: worker.assets.htmlHandling,
+      run_worker_first: worker.assets.runWorkerFirst,
+    },
     vars: Object.fromEntries(ofType('text').map(([name, { value }]) => [name, value])),
     r2_buckets: ofType('r2').map(([binding, { name }]) => ({ binding, bucket_name: name })),
     services: ofType('worker').map(([binding, target]) => ({ binding, service: target.worker })),

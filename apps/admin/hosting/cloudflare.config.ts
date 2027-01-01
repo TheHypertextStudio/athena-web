@@ -17,7 +17,8 @@ export default defineConfig(({ mode = 'development' }) => {
       workersDev: false,
       previewUrls: false,
       observability: { enabled: true, headSamplingRate: 1 },
-      assets: { runWorkerFirst: true },
+      // The Worker runs before assets, so an asset must answer only at its exact path, as in Next.
+      assets: { htmlHandling: 'none', runWorkerFirst: true },
       domains: production ? ['admin.clearthedocket.com'] : [],
       env: {
         ...(production && {

@@ -16,16 +16,11 @@ webpack, its existing service worker and official OpenNext output. Native
 preview populates its local cache and starts `cf dev`. Keep backend-dependent
 local acceptance separate from provider staging.
 
-Both `apps/web` and `apps/admin` stay on `next build --webpack` for
-`build:worker` until Next.js and OpenNext deduplicate Turbopack SSR chunks for
-Cloudflare Workers. On Next.js 16.3.8 with `@opennextjs/cloudflare` 1.20.10,
-excluding `mermaid`, `maplibre-gl`, and `pdfjs-dist` via
-`turbopack.resolveAlias` still emits 1,669 SSR chunks (22.74 MiB) with
-cross-route duplication (`zod` v4 3×, `[turbopack]_runtime.js` 2×, identical
-308 KiB chunks 3×), producing a 29.15 MiB `handler.mjs`, a 45,361 KiB raw /
-9,650 KiB gzip Worker upload, and a 64,128 KiB `worker.js.map` that exceeds
-Cloudflare's 61,440 KiB (60 MiB) `[10021]` sourcemap cap. The webpack build
-stays at 39,351 KiB raw, 5,849 KiB gzip, and 54,338 KiB sourcemap.
+Both `apps/web` and `apps/admin` build their Workers with Turbopack, as `next build` and CI do.
+Next.js 16.3.8 with `@opennextjs/cloudflare` 1.20.10 emitted duplicate server chunks and a
+sourcemap over Cloudflare's 61,440 KiB (60 MiB) `[10021]` cap. On 16.5.3 with 1.21.2 the web
+Worker is 31,402 KiB raw, 6,167 KiB gzip, with a 44,085 KiB sourcemap. Watch the sourcemap
+figure when adding large server dependencies.
 
 `apps/web/hosting/cloudflare.config.ts` declares the Worker, and `deployments.ts`
 beside it holds what differs between environments: the name, the cache bucket and

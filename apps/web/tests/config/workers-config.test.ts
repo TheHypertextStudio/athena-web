@@ -127,7 +127,7 @@ describe('Workers provider configuration', () => {
     const { worker } = cloudflareConfig({ mode: 'production', isPreview: false });
     expect(worker).toMatchObject({
       entrypoint: '../worker.ts',
-      assets: { runWorkerFirst: true },
+      assets: { htmlHandling: 'none', runWorkerFirst: true },
       workersDev: false,
       previewUrls: false,
       env: { ASSETS: { type: 'assets' }, IMAGES: { type: 'images' } },
@@ -197,40 +197,12 @@ describe('Workers provider configuration', () => {
       name: 'docket-web-staging',
       compatibility_date: '2026-10-10',
       compatibility_flags: ['nodejs_compat', 'global_fetch_strictly_public'],
-      assets: { run_worker_first: true },
+      assets: { html_handling: 'none', run_worker_first: true },
       vars: deployments.staging.vars,
       r2_buckets: [
         { binding: 'NEXT_INC_CACHE_R2_BUCKET', bucket_name: 'docket-web-staging-cache' },
       ],
       services: [{ binding: 'WORKER_SELF_REFERENCE', service: 'docket-web-staging' }],
     });
-  });
-
-  it('excludes browser-only viewer packages from the server webpack bundle only', async () => {
-    vi.stubEnv('API_URL', 'https://api.example.test');
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.test');
-    vi.stubEnv('STUDIO_DEPLOYMENT_ENV', 'development');
-    vi.resetModules();
-    const { default: nextConfig } = await import('../../next.config');
-    expect(typeof nextConfig.webpack).toBe('function');
-
-    const baseAlias = { '@/lib': '/src/lib' };
-    const serverConfig = nextConfig.webpack?.({ resolve: { alias: { ...baseAlias } } }, {
-      isServer: true,
-    } as Parameters<NonNullable<typeof nextConfig.webpack>>[1]) as {
-      resolve?: { alias?: Record<string, unknown> };
-    };
-    expect(serverConfig.resolve?.alias).toEqual({
-      ...baseAlias,
-      mermaid: false,
-      'maplibre-gl': false,
-      'pdfjs-dist': false,
-    });
-
-    const clientInput = { resolve: { alias: { ...baseAlias } } };
-    const clientConfig = nextConfig.webpack?.(clientInput, { isServer: false } as Parameters<
-      NonNullable<typeof nextConfig.webpack>
-    >[1]) as { resolve?: { alias?: Record<string, unknown> } };
-    expect(clientConfig.resolve?.alias).toEqual(baseAlias);
   });
 });

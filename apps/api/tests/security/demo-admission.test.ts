@@ -326,3 +326,30 @@ describe('reviewer admission middleware', () => {
     expect(released).toHaveBeenCalledOnce();
   });
 });
+
+describe('demo membership check', () => {
+  it('charges a listed address and a demo workspace member, and nobody else', async () => {
+    await db.insert(user).values([
+      { id: 'listed-only', email: 'listed-only@example.com', name: 'Listed' },
+      { id: 'member-only', email: 'member-only@example.com', name: 'Member' },
+      { id: 'outsider', email: 'outsider@example.com', name: 'Outsider' },
+    ]);
+    await db.insert(actor).values({
+      id: 'member-only-actor',
+      organizationId: 'demo-budget-org',
+      kind: 'human',
+      userId: 'member-only',
+      displayName: 'Member',
+    });
+    await db
+      .update(demo)
+      .set({ allowedEmails: ['budget-review@example.com', 'listed-only@example.com'] })
+      .where(eq(demo.id, 'demo-budget-demo'));
+
+    const charge = (userId: string) => consumeDemoBudget({ userId }, [{ kind: 'requests' }]);
+    await expect(charge('listed-only')).resolves.toBe('demo-budget-demo');
+    await expect(charge('member-only')).resolves.toBe('demo-budget-demo');
+    await expect(charge('outsider')).resolves.toBeNull();
+    await expect(db.select().from(demoBudget)).resolves.not.toHaveLength(0);
+  });
+});

@@ -129,11 +129,37 @@ export async function consumeDemoBudgetInTransaction(
   return demoId;
 }
 
+/**
+ * Whether a person belongs to any demo, in one read and without a transaction.
+ *
+ * Matches exactly the two rules {@link lockDemoBudget} applies to a user: a listed email, or an
+ * actor in a demo workspace.
+ */
+async function isDemoUser(userId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: demo.id })
+    .from(demo)
+    .innerJoin(user, sql`${user.email} = any(${demo.allowedEmails})`)
+    .where(eq(user.id, userId))
+    .unionAll(
+      db
+        .select({ id: demoWorkspace.demoId })
+        .from(demoWorkspace)
+        .innerJoin(actor, eq(actor.organizationId, demoWorkspace.organizationId))
+        .where(eq(actor.userId, userId)),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** Charge verified reviewer work across IP addresses, sessions and API instances. */
 export async function consumeDemoBudget(
   subject: DemoBudgetSubject,
   charges: readonly DemoBudgetCharge[],
   now = Date.now(),
 ): Promise<string | null> {
+  // Nearly every request comes from someone who is in no demo. They are let through after one read;
+  // the locking transaction, which decides again for itself, only opens for a demo.
+  if ('userId' in subject && !(await isDemoUser(subject.userId))) return null;
   return db.transaction((tx) => consumeDemoBudgetInTransaction(tx, subject, charges, now));
 }

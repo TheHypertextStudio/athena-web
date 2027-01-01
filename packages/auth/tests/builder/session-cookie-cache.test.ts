@@ -129,6 +129,8 @@ describe('session cookie response safety', () => {
       }),
     );
     expect(staleResponse.status).toBe(200);
+    // No signed token rides on a session read, so the read never loads the signing key.
+    expect(staleResponse.headers.has('set-auth-jwt')).toBe(false);
 
     const replacementCookie = applySetCookieHeaders(
       accountB.cookie,

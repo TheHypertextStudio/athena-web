@@ -10,6 +10,7 @@ import { useAppSearchParams, useTypedRoute } from '@/lib/app-location';
 import { type JSX, useEffect, useMemo, useState } from 'react';
 
 import { ConfirmDestructiveDialog } from '@docket/ui/components';
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
 import { EditableTitle } from '@/components/editor/editable-title';
 import { EditableSubtitle } from '@/components/editor/editable-subtitle';
@@ -401,17 +402,19 @@ export default function ProgramDetailPage(): JSX.Element {
               loading={updatesQ.isPending}
               resolveActor={resolveActor}
             />
-            <TemplateAwareEntityDocument
-              orgId={orgId}
-              kind="program"
-              currentActorId={currentActorId ?? null}
-              value={program.description}
-              canEdit={canEdit}
-              onSave={(description) => {
-                patchProgram({ description });
-              }}
-              placeholder={`Describe this ${programLabel.toLowerCase()}…`}
-            />
+            <MediaOriginProvider value={`In the description of ${program.name}`}>
+              <TemplateAwareEntityDocument
+                orgId={orgId}
+                kind="program"
+                currentActorId={currentActorId ?? null}
+                value={program.description}
+                canEdit={canEdit}
+                onSave={(description) => {
+                  patchProgram({ description });
+                }}
+                placeholder={`Describe this ${programLabel.toLowerCase()}…`}
+              />
+            </MediaOriginProvider>
           </>
         )}
       />

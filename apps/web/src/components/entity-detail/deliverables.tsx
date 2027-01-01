@@ -2,12 +2,15 @@
 
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import { InlineBanner } from '@docket/ui/components';
-import { FileText, Paperclip, X } from '@docket/ui/icons';
-import { Button, Surface, Tooltip, TooltipContent, TooltipTrigger } from '@docket/ui/primitives';
+import { formatBytes } from '@docket/ui';
+import { type LucideIcon, Paperclip, RefreshCw, X } from '@docket/ui/icons';
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
+import { fileFormatIcon } from '@/components/library/resource-icon';
 import { FileCard } from '@/components/media/file-card';
 import { AudioCard } from '@/components/media/media-player';
+import { MediaRow } from '@/components/media/media-row';
 import { PictureCard } from '@/components/media/picture-card';
 import { VideoCard } from '@/components/media/video-card';
 import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliverable-draft';
@@ -86,12 +89,6 @@ function Deliverable({ file, draftAction }: DeliverableProps): JSX.Element {
   if (previewUrl && type.startsWith('video/')) return <VideoCard {...shared} src={previewUrl} />;
   if (previewUrl && type.startsWith('audio/')) return <AudioCard {...shared} src={previewUrl} />;
   return <FileCard {...shared} previewSrc={previewUrl} />;
-}
-
-function fileSize(bytes: number): string {
-  return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
 }
 
 /** Upload and remove private draft files, retaining successful uploads through post failures. */
@@ -251,91 +248,91 @@ function PendingDeliverables({
   return pending.length > 0 ? (
     <ul aria-label="Uploads in progress" className="flex flex-col gap-2">
       {pending.map((item) => (
-        <Surface
-          as="li"
-          tone="card"
-          shape="small"
-          pad="tight"
-          key={item.key}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <FileText aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate" title={item.file.name}>
-              {item.file.name}
-            </span>
-            <span className="text-on-surface-variant text-body-medium shrink-0">
-              {fileSize(item.file.size)}
-            </span>
-          </div>
-          <div className="flex items-center justify-end gap-1">
-            {item.state === 'uploading' || item.state === 'queued' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Cancel upload of ${item.file.name}`}
-                onClick={() => {
-                  cancel(item.key);
-                }}
-              >
-                Cancel
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Retry upload of ${item.file.name}`}
-                disabled={disabled}
-                onClick={() => void retry(item.key)}
-              >
-                Retry
-              </Button>
-            )}
-            {item.state !== 'uploading' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Remove ${item.file.name} from this upload`}
-                disabled={disabled}
-                onClick={() => {
-                  removePending(item.key);
-                }}
-              >
-                Remove
-              </Button>
+        <li key={item.key} aria-live="polite" className="min-w-0">
+          <MediaRow
+            icon={fileFormatIcon(item.file.type, item.file.name)}
+            title={item.file.name}
+            meta={pendingStatus(item)}
+            onOpen={null}
+            actions={
+              item.state === 'uploading' || item.state === 'queued' ? (
+                <PendingAction
+                  label={`Cancel upload of ${item.file.name}`}
+                  icon={X}
+                  onPress={() => {
+                    cancel(item.key);
+                  }}
+                />
+              ) : (
+                <>
+                  <PendingAction
+                    label={`Retry upload of ${item.file.name}`}
+                    icon={RefreshCw}
+                    disabled={disabled}
+                    onPress={() => void retry(item.key)}
+                  />
+                  <PendingAction
+                    label={`Remove ${item.file.name} from this upload`}
+                    icon={X}
+                    disabled={disabled}
+                    onPress={() => {
+                      removePending(item.key);
+                    }}
+                  />
+                </>
+              )
+            }
+          >
+            {item.state === 'uploading' ? (
+              <progress
+                aria-label={`Uploading ${item.file.name}`}
+                max={100}
+                value={item.progress}
+                className="[&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-surface-container-highest [&::-webkit-progress-value]:bg-primary bg-surface-container-highest block h-1 w-full appearance-none border-0"
+              />
             ) : null}
-          </div>
-          <PendingUploadStatus item={item} />
-        </Surface>
+          </MediaRow>
+        </li>
       ))}
     </ul>
   ) : null;
 }
 
-function PendingUploadStatus({
-  item,
-}: {
-  readonly item: DeliverableDraftState['pending'][number];
-}): JSX.Element {
-  return item.state === 'uploading' ? (
-    <progress
-      aria-label={`Uploading ${item.file.name}`}
-      max={100}
-      value={item.progress}
-      className="w-full"
-    />
-  ) : item.state === 'queued' ? (
-    <span className="text-on-surface-variant text-body-medium" role="status">
-      Waiting to upload…
-    </span>
-  ) : (
-    <span className="text-on-surface-variant text-body-medium" role="status">
-      {item.state === 'cancelled'
-        ? 'Upload cancelled. Retry or remove this file.'
-        : 'Upload failed. Retry or remove this file.'}
-    </span>
+interface PendingActionProps {
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly disabled?: boolean | undefined;
+  readonly onPress: () => void;
+}
+
+/** One icon button on a file that has not finished uploading. */
+function PendingAction({
+  label,
+  icon: Icon,
+  disabled = false,
+  onPress,
+}: PendingActionProps): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      controlSize="sm"
+      iconOnly
+      aria-label={label}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      <Icon aria-hidden="true" className="size-5" />
+    </Button>
   );
+}
+
+/** What is happening to the file, and how big it is while it is on its way. */
+function pendingStatus(item: DeliverableDraftState['pending'][number]): string {
+  const size = formatBytes(item.file.size);
+  if (item.state === 'uploading') return `Uploading · ${size}`;
+  if (item.state === 'queued') return `Waiting to upload · ${size}`;
+  return item.state === 'cancelled'
+    ? 'Upload cancelled. Retry or remove this file.'
+    : 'Upload failed. Retry or remove this file.';
 }

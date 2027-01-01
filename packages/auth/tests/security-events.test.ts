@@ -83,6 +83,12 @@ function makeMemoryStore() {
   const disabledState = new Map<string, { disabled: boolean; reason: string | null }>();
   const refreshTokens = [
     {
+      id: 'acc-unreadable',
+      userId: 'user-2',
+      accountId: 'google-sub-2',
+      refreshToken: 'unreadable',
+    },
+    {
       id: 'acc-1',
       userId: 'user-1',
       accountId: 'google-sub-1',
@@ -122,8 +128,11 @@ function makeMemoryStore() {
   return { store, revokedUsers, clearedAccounts, demoted, disabledState };
 }
 
-/** Stands in for Better Auth's decryption of a stored token. */
-const readStoredToken = async (stored: string): Promise<string> => stored.replace(/^stored:/, '');
+/** Stands in for Better Auth's decryption of a stored token, which rejects one it can't decrypt. */
+const readStoredToken = async (stored: string): Promise<string> => {
+  if (!stored.startsWith('stored:')) throw new Error('cannot decrypt');
+  return stored.slice('stored:'.length);
+};
 
 describe('Docket provider-agnostic security events handler', () => {
   it('returns 404 for unknown providers and deduplicates Google RISC deliveries by (provider_id, jti)', async () => {

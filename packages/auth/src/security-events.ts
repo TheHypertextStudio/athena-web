@@ -415,7 +415,11 @@ function securityEventHandlers(
         store,
         ctx.providerId,
         ctx.tokenSubject,
-        async (stored, subject) => ctx.matchToken(await readStoredToken(stored), subject),
+        async (stored, subject) => {
+          const token = await readStoredToken(stored).catch(() => null);
+          // One token the current secret can't decrypt must not stop the others being checked.
+          return token !== null && ctx.matchToken(token, subject);
+        },
         new Date(nowFn()),
       );
     },

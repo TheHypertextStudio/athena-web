@@ -15,6 +15,8 @@ import { db } from '@docket/db';
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 
+import { lastQueryAt, runAsProbe } from '../lib/database-activity';
+
 /**
  * How long the database check may take before the probe calls it unreachable.
  *
@@ -23,6 +25,12 @@ import { Hono } from 'hono';
  * waits longer than the thing it is checking would report stale news.
  */
 const DATABASE_TIMEOUT_MS = 2_000;
+
+/** How long after a query the database is certainly still awake; it suspends after five minutes. */
+const AWAKE_MS = 4 * 60_000;
+
+/** How long an idle database may go between real checks. Longer than the hourly scheduled run. */
+export const IDLE_CHECK_INTERVAL_MS = 75 * 60_000;
 
 /** What a health check concluded about one dependency. */
 export type DependencyStatus = 'ok' | 'unreachable';
@@ -40,10 +48,13 @@ export async function checkDatabase(): Promise<DependencyStatus> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      db
-        .execute(sql`select 1`)
-        .then<DependencyStatus>(() => 'ok')
-        .catch<DependencyStatus>(() => 'unreachable'),
+      // A probe, so that a monitor asking after the database does not set the sweeps running.
+      runAsProbe(() =>
+        db
+          .execute(sql`select 1`)
+          .then<DependencyStatus>(() => 'ok')
+          .catch<DependencyStatus>(() => 'unreachable'),
+      ),
       new Promise<DependencyStatus>((resolve) => {
         timer = setTimeout(() => {
           resolve('unreachable');
@@ -55,6 +66,31 @@ export async function checkDatabase(): Promise<DependencyStatus> {
     // closure sit on the heap for the full deadline after every healthy check.
     if (timer) clearTimeout(timer);
   }
+}
+
+/**
+ * Check the database without being the thing that keeps it awake.
+ *
+ * @remarks
+ * Monitors ask every few minutes, which alone would stop Postgres suspending. While it is awake for
+ * other reasons, or after a failed check, every call checks it. While it is idle, a passing answer
+ * is repeated for up to {@link IDLE_CHECK_INTERVAL_MS}. Anyone who needs the database in that time
+ * wakes it, so the next call checks for real.
+ *
+ * @param check - The real check.
+ * @returns a check that asks an idle database rarely.
+ */
+export function checkSparingly(check: DependencyCheck): DependencyCheck {
+  let last: { readonly at: number; readonly status: DependencyStatus } | undefined;
+  return async () => {
+    const now = Date.now();
+    const usedAt = lastQueryAt();
+    const awake = usedAt !== undefined && now - usedAt < AWAKE_MS;
+    if (!awake && last?.status === 'ok' && now - last.at < IDLE_CHECK_INTERVAL_MS) return 'ok';
+    const status = await check();
+    last = { at: now, status };
+    return status;
+  };
 }
 
 /**
@@ -82,4 +118,4 @@ export function createHealthRoutes(database: DependencyCheck = checkDatabase): H
 }
 
 /** The liveness route as the server mounts it. */
-export const healthRoutes = createHealthRoutes();
+export const healthRoutes = createHealthRoutes(checkSparingly(checkDatabase));

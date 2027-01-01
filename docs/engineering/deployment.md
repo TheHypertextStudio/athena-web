@@ -27,7 +27,7 @@ For a local build, provide `NODE_AUTH_TOKEN` from an existing GitHub login with 
 Docket decouples storage, scheduling, and model inference from GCP incrementally so deployments keep running when GCP services such as Cloud Storage, Cloud Scheduler, or Vertex AI are unavailable:
 
 1. **Object storage (`R2Blob` + `R2Transfer`):** Set `R2_BLOB_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` on `@docket/api` to use Cloudflare R2 instead of `GCS_BLOB_BUCKET`. When `R2_BLOB_BUCKET` is non-empty outside `local`/`test` mode, `buildBlobStore` selects `R2Blob`, eliminates R2 internet egress charges, and writes single-chunk uploads directly without staging temporary `.partial` objects.
-2. **Scheduled jobs (`docket-athena-runner`):** Set Worker secrets `CRON_SECRET` and `DOCKET_CRON_MODE` (`staging-athena` or `all`) on `apps/runner` (`account_id` `2500680a3b2b0fe6a011c1c25fed5008`) to fan out all 26 `/internal/cron/*` routes from the Worker's existing `* * * * *` cron trigger instead of GCP Cloud Scheduler. Note that `athena-triggers` (`* * * * *`) and `*/5 * * * *` sweeps wake Neon Postgres on every tick; converting `process-events`, `search-index`, and `unfurl-resources` from polling to Cloudflare Queues is the follow-up required to let Neon scale to zero between active sessions.
+2. **Scheduled jobs (`docket-athena-runner`):** Set Worker secrets `CRON_SECRET` and `DOCKET_CRON_MODE` (`staging-athena` or `all`) on `apps/runner` (`account_id` `2500680a3b2b0fe6a011c1c25fed5008`) to fan out all 26 `/internal/cron/*` routes from the Worker's existing `* * * * *` cron trigger instead of GCP Cloud Scheduler. The API answers an idle tick without querying Postgres, so Neon can still suspend; see [Letting the database suspend](#letting-the-database-suspend).
 3. **AI Gateway routing (`OPENAI_API_BASE` and `CLOUDFLARE_AI_GATEWAY_*`):** Set `CLOUDFLARE_AI_GATEWAY_BASE_URL` + `CLOUDFLARE_AI_GATEWAY_TOKEN` (Anthropic) and `OPENAI_API_BASE` (OpenAI Realtime voice `client_secrets` and browser WebRTC calls) to route inference through Cloudflare AI Gateway without relying on GCP Vertex AI (`GOOGLE_CLOUD_PROJECT`).
 4. **Remaining GCP dependencies:** `.github/workflows/deploy.yml` still deploys `docket-api` (`api.clearthedocket.com`) and `docket-admin` (`admin.clearthedocket.com`) to Cloud Run with Secret Manager bindings. Finishing the exit from Cloud Run requires deploying `apps/admin` with its `deploy:worker` script and moving `docket-api` onto Cloudflare Containers/Workers with Hyperdrive.
 
@@ -699,10 +699,28 @@ environment `DATABASE_URL` secret), rotate all targets in one planned window:
    `{"status":"ok","dependencies":{"database":"ok"}}`, and confirm the old password fails to
    authenticate.
 
-Check Neon `Monitoring` → `Metrics` and `Query performance` when compute charges spike. On
-December 28, 2026, primary compute `ep-lingering-forest-aj9x5x83` stayed `ACTIVE` continuously for
-7 days despite `Scale to 0 after 5 minutes`, accruing `$32.65` against the organization's `$10`
-spending limit due to periodic queries (`mcp_session`, `task`, `search_index_job`, and `account`).
+### Letting the database suspend
+
+Neon suspends the production compute after five minutes without a query and bills only while it is
+awake. Anything that queries on a timer shorter than that keeps it billed around the clock: on
+December 28, 2026 `ep-lingering-forest-aj9x5x83` had been active for 7 days straight and had accrued
+`$32.65` against a `$10` limit.
+
+The scheduler still calls every `/internal/cron/*` route on its cadence, but the API only queries
+when the sweep has something to do (`apps/api/src/lib/sweep-gate.ts`):
+
+- for a few minutes after someone uses Docket, so the work they leave behind is picked up as before
+- once in each clock hour, which every sweep shares
+- when a reminder, deadline, digest or scheduled run it saw earlier comes due
+  (`apps/api/src/services/next-due.ts`)
+
+A skipped call answers `{"swept": false, "reason": "database_idle"}`. A new sweep that acts at a
+time of its own, rather than in response to a request, needs an entry in `next-due.ts`, or it runs
+up to an hour late while nobody is using Docket. `/v1/health` checks an idle database at most every
+75 minutes, and the MCP notification listener lets go before the compute suspends.
+
+Check Neon `Monitoring` → `Metrics` and `Query performance` when compute charges spike. Other
+things that connect on a timer, or a client that polls the API, undo all of the above.
 
 Deploying an earlier Worker version does not undo an API release, because the API's code is in its container image.
 Name the previous release's image instead. `pnpm exec cf containers applications list` shows the image in use, so
@@ -1088,7 +1106,7 @@ from GCP **Cloud Scheduler** below.
 | `athena-triggers`                      | Run due user-owned triggers, collect Lattice results, and recover missed submissions (user triggers retain their five-minute minimum)               | every 1 min              |
 | `elicitation-deadlines`                | Auto-answer derivable overdue Athena questions, park the rest                                                                                       | every 5 min              |
 | `search-index`                         | Drain durable search-projection jobs from entity writes and backfills                                                                               | every 5 min              |
-| `legacy-mentions`                      | Convert prose still holding the legacy shortcode mention form (self-limiting)                                                                       | hourly at :15            |
+| `legacy-mentions`                      | Convert prose still holding the legacy shortcode mention form (self-limiting)                                                                       | hourly                   |
 | `unfurl-resources`                     | Resolve titles/icons/previews for pending referenced URLs                                                                                           | every 5 min              |
 | `directive-posture`                    | Recompute each configured Hub's daily posture and notify subscribed clients only on change                                                          | every 5 min              |
 | `day-cadence`                          | Materialize each configured Hub's check-ins, re-cut a drifted day's remainder, fire every check-in that has come due                                | every 5 min              |

@@ -12,6 +12,9 @@ import { INTERNAL_HMAC_WINDOW_MS, verifyInternalRequest } from '../agent/executi
 import { claimExecutionNonce } from '../agent/execution-nonce';
 import type { RunGenerationMessage } from '../agent/run-generation';
 import { env } from '../env';
+import { runInBackground } from '../lib/database-activity';
+import { sweepGate, type SweepGate } from '../lib/sweep-gate';
+import { recordRun } from './sweep-gate-middleware';
 
 const ExecutionAdvanceInput = z
   .object({
@@ -33,6 +36,9 @@ const NonceClaimInput = z
 
 const DispatchSweepInput = z.object({}).strict();
 
+/** The dispatch recovery sweep's name in the gate. */
+const DISPATCH_JOB = 'athena-dispatch';
+
 /** Maximum signed execution request body accepted by Docket. */
 const MAX_EXECUTION_REQUEST_BYTES = 4_096;
 
@@ -49,6 +55,8 @@ export interface InternalAthenaExecutionDependencies {
     reason: 'run' | 'wake',
   ) => Promise<GenerationAdvance>;
   readonly sweep: () => Promise<DispatchSweepResult>;
+  /** Skips the recovery sweep while nothing needs it. Omitted, every call sweeps. */
+  readonly gate?: SweepGate | undefined;
 }
 
 type Authentication = { readonly body: string } | { readonly response: Response };
@@ -147,7 +155,16 @@ export function createInternalAthenaExecutionRoutes(
   });
 
   routes.post('/dispatch/sweep', async (c) => {
-    const authenticated = await authenticate(c, dependencies);
+    const startedAt = Date.now();
+    const due = dependencies.gate?.isDue(DISPATCH_JOB, startedAt) ?? true;
+    // A skipped call changes nothing, so a replay of it is harmless and its nonce is not stored:
+    // storing it would wake the database this is letting sleep.
+    const authenticated = await runInBackground(() =>
+      authenticate(
+        c,
+        due ? dependencies : { ...dependencies, claimNonce: () => Promise.resolve(true) },
+      ),
+    );
     if ('response' in authenticated) return authenticated.response;
     let decoded: unknown;
     try {
@@ -158,7 +175,16 @@ export function createInternalAthenaExecutionRoutes(
     if (!DispatchSweepInput.safeParse(decoded).success) {
       return c.json({ error: 'invalid_dispatch_sweep' }, 400);
     }
-    return c.json(await dependencies.sweep());
+    if (!due) return c.json({ claimed: 0, delivered: 0, retried: 0, failed: 0 });
+    const { gate } = dependencies;
+    if (!gate) return c.json(await dependencies.sweep());
+    return runInBackground(async () => {
+      try {
+        return c.json(await dependencies.sweep());
+      } finally {
+        await recordRun(gate, DISPATCH_JOB, startedAt);
+      }
+    });
   });
 
   return routes;
@@ -168,6 +194,7 @@ const internalAthenaExecution = createInternalAthenaExecutionRoutes({
   secret: env.CLOUDFLARE_TO_DOCKET_HMAC_SECRET,
   claimNonce: claimExecutionNonce,
   advance: advanceCloudflareGeneration,
+  gate: sweepGate,
   sweep: async () => {
     await sweepMailIngress();
     const result = await sweepAthenaDispatches();

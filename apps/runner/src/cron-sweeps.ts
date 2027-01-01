@@ -143,7 +143,7 @@ export const RUNNER_CRON_JOBS: readonly RunnerCronJob[] = [
   {
     name: 'docket-legacy-mentions',
     path: '/internal/cron/legacy-mentions',
-    schedule: '15 * * * *',
+    schedule: '0 * * * *',
   },
   {
     name: 'docket-unfurl-resources',

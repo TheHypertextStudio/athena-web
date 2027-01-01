@@ -22,6 +22,7 @@ import type { McpDetailedTask } from '@docket/integrations/mcp-tasks-contract';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
+import { lastQueryAt, onAnyQuery } from '../lib/database-activity';
 import { taskListenerUri } from './task-listener-uri';
 
 /** The Postgres channel every api instance fans MCP notifications over. */
@@ -50,8 +51,20 @@ interface NotifyEnvelope {
 /** A locally held SSE stream, keyed by session id. */
 type FrameSink = (frame: string) => void;
 
+/**
+ * How long without a query before the subscription is released.
+ *
+ * @remarks
+ * Postgres suspends after five minutes without one, which drops the listening connection, and the
+ * driver reopens a dropped listener at once. That wakes the database again, forever. Releasing
+ * first lets it stay asleep.
+ */
+export const LISTEN_RELEASE_IDLE_MS = 4 * 60_000;
+const RELEASE_CHECK_MS = 30_000;
+
 const localStreams = new Map<string, FrameSink>();
 let listening: Promise<() => Promise<void>> | undefined;
+let releaseTimer: ReturnType<typeof setInterval> | undefined;
 
 /**
  * Serialize an envelope into the JSON-RPC notification the client expects on the wire.
@@ -74,12 +87,14 @@ function toFrame(envelope: NotifyEnvelope): string {
 }
 
 /**
- * Begin listening for notifications addressed to sessions held by this instance.
+ * Listen for notifications addressed to sessions held by this instance.
  *
  * @remarks
- * Idempotent and lazy — the first stream to open starts the listener, and it stays up for the
- * life of the process. A payload for a session this instance does not hold is ignored, which is
- * the common case when several instances are up.
+ * Idempotent and lazy. The subscription is released once the database has been quiet for
+ * {@link LISTEN_RELEASE_IDLE_MS}, and taken again at the next query while a stream is open, or just
+ * before this instance publishes. A notification published by another instance while it is
+ * released is lost, which delivery already allows for. A payload for a session this instance does
+ * not hold is ignored.
  */
 async function ensureListening(): Promise<void> {
   // The unlisten handle IS the promise's value, so there is no window where the subscription is
@@ -92,8 +107,40 @@ async function ensureListening(): Promise<void> {
       return;
     }
     localStreams.get(envelope.sessionId)?.(toFrame(envelope));
+  }).catch((error: unknown) => {
+    listening = undefined;
+    throw error;
   });
+  releaseTimer ??= setInterval(() => void releaseWhenQuiet(), RELEASE_CHECK_MS).unref();
   await listening;
+}
+
+/** Give the subscription back if nothing has queried the database for a while. */
+async function releaseWhenQuiet(): Promise<void> {
+  const usedAt = lastQueryAt();
+  if (usedAt !== undefined && Date.now() - usedAt < LISTEN_RELEASE_IDLE_MS) return;
+  clearInterval(releaseTimer);
+  releaseTimer = undefined;
+  const subscription = listening;
+  listening = undefined;
+  const unlisten = await subscription?.catch(() => undefined);
+  await unlisten?.().catch(() => undefined);
+}
+
+/** Take the subscription back when a held stream could be missing notifications. */
+async function resumeListening(): Promise<void> {
+  if (localStreams.size > 0) await ensureListening();
+}
+
+onAnyQuery(() => {
+  if (!listening) void resumeListening().catch(() => undefined);
+});
+
+/** Publish, after making sure this instance is there to hear it. */
+async function publish(query: SQL): Promise<void> {
+  // A listener that cannot be reopened must not stop the publish other instances may hear.
+  await resumeListening().catch(() => undefined);
+  await db.execute(query);
 }
 
 /**
@@ -163,7 +210,7 @@ function envelopeSql(sessionIdExpr: SQL, method: string, paramsExpr?: SQL): SQL 
  * @param uri - The `docket://` URI that changed.
  */
 export async function notifyResourceUpdated(uri: string): Promise<void> {
-  await db.execute(sql`
+  await publish(sql`
     select ${envelopeSql(
       sql`${mcpSubscription.sessionId}`,
       'notifications/resources/updated',
@@ -189,7 +236,7 @@ export async function notifyResourceUpdated(uri: string): Promise<void> {
  * @param uri - The caller-scoped `docket://hub/...` URI that changed.
  */
 export async function notifyHubResourceUpdated(principalKey: string, uri: string): Promise<void> {
-  await db.execute(sql`
+  await publish(sql`
     select ${envelopeSql(
       sql`sub.session_id`,
       'notifications/resources/updated',
@@ -224,7 +271,7 @@ export async function notifyGrantsChanged(
   subjectKind: string,
   subjectId: string,
 ): Promise<void> {
-  await db.execute(sql`
+  await publish(sql`
     select ${envelopeSql(sql`s.id`, 'notifications/tools/list_changed')}
     from ${mcpSession} s
     join ${actor} a on s.principal_key = coalesce(a.user_id, a.id)
@@ -256,7 +303,7 @@ export async function notifyLog(
   // The level predicate lives in the WHERE, so a session that does not want this severity
   // produces zero rows and no frame — one round trip instead of read-then-publish.
   const wanted = LOG_LEVELS.slice(0, LOG_LEVELS.indexOf(level) + 1);
-  await db.execute(sql`
+  await publish(sql`
     select ${envelopeSql(
       sql`${mcpSession.id}`,
       'notifications/message',
@@ -285,7 +332,7 @@ export async function notifyLog(
  * @param task - The full detailed task, sent inline per the extension's own notification shape.
  */
 export async function notifyTaskStatus(taskId: string, task: McpDetailedTask): Promise<void> {
-  await db.execute(sql`
+  await publish(sql`
     select ${envelopeSql(
       sql`${mcpSubscription.sessionId}`,
       'notifications/tasks',
@@ -312,7 +359,7 @@ export async function notifySubscriptionsAcknowledged(
   sessionId: string,
   taskIds: readonly string[],
 ): Promise<void> {
-  await db.execute(sql`
+  await publish(sql`
     select ${envelopeSql(
       sql`${mcpSession.id}`,
       'notifications/subscriptions/acknowledged',
@@ -331,6 +378,8 @@ export async function notifySubscriptionsAcknowledged(
  */
 export async function resetNotifications(): Promise<void> {
   localStreams.clear();
+  clearInterval(releaseTimer);
+  releaseTimer = undefined;
   const pending = listening;
   listening = undefined;
   if (pending) await (await pending)();

@@ -25,7 +25,7 @@ function deployed(key: string | undefined): void {
 }
 
 it('sends Athena mail through Resend when it has its own key', () => {
-  deployed('re_athena_sending_key');
+  deployed('re_athena_sending_key'); // gitleaks:allow
   expect(athenaMailer()).toBeInstanceOf(RealMailer);
 });
 
@@ -35,6 +35,6 @@ it('uses the account mailer without an Athena key', () => {
 });
 
 it('never reaches Resend from a test run', () => {
-  Object.assign(env, { ATHENA_MAIL_SEND_API_KEY: 're_athena_sending_key' });
+  Object.assign(env, { ATHENA_MAIL_SEND_API_KEY: 're_athena_sending_key' }); // gitleaks:allow
   expect(athenaMailer()).toBe(getContainer().mailer);
 });

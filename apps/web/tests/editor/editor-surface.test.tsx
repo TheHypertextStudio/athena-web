@@ -560,13 +560,11 @@ describe('the reading measure', () => {
     const prose = await screen.findByRole('textbox', { name: 'Add description' });
     const painted = assertDefined(prose.closest('[data-editor-surface]'));
 
-    // The host paints this element a tint, a radius, and padding. The column it sits in owns the
-    // measure, so neither the box nor its text may add a narrower cap. A cap on only one of them
-    // leaves a painted box wider than its text; a cap on both wraps prose narrower than the title
-    // and summary above it.
+    // The column owns the measure, so neither the painted box nor its text may add a narrower cap.
+    // A cap on one leaves the box wider than its text; a cap on both wraps prose narrower than the
+    // title above it.
     expect(painted.className).toMatch(/(^|\s)bg-/);
-    expect(painted.className).not.toMatch(/(^|\s)max-w-\[/);
-    expect(prose.className).not.toContain('max-w-[var(--reading-measure)]');
+    expect(`${painted.className} ${prose.className}`).not.toMatch(/(^|\s|:)max-w-\[/);
   });
 });
 

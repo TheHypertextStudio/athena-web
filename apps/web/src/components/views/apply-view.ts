@@ -19,13 +19,19 @@
  * URL someone hand-edited — can never silently blank a list.
  */
 import {
+  asScalar,
+  EMPTY_GROUP_ID,
   type FieldCatalog,
   type FieldDescriptor,
-  type ViewFilterTerm,
-  type ViewState,
+  filterRows,
   findField,
   labelForValue,
-} from './field-catalog';
+  readValues,
+} from '@docket/work/view-fields';
+
+import type { ViewState } from './field-catalog';
+
+export { EMPTY_GROUP_ID, filterRows } from '@docket/work/view-fields';
 
 /** A group bucket produced by {@link applyView} when a grouping is active. */
 export interface AppliedGroup<T> {
@@ -48,146 +54,6 @@ export interface AppliedView<T> {
   rows: readonly T[];
   /** The grouped buckets in group order, or `null` when no grouping is active. */
   groups: readonly AppliedGroup<T>[] | null;
-}
-
-/** The id of the synthesized bucket rows with no value for the grouping field land in. */
-export const EMPTY_GROUP_ID = '\0__none__';
-
-/** Coerce an accessor result to a string for scalar comparison (numbers stringify). */
-function asScalar(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  return null;
-}
-
-/** Coerce a stored filter `value` to a set of strings for `in` / `nin`. */
-function asScalarSet(value: unknown): Set<string> {
-  if (Array.isArray(value)) {
-    const out = new Set<string>();
-    for (const entry of value) {
-      const scalar = asScalar(entry);
-      if (scalar !== null) out.add(scalar);
-    }
-    return out;
-  }
-  const single = asScalar(value);
-  return single === null ? new Set() : new Set([single]);
-}
-
-/**
- * Evaluate a single filter predicate against a row.
- *
- * @remarks
- * An unrecognized field, or a predicate whose value cannot be coerced, is treated as "no
- * opinion" (returns `true`) rather than excluding the row — a malformed predicate must never
- * silently blank a list. `eq`/`in` require a present value; `neq`/`nin` are satisfied by a `null`
- * (an unset field "is not" any concrete value), matching set semantics.
- */
-function matchesFilter<T>(
-  row: T,
-  filter: ViewFilterTerm,
-  field: FieldDescriptor<T> | undefined,
-): boolean {
-  if (!field) return true;
-  if (field.values) return matchesMultiFilter(readValues(field, row), filter);
-  const actual = asScalar(field.accessor(row));
-  switch (filter.op) {
-    case 'eq':
-      return actual === asScalar(filter.value);
-    case 'neq':
-      return actual !== asScalar(filter.value);
-    case 'in':
-      return actual !== null && asScalarSet(filter.value).has(actual);
-    case 'nin':
-      return actual === null || !asScalarSet(filter.value).has(actual);
-    case 'contains': {
-      const needle = asScalar(filter.value);
-      if (needle === null) return true;
-      return (actual ?? '').toLowerCase().includes(needle.toLowerCase());
-    }
-    case 'gt': {
-      const bound = asScalar(filter.value);
-      if (bound === null || actual === null) return false;
-      return actual > bound;
-    }
-    case 'lt': {
-      const bound = asScalar(filter.value);
-      if (bound === null || actual === null) return false;
-      return actual < bound;
-    }
-    /* v8 ignore next 2 -- defensive: `op` is a closed union; guards a future operator. */
-    default:
-      return true;
-  }
-}
-
-/**
- * Read a multi-valued field's values, dropping blanks.
- *
- * @remarks
- * Only called for descriptors that declare {@link FieldDescriptor.values}; an empty result means
- * unset and is handled by the callers exactly as a `null` scalar would be.
- */
-function readValues<T>(field: FieldDescriptor<T>, row: T): readonly string[] {
-  return field.values ? field.values(row).filter((value) => value.length > 0) : [];
-}
-
-/**
- * Evaluate one predicate against a multi-valued field, with set semantics.
- *
- * @remarks
- * A row "is" a value when *any* of its values matches, and "is not" one when none do — so a
- * resource used by both the launch and the billing initiative satisfies `eq launch`. `gt`/`lt`
- * have no meaning over an unordered set and are treated as "no opinion", consistent with how the
- * scalar path treats a predicate it cannot evaluate.
- */
-function matchesMultiFilter(values: readonly string[], filter: ViewFilterTerm): boolean {
-  switch (filter.op) {
-    case 'eq': {
-      const expected = asScalar(filter.value);
-      return expected !== null && values.includes(expected);
-    }
-    case 'neq': {
-      const expected = asScalar(filter.value);
-      return expected === null || !values.includes(expected);
-    }
-    case 'in': {
-      const expected = asScalarSet(filter.value);
-      return values.some((value) => expected.has(value));
-    }
-    case 'nin': {
-      const expected = asScalarSet(filter.value);
-      return !values.some((value) => expected.has(value));
-    }
-    case 'contains': {
-      const needle = asScalar(filter.value);
-      if (needle === null) return true;
-      return values.some((value) => value.toLowerCase().includes(needle.toLowerCase()));
-    }
-    default:
-      return true;
-  }
-}
-
-/**
- * Apply a filter set to the rows (AND across predicates).
- *
- * @typeParam T - The row type.
- * @param rows - The rows to filter (typically the page's loaded query results).
- * @param filters - The active predicates; an empty set passes every row through.
- * @param catalog - The page's field catalog (resolves each predicate's field accessor).
- * @returns the rows satisfying every predicate (input order preserved).
- */
-export function filterRows<T>(
-  rows: readonly T[],
-  filters: readonly ViewFilterTerm[],
-  catalog: FieldCatalog<T>,
-): readonly T[] {
-  if (filters.length === 0) return rows;
-  return rows.filter((row) =>
-    filters.every((filter) => matchesFilter(row, filter, findField(catalog, filter.field))),
-  );
 }
 
 /**

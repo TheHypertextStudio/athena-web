@@ -308,28 +308,28 @@ function placeRanked(
  *
  * @remarks
  * Ids keep the order given wherever no line decides it. When ids block each other in a loop, the one
- * held back least goes first.
+ * in the loop that is held back least goes first, and whatever the loop blocks comes after it.
  *
  * @param ids - What to order.
  * @param links - Lines between them. Lines to anything else are ignored.
  */
 export function dependencyOrder(ids: readonly string[], links: readonly GraphLink[]): string[] {
-  const after = new Map<string, GraphLink[]>(ids.map((id) => [id, []]));
   const waiting = new Map(ids.map((id) => [id, 0]));
   const hold = (id: string, change: number): void => {
     const count = waiting.get(id);
     if (count !== undefined) waiting.set(id, count + change);
   };
-  for (const link of links) {
-    if (!after.has(link.to) || link.from === link.to) continue;
-    const following = after.get(link.from);
-    if (following === undefined) continue;
-    following.push(link);
+  const inside = links.filter(
+    ({ from, to }) => from !== to && waiting.has(from) && waiting.has(to),
+  );
+  const after = new Map<string, GraphLink[]>(ids.map((id) => [id, []]));
+  for (const link of inside) {
+    after.get(link.from)?.push(link);
     hold(link.to, link.count ?? 1);
   }
   const order: string[] = [];
   while (waiting.size > 0) {
-    const next = leastHeld(waiting);
+    const next = firstFree(waiting) ?? leastHeld(firstLoop([...waiting.keys()], inside), waiting);
     order.push(next);
     waiting.delete(next);
     for (const link of after.get(next) ?? []) hold(link.to, -(link.count ?? 1));
@@ -337,15 +337,59 @@ export function dependencyOrder(ids: readonly string[], links: readonly GraphLin
   return order;
 }
 
-/** The first id that nothing holds back, or else the one held back least. */
-function leastHeld(waiting: ReadonlyMap<string, number>): string {
+/** The first id that nothing holds back. */
+function firstFree(waiting: ReadonlyMap<string, number>): string | undefined {
+  for (const [id, count] of waiting) if (count === 0) return id;
+  return undefined;
+}
+
+/** The id held back least. */
+function leastHeld(ids: readonly string[], waiting: ReadonlyMap<string, number>): string {
   let best = '';
   let least = Infinity;
-  for (const [id, count] of waiting) {
-    if (count === 0) return id;
+  for (const id of ids) {
+    const count = waiting.get(id) ?? 0;
     if (count >= least) continue;
     best = id;
     least = count;
   }
   return best;
+}
+
+/** Everything that `next` leads to from `start`, and `start` itself, without going through `skip`. */
+function reached(
+  start: string,
+  next: ReadonlyMap<string, readonly string[]>,
+  skip: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const found = new Set<string>();
+  const waiting = [start];
+  for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
+    if (skip.has(id) || found.has(id)) continue;
+    found.add(id);
+    waiting.push(...(next.get(id) ?? []));
+  }
+  return found;
+}
+
+/** The members of a loop that nothing outside it holds back. Everything in `ids` is held back. */
+function firstLoop(ids: readonly string[], links: readonly GraphLink[]): readonly string[] {
+  const here = new Set(ids);
+  const after = new Map<string, string[]>(ids.map((id) => [id, []]));
+  const before = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const { from, to } of links) {
+    if (!here.has(from) || !here.has(to)) continue;
+    after.get(from)?.push(to);
+    before.get(to)?.push(from);
+  }
+  // Follow the lines from every id in turn. The last start not reached before leads to all the rest.
+  const seen = new Set<string>();
+  let start = ids[0] ?? '';
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    start = id;
+    for (const other of reached(id, after, seen)) seen.add(other);
+  }
+  const loop = reached(start, before, new Set());
+  return ids.filter((id) => loop.has(id));
 }

@@ -190,6 +190,17 @@ describe('dependencyOrder', () => {
     expect(dependencyOrder(['b', 'a'], links)).toEqual(['a', 'b']);
   });
 
+  it('finishes a loop before the work that the loop holds back', () => {
+    // "late" is held back once and each member of the loop twice, but it cannot start before them.
+    const links = [
+      { from: 'a', to: 'b', count: 2 },
+      { from: 'b', to: 'a', count: 2 },
+      { from: 'b', to: 'late' },
+    ];
+
+    expect(dependencyOrder(['late', 'a', 'b'], links)).toEqual(['a', 'b', 'late']);
+  });
+
   it('ignores lines to anything that is not listed', () => {
     expect(dependencyOrder(['a'], [{ from: 'x', to: 'a' }])).toEqual(['a']);
   });

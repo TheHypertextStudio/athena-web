@@ -15,12 +15,13 @@ import {
 import type { GraphCamera } from './use-graph-camera';
 import { useGraphGestures } from './use-graph-gestures';
 import { useSettlingMap } from './use-settling-map';
-import { cameraInto, itemAt, type Viewport, zoomAt } from './work-graph-camera';
-import { highlightFor } from './work-graph-highlight';
+import { cameraInto, itemAt, type Viewport } from '@docket/work-graph/camera';
+import { highlightFor } from '@docket/work-graph/highlight';
 import { type GraphLookups, WorkGraphLabels } from './work-graph-labels';
-import type { ScreenRect } from './work-graph-lines';
-import type { WorkGraphModel } from './work-graph-model';
-import { type GraphColors, paintWorkGraph, readGraphColors } from './work-graph-paint';
+import type { ScreenRect } from '@docket/work-graph/lines';
+import { keyMove } from '@docket/work-graph/gestures';
+import type { WorkGraphModel } from '@docket/work-graph/model';
+import { type GraphColors, paintWorkGraph, readGraphColors } from '@docket/work-graph/paint';
 
 /** Props for {@link WorkGraphBoard}. */
 export interface WorkGraphBoardProps {
@@ -56,17 +57,6 @@ function useGraphColors(host: HTMLElement | null): GraphColors | null {
   return colors;
 }
 
-const PAN_STEP = 80;
-
-const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
-  ArrowLeft: [PAN_STEP, 0],
-  ArrowRight: [-PAN_STEP, 0],
-  ArrowUp: [0, PAN_STEP],
-  ArrowDown: [0, -PAN_STEP],
-};
-
-const ZOOM_KEYS: Readonly<Record<string, number>> = { '+': 1.25, '=': 1.25, '-': 0.8 };
-
 /** Pan with the arrow keys, zoom with plus and minus, and let go of the selection with Escape. */
 function useBoardKeys({
   camera,
@@ -76,19 +66,10 @@ function useBoardKeys({
   event: KeyboardEvent<HTMLElement>,
 ) => void {
   return (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const pan = PAN_KEYS[event.key];
-    const zoom = ZOOM_KEYS[event.key];
-    if (pan !== undefined) {
-      camera.jump((now) => ({ ...now, x: now.x + pan[0], y: now.y + pan[1] }));
-    } else if (zoom !== undefined) {
-      const middle = { x: view.width / 2, y: view.height / 2 };
-      camera.jump((now) => zoomAt(now, middle, zoom));
-    } else if (event.key === 'Escape') {
-      onSelect(null);
-    } else {
-      return;
-    }
+    const move = keyMove(event, view);
+    if (move !== null) camera.jump(move);
+    else if (event.key === 'Escape') onSelect(null);
+    else return;
     event.preventDefault();
   };
 }

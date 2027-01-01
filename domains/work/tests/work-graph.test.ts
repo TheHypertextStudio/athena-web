@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { WorkGraphOut } from '../src/contracts/work-graph';
-import { outsideTaskIds, scopeWorkGraph } from '../src/work-graph';
+import {
+  narrowWorkGraph,
+  outsideTaskIds,
+  scopeWorkGraph,
+  withoutClosedWork,
+} from '../src/work-graph';
 
 /** Turn a short readable name into a valid id, so a failure names the item. */
 const id = (name: string) =>
@@ -158,5 +163,51 @@ describe('outsideTaskIds', () => {
     expect(outsideTaskIds(graph, new Set([id('ask legal')]))).toEqual(
       new Set([id('sign app'), id('buy cert'), id('paperwork')]),
     );
+  });
+});
+
+describe('withoutClosedWork', () => {
+  const closing = (
+    patch: (task: (typeof graph.tasks)[number]) => object,
+    projects = graph.projects,
+  ) =>
+    withoutClosedWork({
+      ...graph,
+      projects,
+      tasks: graph.tasks.map((item) => ({ ...item, ...patch(item) })),
+    });
+
+  it('drops finished Tasks and the dependencies on them', () => {
+    const open = withoutClosedWork(graph);
+    expect(open.tasks.map((item) => item.title)).not.toContain('old cert');
+    expect(open.dependencies).not.toContainEqual(blocks('old cert', 'sign app'));
+    expect(open.dependencies).toContainEqual(blocks('buy cert', 'sign app'));
+  });
+
+  it('frees an open subtask from a parent that is finished', () => {
+    const open = closing((item) => (item.title === 'sign app' ? { category: 'completed' } : {}));
+    expect(open.tasks.find((item) => item.title === 'ask legal')?.parentTaskId).toBeNull();
+    expect(open.tasks.find((item) => item.title === 'buy cert')?.parentTaskId).toBe(
+      id('paperwork'),
+    );
+  });
+
+  it('keeps a finished Project only while it holds open work', () => {
+    const done = graph.projects.map((item) => ({ ...item, category: 'completed' as const }));
+    const kept = closing(() => ({}), done).projects.map((item) => item.name);
+    expect(kept.sort()).toEqual(['office', 'release']);
+  });
+});
+
+describe('narrowWorkGraph', () => {
+  it('keeps the chosen work and only what it refers to', () => {
+    const part = narrowWorkGraph(graph, {
+      tasks: [],
+      projectIds: new Set([id('help pages'), id('release')]),
+    });
+    expect(part.projects.map((item) => item.name)).toEqual(['release', 'help pages']);
+    expect(part.programs.map((item) => item.name)).toEqual(['support']);
+    expect(part.initiatives.map((item) => item.name)).toEqual(['launch', 'beta']);
+    expect(part.dependencies).toEqual([]);
   });
 });

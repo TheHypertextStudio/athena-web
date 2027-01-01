@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import WorkGraphPage from '@/components/work-graph/work-graph-page';
 
-import { GRAPH, id, ORG } from './fixture';
+import { GRAPH, id, ORG } from '@docket/work-graph/testing';
 
 const { graphGet, post, remove, push, search } = vi.hoisted(() => ({
   graphGet: vi.fn(),

@@ -3,34 +3,28 @@
 /** The work graph on a narrow screen: one zoom level at a time, top to bottom, with lines beside. */
 import { StatusIcon } from '@docket/ui/components';
 import { cn } from '@docket/ui/lib/utils';
-import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 import { type JSX, memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { prefersReducedMotion } from '@/lib/motion';
 
 import {
   type ColumnLevel,
-  type ColumnRow,
   type ColumnSection,
   columnSections,
   type PlacedRow,
   type PlacedSection,
-  placeSection,
-  type SideLine,
-} from './work-graph-column-model';
-import { type GraphLookups, ProgressBar, progressText, WorkTypeIcon } from './work-graph-labels';
-import type { GraphBoxInfo, WorkGraphModel } from './work-graph-model';
-import { fitTitle, LINE } from './work-graph-text';
-
-/** Space between two lines, and between the lines and the rows. */
-const TRACK = 10;
-const GUTTER = 14;
-
-/** Space at the screen's edges, and how far a subtask is indented. */
-const EDGE = 16;
-const INDENT = 24;
-const GLYPH = 28;
-const ROW_PADDING = 20;
+} from '@docket/work-graph/column';
+import {
+  COLUMN_EDGE,
+  COLUMN_INDENT,
+  layoutSection,
+  type RowText,
+  sidePath,
+  sideTip,
+} from '@docket/work-graph/column-rows';
+import { type GraphLookups, ProgressBar, WorkTypeIcon } from './work-graph-labels';
+import { progressText } from '@docket/work-graph/labels';
+import type { GraphBoxInfo, WorkGraphModel } from '@docket/work-graph/model';
 
 /** Props for {@link WorkGraphColumn}. */
 export interface WorkGraphColumnProps {
@@ -47,89 +41,11 @@ export interface WorkGraphColumnProps {
   readonly onSelect: (id: string) => void;
 }
 
-/** What a row says, worked out before drawing because its height depends on it. */
-interface RowText {
-  readonly title: string;
-  readonly lines: readonly string[];
-  readonly titleLines: number;
-  readonly height: number;
-}
-
-/** Up to two names, and how many more there are. */
-function nameList(names: readonly string[]): string {
-  const [first, ...rest] = names;
-  if (first === undefined) return '';
-  return rest.length === 0 ? first : `${first} and ${String(rest.length)} more`;
-}
-
-/** The names of what an item waits for that the lines beside it cannot show. */
-function blockersElsewhere(
-  model: WorkGraphModel,
-  id: string,
-  section: ColumnSection,
-): readonly string[] {
-  const here = new Set(section.rows.map((row) => row.id));
-  const inside = new Set([id, ...(model.boxes.get(id)?.taskIds ?? [])]);
-  const found = new Set<string>();
-  for (const taskId of inside) {
-    for (const other of model.links.before.get(taskId) ?? []) {
-      const task = model.tasks.get(other);
-      if (task === undefined || inside.has(other) || here.has(other)) continue;
-      if (task.category !== 'completed' && task.category !== 'canceled') found.add(task.title);
-    }
-  }
-  return [...found];
-}
-
-function taskText(task: WorkGraphTask, lookups: GraphLookups): string {
-  const person = task.assigneeId === null ? null : lookups.personName(task.assigneeId);
-  return person === null ? task.statusName : `${task.statusName}, ${person}`;
-}
-
-/** Write one row's words and measure them. */
-function rowText(
-  { model, lookups }: Pick<WorkGraphColumnProps, 'model' | 'lookups'>,
-  section: ColumnSection,
-  row: ColumnRow,
-  width: number,
-): RowText {
-  const task = model.tasks.get(row.id);
-  const box = model.boxes.get(row.id);
-  const title = task?.title ?? box?.title ?? '';
-  const blockers = task === undefined ? [] : blockersElsewhere(model, row.id, section);
-  const first = task ? taskText(task, lookups) : box ? progressText(box) : null;
-  const lines = [first, blockers.length === 0 ? null : `Blocked by ${nameList(blockers)}`].filter(
-    (line): line is string => line !== null,
-  );
-  const { titleLines } = fitTitle(title, {
-    width: width - row.depth * INDENT - (task ? GLYPH : 0),
-    height: 68,
-  });
-  const bar = box !== undefined && box.completed > 0 ? 12 : 0;
-  const height = (titleLines + lines.length) * LINE.body + ROW_PADDING + bar;
-  return { title, lines, titleLines, height };
-}
-
 /** Props for {@link SideLines}. */
 interface SideLinesProps {
   readonly section: PlacedSection;
   readonly width: number;
   readonly selectedId: string | null;
-}
-
-/** The path of one line: out from a row, along its track, and into the row it blocks. */
-function sidePath(line: SideLine, width: number): string {
-  const x = width - GUTTER / 2 - line.track * TRACK;
-  const turn = Math.min(6, Math.abs(line.endY - line.startY) / 2);
-  const way = line.endY > line.startY ? 1 : -1;
-  return [
-    `M ${String(width)} ${String(line.startY)}`,
-    `H ${String(x + turn)}`,
-    `Q ${String(x)} ${String(line.startY)} ${String(x)} ${String(line.startY + turn * way)}`,
-    `V ${String(line.endY - turn * way)}`,
-    `Q ${String(x)} ${String(line.endY)} ${String(x + turn)} ${String(line.endY)}`,
-    `H ${String(width)}`,
-  ].join(' ');
 }
 
 function SideLines({ section, width, selectedId }: SideLinesProps): JSX.Element | null {
@@ -143,7 +59,6 @@ function SideLines({ section, width, selectedId }: SideLinesProps): JSX.Element 
     >
       {section.lines.map((line) => {
         const bright = line.from === selectedId || line.to === selectedId;
-        const tip = `M ${String(width + 4)} ${String(line.endY)} l -6 -3.5 v 7 z`;
         return (
           <g
             key={line.key}
@@ -155,7 +70,7 @@ function SideLines({ section, width, selectedId }: SideLinesProps): JSX.Element 
               stroke="currentColor"
               strokeWidth={bright ? 2 : 1.5}
             />
-            <path d={tip} fill="currentColor" />
+            <path d={sideTip(line, width)} fill="currentColor" />
           </g>
         );
       })}
@@ -187,7 +102,11 @@ function Row({ row, text, inset, selected, quiet, outside, ...rest }: RowProps):
       data-graph-item={row.id}
       aria-label={[text.title, ...lines].join('. ')}
       onClick={rest.onPress}
-      style={{ height: row.height, paddingLeft: inset + row.depth * INDENT, paddingRight: EDGE }}
+      style={{
+        height: row.height,
+        paddingLeft: inset + row.depth * COLUMN_INDENT,
+        paddingRight: COLUMN_EDGE,
+      }}
       className={cn(
         'active:bg-surface-container-high flex w-full items-start gap-2 pt-2.5 text-left transition-colors',
         selected && 'bg-surface-container-high',
@@ -275,19 +194,10 @@ const Section = memo(function Section(props: SectionProps): JSX.Element {
 
 function SectionRows({ section, ...props }: SectionProps): JSX.Element {
   const { model, width, lookups, selectedId } = props;
-  const { placed, texts, inset } = useMemo(() => {
-    // The number of tracks decides the width for words, and the words decide the heights.
-    const { tracks } = placeSection(section, () => 1);
-    const left = tracks === 0 ? EDGE : tracks * TRACK + GUTTER + 8;
-    const words = new Map(
-      section.rows.map((row) => [
-        row.id,
-        rowText({ model, lookups }, section, row, width - left - EDGE),
-      ]),
-    );
-    const place = placeSection(section, (row) => words.get(row.id)?.height ?? 0);
-    return { placed: place, texts: words, inset: left };
-  }, [lookups, model, section, width]);
+  const { placed, texts, inset } = useMemo(
+    () => layoutSection({ model, section, width, personName: lookups.personName }),
+    [lookups, model, section, width],
+  );
   return (
     <div className="relative" style={{ height: placed.height }}>
       <SideLines section={placed} width={inset - 8} selectedId={selectedId} />

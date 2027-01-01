@@ -13,8 +13,14 @@ import Link from '@/components/docket-link';
 import { formatCalendarDate } from '@/lib/format-date';
 
 import type { DependencyWrites } from './use-work-graph';
-import { type GraphLookups, ProgressBar, progressText, WorkTypeIcon } from './work-graph-labels';
-import { type GraphBoxInfo, linkedChain, type WorkGraphModel } from './work-graph-model';
+import { type GraphLookups, ProgressBar, WorkTypeIcon } from './work-graph-labels';
+import { progressText } from '@docket/work-graph/labels';
+import {
+  boxNeighbours,
+  type GraphBoxInfo,
+  linkedChain,
+  type WorkGraphModel,
+} from '@docket/work-graph/model';
 import { WorkGraphTaskPicker } from './work-graph-task-picker';
 
 /** Props for {@link WorkGraphInspector}. */
@@ -238,33 +244,14 @@ interface BoxDetailsProps extends Pick<WorkGraphInspectorProps, 'model' | 'onSel
   readonly box: GraphBoxInfo;
 }
 
-/** The boxes on one side of a box, from Project dependencies and from the Tasks inside. */
-function neighbours(model: WorkGraphModel, box: GraphBoxInfo, side: 'before' | 'after') {
-  const inside = new Set(box.taskIds);
-  const holder = new Map(model.map.tasks.map((task) => [task.id, task.containerId]));
-  const found = new Set<string>();
-  for (const id of inside) {
-    for (const other of model.links[side].get(id) ?? []) {
-      const container = holder.get(other);
-      if (!inside.has(other) && container !== undefined) found.add(container);
-    }
-  }
-  for (const link of model.map.containerLinks) {
-    if (side === 'before' && link.to === box.id) found.add(link.from);
-    if (side === 'after' && link.from === box.id) found.add(link.to);
-  }
-  found.delete(box.id);
-  return [...found].flatMap((id) => model.boxes.get(id) ?? []);
-}
-
 /** What a Project or group waits for, what waits for it, and the work in it that can be done now. */
 function BoxDetails({ model, box, onSelect }: BoxDetailsProps): JSX.Element {
   const ready = box.taskIds
     .flatMap((id) => model.tasks.get(id) ?? [])
     .filter((task) => !task.blocked && !isClosedWork(task));
   const sides = [
-    { title: 'Blocked by', boxes: neighbours(model, box, 'before') },
-    { title: 'Blocks', boxes: neighbours(model, box, 'after') },
+    { title: 'Blocked by', boxes: boxNeighbours(model, box, 'before') },
+    { title: 'Blocks', boxes: boxNeighbours(model, box, 'after') },
   ];
   return (
     <>

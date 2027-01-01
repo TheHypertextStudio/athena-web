@@ -99,6 +99,17 @@ const SCRIPT = String.raw`
     return line.charAt(0).toUpperCase() + line.slice(1);
   }
 
+  /** The list's filters that the graph has too, leaving out the one it is already about. */
+  function graphFilters(input) {
+    const fields = ['assignee', 'lead', 'team', 'program', 'project', 'initiative', 'priority'];
+    if (state.graphScope.kind === 'project') fields.push('milestone');
+    const filters = fields
+      .filter((field) => input[field] && field !== state.graphScope.kind)
+      .map((field) => ({ field, values: [].concat(input[field]).map(String) }));
+    if (typeof input.blocked === 'boolean') filters.push({ field: 'blocked', values: [input.blocked ? 'yes' : 'no'] });
+    return filters;
+  }
+
   /** "12 tasks", or "50+ tasks" when the page runs past what this card holds. */
   function countLabel(count, noun) {
     if (state.nextCursor) return String(count) + '+ ' + noun + 's';
@@ -134,7 +145,7 @@ const SCRIPT = String.raw`
       lede: items.length === 0 ? scope : '',
     }));
     if (state.graphScope) {
-      view.appendChild(d.button('View work graph', () => graph.open(state.graphScope, d.input.orgId, draw, null, d.input)));
+      view.appendChild(d.button('View work graph', () => graph.open({ orgId: d.input.orgId, scope: state.graphScope, filters: graphFilters(d.input), onBack: draw })));
     }
     if (items.length === 0) return;
     const varying = new Set(items.map((item) => item.assignee).filter(Boolean)).size > 1;

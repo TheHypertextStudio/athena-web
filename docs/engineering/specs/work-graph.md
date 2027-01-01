@@ -8,10 +8,15 @@ one Initiative, one Program, one Project, or one Task with everything connected 
 - Contract: `domains/work/src/contracts/work-graph.ts`
 - Shared rules: `domains/work/src/work-graph.ts`
 - Shared layout: `domains/work/src/work-graph-map.ts`
+- Shared drawing: `packages/work-graph/`, which has no React in it
 - Web: `apps/web/src/components/work-graph/`
 
-The assistant's graph is described in [mcp-work-graph.md](mcp-work-graph.md). It has its own reader
-and layout today.
+Assistants show the same graph from the same code. What they are asked and what they answer is in
+[mcp-work-graph.md](mcp-work-graph.md).
+
+`packages/work-graph` holds the fields, the grouping, the camera, the gestures, the painting and what
+every label says. The web app puts React around it, and `src/card/` puts it on an assistant's card. A
+change to how the graph looks or moves belongs in the package, so that both get it.
 
 ## Words
 
@@ -51,7 +56,7 @@ Search and the zoom level are not in the link yet.
 
 ## Filtering and grouping
 
-`work-graph-catalog.ts` lists the fields. A field added there appears in the Filter menu, the Display
+`packages/work-graph/src/catalog.ts` lists the fields. A field added there appears in the Filter menu, the Display
 menu, links and the graph with no other change. Custom fields are expected to arrive this way.
 
 A field says what it divides. A Project field, such as Initiative or lead, puts whole Projects inside
@@ -96,6 +101,8 @@ At most five lines run side by side. The details list every dependency.
 The details of a Task list what blocks it and what it blocks. Each list has a button that searches
 the whole workspace, and leaves out choices that would make a loop. Changes appear at once and are
 put back if the server refuses them. The server checks for loops again.
+
+The buttons appear when `canContribute` beside the graph is true. The server still checks every change.
 
 ## Measured
 

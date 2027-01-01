@@ -1,126 +1,99 @@
-# Work dependency graph MCP App
+# The work graph in assistants
 
-`view_work_graph` answers questions about remaining work and recorded dependencies. The same
-read-only explorer opens from task/project details, program/initiative details, and task lists
-explicitly scoped to one project. Existing cards render the graph themselves and offer Back;
-a nested tool call does not depend on the host switching to another resource.
+A person asks an assistant for work in their own words, such as "Show me the remaining work for
+launching Curfew". The assistant calls `view_work_graph` once. It reads a short answer, and the person
+sees a graph they can explore. Nothing here changes saved work.
 
-## Contract and meaning
+- Tool: `apps/api/src/mcp/work-graph-tool.ts`
+- Request and answer: `apps/api/src/work-graph/contract.ts`
+- Card: `packages/work-graph/src/card/`, served as `ui://docket/work-graph`
+- What the graph means and how it is laid out: [work-graph.md](work-graph.md)
 
-Call with `orgId` and `scope: { kind, id }`, where kind is task, project, program or initiative.
-Optional `focus` identifies a canonical `kind:id` key. `completion` is `collapsed` (default), `all`
-or `remaining`; `expanded` contains group keys. `display` is inline or fullscreen, and `viewport`
-is portrait, square or landscape. Task neighborhoods accept depth 1–5, default 2.
+## Asking
 
-The structured snapshot contains saved work identities, canonical status names/categories, saved
-dependency edges, distinct containment/contribution links, authorized totals, snapshot time,
-scene geometry and continuation information. Dependency direction is blocker → blocked.
-Aggregated task dependencies between collapsed groups are labeled separately from saved project
-dependencies. Expanding the groups reveals the actual endpoints.
+Every field is optional.
 
-Canonical status foreign keys determine completion across customized workflows. Canceled work
-has its own count and does not count as completed. Task counts include each scoped task once,
-including subtasks. In a scope without tasks, totals describe its contained work. External direct
-dependency endpoints provide context and do not contribute to the selected scope's totals.
-These are current saved states, not historical completion receipts or forecasts.
+| Field            | Meaning                                                                      |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `about`          | The person's words. Matched to the names of work                             |
+| `scope`          | The same as `about`, when the kind and ID are known                          |
+| `orgId`          | One workspace. Without it, every workspace the caller belongs to is searched |
+| `show`           | `remaining` (default), or `all` to add completed and canceled work           |
+| `groupBy`        | The field to divide by, or `none`                                            |
+| `filters`        | A field, names or IDs, and `not`. `me` and `none` work as names              |
+| `search`         | Words in a Task's title                                                      |
+| `focus`, `level` | What to open on, and how far to zoom in                                      |
 
-Access is checked live for every read. Canonical task visibility and batched resource access run
-before projection, summaries or serialization. Denied and archived work and its relationships are
-absent. No hidden-object identities, titles, existence counts or readiness verdicts are returned.
-Only recorded, visible dependencies are available; absence of an arrow is not proof work can start.
+`nameMatch` in `domains/work` compares words by their stems, so "launching" finds "Launch". When
+several names fit equally well, the larger thing wins, open work wins over closed work, and the others
+are listed in `otherMatches` so the assistant can offer them.
 
-## Presentation and navigation
+A name that matches nothing is an error that says what was looked for. A filter value that matches
+nothing is an error that lists the values there are. An assistant can correct itself from either.
 
-Inline shows up to three work nodes (two in portrait), preferring a connected slice around focused
-or started work. Completed branches have expandable summaries. The map explicitly distinguishes
-its displayed scene from authorized scope totals and records connections continuing beyond it.
-Inline uses readable work rows with the scope totals and one Open graph action; actual completed
-prerequisites attach to their dependent work. Secondary view controls are disclosed on demand.
-Expanded views use the full available canvas and frame readable work by default. Zoom to fit offers
-an explicit overview. A contained header groups scope, remaining count and search; Graph options
-holds completion display, list view, refresh, the Docket destination and detailed counts. A floating
-inspector overlays the canvas on wide hosts. Narrow hosts show a compact selection tray containing
-title, parent, status and the first dependency's status; Show details opens the full inspector.
-Routine counts and offscreen-link strips do not occupy the bottom of the map. A continuation control
-appears only for a bounded scene; group headers show displayed children versus their authorized total.
+A person in several workspaces who names nothing is asked which workspace they mean.
 
-`search` (up to 160 characters) searches all authorized work in the selected scope, independently
-of collapsed groups, completion display and scene pagination. All query terms match title or ID,
-case-insensitively. `searchOffset` pages twenty stable title/identity-ordered results. The snapshot's
-`search` includes total, offset, continuation and ancestor context for each match. Selecting a result
-reveals its ancestors, returns it on the first scene page and frames it at readable scale. Ended
-work is explicitly included when chosen. Typing and selecting never start a conversation turn.
+## Answering
 
-`completedBranches` names real completed prerequisite chains attached to displayed work. Boundary
-counts retain every authorized off-view connection; each boundary names at most twenty endpoints
-for direct reveal, with narrower-scope navigation for further exploration. These counts never imply readiness.
+The result has two parts.
 
-Fullscreen can highlight prerequisite and downstream connections. Inspector actions say Highlight
-and Clear highlights; a Highlight action is offered only when a displayed connection exists. An equivalent relationship list supports keyboard and assistive navigation.
+- `structuredContent` is for the model: counts, up to ten Tasks that nothing blocks, up to ten blocked
+  Tasks with what blocks them, and the Projects in the order they can be worked through. The counts
+  always cover everything. The text part says the same for clients that read only text.
+- `_meta['docket/workGraph']` is for the card: the graph itself. MCP Apps clients pass it to the card
+  and keep it away from the model, so a large graph costs no tokens.
 
-Inspector `details` carry original relationship endpoints for each displayed identity, with separate
-incoming/outgoing totals and at most ten items per side. Collapsed visual arrows are not added as
-extra prerequisites. Saved project dependencies retain their kind; task dependencies summarized at
-a group retain the contained endpoint in `via`. Breadcrumbs contain at most ten nearest ancestors;
-`trailTruncated` explicitly discloses omitted earlier groups. All fields use the authorized semantic
-reader, including hidden-by-display endpoints; no filtered scene is treated as a readiness verdict.
+Work from outside the scope is drawn when it blocks work inside, and is never counted.
 
-Project cards and group headers use the canonical folder glyph, an enclosing outline and a header
-band. Individual work cards rely on their title and workflow status instead of a repeated Task
-label. Canonical icons identify navigation, relationship direction, conversation and destination
-actions. Expanded group headers distinguish displayed children from authorized child totals.
+The card gets every Task when there are at most 600, so filters and grouping need no further call.
+Above that it gets the Tasks that the filters left. If those are still too many it gets Projects
+only, and opening one asks for its Tasks. `holds` says which of the three was sent.
 
-Show selection frames the selected item and nearby connected work when it fits. The canvas fills
-the host width, including the space beneath the floating inspector; automatic framing accounts for
-inspector, map controls, continuation controls and safe areas so the selected item stays visible.
-Original connections beyond the displayed scene remain reachable through inspector links labeled
-Show on graph. View details selects an endpoint already displayed. The options panel discloses
-when connections continue outside the scene.
+## Who sees what
 
-Search visits offer Back to previous view, restoring expansion, completion, selected work,
-expanded details, highlighting and the prior camera. The restoration reprojects through the authorized reader when the host display mode
-or coarse viewport changed; it never replays a large fullscreen scene as inline rows. Previous/next
-result controls traverse result pages while retaining the original return destination. Explicit
-selection, close, a new query and Back invalidate superseded navigation. Selection and restored
-selection update model context without sending a conversation message.
+The tool needs `work:read`. Access is checked again on every call, before anything is counted or
+written. Work the caller may not see is left out with its dependencies, and nothing says that it
+exists. An arrow that is missing is therefore no proof that a Task can start, and the text part says
+that only dependencies recorded in Docket are known.
 
-Structural changes call the same read-only tool through the existing MCP bridge. Geometry uses
-shared React-independent Dagre layout. Selection, highlighting and viewport gestures stay local;
-stale reads cannot replace newer results. Reads retain the previous view on failure and offer Retry. Refresh
-returns a new snapshot; there is no claim that this is a live subscription.
+## The card
 
-`focusFilter` accepts the existing task `list_work` filters. It highlights matching work while
-retaining dependency context, rather than building a graph from a paginated list. `focusKeys`
-can highlight an explicit bounded set. These are presentation annotations, not scope changes.
+A card at least 600 pixels wide shows the map. A narrower one shows the list, with lines beside the
+rows. Gemini does not allow menus, floating panels, scrolling inside a card, or text under 13 points,
+so filters and grouping open as a panel in the page, and details sit beside or below the graph.
 
-The `ui://docket/work-graph` resource is self-contained HTML under the existing CSP and theme
-runtime. Fullscreen negotiation checks available display modes and respects the actual response.
-Hosts declining fullscreen retain an inline explorer sized within their advertised height limit.
-Display mode, available modes, independent fixed/flexible/unbounded dimension axes and safe area
-insets follow the [MCP Apps standard](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx).
-A new dimension object clears obsolete constraints on both axes. Theme-only updates preserve prior
-dimensions and safe areas. The shared runtime exposes merged host-context updates; graph layout
-observes these and the actual body size. CSS container queries choose the compact or wide inspector.
-Same-shape resizing adjusts framing locally; structural display/shape changes request new geometry.
-A pending user read settles before a resize read so the latter preserves its filter/expansion/scope.
-Explicitly fixed inline height is filled; flexible inline height uses up to 720px within the host cap.
-Inline explorer height also reacts to host-context changes without requiring a new graph snapshot. Selection can update model context for a
-future turn; only an explicit Ask in chat action sends a user message. Host support varies.
+- In a conversation, a plain wheel scrolls the conversation. Pinching, or Control with the wheel, zooms.
+- Search, filters and grouping need full screen, or a client that has none.
+- The card tells the assistant what is on screen and what is selected, so a person can say "assign
+  this to me" next. That never starts a turn.
+- The card has no buttons that change work. The assistant does that with its other tools.
 
-## Validation and operation
+Clients may drop `_meta`. The card then shows the short answer with a link to Docket, and asks for the
+graph once itself.
 
-Projection tests exercise scope totals, external context, completed/canceled work, collapsed
-aggregation, compact selection and bounded scenes. MCP transport tests exercise real authorization,
-cross-workspace isolation, revocation, grouping and resource metadata. The browser verifier renders
-the production resource with named synthetic data through a sandbox host, calls the real projection,
-and exercises interaction, accessibility and display negotiation.
+Task, Project, Program and Initiative cards, and lists of one Project's Tasks, open the same graph in
+place and offer a way back.
 
-Run affected checks through the repository's required `disk-janitor guard`. The browser command is
-`GRAPH_CAPTURE_DIR=<owned guarded output> pnpm exec tsx scripts/verify-work-graph-app.mjs`.
-It starts and tears down an ephemeral loopback host and a fresh headless browser; it uses no
-personal browser session, live workspace, credential, or production data. Its screenshots prove
-local rendering and protocol interactions. Real connector discovery/rendering is a separate
-acceptance check; local harness results do not establish hosted availability.
+## Changing it
 
-No schema migration or new OAuth scope is required. The tool requires `work:read`. No graph control
-changes saved work, creates groups, edits dependencies, or starts an agent session.
+An assistant shows a card as one HTML document with no network, so the graph's code is bundled into it.
+The bundle is committed at `apps/api/src/mcp/apps/work-graph-card.generated.ts`. After a change in
+`packages/work-graph`, write it again:
+
+```sh
+pnpm --filter @docket/api work-graph:generate
+```
+
+A test fails when the bundle no longer matches its source.
+
+To see the card, run this with a folder for the pictures. It opens the real card in a stand-in for an
+assistant, at several sizes, and fails when something is cut off at the side or smaller than 13 pixels.
+
+```sh
+CAPTURE_DIR=/tmp/cards pnpm --filter @docket/api work-graph:verify
+```
+
+The pictures show made-up work. `GRAPH_FILE` takes a saved response of `GET /v1/orgs/:orgId/work-graph`
+instead, and `GRAPH_ABOUT` what to ask for in it. Never commit either.
+
+A real assistant is a separate check. The stand-in proves nothing about what a client allows.

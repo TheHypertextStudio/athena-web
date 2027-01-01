@@ -3,7 +3,7 @@ import { type JSX, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGraphGestures } from '@/components/work-graph/use-graph-gestures';
-import type { Camera } from '@/components/work-graph/work-graph-camera';
+import type { Camera } from '@docket/work-graph/camera';
 
 const taps = { onTap: vi.fn(), onDoubleTap: vi.fn() };
 let camera: Camera;

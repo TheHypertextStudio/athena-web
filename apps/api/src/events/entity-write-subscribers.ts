@@ -6,6 +6,7 @@
  * can see the whole list in one place. None of them knows about the others, and the seam that
  * publishes knows about none of them.
  */
+import { deferAfterResponse } from '../lib/after-response';
 import { enqueueSearchIndexJob } from '../search/enqueue';
 import { notifyResourceUpdated } from '../mcp/notify';
 import { entityUri } from '../mcp/resources';
@@ -113,6 +114,27 @@ export function notionMirrorWakeSubscriber(
     handle: async (event) => {
       if (!NOTION_MIRROR_SOURCE_TABLES.has(event.sourceTable)) return;
       if ((await wake(event.organizationId)) > 0) requestSweep();
+    },
+  };
+}
+
+/**
+ * Bring a task's Slack cards up to date after it changes.
+ *
+ * @remarks
+ * Runs after the response so a slow Slack call never delays the edit. The module is loaded on first
+ * use because the card code writes tasks itself, which would otherwise make the bus import itself.
+ */
+export function slackTaskCardSubscriber(): EntityWriteSubscriber {
+  return {
+    name: 'slack-task-cards',
+    handle: (event) => {
+      if (event.sourceTable !== 'task' || event.operation !== 'upsert') return Promise.resolve();
+      deferAfterResponse('slack-task-cards', async () => {
+        const { syncTaskAnchorCards } = await import('../services/slack/card-sync');
+        await syncTaskAnchorCards(event.organizationId, event.entityId);
+      });
+      return Promise.resolve();
     },
   };
 }

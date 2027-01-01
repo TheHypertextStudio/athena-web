@@ -149,6 +149,7 @@ describe('the application wiring', () => {
       'document-image-reconcile',
       'mcp-notify',
       'notion-mirror-wake',
+      'slack-task-cards',
     ]);
   });
 

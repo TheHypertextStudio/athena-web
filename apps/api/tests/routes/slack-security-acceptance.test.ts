@@ -259,7 +259,7 @@ describe('Slack security and launch acceptance', () => {
         : [];
     const overflow = elements.find((el) => el.type === 'overflow');
     const options = overflow?.options ?? [];
-    expect(options).toHaveLength(4);
+    expect(options).toHaveLength(3);
 
     for (const option of options) {
       const value = option.value ?? '';

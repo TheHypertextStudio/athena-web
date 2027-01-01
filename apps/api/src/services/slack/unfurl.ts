@@ -21,6 +21,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { webAppOrigin } from '../../lib/github-app';
 import { sanitizeSlackMrkdwn, stripSlackControlTokens } from '../../lib/slack-untrusted';
 import { recordLinkedDiscussion, safePermalink } from './activity-links';
+import { loadSlackOrgSettingsView } from './presence-settings';
 import {
   handleUnfurlAction,
   signUnfurlActionToken,
@@ -374,6 +375,13 @@ function shouldRecordLink(
   return !ctx.bindingOrgId || ctx.bindingOrgId === target.orgId;
 }
 
+/** Whether the organization's "Link previews" switch allows Docket to answer a pasted link. */
+async function previewsEnabled(orgId: string, ctx: UnfurlLookupContext): Promise<boolean> {
+  if (!ctx.linkedOrgIds.has(orgId)) return true;
+  const view = await loadSlackOrgSettingsView(orgId, ctx.database);
+  return view.settings.publicUnfurlEnabled;
+}
+
 /**
  * Handle a Slack `link_shared` event with strict workspace and record visibility checks.
  *
@@ -396,6 +404,7 @@ export async function handleSlackLinkShared(
   const privateUrls: string[] = [];
 
   for (const target of parsedTargets) {
+    if (!(await previewsEnabled(target.orgId, ctx))) continue;
     const card = await resolvePublicCard(target, ctx);
     if (card) {
       publicUnfurls[target.url] = buildPublicUnfurlPayload(card, target.url, ctx);

@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import type { AppEnv } from '../context';
 import { ApiError, AuthError, ConflictError } from '../error';
+import { deferAfterResponse } from '../lib/after-response';
 import { ok } from '../lib/ok';
 import { apiDoc } from '../lib/openapi-route';
 import { buildSlackAuthorizeUrl, signSlackConnectState } from '../lib/slack-app';
@@ -35,6 +36,7 @@ import {
   updateSlackOrgSettings,
   updateSlackPersonalSettings,
 } from '../services/slack/presence';
+import { reconcileSlackFocus } from '../services/slack/focus-sync';
 
 /** Response shape of Slack OAuth install/connect initiation endpoints. */
 const SlackInstallUrlOutSchema = z.object({ url: z.url() });
@@ -44,6 +46,11 @@ const SlackConnectQuerySchema = z.object({
 });
 
 const SLACK_NOT_CONFIGURED_COPY = 'Slack integration is not configured for this deployment.';
+
+/** Apply a changed Slack preference to whatever timer is running now. */
+function followFocus(userId: string): void {
+  deferAfterResponse('slack-focus-status', () => reconcileSlackFocus(userId));
+}
 
 function rethrowPresenceError(error: unknown): never {
   if (error instanceof SlackPresenceSyncError) {
@@ -277,7 +284,9 @@ export const slackPersonalSettingsRoutes = new Hono<AppEnv>()
       const userId = requireUserId(c);
       const { paused } = c.req.valid('json');
       try {
-        return ok(c, SlackPresenceSnapshotSchema, await setSlackPresencePaused(userId, paused));
+        const snapshot = await setSlackPresencePaused(userId, paused);
+        followFocus(userId);
+        return ok(c, SlackPresenceSnapshotSchema, snapshot);
       } catch (error) {
         rethrowPresenceError(error);
       }
@@ -311,11 +320,9 @@ export const slackPersonalSettingsRoutes = new Hono<AppEnv>()
       const userId = requireUserId(c);
       const patch = c.req.valid('json');
       try {
-        return ok(
-          c,
-          SlackPersonalSettingsViewSchema,
-          await updateSlackPersonalSettings(userId, patch),
-        );
+        const view = await updateSlackPersonalSettings(userId, patch);
+        followFocus(userId);
+        return ok(c, SlackPersonalSettingsViewSchema, view);
       } catch (error) {
         rethrowPresenceError(error);
       }

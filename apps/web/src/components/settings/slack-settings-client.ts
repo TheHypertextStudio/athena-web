@@ -143,20 +143,20 @@ export interface SlackPrivacyOption {
 export const SLACK_PRIVACY_OPTIONS: readonly SlackPrivacyOption[] = [
   {
     value: 'generic',
-    ceilingLabel: 'Generic only',
-    personalLabel: 'Generic only',
+    ceilingLabel: 'Only “Focusing”',
+    personalLabel: 'Only “Focusing”',
     preview: 'Focusing',
   },
   {
     value: 'project',
-    ceilingLabel: 'Up to project name',
-    personalLabel: 'Up to project name',
+    ceilingLabel: 'Project name',
+    personalLabel: 'Project name',
     preview: 'Focusing · Project',
   },
   {
     value: 'task',
-    ceilingLabel: 'Allow task titles',
-    personalLabel: 'Exact task title',
+    ceilingLabel: 'Task title',
+    personalLabel: 'Task title',
     preview: 'Focusing · Task title',
   },
 ];

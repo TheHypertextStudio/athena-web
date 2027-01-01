@@ -11,8 +11,10 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { ConflictError, NotFoundError } from '../../error';
+import { deferAfterResponse } from '../../lib/after-response';
 import { finishTaskTimerStart, prepareTaskTimerStart } from '../../lib/task-state';
 import { emitTimerEvent } from '../../routes/event-emit';
+import { reconcileSlackFocus } from '../../services/slack/focus-sync';
 import { hydrateTimeRecords, type toTimeCategoryOut } from '../read-models';
 import { resolveTargetOrganization, type resolveTaskAnchor } from '../task-anchor';
 
@@ -214,4 +216,6 @@ export async function announceTimer(
     elapsedMs: record.measures.humanEffortMs,
     trackedLabel: label,
   });
+  // Every timer change passes through here, so this is where Slack status follows it.
+  deferAfterResponse('slack-focus-status', () => reconcileSlackFocus(options.userId));
 }

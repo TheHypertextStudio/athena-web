@@ -11,7 +11,7 @@
  * - Inline unfurl controls → `handleUnfurlAction`
  * - Inbound Events API events → `publishAppHome`, `handleSlackLinkShared`, and reaction capture
  */
-import { SlackApiError, type SlackClient } from '@docket/integrations';
+import type { SlackClient } from '@docket/integrations';
 
 import type { AutomationEvent } from '../../lib/automation/event';
 import {
@@ -24,8 +24,7 @@ import {
 } from '../../lib/slack-app';
 import {
   handleAnchorCardAction,
-  loadAnchorCardSnapshot,
-  postInitialAnchorCard,
+  type loadAnchorCardSnapshot,
   type HandleAnchorCardActionInput,
   type HandleAnchorCardActionResult,
   type PostInitialAnchorCardDeps,
@@ -51,7 +50,6 @@ import type {
   CreateAthenaDraftInput,
   SynthesizeHuddleInput,
 } from './athena-assistant';
-import { evaluateAnchorCardBroadcast, resolveUserBroadcastChoice } from './broadcast-policy';
 import {
   openQuickCaptureModal,
   parseQuickCaptureSubmission,
@@ -66,13 +64,22 @@ import {
   type SubmitQuickCaptureModalInput,
   type SubmitQuickCaptureModalResult,
 } from './capture';
+import {
+  canManageChannels,
+  CHANNEL_SETUP_CALLBACK_ID,
+  CHANNEL_SETUP_TARGET_ACTION,
+  submitChannelSetup,
+  suggestChannelTargets,
+} from './channel-setup';
 import { handleDocketCommand } from './commands';
+import { postQuickCaptureAnchorCard } from './router-card';
 import {
   asRecord,
   buildBroadcastSlot,
   defaultLoadCaptureOrgContext,
   defaultResolveBotClient,
   extractActionValue,
+  lookUpMessageLink,
   notifyEphemeral,
   parseShortcutEnvelope,
   parseSlackTsMs,
@@ -119,13 +126,6 @@ export { dispatchSlackAutomationEvent };
 
 /** Action ID used on Live Anchor Card overflow menus. */
 export const ANCHOR_CARD_OVERFLOW_ACTION_ID = 'docket_anchor_card_overflow';
-
-/** Slack error codes that mean the bot cannot post in the channel a message was captured from. */
-const CARD_UNREACHABLE_CODES: ReadonlySet<string> = new Set([
-  'channel_not_found',
-  'is_archived',
-  'not_in_channel',
-]);
 
 const APP_HOME_ACTION_ID_SET: ReadonlySet<string> = new Set(Object.values(APP_HOME_ACTION_IDS));
 const APP_HOME_MODAL_ID_SET: ReadonlySet<string> = new Set(Object.values(APP_HOME_MODAL_IDS));
@@ -242,15 +242,6 @@ interface BlockActionContext {
   readonly deps: SlackRouterDeps;
 }
 
-interface PostAnchorCardArgs {
-  readonly caller: SlackCaller;
-  readonly submission: QuickCaptureSubmission;
-  readonly submitted: SubmitQuickCaptureModalResult;
-  readonly client: SlackClient;
-  readonly receivedAt: Date;
-  readonly deps: SlackRouterDeps;
-}
-
 interface ViewSubmitContext {
   readonly view: Record<string, unknown>;
   readonly teamId: string;
@@ -359,10 +350,11 @@ async function dispatchMessageShortcut(
     await notifyEphemeral(client, env.channelId, env.slackUserId, msg);
     return { status: 200, body: { ok: false, message: msg } };
   }
-  const orgCtx = await (deps.loadCaptureOrgContext ?? defaultLoadCaptureOrgContext)(
-    caller,
-    env.channelId,
-  );
+  // Slack closes the form's trigger after 3 seconds, so look both up at once.
+  const [orgCtx, permalink] = await Promise.all([
+    (deps.loadCaptureOrgContext ?? defaultLoadCaptureOrgContext)(caller, env.channelId),
+    lookUpMessageLink(client, env),
+  ]);
   const { slot } = buildBroadcastSlot(env.channelName, orgCtx, {
     isThreadReply: env.threadTs !== env.messageTs,
     messageTimestampMs: parseSlackTsMs(env.messageTs, receivedAt.getTime()),
@@ -383,63 +375,16 @@ async function dispatchMessageShortcut(
       threadTs: env.threadTs,
       messageText: env.messageText,
       authorSlackUserId: env.authorSlackUserId,
+      permalink,
     },
     slackClient: client,
     channelBinding: orgCtx.channelBinding,
     workspaces: [{ id: caller.organizationId, label: orgCtx.organizationName }],
     teams: orgCtx.teams,
+    parents: orgCtx.boundParent ? [orgCtx.boundParent] : [],
     broadcastSlot: slot,
   });
   return { status: 200, body: { ok: opened.opened, handled: true } };
-}
-
-async function postQuickCaptureAnchorCard(args: PostAnchorCardArgs): Promise<void> {
-  const { caller, submission, submitted, client, receivedAt, deps } = args;
-  if (submitted.deduplicated) return;
-  const orgCtx = await (deps.loadCaptureOrgContext ?? defaultLoadCaptureOrgContext)(
-    caller,
-    submission.metadata.channelId,
-  );
-  const decision = evaluateAnchorCardBroadcast({
-    isPersonalWorkspace: orgCtx.isPersonalWorkspace,
-    visibility: 'public',
-    destinationOrganizationId: submitted.task.organizationId,
-    channelLinkedOrganizationId: orgCtx.isPersonalWorkspace ? null : caller.organizationId,
-    channelBroadcastMode: orgCtx.channelBinding?.broadcastMode ?? 'contextual',
-    channelIsBoundToDestination: orgCtx.channelBinding !== null,
-    isThreadReply: submission.metadata.threadTs !== submission.metadata.sourceMessageTs,
-    messageTimestampMs: parseSlackTsMs(submission.metadata.sourceMessageTs, receivedAt.getTime()),
-    nowMs: receivedAt.getTime(),
-    newerChannelMessageCount: 0,
-    recentBroadcastCount: orgCtx.recentBroadcastCount,
-    capturerActorId: caller.actorId,
-    assigneeActorId: submitted.task.assigneeId,
-    priority: submission.priority,
-  });
-  const broadcast = resolveUserBroadcastChoice(decision, submission.broadcastCard);
-  const snapshot = await (deps.loadAnchorSnapshot ?? loadAnchorCardSnapshot)({
-    organizationId: submitted.task.organizationId,
-    taskId: submitted.task.id,
-  });
-  if (!snapshot) return;
-  try {
-    await (deps.postAnchorCard ?? postInitialAnchorCard)(
-      {
-        organizationId: submitted.task.organizationId,
-        integrationId: submission.metadata.integrationId,
-        teamId: submission.metadata.teamId,
-        channelId: submission.metadata.channelId,
-        sourceMessageTs: submission.metadata.sourceMessageTs,
-        broadcast,
-        snapshot,
-        nowMs: receivedAt.getTime(),
-      },
-      { slackClient: client },
-    );
-  } catch (error) {
-    // The task is already saved. A channel the bot was never invited to just gets no card.
-    if (!(error instanceof SlackApiError && CARD_UNREACHABLE_CODES.has(error.code))) throw error;
-  }
 }
 
 async function handleAppHomeViewSubmit(
@@ -500,7 +445,33 @@ async function dispatchViewSubmission(
   const ctx: ViewSubmitContext = { view, teamId, slackUserId, callbackId, receivedAt, deps };
   if (APP_HOME_MODAL_ID_SET.has(callbackId)) return handleAppHomeViewSubmit(ctx);
   if (callbackId === QUICK_CAPTURE_CALLBACK_ID) return handleQuickCaptureViewSubmit(ctx);
+  if (callbackId === CHANNEL_SETUP_CALLBACK_ID) {
+    const caller = await (deps.resolveCaller ?? resolveSlackCaller)(teamId, slackUserId);
+    return caller ? submitChannelSetup(view, teamId, caller) : UNHANDLED_INTERACTION;
+  }
   return UNHANDLED_INTERACTION;
+}
+
+/** Answer a modal's search box as the person types. */
+async function dispatchBlockSuggestion(
+  payload: Record<string, unknown>,
+  deps: SlackRouterDeps,
+): Promise<SlackInteractionDispatchResult> {
+  const teamId = readNestedString(payload, 'team', 'id');
+  const slackUserId = readNestedString(payload, 'user', 'id');
+  const actionId = readString(payload, 'action_id');
+  const isChannelSetup = actionId === CHANNEL_SETUP_TARGET_ACTION;
+  if (!isChannelSetup && actionId !== QUICK_CAPTURE_ACTION_IDS.parentAction) {
+    return UNHANDLED_INTERACTION;
+  }
+  if (!teamId || !slackUserId) return UNHANDLED_INTERACTION;
+  const caller = await (deps.resolveCaller ?? resolveSlackCaller)(teamId, slackUserId);
+  const allowed = caller && (!isChannelSetup || (await canManageChannels(caller)));
+  if (!caller || !allowed) return { status: 200, body: { options: [] } };
+  const query = readString(payload, 'value') ?? '';
+  return isChannelSetup
+    ? suggestChannelTargets(caller.organizationId, query)
+    : suggestChannelTargets(caller.organizationId, query, ['project', 'program']);
 }
 
 /**
@@ -519,6 +490,7 @@ export async function routeSlackInteraction(
   if (type === 'message_action') {
     return dispatchMessageShortcut(input.payload, input.receivedAt, deps);
   }
+  if (type === 'block_suggestion') return dispatchBlockSuggestion(input.payload, deps);
   if (type === 'view_submission') {
     return dispatchViewSubmission(input.payload, input.receivedAt, deps);
   }

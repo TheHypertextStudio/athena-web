@@ -239,6 +239,7 @@ describe('Live Anchor Cards flush and completion', () => {
         chatPostMessage: mock.chatPostMessage.bind(mock),
         chatUpdate: mock.chatUpdate.bind(mock),
         chatPostEphemeral: mock.chatPostEphemeral.bind(mock),
+        chatGetPermalink: async () => ({ ok: true, permalink: '' }),
         reactionsAdd: async () => {
           throw new SlackApiError('reactions.add', 'already_reacted', 200);
         },
@@ -299,6 +300,7 @@ describe('Live Anchor Cards flush and completion', () => {
       // Non-already_reacted reaction errors propagate.
       const failingClient: SlackClient = {
         ...alreadyReactedClient,
+        chatGetPermalink: async () => ({ ok: true, permalink: '' }),
         reactionsAdd: async () => {
           throw new SlackApiError('reactions.add', 'channel_not_found', 200);
         },

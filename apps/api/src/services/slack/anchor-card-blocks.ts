@@ -386,7 +386,6 @@ export function buildAnchorCardBlocks(
         action_id: 'docket_anchor_card_overflow',
         options: [
           overflowOption('Assign to me', controlTokens.assignToMe),
-          overflowOption('Change status', controlTokens.changeStatus),
           overflowOption('Add to Today', controlTokens.addToToday),
           overflowOption('Start timer', controlTokens.startTimer),
         ],
@@ -445,6 +444,8 @@ export async function loadAnchorCardSnapshot(
       and(
         eq(task.id, ref.taskId),
         eq(task.organizationId, ref.organizationId),
+        // A card is visible to the whole channel, so private work never gets one or updates one.
+        eq(task.visibility, 'public'),
         isNull(task.archivedAt),
       ),
     )

@@ -4,8 +4,8 @@
  * `settings` — Org Settings → Connections → Slack.
  *
  * @remarks
- * Owns workspace-level Slack bot status, Focus privacy ceiling, and the public unfurl toggle, and
- * composes {@link SlackChannelBindingsSection} for channel-to-work-object bindings. Personal `xoxp-`
+ * Owns workspace-level Slack bot status, the Focus status limit, and the link preview switch, and
+ * composes {@link SlackChannelBindingsSection} for channels. Personal `xoxp-`
  * presence toggles live separately in {@link SlackPersonalSettingsSection}.
  */
 import { MessageSquare } from '@docket/ui/icons';
@@ -73,10 +73,10 @@ function OrgControlsBody({ view, disabled, onPatch }: OrgControlsBodyProps): JSX
       <SettingRow
         label={
           <label htmlFor={ceilingId} className="text-label-large text-on-surface">
-            Focus privacy ceiling
+            Most a status can show
           </label>
         }
-        description="Highest detail members may show in this Slack workspace. Org work defaults to this level."
+        description="The limit for everyone’s Slack status while they focus."
         trailing={
           <Select
             id={ceilingId}
@@ -96,11 +96,11 @@ function OrgControlsBody({ view, disabled, onPatch }: OrgControlsBodyProps): JSX
         }
       />
       <SettingRow
-        label="Public link previews"
-        description="Show Docket metadata when a linked workspace record is posted in a matching channel."
+        label="Link previews"
+        description="Show a preview when someone pastes a Docket link."
         trailing={
           <Switch
-            aria-label="Public link previews"
+            aria-label="Link previews"
             checked={view.settings.publicUnfurlEnabled}
             disabled={disabled}
             onCheckedChange={(checked) => {
@@ -130,13 +130,13 @@ function OrgSettingsFooter({ view, canManage }: OrgSettingsFooterProps): JSX.Ele
     return (
       <CardNote tone="muted">
         {canManage
-          ? 'Connect your Slack workspace to enable Anchor Cards, link previews, and capture defaults.'
-          : 'An org admin must connect Slack before workspace settings can be edited.'}
+          ? 'Connect your Slack workspace to change these settings.'
+          : 'An admin must connect Slack first.'}
       </CardNote>
     );
   }
   if (!canManage) {
-    return <CardNote tone="muted">Only org admins can change workspace Slack settings.</CardNote>;
+    return <CardNote tone="muted">Only admins can change these settings.</CardNote>;
   }
   return null;
 }
@@ -170,7 +170,7 @@ function OrgSettingsSkeleton(): JSX.Element {
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsSlack}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
-      description="Workspace bot connection for Anchor Cards, link previews, and capture defaults."
+      description="Save messages as tasks and preview Docket links in Slack."
       body="padded"
     >
       <Skeleton className="h-6 w-2/3" />
@@ -210,8 +210,8 @@ export function SlackOrgSettingsSection({
   const view = settingsQ.data;
   const isConnected = view.status === 'connected';
   const description = view.workspaceName
-    ? `Workspace bot for ${view.workspaceName}.`
-    : 'Workspace bot for Anchor Cards, link previews, and capture defaults.';
+    ? `Connected to ${view.workspaceName}.`
+    : 'Save messages as tasks and preview Docket links in Slack.';
 
   return (
     <div className="flex flex-col gap-6">

@@ -100,6 +100,7 @@ function cmd(
     text,
     teamId,
     channelId,
+    channelName: 'general',
     userId,
     triggerId: 'trg-1',
     responseUrl: 'https://hooks.slack.test/response',
@@ -107,16 +108,14 @@ function cmd(
 }
 
 describe('parseDocketCommand', () => {
-  it('parses all 6 subcommands, help, invalid focus duration, and unknown tokens', () => {
+  it('parses all 6 subcommands, help, channel, and unknown tokens', () => {
     expect(parseDocketCommand('capture Ship release notes')).toEqual({
       subcommand: 'capture',
       title: 'Ship release notes',
     });
     expect(parseDocketCommand('now')).toEqual({ subcommand: 'now' });
-    expect(parseDocketCommand('focus')).toEqual({ subcommand: 'focus', minutes: 25 });
-    expect(parseDocketCommand('focus 45')).toEqual({ subcommand: 'focus', minutes: 45 });
-    expect(parseDocketCommand('focus 2')).toEqual({ subcommand: 'invalid_focus' });
-    expect(parseDocketCommand('focus abc')).toEqual({ subcommand: 'invalid_focus' });
+    expect(parseDocketCommand('focus')).toEqual({ subcommand: 'focus' });
+    expect(parseDocketCommand('focus 45')).toEqual({ subcommand: 'focus' });
     expect(parseDocketCommand('pause')).toEqual({ subcommand: 'pause' });
     expect(parseDocketCommand('done')).toEqual({ subcommand: 'done' });
     expect(parseDocketCommand('link')).toEqual({ subcommand: 'link' });
@@ -189,11 +188,11 @@ describe('handleDocketCommand', () => {
     expect(idleNow.text).toContain('No timer running');
 
     const started = await handleDocketCommand(
-      cmd(ws.teamId, ws.slackUserId, 'focus 30', 'C-PUB'),
+      cmd(ws.teamId, ws.slackUserId, 'focus', 'C-PUB'),
       opts,
     );
     expect(started.responseType).toBe('ephemeral');
-    expect(started.text).toContain('Focus started for 30m');
+    expect(started.text).toContain('Focus timer started');
 
     const activeNow = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'now', 'C-PUB'), {
       now: new Date(now.getTime() + 5 * 60_000),
@@ -217,20 +216,14 @@ describe('handleDocketCommand', () => {
     expect(doneAfterPause.text).toContain('No active timer');
 
     // Start again and stop directly with /docket done
-    await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'focus 15', 'C-PUB'), opts);
+    await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'focus', 'C-PUB'), opts);
     const done = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'done', 'C-PUB'), opts);
     expect(done.responseType).toBe('ephemeral');
     expect(done.text).toContain('Stopped');
   });
 
-  it('handles invalid focus, unknown commands, empty capture, missing landing, and caught errors', async () => {
+  it('handles unknown commands, empty capture, missing landing, and caught errors', async () => {
     const ws = await seedCommandCaller('edges');
-
-    expect(parseDocketCommand('focus 241')).toEqual({ subcommand: 'invalid_focus' });
-
-    const invalidFocus = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, 'focus 999'));
-    expect(invalidFocus.responseType).toBe('ephemeral');
-    expect(invalidFocus.text).toContain('between 5 and 240 minutes');
 
     const unknown = await handleDocketCommand(cmd(ws.teamId, ws.slackUserId, '<!channel>'));
     expect(unknown.responseType).toBe('ephemeral');

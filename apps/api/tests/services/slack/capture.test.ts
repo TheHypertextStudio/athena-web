@@ -349,6 +349,9 @@ describe('submitQuickCaptureModal', () => {
     expect(String(first.task.description)).toContain('docket:external');
     expect(String(first.task.description)).toContain('[channel]');
     expect(first.attachment.kind).toBe('slack_thread');
+    // The resource row reads as the message that was saved, without Slack's control tokens.
+    expect(first.attachment.title).toContain('Confirm vendor booth manifest');
+    expect(first.attachment.title).not.toContain('<!');
     expect(first.attachment.externalId).toBe('T123:C456:1700000000.000100');
     expect(first.captureMetadata.shouldBroadcast).toBe(true);
     expect(store.dailyPlanItems).toHaveLength(1);

@@ -36,7 +36,7 @@ features:
     - command: /docket
       url: https://<api-host>/internal/integrations/slack/commands
       description: Capture work, check today's focus, and run a Focus timer in Docket.
-      usage_hint: '[capture [title] | now | focus [minutes] | pause | done | link]'
+      usage_hint: '[capture [title] | now | focus | pause | done | link | channel]'
       should_escape: false
   unfurl_domains:
     - <web-host>
@@ -46,7 +46,7 @@ oauth_config:
   scopes:
     bot:
       - commands # /docket slash command and Create in Docket message shortcut
-      - chat:write # Task cards, private link previews, and direct messages
+      - chat:write # Task cards, private link previews, and context requests
       - reactions:write # Checkmark on the captured message when its task is done
       - links:read # Detect pasted Docket URLs via link_shared
       - links:write # Permission-safe channel and ephemeral link unfurling (chat.unfurl)
@@ -65,6 +65,8 @@ settings:
   interactivity:
     is_enabled: true
     request_url: https://<api-host>/internal/integrations/slack/interactions
+    # Serves the search box in `/docket channel`.
+    message_menu_options_url: https://<api-host>/internal/integrations/slack/interactions
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false

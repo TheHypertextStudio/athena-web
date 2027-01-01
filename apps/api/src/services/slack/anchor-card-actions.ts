@@ -7,6 +7,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { diffTaskFields, recordTaskChanges, resolveTaskChangeLabels } from '../../lib/task-audit';
 import { setTaskState } from '../../lib/task-state';
+import { enqueueSearchUpsert } from '../../search/write-through';
 import { assertTaskCapability, buildTaskViewFilter } from '../../routes/task-helpers';
 import { createTimeRecord } from '../../time/commands';
 import { resolveHubId } from '../daily-plan/service';
@@ -198,6 +199,7 @@ async function applyAssignToMe(
     actorId: ctx.actorId,
     changes,
   });
+  await enqueueSearchUpsert(ctx.control.organizationId, 'task', ctx.target.id);
   await ctx.schedule({
     organizationId: ctx.control.organizationId,
     taskId: ctx.target.id,

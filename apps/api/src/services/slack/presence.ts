@@ -16,7 +16,7 @@
  *   Docket's canonical Work Schedule.
  */
 import { db, type Database } from '@docket/db';
-import type { SlackClient } from '@docket/integrations';
+import { SlackApiError, type SlackClient } from '@docket/integrations';
 
 import {
   clampPrivacyLevel,
@@ -328,6 +328,19 @@ function buildClearedRecord(
   };
 }
 
+/**
+ * End the Do Not Disturb snooze, treating one the person already ended as done.
+ *
+ * @param client - Slack client holding the person's own grant.
+ */
+export async function endSnoozeIfActive(client: SlackClient): Promise<void> {
+  try {
+    await client.dndEndSnooze();
+  } catch (error) {
+    if (!(error instanceof SlackApiError && error.code === 'snooze_not_active')) throw error;
+  }
+}
+
 /** Explicitly clear Slack status and end DND snooze when a Focus session pauses or completes. */
 export async function syncFocusPresenceClear(
   input: SyncFocusPresenceClearInput,
@@ -339,7 +352,7 @@ export async function syncFocusPresenceClear(
     await input.client.usersProfileSet({
       profile: { statusText: '', statusEmoji: '', statusExpiration: 0 },
     });
-    if (shouldEndDnd) await input.client.dndEndSnooze();
+    if (shouldEndDnd) await endSnoozeIfActive(input.client);
   } catch (error) {
     throw toPresenceSyncError(error);
   }

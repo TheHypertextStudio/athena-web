@@ -22,6 +22,7 @@ import {
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../../error';
+import { deriveCaptureTitle } from '../../lib/capture-title';
 import { stripSlackControlTokens, wrapUntrustedSlackContent } from '../../lib/slack-untrusted';
 import { recordTaskChanges } from '../../lib/task-audit';
 import { resolveLandingTarget } from '../../lib/task-landing';
@@ -62,6 +63,11 @@ function cleanSnippet(text: string): string {
   const collapsed = stripSlackControlTokens(text).replace(/\s+/g, ' ').trim();
   if (collapsed.length <= MAX_SNIPPET_CHARS) return collapsed;
   return `${collapsed.slice(0, MAX_SNIPPET_CHARS - 1).trimEnd()}…`;
+}
+
+/** Name the resource after what the message says, or after the channel when it has no text. */
+function threadResourceTitle(text: string, channelName: string): string {
+  return deriveCaptureTitle(stripSlackControlTokens(text)) || `#${channelName} thread`;
 }
 
 function buildCaptureMetadata(
@@ -358,7 +364,7 @@ async function createCapturedTaskAndAttachment(
       subjectType: 'task',
       subjectId: createdTask.id,
       kind: 'slack_thread',
-      title: `#${metadata.channelName} thread`,
+      title: threadResourceTitle(metadata.sourceMessageText, metadata.channelName),
       url: metadata.permalink,
       sourceIntegrationId: metadata.integrationId,
       externalId: threadExternalId,

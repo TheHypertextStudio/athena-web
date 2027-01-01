@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { resolveTaskStatus } from '../../lib/work-status';
 import { assertTaskCapability, buildTaskViewFilter } from '../../routes/task-helpers';
 import { createTimeRecord } from '../../time/service';
+import { enqueueSearchUpsert } from '../../search/write-through';
 
 const UNFURL_CONTROL_TTL_MS = 7 * 24 * 60 * 60_000;
 
@@ -187,6 +188,7 @@ async function applyAssignAction(
 ): Promise<HandleUnfurlActionResult> {
   await assertTaskCapability(token.organizationId, caller.actorId, taskRow, 'assign', database);
   await database.update(task).set({ assigneeId: caller.actorId }).where(eq(task.id, taskRow.id));
+  await enqueueSearchUpsert(token.organizationId, 'task', taskRow.id);
   return { ok: true, action: 'assign_to_me', message: 'Assigned this task to you.' };
 }
 
@@ -222,6 +224,7 @@ async function applyStatusAction(
       canceledAt: transition.canceledAt,
     })
     .where(eq(task.id, taskRow.id));
+  await enqueueSearchUpsert(token.organizationId, 'task', taskRow.id);
   return { ok: true, action: 'change_status', message: `Updated status to ${transition.state}.` };
 }
 

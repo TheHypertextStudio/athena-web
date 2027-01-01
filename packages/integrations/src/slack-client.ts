@@ -52,8 +52,10 @@ import {
   type SlackEventAuthorizationsListOutput,
   type SlackFunctionsCompleteErrorInput,
   type SlackFunctionsCompleteSuccessInput,
+  type SlackGetPermalinkInput,
   type SlackOAuthExchangeInput,
   type SlackOkOutput,
+  type SlackPermalinkOutput,
   type SlackPostEphemeralInput,
   type SlackPostEphemeralOutput,
   type SlackPostMessageInput,
@@ -144,6 +146,14 @@ export class RealSlackClient implements SlackClient {
       }),
     );
     return { ok: true, messageTs: body.message_ts ?? '' };
+  }
+
+  /** Call `chat.getPermalink`, which needs no scope. */
+  async chatGetPermalink(input: SlackGetPermalinkInput): Promise<SlackPermalinkOutput> {
+    const body = await this.run('chat.getPermalink', () =>
+      this.web.chat.getPermalink({ channel: input.channel, message_ts: input.messageTs }),
+    );
+    return { ok: true, permalink: body.permalink ?? '' };
   }
 
   /** Call `reactions.add`. */
@@ -447,6 +457,13 @@ export class MockSlackClient implements SlackClient {
     this.calls.push({ method: 'chat.postEphemeral', payload: input });
     this.sequence += 1;
     return { ok: true, messageTs: `1700000${String(this.sequence).padStart(3, '0')}.000200` };
+  }
+
+  /** Record `chat.getPermalink` and answer with a deterministic address. */
+  async chatGetPermalink(input: SlackGetPermalinkInput): Promise<SlackPermalinkOutput> {
+    this.calls.push({ method: 'chat.getPermalink', payload: input });
+    const message = input.messageTs.replace('.', '');
+    return { ok: true, permalink: `https://slack.com/archives/${input.channel}/p${message}` };
   }
 
   /** Record and acknowledge `reactions.add`. */

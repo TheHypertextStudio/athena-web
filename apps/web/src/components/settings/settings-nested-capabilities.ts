@@ -75,8 +75,9 @@ export const NESTED_SETTINGS_CAPABILITIES: readonly AppCapability[] = [
   {
     id: 'settings:personal:connections:slack',
     label: 'Slack',
-    description: 'Connect Slack for Anchor Cards, link previews, Quick Capture, and Focus status.',
-    aliases: ['slack connection', 'slack presence', 'slack bot'],
+    description:
+      'Save Slack messages as tasks, preview Docket links, and show Focus in your status.',
+    aliases: ['slack connection', 'slack presence', 'slack status', 'slack bot'],
     icon: connectionsIcon,
     breadcrumb: ['Settings', 'Connections'],
     scope: 'global',
@@ -86,8 +87,8 @@ export const NESTED_SETTINGS_CAPABILITIES: readonly AppCapability[] = [
   {
     id: 'settings:workspace:connections:slack',
     label: 'Slack',
-    description: 'Connect Slack and manage channel bindings for the current workspace.',
-    aliases: ['slack connection', 'channel bindings', 'slack bot'],
+    description: 'Connect Slack and choose where its channels save messages.',
+    aliases: ['slack connection', 'slack channels', 'slack bot'],
     icon: connectionsIcon,
     breadcrumb: ['Settings', 'Connections'],
     scope: 'workspace',

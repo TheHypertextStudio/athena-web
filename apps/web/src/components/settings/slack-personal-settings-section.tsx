@@ -5,8 +5,7 @@
  *
  * @remarks
  * Owns the caller's personal `xoxp-` Slack grant status, Focus status and DND snooze toggles,
- * Focus privacy level bounded by the organization ceiling, personal-workspace title disclosure
- * opt-in, and Work Schedule and saved Places sync toggle.
+ * what the status shows within the workspace limit, and the personal-work naming opt-in.
  */
 import { MessageSquare } from '@docket/ui/icons';
 import { Badge, Button, DecorativeIcon, Select, Skeleton, Switch } from '@docket/ui/primitives';
@@ -55,16 +54,16 @@ function PersonalPrivacyRow({
   const ceilingRank = SLACK_PRIVACY_RANK[view.orgCeiling];
   const ceilingLabel =
     SLACK_PRIVACY_OPTIONS.find((option) => option.value === view.orgCeiling)?.ceilingLabel ??
-    'Up to project name';
+    'Project name';
 
   return (
     <SettingRow
       label={
         <label htmlFor={privacyId} className="text-label-large text-on-surface">
-          Focus status detail
+          What your status shows
         </label>
       }
-      description={`Limited by workspace ceiling (${ceilingLabel}). Options above that limit stay unavailable.`}
+      description={`Your workspace allows up to: ${ceilingLabel.toLowerCase()}.`}
       trailing={
         <Select
           id={privacyId}
@@ -78,13 +77,13 @@ function PersonalPrivacyRow({
             });
           }}
         >
-          <option value={DEFAULT_OPTION_VALUE}>Workspace default ({ceilingLabel})</option>
+          <option value={DEFAULT_OPTION_VALUE}>Workspace default</option>
           {SLACK_PRIVACY_OPTIONS.map((option) => {
             const blocked = SLACK_PRIVACY_RANK[option.value] > ceilingRank;
             return (
               <option key={option.value} value={option.value} disabled={blocked}>
                 {option.personalLabel}
-                {blocked ? ' (blocked by org)' : ''}
+                {blocked ? ' (not allowed)' : ''}
               </option>
             );
           })}
@@ -106,11 +105,11 @@ function PersonalFocusRows({ view, disabled, onPatch }: PersonalFocusRowsProps):
   return (
     <>
       <SettingRow
-        label="Focus status sync"
-        description="Set your Slack status with an expiration timestamp when an Immersive Focus session or pinned timebox starts."
+        label="Show Focus in your status"
+        description="While a timer runs in Docket, for up to 2 hours."
         trailing={
           <Switch
-            aria-label="Focus status sync"
+            aria-label="Show Focus in your status"
             checked={view.settings.focusStatusEnabled}
             disabled={disabled}
             onCheckedChange={(checked) => {
@@ -120,11 +119,11 @@ function PersonalFocusRows({ view, disabled, onPatch }: PersonalFocusRowsProps):
         }
       />
       <SettingRow
-        label="Do Not Disturb during Focus"
-        description="Snooze Slack notifications for the duration of Focus sessions and end snooze on pause or completion."
+        label="Pause notifications"
+        description="Turn on Do Not Disturb while a timer runs."
         trailing={
           <Switch
-            aria-label="Do Not Disturb during Focus"
+            aria-label="Pause notifications"
             checked={view.settings.dndEnabled}
             disabled={detailDisabled}
             onCheckedChange={(checked) => {
@@ -135,11 +134,11 @@ function PersonalFocusRows({ view, disabled, onPatch }: PersonalFocusRowsProps):
       />
       <PersonalPrivacyRow view={view} detailDisabled={detailDisabled} onPatch={onPatch} />
       <SettingRow
-        label="Show personal task titles"
-        description="Personal workspace tasks default to Focusing. Turn this on to share their project or task name in Slack."
+        label="Show personal task names"
+        description="Otherwise personal work shows as “Focusing”."
         trailing={
           <Switch
-            aria-label="Show personal task titles"
+            aria-label="Show personal task names"
             checked={view.settings.allowPersonalTitles}
             disabled={detailDisabled}
             onCheckedChange={(checked) => {
@@ -155,38 +154,18 @@ function PersonalFocusRows({ view, disabled, onPatch }: PersonalFocusRowsProps):
 interface PersonalOtherRowsProps {
   readonly view: SlackPersonalSettingsView;
   readonly disabled: boolean;
-  readonly onPatch: (patch: SlackPersonalSettingsPatch) => void;
   readonly onTogglePause: (paused: boolean) => void;
 }
 
-function PersonalOtherRows({
-  view,
-  disabled,
-  onPatch,
-  onTogglePause,
-}: PersonalOtherRowsProps): JSX.Element {
+function PersonalOtherRows({ view, disabled, onTogglePause }: PersonalOtherRowsProps): JSX.Element {
   return (
     <>
       <SettingRow
-        label="Work schedule and Places sync"
-        description="Project dated days off and active saved Places to Slack status. Edits in Slack never alter Docket."
-        trailing={
-          <Switch
-            aria-label="Work schedule and Places sync"
-            checked={view.settings.workScheduleSyncEnabled}
-            disabled={disabled}
-            onCheckedChange={(checked) => {
-              onPatch({ workScheduleSyncEnabled: checked });
-            }}
-          />
-        }
-      />
-      <SettingRow
-        label="Pause presence sync"
+        label="Pause status updates"
         description={
           view.settings.paused
-            ? 'Outward status updates are paused.'
-            : 'Temporarily stop status updates and clear any active Focus status.'
+            ? 'Docket isn’t updating your status.'
+            : 'Clears your Focus status until you resume.'
         }
         trailing={
           <Button
@@ -198,7 +177,7 @@ function PersonalOtherRows({
               onTogglePause(!view.settings.paused);
             }}
           >
-            {view.settings.paused ? 'Resume sync' : 'Pause sync'}
+            {view.settings.paused ? 'Resume' : 'Pause'}
           </Button>
         }
       />
@@ -254,12 +233,7 @@ function PersonalSettingsFooter({ view }: PersonalSettingsFooterProps): JSX.Elem
     );
   }
   if (!view.hasPersonalLink) {
-    return (
-      <CardNote tone="muted">
-        Link your personal Slack account to sync Focus status, DND snooze, and Work Schedule
-        changes.
-      </CardNote>
-    );
+    return <CardNote tone="muted">Link your Slack account to show Focus in your status.</CardNote>;
   }
   return null;
 }
@@ -269,7 +243,7 @@ function PersonalSettingsSkeleton(): JSX.Element {
     <SettingsGroup
       capability={SETTINGS_NODES.connectedAccountsSlackPresence}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
-      description="Sync Immersive Focus, Work Schedule, and saved Places to your Slack status."
+      description="Show when you’re focusing in your Slack status."
       body="padded"
     >
       <Skeleton className="h-6 w-2/3" />
@@ -317,8 +291,8 @@ export function SlackPersonalSettingsSection({
   const isLinked = view.hasPersonalLink && view.status !== 'error';
   const disabled = !isLinked || update.isPending || pauseMutation.isPending;
   const description = view.workspaceName
-    ? `Personal link for ${view.workspaceName}.`
-    : 'Sync Immersive Focus, Work Schedule, and saved Places to your Slack status.';
+    ? `Linked to ${view.workspaceName}.`
+    : 'Show when you’re focusing in your Slack status.';
 
   return (
     <SettingsGroup
@@ -341,9 +315,6 @@ export function SlackPersonalSettingsSection({
           <PersonalOtherRows
             view={view}
             disabled={disabled}
-            onPatch={(patch) => {
-              update.mutate(patch);
-            }}
             onTogglePause={(paused) => {
               pauseMutation.mutate(paused);
             }}

@@ -266,6 +266,10 @@ async function syncOnePendingCard(
       integrationId: card.integrationId,
       teamId: card.teamId,
     });
+    if (snapshot.stateCategory === 'completed') {
+      await completeAnchorCard({ card, snapshot, nowMs }, { slackClient: client, database });
+      return 'updated';
+    }
     const controlTokens = buildAnchorCardControlTokens(
       {
         organizationId: card.organizationId,

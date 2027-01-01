@@ -29,7 +29,7 @@ export function SlackConnectionRow({ href }: SlackConnectionRowProps): JSX.Eleme
     <SettingsGroup capability={SETTINGS_NODES.connectionsSlackEntry} body="rows">
       <SettingRow
         label="Slack"
-        description="Connect Slack for Anchor Cards, link previews, Quick Capture, and Focus status."
+        description="Save Slack messages as tasks, preview Docket links, and show Focus in your status."
         href={href}
       />
     </SettingsGroup>

@@ -13,7 +13,7 @@
  * - `POST /commands` — verifies Slack's `v0=` HMAC-SHA256 signature over the raw body and
  *   delegates `/docket` slash commands to the Wave 2 command handler seam.
  */
-import { account, db, integration } from '@docket/db';
+import { account, db, integration, slackPresenceState } from '@docket/db';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -133,6 +133,7 @@ function parseCommandPayload(rawBody: string): SlackCommandPayload | null {
     text: params.get('text') ?? '',
     teamId,
     channelId,
+    channelName: params.get('channel_name') ?? '',
     userId,
     triggerId: params.get('trigger_id') ?? '',
     responseUrl: params.get('response_url') ?? '',
@@ -154,6 +155,35 @@ async function preserveExistingBotGrant(
       },
     })
     .where(eq(integration.id, row.id));
+}
+
+/** The workspace and member a person's grant names. */
+interface SlackMemberGrant {
+  readonly teamId: string;
+  readonly slackUserId: string;
+}
+
+/**
+ * Remember which Slack workspace a person linked. Their settings and Focus status are found
+ * through this row.
+ */
+async function recordSlackLink(
+  row: typeof integration.$inferSelect,
+  userId: string,
+  grant: SlackMemberGrant,
+): Promise<void> {
+  const fields = {
+    organizationId: row.organizationId,
+    integrationId: row.id,
+    slackUserId: grant.slackUserId,
+  };
+  await db
+    .insert(slackPresenceState)
+    .values({ userId, teamId: grant.teamId, ...fields })
+    .onConflictDoUpdate({
+      target: [slackPresenceState.userId, slackPresenceState.teamId],
+      set: fields,
+    });
 }
 
 async function persistSlackGrant(
@@ -180,6 +210,7 @@ async function persistSlackGrant(
       grant.accessToken,
       grant.scope,
     );
+    await recordSlackLink(row, decoded.userId, grant);
   }
 
   if (!isBotOnly && row.connection.credentialsRef?.startsWith('account:slack:bot:')) {
@@ -284,6 +315,8 @@ const integrationsSlack = new Hono()
     const command = parseCommandPayload(rawBody);
     if (!command) return c.json({ error: 'invalid command payload' }, 400);
     const result = await dispatchSlackCommand(command);
+    // An empty reply is how Slack is told there is nothing to post, as when a modal opened.
+    if (!result.text && !result.blocks) return c.body(null, 200);
     return c.json({
       response_type: result.responseType ?? 'ephemeral',
       text: result.text,

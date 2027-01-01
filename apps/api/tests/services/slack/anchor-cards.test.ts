@@ -140,7 +140,6 @@ describe('Live Anchor Cards', () => {
       };
       expect(overflow.options.map((opt) => opt.text.text)).toEqual([
         'Assign to me',
-        'Change status',
         'Add to Today',
         'Start timer',
       ]);

@@ -1,14 +1,15 @@
 'use client';
 
 /**
- * `settings` — Org Settings → Connections → Slack channel bindings.
+ * `settings` — Org Settings → Connections → Slack channels.
  *
  * @remarks
- * Lets org admins bind one Slack channel to one Project, Initiative, Program, or Team and choose
- * the Anchor Card broadcast mode (`Contextual (default)`, `Always broadcast`, `Always thread`).
+ * Lists the channels already set up and lets an admin change where their cards appear or remove
+ * them. A channel is added from inside it with `/docket channel`, which is how Docket learns which
+ * channel it is without asking anyone to type an ID.
  */
 import { MessageSquare, Trash2 } from '@docket/ui/icons';
-import { Badge, Button, DecorativeIcon, Select, Skeleton } from '@docket/ui/primitives';
+import { Button, DecorativeIcon, Select, Skeleton } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
 import { type JSX, useId } from 'react';
 
@@ -19,16 +20,13 @@ import { CardNote } from './card-note';
 import { SettingRow } from './setting-row';
 import { SETTINGS_NODES } from './settings-capabilities';
 import { SettingsGroup } from './settings-group';
-import { AddBindingForm } from './slack-channel-binding-form';
 import {
   BROADCAST_MODE_OPTIONS,
   listBindingsQuery,
-  listTargetsQuery,
   putBinding,
   removeBinding,
   slackBindingQueryKeys,
   type BindingBroadcastMode,
-  type BindingTargetOption,
   type BindingView,
   type ChannelActionVars,
   type UpsertBindingPayload,
@@ -52,7 +50,7 @@ interface BindingRowProps {
 
 function buildUpdatePayload(
   binding: BindingView,
-  overrides: Partial<Pick<UpsertBindingPayload, 'broadcastMode'>>,
+  broadcastMode: BindingBroadcastMode,
 ): UpsertBindingPayload {
   return {
     teamId: binding.teamId,
@@ -60,9 +58,19 @@ function buildUpdatePayload(
     channelName: binding.channelName,
     targetKind: binding.targetKind,
     targetId: binding.targetId,
-    broadcastMode: overrides.broadcastMode ?? binding.broadcastMode,
+    broadcastMode,
     canvasEnabled: binding.canvasEnabled,
   };
+}
+
+/** Slack withholds a private channel's name, so the row says what it is and links to it. */
+function channelTitle(binding: BindingView): string {
+  return binding.channelName === 'privategroup' ? 'Private channel' : `#${binding.channelName}`;
+}
+
+function channelUrl(binding: BindingView): string {
+  const query = new URLSearchParams({ channel: binding.channelId, team: binding.teamId });
+  return `https://slack.com/app_redirect?${query.toString()}`;
 }
 
 function BindingRowControls({
@@ -77,19 +85,15 @@ function BindingRowControls({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <label htmlFor={modeId} className="sr-only">
-        Anchor Card broadcast mode for #{binding.channelName}
+        Where task cards appear for {channelTitle(binding)}
       </label>
       <Select
         id={modeId}
         value={binding.broadcastMode}
         disabled={!canManage || busy}
-        className="w-44"
+        className="w-72"
         onChange={(event) => {
-          onUpdate(
-            buildUpdatePayload(binding, {
-              broadcastMode: event.target.value as BindingBroadcastMode,
-            }),
-          );
+          onUpdate(buildUpdatePayload(binding, event.target.value as BindingBroadcastMode));
         }}
       >
         {BROADCAST_MODE_OPTIONS.map((option) => (
@@ -104,7 +108,7 @@ function BindingRowControls({
           variant="ghost"
           controlSize="sm"
           disabled={busy}
-          aria-label={`Remove binding for #${binding.channelName}`}
+          aria-label={`Remove ${channelTitle(binding)}`}
           onClick={() => {
             onRemove({ channelId: binding.channelId, teamId: binding.teamId });
           }}
@@ -121,16 +125,45 @@ function BindingRow(props: BindingRowProps): JSX.Element {
   return (
     <SettingRow
       label={
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-label-large text-on-surface font-mono">#{binding.channelName}</span>
-          <Badge variant="secondary">
-            {binding.targetLabel}: {binding.targetName}
-          </Badge>
-        </div>
+        <a
+          href={channelUrl(binding)}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="text-label-large text-on-surface wrap-anywhere hover:underline"
+        >
+          {channelTitle(binding)}
+        </a>
       }
-      description="Pre-fills Quick Capture destination and controls Anchor Card placement for this channel."
+      description={`Saves to ${binding.targetLabel.toLowerCase()} “${binding.targetName}”`}
       trailingLayout="stacked-on-narrow"
       trailing={<BindingRowControls {...props} />}
+    />
+  );
+}
+
+interface AddChannelRowProps {
+  readonly teamId: string | null;
+}
+
+/** How to add a channel, with the way into Slack where it is done. */
+function AddChannelRow({ teamId }: AddChannelRowProps): JSX.Element {
+  return (
+    <SettingRow
+      label="Add a channel"
+      description="In that Slack channel, type /docket channel."
+      trailing={
+        teamId ? (
+          <Button asChild variant="secondary" controlSize="sm">
+            <a
+              href={`https://app.slack.com/client/${encodeURIComponent(teamId)}`}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Open Slack
+            </a>
+          </Button>
+        ) : null
+      }
     />
   );
 }
@@ -140,7 +173,6 @@ function BindingsSkeleton(): JSX.Element {
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsSlackBindings}
       icon={<DecorativeIcon icon={MessageSquare} />}
-      description="Bind Slack channels to a Project, Initiative, Program, or Team."
       body="rows"
     >
       <div className="flex flex-col gap-3 p-4">
@@ -151,59 +183,13 @@ function BindingsSkeleton(): JSX.Element {
   );
 }
 
-interface BindingsListBodyProps {
-  readonly bindings: readonly BindingView[];
-  readonly targets: readonly BindingTargetOption[];
-  readonly teamId: string | null;
-  readonly canManage: boolean;
-  readonly busy: boolean;
-  readonly onUpsert: (body: UpsertBindingPayload) => void;
-  readonly onRemove: (vars: ChannelActionVars) => void;
-}
-
-function BindingsListBody({
-  bindings,
-  targets,
-  teamId,
-  canManage,
-  busy,
-  onUpsert,
-  onRemove,
-}: BindingsListBodyProps): JSX.Element {
-  return (
-    <>
-      {bindings.length === 0 ? (
-        <SettingRow
-          label="No channels bound yet"
-          description="Bind a Slack channel below to pre-select its destination in Quick Capture and manage Anchor Card placement."
-        />
-      ) : (
-        bindings.map((binding) => (
-          <BindingRow
-            key={binding.id}
-            binding={binding}
-            canManage={canManage}
-            busy={busy}
-            onUpdate={onUpsert}
-            onRemove={onRemove}
-          />
-        ))
-      )}
-      {canManage ? (
-        <AddBindingForm targets={targets} defaultTeamId={teamId} busy={busy} onSubmit={onUpsert} />
-      ) : null}
-    </>
-  );
-}
-
-/** Org Settings → Connections → Slack channel bindings panel. */
+/** Org Settings → Connections → Slack channels panel. */
 export function SlackChannelBindingsSection({
   orgId,
   canManage,
 }: SlackChannelBindingsSectionProps): JSX.Element {
   const qc = useQueryClient();
   const bindingsQ = useApiQuery(listBindingsQuery(orgId));
-  const targetsQ = useApiQuery(listTargetsQuery(orgId));
   const invalidate = (): void => {
     void qc.invalidateQueries({ queryKey: slackBindingQueryKeys.list(orgId) });
   };
@@ -215,7 +201,7 @@ export function SlackChannelBindingsSection({
     mutationFn: (vars: ChannelActionVars) => removeBinding(orgId, vars),
     onSuccess: invalidate,
   });
-  if (bindingsQ.isPending || targetsQ.isPending) return <BindingsSkeleton />;
+  if (bindingsQ.isPending) return <BindingsSkeleton />;
   if (bindingsQ.isError) {
     return (
       <SettingsGroup
@@ -223,40 +209,39 @@ export function SlackChannelBindingsSection({
         icon={<DecorativeIcon icon={MessageSquare} />}
         body="padded"
       >
-        <QueryLoadFailure size="panel" title="Channel bindings" query={bindingsQ} />
+        <QueryLoadFailure size="panel" title="Slack channels" query={bindingsQ} />
       </SettingsGroup>
     );
   }
 
   const { bindings, teamId } = bindingsQ.data;
-  const targets: readonly BindingTargetOption[] = targetsQ.data?.targets ?? [];
   const busy = upsertMutation.isPending || deleteMutation.isPending;
 
   return (
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsSlackBindings}
       icon={<DecorativeIcon icon={MessageSquare} />}
-      description="Each Slack channel binds to one Docket work object for Quick Capture defaults and Anchor Card placement."
+      description="Where messages saved from a channel go."
       body="rows"
       footer={
-        canManage ? null : (
-          <CardNote tone="muted">Only org admins can add or edit Slack channel bindings.</CardNote>
-        )
+        canManage ? null : <CardNote tone="muted">Only admins can change Slack channels.</CardNote>
       }
     >
-      <BindingsListBody
-        bindings={bindings}
-        targets={targets}
-        teamId={teamId}
-        canManage={canManage}
-        busy={busy}
-        onUpsert={(body) => {
-          upsertMutation.mutate(body);
-        }}
-        onRemove={(vars) => {
-          deleteMutation.mutate(vars);
-        }}
-      />
+      {bindings.map((binding) => (
+        <BindingRow
+          key={binding.id}
+          binding={binding}
+          canManage={canManage}
+          busy={busy}
+          onUpdate={(body) => {
+            upsertMutation.mutate(body);
+          }}
+          onRemove={(vars) => {
+            deleteMutation.mutate(vars);
+          }}
+        />
+      ))}
+      {canManage ? <AddChannelRow teamId={teamId} /> : null}
     </SettingsGroup>
   );
 }

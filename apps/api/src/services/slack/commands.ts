@@ -5,10 +5,11 @@
  * Supports the six settled subcommands plus `help`:
  * - `/docket capture [title]`
  * - `/docket now`
- * - `/docket focus [minutes]`
+ * - `/docket focus`
  * - `/docket pause`
  * - `/docket done`
  * - `/docket link`
+ * - `/docket channel`
  * - `/docket help`
  *
  * Personal commands always respond with `responseType: 'ephemeral'` when invoked inside shared
@@ -24,28 +25,28 @@ import { webAppOrigin } from '../../lib/github-app';
 import { appProvenance, runWithProvenance } from '../../lib/provenance/context';
 import { recordCreatedRow } from '../../lib/provenance/record-created';
 import { sanitizeSlackMrkdwn } from '../../lib/slack-untrusted';
-import { resolveLandingTarget } from '../../lib/task-landing';
+import { resolveCurrentCycleId } from '../../lib/current-cycle';
+import { resolveLandingTarget, type LandingTarget } from '../../lib/task-landing';
+import { landingStatus } from '../../lib/work-status';
 import { buildHubTodayPayload } from '../../routes/hub-today';
 import { enqueueSearchUpsert } from '../../search/write-through';
 import { createTimeRecord } from '../../time/commands/create';
 import { pauseTimeRecord, stopTimeRecord } from '../../time/commands/lifecycle';
 import { loadSchedulingPreferences } from '../scheduling/repository';
 import { loadActiveUserTimer, resolveSlackCaller, type SlackCaller } from './app-home';
-
-const DEFAULT_FOCUS_MINUTES = 25;
-const MIN_FOCUS_MINUTES = 5;
-const MAX_FOCUS_MINUTES = 240;
+import { openChannelSetup } from './channel-setup';
+import { defaultLoadCaptureOrgContext, defaultResolveBotClient } from './router-context';
 
 /** Parsed `/docket` slash command intent. */
 export type ParsedDocketCommand =
   | { readonly subcommand: 'capture'; readonly title: string }
   | { readonly subcommand: 'now' }
-  | { readonly subcommand: 'focus'; readonly minutes: number }
+  | { readonly subcommand: 'focus' }
   | { readonly subcommand: 'pause' }
   | { readonly subcommand: 'done' }
   | { readonly subcommand: 'link' }
+  | { readonly subcommand: 'channel' }
   | { readonly subcommand: 'help' }
-  | { readonly subcommand: 'invalid_focus' }
   | { readonly subcommand: 'unknown'; readonly token: string };
 
 /** Options for {@link handleDocketCommand}. */
@@ -54,16 +55,19 @@ export interface DocketCommandOptions {
   readonly now?: Date;
   /** Override web application origin used in links. */
   readonly webOrigin?: string;
+  /** Override the bot client used to open modals. */
+  readonly resolveBotClient?: typeof defaultResolveBotClient;
 }
 
 const HELP_TEXT = [
   'Docket slash commands:',
   '• `/docket capture [title]` — Save a task into your workspace.',
   '• `/docket now` — Show your active timer or next planned block.',
-  '• `/docket focus [minutes]` — Start a Focus timer (default 25 minutes).',
+  '• `/docket focus` — Start a Focus timer on your current task.',
   '• `/docket pause` — Pause your active timer.',
   '• `/docket done` — Stop your active timer.',
   '• `/docket link` — Check or link your personal Slack account.',
+  '• `/docket channel` — Choose where messages from this channel are saved (admins).',
   '• `/docket help` — Show this command list.',
 ].join('\n');
 
@@ -86,28 +90,20 @@ export function parseDocketCommand(rawText: string): ParsedDocketCommand {
     case 'now':
       return { subcommand: 'now' };
     case 'focus':
-      return parseFocusMinutes(rest);
+      return { subcommand: 'focus' };
     case 'pause':
       return { subcommand: 'pause' };
     case 'done':
       return { subcommand: 'done' };
     case 'link':
       return { subcommand: 'link' };
+    case 'channel':
+      return { subcommand: 'channel' };
     case 'help':
       return { subcommand: 'help' };
     default:
       return { subcommand: 'unknown', token };
   }
-}
-
-function parseFocusMinutes(rest: string): ParsedDocketCommand {
-  if (!rest) return { subcommand: 'focus', minutes: DEFAULT_FOCUS_MINUTES };
-  if (!/^\d+$/.test(rest)) return { subcommand: 'invalid_focus' };
-  const minutes = Number(rest);
-  if (minutes < MIN_FOCUS_MINUTES || minutes > MAX_FOCUS_MINUTES) {
-    return { subcommand: 'invalid_focus' };
-  }
-  return { subcommand: 'focus', minutes };
 }
 
 /**
@@ -128,11 +124,6 @@ export async function handleDocketCommand(
   if (parsed.subcommand === 'help') {
     return ephemeral(HELP_TEXT);
   }
-  if (parsed.subcommand === 'invalid_focus') {
-    return ephemeral(
-      `Pass a focus duration between ${MIN_FOCUS_MINUTES} and ${MAX_FOCUS_MINUTES} minutes, for example \`/docket focus 25\`.`,
-    );
-  }
   if (parsed.subcommand === 'unknown') {
     return ephemeral(`Unknown command \`${sanitizeSlackMrkdwn(parsed.token)}\`.\n\n${HELP_TEXT}`);
   }
@@ -148,30 +139,43 @@ export async function handleDocketCommand(
   }
 
   try {
+    if (parsed.subcommand === 'channel') {
+      const client = await (options.resolveBotClient ?? defaultResolveBotClient)(payload.teamId);
+      return ephemeral((await openChannelSetup(payload, caller, client)) ?? '');
+    }
     return await runWithProvenance(appProvenance('capture'), () =>
-      executeCallerCommand(caller, parsed, origin, now),
+      executeCallerCommand(caller, parsed, { origin, now, channelId: payload.channelId }),
     );
   } catch {
     return ephemeral('Could not complete that command right now. Try again in Docket.');
   }
 }
 
+/** The project or program a channel saves to. */
+interface ChannelParent {
+  readonly projectId: string | null;
+  readonly programId: string | null;
+}
+
+/** What running a command needs besides who ran it. */
+interface CommandContext {
+  readonly origin: string;
+  readonly now: Date;
+  readonly channelId: string;
+}
+
 async function executeCallerCommand(
   caller: SlackCaller,
-  parsed: Exclude<
-    ParsedDocketCommand,
-    { subcommand: 'help' | 'link' | 'invalid_focus' | 'unknown' }
-  >,
-  origin: string,
-  now: Date,
+  parsed: Exclude<ParsedDocketCommand, { subcommand: 'help' | 'link' | 'channel' | 'unknown' }>,
+  { origin, now, channelId }: CommandContext,
 ): Promise<SlackCommandDispatchResult> {
   switch (parsed.subcommand) {
     case 'capture':
-      return handleCaptureCommand(caller, parsed.title, origin);
+      return handleCaptureCommand(caller, parsed.title, origin, channelId);
     case 'now':
       return handleNowCommand(caller, origin, now);
     case 'focus':
-      return handleFocusCommand(caller, parsed.minutes, origin, now);
+      return handleFocusCommand(caller, origin, now);
     case 'pause':
       return handlePauseCommand(caller);
     case 'done':
@@ -194,13 +198,14 @@ async function handleCaptureCommand(
   caller: SlackCaller,
   rawTitle: string,
   origin: string,
+  channelId: string,
 ): Promise<SlackCommandDispatchResult> {
   if (!rawTitle) {
     return ephemeral(
       'Provide a task title, for example `/docket capture Finalize launch checklist`.',
     );
   }
-  const landing = await resolveLandingTarget(caller.organizationId, caller.actorId);
+  const landing = await resolveChannelLanding(caller, channelId);
   if (!landing) {
     return ephemeral('No active team is available for capture in this workspace.');
   }
@@ -215,6 +220,8 @@ async function handleCaptureCommand(
       state: landing.state,
       assigneeId: landing.assigneeId,
       cycleId: landing.cycleId,
+      projectId: landing.projectId,
+      programId: landing.programId,
       source: 'native',
       createdBy: caller.actorId,
     })
@@ -227,6 +234,27 @@ async function handleCaptureCommand(
   return ephemeral(
     `Saved *${sanitizeSlackMrkdwn(created.title)}* to Docket: ${origin}/orgs/${caller.organizationId}/tasks/${created.id}`,
   );
+}
+
+/** Where a task saved from a channel goes: the channel's setup, or the workspace's default. */
+async function resolveChannelLanding(
+  caller: SlackCaller,
+  channelId: string,
+): Promise<(LandingTarget & ChannelParent) | null> {
+  const landing = await resolveLandingTarget(caller.organizationId, caller.actorId);
+  if (!landing) return null;
+  const { boundParent, channelBinding } = await defaultLoadCaptureOrgContext(caller, channelId);
+  const parent = {
+    projectId: boundParent?.kind === 'project' ? boundParent.id : null,
+    programId: boundParent?.kind === 'program' ? boundParent.id : null,
+  };
+  if (channelBinding?.targetKind !== 'team') return { ...landing, ...parent };
+  const teamId = channelBinding.targetId;
+  const [status, cycleId] = await Promise.all([
+    landingStatus(caller.organizationId, 'task', teamId),
+    resolveCurrentCycleId(caller.organizationId, teamId),
+  ]);
+  return { ...landing, ...parent, teamId, cycleId, statusId: status.id, state: status.key };
 }
 
 async function handleNowCommand(
@@ -260,7 +288,6 @@ async function handleNowCommand(
 
 async function handleFocusCommand(
   caller: SlackCaller,
-  minutes: number,
   origin: string,
   now: Date,
 ): Promise<SlackCommandDispatchResult> {
@@ -291,10 +318,8 @@ async function handleFocusCommand(
           contextualRefs: [],
         },
   });
-  const endsAt = new Date(now.getTime() + minutes * 60_000);
-  const endClock = endsAt.toISOString().slice(11, 16);
   return ephemeral(
-    `Focus started for ${minutes}m (until ${endClock} UTC): *${sanitizeSlackMrkdwn(title)}*. Open ${origin}/focus.`,
+    `Focus timer started: *${sanitizeSlackMrkdwn(title)}*. Stop it with \`/docket done\`.`,
   );
 }
 

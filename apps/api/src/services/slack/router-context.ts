@@ -3,12 +3,18 @@
  * unified Slack router.
  */
 import { account, db, integration, organization, slackChannelBinding, team } from '@docket/db';
-import { MockSlackClient, RealSlackClient, type SlackClient } from '@docket/integrations';
+import {
+  MockSlackClient,
+  RealSlackClient,
+  SlackApiError,
+  type SlackClient,
+} from '@docket/integrations';
 import { and, desc, eq, sql } from 'drizzle-orm';
 
 import { unsealCredential } from '../../lib/credentials';
 import { isSlackMockMode } from '../../lib/slack-app';
 import type { SlackCaller } from './app-home';
+import { listBindableTargets } from './channel-bindings';
 import {
   countRecentBroadcasts,
   evaluateAnchorCardBroadcast,
@@ -19,6 +25,7 @@ import type {
   QuickCaptureBroadcastSlot,
   QuickCaptureChannelDefaults,
 } from './capture';
+import type { CaptureParentOption } from './capture-types';
 
 /** Team dropdown option passed into the Quick Capture modal. */
 export interface QuickCaptureTeamOption {
@@ -33,6 +40,8 @@ export interface QuickCaptureOrgContext {
   readonly teams: readonly QuickCaptureTeamOption[];
   readonly channelBinding: QuickCaptureChannelDefaults | null;
   readonly recentBroadcastCount: number;
+  /** The project or program the channel saves to, when it saves to one. */
+  readonly boundParent?: CaptureParentOption | null;
 }
 
 /** Options for computing the contextual Anchor Card broadcast slot. */
@@ -207,13 +216,45 @@ export async function defaultLoadCaptureOrgContext(
     countRecentBroadcasts({ teamId: caller.teamId, channelId }),
   ]);
   const org = orgRows[0];
+  const binding = bindingRows[0] ?? null;
   return {
+    boundParent: await loadBoundParent(caller.organizationId, binding),
     organizationName: org?.name ?? 'Workspace',
     isPersonalWorkspace: org?.isPersonal ?? false,
     teams: teamRows.map((row) => ({ id: row.id, label: row.name })),
-    channelBinding: bindingRows[0] ?? null,
+    channelBinding: binding,
     recentBroadcastCount,
   };
+}
+
+/** Where one Slack message is. */
+export interface MessageAddress {
+  readonly teamId: string;
+  readonly channelId: string;
+  readonly messageTs: string;
+}
+
+/**
+ * The link back to a message, or to its channel when the bot cannot see the message.
+ *
+ * @param client - The workspace's bot client.
+ */
+export async function lookUpMessageLink(
+  client: SlackClient,
+  source: MessageAddress,
+): Promise<string> {
+  const channel = new URLSearchParams({ team: source.teamId, channel: source.channelId });
+  const channelLink = `https://slack.com/app_redirect?${channel.toString()}`;
+  try {
+    const { permalink } = await client.chatGetPermalink({
+      channel: source.channelId,
+      messageTs: source.messageTs,
+    });
+    return permalink || channelLink;
+  } catch (error) {
+    if (error instanceof SlackApiError) return channelLink;
+    throw error;
+  }
 }
 
 /** Load org default and personal override capture emojis from `integration.config`. */
@@ -264,4 +305,23 @@ export function buildBroadcastSlot(
     },
     defaultBroadcast: decision.broadcast,
   };
+}
+
+/** What a channel saves to. */
+interface ChannelTarget {
+  readonly targetKind: string;
+  readonly targetId: string;
+}
+
+/** The project or program a channel saves to, named for the form's search box. */
+async function loadBoundParent(
+  organizationId: string,
+  binding: ChannelTarget | null,
+): Promise<CaptureParentOption | null> {
+  if (binding?.targetKind !== 'project' && binding?.targetKind !== 'program') return null;
+  const targets = await listBindableTargets(organizationId);
+  const target = targets.find(
+    (item) => item.kind === binding.targetKind && item.id === binding.targetId,
+  );
+  return target ? { kind: binding.targetKind, id: target.id, label: target.name } : null;
 }

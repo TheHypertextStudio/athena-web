@@ -18,7 +18,7 @@ export default function GlobalSlackSettingsPage(): JSX.Element {
   return (
     <SettingsSectionPage
       title="Slack"
-      description="Connect Slack for Anchor Cards, link previews, Quick Capture, and Focus status."
+      description="Save Slack messages as tasks, preview Docket links, and show Focus in your status."
       parent={{ label: 'Connections', href: '/settings/connections' }}
       loading={!orgId}
     >

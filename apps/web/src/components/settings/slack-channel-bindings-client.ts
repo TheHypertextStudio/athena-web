@@ -52,22 +52,6 @@ export const BindingsListOutSchema = z.object({
   teamId: z.string().nullable(),
 });
 
-/** One bindable Docket work object returned to Settings pickers. */
-export const BindingTargetOptionSchema = z.object({
-  kind: BindingTargetKindSchema,
-  id: z.string(),
-  name: z.string(),
-  label: z.string(),
-});
-
-/** One bindable target option. */
-export type BindingTargetOption = z.infer<typeof BindingTargetOptionSchema>;
-
-/** Response envelope for `GET /bindings/targets`. */
-export const BindingTargetsOutSchema = z.object({
-  targets: z.array(BindingTargetOptionSchema),
-});
-
 const DeleteOutSchema = z.object({
   deleted: z.boolean(),
   channelId: z.string(),
@@ -97,33 +81,16 @@ export interface BroadcastModeOption {
   readonly label: string;
 }
 
-/** Canonical broadcast mode labels matching Section 4.1 and 5.3 of the design brief. */
+/** Where a channel's task cards appear, in the words the Slack setup window uses. */
 export const BROADCAST_MODE_OPTIONS: readonly BroadcastModeOption[] = [
-  { value: 'contextual', label: 'Contextual (default)' },
-  { value: 'always_broadcast', label: 'Always broadcast' },
-  { value: 'always_thread', label: 'Always thread' },
+  { value: 'contextual', label: 'Card in thread, channel if recent' },
+  { value: 'always_broadcast', label: 'Card in thread and channel' },
+  { value: 'always_thread', label: 'Card in thread only' },
 ];
 
-/** Default singular labels per target kind before org vocabulary overrides apply. */
-export const TARGET_KIND_LABELS: Readonly<Record<BindingTargetKind, string>> = {
-  project: 'Project',
-  initiative: 'Initiative',
-  program: 'Program',
-  team: 'Team',
-};
-
-/** Ordered list of bindable work-object kinds. */
-export const TARGET_KINDS: readonly BindingTargetKind[] = [
-  'project',
-  'initiative',
-  'program',
-  'team',
-];
-
-/** Query keys for Slack channel bindings and bindable target lists. */
+/** Query keys for Slack channel bindings. */
 export const slackBindingQueryKeys = {
   list: (orgId: string) => ['org', orgId, 'integrations', 'slack', 'bindings'] as const,
-  targets: (orgId: string) => ['org', orgId, 'integrations', 'slack', 'binding-targets'] as const,
 };
 
 async function bindingRequest<T>(
@@ -166,21 +133,7 @@ export function listBindingsQuery(orgId: string) {
   return apiQueryOptions(
     slackBindingQueryKeys.list(orgId),
     () => bindingRequest(`/v1/orgs/${orgId}/integrations/slack/bindings`, BindingsListOutSchema),
-    'Could not load Slack channel bindings.',
-    { staleTime: STALE.standard },
-  );
-}
-
-/** Query definition for `GET /v1/orgs/:orgId/integrations/slack/bindings/targets`. */
-export function listTargetsQuery(orgId: string) {
-  return apiQueryOptions(
-    slackBindingQueryKeys.targets(orgId),
-    () =>
-      bindingRequest(
-        `/v1/orgs/${orgId}/integrations/slack/bindings/targets`,
-        BindingTargetsOutSchema,
-      ),
-    'Could not load bindable work objects.',
+    'Could not load Slack channels.',
     { staleTime: STALE.standard },
   );
 }
@@ -197,7 +150,7 @@ export async function putBinding(orgId: string, body: UpsertBindingPayload): Pro
           body: JSON.stringify(body),
         },
       ),
-    'Could not save the Slack channel binding.',
+    'Could not save the Slack channel.',
   );
 }
 
@@ -211,6 +164,6 @@ export async function removeBinding(orgId: string, vars: ChannelActionVars): Pro
         DeleteOutSchema,
         { method: 'DELETE' },
       ),
-    'Could not remove the Slack channel binding.',
+    'Could not remove the Slack channel.',
   );
 }

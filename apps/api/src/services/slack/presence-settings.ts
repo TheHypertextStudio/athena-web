@@ -122,7 +122,8 @@ export function createDrizzleSlackPresenceStore(database: Database = db): SlackP
   };
 }
 
-function readOrgSettings(config: Record<string, unknown> | undefined): SlackOrgSettings {
+/** Read the workspace's Slack settings from its integration config, with defaults. */
+export function readOrgSettings(config: Record<string, unknown> | undefined): SlackOrgSettings {
   if (!config) return { ...DEFAULT_ORG_SETTINGS };
   const parsed = SlackOrgSettingsSchema.safeParse(config['slackOrgSettings']);
   if (!parsed.success) return { ...DEFAULT_ORG_SETTINGS };
@@ -132,7 +133,8 @@ function readOrgSettings(config: Record<string, unknown> | undefined): SlackOrgS
   };
 }
 
-function readUserPreferences(
+/** Read one person's Slack preferences from an integration config, with defaults. */
+export function readUserPreferences(
   config: Record<string, unknown> | undefined,
   userId: string,
 ): SlackPersonalSettings {

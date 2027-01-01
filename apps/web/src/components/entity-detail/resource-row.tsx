@@ -97,7 +97,13 @@ function RowActions({ resource, actions }: RowActionsProps): JSX.Element {
 /** One resource: what it is, what it is for, and why it matters here. */
 export function ResourceRow({ resource, actions }: ResourceRowProps): JSX.Element {
   const presentation = attachmentPresentation(resource);
-  const meta = [PURPOSE_LABEL[resource.purpose], presentation.label, ...presentation.details];
+  // A thread's title is the message itself, so the default purpose would only add noise to it.
+  const defaultThread = resource.kind === 'slack_thread' && resource.purpose === 'reference';
+  const meta = [
+    ...(defaultThread ? [] : [PURPOSE_LABEL[resource.purpose]]),
+    presentation.label,
+    ...presentation.details,
+  ];
   return (
     <li className="hover:bg-surface-container-high flex min-h-14 items-start gap-3 rounded-lg px-3 py-2 transition-colors">
       <span className="bg-primary-container text-on-primary-container mt-1 flex size-8 shrink-0 items-center justify-center rounded-full @max-xs:hidden">

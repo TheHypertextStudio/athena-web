@@ -39,6 +39,7 @@ describe('Slack unified router', () => {
       text: 'now',
       teamId: 'T-TEST',
       channelId: 'C-1',
+      channelName: 'general',
       userId: 'U-TEST',
       triggerId: 'TRG',
       responseUrl: 'https://hooks.slack.test/r',

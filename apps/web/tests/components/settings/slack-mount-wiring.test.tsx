@@ -135,9 +135,9 @@ describe('Slack UI mount wiring', () => {
 
     const orgLink = screen.getByRole('link', { name: /Slack/ });
     expect(orgLink).toHaveAttribute('href', '/orgs/org-1/settings/connections/slack');
-    expect(screen.queryByText('Focus privacy ceiling')).not.toBeInTheDocument();
-    expect(screen.queryByText('Public link previews')).not.toBeInTheDocument();
-    expect(screen.queryByText('Slack presence')).not.toBeInTheDocument();
+    expect(screen.queryByText('Most a status can show')).not.toBeInTheDocument();
+    expect(screen.queryByText('Link previews')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your status')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slack-channel-bindings')).not.toBeInTheDocument();
 
     rerender(withQueryClient(<ConnectionsPanel orgId="org-1" canManage isPersonal />));
@@ -163,8 +163,8 @@ describe('Slack UI mount wiring', () => {
     render(withQueryClient(<ConnectedSlackOrgSection orgId="org-1" canManage />));
 
     const connectButton = await screen.findByRole('button', { name: 'Connect Slack' });
-    expect(screen.queryByText('Focus privacy ceiling')).not.toBeInTheDocument();
-    expect(screen.queryByText('Public link previews')).not.toBeInTheDocument();
+    expect(screen.queryByText('Most a status can show')).not.toBeInTheDocument();
+    expect(screen.queryByText('Link previews')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slack-channel-bindings')).not.toBeInTheDocument();
 
     fireEvent.click(connectButton);
@@ -189,8 +189,8 @@ describe('Slack UI mount wiring', () => {
 
     render(withQueryClient(<ConnectedSlackOrgSection orgId="org-1" canManage />));
 
-    expect(await screen.findByText('Focus privacy ceiling')).toBeInTheDocument();
-    expect(screen.getByText('Public link previews')).toBeInTheDocument();
+    expect(await screen.findByText('Most a status can show')).toBeInTheDocument();
+    expect(screen.getByText('Link previews')).toBeInTheDocument();
     expect(screen.getByTestId('slack-channel-bindings')).toBeInTheDocument();
   });
 
@@ -208,8 +208,8 @@ describe('Slack UI mount wiring', () => {
     render(withQueryClient(<ConnectedSlackPersonalSection orgId="org-1" />));
 
     const linkButton = await screen.findByRole('button', { name: 'Link Slack' });
-    expect(screen.queryByText('Focus status sync')).not.toBeInTheDocument();
-    expect(screen.queryByText('Pause presence sync')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show Focus in your status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pause status updates')).not.toBeInTheDocument();
 
     fireEvent.click(linkButton);
 
@@ -232,8 +232,8 @@ describe('Slack UI mount wiring', () => {
 
     render(withQueryClient(<ConnectedSlackPersonalSection orgId="org-1" />));
 
-    expect(await screen.findByText('Focus status sync')).toBeInTheDocument();
-    expect(screen.getByText('Pause presence sync')).toBeInTheDocument();
+    expect(await screen.findByText('Show Focus in your status')).toBeInTheDocument();
+    expect(screen.getByText('Pause status updates')).toBeInTheDocument();
   });
 
   it('lists a captured Slack thread as a resource that opens in Slack', () => {

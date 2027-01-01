@@ -173,6 +173,18 @@ export interface SlackReactionAddInput {
   readonly name: string;
 }
 
+/** Input for `chat.getPermalink`. */
+export interface SlackGetPermalinkInput {
+  readonly channel: string;
+  readonly messageTs: string;
+}
+
+/** The web address of one message. */
+export interface SlackPermalinkOutput {
+  readonly ok: true;
+  readonly permalink: string;
+}
+
 /** Standard `{ ok: true }` acknowledgement output. */
 export interface SlackOkOutput {
   readonly ok: true;
@@ -426,6 +438,7 @@ export interface SlackClient {
   chatUpdate(input: SlackUpdateMessageInput): Promise<SlackUpdateMessageOutput>;
   chatPostEphemeral(input: SlackPostEphemeralInput): Promise<SlackPostEphemeralOutput>;
   reactionsAdd(input: SlackReactionAddInput): Promise<SlackOkOutput>;
+  chatGetPermalink(input: SlackGetPermalinkInput): Promise<SlackPermalinkOutput>;
   viewsOpen(input: SlackViewsOpenInput): Promise<SlackViewOutput>;
   viewsPublish(input: SlackViewsPublishInput): Promise<SlackViewOutput>;
   chatUnfurl(input: SlackChatUnfurlInput): Promise<SlackOkOutput>;

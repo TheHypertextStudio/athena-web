@@ -200,8 +200,9 @@ function buildDestinationBlocks(
       },
     },
   ];
-  const parents = input.parents ?? [];
-  if (parents.length > 0) {
+  const parents = input.parents;
+  if (parents !== undefined) {
+    // A search box, so a workspace with hundreds of projects can still reach every one.
     const matched = parents.find(
       (opt) => parentOptionValue(opt.kind, opt.id) === selectedParentVal,
     );
@@ -211,9 +212,10 @@ function buildDestinationBlocks(
       optional: true,
       label: { type: 'plain_text', text: `${parentLabel} (optional)`, emoji: false },
       element: {
-        type: 'static_select',
+        type: 'external_select',
         action_id: QUICK_CAPTURE_ACTION_IDS.parentAction,
-        options: parents.map((opt) => plainOption(opt.label, parentOptionValue(opt.kind, opt.id))),
+        min_query_length: 0,
+        placeholder: { type: 'plain_text', text: 'Search projects and programs', emoji: false },
         ...(matched
           ? {
               initial_option: plainOption(

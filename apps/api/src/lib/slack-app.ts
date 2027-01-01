@@ -34,7 +34,7 @@ export const SLACK_REPLAY_WINDOW_S = 300;
 
 /** Application-owned copy recorded when Slack revokes tokens or uninstalls the app. */
 export const SLACK_DISCONNECTED_COPY =
-  'Slack disconnected. Anchor Cards and link previews are paused until an org admin reconnects.';
+  'Slack disconnected. Task cards and link previews are paused until an admin reconnects.';
 
 /** Workspace bot scopes (`xoxb-`) granted by an org admin. */
 export const SLACK_BOT_SCOPES = [
@@ -135,6 +135,8 @@ export interface SlackCommandPayload {
   readonly text: string;
   readonly teamId: string;
   readonly channelId: string;
+  /** Channel name, `directmessage`, or `privategroup` when Slack withholds a private name. */
+  readonly channelName: string;
   readonly userId: string;
   readonly triggerId: string;
   readonly responseUrl: string;

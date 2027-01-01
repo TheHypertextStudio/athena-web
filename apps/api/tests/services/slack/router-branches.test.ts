@@ -188,6 +188,7 @@ describe('router-context database loaders', () => {
       'C_NONE',
     );
     expect(missingCtx).toEqual({
+      boundParent: null,
       organizationName: 'Workspace',
       isPersonalWorkspace: false,
       teams: [],

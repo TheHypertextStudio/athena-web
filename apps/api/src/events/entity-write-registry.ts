@@ -22,6 +22,7 @@ import {
   mentionReconcileSubscriber,
   notionMirrorWakeSubscriber,
   searchIndexSubscriber,
+  slackTaskCardSubscriber,
 } from './entity-write-subscribers';
 
 let bus: EntityWriteBus | undefined;
@@ -47,7 +48,8 @@ export function buildEntityWriteBus(
       documentImageReconcileSubscriber(createDocumentImageReferenceReconciler(imageStorage)),
     )
     .subscribe(mcpNotifySubscriber())
-    .subscribe(notionMirrorWakeSubscriber());
+    .subscribe(notionMirrorWakeSubscriber())
+    .subscribe(slackTaskCardSubscriber());
 }
 
 /** The process-wide bus, built on first use. */

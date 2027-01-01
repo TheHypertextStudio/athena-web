@@ -27,7 +27,7 @@ const clientMocks = vi.hoisted(() => ({
   drizzlePostgres: vi.fn(),
   pgliteClients: [] as PgliteClientDouble[],
   postgres: vi.fn(),
-  postgresClients: [] as { end: CloseMock }[],
+  postgresClients: [] as { end: CloseMock; listen: CloseMock }[],
   PGlite: vi.fn(),
 }));
 
@@ -71,7 +71,12 @@ function resetDriverMocks(): void {
   clientMocks.drizzlePglite.mockImplementation(() => makeDrizzleDouble());
   clientMocks.drizzlePostgres.mockImplementation(() => makeDrizzleDouble());
   clientMocks.postgres.mockImplementation(() => {
-    const client = { unsafe: vi.fn(), begin: vi.fn(), end: vi.fn(async () => undefined) };
+    const client = {
+      unsafe: vi.fn(),
+      begin: vi.fn(),
+      listen: vi.fn(async () => ({ unlisten: vi.fn() })),
+      end: vi.fn(async () => undefined),
+    };
     clientMocks.postgresClients.push(client);
     return client;
   });
@@ -226,6 +231,39 @@ describe('db client driver selection', () => {
     expect(typeof unlisten).toBe('function');
     // The resolved value is `client.listen`'s own resolved unsub function, returned as-is.
     await expect(unlisten()).resolves.toBeUndefined();
+  });
+
+  it('gives each postgres-js subscription its own client, and ends it to unsubscribe', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgres://user:pass@localhost:5432/docket');
+    const { listenToChannel } = await import('../../src/client');
+    const handler = vi.fn();
+
+    const unlisten = await listenToChannel('mcp_notify', handler);
+
+    expect(clientMocks.postgresClients).toHaveLength(2);
+    const subscriber = assertDefined(clientMocks.postgresClients[1]);
+    expect(subscriber.listen).toHaveBeenCalledWith('mcp_notify', handler);
+
+    await unlisten();
+
+    expect(subscriber.end).toHaveBeenCalledWith({ timeout: 0 });
+  });
+
+  it('tells query listeners about each query until they stop', async () => {
+    vi.stubEnv('DATABASE_URL', 'pglite://memory');
+    const { db, onDatabaseQuery } = await import('../../src/client');
+    const listener = vi.fn();
+    const stop = onDatabaseQuery(listener);
+    touch(db, 'select');
+    const options = assertDefined(clientMocks.drizzlePglite.mock.calls[0])[1] as {
+      logger: { logQuery: (query: string, params: unknown[]) => void };
+    };
+
+    options.logger.logQuery('select 1', []);
+    stop();
+    options.logger.logQuery('select 1', []);
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('anchors a relative pglite data dir to the workspace root, not the cwd', async () => {

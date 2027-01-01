@@ -213,7 +213,7 @@ export const JOBS: readonly CronJob[] = [
   {
     name: 'docket-legacy-mentions',
     path: '/internal/cron/legacy-mentions',
-    schedule: '15 * * * *',
+    schedule: '0 * * * *',
     description:
       'Docket: legacy-mention sweep (one-way conversion of prose still holding the old shortcode form).',
   },

@@ -257,6 +257,30 @@ function buildStats(rows: readonly DigestRow[]): DigestStats {
   return { total: rows.length, bySource, byKind };
 }
 
+/**
+ * When the next opted-in person's digest comes due.
+ *
+ * @remarks
+ * Today's send time when it is still ahead, otherwise the same wall-clock time a day later. A
+ * daylight-saving change can put that an hour off; the scheduler's hourly run covers it.
+ *
+ * @param now - The instant to look forward from.
+ * @returns the earliest send instant after `now`, or `null` when nobody has opted in.
+ */
+export async function nextDigestAt(now: Date): Promise<Date | null> {
+  const rows = await db
+    .select({ preferences: hub.preferences })
+    .from(hub)
+    .where(sql`${hub.preferences}->'digest'->>'enabled' = 'true'`);
+  const times = rows.map(({ preferences }) => {
+    const tz = preferences.timezone ?? 'UTC';
+    const dayStart = localDayStartUtc(zonedParts(now, tz), tz).getTime();
+    const today = dayStart + sendMinutes(preferences.digest?.sendAtLocalTime) * 60_000;
+    return today > now.getTime() ? today : today + 24 * 60 * 60_000;
+  });
+  return times.length > 0 ? new Date(Math.min(...times)) : null;
+}
+
 /** Generate, send, and persist one user's digest for their local day. Returns the outcome. */
 async function generateForUser(
   candidate: { userId: string; email: string; name: string | null; tz: string; sendAt: string },

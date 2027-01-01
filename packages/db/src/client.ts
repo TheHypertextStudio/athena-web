@@ -34,12 +34,31 @@ export const fullSchema = { ...schema, ...relations };
 export type DatabaseQueryObserver = (query: string, params: readonly unknown[]) => void;
 
 let queryObserver: DatabaseQueryObserver | undefined;
+const queryListeners = new Set<() => void>();
 
 const queryLogger: Logger = {
   logQuery(query, params) {
+    for (const listener of queryListeners) listener();
     queryObserver?.(query, params);
   },
 };
+
+/**
+ * Be told each time a query is sent, without seeing it.
+ *
+ * @remarks
+ * Kept apart from {@link setDatabaseQueryObserver}, which holds one observer that tests and
+ * diagnostics replace freely.
+ *
+ * @param listener - Called once per query, in the async context that sent it.
+ * @returns a function that stops the calls.
+ */
+export function onDatabaseQuery(listener: () => void): () => void {
+  queryListeners.add(listener);
+  return () => {
+    queryListeners.delete(listener);
+  };
+}
 
 /**
  * Install a process-local SQL observer, or clear it with `undefined`.
@@ -162,11 +181,12 @@ function createDb(): Database {
   const client = withSingleTripQueries(postgres(pgUrl, { prepare: false }));
   closeCached = () => client.end();
   listenerCached = async (channel, handler) => {
-    // postgres-js dedicates a connection to LISTEN and reconnects on its own; the returned
-    // handle's `unlisten` releases it.
-    const subscription = await client.listen(channel, handler);
+    // postgres-js reconnects a dropped listener by itself, and the `unlisten` it first returned
+    // then does nothing. A client of its own, closed to unsubscribe, ends it in every case.
+    const subscriber = postgres(pgUrl, { prepare: false, max: 1 });
+    await subscriber.listen(channel, handler);
     return async () => {
-      await subscription.unlisten();
+      await subscriber.end({ timeout: 0 });
     };
   };
   return drizzlePostgres(client, { schema: fullSchema, logger: queryLogger });

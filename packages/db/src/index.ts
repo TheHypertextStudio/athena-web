@@ -12,6 +12,7 @@ export {
   db,
   fullSchema,
   listenToChannel,
+  onDatabaseQuery,
   setDatabaseQueryObserver,
   setPgliteTemplate,
 } from './client';

@@ -61,6 +61,7 @@ import { runServiceProbes } from '../services/service-probes';
 import { sweepElicitations } from '../services/elicitation-service';
 import { sweepSessionContext } from '../services/session-context/cleanup';
 import { sweepExpiredSessions } from './session-sweep';
+import { skipIdleSweeps } from './sweep-gate-middleware';
 import { sweepExpiredDeviceNotifications } from '../services/device-notifications/expiry';
 import { sweepRecurrenceMaterialization } from '../lib/recurrence/sweep';
 import { createGoogleWorkLocationTransport } from '../services/work-location/google-transport';
@@ -85,8 +86,15 @@ function authorized(c: { req: { header: (name: string) => string | undefined } }
   return Boolean(presented) && presented === env.CRON_SECRET;
 }
 
-/** The cron app: secret-guarded, idempotent scheduled sweeps. */
+/**
+ * The cron app: secret-guarded, idempotent scheduled sweeps.
+ *
+ * @remarks
+ * A call made while nothing needs sweeping answers without touching the database, so Postgres can
+ * suspend. See `lib/sweep-gate.ts` for when a sweep is due.
+ */
 const cron = new Hono()
+  .use('*', skipIdleSweeps(authorized))
   .post('/billing-reconciliation', async (c) => {
     if (!authorized(c)) return c.json({ error: 'unauthorized' }, 401);
     const result = await runScheduledBillingReconciliation(

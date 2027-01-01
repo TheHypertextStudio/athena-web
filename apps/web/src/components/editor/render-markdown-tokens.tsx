@@ -372,7 +372,7 @@ function renderTable(table: Tokens.Table, key: string, options: MarkdownRenderOp
   );
 }
 
-/** Render a standalone approved embed link as a click-to-load facade, or keep ordinary prose. */
+/** Render a standalone approved embed link as the embed itself, or keep ordinary prose. */
 function renderParagraph(
   paragraph: Tokens.Paragraph,
   key: string,

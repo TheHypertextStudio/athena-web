@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
@@ -37,29 +36,30 @@ describe('resolveApprovedEmbed', () => {
 });
 
 describe('ThirdPartyEmbed', () => {
-  it('renders a click-to-load facade with no iframe until clicked, then isolates the iframe', async () => {
+  it('shows the sandboxed embed without a step in between', () => {
     const embed = resolveApprovedEmbed('https://www.loom.com/share/a1b2c3d4e5f60718293a4b5c');
     if (!embed) throw new Error('expected approved embed');
 
     render(<ThirdPartyEmbed embed={embed} title="Sprint demo walkthrough" />);
-    expect(screen.queryByTitle('Sprint demo walkthrough')).toBeNull();
-    expect(screen.getByText('Loads embedded content from Loom.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Open externally/i })).toHaveAttribute(
-      'href',
-      embed.externalUrl,
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: /Load preview/i }));
     const iframe = screen.getByTitle('Sprint demo walkthrough');
     expect(iframe.tagName).toBe('IFRAME');
+    expect(iframe).toHaveAttribute('src', embed.embedUrl);
     expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
     expect(iframe).toHaveAttribute('referrerpolicy', 'no-referrer');
-
-    await userEvent.click(screen.getByRole('button', { name: /Unload preview/i }));
-    expect(screen.queryByTitle('Sprint demo walkthrough')).toBeNull();
+    expect(iframe).toHaveAttribute('loading', 'lazy');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', embed.externalUrl);
   });
 
-  it('omits duplicate Open externally control in bleed mode once loaded', async () => {
+  it('tells YouTube which site embeds it, because it refuses to play otherwise', () => {
+    const embed = resolveApprovedEmbed('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    if (!embed) throw new Error('expected approved embed');
+
+    render(<ThirdPartyEmbed embed={embed} title="Launch talk" />);
+    expect(screen.getByTitle('Launch talk')).toHaveAttribute('referrerpolicy', 'strict-origin');
+  });
+
+  it('leaves the name and the Open link to the page that hosts it', () => {
     const embed = resolveApprovedEmbed('https://www.loom.com/share/a1b2c3d4e5f60718293a4b5c');
     if (!embed) throw new Error('expected approved embed');
 
@@ -71,9 +71,9 @@ describe('ThirdPartyEmbed', () => {
           <ThirdPartyEmbed embed={embed} title="Sprint demo bleed" />
         </ViewerHostContext.Provider>,
       );
-      await userEvent.click(screen.getByRole('button', { name: /Load preview/i }));
       expect(screen.getByTitle('Sprint demo bleed')).toBeInTheDocument();
-      expect(slot.querySelector('a')).toBeNull();
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(slot).toBeEmptyDOMElement();
     } finally {
       slot.remove();
     }

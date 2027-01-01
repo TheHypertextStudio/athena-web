@@ -5,7 +5,7 @@ import {
   type ResourceProviderId,
 } from '@docket/connections/resource-provider-contract';
 
-/** One approved third-party embed descriptor ready for click-to-load rendering. */
+/** One approved third-party embed descriptor ready to show. */
 export interface ApprovedEmbed {
   readonly provider: ResourceProviderId;
   readonly providerLabel: string;

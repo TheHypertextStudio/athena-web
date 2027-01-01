@@ -55,7 +55,7 @@ function renderExternalResource(
 ): JSX.Element | null {
   const embed = resolveApprovedEmbed(metadata.canonicalUrl);
   if (embed) {
-    return <ThirdPartyEmbed embed={embed} title={title} thumbnailUrl={metadata.thumbnailUrl} />;
+    return <ThirdPartyEmbed embed={embed} title={title} />;
   }
   if (!metadata.thumbnailUrl) return null;
   return wrapBleedMedia(

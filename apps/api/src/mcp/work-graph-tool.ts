@@ -1,5 +1,5 @@
 /** `view_work_graph`: remaining work and what blocks what, with a graph the person can explore. */
-import { actor, db, team } from '@docket/db';
+import { actor, db, label, team } from '@docket/db';
 import { WorkGraphOut } from '@docket/work/work-graph-contract';
 import { WORK_GRAPH_META_KEY } from '@docket/work-graph/card-data';
 import type { NamedItem, WorkGraphNames } from '@docket/work-graph/catalog';
@@ -24,9 +24,9 @@ interface Match {
   readonly found: FoundSubject;
 }
 
-/** The people and teams of a workspace by name. */
+/** The people, teams and labels of a workspace by name. */
 async function readNames(orgId: string): Promise<WorkGraphNames> {
-  const [people, teams] = await Promise.all([
+  const [people, teams, labels] = await Promise.all([
     db
       .select({ id: actor.id, name: actor.displayName })
       .from(actor)
@@ -37,8 +37,13 @@ async function readNames(orgId: string): Promise<WorkGraphNames> {
       .from(team)
       .where(eq(team.organizationId, orgId))
       .orderBy(team.id),
+    db
+      .select({ id: label.id, name: label.name, color: label.color })
+      .from(label)
+      .where(eq(label.organizationId, orgId))
+      .orderBy(label.id),
   ]);
-  return { people, teams };
+  return { people, teams, labels };
 }
 
 /** Read one workspace's work, or fail the way every other tool does when the caller may not. */

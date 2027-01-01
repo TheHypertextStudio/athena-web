@@ -49,10 +49,16 @@ export interface NamedItem {
   readonly name: string;
 }
 
+/** A label by name, with the colour it is stored with. */
+export interface WorkGraphLabel extends NamedItem {
+  readonly color: string;
+}
+
 /** Names the graph's own data does not carry. */
 export interface WorkGraphNames {
   readonly people: readonly NamedItem[];
   readonly teams: readonly NamedItem[];
+  readonly labels: readonly WorkGraphLabel[];
 }
 
 const options = (items: readonly NamedItem[], unset?: string): FieldOption[] => [
@@ -242,7 +248,7 @@ function milestoneField(graph: WorkGraphOut): WorkGraphField {
  * List the fields that make sense for a graph.
  *
  * @param graph - The graph in scope.
- * @param names - People and teams, which the graph refers to only by id.
+ * @param names - People, teams and labels, which the graph refers to only by id.
  * @param singleProject - Whether the graph is one Project's.
  * @returns the fields in menu order. A field that divides by Project is not offered for grouping
  * inside a single Project, where it could make only one group.

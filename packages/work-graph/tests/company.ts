@@ -87,4 +87,5 @@ export const COMPANY_NAMES = {
     { id: id('A', 2), name: 'Sam Okafor' },
   ],
   teams: [{ id: id('M', 1), name: 'Product' }],
+  labels: [],
 };

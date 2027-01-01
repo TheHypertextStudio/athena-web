@@ -146,6 +146,33 @@ export function cameraInto(item: MapItem, view: Viewport): Camera {
   return startingAt(item, Math.min(1.2, Math.max(fit, readable)), view);
 }
 
+/** A box this near the zoom that opening it gives is already open. */
+const CLOSE_ENOUGH = 0.9;
+
+/**
+ * The view after an item is picked. A box opens up far enough to read what is in it, and a Task
+ * comes close enough to read. What can be read already stays the size it is, and only moves if part
+ * of it is hidden.
+ */
+export function cameraPicking(
+  map: WorkGraphMap,
+  item: MapItem,
+  camera: Camera,
+  view: Viewport,
+): Camera {
+  if (item.level === 'task') {
+    return detailAt(map, camera.zoom).tasks > 0.5
+      ? cameraShowing(item, camera, view)
+      : centered(item, LEVEL_ZOOM.tasks, view);
+  }
+  const into = cameraInto(item, view);
+  if (camera.zoom < into.zoom * CLOSE_ENOUGH) return into;
+  const fits =
+    item.width * camera.zoom <= freeWidth(view) && item.height * camera.zoom <= freeHeight(view);
+  // Someone already looking around inside a box stays where they are.
+  return fits ? cameraShowing(item, camera, view) : camera;
+}
+
 /** Centre a box, or start at its top left, where the work begins, when it is too big to fit. */
 function startingAt(item: MapItem, zoom: number, view: Viewport): Camera {
   const middle = centered(item, zoom, view);

@@ -23,7 +23,8 @@ import { graphTitle, WorkGraphBar, WorkGraphZoom } from './work-graph-bar';
 import { WorkGraphBoard } from './work-graph-board';
 import {
   cameraForLevel,
-  cameraShowing,
+  cameraInto,
+  cameraPicking,
   detailAt,
   homeCamera,
   wholeCamera,
@@ -113,31 +114,42 @@ function NothingToShow({ state }: NothingToShowProps): JSX.Element {
 }
 
 /** What bringing a selection into view needs. */
-interface RevealInput {
+interface PickInput {
   readonly map: WorkGraphMap;
   /** The space the detail panel leaves. */
   readonly free: Viewport;
   readonly camera: GraphCamera;
+  readonly selectedId: string | null;
 }
 
-/** Select an item and bring it out from under the panel, or into view if it was off screen. */
-function useSelect(
+/** What was last picked. A new object every time, so that the same item can be picked again. */
+interface Pick {
+  readonly id: string | null;
+  readonly again: boolean;
+}
+
+/** Select an item and bring it close enough to read. Picking a Task again goes all the way in. */
+function usePick(
   setSelectedId: (id: string | null) => void,
-  { map, free, camera }: RevealInput,
+  input: PickInput,
 ): (id: string | null) => void {
-  const [target, setTarget] = useState<string | null>(null);
-  const { glide } = camera;
-  const looking = useRef(camera.camera);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const latest = useRef(input);
   useEffect(() => {
-    looking.current = camera.camera;
-  }, [camera.camera]);
+    latest.current = input;
+  });
+  // Runs once for each pick, and after the panel has taken its space. A resize or new data must not
+  // move the graph again.
   useEffect(() => {
-    const item = target === null ? undefined : map.items.get(target);
-    if (item?.level === 'task') glide(cameraShowing(item, looking.current, free));
-  }, [free, glide, map, target]);
+    const { map, free, camera } = latest.current;
+    const item = pick === null ? undefined : map.items.get(pick.id ?? '');
+    if (pick === null || item === undefined) return;
+    const closer = pick.again && item.level === 'task';
+    camera.glide(closer ? cameraInto(item, free) : cameraPicking(map, item, camera.camera, free));
+  }, [pick]);
   return useCallback(
     (id) => {
-      setTarget(id);
+      setPick({ id, again: id === latest.current.selectedId });
       setSelectedId(id);
     },
     [setSelectedId],
@@ -214,7 +226,7 @@ function GraphStage({ orgId, state, model, view }: GraphStageProps): JSX.Element
   const camera = useGraphCamera(view);
   const { glide } = camera;
   useOpeningView(map, view, state.viewKey, camera);
-  const select = useSelect(setSelectedId, { map, free, camera });
+  const select = usePick(setSelectedId, { map, free, camera, selectedId: selected });
   const showLevel = (level: ZoomLevel): void => {
     glide(cameraForLevel({ map, level, camera: camera.camera, view: free, selectedId: selected }));
   };

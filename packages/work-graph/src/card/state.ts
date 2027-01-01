@@ -5,6 +5,7 @@ import { findField, labelForValue, type ViewFilterTerm } from '@docket/work/view
 import { WORK_GRAPH_META_KEY, type WorkGraphCardData } from '../card-data';
 import { workGraphCatalog, type WorkGraphField } from '../catalog';
 import type { ColumnSection } from '../column';
+import { type FactBook, factBook } from '../facts';
 import { buildWorkGraphModel, type WorkGraphModel } from '../model';
 import type { ToolResult } from './host';
 
@@ -20,7 +21,7 @@ export interface CardScene {
   readonly catalog: readonly WorkGraphField[];
   readonly groupBy: WorkGraphField | null;
   readonly model: WorkGraphModel;
-  readonly personName: (actorId: string) => string | null;
+  readonly book: FactBook;
 }
 
 /** Read the graph out of a tool's result, or null when the assistant left it out. */
@@ -38,19 +39,31 @@ export function scopeOf({ about }: WorkGraphCardData): WorkGraphScope | undefine
     : ({ kind: about.kind, id: about.id } as WorkGraphScope);
 }
 
-/** Work out what to draw. */
-export function cardScene(data: WorkGraphCardData, view: CardView): CardScene {
+/**
+ * Work out what to draw.
+ *
+ * @param locale - The language of the assistant's app, when it says.
+ */
+export function cardScene(
+  data: WorkGraphCardData,
+  view: CardView,
+  locale: string | undefined,
+): CardScene {
   const scope = scopeOf(data);
   const catalog = workGraphCatalog(data.graph, data.names, scope?.kind === 'project');
   const field = view.groupBy === null ? undefined : findField(catalog, view.groupBy);
   const groupBy = (field as WorkGraphField | undefined) ?? null;
   // With only Projects here, the server has already applied the filters to their Tasks.
   const narrowed = data.holds === 'projects';
-  const people = new Map(data.names.people.map((person) => [person.id, person.name]));
   return {
     catalog,
     groupBy: groupBy?.groupable === true ? groupBy : null,
-    personName: (id) => people.get(id) ?? null,
+    book: factBook({
+      graph: data.graph,
+      names: data.names,
+      waiting: new Map(Object.entries(data.waiting)),
+      locale,
+    }),
     model: buildWorkGraphModel({
       orgId: data.orgId,
       graph: data.graph,

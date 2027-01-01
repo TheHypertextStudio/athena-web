@@ -1,6 +1,7 @@
 'use client';
 
 /** The work graph on a narrow screen: one zoom level at a time, top to bottom, with lines beside. */
+import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 import { StatusIcon } from '@docket/ui/components';
 import { cn } from '@docket/ui/lib/utils';
 import { type JSX, memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +23,7 @@ import {
   sidePath,
   sideTip,
 } from '@docket/work-graph/column-rows';
+import { WorkGraphFacts } from './work-graph-facts';
 import { type GraphLookups, ProgressBar, WorkTypeIcon } from './work-graph-labels';
 import { progressText } from '@docket/work-graph/labels';
 import type { GraphBoxInfo, WorkGraphModel } from '@docket/work-graph/model';
@@ -86,21 +88,19 @@ interface RowProps {
   readonly leading: ReactNode;
   readonly trailing?: ReactNode;
   readonly quiet: boolean;
-  readonly outside: boolean;
+  /** The Task this row stands for, or undefined for a group or a container. */
+  readonly task: WorkGraphTask | undefined;
   readonly selected: boolean;
   readonly children?: ReactNode;
   readonly onPress: () => void;
 }
 
-function Row({ row, text, inset, selected, quiet, outside, ...rest }: RowProps): JSX.Element {
-  const lines = text.lines.map((line, index) =>
-    outside && index === 0 ? `${line}, outside this view` : line,
-  );
+function Row({ row, text, inset, selected, quiet, task, ...rest }: RowProps): JSX.Element {
   return (
     <button
       type="button"
       data-graph-item={row.id}
-      aria-label={[text.title, ...lines].join('. ')}
+      aria-label={text.spoken}
       onClick={rest.onPress}
       style={{
         height: row.height,
@@ -127,7 +127,12 @@ function Row({ row, text, inset, selected, quiet, outside, ...rest }: RowProps):
         >
           {text.title}
         </span>
-        {lines.map((line) => (
+        {task === undefined
+          ? null
+          : text.facts.map((facts) => (
+              <WorkGraphFacts key={facts[0]?.key} task={task} facts={facts} />
+            ))}
+        {text.lines.map((line) => (
           <span key={line} className="text-on-surface-variant text-body-medium truncate">
             {line}
           </span>
@@ -195,7 +200,7 @@ const Section = memo(function Section(props: SectionProps): JSX.Element {
 function SectionRows({ section, ...props }: SectionProps): JSX.Element {
   const { model, width, lookups, selectedId } = props;
   const { placed, texts, inset } = useMemo(
-    () => layoutSection({ model, section, width, personName: lookups.personName }),
+    () => layoutSection({ model, section, width, book: lookups.book }),
     [lookups, model, section, width],
   );
   return (
@@ -251,7 +256,7 @@ function SectionRow({ row, text, inset, ...props }: SectionRowProps): JSX.Elemen
       text={text}
       inset={inset}
       quiet={task !== undefined && (task.blocked || task.category === 'completed')}
-      outside={model.outside.has(row.id)}
+      task={task}
       selected={selectedId === row.id}
       leading={
         task ? (

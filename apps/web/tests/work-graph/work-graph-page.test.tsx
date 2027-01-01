@@ -6,8 +6,9 @@ import WorkGraphPage from '@/components/work-graph/work-graph-page';
 
 import { GRAPH, id, ORG } from '@docket/work-graph/testing';
 
-const { graphGet, post, remove, push, search } = vi.hoisted(() => ({
+const { graphGet, taskGet, post, remove, push, search } = vi.hoisted(() => ({
   graphGet: vi.fn(),
+  taskGet: vi.fn(),
   post: vi.fn(),
   remove: vi.fn(),
   push: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock('@/lib/api', () => ({
         ':orgId': {
           'work-graph': { $get: graphGet },
           tasks: {
-            ':id': { dependencies: { $post: post, ':depId': { $delete: remove } } },
+            ':id': { $get: taskGet, dependencies: { $post: post, ':depId': { $delete: remove } } },
           },
         },
       },
@@ -48,6 +49,7 @@ vi.mock('@/lib/org-collection-pages', async (load) => ({
   ...(await load<object>()),
   fetchAllAgents: async () => ok({ items: [] }),
   fetchAllTeams: async () => ok({ items: [] }),
+  fetchAllLabels: async () => ok({ items: [] }),
 }));
 vi.mock('@/lib/use-org-membership', () => ({
   useOrgMembership: () => ({ members: [], roles: [] }),
@@ -100,6 +102,7 @@ const section = (name: string) => screen.findByRole('region', { name });
 
 beforeEach(() => {
   graphGet.mockResolvedValue(ok(GRAPH));
+  taskGet.mockResolvedValue(ok({ description: null }));
   post.mockResolvedValue(ok({}));
   remove.mockResolvedValue(ok({}));
   vi.stubGlobal('matchMedia', () => ({
@@ -220,6 +223,28 @@ describe('the work graph on a computer', () => {
 
     // The panel stays for a moment to slide away, and cannot be reached while it does.
     expect(screen.getByLabelText('Details', { selector: '[inert]' })).toBeInTheDocument();
+  });
+
+  it('zooms into what is picked, and further when a Task is picked again', async () => {
+    open(`initiativeId=${id('N', 1)}`);
+    fireEvent.click(await item('App'));
+    expect(screen.getByRole('radio', { name: 'Tasks' })).toBeChecked();
+    fireEvent.click(await item('Publish the app'));
+    expect(screen.getByRole('radio', { name: 'Tasks' })).toBeChecked();
+    fireEvent.click(await item('Publish the app'));
+    expect(screen.getByRole('radio', { name: 'Details' })).toBeChecked();
+  });
+
+  it('says what is set on a Task, and how its description starts', async () => {
+    taskGet.mockResolvedValue(ok({ description: '## Goal\n\nPut it in **both** stores.' }));
+    open();
+    fireEvent.click(await item('Publish the app'));
+
+    const details = screen.getByRole('complementary', { name: 'Details' });
+    expect(await within(details).findByText(/in/u, { selector: 'p' })).toHaveTextContent(
+      'Goal Put it in both stores.',
+    );
+    expect(details).toHaveTextContent('Blocks 1 task');
   });
 
   it('jumps to a zoom level by name', async () => {

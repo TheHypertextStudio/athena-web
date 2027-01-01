@@ -5,7 +5,8 @@
  * `CAPTURE_DIR=<folder> pnpm --filter @docket/api work-graph:verify`. The card is the document the
  * API serves, and every tool call is answered by the API's own code from a file of work, so nothing
  * here can pass while the real card is broken. Set `GRAPH_FILE` to a saved response of
- * `GET /v1/orgs/:orgId/work-graph` to see other work, and `GRAPH_ABOUT` to ask for something in it.
+ * `GET /v1/orgs/:orgId/work-graph` to see other work, `GRAPH_NAMES` to a file with its people, teams
+ * and labels, and `GRAPH_ABOUT` to ask for something in it.
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import { join } from 'node:path';
 
 import { WorkGraphOut } from '@docket/work/work-graph-contract';
 import { WORK_GRAPH_META_KEY } from '@docket/work-graph/card-data';
+import type { WorkGraphNames } from '@docket/work-graph/catalog';
 import { GRAPH } from '@docket/work-graph/testing';
 import { chromium, type FrameLocator, type Page } from '@playwright/test';
 
@@ -28,13 +30,17 @@ mkdirSync(folder, { recursive: true });
 const file = process.env['GRAPH_FILE'];
 const about = process.env['GRAPH_ABOUT'] ?? 'Launch';
 const graph = file ? WorkGraphOut.parse(JSON.parse(readFileSync(file, 'utf8'))) : GRAPH;
+const namesFile = process.env['GRAPH_NAMES'];
+const names = namesFile
+  ? (JSON.parse(readFileSync(namesFile, 'utf8')) as WorkGraphNames)
+  : { people: [], teams: [], labels: [] };
 const workspace = { orgId: 'org_demo', name: 'Demo', actorId: 'nobody', graph };
 
 function callTool(args: unknown) {
   const request = WorkGraphRequest.parse(args);
   const found = findSubject(graph, request);
   if (found === null) return { isError: true, content: [] };
-  const response = respond(workspace, found, { people: [], teams: [] }, request);
+  const response = respond(workspace, found, names, request);
   if ('problem' in response) return { isError: true, content: [] };
   return {
     content: [],
@@ -125,6 +131,16 @@ interface Scene {
   readonly steps?: (card: FrameLocator, page: Page) => Promise<unknown>;
 }
 
+/** Click an item the way a person does. Its words let the click through to the map behind them. */
+async function pick(card: FrameLocator, kind: '.wg-box' | '.wg-task', index: number) {
+  const box = await card.locator(kind).nth(index).boundingBox();
+  if (box === null) throw new Error(`There is no ${kind} to click.`);
+  await card
+    .owner()
+    .page()
+    .mouse.click(box.x + 24, box.y + 12);
+}
+
 const fullscreen = (card: FrameLocator) => card.getByLabel('Open full screen').click();
 
 const scenes: readonly Scene[] = [
@@ -133,14 +149,22 @@ const scenes: readonly Scene[] = [
   {
     name: 'wide-selected',
     size: [900, 1100],
-    steps: (card) =>
-      card
-        .locator('.wg-label')
-        .nth(1)
-        .focus()
-        .then(() => card.locator('.wg-label').nth(1).press('Enter')),
+    steps: (card) => pick(card, '.wg-box', 0),
   },
   { name: 'full', size: [1440, 900], steps: fullscreen },
+  {
+    name: 'full-task',
+    size: [1440, 900],
+    steps: async (card, page) => {
+      await fullscreen(card);
+      await page.waitForTimeout(700);
+      await pick(card, '.wg-box', 0);
+      await page.waitForTimeout(900);
+      await pick(card, '.wg-task', 0);
+      await page.waitForTimeout(900);
+      await pick(card, '.wg-task', 0);
+    },
+  },
   {
     name: 'full-filter',
     size: [1440, 900],

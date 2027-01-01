@@ -10,11 +10,12 @@ import type { MapItem, WorkGraphMap } from '@docket/work/work-graph-map';
 
 import type { Camera, Detail, ZoomLevel } from './camera';
 import type { WorkGraphField } from './catalog';
+import { type FactBook, factRows, type TaskFact, taskFacts } from './facts';
 import { indexOf } from './graph-index';
 import type { Highlight } from './highlight';
 import { onScreen, type ScreenRect } from './lines';
 import { type GraphBoxInfo, openBlockers, type WorkGraphModel } from './model';
-import { LINE } from './text';
+import { fitTitle, LINE, type TextBox, topPadding } from './text';
 
 /** One label's place and strength. */
 export interface LabelFrame extends ScreenRect {
@@ -61,23 +62,63 @@ export function progressText(box: GraphBoxInfo): string | null {
   return box.total === 1 ? '1 task' : `${String(box.total)} tasks`;
 }
 
-/** What is known about a Task beyond its own record. */
-export interface TaskWords {
-  /** Who it is assigned to. */
-  readonly person: string | null;
-  /** What blocks it. */
-  readonly blocker: string | null;
-  /** When it is due, as a person would write it. */
-  readonly due: string | null;
+/** The facts to show in a box. A graph divided by milestone names each milestone above its Tasks. */
+export function factsUnder(
+  model: WorkGraphModel,
+  task: WorkGraphTask,
+  facts: readonly TaskFact[],
+): readonly TaskFact[] {
+  if (!model.boxes.has(`milestone:${String(task.milestoneId)}`)) return facts;
+  return facts.filter((fact) => fact.kind !== 'milestone');
 }
 
-/** The lines under a Task's title, most useful first. */
-export function taskLines(task: WorkGraphTask, words: TaskWords): readonly string[] {
-  return [
-    words.blocker === null ? null : `Blocked by ${words.blocker}`,
-    words.person === null ? task.statusName : `${task.statusName}, ${words.person}`,
-    words.due === null ? null : `Due ${words.due}`,
-  ].filter((line): line is string => line !== null);
+/** What a Task's label is written from. */
+export interface TaskWords {
+  readonly model: WorkGraphModel;
+  readonly book: FactBook;
+  readonly task: WorkGraphTask;
+  /** Whether the details are open, which already name what blocks the Task. */
+  readonly selected: boolean;
+}
+
+/** A Task's words, cut to what its place on the graph has room for. */
+export interface TaskFit {
+  readonly titleLines: number;
+  readonly blocker: string | null;
+  readonly facts: readonly (readonly TaskFact[])[];
+  /** The space above the words. */
+  readonly padding: number;
+  /** Everything, for a screen reader, whether or not there is room to show it. */
+  readonly spoken: string;
+}
+
+/**
+ * Fit a Task's title, what blocks it and its facts, in that order.
+ *
+ * @param words - The Task and where to find what it refers to.
+ * @param box - The width for text, and the whole height of the label.
+ */
+export function fitTask({ model, book, task, selected }: TaskWords, box: TextBox): TaskFit {
+  const { titleLines, spareLines } = fitTitle(task.title, box);
+  const blockers = blockerText(model, task.id);
+  const blockedBy = blockers === null ? null : `Blocked by ${blockers}`;
+  const blocker = selected || spareLines === 0 ? null : blockedBy;
+  const all = taskFacts(task, book);
+  const facts = factRows(
+    factsUnder(model, task, all),
+    box.width,
+    spareLines - (blocker === null ? 0 : 1),
+  );
+  const lines = titleLines + (blocker === null ? 0 : 1) + facts.length;
+  return {
+    titleLines,
+    blocker,
+    facts,
+    padding: Math.round(topPadding(box.height, lines)),
+    spoken: [task.title, blockedBy, ...all.map((fact) => fact.spoken)]
+      .filter((part) => part !== null)
+      .join('. '),
+  };
 }
 
 /** What a box's label has to fit. */

@@ -48,6 +48,8 @@ export interface WorkGraphCardData {
   readonly counts: GraphCounts;
   readonly graph: WorkGraphOut;
   readonly names: WorkGraphNames;
+  /** How many open Tasks wait for each Task here, counting those that are not in this graph. */
+  readonly waiting: Readonly<Record<string, number>>;
   /** The same graph in Docket, as a path. */
   readonly href: string;
 }

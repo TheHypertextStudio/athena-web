@@ -5,7 +5,7 @@
  * Everything here is a pure function of the data, the scope, the filters and the grouping. Positions
  * come later, from `@docket/work/work-graph-map`.
  */
-import { outsideTaskIds } from '@docket/work/work-graph';
+import { isClosedWork, outsideTaskIds } from '@docket/work/work-graph';
 import type { GraphLink } from '@docket/work/work-graph-arrange';
 import type {
   WorkGraphOut,
@@ -97,6 +97,19 @@ export function openBlockers(model: WorkGraphModel, taskId: string): readonly Wo
       task !== undefined && task.category !== 'completed' && task.category !== 'canceled';
     return open ? [task] : [];
   });
+}
+
+/** Count the open Tasks that wait for each Task. Tasks that nothing waits for are left out. */
+export function countWaiting(graph: WorkGraphOut): ReadonlyMap<string, number> {
+  const open = new Set<string>(
+    graph.tasks.filter((task) => !isClosedWork(task)).map((task) => task.id),
+  );
+  const waiting = new Map<string, number>();
+  for (const { kind, blockingId, blockedId } of graph.dependencies) {
+    if (kind !== 'task' || !open.has(blockedId)) continue;
+    waiting.set(blockingId, (waiting.get(blockingId) ?? 0) + 1);
+  }
+  return waiting;
 }
 
 /** The boxes on one side of a box, from Project dependencies and from the Tasks inside. */

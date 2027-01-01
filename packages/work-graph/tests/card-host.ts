@@ -30,7 +30,9 @@ export const cardData = (facts: Partial<WorkGraphCardData> = {}): WorkGraphCardD
   names: {
     people: [{ id: id('A', 1), name: 'Dana Reyes' }],
     teams: [{ id: id('M', 1), name: 'Product' }],
+    labels: [],
   },
+  waiting: {},
   href: '/orgs/org_1/graph',
   ...facts,
 });
@@ -158,6 +160,7 @@ export function cardPage(options: PageOptions = {}) {
     button,
     iconOnly: (_icon, label, onClick) => button('', onClick, { label }),
     stateGlyph: (category) => el('i', category),
+    priorityGlyph: (priority) => el('i', priority),
     kindIcon: (kind) => el('i', kind),
     section,
     row: ({ title, meta = [], anchor }) => {

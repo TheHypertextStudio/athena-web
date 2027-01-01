@@ -13,6 +13,7 @@
     "./catalog": "./src/catalog.ts",
     "./column": "./src/column.ts",
     "./column-rows": "./src/column-rows.ts",
+    "./facts": "./src/facts.ts",
     "./gestures": "./src/gestures.ts",
     "./graph-index": "./src/graph-index.ts",
     "./highlight": "./src/highlight.ts",

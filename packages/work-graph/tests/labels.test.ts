@@ -11,11 +11,10 @@ import {
   nameList,
   placeBox,
   progressText,
-  taskLines,
 } from '../src/labels';
 import { type GraphBoxInfo, projectBoxId } from '../src/model';
 
-import { GRAPH, id, largeMap, mapOf, modelOf, VIEW } from './fixture';
+import { id, largeMap, mapOf, modelOf, VIEW } from './fixture';
 
 const app = projectBoxId(id('P', 1));
 
@@ -60,18 +59,6 @@ describe('what labels say', () => {
     expect(nameList(['One'])).toBe('One');
     expect(nameList(['One', 'Two', 'Three'])).toBe('One and 2 more');
     expect(blockerText(modelOf(), id('T', 4))).toBe('Publish the app and 1 more');
-  });
-
-  it('puts what blocks a Task before who has it and when it is due', () => {
-    const [task] = GRAPH.tasks;
-    if (task === undefined) throw new Error('There is no Task');
-
-    expect(taskLines(task, { person: 'Dana Reyes', blocker: 'Two', due: 'Jan 8' })).toEqual([
-      'Blocked by Two',
-      'In Progress, Dana Reyes',
-      'Due Jan 8',
-    ]);
-    expect(taskLines(task, { person: null, blocker: null, due: null })).toEqual(['In Progress']);
   });
 });
 

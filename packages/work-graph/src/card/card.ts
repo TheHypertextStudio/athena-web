@@ -99,7 +99,7 @@ export class WorkGraphCard {
     this.root = host.el('div', 'wg');
     this.map = new MapView(host, {
       onSelect: (id) => {
-        this.select(id, false);
+        this.select(id);
       },
       onLevel: () => {
         this.levelChanged();
@@ -159,7 +159,7 @@ export class WorkGraphCard {
   draw(): void {
     const { place } = this;
     if (place === null) return;
-    this.scene ??= cardScene(place.data, place.view);
+    this.scene ??= this.sceneOf(place);
     const canvas = this.host.canvas();
     canvas.append(this.root);
     measureTitlesIn(getComputedStyle(this.root).fontFamily);
@@ -175,7 +175,7 @@ export class WorkGraphCard {
 
   private goTo(place: Place): void {
     this.place = place;
-    this.scene = cardScene(place.data, place.view);
+    this.scene = this.sceneOf(place);
     this.fresh = true;
     this.inside = [];
     this.everyRow = false;
@@ -188,6 +188,10 @@ export class WorkGraphCard {
     }
     this.draw();
     this.tellAssistant();
+  }
+
+  private sceneOf({ data, view }: Place): CardScene {
+    return cardScene(data, view, this.host.hostContext.locale);
   }
 
   private width(): number {
@@ -214,7 +218,7 @@ export class WorkGraphCard {
               data: place.data,
               scene,
               onSelect: (id) => {
-                this.select(id, true);
+                this.select(id);
               },
               onOpen: (scope) => void this.enter({ scope }),
             },
@@ -340,14 +344,14 @@ export class WorkGraphCard {
     const column = drawColumn(host, {
       model,
       sections: short ? firstRows(sections, INLINE_ROWS) : sections,
-      personName: scene.personName,
+      book: scene.book,
       selectedId: this.place?.selectedId ?? null,
       width: this.width(),
       onEnter: (id) => {
         this.enterBox(id);
       },
       onSelect: (id) => {
-        this.select(id, true);
+        this.select(id);
       },
     });
     if (box !== undefined) column.prepend(this.leaveBox(model));
@@ -442,7 +446,7 @@ export class WorkGraphCard {
         label: place.data.about?.title ?? place.data.workspace,
         model: scene.model,
         map: this.layoutOf(scene.model),
-        personName: scene.personName,
+        book: scene.book,
         selectedId: place.selectedId,
         view,
       },
@@ -466,12 +470,12 @@ export class WorkGraphCard {
     if (!this.map.showsBlocks) legend?.remove();
   }
 
-  private select(id: string | null, reveal: boolean): void {
+  private select(id: string | null): void {
     if (this.place === null || this.place.selectedId === id) return;
     this.place = { ...this.place, selectedId: id };
     this.draw();
     if (id !== null) {
-      if (reveal && !this.isList()) this.map.reveal(id);
+      if (!this.isList()) this.map.pick(id);
       if (document.activeElement === document.body) {
         this.root.querySelector<HTMLElement>('.wg-details-title')?.focus({ preventScroll: true });
       }
@@ -489,7 +493,7 @@ export class WorkGraphCard {
       void this.ask({});
       return;
     }
-    this.scene = cardScene(data, view);
+    this.scene = this.sceneOf(this.place);
     this.fresh = true;
     this.inside = [];
     this.draw();

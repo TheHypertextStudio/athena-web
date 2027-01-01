@@ -10,7 +10,9 @@ import { type JSX, type ReactNode, useMemo } from 'react';
 
 import { CanvasInspector } from '@/components/canvas/canvas-inspector';
 import Link from '@/components/docket-link';
-import { formatCalendarDate } from '@/lib/format-date';
+import { ExcerptMarkdown } from '@/components/mentions/excerpt-markdown';
+import { useApiQuery } from '@/lib/query';
+import { taskDetailDef } from '@/lib/use-task-detail';
 
 import type { DependencyWrites } from './use-work-graph';
 import { type GraphLookups, ProgressBar, WorkTypeIcon } from './work-graph-labels';
@@ -21,6 +23,8 @@ import {
   linkedChain,
   type WorkGraphModel,
 } from '@docket/work-graph/model';
+import { taskFacts } from '@docket/work-graph/facts';
+import { WorkGraphFacts } from './work-graph-facts';
 import { WorkGraphTaskPicker } from './work-graph-task-picker';
 
 /** Props for {@link WorkGraphInspector}. */
@@ -205,7 +209,28 @@ function TaskDependencies({
   );
 }
 
-/** A Task's status, person, date, type and Project, in one or two lines. */
+/** Props for {@link Description}. */
+interface DescriptionProps {
+  readonly orgId: string;
+  readonly taskId: string;
+}
+
+/** The most of a description to read, which is more than three lines can show. */
+const EXCERPT = 600;
+
+/** How a Task's description starts, once it is here. */
+function Description({ orgId, taskId }: DescriptionProps): JSX.Element | null {
+  const text = useApiQuery(taskDetailDef(orgId, taskId)).data?.description?.trim();
+  if (text === undefined || text === '') return null;
+  return (
+    <ExcerptMarkdown
+      value={text.slice(0, EXCERPT)}
+      className="text-on-surface-variant line-clamp-3"
+    />
+  );
+}
+
+/** What is set on a Task, its Project and type, and how its description starts. */
 function TaskFacts({
   orgId,
   graph,
@@ -215,12 +240,9 @@ function TaskFacts({
   Pick<TaskDependenciesProps, 'task'>): JSX.Element {
   const type = lookups.typeOf(task.workTypeId);
   const project = graph.projects.find((item) => item.id === task.projectId);
-  const person = task.assigneeId === null ? null : lookups.personName(task.assigneeId);
-  const due = formatCalendarDate(task.dueDate);
-  const facts = [task.statusName, person, due === null ? null : `Due ${due}`].filter(Boolean);
   return (
     <div className="text-body-medium flex flex-col gap-1">
-      <span className="text-on-surface">{facts.join(', ')}</span>
+      <WorkGraphFacts wrap task={task} facts={taskFacts(task, lookups.book)} />
       {project ? (
         <Link
           href={`/orgs/${orgId}/projects/${project.id}`}
@@ -235,6 +257,7 @@ function TaskFacts({
           {type.name}
         </span>
       ) : null}
+      <Description orgId={orgId} taskId={task.id} />
     </div>
   );
 }

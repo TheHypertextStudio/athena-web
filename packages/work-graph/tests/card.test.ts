@@ -82,6 +82,16 @@ describe('a graph in a wide card', () => {
     expect(texts('.wg-details-title')).toEqual([]);
   });
 
+  it('says when a Task also blocks work that is not here', () => {
+    const { press, label, texts } = open({}, { waiting: { [id('T', 1)]: 3, [id('T', 2)]: 1 } });
+    press('Details');
+    vi.advanceTimersByTime(600);
+    label(id('T', 1)).click();
+    expect(texts('.wg-elsewhere')).toEqual(['Blocks 2 more outside this view']);
+    press('Publish the app');
+    expect(texts('.wg-elsewhere')).toEqual([]);
+  });
+
   it('shows a Project with what is ready in it, and opens it in Docket', () => {
     const { label, texts, canvas, press, link } = open();
     label(project(1)).click();
@@ -168,7 +178,7 @@ describe('a graph in a wide card', () => {
     expect(place()).not.toBe(before);
   });
 
-  it('selects what is tapped and goes into what is tapped twice', () => {
+  it('zooms into what is tapped, and all the way into a Task that is tapped twice', () => {
     const { all, label, texts } = open();
     const [map] = all('.wg-map');
     const [x = 0, y = 0] = [...label(project(1)).style.transform.matchAll(/-?[\d.]+/g)].map(Number);
@@ -182,9 +192,18 @@ describe('a graph in a wide card', () => {
     };
     tap();
     expect(texts('.wg-details-title')).toEqual(['App']);
-    tap();
     vi.advanceTimersByTime(600);
     expect(zoomed()).toBeGreaterThan(0);
+    const pressed = () =>
+      all('[aria-label="Zoom to"] button')
+        .filter((node) => node.getAttribute('aria-pressed') === 'true')
+        .map((node) => node.textContent);
+    expect(pressed()).toEqual(['Tasks']);
+    label(id('T', 1)).click();
+    label(id('T', 1)).click();
+    vi.advanceTimersByTime(600);
+    expect(texts('.wg-details-title')).toEqual(['Sign the release']);
+    expect(pressed()).toEqual(['Details']);
   });
 
   it('lets a plain wheel scroll the conversation', () => {
@@ -256,7 +275,10 @@ describe('filtering and grouping', () => {
       id: `person_${String(index)}`,
       name: `Person ${String(index)}`,
     }));
-    const { press, type, texts } = open({ fullscreen: true }, { names: { people, teams: [] } });
+    const { press, type, texts } = open(
+      { fullscreen: true },
+      { names: { people, teams: [], labels: [] } },
+    );
     press('Filter');
     press('Assignee');
     expect(texts('.wg-options button')).toHaveLength(24);

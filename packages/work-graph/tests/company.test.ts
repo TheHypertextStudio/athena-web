@@ -9,6 +9,7 @@ import { filterHas, filterText, requestFor, scopeOf, toggleFilter } from '../src
 import { defaultGroupKey, UNSET, workGraphCatalog, type WorkGraphRow } from '../src/catalog';
 import { layoutSection, sidePath } from '../src/column-rows';
 import { columnSections } from '../src/column';
+import { factBook } from '../src/facts';
 import { levelLabels } from '../src/labels';
 import { boxNeighbours, buildWorkGraphModel, projectBoxId } from '../src/model';
 import { fitTitle, measureTitlesIn, titleWidth, topPadding } from '../src/text';
@@ -126,16 +127,20 @@ describe('what is next to a Project', () => {
 describe('the list', () => {
   it('writes who does a Task, how far a Project is, and what blocks what', () => {
     const model = modelBy(null);
-    const personName = (person: string) =>
-      COMPANY_NAMES.people.find((item) => item.id === person)?.name ?? null;
+    const book = factBook({ graph: COMPANY, names: COMPANY_NAMES, waiting: new Map() });
     const lines = (level: 'containers' | 'tasks') =>
       columnSections(model, level).flatMap((section) => {
-        const { texts, placed } = layoutSection({ model, section, personName, width: 360 });
+        const { texts, placed } = layoutSection({ model, section, book, width: 360 });
         for (const line of placed.lines) expect(sidePath(line, 40)).toMatch(/^M 40 /);
-        return [...texts.values()].flatMap((text) => text.lines);
+        return [...texts.values()].flatMap((text) => text.spoken);
       });
-    expect(lines('tasks')).toEqual(expect.arrayContaining(['Todo, Dana Reyes', 'Canceled']));
-    expect(lines('containers')).toEqual(expect.arrayContaining(['1 of 4 done']));
+    expect(lines('tasks')).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/Todo.*Dana Reyes/),
+        expect.stringMatching(/\. Canceled/),
+      ]),
+    );
+    expect(lines('containers')).toContainEqual(expect.stringContaining('1 of 4 done'));
   });
 });
 

@@ -7,12 +7,14 @@ import type { AppEnv } from '../../src/context';
 import type {
   RecurrenceSeriesOut,
   RecurrenceSeriesDetailOut,
+  RecurringTaskCreated,
 } from '../../src/contracts/recurrence';
 import { idempotency } from '../../src/lib/idempotency';
 import { ProcessDefinitionCreate } from '../../src/contracts/recurrence';
 import { createPublishedProcessDefinition } from '../../src/lib/recurrence/process-definition';
+import * as seriesLib from '../../src/lib/recurrence/series';
 import * as sweep from '../../src/lib/recurrence/sweep';
-import recurrenceSeries from '../../src/routes/recurrence-series';
+import recurrenceSeries, { recurringTaskRoutes } from '../../src/routes/recurrence-series';
 import { appWithAuthenticatedActor, getDb, seedTaskAccessOrg } from '../support/routes-harness';
 import { generatedTaskIds } from '../support/generated-work';
 
@@ -233,5 +235,84 @@ describe('recurrence creation receipts', () => {
       .from(schema.recurrenceSeries)
       .where(eq(schema.recurrenceSeries.organizationId, f.org.orgId));
     expect(series).toHaveLength(0);
+  });
+});
+
+async function recurringTaskFixture() {
+  const org = await seedTaskAccessOrg(schema.db, schema);
+  const base = `/v1/orgs/${org.orgId}/recurring-tasks`;
+  const router = new Hono<AppEnv>();
+  router.use('*', idempotency);
+  router.route(base, recurringTaskRoutes);
+  const app = await appWithAuthenticatedActor(
+    schema.db,
+    schema,
+    router,
+    org.orgId,
+    ['contribute'],
+    org.humanActorId,
+  );
+  const input = {
+    task: { title: 'Water the plants', teamId: org.teamId },
+    schedule: {
+      kind: 'daily',
+      interval: 1,
+      startDate: '2098-09-01',
+      timezone: 'UTC',
+      end: { kind: 'after_count', count: 2 },
+    },
+  };
+  const request = (key: string | null, data: unknown = input) =>
+    app.request(base, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(key === null ? {} : { 'Idempotency-Key': key }),
+      },
+      body: JSON.stringify(data),
+    });
+  const seriesRows = () =>
+    schema.db
+      .select()
+      .from(schema.recurrenceSeries)
+      .where(eq(schema.recurrenceSeries.organizationId, org.orgId));
+  return { org, input, request, seriesRows };
+}
+
+describe('recurring task creation receipts', () => {
+  it('answers with the first task whether or not a key is sent', async () => {
+    const f = await recurringTaskFixture();
+    const response = await f.request(null);
+    expect(response.status).toBe(200);
+    const result = (await response.json()) as RecurringTaskCreated;
+    expect(result.firstTask.title).toBe('Water the plants');
+    expect(result.occurrences).toHaveLength(2);
+  });
+
+  it('repeats the answer after a lost response and rejects changed input', async () => {
+    const f = await recurringTaskFixture();
+    const first = await f.request('lost-task');
+    expect(first.status).toBe(200);
+    const result = (await first.json()) as RecurringTaskCreated;
+    const retry = await f.request('lost-task');
+    expect(retry.status).toBe(200);
+    expect(retry.headers.get('Idempotency-Replayed')).toBe('true');
+    expect(((await retry.json()) as RecurringTaskCreated).firstTask.id).toBe(result.firstTask.id);
+    const changed = { ...f.input, task: { ...f.input.task, title: 'Changed' } };
+    expect((await f.request('lost-task', changed)).status).toBe(422);
+    expect(await f.seriesRows()).toHaveLength(1);
+    expect(await generatedTaskIds(schema, { organizationId: f.org.orgId })).toHaveLength(2);
+  });
+
+  it('finishes the first tasks on retry without a second rule', async () => {
+    const f = await recurringTaskFixture();
+    vi.spyOn(seriesLib, 'materializeSeriesOccurrence').mockRejectedValueOnce(
+      new Error('Unavailable'),
+    );
+    expect((await f.request('half-made')).status).toBe(500);
+    expect(await f.seriesRows()).toHaveLength(1);
+    expect((await f.request('half-made')).status).toBe(200);
+    expect(await f.seriesRows()).toHaveLength(1);
+    expect(await generatedTaskIds(schema, { organizationId: f.org.orgId })).toHaveLength(2);
   });
 });

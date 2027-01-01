@@ -446,7 +446,8 @@ export interface PublishedProcessRevisionWithEffects extends PublishedProcessRev
   readonly templateEffects: readonly TemplateCreationEffect[];
 }
 
-async function publishProcessDefinitionInTransaction(
+/** Publish a prepared definition inside the caller's transaction. */
+export async function publishProcessDefinitionInTransaction(
   tx: Transaction,
   command: CreatePublishedProcessDefinitionCommand,
   definition: PreparedProcessDefinition,

@@ -22,10 +22,14 @@ import { AuthError } from '../error';
 import { created, ok } from '../lib/ok';
 import { pageResultById } from '../lib/list-cursor';
 import { apiDoc } from '../lib/openapi-route';
-import { createSeriesWithReceipt, materializeCreatedSeries } from './recurrence-series-creation';
+import {
+  createRecurringTaskWithReceipt,
+  createSeriesWithReceipt,
+  materializeCreatedRecurringTask,
+  materializeCreatedSeries,
+} from './recurrence-series-creation';
 import { captureIdempotencyBody, idempotencyFor } from '../lib/idempotency';
 import { bindProcessToCalendarItem } from '../lib/recurrence/calendar-binding';
-import { createRecurringTask } from '../lib/recurrence/recurring-task';
 import {
   editRecurrenceSeries,
   loadGeneratedWorkRecurrence,
@@ -297,17 +301,28 @@ export const recurringTaskRoutes = new Hono<AppEnv>().post(
     capability: 'contribute',
     response: RecurringTaskCreated,
     description:
-      'Create a repeating task in one call. Docket creates the recurrence rule and the tasks in its current rolling window. A completion-anchored rule creates its first task immediately.',
+      'Create a repeating task in one call. Docket creates the recurrence rule and the tasks in its current rolling window. A completion-anchored rule creates its first task immediately. An optional Idempotency-Key atomically retains the created rule for 48 hours. Retrying the same request finishes creating its tasks without creating a second rule. Reusing the key with changed input returns 422.',
+    extra: {
+      'x-docket-idempotency': 'atomic-receipt',
+      parameters: [
+        {
+          name: 'Idempotency-Key',
+          in: 'header',
+          required: false,
+          description:
+            'Caller-owned retry identity retained for 48 hours. Reuse it only with the identical request.',
+          schema: { type: 'string', minLength: 1 },
+        },
+      ],
+    },
   }),
+  captureIdempotencyBody,
   zJson(RecurringTaskCreate),
+  materializeCreatedRecurringTask,
+  idempotencyFor('atomic-receipt'),
   async (c) => {
-    const { orgId, actorId } = c.get('actorCtx');
-    const created = await createRecurringTask(db, {
-      organizationId: orgId,
-      actorId,
-      recurringTask: c.req.valid('json'),
-    });
-    return ok(c, RecurringTaskCreated, created);
+    const series = await createRecurringTaskWithReceipt(c, c.req.valid('json'));
+    return ok(c, RecurrenceSeriesOut, series);
   },
 );
 

@@ -8,6 +8,7 @@
  */
 import { task, type Database } from '@docket/db';
 import {
+  RecurrenceSeriesOut,
   RecurringTaskCreate,
   RecurringTaskCreated,
   type ProcessDefinitionCreate,
@@ -19,16 +20,19 @@ import type { z } from 'zod';
 
 import { ConflictError } from '../../error';
 import { labelsForSubject } from '../labels';
+import { reconcileTemplateCreationEffects } from '../templates/service';
 import { prepareWorkTemplateCreation } from '../work-template-creation';
 import { toOut } from '../../routes/task-helpers';
 import { calendarDaysBetween, compareCalendarDates } from '@docket/planning/calendar-date';
 import { expandCalendarSchedule, materializationWindow } from './expand';
-import { createPublishedProcessDefinition } from './process-definition';
+import { preparePublishedProcessDefinition } from './publication-step';
 import {
-  createRecurrenceSeries,
+  createRecurrenceSeriesInTransaction,
+  loadRecurrenceSeries,
   loadRecurrenceSeriesDetail,
   materializeSeriesOccurrence,
   utcCalendarDate,
+  type RecurrenceTransaction,
 } from './series';
 
 /** Command for creating a recurring task from the ordinary task draft. */
@@ -41,6 +45,12 @@ export interface CreateRecurringTaskCommand {
   readonly recurringTask: RecurringTaskCreateValue;
   /** Injectable clock used by tests and completion-trigger defaults. */
   readonly now?: Date;
+}
+
+/** An authored recurring task whose first tasks are still to be created. */
+export interface MaterializeRecurringTaskCommand extends CreateRecurringTaskCommand {
+  /** The committed series. */
+  readonly series: RecurrenceSeriesOut;
 }
 
 /** Select the occurrence date whose task date offsets preserve the ordinary draft. */
@@ -88,6 +98,11 @@ function oneTaskProcess(body: RecurringTaskCreateValue, anchor: string): Process
   };
 }
 
+/** The planning window a recurring task asked for, or the default one. */
+function materializationOf(body: RecurringTaskCreateValue) {
+  return body.materialization ?? { horizonDays: 28, minimumOccurrences: 2 };
+}
+
 /** Apply and pin selected task defaults before the process transaction opens. */
 async function preparedRecurringTask(
   database: Database,
@@ -105,16 +120,28 @@ export async function createRecurringTask(
   database: Database,
   command: CreateRecurringTaskCommand,
 ): Promise<z.input<typeof RecurringTaskCreated>> {
+  const series = await authorRecurringTask(database, command);
+  return materializeRecurringTask(database, { ...command, series });
+}
+
+/**
+ * Commit the process definition and series behind a recurring task in one transaction.
+ *
+ * @param commit - Extra writes, such as a retry receipt, that must commit with the series.
+ */
+export async function authorRecurringTask(
+  database: Database,
+  command: CreateRecurringTaskCommand,
+  commit?: (tx: RecurrenceTransaction, series: RecurrenceSeriesOut) => Promise<void>,
+): Promise<RecurrenceSeriesOut> {
   const { organizationId, actorId } = command;
   const body = await preparedRecurringTask(database, command);
-  const today = utcCalendarDate(command.now);
-  const anchor = firstAnchor(body, today);
-  const process = await createPublishedProcessDefinition(database, {
+  const anchor = firstAnchor(body, utcCalendarDate(command.now));
+  const publish = await preparePublishedProcessDefinition(database, {
     organizationId,
     actorId,
     definition: oneTaskProcess(body, anchor),
   });
-  const materialization = body.materialization ?? { horizonDays: 28, minimumOccurrences: 2 };
   const trigger =
     body.schedule.kind === 'after_completion'
       ? {
@@ -126,18 +153,44 @@ export async function createRecurringTask(
           kind: 'calendar' as const,
           schedule: body.schedule,
           missedPolicy: body.missedPolicy ?? 'skip',
-          materialization,
+          materialization: materializationOf(body),
         };
-  const series = await createRecurrenceSeries(database, {
-    organizationId,
-    actorId,
-    series: {
-      processDefinitionId: ProcessDefinitionId.parse(process.definitionId),
-      name: body.task.title,
-      trigger,
-      effectiveFrom: anchor,
-    },
+  const { series, templateEffects } = await database.transaction(async (tx) => {
+    const process = await publish(tx);
+    const seriesId = await createRecurrenceSeriesInTransaction(tx, {
+      organizationId,
+      actorId,
+      series: {
+        processDefinitionId: ProcessDefinitionId.parse(process.definitionId),
+        name: body.task.title,
+        trigger,
+        effectiveFrom: anchor,
+      },
+    });
+    const created = RecurrenceSeriesOut.parse(
+      await loadRecurrenceSeries(tx, organizationId, seriesId),
+    );
+    await commit?.(tx, created);
+    return { series: created, templateEffects: process.templateEffects };
   });
+  await reconcileTemplateCreationEffects(templateEffects);
+  return series;
+}
+
+/**
+ * Create the first planning window of an authored recurring task.
+ *
+ * @remarks
+ * Safe to run again with the same series and `now`: existing occurrences are kept.
+ */
+export async function materializeRecurringTask(
+  database: Database,
+  command: MaterializeRecurringTaskCommand,
+): Promise<z.input<typeof RecurringTaskCreated>> {
+  const { organizationId, actorId, series } = command;
+  const body = RecurringTaskCreate.parse(command.recurringTask);
+  const today = utcCalendarDate(command.now);
+  const anchor = firstAnchor(body, today);
   const dates =
     body.schedule.kind === 'after_completion'
       ? [anchor]
@@ -146,7 +199,7 @@ export async function createRecurringTask(
             compareCalendarDates(body.schedule.startDate, today) > 0
               ? body.schedule.startDate
               : today;
-          const window = materializationWindow(from, materialization);
+          const window = materializationWindow(from, materializationOf(body));
           return expandCalendarSchedule(body.schedule, window);
         })();
   if (dates.length === 0) {

@@ -660,78 +660,60 @@ export function activityDraftsFor(provider: ConnectorProvider, now: string): rea
     new Date(new Date(now).getTime() - minutesAgo * 60_000).toISOString();
 
   if (provider === 'github') {
-    const prTitle = 'Make OSM street import produce a real network';
-    return [
-      {
-        kind: 'created',
-        occurredAt: at(300),
-        title: prTitle,
-        permalink: 'https://github.com/docket/mock/pull/2',
-        entity: {
-          kind: 'work_item',
-          externalId: 'PR_mock_2',
-          title: prTitle,
-          url: 'https://github.com/docket/mock/pull/2',
-        },
-        detail: { schema: 'github.pull_request', number: 2, merged: false, draft: false },
-        externalId: 'PR_mock_2',
-        dedupeKey: 'github:pr:PR_mock_2:created',
+    const title = 'Make OSM street import produce a real network';
+    const url = 'https://github.com/docket/mock/pull/2';
+    const entity = { kind: 'work_item' as const, externalId: 'PR_mock_2', title, url };
+    const pr = (
+      kind: 'created' | 'completed',
+      minutesAgo: number,
+      merged: boolean,
+      action: 'opened' | 'merged',
+    ): EventDraft => ({
+      kind,
+      occurredAt: at(minutesAgo),
+      title,
+      permalink: url,
+      entity,
+      detail: {
+        schema: 'github.pull_request',
+        number: 2,
+        merged,
+        draft: false,
+        action,
+        repository: 'docket/mock',
       },
-      {
-        kind: 'completed',
-        occurredAt: at(290),
-        title: prTitle,
-        permalink: 'https://github.com/docket/mock/pull/2',
-        entity: {
-          kind: 'work_item',
-          externalId: 'PR_mock_2',
-          title: prTitle,
-          url: 'https://github.com/docket/mock/pull/2',
-        },
-        detail: { schema: 'github.pull_request', number: 2, merged: true, draft: false },
-        externalId: 'PR_mock_2',
-        dedupeKey: 'github:pr:PR_mock_2:completed',
-      },
-    ];
+      externalId: 'PR_mock_2',
+      dedupeKey: `github:pr:PR_mock_2:${kind}`,
+    });
+    return [pr('created', 300, false, 'opened'), pr('completed', 290, true, 'merged')];
   }
 
   if (provider === 'gmail') {
     const subject = 'Re: Presentation for Las Vegans for Better Transit';
+    const msg = (id: string, minutesAgo: number, summary: string): EventDraft => ({
+      kind: 'message',
+      occurredAt: at(minutesAgo),
+      title: subject,
+      summary,
+      permalink: 'https://mail.google.com/mail/#all/gmail-thread-transit',
+      entity: { kind: 'thread', externalId: 'gmail-thread-transit', title: subject },
+      detail: {
+        schema: 'gmail.message',
+        threadId: 'gmail-thread-transit',
+        subject,
+        recipientCount: 3,
+        isReply: true,
+      },
+      externalId: id,
+      dedupeKey: `gmail:sent:${id}`,
+    });
     return [
-      {
-        kind: 'message',
-        occurredAt: at(120),
-        title: subject,
-        summary: 'Outlined introductions, the RTC team presentation, and project updates.',
-        permalink: 'https://mail.google.com/mail/#all/gmail-thread-transit',
-        entity: { kind: 'thread', externalId: 'gmail-thread-transit', title: subject },
-        detail: {
-          schema: 'gmail.message',
-          threadId: 'gmail-thread-transit',
-          subject,
-          recipientCount: 3,
-          isReply: true,
-        },
-        externalId: 'gmail-msg-transit-1',
-        dedupeKey: 'gmail:sent:gmail-msg-transit-1',
-      },
-      {
-        kind: 'message',
-        occurredAt: at(110),
-        title: subject,
-        summary: 'Asked for the slides and clarified the meeting link.',
-        permalink: 'https://mail.google.com/mail/#all/gmail-thread-transit',
-        entity: { kind: 'thread', externalId: 'gmail-thread-transit', title: subject },
-        detail: {
-          schema: 'gmail.message',
-          threadId: 'gmail-thread-transit',
-          subject,
-          recipientCount: 3,
-          isReply: true,
-        },
-        externalId: 'gmail-msg-transit-2',
-        dedupeKey: 'gmail:sent:gmail-msg-transit-2',
-      },
+      msg(
+        'gmail-msg-transit-1',
+        120,
+        'Outlined introductions, the RTC team presentation, and project updates.',
+      ),
+      msg('gmail-msg-transit-2', 110, 'Asked for the slides and clarified the meeting link.'),
     ];
   }
 

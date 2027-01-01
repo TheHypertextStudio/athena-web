@@ -174,6 +174,50 @@ describe('viewer-aware event copy', () => {
     );
     expect(streamEventDetailLabel(changed)).toBe('Now Active');
   });
+
+  it('renders specific GitHub pull request action sentences and repository detail', () => {
+    const pushed = toRow(
+      event({
+        source: {
+          system: 'github',
+          integrationId: INT,
+          externalUrl: 'https://github.com/TheHypertextStudio/docket-android/pull/418',
+        },
+        kind: 'status_change',
+        detail: {
+          schema: 'github.pull_request',
+          number: 418,
+          merged: false,
+          draft: false,
+          action: 'pushed',
+          repository: 'TheHypertextStudio/docket-android',
+        },
+      }),
+    );
+    expect(streamEventSentence(pushed)).toBe('Maya pushed commits to #418');
+    expect(streamEventDetailLabel(pushed)).toBe('TheHypertextStudio/docket-android#418 · Pushed');
+
+    const merged = toRow(
+      event({
+        source: {
+          system: 'github',
+          integrationId: INT,
+          externalUrl: 'https://github.com/TheHypertextStudio/docket-android/pull/418',
+        },
+        kind: 'completed',
+        detail: {
+          schema: 'github.pull_request',
+          number: 418,
+          merged: true,
+          draft: false,
+          action: 'merged',
+          repository: 'TheHypertextStudio/docket-android',
+        },
+      }),
+    );
+    expect(streamEventSentence(merged)).toBe('Maya merged pull request #418');
+    expect(streamEventDetailLabel(merged)).toBe('TheHypertextStudio/docket-android#418 · Merged');
+  });
 });
 
 describe('streamDescription', () => {

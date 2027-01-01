@@ -19,6 +19,7 @@ import type { HubSinceOut, HubSinceStoryOut } from '../contracts/hub-since';
 import type { StreamRelevance } from '../contracts/stream';
 import { activeCallerActors } from '../routes/hub-helpers';
 import { buildTaskBearingEventVisibility, toStreamEventOut } from '../routes/stream-helpers';
+import { filterMutedStreamRows } from '../routes/stream-subscriptions';
 
 /** How far back Since looks before the person has read it once. */
 export const FIRST_LOOK_MS = 24 * 60 * 60 * 1000;
@@ -199,9 +200,10 @@ export async function buildHubSince(
   const visibility = await buildTaskBearingEventVisibility(
     callers.map((caller) => ({ organizationId: caller.organizationId, actorId: caller.id })),
   );
-  const visibleRows = new Set(await visibility.filterStreamEvents(current.map(({ row }) => row)));
+  const visibleRowList = await visibility.filterStreamEvents(current.map(({ row }) => row));
+  const unmutedRows = new Set(await filterMutedStreamRows(userId, visibleRowList));
   const events = current
-    .filter(({ row }) => visibleRows.has(row))
+    .filter(({ row }) => unmutedRows.has(row))
     .map(({ row, reason }) => toEpisodeEvent(row, reason));
   if (events.length === 0) return empty;
 

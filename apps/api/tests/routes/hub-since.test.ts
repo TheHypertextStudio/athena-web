@@ -217,6 +217,27 @@ describe('GET /hub/since', () => {
     expect(out.total).toBe(3);
     expect(out.items).toHaveLength(2);
   });
+
+  it('hides stories whose canonical entity the caller muted', async () => {
+    const org = await seedBaseOrg(db, schema);
+    const { userId, actorId } = await member(org);
+    await happen(org, userId, { subject: 'Noisy', title: 'Noisy update', minutesAgo: 5 });
+    await happen(org, userId, { subject: 'Keep', title: 'Important update', minutesAgo: 5 });
+
+    await db.insert(schema.streamSubscription).values({
+      organizationId: org.orgId,
+      createdBy: actorId,
+      userId,
+      entityKind: 'project',
+      source: 'docket',
+      externalId: 'prj_Noisy',
+      muted: true,
+    });
+
+    const out = await since(userId);
+    expect(out.total).toBe(1);
+    expect(out.items.map((story) => story.subject.title)).toEqual(['Keep']);
+  });
 });
 
 describe('storyHeadline', () => {

@@ -154,4 +154,66 @@ describe('Athena digest episodes', () => {
     expect(folded?.relatedEvents.map((item) => item.id)).toEqual(['echo']);
     expect(repeated?.visibleEvents.map((item) => item.id)).toEqual(['first', 'recurrence']);
   });
+
+  it('folds consecutive GitHub PR pushes across more than five minutes while keeping the latest', () => {
+    const opened = event('opened', '2026-08-12T09:00:00.000Z', {
+      system: 'github',
+      kind: 'created',
+      detail: {
+        schema: 'github.pull_request',
+        number: 418,
+        merged: false,
+        draft: false,
+        action: 'opened',
+        repository: 'TheHypertextStudio/docket-android',
+      },
+    });
+    const push1 = event('push1', '2026-08-12T10:00:00.000Z', {
+      system: 'github',
+      kind: 'status_change',
+      detail: {
+        schema: 'github.pull_request',
+        number: 418,
+        merged: false,
+        draft: false,
+        action: 'pushed',
+        repository: 'TheHypertextStudio/docket-android',
+      },
+    });
+    const push2 = event('push2', '2026-08-12T12:30:00.000Z', {
+      system: 'github',
+      kind: 'status_change',
+      detail: {
+        schema: 'github.pull_request',
+        number: 418,
+        merged: false,
+        draft: false,
+        action: 'pushed',
+        repository: 'TheHypertextStudio/docket-android',
+      },
+    });
+    const merged = event('merged', '2026-08-12T14:00:00.000Z', {
+      system: 'github',
+      kind: 'completed',
+      detail: {
+        schema: 'github.pull_request',
+        number: 418,
+        merged: true,
+        draft: false,
+        action: 'merged',
+        repository: 'TheHypertextStudio/docket-android',
+      },
+    });
+
+    const [episode] = groupSubjectDayEpisodes([merged, push1, opened, push2], DAY);
+
+    expect(episode?.allEvents.map((item) => item.id)).toEqual([
+      'opened',
+      'push1',
+      'push2',
+      'merged',
+    ]);
+    expect(episode?.visibleEvents.map((item) => item.id)).toEqual(['opened', 'push2', 'merged']);
+    expect(episode?.relatedEvents.map((item) => item.id)).toEqual(['push1']);
+  });
 });

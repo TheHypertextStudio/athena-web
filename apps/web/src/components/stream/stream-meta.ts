@@ -125,10 +125,46 @@ const KIND_ACTION: Record<EventKind, string> = {
   field_change: 'updated details',
 };
 
+/** Subject-free phrase for a `github.pull_request` event based on its canonical action. */
+function pullRequestActionSentence(
+  actor: string,
+  detail: Extract<EventDetail, { schema: 'github.pull_request' }>,
+): string {
+  const ref = `#${String(detail.number)}`;
+  const action =
+    detail.action ?? (detail.merged ? 'merged' : detail.draft ? 'converted_to_draft' : 'updated');
+  switch (action) {
+    case 'opened':
+      return `${actor} opened pull request ${ref}`;
+    case 'pushed':
+      return `${actor} pushed commits to ${ref}`;
+    case 'ready_for_review':
+      return `${actor} marked ${ref} ready for review`;
+    case 'converted_to_draft':
+      return `${actor} converted ${ref} to draft`;
+    case 'review_requested':
+      return `${actor} requested review on ${ref}`;
+    case 'reopened':
+      return `${actor} reopened pull request ${ref}`;
+    case 'edited':
+      return `${actor} edited pull request ${ref}`;
+    case 'merged':
+      return `${actor} merged pull request ${ref}`;
+    case 'closed':
+      return `${actor} closed pull request ${ref}`;
+    case 'updated':
+      return `${actor} updated pull request ${ref}`;
+  }
+}
+
 /** A compact event sentence that does not repeat the episode subject. */
 export function streamEventSentence(row: StreamEventRow): string {
+  const actor = streamActorLabel(row);
+  if (row.detail?.schema === 'github.pull_request') {
+    return pullRequestActionSentence(actor, row.detail);
+  }
   if (row.actorIsViewer && row.kind === 'assignment') return 'You assigned yourself';
-  return `${streamActorLabel(row)} ${KIND_ACTION[row.kind]}`;
+  return `${actor} ${KIND_ACTION[row.kind]}`;
 }
 
 /** Verb phrase per kind, written to read after an actor name ("{actor} {verb} {subject}"). */
@@ -243,6 +279,23 @@ function durationLabel(elapsedMs: number): string {
   return remainder === 0 ? `${String(hours)} hr` : `${String(hours)} hr ${String(remainder)} min`;
 }
 
+/** Format a `github.pull_request` detail pocket as a concise repository and status label. */
+function pullRequestDetailLabel(
+  detail: Extract<EventDetail, { schema: 'github.pull_request' }>,
+): string {
+  const ref = detail.repository
+    ? `${detail.repository}#${String(detail.number)}`
+    : `Pull request #${String(detail.number)}`;
+  const status = detail.merged
+    ? 'Merged'
+    : detail.draft
+      ? 'Draft'
+      : detail.action
+        ? humanizeStreamValue(detail.action)
+        : null;
+  return status ? `${ref} · ${status}` : ref;
+}
+
 /**
  * Display-ready typed detail for an inline event line.
  *
@@ -288,11 +341,7 @@ export function streamEventDetailLabel(row: StreamEventRow): string | null {
     case 'linear.issue':
       return detail.stateName;
     case 'github.pull_request':
-      return detail.merged
-        ? 'Merged'
-        : detail.draft
-          ? 'Draft'
-          : `Pull request #${String(detail.number)}`;
+      return pullRequestDetailLabel(detail);
     case 'slack.message':
     case 'discord.message':
       return detail.text;

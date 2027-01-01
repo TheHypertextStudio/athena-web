@@ -216,6 +216,7 @@ describe('RealGitHubObserver.normalize', () => {
   it('maps a merged pull request to a completed event with a github.pull_request detail', () => {
     const payload = {
       action: 'closed',
+      repository: { full_name: 'TheHypertextStudio/docket-android' },
       pull_request: {
         id: 12,
         number: 12,
@@ -241,7 +242,49 @@ describe('RealGitHubObserver.normalize', () => {
       number: 12,
       merged: true,
       draft: false,
+      action: 'merged',
+      repository: 'TheHypertextStudio/docket-android',
     });
+  });
+
+  it('records specific pull request actions and derives repository from html_url when absent', () => {
+    const cases = [
+      ['opened', 'opened'],
+      ['synchronize', 'pushed'],
+      ['ready_for_review', 'ready_for_review'],
+      ['converted_to_draft', 'converted_to_draft'],
+      ['review_requested', 'review_requested'],
+      ['reopened', 'reopened'],
+      ['edited', 'edited'],
+    ] as const;
+
+    for (const [webhookAction, expectedAction] of cases) {
+      const [obs] = observer.normalize({
+        eventType: 'pull_request',
+        payload: {
+          action: webhookAction,
+          pull_request: {
+            id: 418,
+            number: 418,
+            title: 'Add live Android capability preflight',
+            state: 'open',
+            merged: false,
+            draft: webhookAction === 'converted_to_draft',
+            html_url: 'https://github.com/TheHypertextStudio/docket-android/pull/418',
+          },
+          sender: { login: 'williecubed' },
+        },
+        receivedAt: RECEIVED_AT,
+      });
+      expect(obs?.detail).toEqual({
+        schema: 'github.pull_request',
+        number: 418,
+        merged: false,
+        draft: webhookAction === 'converted_to_draft',
+        action: expectedAction,
+        repository: 'TheHypertextStudio/docket-android',
+      });
+    }
   });
 
   it('maps an issue comment to a comment event carrying the body', () => {

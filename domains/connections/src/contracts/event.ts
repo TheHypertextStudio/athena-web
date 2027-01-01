@@ -250,6 +250,22 @@ export const EntityRef = z
 /** Entity-ref value. */
 export type EntityRef = z.infer<typeof EntityRef>;
 
+/** Canonical pull-request action recorded in `github.pull_request` event details. */
+export const GitHubPullRequestAction = z.enum([
+  'opened',
+  'pushed',
+  'ready_for_review',
+  'converted_to_draft',
+  'review_requested',
+  'reopened',
+  'edited',
+  'merged',
+  'closed',
+  'updated',
+]);
+/** GitHub pull-request action value. */
+export type GitHubPullRequestAction = z.infer<typeof GitHubPullRequestAction>;
+
 /**
  * The typed, tool-specific detail pocket — a closed discriminated union on `schema`.
  *
@@ -285,6 +301,8 @@ export const EventDetail = z
       number: z.number().int(),
       merged: z.boolean(),
       draft: z.boolean(),
+      action: GitHubPullRequestAction.nullable().default(null),
+      repository: z.string().nullable().default(null),
     }),
     z.object({
       /** Historical Slack detail retained only so stored events remain readable. */

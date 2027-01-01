@@ -116,6 +116,16 @@ export function episodeEventFingerprint(event: EpisodeEvent): string {
   ]);
 }
 
+/** Low-signal GitHub PR actions whose consecutive repeats collapse to the latest update. */
+const FOLDABLE_PR_ACTIONS: ReadonlySet<unknown> = new Set(['pushed', 'updated', null, undefined]);
+
+function foldablePullRequestKey(event: EpisodeEvent): string | null {
+  if (event.kind !== 'status_change' || event.detail?.schema !== 'github.pull_request') return null;
+  const action = event.detail['action'];
+  if (!FOLDABLE_PR_ACTIONS.has(action)) return null;
+  const label = typeof action === 'string' ? action : 'updated';
+  return `${episodeSubjectKey(event)}:${label}`;
+}
 function chronological(left: EpisodeEvent, right: EpisodeEvent): number {
   if (left.occurredAt !== right.occurredAt) return left.occurredAt < right.occurredAt ? -1 : 1;
   return left.id.localeCompare(right.id);
@@ -129,6 +139,7 @@ function finalizeEpisode<T extends EpisodeEvent>(
   const visibleEvents: T[] = [];
   const relatedEvents: T[] = [];
   const seen = new Map<string, T>();
+  let previousFoldKey: string | null = null;
 
   for (const event of events) {
     if (!isSubstantiveEpisodeEvent(event)) {
@@ -145,6 +156,12 @@ function finalizeEpisode<T extends EpisodeEvent>(
       relatedEvents.push(event);
       continue;
     }
+    const foldKey = foldablePullRequestKey(event);
+    if (foldKey !== null && foldKey === previousFoldKey && visibleEvents.length > 0) {
+      const displaced = visibleEvents.pop();
+      if (displaced) relatedEvents.push(displaced);
+    }
+    previousFoldKey = foldKey;
     seen.set(fingerprint, event);
     visibleEvents.push(event);
   }

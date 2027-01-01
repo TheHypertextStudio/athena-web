@@ -255,6 +255,10 @@ export class GitHubProviderClient implements ConnectorProviderClient, ActivitySo
         number: pr.number,
         merged: pr.pull_request?.merged_at != null,
         draft: pr.draft === true,
+        action:
+          kind === 'created' ? 'opened' : pr.pull_request?.merged_at != null ? 'merged' : 'closed',
+        repository:
+          /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/\d+/.exec(pr.html_url)?.[1] ?? null,
       },
       externalId: nodeId,
       dedupeKey: `github:pr:${nodeId}:${kind}`,

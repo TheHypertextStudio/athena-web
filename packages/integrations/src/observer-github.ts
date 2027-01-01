@@ -22,7 +22,11 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-import type { CanonicalEntityKind, EventKind } from '@docket/connections/event-contract';
+import type {
+  CanonicalEntityKind,
+  EventKind,
+  GitHubPullRequestAction,
+} from '@docket/connections/event-contract';
 
 import { type DetailBuilder, genericDetail, runDetailBuilders } from './event-detail';
 import { asRecord, str } from './json';
@@ -54,12 +58,51 @@ function actorFrom(user: Record<string, unknown> | undefined): EventActorRef | u
   };
 }
 
+/** Map a GitHub webhook action and PR state onto a canonical PR action. */
+function pullRequestActionFromWebhook(
+  webhookAction: string | undefined,
+  merged: boolean,
+  closed: boolean,
+): GitHubPullRequestAction {
+  if (webhookAction === 'closed') return merged ? 'merged' : 'closed';
+  if (merged) return 'merged';
+  switch (webhookAction) {
+    case 'opened':
+      return 'opened';
+    case 'synchronize':
+      return 'pushed';
+    case 'ready_for_review':
+      return 'ready_for_review';
+    case 'converted_to_draft':
+      return 'converted_to_draft';
+    case 'review_requested':
+      return 'review_requested';
+    case 'reopened':
+      return 'reopened';
+    case 'edited':
+      return 'edited';
+    default:
+      return closed ? 'closed' : 'updated';
+  }
+}
+
+/** Extract `owner/repo` from a GitHub pull-request or issue HTML URL. */
+function repositoryFromUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  const match = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:pull|issues)\/\d+/.exec(url);
+  return match?.[1] ?? null;
+}
+
 /** The per-event context the GitHub detail-builders inspect. */
 interface GitHubDetailContext {
   /** The inferred GitHub event type. */
   readonly eventType: GitHubEventType;
   /** The raw issue/PR/comment object the event concerns. */
   readonly object: Record<string, unknown> | undefined;
+  /** Raw webhook `body.action`, when present. */
+  readonly webhookAction?: string;
+  /** Full repository name (`owner/repo`), when known. */
+  readonly repository?: string | null;
   /** The draft title (carried onto the `generic` fallback). */
   readonly title: string;
   /** The draft summary, when any. */
@@ -68,16 +111,20 @@ interface GitHubDetailContext {
   readonly url?: string;
 }
 
-/** Pull-request events carry a typed `github.pull_request` detail (number + merged/draft flags). */
+/** Pull-request events carry a typed `github.pull_request` detail (number, state, action, repo). */
 const buildGitHubPullRequestDetail: DetailBuilder<GitHubDetailContext> = (ctx) => {
   if (ctx.eventType !== 'pull_request') return null;
   const numberRaw = ctx.object?.['number'];
   if (typeof numberRaw !== 'number') return null;
+  const merged = ctx.object?.['merged'] === true;
+  const closed = str(ctx.object, 'state') === 'closed';
   return {
     schema: 'github.pull_request',
     number: numberRaw,
-    merged: ctx.object?.['merged'] === true,
+    merged,
     draft: ctx.object?.['draft'] === true,
+    action: pullRequestActionFromWebhook(ctx.webhookAction, merged, closed),
+    repository: ctx.repository ?? repositoryFromUrl(ctx.url),
   };
 };
 
@@ -233,10 +280,13 @@ export class RealGitHubObserver implements Observer {
     const kind: EventKind =
       action === 'opened' ? 'created' : merged || closed ? 'completed' : 'status_change';
     const verb = action === 'opened' ? 'Opened' : merged ? 'Merged' : closed ? 'Closed' : 'Updated';
+    const repository = str(asRecord(body['repository']), 'full_name') ?? null;
     return [
       this.draft({
         kind,
         eventType: 'pull_request',
+        ...(action ? { webhookAction: action } : {}),
+        repository,
         title: `${verb} PR: ${title}`,
         entity: this.entityRef('work_item', pr),
         actor: actorFrom(asRecord(body['sender'])),
@@ -273,10 +323,35 @@ export class RealGitHubObserver implements Observer {
     ];
   }
 
+  /** Build the detail-builder context for a normalized GitHub event. */
+  private detailContext(
+    input: {
+      eventType: GitHubEventType;
+      webhookAction?: string;
+      repository?: string | null;
+      title: string;
+      summary?: string;
+      object: Record<string, unknown> | undefined;
+    },
+    url: string | undefined,
+  ): GitHubDetailContext {
+    return {
+      eventType: input.eventType,
+      object: input.object,
+      ...(input.webhookAction ? { webhookAction: input.webhookAction } : {}),
+      ...(input.repository !== undefined ? { repository: input.repository } : {}),
+      title: input.title,
+      ...(input.summary ? { summary: input.summary } : {}),
+      ...(url ? { url } : {}),
+    };
+  }
+
   /** Assemble one {@link EventDraft}, threading the common provenance + typed detail. */
   private draft(input: {
     kind: EventKind;
     eventType: GitHubEventType;
+    webhookAction?: string;
+    repository?: string | null;
     title: string;
     summary?: string;
     entity: EventEntityRef | undefined;
@@ -297,13 +372,7 @@ export class RealGitHubObserver implements Observer {
       ...(url ? { permalink: url } : {}),
       ...(id ? { externalId: id } : {}),
       dedupeKey: input.dedupeKey,
-      detail: runDetailBuilders(GITHUB_DETAIL_BUILDERS, {
-        eventType: input.eventType,
-        object: input.object,
-        title: input.title,
-        ...(input.summary ? { summary: input.summary } : {}),
-        ...(url ? { url } : {}),
-      }),
+      detail: runDetailBuilders(GITHUB_DETAIL_BUILDERS, this.detailContext(input, url)),
     };
   }
 

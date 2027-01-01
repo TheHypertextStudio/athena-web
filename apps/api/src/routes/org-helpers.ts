@@ -1,7 +1,7 @@
 import { db, type GrantCapability, organization } from '@docket/db';
 import { PUBLIC_SLUG_MAX_LENGTH, RESERVED_PUBLIC_SLUGS } from '@docket/work/slug-contract';
 import { type OrgCreate, type OrgOut, type OrgUpdate } from '../contracts/organization';
-import { eq } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 
 import { ConflictError } from '../error';
@@ -49,9 +49,12 @@ export function slugify(name: string): string {
   );
 }
 
+/** How many numbered candidates are checked against the database in one query. */
+const SLUG_CANDIDATE_BATCH = 50;
+
 /**
- * Whether `s` is free to become an organization's slug: not one of the reserved system names, and
- * not already held by another organization.
+ * The first of `candidates` that is free to become an organization's slug: not one of the reserved
+ * system names, and not already held by another organization.
  *
  * @remarks
  * The reserved-word check matters here specifically for the **auto-derive** path — an explicit
@@ -59,14 +62,19 @@ export function slugify(name: string): string {
  * `slugify()`'s output never goes through Zod at all, so an org named "Settings" would otherwise
  * silently end up on the one path segment the product itself owns.
  */
-async function isUsableSlug(s: string): Promise<boolean> {
-  if (RESERVED_PUBLIC_SLUGS.includes(s)) return false;
+async function firstUsableSlug(candidates: string[]): Promise<string | undefined> {
   const rows = await db
-    .select({ id: organization.id })
+    .select({ slug: organization.slug })
     .from(organization)
-    .where(eq(organization.slug, s))
-    .limit(1);
-  return rows.length === 0;
+    .where(inArray(organization.slug, candidates));
+  const taken = new Set(rows.map((row) => row.slug));
+  return candidates.find((slug) => !taken.has(slug) && !RESERVED_PUBLIC_SLUGS.includes(slug));
+}
+
+/** `base` with a numeric suffix, shortened so the result still fits in a public slug. */
+function numberedSlug(base: string, number: number): string {
+  const suffix = `-${number}`;
+  return `${base.slice(0, PUBLIC_SLUG_MAX_LENGTH - suffix.length)}${suffix}`;
 }
 
 /**
@@ -75,25 +83,27 @@ async function isUsableSlug(s: string): Promise<boolean> {
  * @remarks
  * - An **auto-derived** slug is disambiguated with a sequential numeric suffix (`-2`, `-3`, …) —
  *   this is now always a workspace's default public brief address too, and a numeric suffix reads
- *   far better in a shared link than a random one would.
+ *   far better in a shared link than a random one would. There is no highest number: any number of
+ *   workspaces can share a name.
  * - An **explicit** slug throws a clean {@link ConflictError} on collision.
  *
  * @param base - The candidate slug.
  * @param explicit - Whether the caller supplied the slug explicitly.
  * @returns a slug not currently used by any organization.
- * @throws {ConflictError} when `explicit` is true and the slug is already taken, or when no
- *   auto-derived candidate resolves within the attempt budget.
+ * @throws {ConflictError} when `explicit` is true and the slug is already taken.
  */
 export async function resolveUniqueSlug(base: string, explicit: boolean): Promise<string> {
-  if (await isUsableSlug(base)) return base;
+  const requested = await firstUsableSlug([base]);
+  if (requested !== undefined) return requested;
   if (explicit) throw new ConflictError(`The slug '${base}' is already taken.`);
 
-  for (let attempt = 2; attempt <= 12; attempt += 1) {
-    const suffix = `-${attempt}`;
-    const candidate = `${base.slice(0, PUBLIC_SLUG_MAX_LENGTH - suffix.length)}${suffix}`;
-    if (await isUsableSlug(candidate)) return candidate;
+  // Ends because there are finitely many organizations to collide with.
+  for (let first = 2; ; first += SLUG_CANDIDATE_BATCH) {
+    const free = await firstUsableSlug(
+      Array.from({ length: SLUG_CANDIDATE_BATCH }, (_, index) => numberedSlug(base, first + index)),
+    );
+    if (free !== undefined) return free;
   }
-  throw new ConflictError('Could not allocate a unique slug for the organization.');
 }
 
 /** The 4 seeded system roles + their org-root base capability. */

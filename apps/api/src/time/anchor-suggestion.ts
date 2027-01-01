@@ -339,9 +339,10 @@ async function fromRecentTracking(
  * Resolve the task the caller is most likely meant to be working on, with the reason why.
  *
  * @remarks
- * Sources are tried in commitment order and the first hit wins; they are awaited in sequence
- * rather than raced because the common case hits the first source, and racing all four would run
- * three throwaway queries on every read of a tracker the shell already polls continuously.
+ * Sources are ranked in commitment order and the first hit wins. The strongest is tried alone,
+ * because a hit there answers the question with one read. When it misses, the remaining three are
+ * read together: each is an indexed lookup, and waiting for them in turn cost the tracker, which
+ * the shell polls, one database round trip per miss.
  *
  * @param userId - The caller.
  * @param hubId - The caller's Hub, already resolved by {@link ./read-models.getActiveTime}.
@@ -355,10 +356,12 @@ export async function resolveAnchorSuggestion(
 ): Promise<AnchorSuggestionInput | null> {
   const filtersByOrganization = await taskViewFiltersForCaller(userId);
   if (filtersByOrganization.size === 0) return null;
-  return (
-    (await fromCalendarTimebox(userId, now, filtersByOrganization)) ??
-    (await fromDailyPlanTimebox(hubId, now, filtersByOrganization)) ??
-    (await fromDayDirective(hubId, now, filtersByOrganization)) ??
-    (await fromRecentTracking(hubId, now, filtersByOrganization))
-  );
+  const timebox = await fromCalendarTimebox(userId, now, filtersByOrganization);
+  if (timebox) return timebox;
+  const [planned, directed, recent] = await Promise.all([
+    fromDailyPlanTimebox(hubId, now, filtersByOrganization),
+    fromDayDirective(hubId, now, filtersByOrganization),
+    fromRecentTracking(hubId, now, filtersByOrganization),
+  ]);
+  return planned ?? directed ?? recent;
 }

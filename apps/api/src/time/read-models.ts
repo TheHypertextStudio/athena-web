@@ -7,7 +7,6 @@
  * cannot drift between API consumers.
  */
 import {
-  agentExecution,
   actor,
   cycle,
   db,
@@ -36,6 +35,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from 'drizzl
 import type { z } from 'zod';
 
 import { canReadTimeContext, resolveTimeHubId } from './access';
+import { readActiveAgentExecutions } from './active-agent-executions';
 import { resolveAnchorSuggestion } from './anchor-suggestion';
 import { resourceAccessKey, resolveResourceAccess } from '../permissions/resource-access';
 
@@ -446,44 +446,26 @@ function groupByRecord<T extends { timeRecordId: string }>(rows: readonly T[]): 
 export async function getActiveTime(userId: string) {
   const hubId = await resolveTimeHubId(userId);
   const now = new Date();
-  const active = await db
-    .select()
-    .from(timeRecord)
-    .where(and(eq(timeRecord.hubId, hubId), inArray(timeRecord.status, ['open', 'paused'])))
-    .orderBy(
-      sql`case when ${timeRecord.status} = 'open' then 0 else 1 end`,
-      desc(timeRecord.updatedAt),
-    )
-    .limit(1);
+  const [activeAgentExecutions, active] = await Promise.all([
+    readActiveAgentExecutions(userId),
+    db
+      .select()
+      .from(timeRecord)
+      .where(and(eq(timeRecord.hubId, hubId), inArray(timeRecord.status, ['open', 'paused'])))
+      .orderBy(
+        sql`case when ${timeRecord.status} = 'open' then 0 else 1 end`,
+        desc(timeRecord.updatedAt),
+      )
+      .limit(1),
+  ]);
   const [record] = await hydrateTimeRecords(active, userId, now);
-  // Only worth resolving when there is nothing anchored to show. A running, named session already
-  // answers "what am I on", and the shell polls this read continuously — spending four queries per
-  // poll to suggest work the caller is demonstrably already doing is pure waste.
+  // Suggest work only when nothing anchored is showing; the shell polls this read all the time.
   const suggestion = record?.taskId ? null : await resolveAnchorSuggestion(userId, hubId, now);
-  const activeAgentExecutions = await db
-    .select({
-      id: agentExecution.id,
-      sessionId: agentExecution.sessionId,
-      timeRecordId: agentExecution.timeRecordId,
-      status: agentExecution.status,
-      startedAt: agentExecution.startedAt,
-    })
-    .from(agentExecution)
-    .where(
-      and(
-        eq(agentExecution.initiatedByUserId, userId),
-        inArray(agentExecution.status, ['queued', 'running', 'tool_wait', 'awaiting_human']),
-      ),
-    )
-    .orderBy(asc(agentExecution.queuedAt));
   return {
     record: record ?? null,
     suggestion,
     serverNow: now.toISOString(),
-    activeAgentExecutions: activeAgentExecutions.map((execution) => ({
-      ...execution,
-      startedAt: execution.startedAt?.toISOString() ?? null,
-    })),
+    activeAgentExecutions,
   };
 }
 

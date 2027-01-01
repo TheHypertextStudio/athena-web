@@ -131,7 +131,7 @@ export function mailChannelConfigured(): boolean {
   if (env.APP_MODE === 'local' || env.APP_MODE === 'test') return true;
   return Boolean(
     (env.RESEND_RECEIVING_API_KEY ?? env.RESEND_API_KEY) &&
-    env.RESEND_API_KEY &&
+    (env.ATHENA_MAIL_SEND_API_KEY ?? env.RESEND_API_KEY) &&
     env.RESEND_INBOUND_WEBHOOK_SECRET &&
     env.MAIL_FROM,
   );

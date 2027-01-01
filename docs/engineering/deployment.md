@@ -113,14 +113,13 @@ repository variables, logs, or Cloud Run-only `API_SECRET_BINDINGS`:
   messages.
 - `RESEND_INBOUND_WEBHOOK_SECRET`: set to the `whsec_…` signing secret from the
   `/webhooks/mail/inbound` webhook detail page.
+- `ATHENA_MAIL_SEND_API_KEY`: a Resend key allowed to send from `mail.clearthedocket.com`. Only
+  Athena's mail uses it.
 - `RESEND_API_KEY`: **do not bind this while `MAIL_FROM` uses `@clearthedocket.com`.**
   `buildMailerFromEnv` in `packages/mail/src/transport.ts` switches all transactional email from
   Cloudflare Email Service to Resend whenever `RESEND_API_KEY` is present. Because
   `clearthedocket.com` carries `v=DMARC1; p=reject;` and is verified only on Cloudflare (not
-  Resend), setting `RESEND_API_KEY` with `MAIL_FROM=Docket <no-reply@clearthedocket.com>` breaks
-  passwordless verification and account emails. Either move `MAIL_FROM` to
-  `mail.clearthedocket.com` or decouple Athena outbound mail from `buildMailerFromEnv` before
-  binding `RESEND_API_KEY`.
+  Resend), that breaks passwordless verification and account emails. Athena does not need it.
 
 Store each value with `cf workers secrets update <NAME> --worker docket-api-production --type secret_text` (or pass it
 over stdin/prompt without shell history), then release `docket-api-production` so running containers

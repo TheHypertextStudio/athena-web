@@ -69,6 +69,9 @@ function agentRuntimeEnv(): Partial<AppRuntimeEnv> {
 function mailRuntimeEnv(): Partial<AppRuntimeEnv> {
   return {
     ...(env.RESEND_API_KEY ? { RESEND_API_KEY: env.RESEND_API_KEY } : {}),
+    ...(env.ATHENA_MAIL_SEND_API_KEY
+      ? { ATHENA_MAIL_SEND_API_KEY: env.ATHENA_MAIL_SEND_API_KEY }
+      : {}),
     ...(env.RESEND_RECEIVING_API_KEY
       ? { RESEND_RECEIVING_API_KEY: env.RESEND_RECEIVING_API_KEY }
       : {}),

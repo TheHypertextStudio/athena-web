@@ -390,6 +390,14 @@ export const opsServer = {
   R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   /** Resend API key for production transactional email over HTTPS, and inbound body reads. */
   RESEND_API_KEY: z.string().min(1).optional(),
+  /**
+   * Resend key used only for Athena's outgoing mail.
+   *
+   * @remarks
+   * Keeps account mail on its own transport. Setting `RESEND_API_KEY` would move account mail to
+   * Resend too, which breaks it while its sender domain is verified only with Cloudflare.
+   */
+  ATHENA_MAIL_SEND_API_KEY: z.string().min(1).optional(),
   /** Dedicated receiving API key; absent uses the existing transactional key. */
   RESEND_RECEIVING_API_KEY: z.string().min(1).optional(),
   /**

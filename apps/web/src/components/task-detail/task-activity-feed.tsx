@@ -28,6 +28,7 @@ import { DeliverableList, DeliverablePicker } from '@/components/entity-detail/d
 import { api } from '@/lib/api';
 import { apiInfiniteQueryOptions, queryKeys, useInfiniteApiQuery } from '@/lib/query';
 import { clearContentPostRequestKey, contentPostRequestKey } from '@/lib/content-post-retry';
+import { forgetDraftFiles } from '@/lib/draft-file-boxes';
 
 import { activityPerformer } from './format-activity';
 import { TaskActivityContent } from './task-activity-content';
@@ -267,7 +268,14 @@ export function TaskActivityFeed({
   );
 }
 
-function TaskCommentComposer({
+/** Keyed so another task, or workspace, never inherits what was typed or attached. */
+function TaskCommentComposer(
+  props: Pick<TaskActivityFeedProps, 'orgId' | 'taskId' | 'onComment' | 'canComment'>,
+): JSX.Element {
+  return <TaskCommentBox key={`comment:${props.orgId}:task:${props.taskId}`} {...props} />;
+}
+
+function TaskCommentBox({
   orgId,
   taskId,
   onComment,
@@ -280,16 +288,17 @@ function TaskCommentComposer({
   const [files, setFiles] = useState<DeliverableOut[]>([]);
   const [filesBusy, setFilesBusy] = useState(false);
   const [posting, setPosting] = useState(false);
+  const box = `comment:${orgId}:task:${taskId}`;
   async function post(): Promise<void> {
     const text = body.trim();
     if (!onComment || !canComment || posting || filesBusy || text.length === 0) return;
     setPosting(true);
     try {
       const payload = { body: text, attachmentIds: files.map((file) => file.id) };
-      const scope = `comment:${orgId}:task:${taskId}`;
-      const requestId = await contentPostRequestKey(scope, payload);
+      const requestId = await contentPostRequestKey(box, payload);
       await onComment(payload.body, payload.attachmentIds, requestId);
-      await clearContentPostRequestKey(scope, payload, requestId);
+      await clearContentPostRequestKey(box, payload, requestId);
+      forgetDraftFiles(payload.attachmentIds);
       setFiles([]);
       setBody('');
     } catch {
@@ -321,6 +330,7 @@ function TaskCommentComposer({
         />
         <DeliverablePicker
           orgId={orgId}
+          box={box}
           files={files}
           disabled={posting}
           onChange={setFiles}

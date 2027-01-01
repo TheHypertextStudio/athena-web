@@ -17,6 +17,8 @@ import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliv
 /** Props shared by the comment and update attachment picker. */
 export interface DeliverablePickerProps {
   readonly orgId: string;
+  /** The composer these files belong to, unique across workspaces. */
+  readonly box: string;
   readonly files: readonly DeliverableOut[];
   readonly disabled: boolean;
   readonly onChange: (files: DeliverableOut[]) => void;
@@ -113,6 +115,7 @@ function fileSize(bytes: number): string {
 /** Upload and remove private draft files, retaining successful uploads through post failures. */
 export function DeliverablePicker({
   orgId,
+  box,
   files,
   disabled,
   onChange,
@@ -121,7 +124,7 @@ export function DeliverablePicker({
   secondaryActions,
 }: DeliverablePickerProps): JSX.Element {
   const { busy, error, pending, select, retry, cancel, removePending, remove } =
-    useDeliverableDraft({ orgId, files, disabled, onChange, onBusy });
+    useDeliverableDraft({ orgId, box, files, disabled, onChange, onBusy });
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <SelectedDeliverables files={files} disabled={disabled} onRemove={remove} />

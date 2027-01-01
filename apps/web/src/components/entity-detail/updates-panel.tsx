@@ -43,6 +43,7 @@ import { StaticMarkdown } from '@/components/editor/static-markdown';
 import { QueryLoadFailure, type QueryFailureSource } from '@/components/feedback';
 import { contentAuthor } from './content-author';
 import { clearContentPostRequestKey, contentPostRequestKey } from '@/lib/content-post-retry';
+import { forgetDraftFiles } from '@/lib/draft-file-boxes';
 
 /** Resolve an actor id to a display name + kind (passed by the caller). */
 export type ResolveActor = (actorId: string | null | undefined) => {
@@ -104,12 +105,26 @@ export interface UpdatesPanelProps {
 }
 
 /**
+ * The Program updates panel.
+ *
+ * @remarks
+ * Keyed by the subject, so another program, project or workspace never inherits what was typed or
+ * attached here.
+ *
+ * @param props - The {@link UpdatesPanelProps}.
+ * @returns the rendered panel.
+ */
+export function UpdatesPanel(props: UpdatesPanelProps): JSX.Element {
+  return <UpdatesPanelBody key={props.submissionScope} {...props} />;
+}
+
+/**
  * The Program updates panel body.
  *
  * @param props - The {@link UpdatesPanelProps}.
  * @returns the rendered panel.
  */
-export function UpdatesPanel({
+function UpdatesPanelBody({
   orgId,
   submissionScope,
   updates,
@@ -145,9 +160,7 @@ export function UpdatesPanel({
         health: health === '' ? undefined : health,
         attachmentIds: files.map((file) => file.id),
       };
-      const requestId = await contentPostRequestKey(submissionScope, payload);
-      await onPost(payload.body, payload.health, payload.attachmentIds, requestId);
-      await clearContentPostRequestKey(submissionScope, payload, requestId);
+      await postOnce(submissionScope, payload, onPost);
     } catch {
       // The parent's mutation presents the failure as a notice; keep the draft to retry.
       return;
@@ -196,6 +209,7 @@ export function UpdatesPanel({
           {activeOrgId ? (
             <DeliverablePicker
               orgId={activeOrgId}
+              box={submissionScope}
               files={files}
               onChange={setFiles}
               onBusy={setFilesBusy}
@@ -223,6 +237,18 @@ export function UpdatesPanel({
       />
     </div>
   );
+}
+
+/** Send one update under a retry key, and drop what was kept for it once it is saved. */
+async function postOnce(
+  scope: string,
+  payload: { body: string; health: Health | undefined; attachmentIds: string[] },
+  onPost: UpdatesPanelProps['onPost'],
+): Promise<void> {
+  const requestId = await contentPostRequestKey(scope, payload);
+  await onPost(payload.body, payload.health, payload.attachmentIds, requestId);
+  await clearContentPostRequestKey(scope, payload, requestId);
+  forgetDraftFiles(payload.attachmentIds);
 }
 
 function UpdateHealthPicker({

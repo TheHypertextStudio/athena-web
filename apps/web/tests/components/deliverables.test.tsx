@@ -120,6 +120,7 @@ function Composer() {
     <>
       <DeliverablePicker
         orgId="workspace"
+        box="comment:workspace:task:one"
         files={files}
         disabled={false}
         onChange={setFiles}

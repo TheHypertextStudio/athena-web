@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DeliverableDraftOut, DeliverableOut } from '@docket/work/attachment-contract';
 import { api } from './api';
+import { draftFilesIn, forgetDraftFiles, rememberDraftFile } from './draft-file-boxes';
 import { transferFile, type FileTransfer } from './resumable-upload';
 import { uploadControl } from './upload-control';
 import { ApiRequestError } from './query-core';
@@ -19,6 +20,8 @@ export type { PendingDeliverableUpload } from './deliverable-upload-queue';
 /** Inputs for private uploads shared by comment and update composers. */
 export interface DeliverableDraftOptions {
   readonly orgId: string;
+  /** The composer these files belong to, unique across workspaces. */
+  readonly box: string;
   readonly files: readonly DeliverableOut[];
   readonly disabled: boolean;
   readonly onChange: (files: DeliverableOut[]) => void;
@@ -38,11 +41,12 @@ export interface DeliverableDraftState {
 }
 
 /** Upload, recover, retry, and discard private deliverables with per-file byte progress.
- * @param options - The organization and composer state that own these files.
+ * @param options - The organization, composer identity and composer state that own these files.
  * @returns Pending and completed file state with its upload, retry, cancel, and discard actions.
  */
 export function useDeliverableDraft({
   orgId,
+  box,
   files,
   disabled,
   onChange,
@@ -64,7 +68,6 @@ export function useDeliverableDraft({
   });
   const uploadStates = useRef(new Map<string, PendingDeliverableUpload['state']>());
   const filesRef = useRef<DeliverableOut[]>([...files]);
-  const recoveredFor = useRef<string | null>(null);
   filesRef.current = [...files];
   const drafts = useApiQuery(
     apiQueryOptions(
@@ -73,15 +76,7 @@ export function useDeliverableDraft({
       'Could not recover your uploaded files.',
     ),
   );
-  useEffect(() => {
-    if (!drafts.data || recoveredFor.current === orgId) return;
-    recoveredFor.current = orgId;
-    const known = new Set(filesRef.current.map((file) => file.id));
-    const recovered = (drafts.data.items as DeliverableDraftOut[]).filter(
-      (file) => !known.has(file.id),
-    );
-    if (recovered.length > 0) onChange([...filesRef.current, ...recovered]);
-  }, [drafts.data, onChange, orgId]);
+  useRecoveredDrafts(box, drafts.data?.items, filesRef, onChange);
 
   const isBusy = pending.some((item) => item.state === 'uploading');
   useEffect(() => {
@@ -103,6 +98,7 @@ export function useDeliverableDraft({
     setPending,
     setError,
     onUploaded(uploaded) {
+      rememberDraftFile(box, uploaded.id);
       filesRef.current = [...filesRef.current, uploaded];
       onChange(filesRef.current);
       void queryClient.invalidateQueries({ queryKey: queryKeys.deliverableDrafts(orgId) });
@@ -122,6 +118,24 @@ export function useDeliverableDraft({
     },
     remove,
   };
+}
+
+/** Put back, once per box, the unsent files that were attached to it. */
+function useRecoveredDrafts(
+  box: string,
+  drafts: readonly DeliverableDraftOut[] | undefined,
+  filesRef: RefObject<DeliverableOut[]>,
+  onChange: (files: DeliverableOut[]) => void,
+): void {
+  const recoveredFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!drafts || recoveredFor.current === box) return;
+    recoveredFor.current = box;
+    const own = draftFilesIn(box);
+    const known = new Set(filesRef.current.map((file) => file.id));
+    const recovered = drafts.filter((file) => own.has(file.id) && !known.has(file.id));
+    if (recovered.length > 0) onChange([...filesRef.current, ...recovered]);
+  }, [box, drafts, filesRef, onChange]);
 }
 
 function useDiscardDraft(
@@ -149,6 +163,7 @@ function useDiscardDraft(
         return;
       }
     }
+    forgetDraftFiles([id]);
     filesRef.current = filesRef.current.filter((file) => file.id !== id);
     onChange([...filesRef.current]);
   }

@@ -84,6 +84,11 @@ describe('BriefDocument Markdown', () => {
     // Docket's own controls, not the browser's.
     expect(screen.getByLabelText('walkthrough.mp4')).not.toHaveAttribute('controls');
     expect(screen.getByRole('button', { name: 'Play walkthrough.mp4' })).toBeVisible();
+    // The same card as inside Docket, for watching only.
+    expect(screen.getByRole('button', { name: 'View walkthrough.mp4 full size' })).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: 'Download walkthrough.mp4' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('budget.xlsx')).toBeVisible();
     expect(container.innerHTML).not.toContain('document-media/media-2');
   });

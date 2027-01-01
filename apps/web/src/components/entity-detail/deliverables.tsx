@@ -7,8 +7,9 @@ import { Button, Surface, Tooltip, TooltipContent, TooltipTrigger } from '@docke
 import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
 import { FileCard } from '@/components/media/file-card';
-import { AudioPlayer, VideoPlayer } from '@/components/media/media-player';
-import { ZoomableImage } from '@/components/media/zoomable-image';
+import { AudioCard } from '@/components/media/media-player';
+import { PictureCard } from '@/components/media/picture-card';
+import { VideoCard } from '@/components/media/video-card';
 import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliverable-draft';
 
 /** Props shared by the comment and update attachment picker. */
@@ -49,39 +50,42 @@ export function DeliverableList({
   );
 }
 
-/** One attached file: a picture is shown as itself, and everything else says what it is. */
-function Deliverable({ file }: { readonly file: DeliverableOut }): JSX.Element {
+interface DeliverableProps {
+  readonly file: DeliverableOut;
+  /** Set while the file is still in a draft: nothing to download yet, and a way to take it out. */
+  readonly draftAction?: ReactNode;
+}
+
+/** One attached file, in the same card as media anywhere else. */
+function Deliverable({ file, draftAction }: DeliverableProps): JSX.Element {
   const type = file.mimeType.toLowerCase();
   const { previewUrl, title } = file;
+  const drafted = draftAction !== undefined;
+  const shared = {
+    name: title,
+    fileName: file.fileName,
+    mimeType: file.mimeType,
+    byteSize: file.byteSize,
+    downloadHref: drafted ? undefined : file.downloadUrl,
+    trailing: draftAction,
+  };
   if (previewUrl && type.startsWith('image/')) {
     return (
-      <ZoomableImage
+      <PictureCard
         src={previewUrl}
         alt={title}
-        downloadHref={file.downloadUrl}
-        loading="lazy"
-        frameClassName="self-start"
-        className="max-h-80 max-w-full rounded-md object-contain"
+        fileName={file.fileName}
+        byteSize={file.byteSize}
+        downloadHref={shared.downloadHref}
+        downloadable={!drafted}
+        compact={drafted}
+        trailing={draftAction}
       />
     );
   }
-  return (
-    <FileCard
-      name={title}
-      fileName={file.fileName}
-      mimeType={file.mimeType}
-      byteSize={file.byteSize}
-      downloadHref={file.downloadUrl}
-      previewSrc={previewUrl}
-    >
-      {previewUrl && type.startsWith('video/') ? (
-        <VideoPlayer src={previewUrl} label={title} framed={false} />
-      ) : null}
-      {previewUrl && type.startsWith('audio/') ? (
-        <AudioPlayer src={previewUrl} label={title} />
-      ) : null}
-    </FileCard>
-  );
+  if (previewUrl && type.startsWith('video/')) return <VideoCard {...shared} src={previewUrl} />;
+  if (previewUrl && type.startsWith('audio/')) return <AudioCard {...shared} src={previewUrl} />;
+  return <FileCard {...shared} previewSrc={previewUrl} />;
 }
 
 function fileSize(bytes: number): string {
@@ -208,52 +212,28 @@ function SelectedDeliverables({
   readonly onRemove: (id: string) => Promise<void>;
 }): JSX.Element | null {
   return files.length > 0 ? (
-    <ul aria-label="Selected files" className="flex flex-col gap-1">
+    <ul aria-label="Selected files" className="flex flex-col gap-2">
       {files.map((file) => (
-        <Surface
-          as="li"
-          tone="card"
-          shape="small"
-          pad="tight"
-          key={file.id}
-          className="flex min-w-0 flex-col gap-2"
-        >
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('image/') ? (
-            <img
-              src={file.previewUrl}
-              alt={file.title}
-              className="max-h-28 max-w-full self-start rounded-md object-contain"
-            />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('audio/') ? (
-            <AudioPlayer src={file.previewUrl} label={file.title} />
-          ) : null}
-          {file.previewUrl && file.mimeType.toLowerCase().startsWith('video/') ? (
-            <VideoPlayer src={file.previewUrl} label={file.title} framed={false} />
-          ) : null}
-          <div className="text-body-medium flex min-w-0 items-center gap-2">
-            <FileText aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate" title={file.title}>
-              {file.title}
-            </span>
-            <span className="text-on-surface-variant text-body-medium shrink-0">
-              {fileSize(file.byteSize)}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              controlSize="sm"
-              iconOnly
-              aria-label={`Remove ${file.title}`}
-              disabled={disabled}
-              onClick={() => {
-                void onRemove(file.id);
-              }}
-            >
-              <X aria-hidden="true" className="size-4" />
-            </Button>
-          </div>
-        </Surface>
+        <li key={file.id} className="min-w-0">
+          <Deliverable
+            file={file}
+            draftAction={
+              <Button
+                type="button"
+                variant="ghost"
+                controlSize="sm"
+                iconOnly
+                aria-label={`Remove ${file.title}`}
+                disabled={disabled}
+                onClick={() => {
+                  void onRemove(file.id);
+                }}
+              >
+                <X aria-hidden="true" className="size-5" />
+              </Button>
+            }
+          />
+        </li>
       ))}
     </ul>
   ) : null;

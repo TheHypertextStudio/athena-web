@@ -13,6 +13,14 @@
  * display moments: wordmarks and the hero headline. Both Fraunces-loading layouts subset
  * the axis in via next/font `axes: ['opsz', 'WONK']`; everywhere else WONK stays 0.
  */
+/*
+ * Behind a picture, so its see-through parts show. The two greys are the same in both themes, so
+ * black ink and white ink both show against them.
+ */
+@utility picture-backing {
+  background: repeating-conic-gradient(#b3b3b3 0 25%, #d9d9d9 0 50%) 0 0 / 16px 16px;
+}
+
 @utility wonk {
   font-variation-settings: 'WONK' 1;
 }

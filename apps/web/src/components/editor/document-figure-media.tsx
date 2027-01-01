@@ -3,15 +3,14 @@
 /** The picture inside a figure block, with its upload states and its full-size view. */
 import { InlineBanner } from '@docket/ui/components';
 import { FileImage } from '@docket/ui/icons';
-import { cn } from '@docket/ui/lib/utils';
 import { Button } from '@docket/ui/primitives';
 import { type JSX, useEffect, useRef } from 'react';
 
-import { ImageViewer, ZoomableImage } from '@/components/media/zoomable-image';
+import { PictureCard } from '@/components/media/picture-card';
 
 import type { DocumentFigureAttributes } from './document-figure-extension';
 
-const FIGURE_IMAGE_CLASS = 'mx-auto block h-auto max-h-[70vh] max-w-full object-contain';
+const FIGURE_IMAGE_CLASS = 'mx-auto block h-auto max-h-[70vh] max-w-full rounded-xl object-contain';
 
 /** Props for {@link FigureMedia}. */
 export interface FigureMediaProps {
@@ -32,14 +31,7 @@ export interface FigureMediaProps {
 export function FigureMedia(props: FigureMediaProps): JSX.Element {
   const { attrs, onRetry, onRemove } = props;
   return (
-    <div
-      // Only an unfinished upload needs a backing; a finished picture is shown as itself.
-      className={cn(
-        'relative overflow-hidden rounded-xl',
-        attrs.status === 'ready' ? '' : 'bg-surface-container',
-      )}
-      contentEditable={false}
-    >
+    <div className="relative" contentEditable={false}>
       <FigurePicture {...props} />
       {/* placeholder: the image itself, which exists only once its upload completes. */}
       {attrs.status === 'uploading' ? (
@@ -82,7 +74,6 @@ function FigurePicture({
     if (!selected) pressed.current = false;
   }, [selected]);
   const source = attrs.previewSrc || attrs.src;
-  const alt = attrs.decorative ? '' : attrs.alt;
   if (!source) {
     return (
       <div className="text-on-surface-variant flex min-h-36 items-center justify-center">
@@ -90,30 +81,26 @@ function FigurePicture({
       </div>
     );
   }
-  if (!editable) {
-    return (
-      <ZoomableImage
-        src={source}
-        alt={alt}
-        itemProp="contentUrl"
-        className={FIGURE_IMAGE_CLASS}
-        frameClassName="w-full"
-      />
-    );
+  // A decoration is only drawn: naming it and offering to save it would make it content.
+  if (attrs.decorative) {
+    return <img src={source} alt="" itemProp="contentUrl" className={FIGURE_IMAGE_CLASS} />;
   }
   return (
-    <>
-      <img
-        src={source}
-        alt={alt}
-        itemProp="contentUrl"
-        className={FIGURE_IMAGE_CLASS}
-        onClick={() => {
-          if (pressed.current) onExpandedChange(true);
-          pressed.current = true;
-        }}
-      />
-      <ImageViewer src={source} alt={alt} open={expanded} onOpenChange={onExpandedChange} />
-    </>
+    <PictureCard
+      src={source}
+      alt={attrs.alt}
+      itemProp="contentUrl"
+      downloadable={attrs.status === 'ready'}
+      open={expanded}
+      onOpenChange={onExpandedChange}
+      onPicturePress={
+        editable
+          ? () => {
+              if (pressed.current) onExpandedChange(true);
+              pressed.current = true;
+            }
+          : undefined
+      }
+    />
   );
 }

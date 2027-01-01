@@ -80,7 +80,7 @@ export function DocumentMediaNodeView({
       data-media-kind={attrs.kind}
       data-selected={selected ? 'true' : 'false'}
       data-upload-status={attrs.status}
-      className="focus-visible:ring-primary data-[selected=true]:ring-primary relative my-4 max-w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2 data-[selected=true]:ring-2"
+      className="focus-visible:ring-primary data-[selected=true]:ring-primary relative my-4 max-w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [.ProseMirror-focused_&]:data-[selected=true]:ring-2"
       onClick={onClick}
       onKeyDown={onKeyDown}
     >
@@ -127,7 +127,8 @@ function MediaToolbar({ replaceRef, onRemove, onReplace }: MediaToolbarProps): J
       role="toolbar"
       aria-label="Media controls"
       contentEditable={false}
-      className="absolute top-2 right-2 z-10 flex items-center gap-0.5 p-1"
+      // Above the card, so it never covers the card's own name and buttons.
+      className="absolute right-0 bottom-full z-10 mb-1 flex items-center gap-0.5 p-1 [.ProseMirror:not(:focus-within)_&]:hidden"
     >
       <Button
         type="button"

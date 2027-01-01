@@ -301,12 +301,12 @@ describe('posted deliverables', () => {
   it('plays, mutes, and seeks through the Docket controls', async () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     const { container } = render(
-      <DeliverableList files={[{ ...uploaded, mimeType: 'audio/mpeg' }]} />,
+      <DeliverableList files={[{ ...uploaded, mimeType: 'video/mp4' }]} />,
     );
-    const audio = container.querySelector('audio');
-    if (!audio) throw new Error('Expected an audio element.');
-    Object.defineProperty(audio, 'duration', { value: 65, configurable: true });
-    fireEvent.loadedMetadata(audio);
+    const video = container.querySelector('video');
+    if (!video) throw new Error('Expected a video element.');
+    Object.defineProperty(video, 'duration', { value: 65, configurable: true });
+    fireEvent.loadedMetadata(video);
     expect(screen.getByText('0:00 / 1:05')).toBeVisible();
 
     const user = userEvent.setup();
@@ -315,27 +315,30 @@ describe('posted deliverables', () => {
     fireEvent.change(screen.getByRole('slider', { name: `Position in ${uploaded.title}` }), {
       target: { value: '30' },
     });
-    fireEvent.timeUpdate(audio);
+    fireEvent.timeUpdate(video);
     expect(screen.getByText('0:30 / 1:05')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: `Mute ${uploaded.title}` }));
-    fireEvent.volumeChange(audio);
-    expect(audio.muted).toBe(true);
+    fireEvent.volumeChange(video);
+    expect(video.muted).toBe(true);
     expect(screen.getByRole('button', { name: `Unmute ${uploaded.title}` })).toBeVisible();
   });
 
-  it('leads with the picture and offers its download once it is open', async () => {
+  it('names a picture and offers view and download like any other file', async () => {
     render(<DeliverableList files={[{ ...uploaded, mimeType: 'IMAGE/PNG' }]} />);
     expect(screen.getByRole('img', { name: uploaded.title })).toHaveAttribute(
       'src',
       uploaded.previewUrl,
     );
-    expect(screen.queryByText(uploaded.title)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: `Download ${uploaded.title}` })).toHaveAttribute(
+      'href',
+      uploaded.downloadUrl,
+    );
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: `View ${uploaded.title} full size` }));
     const viewer = within(screen.getByRole('dialog', { name: uploaded.title }));
-    expect(viewer.getByRole('link', { name: 'Download' })).toHaveAttribute(
+    expect(viewer.getByRole('link', { name: `Download ${uploaded.title}` })).toHaveAttribute(
       'href',
       uploaded.downloadUrl,
     );
@@ -343,7 +346,7 @@ describe('posted deliverables', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens a PDF in place from one row of actions', async () => {
+  it('opens a PDF in the full-size view', async () => {
     render(
       <DeliverableList
         files={[
@@ -355,12 +358,7 @@ describe('posted deliverables', () => {
       'href',
       uploaded.downloadUrl,
     );
-    const preview = screen.getByRole('button', { name: 'Preview Plan.pdf' });
-    expect(preview).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.setup().click(preview);
-    expect(screen.getByRole('button', { name: 'Hide preview of Plan.pdf' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'View Plan.pdf full size' }));
+    expect(screen.getByRole('dialog', { name: 'Plan.pdf' })).toBeInTheDocument();
   });
 });

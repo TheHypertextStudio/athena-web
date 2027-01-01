@@ -17,6 +17,7 @@ import {
   type ControlSize,
   controlChrome,
   DEFAULT_CONTROL_SIZE,
+  TOUCH_TARGET,
   useControlMetrics,
 } from '../../src/primitives/control';
 import { FIELD_VARIANTS, Field, Input, Select, Textarea } from '../../src/primitives/field';
@@ -87,9 +88,19 @@ describe('control-height scale', () => {
   it('swaps padding for a fixed width when the control is icon-only', () => {
     const chrome = controlChrome('md', { iconOnly: true });
     expect(chrome).toContain('w-8');
-    expect(chrome).toContain('coarse:w-10');
     expect(chrome).toContain('px-0');
     expect(chrome).not.toContain('px-3');
+  });
+
+  it('widens the tap area on touch without drawing a taller control', () => {
+    for (const size of CONTROL_SIZES) {
+      const classes = controlChrome(size, { iconOnly: true }).split(/\s+/);
+      expect(classes, size).toContain(TOUCH_TARGET);
+      expect(
+        classes.filter((name) => name.startsWith('coarse:')),
+        size,
+      ).toEqual([]);
+    }
   });
 
   it('swaps a fixed height for a minimum height when the control is growable', () => {

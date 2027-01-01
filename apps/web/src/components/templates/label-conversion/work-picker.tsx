@@ -66,7 +66,7 @@ export function ConversionWorkPicker({
       {selected.length > 0 ? (
         <Button
           variant="ghost"
-          className="mb-2 h-auto min-h-10 max-w-full whitespace-normal"
+          className="mb-2 h-auto min-h-8 max-w-full whitespace-normal"
           disabled={disabled}
           onClick={() => {
             onChange([]);

@@ -4,7 +4,7 @@
 import type { DeliverableOut } from '@docket/work/attachment-contract';
 import type { TaskActivityCategory, TaskActivityOut } from '@docket/connections/activity-contract';
 import { ActorAvatar, InlineBanner } from '@docket/ui/components';
-import { ChevronDown, MessageSquare } from '@docket/ui/icons';
+import { ArrowUp, ChevronDown, MessageSquare } from '@docket/ui/icons';
 import {
   Button,
   DecorativeIcon,
@@ -315,19 +315,8 @@ function TaskCommentBox({
         void post();
       }}
     >
-      <Surface tone="floating" pad="comfortable" className="flex flex-col gap-2">
-        <FreeformTextEditor
-          mentionOrgId={orgId}
-          disabled={posting}
-          value={body}
-          onChange={setBody}
-          placeholder="Leave a comment…"
-          ariaLabel="Add a comment"
-          onSubmit={() => {
-            void post();
-          }}
-          className="rounded-md p-3"
-        />
+      {/* One line until something is typed or attached: the editor grows, and files list above. */}
+      <Surface tone="floating" pad="tight">
         <DeliverablePicker
           orgId={orgId}
           box={box}
@@ -335,13 +324,31 @@ function TaskCommentBox({
           disabled={posting}
           onChange={setFiles}
           onBusy={setFilesBusy}
+          field={
+            <FreeformTextEditor
+              mentionOrgId={orgId}
+              disabled={posting}
+              value={body}
+              onChange={setBody}
+              placeholder="Leave a comment…"
+              ariaLabel="Add a comment"
+              onSubmit={() => {
+                void post();
+              }}
+              // 20px of text and 12px of inset: the editor's own 40px floor is for a body field.
+              className="rounded-md px-2 py-1.5 [&_.ProseMirror]:min-h-5"
+            />
+          }
           primaryAction={
             <Button
               type="submit"
               size="sm"
+              className="max-sm:w-8 max-sm:px-0"
+              aria-label={posting ? 'Posting…' : 'Comment'}
               disabled={posting || filesBusy || body.trim().length === 0}
             >
-              {posting ? 'Posting…' : 'Comment'}
+              <ArrowUp aria-hidden="true" className="sm:hidden" />
+              <span className="hidden sm:inline">{posting ? 'Posting…' : 'Comment'}</span>
             </Button>
           }
         />

@@ -15,12 +15,12 @@ it('wraps a full accessible action label within its surface while inheriting the
     </ControlGroup>,
   );
   const wrapped = screen.getByRole('button', { name: 'Choose starting points' });
-  expect(wrapped).toHaveClass('min-h-9', 'coarse:min-h-10', 'max-w-full', 'whitespace-normal');
-  expect(wrapped).not.toHaveClass('h-9', 'coarse:h-10');
+  expect(wrapped).toHaveClass('min-h-9', 'touch-target', 'max-w-full', 'whitespace-normal');
+  expect(wrapped).not.toHaveClass('h-9', 'coarse:min-h-10');
   expect(wrapped).not.toHaveAttribute('wrapLabel');
   fireEvent.click(wrapped);
   expect(action).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Other action' })).toHaveClass('h-9', 'coarse:h-10');
+  expect(screen.getByRole('button', { name: 'Other action' })).toHaveClass('h-9', 'touch-target');
 });
 it('uses the same wrapping geometry for an asChild link and the static class builder', () => {
   render(

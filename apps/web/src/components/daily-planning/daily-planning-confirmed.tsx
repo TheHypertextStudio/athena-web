@@ -123,7 +123,7 @@ function StartTaskAction({
   return (
     <Button
       aria-label={label}
-      className="h-auto min-h-10 max-w-full text-left whitespace-normal"
+      className="h-auto min-h-8 max-w-full text-left whitespace-normal"
       disabled={starting}
       onClick={() => {
         void (async () => {
@@ -257,7 +257,7 @@ function AcceptedAgenda({
                 item.eventId || item.taskId ? (
                   <Button
                     variant="link"
-                    className="h-auto min-h-10 w-full justify-start px-0 text-left whitespace-normal"
+                    className="h-auto min-h-8 w-full justify-start px-0 text-left whitespace-normal"
                     onClick={() => {
                       if (item.eventId) setEventId(item.eventId);
                       else if (item.taskId) {

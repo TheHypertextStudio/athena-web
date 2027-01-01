@@ -195,7 +195,7 @@ function SessionRows({ entries }: { readonly entries: readonly TaskActivityOut[]
       {render(rows.slice(0, 3))}
       <Collapsible>
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="group coarse:min-h-10 justify-start gap-2">
+          <Button variant="ghost" size="sm" className="group justify-start gap-2">
             <ChevronDown
               aria-hidden="true"
               className="size-4 -rotate-90 transition-transform duration-[var(--dur-fast)] group-data-[state=open]:rotate-0 motion-reduce:transition-none"

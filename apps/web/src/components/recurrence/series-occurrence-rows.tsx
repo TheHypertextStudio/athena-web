@@ -68,7 +68,7 @@ function OpenOccurrence({ orgId, item }: OccurrenceRowProps): JSX.Element | null
   const id = item.projectId ?? item.taskId;
   const collection = item.projectId ? 'projects' : 'tasks';
   return id ? (
-    <Button asChild variant="ghost" size="sm" className="min-h-10">
+    <Button asChild variant="ghost" size="sm">
       <Link href={`/orgs/${orgId}/${collection}/${id}`}>
         Open {item.projectId ? project : task}
       </Link>
@@ -100,7 +100,7 @@ function OccurrenceActions({ orgId, item, onResolve }: OccurrenceRowProps): JSX.
   const missed = item.status === 'needs_resolution';
   if (missed || changing)
     return (
-      <div className="flex flex-wrap items-center justify-end gap-1.5 [&_button]:min-h-10">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
         {!missed ? (
           <Button
             size="sm"
@@ -160,7 +160,7 @@ function OccurrenceReadyActions({
   onChange,
 }: Pick<OccurrenceRowProps, 'orgId' | 'item'> & { readonly onChange: () => void }): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5 [&_button]:min-h-10">
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
       <OpenOccurrence orgId={orgId} item={item} />
       <Button
         size="sm"
@@ -188,7 +188,7 @@ function MoveOccurrence({
   readonly onResolve: (resolution: OccurrenceResolution) => void;
 }): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5 [&_button]:min-h-10 [&_input]:min-h-10">
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
       <DatePicker
         value={replacementDate}
         onChange={(next) => {
@@ -197,7 +197,7 @@ function MoveOccurrence({
         placeholder="Choose a new date"
         ariaLabel={`New date for ${scheduledFor}`}
         triggerVariant="secondary"
-        triggerClassName="min-h-10 w-40"
+        triggerClassName="w-40"
       />
       <Button size="sm" variant="ghost" onClick={onCancel}>
         Cancel

@@ -180,7 +180,7 @@ function AllDayContext({
               <Button
                 variant="link"
                 size="sm"
-                className="h-auto min-h-10 px-0 text-left whitespace-normal"
+                className="h-auto min-h-7 px-0 text-left whitespace-normal"
                 onClick={() => {
                   if (event.id) onOpenEvent(event.id);
                 }}
@@ -311,7 +311,7 @@ export function DailyAgenda(props: DailyAgendaProps): JSX.Element {
               key={session.id}
               size="sm"
               variant="ghost"
-              className="h-auto min-h-10 w-full justify-start text-left whitespace-normal"
+              className="h-auto min-h-7 w-full justify-start text-left whitespace-normal"
               onClick={() => {
                 props.onEdit(session);
               }}

@@ -626,7 +626,7 @@ export function WorkViewPage<TTarget extends ViewTarget>({
         actions={
           canContribute ? (
             <Button
-              className="min-h-10 gap-1.5"
+              className="gap-1.5"
               style={transitionNameStyle(transitions.create)}
               onClick={() => {
                 create();

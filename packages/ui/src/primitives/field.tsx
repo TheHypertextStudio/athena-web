@@ -178,6 +178,7 @@ export function fieldSurface({
     variant === 'plain' && 'hover:bg-surface-container-high border-transparent bg-transparent',
     invalid && 'border-error',
     ringOn === 'self' ? focusRing : 'focus-within:ring-ring focus-within:ring-2',
+    fieldBoxMark(multiline, variant),
   );
 }
 
@@ -431,7 +432,7 @@ export function Field(fieldProps: FieldProps): React.JSX.Element {
   if (fieldProps.labelAccessory !== undefined) return <AccessoryField {...fieldProps} />;
   const { label, description, error, children, className, ...props } = fieldProps;
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)} {...props}>
+    <div data-field="" className={cn('flex min-w-0 flex-col gap-1.5', className)} {...props}>
       {/*
        * `display: contents` keeps the label element in the DOM — so the control is *implicitly*
        * associated with it and needs no generated id — while leaving the outer flex column in
@@ -475,6 +476,7 @@ function AccessoryField({
 }: FieldProps): React.JSX.Element {
   return (
     <div
+      data-field=""
       className={cn(
         'grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1 gap-y-1.5',
         className,
@@ -522,4 +524,9 @@ export function FieldError({ children, id }: FieldErrorProps): React.JSX.Element
       {children}
     </Text>
   );
+}
+
+/** Marks a single-line box, so a button sharing its row matches its height on touch. */
+function fieldBoxMark(multiline: boolean, variant: FieldVariant): string | false {
+  return !multiline && variant !== 'plain' && 'field-box';
 }

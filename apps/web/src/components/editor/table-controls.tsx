@@ -191,7 +191,7 @@ export function TableControls({ editor, controlsRef }: TableControlsProps): JSX.
           type="button"
           variant="ghost"
           size="sm"
-          className="shrink-0 max-sm:min-h-10"
+          className="shrink-0"
           onClick={() => {
             editor.chain().focus().addRowAfter().run();
           }}
@@ -203,7 +203,7 @@ export function TableControls({ editor, controlsRef }: TableControlsProps): JSX.
           type="button"
           variant="ghost"
           size="sm"
-          className="shrink-0 max-[350px]:hidden max-sm:min-h-10"
+          className="shrink-0 max-[350px]:hidden"
           onClick={() => {
             editor.chain().focus().addColumnAfter().run();
           }}
@@ -217,7 +217,7 @@ export function TableControls({ editor, controlsRef }: TableControlsProps): JSX.
           size="sm"
           aria-label="Copy table"
           data-copy-state={copyState}
-          className="shrink-0 max-[420px]:hidden max-sm:min-h-10"
+          className="shrink-0 max-[420px]:hidden"
           onClick={copyTable}
         >
           <Copy aria-hidden="true" className="size-4" />
@@ -230,7 +230,7 @@ export function TableControls({ editor, controlsRef }: TableControlsProps): JSX.
               variant="ghost"
               size="sm"
               aria-label="Table options"
-              className="shrink-0 max-sm:min-h-10 max-sm:min-w-10"
+              className="shrink-0"
             >
               <Ellipsis aria-hidden="true" className="size-4" />
             </Button>

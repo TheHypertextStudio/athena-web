@@ -118,7 +118,7 @@ export default function CanvasFloatingBar({
         data-testid="canvas-selection-bar"
         data-overflowing={overflowing || undefined}
         className={cn(
-          'flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto',
+          'coarse:-my-1.5 coarse:py-1.5 flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto',
           overflowing && '[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]',
         )}
       >

@@ -410,8 +410,8 @@ describe('AgendaProvider day navigation', () => {
     const display = screen.getByRole('button', { name: 'Timeline view options' });
     expect(controls).toContainElement(date);
     expect(controls).toContainElement(display);
-    expect(date).toHaveClass('min-h-10');
-    expect(display).toHaveClass('min-h-10');
+    expect(date).toHaveClass('touch-target');
+    expect(display).toHaveClass('touch-target');
     expect(screen.queryByRole('group', { name: 'Agenda zoom' })).not.toBeInTheDocument();
 
     fireEvent.pointerDown(display, { button: 0, ctrlKey: false });

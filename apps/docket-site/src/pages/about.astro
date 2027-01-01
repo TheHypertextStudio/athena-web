@@ -1,31 +1,306 @@
 ---
-import { CONTACT_EMAIL, LEGAL_EMAIL, SUPPORT_EMAIL } from '../data/legal';
+import { getCollection } from 'astro:content';
+import { siteEnv } from 'virtual:marketing-env';
+import AboutIllustration from '../components/AboutIllustration.astro';
+import { CONTACT_EMAIL, LEGAL_EMAIL, LEGAL_HISTORY_PATH, SUPPORT_EMAIL } from '../data/legal';
 import DocketLayout from '../layouts/DocketLayout.astro';
+
+const latestRelease = (await getCollection('changelog'))
+  .sort((a, b) => b.data.version.localeCompare(a.data.version, undefined, { numeric: true }))
+  .at(0);
+const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
 ---
 
 <DocketLayout
   title="About — Docket"
-  description="What Docket does, who builds it, and how to get in touch."
+  description="Why Docket brings fast, opinionated work structure beyond engineering, builds in personal daily planning, and prepares teams for AI-assisted work."
   path="about/"
 >
-  <section class="subpage-hero wrap" aria-labelledby="about-title">
+  <section class="subpage-hero about-hero wrap" aria-labelledby="about-title">
     <div class="subpage-hero-copy">
-      <h1 id="about-title">About Docket</h1>
-      <p class="lead">What Docket does, who builds it, and how to get in touch.</p>
+      <p class="legal-eyebrow">About Docket</p>
+      <h1 id="about-title">Why we are building one shared record for plans, days, and time.</h1>
+      <p class="lead">
+        Fast, opinionated work structure for every team, paired with personal daily planning.
+      </p>
+    </div>
+    <nav class="about-chapters" aria-label="Chapters">
+      <ol class="about-chapters-list">
+        <li>
+          <a href="#why-work-broke-apart">
+            <span class="about-chapter-num">I.</span>{' '}
+            <span class="about-chapter-title">Why work broke apart</span>
+          </a>
+        </li>
+        <li>
+          <a href="#product-philosophy">
+            <span class="about-chapter-num">II.</span>{' '}
+            <span class="about-chapter-title">Our product philosophy</span>
+          </a>
+        </li>
+        <li>
+          <a href="#how-ai-changes-work">
+            <span class="about-chapter-num">III.</span>{' '}
+            <span class="about-chapter-title">How AI changes work</span>
+          </a>
+        </li>
+        <li>
+          <a href="#who-we-are">
+            <span class="about-chapter-num">IV.</span>{' '}
+            <span class="about-chapter-title">Who we are</span>
+          </a>
+        </li>
+      </ol>
+    </nav>
+  </section>
+
+  <section
+    class="subpage-band about-band about-band-essay"
+    id="why-work-broke-apart"
+    aria-labelledby="act-1-title"
+  >
+    <div class="wrap">
+      <div class="about-essay-stack">
+        <div class="about-essay-head">
+          <h2 id="act-1-title">Why work broke apart</h2>
+        </div>
+        <div class="about-essay-prose">
+          <p class="about-lead-paragraph">
+            Most work software copied the physical office instead of rethinking it. Filing cabinets
+            became docs, ticket trays became trackers, wall calendars became scheduling apps, and
+            punch cards became timesheets.
+          </p>
+          <p>
+            Software engineering broke out of that pattern with fast, opinionated tools like Linear,
+            while the rest of the company stayed behind. Engineering lives in Linear or Jira,
+            marketing runs launches in Asana or Notion, operations tracks renewals in spreadsheets,
+            and everyone else stitches the gaps together in chat. Anyone working across teams opens
+            four tools just to follow one release, then copies their own slice into a personal
+            calendar and to-do app every morning.
+          </p>
+          <p>
+            So every week, people rewrite goals as checklists, move dates by hand, and guess how
+            long things took.
+          </p>
+        </div>
+      </div>
+      <AboutIllustration variant="fragmented" />
     </div>
   </section>
 
-  <section class="subpage-band" aria-label="About Docket">
+  <section
+    class="subpage-band about-band about-band-philosophy"
+    id="product-philosophy"
+    aria-labelledby="act-2-title"
+  >
     <div class="wrap">
-      <article class="about-prose">
-        <p>Docket keeps planning, scheduling, and tracked time on the same work records.</p>
-        <p>Docket is operated by Hypertext Studio.</p>
+      <div class="about-essay-head">
+        <h2 id="act-2-title">Our product philosophy</h2>
         <p>
-          For general inquiries, contact <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-          For product help, contact <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. For
-          access, deletion, or other privacy requests, contact{' '}
-          <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>.
+          Tools like Linear showed what happens when work software stays fast and opinionated. We
+          are bringing that same hierarchy of initiatives, projects, cycles, and tasks to every team
+          and discipline.
         </p>
+      </div>
+
+      <div class="about-split-feature">
+        <div class="about-split-copy">
+          <h3>Isolated organizations, one personal day</h3>
+          <p>Team boards show projects. They don’t help you plan your day.</p>
+          <p>
+            Most operators, founders, and contributors work across more than one commitment in the
+            same day: a company, a nonprofit, or personal work alongside team projects. Docket keeps
+            each organization separate, and puts everything assigned to you in one daily plan. Your
+            estimates and your recorded hours are kept apart.
+          </p>
+        </div>
+        <AboutIllustration variant="altitudes" />
+      </div>
+
+      <div class="about-choices-block">
+        <div class="about-choices-intro">
+          <h3>Why we are opinionated</h3>
+          <p>
+            Most tools tangle two separate questions: what kind of effort a piece of work is, and
+            when someone intends to do it. That puts fake deadlines on ongoing operations and forces
+            non-engineering teams into either rigid sprint trackers or blank databases they have to
+            maintain themselves.
+          </p>
+        </div>
+
+        <div class="about-choices">
+          <div class="about-choices-head" aria-hidden="true">
+            <span>What most tools do</span>
+            <span>What Docket does</span>
+          </div>
+          <dl class="about-choices-list">
+            <div class="about-choice-row">
+              <dt>
+                <span class="about-choice-kicker">What most tools do</span>
+                Fast trackers locked inside engineering with per-seat fees
+              </dt>
+              <dd>
+                <span class="about-choice-kicker">What Docket does</span>
+                Shared hierarchy and speed across every team, in flat team bands
+              </dd>
+            </div>
+            <div class="about-choice-row">
+              <dt>
+                <span class="about-choice-kicker">What most tools do</span>
+                Blank database canvases teams must build and maintain
+              </dt>
+              <dd>
+                <span class="about-choice-kicker">What Docket does</span>
+                Opinionated core primitives with configurable vocabulary and presets
+              </dd>
+            </div>
+            <div class="about-choice-row">
+              <dt>
+                <span class="about-choice-kicker">What most tools do</span>
+                Deadlines bolted onto ongoing work
+              </dt>
+              <dd>
+                <span class="about-choice-kicker">What Docket does</span>
+                Bounded projects with finish lines, separate from ongoing programs
+              </dd>
+            </div>
+            <div class="about-choice-row">
+              <dt>
+                <span class="about-choice-kicker">What most tools do</span>
+                Team boards detached from calendars and finite workdays
+              </dt>
+              <dd>
+                <span class="about-choice-kicker">What Docket does</span>
+                Separate organizations, one daily plan, and your real hours
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="subpage-band about-band about-band-ai"
+    id="how-ai-changes-work"
+    aria-labelledby="act-3-title"
+  >
+    <div class="wrap">
+      <div class="about-essay-head">
+        <h2 id="act-3-title">How AI changes work</h2>
+        <p>
+          When agents draft briefs, write code, and run follow-ups overnight, the morning job shifts
+          from typing updates to reviewing proposals and deciding what ships.
+        </p>
+      </div>
+
+      <AboutIllustration variant="ai-flow" />
+
+      <div class="about-ai-columns">
+        <div class="about-ai-col">
+          <h3>The work record comes before the chat</h3>
+          <p>
+            Decisions made in chat are hard to find later. Docket puts the structured record first
+            so people and connected assistants work from the same briefs, deadlines, and
+            permissions. When Docket drafts a morning schedule or an assistant proposes edits to a
+            project, nothing changes your commitments until a person confirms it.
+          </p>
+        </div>
+        <div class="about-ai-col">
+          <h3>Docket and Athena</h3>
+          <p>
+            Docket stays agent-agnostic and works with your team or your own connected assistants.
+            Alongside it, we build <a href={siteEnv.siblingUrl}>Athena</a>, a digital chief of staff
+            that reads Docket’s record to prepare briefings, weigh competing priorities, and draft
+            follow-up.
+          </p>
+          <p>
+            Athena is open by invite during early access and included with Docket Pro and Docket for
+            Teams at launch.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="subpage-band about-band about-band-studio"
+    id="who-we-are"
+    aria-labelledby="act-4-title"
+  >
+    <div class="wrap">
+      <article class="about-act">
+        <div class="about-act-lead">
+          <h2 id="act-4-title">Who we are</h2>
+        </div>
+        <div class="about-act-body about-records-stack">
+          <div class="about-studio-copy">
+            <p>Hypertext Studio is an independent software studio in Las Vegas.</p>
+            <p>
+              We build and run Docket and Athena ourselves. We don’t run ads or sell your data, and
+              you can export your records at any time.
+            </p>
+          </div>
+
+          <div class="about-records-group" id="contact-and-records">
+            <h3>Contact</h3>
+            <dl class="about-contact-list">
+              <div class="about-contact-row">
+                <dt>General and press</dt>
+                <dd>
+                  <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                </dd>
+              </div>
+              <div class="about-contact-row">
+                <dt>Product support</dt>
+                <dd>
+                  <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+                </dd>
+              </div>
+              <div class="about-contact-row">
+                <dt>Privacy and legal</dt>
+                <dd>
+                  <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>
+                </dd>
+              </div>
+              <div class="about-contact-row">
+                <dt>Mailing address</dt>
+                <dd class="about-address">
+                  Hypertext Studio, LLC
+                  <br />
+                  1810 East Sahara Avenue, STE 75246
+                  <br />
+                  Las Vegas, NV 89104
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="about-records-group">
+            <h3>Public records</h3>
+            <ul class="about-records-list">
+              <li class="about-record-row">
+                <a href="/changelog/">Changelog</a>
+                {latestVersion && <span class="about-record-meta">{latestVersion}</span>}
+              </li>
+              <li class="about-record-row">
+                <a href="/privacy/">Privacy policy</a>
+              </li>
+              <li class="about-record-row">
+                <a href="/terms/">Terms of service</a>
+              </li>
+              <li class="about-record-row">
+                <a href={LEGAL_HISTORY_PATH}>Policy history</a>
+              </li>
+              <li class="about-record-row">
+                <a href="/favicon.svg" download="docket-icon.svg">
+                  Docket icon
+                </a>
+                <span class="about-record-meta">SVG</span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </article>
     </div>
   </section>

@@ -53,6 +53,7 @@ import {
 import { useOptionalAuthenticationRecovery } from '@/components/authentication-interlock';
 import { presentFailure } from '@/components/feedback/failure-toast';
 import { queuedOfflineWrite } from '@/components/pwa/offline-write';
+import { toUserFacingError } from './problem';
 import { type ApiInfiniteDef, OfflineError } from './query-core';
 
 export * from './query-core';
@@ -259,6 +260,11 @@ export interface ApiMutationOptions<TData, TVariables, TContext> extends Omit<
 /** What a failed write says when it carries nothing more specific and the caller named nothing. */
 const DEFAULT_FAILURE_TITLE = "That change didn't save.";
 
+/** Whether the server refused a write only because another one was saved first. */
+function lostToAnotherWrite(error: unknown): boolean {
+  return toUserFacingError(error, DEFAULT_FAILURE_TITLE).code === 'changed_elsewhere';
+}
+
 /**
  * Write hook: a typed Hono RPC mutation with optimistic update, rollback, and invalidation.
  *
@@ -314,6 +320,8 @@ export function useApiMutation<TData, TVariables, TContext = unknown>(
   // "Try again" on the notice re-issues the same variables through this very mutation.
   const retryRef = useRef<((variables: TVariables) => void) | null>(null);
   const mutation = useMutation<TData, DefaultError, TVariables, TContext>({
+    // A write that lost to another one saved nothing, and sending it again usually settles it.
+    retry: (failureCount, error) => failureCount < 2 && lostToAnotherWrite(error),
     ...rest,
     mutationFn: async (variables) => {
       try {
@@ -333,6 +341,8 @@ export function useApiMutation<TData, TVariables, TContext = unknown>(
       // Nothing is announced either: the unsent changes bar already lists it.
       if (queuedOfflineWrite(error)) return;
       onError?.(error, variables, onMutateResult, context);
+      // It kept losing, so something on screen is old. Read it all again so the person sees what is there.
+      if (lostToAnotherWrite(error)) void queryClient.invalidateQueries();
       if (failure === 'silent') return;
       presentFailure(error, failureTitle, {
         retry: () => {

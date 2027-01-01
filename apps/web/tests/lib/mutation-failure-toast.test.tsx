@@ -39,6 +39,14 @@ function failingWrite(): Promise<never> {
   ) as Promise<never>;
 }
 
+/** A write the API refuses because another one was saved first. */
+function refusedAsChanged(): Promise<never> {
+  return unwrap(
+    () => Promise.resolve(problemResponse('server detail', 409, 'changed_elsewhere')),
+    'Could not save the title.',
+  ) as Promise<never>;
+}
+
 describe('useApiMutation failure presentation', () => {
   it('presents a rejected write once as a notice, after the caller rolls back', async () => {
     const order: string[] = [];
@@ -61,6 +69,43 @@ describe('useApiMutation failure presentation', () => {
     expect(alert).not.toHaveTextContent(/server detail/);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(order).toEqual(['rollback']);
+  });
+
+  it('sends a write again by itself when it only lost to another one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const mutationFn = vi
+      .fn<(title: string) => Promise<string>>()
+      .mockImplementationOnce(() => refusedAsChanged())
+      .mockResolvedValue('saved');
+    const { result } = renderHook(() => useApiMutation<string, string>({ mutationFn }), {
+      wrapper: wrapperWithToaster(),
+    });
+
+    await act(async () => {
+      const saved = result.current.mutateAsync('title');
+      await vi.advanceTimersByTimeAsync(5_000);
+      await expect(saved).resolves.toBe('saved');
+    });
+
+    expect(mutationFn).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says a newer version was saved when the write keeps losing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const mutationFn = vi.fn((_title: string) => refusedAsChanged());
+    const { result } = renderHook(() => useApiMutation<never, string>({ mutationFn }), {
+      wrapper: wrapperWithToaster(),
+    });
+
+    await act(async () => {
+      const failed = result.current.mutateAsync('title').catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await failed;
+    });
+
+    expect(mutationFn).toHaveBeenCalledTimes(3);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/A newer version was saved first/);
   });
 
   it('re-issues the same write from Try again', async () => {

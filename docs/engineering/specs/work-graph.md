@@ -88,6 +88,16 @@ can be read, focused and selected. A frame only visits the containers on screen.
 
 Lines between Projects stand for the Task dependencies between them until the Tasks can be read.
 
+## Selecting
+
+A click on a container zooms in on it and opens its details. A click on a Task opens its details, and
+moves the graph only when the Task is too small to read, so a person can follow a chain without losing
+their place. Clicking a selected Task again goes all the way in. `cameraPicking` holds these rules.
+
+`taskFacts` in `@docket/work-graph/facts` decides what a Task says about itself and in what order:
+status, due date, priority, person, how many Tasks it holds up, milestone, estimate and labels. A value
+that is not set is left out. Android has its own copy of both rules.
+
 ## Phones
 
 Below 600 pixels the graph is a column. It shows one zoom level at a time, from top to bottom in

@@ -4,6 +4,7 @@ import {
   cameraBetween,
   cameraForLevel,
   cameraInto,
+  cameraPicking,
   cameraShowing,
   detailAt,
   homeCamera,
@@ -107,6 +108,34 @@ describe('zooming to Tasks with nothing chosen', () => {
 
     expect(levelAt(map, camera.zoom)).toBe('tasks');
     expect(starts.some((top) => top >= VIEW.insets.top)).toBe(true);
+  });
+});
+
+describe('picking something', () => {
+  const map = largeMap(6);
+  const home = homeCamera(map, VIEW);
+  const of = (level: string) => first(map.items.values(), (item) => item.level === level);
+
+  it('opens a box, and stays put when the box is open already', () => {
+    const box = of('container');
+    const opened = cameraPicking(map, box, home, VIEW);
+    expect(opened).toEqual(cameraInto(box, VIEW));
+    expect(levelAt(map, opened.zoom)).toBe('tasks');
+    const again = cameraPicking(map, box, opened, VIEW);
+    expect(again.zoom).toBe(opened.zoom);
+    expect(again.y).toBeCloseTo(opened.y);
+    const near = { ...opened, zoom: 2 };
+    expect(cameraPicking(map, box, near, VIEW).zoom).toBe(2);
+  });
+
+  it('brings a Task closer only when it is too small to read', () => {
+    const task = of('task');
+    const readable = cameraPicking(map, task, home, VIEW);
+    expect(levelAt(map, readable.zoom)).toBe('tasks');
+    expect(cameraPicking(map, task, readable, VIEW)).toEqual(readable);
+    const away = { ...readable, x: readable.x + 5000 };
+    expect(cameraPicking(map, task, away, VIEW)).toMatchObject({ zoom: readable.zoom });
+    expect(cameraPicking(map, task, away, VIEW).x).toBeLessThan(away.x);
   });
 });
 

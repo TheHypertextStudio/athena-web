@@ -1,6 +1,4 @@
 /** What each row of the column says, how tall that makes it, and the lines beside the rows. */
-import type { WorkGraphTask } from '@docket/work/work-graph-contract';
-
 import {
   blockersWithoutLine,
   type ColumnRow,
@@ -9,7 +7,8 @@ import {
   placeSection,
   type SideLine,
 } from './column';
-import { nameList, progressText } from './labels';
+import { type FactBook, factRows, type TaskFact, taskFacts } from './facts';
+import { factsUnder, nameList, progressText } from './labels';
 import type { WorkGraphModel } from './model';
 import { fitTitle, LINE } from './text';
 
@@ -26,19 +25,21 @@ const ROW_PADDING = 20;
 /** What a row says, worked out before drawing because its height depends on it. */
 export interface RowText {
   readonly title: string;
+  /** What is set on a Task, a line at a time. */
+  readonly facts: readonly (readonly TaskFact[])[];
+  /** How far a box has got, and what blocks the row where no line can show it. */
   readonly lines: readonly string[];
+  /** Everything, for a screen reader. */
+  readonly spoken: string;
   readonly titleLines: number;
   readonly height: number;
 }
-
-/** Finds a person's name from their id. */
-export type PersonName = (actorId: string) => string | null;
 
 /** What the rows of a section are written from. */
 export interface RowsInput {
   readonly model: WorkGraphModel;
   readonly section: ColumnSection;
-  readonly personName: PersonName;
+  readonly book: FactBook;
   /** The width of the whole column. */
   readonly width: number;
   /** The space kept clear at each side. */
@@ -53,28 +54,27 @@ export interface SectionLayout {
   readonly inset: number;
 }
 
-function taskText(task: WorkGraphTask, personName: PersonName): string {
-  const person = task.assigneeId === null ? null : personName(task.assigneeId);
-  return person === null ? task.statusName : `${task.statusName}, ${person}`;
-}
+/** The most lines of facts in a row, so that a long list stays easy to run down. */
+const FACT_LINES = 2;
 
 /** Write one row's words and measure them. */
-function rowText({ model, section, personName, width }: RowsInput, row: ColumnRow): RowText {
+function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): RowText {
   const task = model.tasks.get(row.id);
   const box = model.boxes.get(row.id);
   const title = task?.title ?? box?.title ?? '';
   const blockers = nameList(blockersWithoutLine(model, row.id, section));
-  const first = task ? taskText(task, personName) : box ? progressText(box) : null;
-  const lines = [first, blockers === null ? null : `Blocked by ${blockers}`].filter(
-    (line): line is string => line !== null,
-  );
-  const { titleLines } = fitTitle(title, {
-    width: width - row.depth * COLUMN_INDENT - (task ? GLYPH : 0),
-    height: 68,
-  });
+  const lines = [
+    box ? progressText(box) : null,
+    blockers === null ? null : `Blocked by ${blockers}`,
+  ].filter((line): line is string => line !== null);
+  const room = width - row.depth * COLUMN_INDENT - (task ? GLYPH : 0);
+  const { titleLines } = fitTitle(title, { width: room, height: 68 });
+  const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
+  const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
   const bar = box !== undefined && box.completed > 0 ? 12 : 0;
-  const height = (titleLines + lines.length) * LINE.body + ROW_PADDING + bar;
-  return { title, lines, titleLines, height };
+  const height = (titleLines + facts.length + lines.length) * LINE.body + ROW_PADDING + bar;
+  const spoken = [title, ...all.map((fact) => fact.spoken), ...lines].join('. ');
+  return { title, facts, lines, spoken, titleLines, height };
 }
 
 /** Lay out one section of the column. */

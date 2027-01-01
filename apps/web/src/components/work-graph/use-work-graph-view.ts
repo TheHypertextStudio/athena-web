@@ -8,11 +8,13 @@ import { useMemo, useState } from 'react';
 import { useViewState, type UseViewStateDefaults } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
 import { useAppSearchParams } from '@/lib/app-location';
+import { labelsDef } from '@/components/labels/queries';
 import { fetchAllAgents, fetchAllTeams } from '@/lib/org-collection-pages';
 import { apiQueryOptions, queryKeys, useApiListQuery } from '@/lib/query';
 import { useOrgCapability } from '@/lib/use-org-capability';
 import { useOrgMembership } from '@/lib/use-org-membership';
 
+import { factBook } from '@docket/work-graph/facts';
 import { useWorkGraph } from './use-work-graph';
 import {
   type WorkGraphField,
@@ -20,7 +22,7 @@ import {
   type WorkGraphNames,
 } from '@docket/work-graph/catalog';
 import type { GraphLookups } from './work-graph-labels';
-import { buildWorkGraphModel, type WorkGraphModel } from '@docket/work-graph/model';
+import { buildWorkGraphModel, countWaiting, type WorkGraphModel } from '@docket/work-graph/model';
 import { scopeFromParams } from './work-graph-scope';
 
 /** How each scope is divided until a person or a link says otherwise. */
@@ -32,10 +34,9 @@ const DEFAULT_GROUP: Readonly<Record<WorkGraphScope['kind'] | 'workspace', UseVi
     project: { groupBy: { field: 'milestone' } },
   };
 
-/** People and teams by name, and whether the viewer may change work. */
+/** People, teams and labels by name, and whether the viewer may change work. */
 export interface WorkGraphPeople {
   readonly names: WorkGraphNames;
-  readonly personName: GraphLookups['personName'];
   readonly canEdit: boolean;
 }
 
@@ -56,19 +57,22 @@ function usePeople(orgId: string): WorkGraphPeople {
       'Could not load teams.',
     ),
   ).data?.items;
+  const labels = useApiListQuery(labelsDef(orgId)).data?.items;
   const canEdit = useOrgCapability(members, roles, 'contribute');
   return useMemo(() => {
     const people = [
       ...members.map((member) => ({ id: member.actorId, name: member.displayName })),
       ...(agents ?? []).map((agent) => ({ id: agent.actorId, name: 'Agent' })),
     ];
-    const byId = new Map<string, string>(people.map((person) => [person.id, person.name]));
     return {
-      names: { people, teams: (teams ?? []).map(({ id, name }) => ({ id, name })) },
-      personName: (actorId) => byId.get(actorId) ?? null,
+      names: {
+        people,
+        teams: (teams ?? []).map(({ id, name }) => ({ id, name })),
+        labels: (labels ?? []).map(({ id, name, color }) => ({ id, name, color })),
+      },
       canEdit,
     };
-  }, [agents, canEdit, members, teams]);
+  }, [agents, canEdit, labels, members, teams]);
 }
 
 /** The state of the page, and the ways to change it. */
@@ -139,8 +143,11 @@ export function useWorkGraphView(orgId: string): WorkGraphViewState {
   );
   const lookups = useMemo((): GraphLookups => {
     const types = new Map((graph?.workTypes ?? []).map((type) => [type.id as string, type]));
-    return { personName: people.personName, typeOf: (id) => types.get(id) };
-  }, [graph?.workTypes, people.personName]);
+    const whole = graph ?? NO_GRAPH;
+    // Counted over the whole workspace, so that a filter or a scope never makes a Task look free.
+    const book = factBook({ graph: whole, names: people.names, waiting: countWaiting(whole) });
+    return { book, typeOf: (id) => types.get(id) };
+  }, [graph, people.names]);
   const viewKey = JSON.stringify([scope, focusTaskId, closed, filters, groupBy?.key, search]);
   return {
     query,

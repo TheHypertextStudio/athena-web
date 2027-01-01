@@ -2,7 +2,9 @@
 import type { ColumnSection } from '../column';
 import { COLUMN_INDENT, layoutSection, type RowText, sidePath, sideTip } from '../column-rows';
 import { progressText } from '../labels';
+import type { FactBook } from '../facts';
 import type { WorkGraphModel } from '../model';
+import { factLine } from './fact-line';
 import type { CardHost } from './host';
 import { clampedTitle, progressBar } from './map-labels';
 
@@ -12,7 +14,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 export interface ColumnInput {
   readonly model: WorkGraphModel;
   readonly sections: readonly ColumnSection[];
-  readonly personName: (actorId: string) => string | null;
+  readonly book: FactBook;
   readonly selectedId: string | null;
   readonly width: number;
   /** Show what is in a group or a Project. */
@@ -55,16 +57,13 @@ function drawRow(host: CardHost, input: ColumnInput, row: RowInput): HTMLElement
   const { text } = row;
   const task = model.tasks.get(row.id);
   const box = model.boxes.get(row.id);
-  const lines = text.lines.map((line, index) =>
-    model.outside.has(row.id) && index === 0 ? `${line}, outside this view` : line,
-  );
   const node = host.button(
     '',
     () => {
       if (task === undefined) input.onEnter(row.id);
       else input.onSelect(row.id);
     },
-    { label: [text.title, ...lines].join('. ') },
+    { label: text.spoken },
   );
   node.className =
     task?.blocked === true || task?.category === 'completed' ? 'wg-row wg-quiet' : 'wg-row';
@@ -75,7 +74,8 @@ function drawRow(host: CardHost, input: ColumnInput, row: RowInput): HTMLElement
   if (glyph !== null) node.append(glyph);
   const words = host.el('span', 'wg-words');
   words.append(clampedTitle(host, text.title, text.titleLines));
-  for (const line of lines) words.append(host.el('span', 'wg-line', line));
+  if (task !== undefined) words.append(...text.facts.map((facts) => factLine(host, task, facts)));
+  for (const line of text.lines) words.append(host.el('span', 'wg-line', line));
   const bar = box === undefined ? null : progressBar(host, box);
   if (bar !== null) words.append(bar);
   node.append(words);
@@ -83,7 +83,7 @@ function drawRow(host: CardHost, input: ColumnInput, row: RowInput): HTMLElement
 }
 
 function drawSection(host: CardHost, input: ColumnInput, section: ColumnSection): HTMLElement {
-  const { model, personName, width } = input;
+  const { model, book, width } = input;
   const box = section.boxId === null ? undefined : model.boxes.get(section.boxId);
   const node = host.el('section', 'wg-section');
   if (box !== undefined) {
@@ -97,7 +97,7 @@ function drawSection(host: CardHost, input: ColumnInput, section: ColumnSection)
     if (progress !== null) heading.append(host.el('span', 'wg-line', progress));
     node.append(heading);
   }
-  const layout = layoutSection({ model, section, personName, width, edge: 8 });
+  const layout = layoutSection({ model, section, book, width, edge: 8 });
   const rows = host.el('div', 'wg-rows');
   const lines = sideLines(layout);
   if (lines !== null) rows.append(lines);

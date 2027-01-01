@@ -3,7 +3,7 @@
  *
  * @remarks
  * Colours, type and corners come from the variables every Docket card has, which the assistant's app
- * can replace with its own. No text is smaller than 13 pixels, the least Gemini accepts.
+ * can replace with its own. A label's colour is Docket's own, from `packages/ui/src/styles`. No text is smaller than 13 pixels, the least Gemini accepts.
  */
 import type { GraphColors } from '../paint';
 
@@ -89,6 +89,20 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-title { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .wg-quiet .wg-title { color: var(--color-text-secondary); }
 .wg-line { overflow: hidden; color: var(--color-text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.wg-fact-line { display: flex; align-items: center; column-gap: 12px; overflow: hidden; }
+.wg-fact { display: flex; min-width: 0; flex: 0 0 auto; max-width: 100%; align-items: center; gap: 6px; color: var(--color-text-secondary); white-space: nowrap; }
+.wg-fact > :last-child { overflow: hidden; text-overflow: ellipsis; }
+.wg-late { color: var(--color-text-danger); }
+.wg-dot { flex: 0 0 auto; width: 8px; height: 8px; margin: 0 4px; border-radius: 999px; background: light-dark(oklch(0.55 0.02 264), oklch(0.72 0.015 264)); }
+.wg-dot[data-color='blue'] { background: light-dark(oklch(0.55 0.18 250), oklch(0.74 0.15 250)); }
+.wg-dot[data-color='indigo'] { background: light-dark(oklch(0.5 0.13 280), oklch(0.72 0.13 280)); }
+.wg-dot[data-color='violet'] { background: light-dark(oklch(0.55 0.17 300), oklch(0.74 0.14 300)); }
+.wg-dot[data-color='plum'] { background: light-dark(oklch(0.53 0.15 325), oklch(0.73 0.13 325)); }
+.wg-dot[data-color='pink'] { background: light-dark(oklch(0.55 0.18 350), oklch(0.75 0.15 350)); }
+.wg-dot[data-color='coral'] { background: light-dark(oklch(0.62 0.13 25), oklch(0.76 0.13 25)); }
+.wg-dot[data-color='amber'] { background: light-dark(oklch(0.55 0.15 75), oklch(0.79 0.13 75)); }
+.wg-dot[data-color='green'] { background: light-dark(oklch(0.52 0.16 150), oklch(0.76 0.14 150)); }
+.wg-dot[data-color='teal'] { background: light-dark(oklch(0.55 0.12 195), oklch(0.76 0.11 195)); }
 .wg-progress { width: 160px; max-width: 100%; height: 4px; margin: 4px 0; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--color-text-tertiary) 35%, transparent); }
 .wg-progress-done { display: block; height: 100%; background: var(--state-completed); }
 
@@ -106,7 +120,9 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-details-head > .glyph { margin-top: 6px; }
 .wg-details-title { flex: 1 1 0; min-width: 0; margin: 0; padding: 4px 0; font-size: var(--font-text-md-size); line-height: 20px; font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; outline: none; }
 .wg-facts { display: flex; flex-direction: column; gap: 2px; color: var(--color-text-secondary); }
-.wg-facts > :first-child { color: var(--color-text-primary); }
+.wg-facts .wg-fact-line { flex-wrap: wrap; row-gap: 2px; }
+.wg-facts .wg-fact:first-child { color: var(--color-text-primary); }
+.wg-elsewhere { margin: 0; color: var(--color-text-secondary); }
 .wg-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: var(--border-radius-lg); background: var(--color-background-secondary); color: var(--color-text-secondary); }
 .wg-back .icon { transform: rotate(90deg); }
 .wg .head { align-items: center; }

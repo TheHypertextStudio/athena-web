@@ -15,7 +15,7 @@ import {
 import type { GraphCamera } from './use-graph-camera';
 import { useGraphGestures } from './use-graph-gestures';
 import { useSettlingMap } from './use-settling-map';
-import { cameraInto, itemAt, type Viewport } from '@docket/work-graph/camera';
+import { itemAt, type Viewport } from '@docket/work-graph/camera';
 import { highlightFor } from '@docket/work-graph/highlight';
 import { type GraphLookups, WorkGraphLabels } from './work-graph-labels';
 import type { ScreenRect } from '@docket/work-graph/lines';
@@ -92,17 +92,19 @@ export function WorkGraphBoard({
   const highlight = useMemo(() => highlightFor(model, map, selectedId), [map, model, selectedId]);
   const now = camera.camera;
 
+  // The graph may already be moving when a second tap lands, so that one is for the same item.
+  const tapped = useRef<string | null>(null);
   const taps = useMemo(
     () => ({
       onTap: (at: Readonly<Record<'x' | 'y', number>>) => {
-        onSelect(itemAt(map, now, at)?.id ?? null);
+        tapped.current = itemAt(map, now, at)?.id ?? null;
+        onSelect(tapped.current);
       },
-      onDoubleTap: (at: Readonly<Record<'x' | 'y', number>>) => {
-        const item = itemAt(map, now, at);
-        if (item) camera.glide(cameraInto(item, view));
+      onDoubleTap: () => {
+        onSelect(tapped.current);
       },
     }),
-    [camera, map, now, onSelect, view],
+    [map, now, onSelect],
   );
   const gestures = useGraphGestures(host, camera.jump, taps);
   const onKeyDown = useBoardKeys({ camera, view, onSelect });
@@ -149,11 +151,7 @@ export function WorkGraphBoard({
         highlight={highlight}
         selectedId={selectedId}
         lookups={lookups}
-        onSelect={(id) => {
-          onSelect(id);
-          const item = map.items.get(id);
-          if (item) camera.glide(cameraInto(item, view));
-        }}
+        onSelect={onSelect}
       />
     </section>
   );

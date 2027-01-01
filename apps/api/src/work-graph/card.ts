@@ -10,7 +10,12 @@ import {
   type WorkGraphField,
   type WorkGraphNames,
 } from '@docket/work-graph/catalog';
-import { buildWorkGraphModel, projectBoxId, type WorkGraphModel } from '@docket/work-graph/model';
+import {
+  buildWorkGraphModel,
+  countWaiting,
+  projectBoxId,
+  type WorkGraphModel,
+} from '@docket/work-graph/model';
 
 import type { WorkGraphRequest } from './contract';
 
@@ -119,21 +124,33 @@ export function graphHref(orgId: string, subject: GraphSubject | null, show: 're
   return `/orgs/${orgId}/graph${query === '' ? '' : `?${query}`}`;
 }
 
-/** Only the people and teams that this graph refers to, or that a filter names. */
+/** Only the people, teams and labels that this graph refers to, or that a filter names. */
 function namesIn(
   graph: WorkGraphOut,
   filters: readonly ViewFilterTerm[],
   names: WorkGraphNames,
 ): WorkGraphNames {
   const used = new Set<unknown>([
-    ...graph.tasks.flatMap((task) => [task.assigneeId, task.teamId]),
+    ...graph.tasks.flatMap((task) => [task.assigneeId, task.teamId, ...task.labelIds]),
     ...graph.projects.flatMap((project) => [project.leadId, project.teamId]),
     ...filters.flatMap((term) => (Array.isArray(term.value) ? (term.value as unknown[]) : [])),
   ]);
   return {
     people: names.people.filter((person) => used.has(person.id)),
     teams: names.teams.filter((team) => used.has(team.id)),
+    labels: names.labels.filter((label) => used.has(label.id)),
   };
+}
+
+/** How many open Tasks wait for each Task that is sent, counted over the whole workspace. */
+function waitingIn(sent: WorkGraphOut, all: WorkGraphOut): WorkGraphCardData['waiting'] {
+  const waiting = countWaiting(all);
+  return Object.fromEntries(
+    sent.tasks.flatMap(({ id }) => {
+      const count = waiting.get(id);
+      return count === undefined ? [] : [[id, count]];
+    }),
+  );
 }
 
 /** What {@link cardData} is made from. */
@@ -189,6 +206,7 @@ export function cardData(input: CardInput): WorkGraphCardData {
     counts,
     graph,
     names: namesIn(graph, filters, names),
+    waiting: waitingIn(graph, input.graph),
     href: graphHref(orgId, subject, request.show),
   };
 }

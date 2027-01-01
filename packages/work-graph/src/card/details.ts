@@ -3,8 +3,10 @@ import { isClosedWork } from '@docket/work/work-graph';
 import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 
 import type { WorkGraphCardData } from '../card-data';
+import { taskFacts } from '../facts';
 import { progressText } from '../labels';
 import { boxNeighbours, type GraphBoxInfo } from '../model';
+import { factLine } from './fact-line';
 import type { CardHost } from './host';
 import { progressBar } from './map-labels';
 import type { CardScene } from './state';
@@ -69,23 +71,15 @@ function heading({ host, onSelect }: DetailsInput, title: string, glyph: Node | 
   return head;
 }
 
-/** The status, person, date, Project and type of a Task, with the ones that are not set left out. */
-function taskFacts({ host, data, scene }: DetailsInput, task: WorkGraphTask): HTMLElement {
+/** What is set on a Task, then its Project and its type. */
+function taskFactList({ host, data, scene }: DetailsInput, task: WorkGraphTask): HTMLElement {
   const { graph } = data;
   const project = graph.projects.find((item) => item.id === task.projectId);
   const type = graph.workTypes.find((item) => item.id === task.workTypeId);
-  const facts = [
-    task.statusName,
-    task.assigneeId === null ? null : scene.personName(task.assigneeId),
-    task.dueDate === null ? null : `Due ${host.label(task.dueDate.slice(0, 10))}`,
-  ];
-  const lines = [
-    facts.filter((fact) => fact !== null).join(', '),
-    project?.name,
-    type?.isBase === false ? type.name : undefined,
-  ];
   const node = host.el('div', 'wg-facts');
-  for (const line of lines) if (line !== undefined) node.append(host.el('span', '', line));
+  node.append(factLine(host, task, taskFacts(task, scene.book)));
+  if (project !== undefined) node.append(host.el('span', '', project.name));
+  if (type?.isBase === false) node.append(host.el('span', '', type.name));
   return node;
 }
 
@@ -96,12 +90,17 @@ function taskDetails(input: DetailsInput, task: WorkGraphTask): readonly (HTMLEl
       host,
       (ids ?? []).flatMap((id) => scene.model.tasks.get(id) ?? []),
     );
+  const blocks = find(scene.model.links.after.get(task.id));
+  const elsewhere = scene.book.waitingFor(task.id) - blocks.length;
   const related = data.about?.kind === 'task' && data.about.id === task.id;
   return [
     heading(input, task.title, host.stateGlyph(task.category)),
-    taskFacts(input, task),
+    taskFactList(input, task),
     list(input, 'Blocked by', find(scene.model.links.before.get(task.id))),
-    list(input, 'Blocks', find(scene.model.links.after.get(task.id))),
+    list(input, 'Blocks', blocks),
+    elsewhere > 0
+      ? host.el('p', 'wg-elsewhere', `Blocks ${String(elsewhere)} more outside this view`)
+      : null,
     host.footer([
       openButton(input, `/orgs/${data.orgId}/tasks/${task.id}`),
       related

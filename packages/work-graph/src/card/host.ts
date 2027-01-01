@@ -16,6 +16,8 @@ export interface ToolResult {
 
 /** What the assistant's app says about the space a card has. */
 export interface HostContext {
+  /** The language its person reads, such as `en-US`. */
+  readonly locale?: string;
   readonly containerDimensions?: { readonly maxHeight?: number };
 }
 
@@ -72,6 +74,7 @@ export interface CardHost {
   readonly button: (text: string, onClick: () => void, options?: ButtonOptions) => HTMLElement;
   readonly iconOnly: (icon: string, label: string, onClick: () => void) => HTMLElement;
   readonly stateGlyph: (category: string) => HTMLElement | null;
+  readonly priorityGlyph: (priority: string) => HTMLElement;
   readonly kindIcon: (kind: string) => HTMLElement | null;
   readonly section: (options: SectionOptions) => {
     readonly node: HTMLElement;

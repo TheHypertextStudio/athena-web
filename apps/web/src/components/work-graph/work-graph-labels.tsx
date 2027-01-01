@@ -9,27 +9,26 @@ import type { MapItem } from '@docket/work/work-graph-map';
 import { type CSSProperties, type JSX, memo } from 'react';
 
 import { emojiFromHexcode } from '@/components/entity-display/entity-icon-glyph';
-import { formatCalendarDate } from '@/lib/format-date';
-
 import { detailAt } from '@docket/work-graph/camera';
 import {
-  blockerText,
   type BoxWords,
   fitBox,
+  fitTask,
   frameOf,
   type LabelFrame,
   labelItems,
   type LabelView,
   placeBox,
   progressText,
-  taskLines,
 } from '@docket/work-graph/labels';
-import type { GraphBoxInfo } from '@docket/work-graph/model';
-import { fitTitle, topPadding } from '@docket/work-graph/text';
+import type { FactBook } from '@docket/work-graph/facts';
+import type { GraphBoxInfo, WorkGraphModel } from '@docket/work-graph/model';
+import { WorkGraphFacts } from './work-graph-facts';
 
 /** Looks up what the graph refers to by id. */
 export interface GraphLookups {
-  readonly personName: (actorId: string) => string | null;
+  /** Where the facts of a Task find what it refers to. */
+  readonly book: FactBook;
   readonly typeOf: (workTypeId: string) => WorkGraphType | undefined;
 }
 
@@ -158,7 +157,8 @@ const BoxLabel = memo(function BoxLabel({
 interface TaskLabelProps extends LabelFrame {
   readonly task: WorkGraphTask;
   readonly type: WorkGraphType | undefined;
-  readonly lines: readonly string[];
+  readonly model: WorkGraphModel;
+  readonly book: FactBook;
   readonly selected: boolean;
   readonly outside: boolean;
   readonly onSelect: (id: string) => void;
@@ -167,30 +167,30 @@ interface TaskLabelProps extends LabelFrame {
 const TaskLabel = memo(function TaskLabel({
   task,
   type,
-  lines,
+  model,
+  book,
   selected,
   outside,
   onSelect,
   ...frame
 }: TaskLabelProps): JSX.Element {
   const showType = type !== undefined && !type.isBase && type.icon !== null && frame.width > 150;
-  const fit = fitTitle(task.title, {
-    width: frame.width - 34 - 10 - (showType ? 24 : 0),
-    height: frame.height,
-  });
-  const extra = lines.slice(0, fit.spareLines);
+  const { titleLines, blocker, facts, padding, spoken } = fitTask(
+    { model, book, task, selected },
+    { width: frame.width - 34 - 10 - (showType ? 24 : 0), height: frame.height },
+  );
   const muted = task.blocked || task.category === 'completed' || task.category === 'canceled';
   return (
     <button
       type="button"
       data-graph-item={task.id}
-      aria-label={[task.title, ...lines].join('. ')}
+      aria-label={spoken}
       onClick={() => {
         onSelect(task.id);
       }}
       style={{
         ...styleOf(frame),
-        paddingTop: topPadding(frame.height, fit.titleLines + extra.length),
+        paddingTop: padding,
       }}
       className={cn(
         LABEL,
@@ -210,15 +210,16 @@ const TaskLabel = memo(function TaskLabel({
           style={{
             display: '-webkit-box',
             WebkitBoxOrient: 'vertical',
-            WebkitLineClamp: fit.titleLines,
+            WebkitLineClamp: titleLines,
           }}
         >
           {task.title}
         </span>
-        {extra.map((line) => (
-          <span key={line} className="text-on-surface-variant text-body-medium truncate">
-            {line}
-          </span>
+        {blocker === null ? null : (
+          <span className="text-on-surface-variant text-body-medium truncate">{blocker}</span>
+        )}
+        {facts.map((row) => (
+          <WorkGraphFacts key={row[0]?.key} task={task} facts={row} />
         ))}
       </span>
       {showType ? <WorkTypeIcon type={type} /> : null}
@@ -241,18 +242,14 @@ function taskLabel(scene: LabelScene, item: MapItem): JSX.Element | null {
   const task = model.tasks.get(item.id);
   const frame = frameOf(scene, item, detail.tasks);
   if (task === undefined || frame === null) return null;
-  const lines = taskLines(task, {
-    person: task.assigneeId === null ? null : lookups.personName(task.assigneeId),
-    blocker: blockerText(model, task.id),
-    due: formatCalendarDate(task.dueDate),
-  });
   return (
     <TaskLabel
       key={item.id}
       {...frame}
       task={task}
       type={lookups.typeOf(task.workTypeId)}
-      lines={lines}
+      model={model}
+      book={lookups.book}
       selected={scene.selectedId === item.id}
       outside={model.outside.has(item.id)}
       onSelect={scene.onSelect}

@@ -2,17 +2,21 @@
 
 let titleFont = '500 14px "IBM Plex Sans", sans-serif';
 
+/** The space Docket's body text adds after each letter, which a canvas does not measure. */
+let letterSpace = 0.25;
+
 /** Line heights of the text styles used on the graph, in pixels. */
 export const LINE = { body: 20, heading: 24 } as const;
 
 const widths = new Map<string, number>();
 let measurer: CanvasRenderingContext2D | null | undefined;
 
-/** Measure titles in another typeface, for a page that does not use Docket's. */
+/** Measure titles in another typeface, for a page that does not use Docket's text styles. */
 export function measureTitlesIn(family: string): void {
   const font = `500 14px ${family}`;
   if (font === titleFont) return;
   titleFont = font;
+  letterSpace = 0;
   widths.clear();
 }
 
@@ -24,7 +28,7 @@ export function titleWidth(title: string): number {
   let width = title.length * 7.2;
   if (measurer) {
     measurer.font = titleFont;
-    ({ width } = measurer.measureText(title));
+    width = measurer.measureText(title).width + title.length * letterSpace;
   }
   widths.set(title, width);
   return width;

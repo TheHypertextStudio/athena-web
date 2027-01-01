@@ -7,7 +7,7 @@ import {
   cameraBetween,
   cameraForLevel,
   cameraInto,
-  cameraShowing,
+  cameraPicking,
   detailAt,
   homeCamera,
   itemAt,
@@ -16,6 +16,7 @@ import {
   wholeCamera,
   type ZoomLevel,
 } from '../camera';
+import type { FactBook } from '../facts';
 import { GestureTracker, keyMove, type MoveCamera, wheelCamera, zooms } from '../gestures';
 import { highlightFor } from '../highlight';
 import type { ScreenRect } from '../lines';
@@ -31,7 +32,7 @@ export interface MapScene {
   readonly label: string;
   readonly model: WorkGraphModel;
   readonly map: WorkGraphMap;
-  readonly personName: (actorId: string) => string | null;
+  readonly book: FactBook;
   readonly selectedId: string | null;
   readonly view: Viewport;
 }
@@ -64,6 +65,8 @@ export class MapView {
   private stopSlide: (() => void) | null = null;
   private waiting = 0;
   private shownLevel: ZoomLevel | null = null;
+  /** What was last tapped. The graph may already be moving when a second tap lands. */
+  private tapped: string | null = null;
 
   constructor(
     private readonly host: CardHost,
@@ -72,8 +75,7 @@ export class MapView {
     this.element = host.el('section', 'wg-map');
     this.canvas.setAttribute('aria-hidden', 'true');
     this.labels = new LabelLayer(host, (id) => {
-      events.onSelect(id);
-      this.into(id);
+      this.choose(id);
     });
     this.element.append(this.canvas, this.labels.element);
     this.listen();
@@ -141,12 +143,12 @@ export class MapView {
     this.glideTo(wholeCamera(this.scene.map, this.scene.view));
   }
 
-  /** Bring an item into view if any of it is outside. */
-  reveal(id: string): void {
+  /** Bring an item that was picked close enough to read. */
+  pick(id: string): void {
     const item = this.scene?.map.items.get(id);
     if (this.scene === null || item === undefined) return;
     this.atHome = false;
-    this.glideTo(cameraShowing(item, this.camera, this.scene.view));
+    this.glideTo(cameraPicking(this.scene.map, item, this.camera, this.scene.view));
   }
 
   /** Stop everything that is still moving. */
@@ -155,22 +157,27 @@ export class MapView {
     this.stopSlide?.();
   }
 
-  private into(id: string): void {
-    const item = this.scene?.map.items.get(id);
-    if (this.scene === null || item === undefined) return;
-    this.atHome = false;
-    this.glideTo(cameraInto(item, this.scene.view));
+  /** Select an item, or go all the way into a Task that is selected already. */
+  private choose(id: string | null): void {
+    if (this.scene === null) return;
+    const { map, selectedId } = this.scene;
+    const item = id !== null && id === selectedId ? map.items.get(id) : undefined;
+    if (item === undefined) this.events.onSelect(id);
+    else if (item.level === 'task') {
+      this.atHome = false;
+      this.glideTo(cameraInto(item, this.scene.view));
+    } else this.pick(item.id);
   }
 
   private listen(): void {
     const { element, tracker } = this;
     const taps = {
       onTap: (at: GraphPoint) => {
-        this.events.onSelect(this.itemAt(at)?.id ?? null);
+        this.tapped = this.itemAt(at)?.id ?? null;
+        this.choose(this.tapped);
       },
-      onDoubleTap: (at: GraphPoint) => {
-        const item = this.itemAt(at);
-        if (item !== null) this.into(item.id);
+      onDoubleTap: () => {
+        this.choose(this.tapped);
       },
     };
     const target = (event: PointerEvent) => ({
@@ -288,8 +295,8 @@ export class MapView {
     };
     const frame = { model, map, camera, highlight, selectedId, width, height };
     paintWorkGraph(this.canvas, { ...frame, place, moving: this.moving }, this.colors);
-    const { personName } = scene;
+    const { book } = scene;
     const detail = detailAt(map, zoom);
-    this.labels.draw({ ...frame, personName, detail, place: this.place });
+    this.labels.draw({ ...frame, book, detail, place: this.place });
   }
 }

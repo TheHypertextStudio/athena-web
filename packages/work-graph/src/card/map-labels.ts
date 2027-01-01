@@ -2,9 +2,10 @@
 import type { WorkGraphTask } from '@docket/work/work-graph-contract';
 import type { MapItem } from '@docket/work/work-graph-map';
 
+import type { FactBook } from '../facts';
 import {
-  blockerText,
   fitBox,
+  fitTask,
   frameOf,
   type LabelFrame,
   labelItems,
@@ -12,15 +13,14 @@ import {
   type PlacedBox,
   placeBox,
   progressText,
-  taskLines,
 } from '../labels';
 import type { GraphBoxInfo } from '../model';
-import { fitTitle, topPadding } from '../text';
+import { factLine } from './fact-line';
 import type { CardHost } from './host';
 
 /** What the labels need besides where the camera is. */
 export interface LabelScene extends LabelView {
-  readonly personName: (actorId: string) => string | null;
+  readonly book: FactBook;
   readonly selectedId: string | null;
 }
 
@@ -83,31 +83,31 @@ function taskContent(
   task: WorkGraphTask,
   frame: LabelFrame,
 ): LabelContent {
-  const lines = taskLines(task, {
-    person: task.assigneeId === null ? null : scene.personName(task.assigneeId),
-    blocker: blockerText(scene.model, task.id),
-    due: task.dueDate === null ? null : host.label(task.dueDate.slice(0, 10)),
-  });
-  const fit = fitTitle(task.title, { width: frame.width - 44, height: frame.height });
-  const extra = lines.slice(0, fit.spareLines);
-  const padding = Math.round(topPadding(frame.height, fit.titleLines + extra.length));
+  const { model, book } = scene;
+  const selected = scene.selectedId === task.id;
+  const room = { width: frame.width - 44, height: frame.height };
+  const { titleLines, blocker, facts, padding, spoken } = fitTask(
+    { model, book, task, selected },
+    room,
+  );
   const classes = [
     'wg-label wg-task',
     isQuiet(task) ? 'wg-quiet' : '',
-    scene.model.outside.has(task.id) ? 'wg-outside' : '',
-    scene.selectedId === task.id ? 'wg-selected' : '',
+    model.outside.has(task.id) ? 'wg-outside' : '',
+    selected ? 'wg-selected' : '',
   ];
   return {
-    key: JSON.stringify([task.title, task.category, extra, fit.titleLines, padding]),
+    key: JSON.stringify([task.title, task.category, blocker, facts, titleLines, padding]),
     className: classes.filter(Boolean).join(' '),
-    spoken: [task.title, ...lines].join('. '),
+    spoken,
     fill: (label) => {
       label.style.paddingTop = `${String(padding)}px`;
       const glyph = host.stateGlyph(task.category);
       if (glyph !== null) label.append(glyph);
       const words = host.el('span', 'wg-words');
-      words.append(clampedTitle(host, task.title, fit.titleLines));
-      for (const line of extra) words.append(host.el('span', 'wg-line', line));
+      words.append(clampedTitle(host, task.title, titleLines));
+      if (blocker !== null) words.append(host.el('span', 'wg-line', blocker));
+      words.append(...facts.map((row) => factLine(host, task, row)));
       label.append(words);
     },
   };

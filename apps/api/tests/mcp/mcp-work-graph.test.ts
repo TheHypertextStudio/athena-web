@@ -96,6 +96,7 @@ describe('view_work_graph', () => {
     expect(answer.counts).toMatchObject({ remaining: 1, blocked: 1, ready: 0 });
     expect(answer.blocked).toEqual([{ id: s.taskId, title: 'Ship', blockedBy: ['Ship 2'] }]);
     expect(card.holds).toBe('all');
+    expect(card.waiting).toEqual({ [s.task2Id]: 1 });
     expect(card.graph.tasks.map((task) => task.id).sort()).toEqual([s.taskId, s.task2Id].sort());
   });
 

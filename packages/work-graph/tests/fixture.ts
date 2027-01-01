@@ -105,6 +105,7 @@ export const CATALOG = workGraphCatalog(
   {
     people: [{ id: id('A', 1), name: 'Dana Reyes' }],
     teams: [{ id: TEAM, name: 'Product' }],
+    labels: [],
   },
   false,
 );

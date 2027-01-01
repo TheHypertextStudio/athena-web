@@ -106,6 +106,7 @@ function PdfDialog({ src, ...viewer }: PdfDialogProps): JSX.Element {
   return (
     <MediaViewer
       {...viewer}
+      controls="fixed"
       tools={
         // Pages and zoom stay on one line on a phone, so the buttons are a size down.
         <div
@@ -115,7 +116,7 @@ function PdfDialog({ src, ...viewer }: PdfDialogProps): JSX.Element {
       }
     >
       <ViewerHostContext.Provider value={{ bleed: true, toolbarSlot: slot, actionsSlot: null }}>
-        <div className="flex min-h-[60dvh] min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <PdfViewer
             src={src}
             downloadUrl={viewer.downloadHref}

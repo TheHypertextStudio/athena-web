@@ -17,10 +17,14 @@ export interface HostedDialogPosition {
   readonly maxHeight: number;
 }
 
-/** One visual presentation for a Dialog. */
+/**
+ * One visual presentation for a Dialog. `media` is the whole window on black in either theme, for a
+ * picture or video with controls over it.
+ */
 export type DialogPresentation =
   | {
-      readonly kind: 'centered' | 'top' | 'responsive-fullscreen' | 'fullscreen' | 'bottom-sheet';
+      readonly kind:
+        'centered' | 'top' | 'responsive-fullscreen' | 'fullscreen' | 'media' | 'bottom-sheet';
       readonly size?: DialogSize;
       readonly height?: DialogHeight;
     }

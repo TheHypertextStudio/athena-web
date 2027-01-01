@@ -73,6 +73,18 @@ describe('Dialog presentations', () => {
     expect(dialog).toHaveClass('sm:right-auto', 'sm:bottom-auto');
   });
 
+  it('gives media the whole window in the dark roles, whatever the theme', () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent presentation={{ kind: 'media' }}>
+          <DialogTitle>Sample chart</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Sample chart' });
+    expect(dialog).toHaveClass('inset-0', 'h-[100dvh]', 'w-[100vw]', 'over-media', 'bg-scrim');
+  });
+
   it('returns focus to a controlled dialog opener after Escape closes it', async () => {
     render(
       <Dialog>

@@ -1,17 +1,14 @@
 'use client';
 
 /** The video player and the audio card, with Docket's own controls. */
-import { Maximize, Pause, Play, VolumeOff, VolumeOn } from '@docket/ui/icons';
+import { Pause, Play, VolumeOff, VolumeOn } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
-import { cn } from '@docket/ui/lib/utils';
 import {
   type JSX,
   type ReactNode,
-  type Ref,
+  type RefCallback,
   type RefObject,
-  type SyntheticEvent,
-  useEffect,
-  useImperativeHandle,
+  useCallback,
   useRef,
   useState,
 } from 'react';
@@ -20,60 +17,23 @@ import { DownloadAction } from './download-action';
 import { MediaShell } from './media-row';
 
 /** Props for {@link VideoPlayer}. */
-export interface MediaPlayerProps {
+export interface VideoPlayerProps {
   /** Authorized address of the uploaded bytes. */
   readonly src: string;
   /** What the player is called for assistive technology, usually the file name. */
   readonly label: string;
-  /** Whether the player draws its own container. */
-  readonly framed?: boolean | undefined;
-  /**
-   * Lets a card around a {@link VideoPlayer} offer full screen in its header. The player then leaves
-   * that button out of its own controls.
-   */
-  readonly handle?: Ref<VideoHandle> | undefined;
-  /** Told the length in seconds once a {@link VideoPlayer} has read it. */
-  readonly onLength?: ((seconds: number) => void) | undefined;
+  /** The video element, which the full-size view takes over from. */
+  readonly media: RefObject<HTMLVideoElement | null>;
+  readonly player: Player;
 }
 
-/** What a card can ask of the video inside it. */
-export interface VideoHandle {
-  readonly fillScreen: () => void;
-}
-
-/** One tonal container around a picture and the controls that belong to it. */
-const BOX = 'bg-surface-container-low border-outline-variant overflow-hidden rounded-lg border';
-
-/**
- * A video with its controls below it, so they never cover the picture.
- *
- * @remarks
- * `framed` puts both in one container. A player inside a file's row is not framed, because the row
- * is already the container.
- */
-export function VideoPlayer(props: MediaPlayerProps): JSX.Element {
-  const { src, label, framed = true, handle, onLength } = props;
-  const frame = useRef<HTMLDivElement>(null);
-  const media = useRef<HTMLVideoElement>(null);
-  const { playback, read } = usePlayback(media);
-  const { duration } = playback;
-  useEffect(() => {
-    if (duration > 0) onLength?.(duration);
-  }, [duration, onLength]);
-  const fill = (): void => {
-    fillScreen(frame.current, media.current);
-  };
-  useImperativeHandle(handle, () => ({ fillScreen: fill }));
+/** A video in its card, with the controls below it so they never cover the picture. */
+export function VideoPlayer({ src, label, media, player }: VideoPlayerProps): JSX.Element {
+  const { playback, attach } = player;
   return (
-    <div
-      ref={frame}
-      className={cn(
-        'fullscreen:bg-surface fullscreen:justify-center fullscreen:p-4 flex min-w-0 flex-col',
-        framed && BOX,
-      )}
-    >
+    <div className="flex min-w-0 flex-col">
       <video
-        ref={media}
+        ref={attach}
         playsInline
         preload="metadata"
         src={src}
@@ -81,21 +41,10 @@ export function VideoPlayer(props: MediaPlayerProps): JSX.Element {
         onClick={() => {
           toggle(media.current);
         }}
-        className="bg-surface-container-highest max-h-[60dvh] w-full cursor-pointer"
-        onLoadedMetadata={read}
-        onDurationChange={read}
-        onTimeUpdate={read}
-        onPlay={read}
-        onPause={read}
-        onVolumeChange={read}
+        className="bg-scrim max-h-[60dvh] w-full cursor-pointer"
       />
-      <div className="px-2 py-1">
-        <PlayerBar
-          media={media}
-          playback={playback}
-          label={label}
-          onFullscreen={handle ? undefined : fill}
-        />
+      <div className="flex min-w-0 items-center gap-2 px-0.5 py-1">
+        <PlayerControls media={media} playback={playback} label={label} />
       </div>
     </div>
   );
@@ -124,7 +73,7 @@ export interface AudioCardProps {
 export function AudioCard(props: AudioCardProps): JSX.Element {
   const { src, name, fileName, downloadHref } = props;
   const media = useRef<HTMLAudioElement>(null);
-  const { playback, read } = usePlayback(media);
+  const { playback, attach } = usePlayback(media);
   return (
     <MediaShell>
       <div className="flex min-w-0 items-center gap-2.5">
@@ -153,24 +102,13 @@ export function AudioCard(props: AudioCardProps): JSX.Element {
         ) : null}
         {props.trailing}
       </div>
-      <audio
-        ref={media}
-        preload="metadata"
-        src={src}
-        aria-label={name}
-        onLoadedMetadata={read}
-        onDurationChange={read}
-        onTimeUpdate={read}
-        onPlay={read}
-        onPause={read}
-        onVolumeChange={read}
-      />
+      <audio ref={attach} preload="metadata" src={src} aria-label={name} />
     </MediaShell>
   );
 }
 
 /** What the controls read from the media element. */
-interface Playback {
+export interface Playback {
   readonly playing: boolean;
   readonly muted: boolean;
   readonly time: number;
@@ -186,50 +124,64 @@ export function clock(seconds: number): string {
   return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** Mirror the element's state, and keep the controls honest however playback changes. */
-function usePlayback(media: RefObject<HTMLMediaElement | null>): {
+/** What a media element is doing, and the ref that keeps it known. */
+export interface Player {
   readonly playback: Playback;
-  readonly read: (event: SyntheticEvent<HTMLMediaElement>) => void;
-} {
+  /** The ref for the element, which also fills the ref given to {@link usePlayback}. */
+  readonly attach: RefCallback<HTMLMediaElement>;
+}
+
+/** Mirror the element's state, and keep the controls honest however playback changes. */
+export function usePlayback(media: RefObject<HTMLMediaElement | null>): Player {
   const [playback, setPlayback] = useState(STOPPED);
-  // A server-rendered player can load its length before React is listening for it.
-  useEffect(() => {
-    const element = media.current;
-    if (element && element.readyState > 0) setPlayback(playbackOf(element));
-  }, [media]);
-  const read = (event: SyntheticEvent<HTMLMediaElement>): void => {
-    setPlayback(playbackOf(event.currentTarget));
-  };
-  return { playback, read };
+  const attach = useCallback(
+    (element: HTMLMediaElement | null) => {
+      if (!element) return undefined;
+      media.current = element;
+      const read = (): void => {
+        setPlayback(playbackOf(element));
+      };
+      // A server-rendered player can load its length before anything is listening for it.
+      if (element.readyState > 0) read();
+      for (const event of PLAYBACK_EVENTS) element.addEventListener(event, read);
+      return () => {
+        for (const event of PLAYBACK_EVENTS) element.removeEventListener(event, read);
+        media.current = null;
+      };
+    },
+    [media],
+  );
+  return { playback, attach };
 }
 
-function playbackOf(media: HTMLMediaElement): Playback {
-  return {
-    playing: !media.paused,
-    muted: media.muted,
-    time: media.currentTime,
-    duration: Number.isFinite(media.duration) ? media.duration : 0,
-  };
-}
-
-function toggle(media: HTMLMediaElement | null): void {
+/** Play what is paused, and pause what plays. */
+export function toggle(media: HTMLMediaElement | null): void {
   if (!media) return;
   if (media.paused) void media.play();
   else media.pause();
 }
 
-interface PlayerBarProps {
+const PLAYBACK_EVENTS = [
+  'loadedmetadata',
+  'durationchange',
+  'timeupdate',
+  'play',
+  'pause',
+  'volumechange',
+] as const;
+
+/** Props for {@link PlayerControls}. */
+export interface PlayerControlsProps {
   readonly media: RefObject<HTMLMediaElement | null>;
   readonly playback: Playback;
   readonly label: string;
-  readonly onFullscreen?: (() => void) | undefined;
 }
 
-function PlayerBar({ media, playback, label, onFullscreen }: PlayerBarProps): JSX.Element {
+/** Play, time, position and sound, for a row that the caller draws. */
+export function PlayerControls({ media, playback, label }: PlayerControlsProps): JSX.Element {
   const { playing, muted } = playback;
   return (
-    // Pulled out by the buttons' own padding, so their glyphs sit on the column's edges.
-    <div className="-mx-1.5 flex min-w-0 items-center gap-2">
+    <>
       <Button
         type="button"
         variant="ghost"
@@ -260,20 +212,17 @@ function PlayerBar({ media, playback, label, onFullscreen }: PlayerBarProps): JS
           <VolumeOn aria-hidden className="size-5" />
         )}
       </Button>
-      {onFullscreen ? (
-        <Button
-          type="button"
-          variant="ghost"
-          controlSize="sm"
-          iconOnly
-          aria-label={`Play ${label} full screen`}
-          onClick={onFullscreen}
-        >
-          <Maximize aria-hidden className="size-5" />
-        </Button>
-      ) : null}
-    </div>
+    </>
   );
+}
+
+function playbackOf(media: HTMLMediaElement): Playback {
+  return {
+    playing: !media.paused,
+    muted: media.muted,
+    time: media.currentTime,
+    duration: Number.isFinite(media.duration) ? media.duration : 0,
+  };
 }
 
 interface PlayGlyphProps {
@@ -299,7 +248,7 @@ function Clock({ playback }: ClockProps): JSX.Element {
 }
 
 /** The position, filled up to where playback is, which can be dragged. */
-function SeekBar({ media, playback, label }: Omit<PlayerBarProps, 'onFullscreen'>): JSX.Element {
+function SeekBar({ media, playback, label }: PlayerControlsProps): JSX.Element {
   const { time, duration } = playback;
   const played = duration > 0 ? (time / duration) * 100 : 0;
   return (
@@ -316,24 +265,9 @@ function SeekBar({ media, playback, label }: Omit<PlayerBarProps, 'onFullscreen'
         if (media.current) media.current.currentTime = Number(event.target.value);
       }}
       style={{
-        backgroundImage: `linear-gradient(to right, var(--color-primary) ${String(played)}%, var(--color-outline-variant) ${String(played)}%)`,
+        backgroundImage: `linear-gradient(to right, var(--primary) ${String(played)}%, var(--outline-variant) ${String(played)}%)`,
       }}
       className="focus-visible:ring-primary [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:bg-primary h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full"
     />
   );
-}
-
-/** A video element with the one full-screen call Safari on iPhone offers. */
-interface IosVideo extends HTMLVideoElement {
-  readonly webkitEnterFullscreen?: () => void;
-}
-
-/** Fill the screen with the player, controls included where the browser allows it. */
-function fillScreen(frame: HTMLElement | null, video: IosVideo | null): void {
-  if (frame && 'requestFullscreen' in frame) {
-    void frame.requestFullscreen();
-    return;
-  }
-  // Safari on iPhone can only put the video itself on the full screen.
-  video?.webkitEnterFullscreen?.();
 }

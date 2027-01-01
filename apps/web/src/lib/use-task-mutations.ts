@@ -240,6 +240,9 @@ export function useTaskMutations(
     [queryClient, detailKey],
   );
 
+  // An edit changes the task, the lists it appears in and the graphs that draw it.
+  const editKeys = [detailKey, queryKeys.tasks(orgId), queryKeys.taskGraphs(orgId)];
+
   const stateMutation = useApiMutation<
     TaskOut,
     string,
@@ -264,7 +267,7 @@ export function useTaskMutations(
     onSuccess: (updated) => {
       adoptTaskOut(updated);
     },
-    invalidateKeys: [detailKey, queryKeys.tasks(orgId)],
+    invalidateKeys: editKeys,
   });
 
   const priorityMutation = useApiMutation<
@@ -291,7 +294,7 @@ export function useTaskMutations(
     onSuccess: (updated) => {
       adoptTaskOut(updated);
     },
-    invalidateKeys: [detailKey, queryKeys.tasks(orgId)],
+    invalidateKeys: editKeys,
   });
 
   const propsMutation = useApiMutation<
@@ -353,11 +356,7 @@ export function useTaskMutations(
     // The Resources tab's derived sections are a projection of this record's prose, and the query
     // cache survives a reload — so without this, adding a mention to the description leaves that
     // tab showing the pre-edit answer until the staleness tier happens to expire.
-    invalidateKeys: [
-      detailKey,
-      queryKeys.tasks(orgId),
-      queryKeys.entityMentions(orgId, 'task', taskId),
-    ],
+    invalidateKeys: [...editKeys, queryKeys.entityMentions(orgId, 'task', taskId)],
   });
 
   const addSubtaskMutation = useAddSubtaskMutation(orgId, taskId, detailKey);

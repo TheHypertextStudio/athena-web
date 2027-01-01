@@ -125,9 +125,6 @@ body[data-display-mode='fullscreen'] .wg-map { touch-action: none; }
 .wg-fact-rows .wg-fact { align-items: flex-start; line-height: 20px; white-space: normal; }
 .wg-fact-rows .wg-fact > :not(:last-child) { margin-top: 2px; }
 .wg-fact-rows .wg-fact > .wg-dot { margin-top: 6px; }
-.wg-details .section { padding: 0; border-radius: 0; background: none; }
-.wg-details .section-head { padding: 0; }
-.wg-details .row { margin: 0 -8px; }
 .wg-details .row .open { display: none; }
 .wg-elsewhere { margin: 0; color: var(--color-text-secondary); }
 .wg-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: var(--border-radius-lg); background: var(--color-background-secondary); color: var(--color-text-secondary); }

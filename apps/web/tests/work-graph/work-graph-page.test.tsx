@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import WorkGraphPage from '@/components/work-graph/work-graph-page';
@@ -70,15 +70,23 @@ vi.mock('@/lib/use-org-capability', () => ({ useOrgCapability: () => true }));
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
 
+/** Tells every observer of the page's size to measure again. */
+const measureAgain = new Set<() => void>();
+
 /** Give the page a size, which jsdom does not do, and tell its observers at once. */
 function sizeOfPage(width: number, height: number): void {
+  measureAgain.clear();
   vi.stubGlobal(
     'ResizeObserver',
     class {
       constructor(private readonly changed: ResizeObserverCallback) {}
       observe(target: Element): void {
-        const contentRect = target.getBoundingClientRect();
-        this.changed([{ target, contentRect } as ResizeObserverEntry], this);
+        const measure = (): void => {
+          const contentRect = target.getBoundingClientRect();
+          this.changed([{ target, contentRect } as ResizeObserverEntry], this);
+        };
+        measureAgain.add(measure);
+        measure();
       }
       unobserve(): void {
         return undefined;
@@ -91,6 +99,16 @@ function sizeOfPage(width: number, height: number): void {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
     DOMRect.fromRect({ width, height }),
   );
+}
+
+/** Change the page's size after it opened, as closing the calendar beside it does. */
+function resizePage(width: number, height: number): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+    DOMRect.fromRect({ width, height }),
+  );
+  act(() => {
+    for (const measure of measureAgain) measure();
+  });
 }
 
 function open(query = '') {
@@ -291,6 +309,21 @@ describe('the work graph on a computer', () => {
     expect(await item('Choose a headline')).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Sign the release/u })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Details' })).toBeChecked();
+  });
+
+  it('uses new space until the person moves the graph, and then leaves it where they put it', async () => {
+    open();
+    const place = async () => (await item('Publish the app')).getAttribute('style');
+    const before = await place();
+    resizePage(1600, 900);
+    await waitFor(async () => {
+      expect(await place()).not.toBe(before);
+    });
+
+    fireEvent.keyDown(screen.getByTestId('work-graph'), { key: 'ArrowRight' });
+    const moved = await place();
+    resizePage(1650, 900);
+    expect(await place()).toBe(moved);
   });
 
   it('works from the keyboard', async () => {

@@ -22,6 +22,7 @@ import { levelLabels } from '@docket/work-graph/labels';
 import { graphTitle, WorkGraphBar, WorkGraphZoom } from './work-graph-bar';
 import { WorkGraphBoard } from './work-graph-board';
 import {
+  type Camera,
   cameraForLevel,
   cameraInto,
   cameraPicking,
@@ -82,26 +83,40 @@ interface OpeningInput {
 /** How long the camera has to rest on a level before the link says so. */
 const LINK_AFTER_MS = 400;
 
+/** Whether two cameras show the same thing. */
+function sameCamera(a: Camera, b: Camera): boolean {
+  return a.x === b.x && a.y === b.y && a.zoom === b.zoom;
+}
+
 /**
  * Open on the level the link names, and otherwise on the whole graph or the start of a very large
- * one, whenever what is shown changes. The link then follows the level the person moves to.
+ * one, whenever what is shown changes. Until the person moves, it opens again when the space for it
+ * changes, such as when the calendar beside it closes. The link then follows the level the person
+ * moves to.
  */
 function useOpeningView({ map, view, state, camera }: OpeningInput): void {
-  const opened = useRef<string | null>(null);
+  const opened = useRef<{ readonly viewKey: string; readonly at: Camera } | null>(null);
+  const now = useRef(camera.camera);
   const { glide, jump } = camera;
   const { viewKey, zoom } = state;
   const { setSearchParam } = state.view;
   useEffect(() => {
-    if (opened.current === viewKey) return;
+    now.current = camera.camera;
+  }, [camera.camera]);
+  useEffect(() => {
+    const before = opened.current;
+    const shown = before?.viewKey === viewKey;
+    if (shown && !sameCamera(now.current, before.at)) return;
     const home = homeCamera(map, view);
     const linked = levelsOf(map, view).find((level) => level === zoom);
     const target =
       linked === undefined
         ? home
         : cameraForLevel({ map, level: linked, camera: home, view, selectedId: null });
-    if (opened.current === null) jump(() => target);
+    if (shown && sameCamera(target, before.at)) return;
+    if (shown || before === null) jump(() => target);
     else glide(target);
-    opened.current = viewKey;
+    opened.current = { viewKey, at: target };
   }, [glide, jump, map, view, viewKey, zoom]);
   const level = levelAt(map, camera.camera.zoom);
   const homeLevel = levelAt(map, homeCamera(map, view).zoom);

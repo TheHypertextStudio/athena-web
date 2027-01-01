@@ -1,3 +1,4 @@
+import { resourceChange } from './resource-activity';
 import { writeResourceBytes } from './resource-write-storage';
 import {
   attachment,
@@ -237,7 +238,7 @@ export async function recordResourceWrite(
     subjectType: input.subjectType,
     subjectId: input.subjectId,
     type: 'updated',
-    metadata: { field: 'resource', label: 'Resource', from: null, to: row.title },
+    metadata: { ...resourceChange(row.kind, null, row.title) },
   });
   for (const [sourceTable, entityId] of [
     ['attachment', row.id],

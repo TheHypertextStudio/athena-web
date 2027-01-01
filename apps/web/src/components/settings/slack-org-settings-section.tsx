@@ -73,10 +73,10 @@ function OrgControlsBody({ view, disabled, onPatch }: OrgControlsBodyProps): JSX
       <SettingRow
         label={
           <label htmlFor={ceilingId} className="text-label-large text-on-surface">
-            Most a status can show
+            Status detail allowed
           </label>
         }
-        description="The limit for everyone’s Slack status while they focus."
+        description="The most anyone’s Slack status can show while they focus."
         trailing={
           <Select
             id={ceilingId}
@@ -170,7 +170,6 @@ function OrgSettingsSkeleton(): JSX.Element {
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsSlack}
       icon={<DecorativeIcon icon={MessageSquare} className="[&>svg]:size-4" />}
-      description="Save messages as tasks and preview Docket links in Slack."
       body="padded"
     >
       <Skeleton className="h-6 w-2/3" />

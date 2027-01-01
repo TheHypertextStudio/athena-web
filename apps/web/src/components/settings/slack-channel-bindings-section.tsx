@@ -223,7 +223,6 @@ export function SlackChannelBindingsSection({
     <SettingsGroup
       capability={SETTINGS_NODES.connectionsSlackBindings}
       icon={<DecorativeIcon icon={MessageSquare} />}
-      description="Where messages saved from a channel go."
       body="rows"
       footer={
         canManage ? null : <CardNote tone="muted">Only admins can change Slack channels.</CardNote>

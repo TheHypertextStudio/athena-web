@@ -157,7 +157,7 @@ describe('handleAppHomeAction guards and errors', () => {
     });
     expect(genericRes).toEqual({
       ok: false,
-      message: 'Could not complete that action. Open Docket to finish it.',
+      message: 'Could not complete that action. Open Docket to finish that action.',
     });
   });
 });

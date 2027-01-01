@@ -1,3 +1,4 @@
+import { resourceChange } from './resource-activity';
 import { attachment, db, searchIndexJob } from '@docket/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import { NotFoundError } from '../error';
@@ -9,6 +10,9 @@ import { authorizeResourceSubject, type ResourceSubject } from './resource-subje
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type RemovedResource = Pick<typeof attachment.$inferSelect, 'id' | 'blobKey'>;
+
+/** What was removed, so its activity entry can name it. */
+export type RemovedAttachment = Pick<typeof attachment.$inferSelect, 'title' | 'kind'>;
 
 async function queueResourceRemoval(
   tx: Transaction,
@@ -53,8 +57,8 @@ export async function removeWorkResources(
 export async function removeResourceAttachment(
   subject: ResourceSubject,
   id: string,
-): Promise<string> {
-  const removedTitle = await db.transaction(async (tx) => {
+): Promise<RemovedAttachment> {
+  const removed = await db.transaction(async (tx) => {
     await authorizeResourceSubject(subject, 'contribute', tx);
     const [row] = await tx
       .delete(attachment)
@@ -75,10 +79,10 @@ export async function removeResourceAttachment(
       subjectType: subject.subjectType,
       subjectId: subject.subjectId,
       type: 'updated',
-      metadata: { field: 'resource', label: 'Resource', from: row.title, to: null },
+      metadata: { ...resourceChange(row.kind, row.title, null) },
     });
     await queueResourceRemoval(tx, subject.orgId, [row]);
-    return row.title;
+    return { title: row.title, kind: row.kind };
   });
   try {
     await processAttachmentBlobCleanup(50);
@@ -87,5 +91,5 @@ export async function removeResourceAttachment(
       processAttachmentBlobCleanup(50).then(() => undefined),
     );
   }
-  return removedTitle;
+  return removed;
 }

@@ -1,4 +1,5 @@
 /** Attach a link or an email thread to a task, sharing one Library resource per address. */
+import { resourceChange } from './resource-activity';
 import { attachment, db, externalResource } from '@docket/db';
 import { canonicalizeResourceUrl } from '@docket/connections/resource-contract';
 import type { AttachmentCreate } from '@docket/work/attachment-contract';
@@ -108,7 +109,7 @@ export async function createTaskAttachment(
     taskId: task.id,
     title: task.title,
     actorId,
-    changes: [{ field: 'resource', label: 'Resource', from: null, to: row.title }],
+    changes: [resourceChange(row.kind, null, row.title)],
   });
   await enqueueSearchUpsert(orgId, 'attachment', row.id);
   await enqueueSearchUpsert(orgId, 'task', task.id);

@@ -1,6 +1,7 @@
 /**
  * `@docket/api` — live `slack_thread` attachment reads, permission-gated replies, and unlinking.
  */
+import { resourceChange } from '../../content/resource-activity';
 import { account, attachment, db, integration, task, type Database } from '@docket/db';
 import {
   isSlackRateLimitError,
@@ -440,7 +441,7 @@ export async function unlinkSlackThreadAttachment(
         taskId: row.subjectId,
         title: taskRow.title,
         actorId: input.actorId,
-        changes: [{ field: 'resource', label: 'Resource', from: row.title, to: null }],
+        changes: [resourceChange(row.kind, row.title, null)],
       });
     }
   }

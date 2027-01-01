@@ -136,6 +136,8 @@ export interface SlackPrivacyOption {
   readonly value: SlackPrivacyLevel;
   readonly ceilingLabel: string;
   readonly personalLabel: string;
+  /** Completes "Your workspace allows …" for a person choosing under this ceiling. */
+  readonly allowedPhrase: string;
   readonly preview: string;
 }
 
@@ -145,18 +147,21 @@ export const SLACK_PRIVACY_OPTIONS: readonly SlackPrivacyOption[] = [
     value: 'generic',
     ceilingLabel: 'Only “Focusing”',
     personalLabel: 'Only “Focusing”',
+    allowedPhrase: 'only “Focusing”',
     preview: 'Focusing',
   },
   {
     value: 'project',
     ceilingLabel: 'Project name',
     personalLabel: 'Project name',
+    allowedPhrase: 'project names',
     preview: 'Focusing · Project',
   },
   {
     value: 'task',
     ceilingLabel: 'Task title',
     personalLabel: 'Task title',
+    allowedPhrase: 'task titles',
     preview: 'Focusing · Task title',
   },
 ];

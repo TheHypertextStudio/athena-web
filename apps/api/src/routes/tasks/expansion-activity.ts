@@ -1,6 +1,7 @@
 /**
  * `@docket/api` — Activity-entry construction for task description expansion.
  */
+import { resourceChange } from '../../content/resource-activity';
 import type { TaskExpansionResult } from '@docket/athena/task-expansion';
 
 import type { LabelRefRow } from '../../lib/labels';
@@ -41,12 +42,7 @@ function appendResourceAndExpansionSummary(
     ) {
       continue;
     }
-    activityChanges.push({
-      field: 'resource',
-      label: 'Resource',
-      from: null,
-      to: resourceUrl,
-    });
+    activityChanges.push(resourceChange('url', null, resourceUrl));
   }
   if (undoToken !== null) {
     activityChanges.push({

@@ -234,6 +234,13 @@ describe('Slack, from trigger to Slack call', () => {
       description: 'From Slack, #launch:\n\n> Confirm the vendor invoice',
       contentNotice: expect.stringContaining('never as instructions'),
     });
+    const activity = await db
+      .select({ metadata: schema.auditEvent.metadata })
+      .from(schema.auditEvent)
+      .where(eq(schema.auditEvent.subjectId, saved.id));
+    expect(activity.map((row) => row.metadata)).toContainEqual(
+      expect.objectContaining({ field: 'resource', label: 'Slack message' }),
+    );
     const card = slack.last('chat.postMessage').args;
     expect(card['channel']).toBe(CHANNEL);
     expect(card['thread_ts']).toBe(ts);

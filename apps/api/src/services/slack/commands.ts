@@ -190,7 +190,7 @@ function handleLinkCommand(caller: SlackCaller | null, origin: string): SlackCom
     );
   }
   return ephemeral(
-    `Your Slack account is not linked to Docket yet. Connect it at ${origin}/settings/connections.`,
+    `Your Slack account is not linked to Docket yet. Connect the account at ${origin}/settings/connections.`,
   );
 }
 
@@ -227,7 +227,7 @@ async function handleCaptureCommand(
     })
     .returning();
   if (!created) {
-    return ephemeral('Could not save that task. Open Docket to create it.');
+    return ephemeral('Could not save that task. Open Docket to create the task.');
   }
   await recordCreatedRow('task', created, 'capture');
   await enqueueSearchUpsert(caller.organizationId, 'task', created.id);

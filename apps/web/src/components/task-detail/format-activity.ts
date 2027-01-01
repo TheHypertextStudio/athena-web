@@ -32,6 +32,13 @@ export function activitySentence(entry: TaskActivityOut): string {
   const change = entry.change;
   if (entry.type === 'related_discussion') return 'referenced this task in a related discussion';
   if (entry.type === 'created' || change === null) return 'created this task';
+  // A resource is added or removed, never "set". Its label says what kind it is.
+  if (change.field === 'resource') {
+    const kind = change.label === 'Resource' ? 'resource' : change.label;
+    return change.to === null
+      ? `removed the ${kind} ${change.from ?? ''}`.trimEnd()
+      : `added the ${kind} ${change.to}`;
+  }
   if (change.to === null) return `cleared ${change.label}`;
   if (change.from === null) return `set ${change.label} to ${change.to}`;
   return `changed ${change.label} from ${change.from} to ${change.to}`;

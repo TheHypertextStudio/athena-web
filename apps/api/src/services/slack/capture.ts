@@ -24,6 +24,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { NotFoundError } from '../../error';
 import { deriveCaptureTitle } from '../../lib/capture-title';
 import { quoteSlackMessage, stripSlackControlTokens } from '../../lib/slack-untrusted';
+import { resourceChange } from '../../content/resource-activity';
 import { recordTaskChanges } from '../../lib/task-audit';
 import { resolveLandingTarget } from '../../lib/task-landing';
 import { landingStatus } from '../../lib/work-status';
@@ -429,7 +430,7 @@ export async function submitQuickCaptureModal(
     taskId: createdTask.id,
     title: createdTask.title,
     actorId: input.actorId,
-    changes: [{ field: 'resource', label: 'Resource', from: null, to: createdAttachment.title }],
+    changes: [resourceChange(createdAttachment.kind, null, createdAttachment.title)],
   });
   await enqueueSearchUpsert(orgId, 'attachment', createdAttachment.id);
   await enqueueSearchUpsert(orgId, 'task', createdTask.id);

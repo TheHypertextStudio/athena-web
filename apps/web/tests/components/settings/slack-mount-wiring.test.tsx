@@ -135,7 +135,7 @@ describe('Slack UI mount wiring', () => {
 
     const orgLink = screen.getByRole('link', { name: /Slack/ });
     expect(orgLink).toHaveAttribute('href', '/orgs/org-1/settings/connections/slack');
-    expect(screen.queryByText('Most a status can show')).not.toBeInTheDocument();
+    expect(screen.queryByText('Status detail allowed')).not.toBeInTheDocument();
     expect(screen.queryByText('Link previews')).not.toBeInTheDocument();
     expect(screen.queryByText('Your status')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slack-channel-bindings')).not.toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('Slack UI mount wiring', () => {
     render(withQueryClient(<ConnectedSlackOrgSection orgId="org-1" canManage />));
 
     const connectButton = await screen.findByRole('button', { name: 'Connect Slack' });
-    expect(screen.queryByText('Most a status can show')).not.toBeInTheDocument();
+    expect(screen.queryByText('Status detail allowed')).not.toBeInTheDocument();
     expect(screen.queryByText('Link previews')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slack-channel-bindings')).not.toBeInTheDocument();
 
@@ -189,7 +189,7 @@ describe('Slack UI mount wiring', () => {
 
     render(withQueryClient(<ConnectedSlackOrgSection orgId="org-1" canManage />));
 
-    expect(await screen.findByText('Most a status can show')).toBeInTheDocument();
+    expect(await screen.findByText('Status detail allowed')).toBeInTheDocument();
     expect(screen.getByText('Link previews')).toBeInTheDocument();
     expect(screen.getByTestId('slack-channel-bindings')).toBeInTheDocument();
   });

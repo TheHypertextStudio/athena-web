@@ -24,7 +24,7 @@ shared workspace connections.
 ## Install Docket for Slack
 
 Docket uses one Slack app with two separate permissions. Neither one lets Docket read your message
-history. Docket receives a message's text when you capture it or when it contains a Docket link.
+history. Docket receives a message's text when you capture the message or when the message contains a Docket link.
 
 <Steps>
   <Step title="Install the workspace bot (org admin)">
@@ -46,14 +46,14 @@ Turn any Slack message into a Docket task without copying links by hand:
 
 The form includes these fields in order:
 
-1. **Title:** Pre-filled from the first line of the message. Edit it into an action phrase.
+1. **Title:** Pre-filled from the first line of the message. Edit the title into an action phrase.
 2. **Destination:** Workspace, team, and an optional project or program that you can search. Labels
    follow your organization's [terminology](/guides/concepts/terminology). A channel that is set up
    pre-fills these.
 3. **Owner and timing:** Assignee, priority, and optional target date.
-4. **Add to Today:** Unchecked by default. Turn it on to place the task in today's daily plan.
+4. **Add to Today:** Unchecked by default. Turn this on to place the task in today's daily plan.
 5. **Also post card to `#<channel>`:** Pre-selected using the rules below, with one line giving the
-   reason. You can change it before submitting unless a privacy rule locks it off.
+   reason. You can change it before submitting unless a privacy rule keeps the box unchecked.
 6. **Attached context preview:** Read-only summary of the channel, author, time, and link.
 
 When you submit, Docket creates the task, attaches the message, records authors who have no Docket
@@ -93,7 +93,7 @@ into a Slack channel where Docket is installed.
   members run **Assign to me**, **Change status**, **Add to Today**, **Start timer**, and **Open in
   Docket**.
 - **Private or cross-workspace record:** Docket never posts private titles, personal workspace
-  tasks, or foreign organization records into a shared channel. It responds with a user-scoped
+  tasks, or foreign organization records into a shared channel. Docket responds with a user-scoped
   ephemeral preview that only the viewer can see.
 
 Org admins can turn previews off with **Link previews** in **Org Settings → Connections → Slack**.
@@ -105,13 +105,12 @@ state with four vertical sections:
 
 1. **Today and Focus strip:** Shows your active timer with **Pause** and **Done** buttons, remaining
    planned blocks, and links to [Today](/guides/daily/home-today) and Immersive Focus. If you have
-   not accepted a daily plan yet, it shows a link to the Daily Planner.
+   not accepted a daily plan yet, the strip shows a link to the Daily Planner.
 2. **Needs you queue:** Lists decisions, expiring questions, deliverable reviews, blocked external
-   agents, and teammate context requests most urgent first. Answer questions and blocked
-   items in a modal to resume waiting agents. Selecting **Snooze** hides the item for a few hours. The
-   third time, Slack first asks for a private reason. Selecting **Ask teammate for context** sends a
-   DM card without transferring decision
-   authority.
+   agents, and teammate context requests, most urgent first. Answer questions and blocked
+   items in a modal to resume waiting agents. Selecting **Snooze** hides the item for a few hours.
+   The third time, Slack first asks for a private reason. Selecting **Ask teammate for context**
+   sends a DM card without transferring decision authority.
 3. **Working strip:** Lists active sessions, live external claims, and queued work, with **Stop**
    controls where supported.
 4. **Since stories:** Shows ranked updates since your last catch-up and a **Mark caught up** button
@@ -138,7 +137,7 @@ visible only to you.
 While a timer runs in Docket, your Slack status shows that you are focusing and, if you leave
 **Pause notifications** on, Slack's Do Not Disturb is on. Pausing or stopping the timer clears both.
 If a timer is left running, the status ends after 2 hours. Docket never reads your Slack status, and
-changing it in Slack changes nothing in Docket.
+changing the status in Slack changes nothing in Docket.
 
 Choose what the status says in **Personal Settings → Connections → Slack**:
 
@@ -146,16 +145,16 @@ Choose what the status says in **Personal Settings → Connections → Slack**:
 - **Project name:** `Focusing · <project name>`
 - **Task title**
 
-Org admins set **Most a status can show** in **Org Settings → Connections → Slack**, and personal
-choices cannot go past it. Docket names only public work that belongs to the organization connected
+Org admins set **Status detail allowed** in **Org Settings → Connections → Slack**, and personal
+choices cannot go past that setting. Docket names only public work that belongs to the organization connected
 to that Slack workspace. Personal work shows as `Focusing` unless you turn on **Show personal task
 names**.
 
-**Pause status updates** clears the status and stops changing it until you resume.
+**Pause status updates** clears the status and stops status changes until you resume.
 
 ## Channels
 
-An admin sets up a channel from inside it: type `/docket channel` and search for a
+An admin sets up a channel from inside that channel: type `/docket channel` and search for a
 [Project](/guides/concepts/projects), [Program](/guides/concepts/programs), or
 [Team](/guides/concepts/teams). Messages saved from that channel then go there, and you choose
 whether task cards are also posted to the channel. **Org Settings → Connections → Slack** lists the

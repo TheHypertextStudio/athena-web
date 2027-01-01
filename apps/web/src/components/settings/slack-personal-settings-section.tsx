@@ -52,9 +52,9 @@ function PersonalPrivacyRow({
 }: PersonalPrivacyRowProps): JSX.Element {
   const privacyId = useId();
   const ceilingRank = SLACK_PRIVACY_RANK[view.orgCeiling];
-  const ceilingLabel =
-    SLACK_PRIVACY_OPTIONS.find((option) => option.value === view.orgCeiling)?.ceilingLabel ??
-    'Project name';
+  const allowed =
+    SLACK_PRIVACY_OPTIONS.find((option) => option.value === view.orgCeiling)?.allowedPhrase ??
+    'project names';
 
   return (
     <SettingRow
@@ -63,7 +63,7 @@ function PersonalPrivacyRow({
           What your status shows
         </label>
       }
-      description={`Your workspace allows up to: ${ceilingLabel.toLowerCase()}.`}
+      description={`Your workspace allows ${allowed}.`}
       trailing={
         <Select
           id={privacyId}

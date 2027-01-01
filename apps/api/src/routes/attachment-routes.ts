@@ -36,6 +36,7 @@ import { apiDoc } from '../lib/openapi-route';
 import { zForm, zJson, zParam, zQuery } from '../lib/validate';
 import { announceTaskChanges } from '../lib/task-audit';
 import { deferAfterResponse } from '../lib/after-response';
+import { resourceChange } from '../content/resource-activity';
 import { removeResourceAttachment } from '../content/resource-removal';
 import { assertTaskCapability, buildTaskViewFilter, loadTask } from './task-helpers';
 
@@ -238,7 +239,7 @@ The \`kind\` determines the required fields, enforced at the schema edge: a \`ur
       const target = await loadTask(orgId, id);
       await assertTaskCapability(orgId, actorId, target, 'contribute');
 
-      const removedTitle = await removeResourceAttachment(
+      const removed = await removeResourceAttachment(
         { orgId, actorId, subjectType: 'task', subjectId: id },
         attachmentId,
       );
@@ -248,7 +249,7 @@ The \`kind\` determines the required fields, enforced at the schema edge: a \`ur
           taskId: id,
           title: target.title,
           actorId,
-          changes: [{ field: 'resource', label: 'Resource', from: removedTitle, to: null }],
+          changes: [resourceChange(removed.kind, removed.title, null)],
         }),
       );
       return ok(c, AttachmentRemoved, { id: attachmentId, removed: true });

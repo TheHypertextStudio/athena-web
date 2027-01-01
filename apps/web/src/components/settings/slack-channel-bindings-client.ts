@@ -83,9 +83,9 @@ export interface BroadcastModeOption {
 
 /** Where a channel's task cards appear, in the words the Slack setup window uses. */
 export const BROADCAST_MODE_OPTIONS: readonly BroadcastModeOption[] = [
-  { value: 'contextual', label: 'Card in thread, channel if recent' },
-  { value: 'always_broadcast', label: 'Card in thread and channel' },
-  { value: 'always_thread', label: 'Card in thread only' },
+  { value: 'contextual', label: 'Reply in thread, plus channel if new' },
+  { value: 'always_broadcast', label: 'Reply in thread and channel' },
+  { value: 'always_thread', label: 'Reply in thread only' },
 ];
 
 /** Query keys for Slack channel bindings. */

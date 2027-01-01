@@ -490,5 +490,5 @@ function coerceQuestionAnswer(specKind: string, raw: string): unknown {
 
 function safeActionErrorMessage(error: unknown): string {
   if (error instanceof ConflictError) return error.message;
-  return 'Could not complete that action. Open Docket to finish it.';
+  return 'Could not complete that action. Open Docket to finish that action.';
 }

@@ -31,9 +31,9 @@ const MAX_OPTIONS = 100;
 
 /** Where a task card appears, in the words both Slack and Docket settings use. */
 export const CARD_PLACEMENT_LABELS: Readonly<Record<SlackBroadcastMode, string>> = {
-  contextual: 'Card in thread, channel if recent',
-  always_broadcast: 'Card in thread and channel',
-  always_thread: 'Card in thread only',
+  contextual: 'Reply in thread, plus channel if new',
+  always_broadcast: 'Reply in thread and channel',
+  always_thread: 'Reply in thread only',
 };
 
 /** The kinds of work a saved message can go to. An initiative holds no tasks, so it is not one. */
@@ -74,7 +74,8 @@ export async function openChannelSetup(
   if (!(await canManageChannels(caller))) {
     return 'Only a workspace admin in Docket can set up a channel.';
   }
-  if (!client) return 'Slack is not connected to Docket. An admin can connect it in Docket.';
+  if (!client)
+    return 'Slack is not connected to Docket. An admin can connect Slack in Docket’s workspace settings.';
   await client.viewsOpen({
     triggerId: payload.triggerId,
     view: buildSetupView(payload.channelId, payload.channelName || 'privategroup'),
@@ -210,7 +211,7 @@ function buildSetupView(channelId: string, channelName: string): SlackViewsOpenI
       {
         type: 'input',
         block_id: MODE_BLOCK,
-        label: plain('Task cards'),
+        label: plain('Docket’s reply with the task'),
         element: {
           type: 'static_select',
           action_id: MODE_ACTION,

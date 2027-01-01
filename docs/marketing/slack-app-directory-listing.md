@@ -36,7 +36,7 @@ Docket connects Slack conversations to your tasks. Use Slack for discussion; kee
 - Slash commands: /docket capture, now, focus, pause, done, link, channel, and help. Replies are visible only to you.
 - Focus status: If you link your account, Docket sets your Slack status and Do Not Disturb while a timer runs. Admins limit how much detail a status can show.
 
-Docket does not read your message history. It receives a message's text when you capture it or when it contains a Docket link.
+Docket does not read your message history. Docket receives a message's text when you capture the message or when the message contains a Docket link.
 
 Built by Hypertext Studio, LLC (https://hypertext.studio). Support: support@clearthedocket.com.
 ```
@@ -63,10 +63,10 @@ Paste the tables below into the Slack Marketplace reviewer submission form.
 
 These are not requested during workspace installation. Each person grants them from **Personal Settings → Connections → Slack**.
 
-| Scope                 | Reviewer justification                                                            |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `users.profile:write` | Writes the Focus status while a timer runs, with an explicit `status_expiration`. |
-| `dnd:write`           | Turns on Do Not Disturb while a timer runs and clears it on pause or completion.  |
+| Scope                 | Reviewer justification                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `users.profile:write` | Writes the Focus status while a timer runs, with an explicit `status_expiration`.               |
+| `dnd:write`           | Turns on Do Not Disturb while a timer runs and turns Do Not Disturb off on pause or completion. |
 
 ### Data handling and token rotation note
 

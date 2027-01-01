@@ -215,8 +215,8 @@ function DeliverableActions({
             Unposted files kept privately for 7 days.
           </TooltipContent>
         </Tooltip>
-        {secondaryActions}
         {inline ? <div className="min-w-0 flex-1">{field}</div> : null}
+        {secondaryActions}
         <span className="sr-only" role="status">
           {busy ? 'Uploading selected files…' : ''}
         </span>

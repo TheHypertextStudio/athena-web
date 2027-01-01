@@ -100,6 +100,10 @@ tokens specify for the first and last rows.
 | `group.padding`                | `space25` — 2dp   |
 | `container.elevation`          | `level2` — 3dp    |
 
+**Docket deviation: rows are shorter with a mouse.** With a mouse or trackpad a row is 32dp
+(`min-h-8`, 6dp top and bottom), the default control height. On a coarse pointer it is the spec's
+44dp with 8dp top and bottom. Horizontal spacing, icons and type do not change.
+
 `between-space` is the gap between elements inside a row — leading icon to label, label to
 trailing content.
 

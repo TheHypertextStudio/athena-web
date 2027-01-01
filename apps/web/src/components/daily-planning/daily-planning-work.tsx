@@ -47,7 +47,6 @@ function WorkSchedulingActions({
     <>
       {session ? (
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             plan.setEditing({ taskId: entry.taskId, sessionId: session.id });
           }}
@@ -57,7 +56,6 @@ function WorkSchedulingActions({
       ) : null}
       {remaining > 0 ? (
         <DropdownMenuItem
-          className="coarse:min-h-10"
           onSelect={() => {
             plan.setEditing({ taskId: entry.taskId });
           }}

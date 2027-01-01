@@ -1598,8 +1598,8 @@ describe('TabBar', () => {
     const layer = close.querySelector<HTMLElement>('[data-menu-action-layer]');
     const results = within(switcher).getByRole('list', { name: 'Open document results' });
     expect(row).toHaveAttribute('data-menu-action-row', '');
-    expect(row).toHaveClass('h-11', 'min-h-11', 'py-0');
-    expect(close).toHaveClass('size-10');
+    expect(row).toHaveClass('h-8', 'coarse:h-11', 'py-0');
+    expect(close).toHaveClass('size-8', 'coarse:size-10');
     expect(layer).toHaveClass('size-7');
     expect(close).toHaveClass('absolute');
     expect(results.parentElement).toHaveAttribute('data-overlay-scroll-owner', '');

@@ -150,7 +150,7 @@ describe('ContextMenu family', () => {
     const label = await screen.findByText('Section');
     expect(label).toHaveClass('text-on-tertiary-container');
     expect(screen.getByText('Rename')).toHaveClass('text-on-tertiary-container');
-    expect(screen.getByText('Pinned')).toHaveClass('py-2');
+    expect(screen.getByText('Pinned')).toHaveClass('py-1.5', 'coarse:py-2');
     expect(screen.getByText('Priority one')).toBeInTheDocument();
     expect(screen.getByText('⌘R')).toHaveClass('text-on-tertiary-container');
     expect(screen.getByText('Move to')).toHaveClass('[&_svg]:text-on-tertiary-container');

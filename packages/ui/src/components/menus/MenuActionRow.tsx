@@ -73,7 +73,7 @@ export function MenuActionRow({
       data-menu-action-row=""
       className={cn(
         menuItemClass('standard', { selected }),
-        'group/menu-action-row h-11 min-h-11 py-0',
+        'group/menu-action-row coarse:h-11 coarse:py-0 h-8 py-0',
       )}
     >
       <MenuPrimarySlot
@@ -222,7 +222,8 @@ function MenuTrailingAction({
           }}
           className={cn(
             'group/action',
-            'absolute top-1/2 right-[5px] z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full',
+            'absolute top-1/2 right-[9px] z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full',
+              'coarse:right-[5px] coarse:size-10',
             'pointer-events-none opacity-0 transition-opacity motion-reduce:transition-none',
             'group-hover/menu-action-row:pointer-events-auto group-hover/menu-action-row:opacity-100',
             'group-focus-within/menu-action-row:pointer-events-auto group-focus-within/menu-action-row:opacity-100',

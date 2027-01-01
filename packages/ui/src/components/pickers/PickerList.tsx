@@ -52,7 +52,7 @@ import { type PickerOption, optionMatches, textMatches } from './types';
  * for the state layer, because this row is a real disabled button.
  */
 const PICKER_ROW_DENSITY =
-  'min-h-9 gap-2 px-3 py-1.5 coarse:min-h-11 coarse:gap-3 coarse:px-4 coarse:py-2';
+  'min-h-8 gap-2 px-3 py-1.5 coarse:min-h-11 coarse:gap-3 coarse:px-4 coarse:py-2';
 
 /** Resolve one picker row's compact pointer-aware metrics and selection colors. */
 function pickerRowClass(selected = false): string {

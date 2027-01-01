@@ -30,6 +30,7 @@ import { buildObserver, toAppRuntimeEnv, type AppRuntimeEnv } from '../container
 import { EMPTY_DRAFT_TALLY, writeEventDrafts, type DraftWriteTally } from '../events/write-drafts';
 import { processExternalAgentInboxEvent } from '../lib/external-agent-processor';
 import { completeLandedWork } from '../services/landed-work';
+import { answerSlackDelivery } from '../services/slack/inbound-dispatch';
 import { asObserverProvider } from './integration-provider';
 import { LEASE_STALE_MS, runSync } from './integration-sync';
 
@@ -219,6 +220,8 @@ async function processOne(ev: InboundEventRow, ctx: SweepCtx): Promise<DraftWrit
     integrationId: ev.integrationId,
     sourceEventId: ev.id,
   });
+
+  if (ev.provider === 'slack') await answerSlackDelivery(ev, now);
 
   await db
     .update(inboundEvent)

@@ -318,4 +318,16 @@ describe('RealSlackObserver.normalize', () => {
     });
     expect(obs?.occurredAt).toBe(RECEIVED_AT);
   });
+
+  it('records no activity for events about the Docket app itself', () => {
+    for (const type of ['app_home_opened', 'link_shared', 'function_executed', 'app_uninstalled']) {
+      expect(
+        observer.normalize({
+          eventType: type,
+          payload: { event: { type, user: 'U1', channel: 'C5' } },
+          receivedAt: RECEIVED_AT,
+        }),
+      ).toEqual([]);
+    }
+  });
 });

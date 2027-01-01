@@ -74,6 +74,34 @@ const SKIPPED_MESSAGE_SUBTYPES: ReadonlySet<string> = new Set([
   'bot_message',
 ]);
 
+/**
+ * Events about the Docket app itself (someone opened its Home tab, pasted a link, ran a step).
+ * Nothing happened in anyone's work, so they record no activity.
+ */
+const APP_CONTROL_EVENTS: ReadonlySet<string> = new Set([
+  'app_home_opened',
+  'app_uninstalled',
+  'assistant_thread_context_changed',
+  'assistant_thread_started',
+  'function_executed',
+  'link_shared',
+  'tokens_revoked',
+]);
+
+/**
+ * Whether the feed should record nothing for this event: channel noise (edits, deletes, joins,
+ * topic changes), bot chatter, or an event about the Docket app itself.
+ */
+function recordsNoActivity(event: Record<string, unknown>): boolean {
+  const subtype = str(event, 'subtype');
+  const type = str(event, 'type');
+  return (
+    Boolean(str(event, 'bot_id')) ||
+    (subtype !== undefined && SKIPPED_MESSAGE_SUBTYPES.has(subtype)) ||
+    (type !== undefined && APP_CONTROL_EVENTS.has(type))
+  );
+}
+
 /** The per-event context the Slack detail-builders inspect. */
 interface SlackDetailContext {
   /** The inner Slack event `type` (`message`, `app_mention`, …). */
@@ -174,11 +202,7 @@ export class RealSlackObserver implements Observer {
     // No inner event (e.g. the url_verification handshake) — genuinely nothing to record.
     if (!ev) return [];
     const evType = str(ev, 'type');
-    // Channel-noise subtypes (edits/deletes/join/leave/topic) and bot chatter carry nothing the
-    // feed should record — drop them here so they never reach the drain as drafts.
-    const subtype = str(ev, 'subtype');
-    if (subtype && SKIPPED_MESSAGE_SUBTYPES.has(subtype)) return [];
-    if (str(ev, 'bot_id')) return [];
+    if (recordsNoActivity(ev)) return [];
     const mappedKind = this.kindFor(evType);
     // Slack is fundamentally a messaging surface, so an unmapped event still records as a
     // `message`-kind row (with a `generic` detail) rather than being dropped.

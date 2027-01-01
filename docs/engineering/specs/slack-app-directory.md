@@ -72,6 +72,8 @@ Every scope in the manifest maps to one concrete workflow. Scopes that have no P
 
 Subscribed bot events are `app_home_opened`, `app_mention`, `assistant_thread_started`, `assistant_thread_context_changed`, `function_executed`, `link_shared`, `reaction_added`, `tokens_revoked`, `app_uninstalled`, `message.channels`, and `message.groups`. Subscribed user events are `message.channels`, `message.groups`, `message.im`, and `message.mpim`. Run production API instances with `min-instances=1` so cold starts do not push webhook ACK latency past Slack's 3-second deadline (Slack disables delivery above a 5% failure rate over 60 minutes).
 
+The webhook only verifies and stores a delivery. The inbound-event drain then hands it to `routeSlackInboundEvent`. `app_home_opened`, `link_shared` and `function_executed` are processed right after Slack is acknowledged, because a person is waiting on them; the rest wait for the scheduled drain, every five minutes.
+
 ## Free, Paid, and deferred entitlement contract
 
 [`apps/api/src/lib/slack-entitlements.ts`](../../../apps/api/src/lib/slack-entitlements.ts) is the single server-side gate for Slack capabilities. Paid features reuse `assertProductCapability(organizationId, 'shared_work', database)` from [`product-capability.ts`](../../../apps/api/src/product-capability.ts), which grants access to active or in-grace `docket_pro` and `docket_teams` entitlements without introducing a parallel billing model.

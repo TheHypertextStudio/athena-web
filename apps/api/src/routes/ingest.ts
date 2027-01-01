@@ -28,6 +28,8 @@ import {
   slackSigningConfigured,
   verifySlackRequestSignature,
 } from '../lib/slack-app';
+import { isSlackEventAnsweredAtOnce } from '../services/slack/inbound-dispatch';
+import { processInboundEventById } from './event-sync';
 import { wakeNotionMirror } from './notion-mirror-wake';
 
 const SLACK_ROUTER = new RealSlackObserver({ signingSecret: '' });
@@ -37,6 +39,13 @@ interface RoutedMatch {
   readonly integrationId: string;
   readonly externalEventId: string;
   readonly appActorId?: string;
+}
+
+/** The organization and integration one inbox row is written for; both null when unmatched. */
+interface InboxTarget {
+  readonly organizationId: string | null;
+  readonly integrationId: string | null;
+  readonly externalEventId: string;
 }
 
 const SLACK_REVOCATION_EVENTS: ReadonlySet<string> = new Set(['tokens_revoked', 'app_uninstalled']);
@@ -99,22 +108,18 @@ async function resolveIntegrationMatches(
   ];
 }
 
+/** Whether the delivery carries Slack's signature. Local mock mode with no secret accepts any. */
+function isSlackSigned(rawBody: string, headers: Record<string, string>): boolean {
+  if (isSlackMockMode() && !slackSigningConfigured()) return true;
+  return Boolean(
+    env.SLACK_SIGNING_SECRET &&
+    verifySlackRequestSignature({ rawBody, headers, signingSecret: env.SLACK_SIGNING_SECRET }),
+  );
+}
+
 async function ingestSlack(c: Context): Promise<Response> {
   const rawBody = await c.req.text();
-  const headers = c.req.header();
-  const signatureOk =
-    isSlackMockMode() && !slackSigningConfigured()
-      ? true
-      : Boolean(
-          env.SLACK_SIGNING_SECRET &&
-          verifySlackRequestSignature({
-            rawBody,
-            headers,
-            signingSecret: env.SLACK_SIGNING_SECRET,
-          }),
-        );
-
-  if (!signatureOk) {
+  if (!isSlackSigned(rawBody, c.req.header())) {
     return c.json({ error: 'signature verification failed' }, 400);
   }
 
@@ -148,28 +153,50 @@ async function ingestSlack(c: Context): Promise<Response> {
     return c.json({ received: true, ignored: 'bot_echo' });
   }
 
-  const targets =
+  const answerNow = await storeSlackDelivery(
     matches.length > 0
       ? matches
-      : [{ organizationId: null, integrationId: null, externalEventId: routing.externalEventId }];
+      : [{ organizationId: null, integrationId: null, externalEventId: routing.externalEventId }],
+    routing.eventType,
+    asPayload(payload),
+  );
+  if (answerNow && isSlackEventAnsweredAtOnce(routing.eventType)) answerSoon(answerNow);
 
-  const isRevocation = SLACK_REVOCATION_EVENTS.has(routing.eventType);
-  for (const target of targets) {
-    await db.transaction(async (tx) => {
-      await tx
+  return c.json({ received: true, routed: matches.length > 0 });
+}
+
+/**
+ * Write one inbox row per linked organization, marking those integrations disconnected when Slack
+ * says the app was removed.
+ *
+ * @returns the new row that answers this delivery, or `undefined` when Slack sent it before.
+ */
+async function storeSlackDelivery(
+  targets: readonly InboxTarget[],
+  eventType: string,
+  payload: Record<string, unknown>,
+): Promise<string | undefined> {
+  const isRevocation = SLACK_REVOCATION_EVENTS.has(eventType);
+  // Sorted so the row answered at once is the same one the drain would answer.
+  const ordered = [...targets].sort((a, b) => (a.externalEventId < b.externalEventId ? -1 : 1));
+  let answering: string | undefined;
+  for (const [index, target] of ordered.entries()) {
+    const stored = await db.transaction(async (tx) => {
+      const inserted = await tx
         .insert(inboundEvent)
         .values({
           organizationId: target.organizationId,
           integrationId: target.integrationId,
           provider: 'slack',
           externalEventId: target.externalEventId,
-          eventType: routing.eventType,
-          payload: asPayload(payload),
+          eventType,
+          payload,
           signatureVerified: true,
         })
         .onConflictDoNothing({
           target: [inboundEvent.provider, inboundEvent.externalEventId],
-        });
+        })
+        .returning({ id: inboundEvent.id });
 
       if (isRevocation && target.integrationId !== null) {
         await tx
@@ -182,10 +209,20 @@ async function ingestSlack(c: Context): Promise<Response> {
           })
           .where(eq(integration.id, target.integrationId));
       }
+      return inserted[0]?.id;
     });
+    if (index === 0) answering = stored;
   }
+  return answering;
+}
 
-  return c.json({ received: true, routed: matches.length > 0 });
+/** Process a stored delivery right after Slack is acknowledged, not at the next scheduled drain. */
+function answerSoon(inboundEventId: string): void {
+  queueMicrotask(() => {
+    processInboundEventById(inboundEventId, new Date()).catch((error: unknown) => {
+      console.warn('Immediate Slack event processing failed', error);
+    });
+  });
 }
 
 /**

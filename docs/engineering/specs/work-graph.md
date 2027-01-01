@@ -108,8 +108,12 @@ At most five lines run side by side. The details list every dependency.
 
 ## Editing
 
-The details of a Task list what blocks it and what it blocks. Each list has a button that searches
-the whole workspace, and leaves out choices that would make a loop. Changes appear at once and are
+The details of a Task lead with its title, then everything set on it, then what blocks it and what it
+blocks. On a phone, what is set on it is one line that scrolls sideways. In an assistant it is two
+columns, because Gemini does not allow scrolling inside a card.
+
+Each list has one button. It opens a search over the whole workspace where the current Tasks come
+first, and choosing one adds or removes it. Choices that would make a loop are left out. Changes appear at once and are
 put back if the server refuses them. The server checks for loops again.
 
 The buttons appear when `canContribute` beside the graph is true. The server still checks every change.

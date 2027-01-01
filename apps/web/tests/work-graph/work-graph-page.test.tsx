@@ -121,6 +121,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** Take a blocker away, in the same list that adds one. */
+async function unchoose(title: string): Promise<void> {
+  clickFirst(await screen.findByRole('button', { name: 'Change what blocks this' }));
+  expect(
+    await screen.findByRole('option', { name: new RegExp(title, 'u'), selected: true }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByText(title, { selector: '[role=option] *' }));
+}
+
 describe('the work graph on a computer', () => {
   beforeEach(() => {
     sizeOfPage(1200, 800);
@@ -142,7 +151,7 @@ describe('the work graph on a computer', () => {
     remove.mockReturnValue(new Promise(() => undefined));
     open();
     fireEvent.click(await item('Publish the app'));
-    fireEvent.click(await screen.findByRole('button', { name: /: Sign the release$/u }));
+    await unchoose('Sign the release');
 
     await waitFor(async () => {
       expect(await section('Blocked by')).not.toHaveTextContent('Sign the release');
@@ -176,7 +185,7 @@ describe('the work graph on a computer', () => {
     remove.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
     open();
     fireEvent.click(await item('Publish the app'));
-    fireEvent.click(await screen.findByRole('button', { name: /: Sign the release$/u }));
+    await unchoose('Sign the release');
 
     await waitFor(() => {
       expect(remove).toHaveBeenCalled();
@@ -244,7 +253,9 @@ describe('the work graph on a computer', () => {
     expect(await within(details).findByText(/in/u, { selector: 'p' })).toHaveTextContent(
       'Goal Put it in both stores.',
     );
-    expect(details).toHaveTextContent('Blocks 1 task');
+    expect(within(details).getByRole('link', { name: 'App' })).toBeVisible();
+    // The list of what it blocks is right there, so the count would only repeat it.
+    expect(details).not.toHaveTextContent('Blocks 1 task');
   });
 
   it('jumps to a zoom level by name', async () => {

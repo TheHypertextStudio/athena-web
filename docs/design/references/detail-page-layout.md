@@ -77,6 +77,9 @@ A section is a 36px heading row, then its rows 8px below.
   2px from the next. The group's outer corners are `corner-lg` (16px) and the joins between rows
   are `corner-xs` (4px). Hover and focus lift a row to `surface-container-high`.
 - No border, divider, or shadow anywhere in a section.
+- On the task page, a 1px `outline-variant` line sits above each section under the description,
+  with 8px above the heading row and 12px below the content. Without it, empty sections read as
+  headings floating in blank space.
 - A sub-group inside a section is labelled by a 28px `text-label-medium` heading, inset 12px to
   line up with the row content. Sub-groups are 16px apart.
 

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { serializeDocumentFigure, serializeDocumentMedia } from '@docket/markdown-tree';
 import type { PublicBriefOut } from '@docket/work/publish-contract';
@@ -81,8 +81,29 @@ describe('BriefDocument Markdown', () => {
       'src',
       '/v1/public/briefs/rtc/route-redesign/media/media-1',
     );
+    // Docket's own controls, not the browser's.
+    expect(screen.getByLabelText('walkthrough.mp4')).not.toHaveAttribute('controls');
+    expect(screen.getByRole('button', { name: 'Play walkthrough.mp4' })).toBeVisible();
     expect(screen.getByText('budget.xlsx')).toBeVisible();
     expect(container.innerHTML).not.toContain('document-media/media-2');
+  });
+
+  it('shows the length of a video that loaded before the page became interactive', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(1);
+    vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(42);
+    const video = serializeDocumentMedia({
+      version: 1,
+      kind: 'video',
+      src: '/v1/orgs/org-1/document-media/media-1',
+      fileName: 'walkthrough.mp4',
+      mimeType: 'video/mp4',
+      byteSize: 4,
+    });
+
+    render(<BriefDocument brief={briefWithDescription(video)} imageRoute={{ kind: 'shared' }} />);
+
+    expect(screen.getByText('0:00 / 0:42')).toBeVisible();
+    vi.restoreAllMocks();
   });
 
   it('includes the current host in a custom-domain public image route', () => {

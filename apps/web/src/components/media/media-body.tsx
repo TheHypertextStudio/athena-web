@@ -1,7 +1,6 @@
 'use client';
 
 /** What one inline media block shows: a player, a picture, or a file with its actions. */
-import { Mic } from '@docket/ui/icons';
 import type { JSX } from 'react';
 
 import { FileCard } from './file-card';
@@ -27,13 +26,15 @@ export function MediaBody(media: MediaBodyProps): JSX.Element {
   if (media.kind === 'video') return <VideoPlayer src={src} label={fileName} />;
   if (media.kind === 'audio') {
     return (
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-on-surface text-title-small flex items-center gap-2.5">
-          <Mic aria-hidden className="text-on-surface-variant size-5 shrink-0" />
-          <span className="truncate">{fileName}</span>
-        </span>
+      <FileCard
+        name={fileName}
+        fileName={fileName}
+        mimeType={media.mimeType}
+        byteSize={media.byteSize}
+        downloadHref={src}
+      >
         <AudioPlayer src={src} label={fileName} />
-      </div>
+      </FileCard>
     );
   }
   return (

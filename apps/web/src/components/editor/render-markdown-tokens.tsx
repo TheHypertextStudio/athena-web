@@ -22,6 +22,7 @@ import Link from '@/components/docket-link';
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
 import { LinkEmbed } from '@/components/media/link-embed';
 import { MediaBody } from '@/components/media/media-body';
+import { AudioPlayer, VideoPlayer } from '@/components/media/media-player';
 import { ZoomableImage } from '@/components/media/zoomable-image';
 
 import { MarkdownTable, MarkdownTaskItem, type MarkdownTableCell } from './markdown-block-parts';
@@ -119,7 +120,7 @@ function renderHtmlBlockToken(
   return <p key={key}>{html.text}</p>;
 }
 
-/** A player in a published document, drawn by the browser alone. */
+/** A player in a published document, with the same controls as inside Docket. */
 function renderPublishedMedia(
   media: DocumentMedia,
   key: string,
@@ -135,12 +136,17 @@ function renderPublishedMedia(
       </p>
     );
   }
-  const label = { src, 'aria-label': media.fileName, controls: true, preload: 'metadata' };
   // A video shows what it is. An audio player shows nothing, so it is named when uncaptioned.
   const caption = media.caption ?? (media.kind === 'audio' ? media.fileName : null);
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind}>
-      {media.kind === 'video' ? <video {...label} playsInline /> : <audio {...label} />}
+      {media.kind === 'video' ? (
+        <VideoPlayer src={src} label={media.fileName} />
+      ) : (
+        <div className="bg-surface-container-low rounded-lg px-2 py-1">
+          <AudioPlayer src={src} label={media.fileName} />
+        </div>
+      )}
       {caption ? <figcaption>{caption}</figcaption> : null}
     </figure>
   );

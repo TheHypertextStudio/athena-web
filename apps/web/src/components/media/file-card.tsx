@@ -4,7 +4,7 @@
 import { formatBytes } from '@docket/ui';
 import { Download, Eye, EyeOff } from '@docket/ui/icons';
 import { Button } from '@docket/ui/primitives';
-import { type JSX, useState } from 'react';
+import { type JSX, type ReactNode, useState } from 'react';
 
 import { fileFormatIcon } from '@/components/library/resource-icon';
 import { PdfViewer } from '@/components/library/viewers/pdf-viewer';
@@ -23,6 +23,8 @@ export interface FileCardProps {
   readonly downloadHref: string;
   /** Where a PDF is read from, when it can be previewed. */
   readonly previewSrc?: string | null | undefined;
+  /** The player for a file that plays in place, shown in the same container under its row. */
+  readonly children?: ReactNode;
 }
 
 /**
@@ -77,6 +79,7 @@ export function FileCard(props: FileCardProps): JSX.Element {
         </>
       }
     >
+      {props.children}
       {open && preview ? (
         <PdfViewer src={preview} downloadUrl={downloadHref} title={name} fileName={fileName} />
       ) : null}

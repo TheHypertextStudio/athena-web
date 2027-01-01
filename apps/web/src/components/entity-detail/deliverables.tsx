@@ -66,22 +66,21 @@ function Deliverable({ file }: { readonly file: DeliverableOut }): JSX.Element {
     );
   }
   return (
-    <>
+    <FileCard
+      name={title}
+      fileName={file.fileName}
+      mimeType={file.mimeType}
+      byteSize={file.byteSize}
+      downloadHref={file.downloadUrl}
+      previewSrc={previewUrl}
+    >
       {previewUrl && type.startsWith('video/') ? (
-        <VideoPlayer src={previewUrl} label={title} />
+        <VideoPlayer src={previewUrl} label={title} framed={false} />
       ) : null}
       {previewUrl && type.startsWith('audio/') ? (
         <AudioPlayer src={previewUrl} label={title} />
       ) : null}
-      <FileCard
-        name={title}
-        fileName={file.fileName}
-        mimeType={file.mimeType}
-        byteSize={file.byteSize}
-        downloadHref={file.downloadUrl}
-        previewSrc={previewUrl}
-      />
-    </>
+    </FileCard>
   );
 }
 
@@ -230,7 +229,7 @@ function SelectedDeliverables({
             <AudioPlayer src={file.previewUrl} label={file.title} />
           ) : null}
           {file.previewUrl && file.mimeType.toLowerCase().startsWith('video/') ? (
-            <VideoPlayer src={file.previewUrl} label={file.title} />
+            <VideoPlayer src={file.previewUrl} label={file.title} framed={false} />
           ) : null}
           <div className="text-body-medium flex min-w-0 items-center gap-2">
             <FileText aria-hidden="true" className="text-on-surface-variant size-4 shrink-0" />

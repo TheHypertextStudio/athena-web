@@ -27,6 +27,7 @@ export {
 } from './backup-codes';
 export { pruneUndecryptableJwks } from './jwks-recovery';
 export {
+  SECURITY_EVENTS_MAX_BODY_BYTES,
   SECURITY_EVENTS_WEBHOOK_BASE_PATH,
   handleDocketSecurityEvent,
   isProviderIdentityDisabled,

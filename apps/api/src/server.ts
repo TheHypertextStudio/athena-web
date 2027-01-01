@@ -18,6 +18,7 @@ import { uploadBytesRoutes } from './routes/uploads';
 import { serve } from '@hono/node-server';
 import {
   auth,
+  SECURITY_EVENTS_MAX_BODY_BYTES,
   SECURITY_EVENTS_WEBHOOK_BASE_PATH,
   handleDocketSecurityEvent,
   pruneUndecryptableJwks,
@@ -118,10 +119,17 @@ registerPublicApiBoundary(server, trustedOrigins);
 server.route('/', createOpenaiAppsChallengeRoutes(env.OPENAI_APPS_CHALLENGE));
 // Provider-agnostic RFC 8417/8935 security-event push webhook (e.g. Google RISC at /google).
 // Authenticated cryptographically by the signed SET itself, so it runs before session resolution.
-server.post(`${SECURITY_EVENTS_WEBHOOK_BASE_PATH}/:provider`, (c) =>
-  handleDocketSecurityEvent(c.req.param('provider'), c.req.raw, env, {
-    readStoredToken: readStoredOAuthToken,
+// A signed event is a few kilobytes, so the limit stops a larger body before it is read.
+server.post(
+  `${SECURITY_EVENTS_WEBHOOK_BASE_PATH}/:provider`,
+  bodyLimit({
+    maxSize: SECURITY_EVENTS_MAX_BODY_BYTES,
+    onError: () => rejectOversizedBody(SECURITY_EVENTS_MAX_BODY_BYTES),
   }),
+  (c) =>
+    handleDocketSecurityEvent(c.req.param('provider'), c.req.raw, env, {
+      readStoredToken: readStoredOAuthToken,
+    }),
 );
 
 // Root middleware resolves identity before reading reviewer bodies, so rejected traffic cannot

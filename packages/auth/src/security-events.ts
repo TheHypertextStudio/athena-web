@@ -20,6 +20,7 @@ import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import { CONNECTORS_BY_IDENTITY } from './identity-connectors';
 import {
   GOOGLE_RISC_PROVIDER_ID,
+  SECURITY_EVENTS_MAX_BODY_BYTES,
   SECURITY_EVENTS_WEBHOOK_BASE_PATH,
   SecurityEventTokenVerifier,
   createGoogleRiscProfile,
@@ -30,7 +31,7 @@ import {
   type SecurityEventTokenSubject,
 } from './vendor/security-events';
 
-export { SECURITY_EVENTS_WEBHOOK_BASE_PATH };
+export { SECURITY_EVENTS_MAX_BODY_BYTES, SECURITY_EVENTS_WEBHOOK_BASE_PATH };
 
 const GOOGLE_RISC_PROFILE = createGoogleRiscProfile();
 const verifiersByCacheKey = new Map<string, SecurityEventTokenVerifier>();

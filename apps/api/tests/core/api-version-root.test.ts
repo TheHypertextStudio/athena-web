@@ -1,3 +1,4 @@
+import { SECURITY_EVENTS_MAX_BODY_BYTES } from '@docket/auth';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getSession, verifyBearerToken } from '../support/auth-mock';
@@ -36,6 +37,16 @@ describe('production root server version ordering', () => {
       expect(container).not.toHaveBeenCalled();
     },
   );
+
+  it('refuses an oversized security event before reading it', async () => {
+    const response = await server.request('/webhooks/security-events/google', {
+      method: 'POST',
+      headers: { 'content-type': 'application/secevent+jwt' },
+      body: 'x'.repeat(SECURITY_EVENTS_MAX_BODY_BYTES + 1),
+    });
+    expect(response.status).toBe(413);
+    expect(getSession).not.toHaveBeenCalled();
+  });
 
   it('canonicalizes a public URL before rejecting its version assertion', async () => {
     const response = await server.request('/v1/orgs/?limit=10', {

@@ -43,7 +43,7 @@ function settingsRedirect(
   tier?: SlackGrantTier,
 ): string {
   const base = webAppOrigin();
-  if (tier === 'user_presence' || tier === 'user_capture') {
+  if (tier === 'user_presence') {
     return `${base}/settings/connections/slack?slack=${status}`;
   }
   if (!orgId) return `${base}/?slack=${status}`;

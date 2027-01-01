@@ -15,7 +15,6 @@ import { assertDefined } from '@docket/test-utils';
 import { env } from '../../src/env';
 import { projectSlackEvent, type AutomationEvent } from '../../src/lib/automation/event';
 import { isSlackEventBotEcho } from '../../src/lib/automation/slack-handlers';
-import { SLACK_USER_CAPTURE_SCOPES } from '../../src/lib/slack-app';
 import {
   connectedSlackUsers,
   resolveSlackRecipients,
@@ -129,7 +128,6 @@ describe('Slack security and launch acceptance', () => {
   });
 
   it('isolates multi-user DMs using apps.event.authorizations.list and fails closed', async () => {
-    expect(SLACK_USER_CAPTURE_SCOPES).toContain('authorizations:read');
     const teamId = 'T_DM_ISO';
     const userA = await seedOrgWithSlackTask(db, schema, {
       slackTeamId: teamId,

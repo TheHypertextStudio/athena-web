@@ -3,11 +3,12 @@
  *
  * @remarks
  * Supports the single shared Slack app with separate consent tiers:
- * - Workspace bot install (`xoxb-`): App Home, Quick Capture, Live Anchor Cards, link unfurling,
- *   bound threads, Canvases, slash commands, and automations.
+ * - Workspace bot install (`xoxb-`): App Home, Quick Capture, task cards, link unfurling, and slash
+ *   commands.
  * - Personal Presence tier (`xoxp-`): Focus/timebox status, DND snooze, and Work Schedule sync.
- * - Personal Capture tier (`xoxp-`): opt-in mention and DM capture (`authorizations:read` guards
- *   multi-user DM fan-out).
+ *
+ * Neither grant may read message history. A feature that needs it has to add the scope here and in
+ * `infra/slack/docket-app-manifest.yaml`.
  *
  * Also owns pure `v0=` HMAC-SHA256 request signature verification (with a 300s replay guard),
  * bot-echo filtering, and the handler registration seams Wave 2 uses to attach Block Kit
@@ -39,45 +40,18 @@ export const SLACK_DISCONNECTED_COPY =
 export const SLACK_BOT_SCOPES = [
   'commands',
   'chat:write',
-  'reactions:read',
   'reactions:write',
   'links:read',
   'links:write',
-  'canvases:read',
-  'canvases:write',
-  'channels:read',
-  'groups:read',
-  'users:read',
-  'im:write',
-  'assistant:write',
 ] as const;
 
 /** Personal Presence tier user scopes (`xoxp-`) granted per user. */
-export const SLACK_USER_PRESENCE_SCOPES = ['users.profile:write', 'dnd:write'] as const;
-
-/** Personal Capture tier user scopes (`xoxp-`) granted per user (opt-in). */
-export const SLACK_USER_CAPTURE_SCOPES = [
-  'channels:history',
-  'groups:history',
-  'im:history',
-  'mpim:history',
-  'authorizations:read',
-] as const;
-
-/** Combined personal user scopes requested when no narrower personal tier is specified. */
-export const SLACK_USER_SCOPES = [
-  ...SLACK_USER_PRESENCE_SCOPES,
-  ...SLACK_USER_CAPTURE_SCOPES,
-] as const;
+export const SLACK_USER_SCOPES = ['users.profile:write', 'dnd:write'] as const;
 
 /** Consent tier for one Slack OAuth v2 authorization round-trip. */
-export type SlackGrantTier = 'bot' | 'user_presence' | 'user_capture';
+export type SlackGrantTier = 'bot' | 'user_presence';
 
-const SLACK_GRANT_TIERS: ReadonlySet<string> = new Set<SlackGrantTier>([
-  'bot',
-  'user_presence',
-  'user_capture',
-]);
+const SLACK_GRANT_TIERS: ReadonlySet<string> = new Set<SlackGrantTier>(['bot', 'user_presence']);
 
 /** The org + integration + connecting user (+ optional consent tier) for an in-flight grant. */
 export interface SlackConnectState {
@@ -87,7 +61,7 @@ export interface SlackConnectState {
   readonly orgId: string;
   /** The Better Auth user who started the flow (the callback has no session). */
   readonly userId: string;
-  /** Optional consent tier; omitted requests the combined personal user scopes. */
+  /** Optional consent tier; omitted requests the personal user scopes. */
   readonly tier?: SlackGrantTier;
 }
 
@@ -333,17 +307,11 @@ export function verifySlackConnectState(
   };
 }
 
-function userScopesForTier(tier: SlackGrantTier | undefined): readonly string[] {
-  if (tier === 'user_presence') return SLACK_USER_PRESENCE_SCOPES;
-  if (tier === 'user_capture') return SLACK_USER_CAPTURE_SCOPES;
-  return SLACK_USER_SCOPES;
-}
-
 /**
  * Build the Slack `oauth.v2.authorize` URL for the shared app, carrying a signed `state`.
  *
  * @param state - The signed connect state from {@link signSlackConnectState}.
- * @param options - Optional tier override (`bot`, `user_presence`, or `user_capture`).
+ * @param options - Optional tier override (`bot` or `user_presence`).
  * @returns the authorize URL, or `null` when the Slack app is not configured.
  */
 export function buildSlackAuthorizeUrl(
@@ -362,7 +330,7 @@ export function buildSlackAuthorizeUrl(
   if (options.tier === 'bot') {
     params.set('scope', SLACK_BOT_SCOPES.join(','));
   } else {
-    params.set('user_scope', userScopesForTier(options.tier).join(','));
+    params.set('user_scope', SLACK_USER_SCOPES.join(','));
   }
   return `https://slack.com/oauth/v2/authorize?${params.toString()}`;
 }
@@ -383,7 +351,7 @@ function buildMockGrant(userId: string, tier: SlackGrantTier | undefined): Slack
       tier: 'bot',
     };
   }
-  const scope = userScopesForTier(tier).join(',');
+  const scope = SLACK_USER_SCOPES.join(',');
   return {
     teamId: 'T-MOCK',
     teamName: 'Mock Workspace',

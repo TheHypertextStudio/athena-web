@@ -11,7 +11,7 @@
  * - Inline unfurl controls → `handleUnfurlAction`
  * - Inbound Events API events → `publishAppHome`, `handleSlackLinkShared`, and reaction capture
  */
-import type { SlackClient } from '@docket/integrations';
+import { SlackApiError, type SlackClient } from '@docket/integrations';
 
 import type { AutomationEvent } from '../../lib/automation/event';
 import {
@@ -119,6 +119,13 @@ export { dispatchSlackAutomationEvent };
 
 /** Action ID used on Live Anchor Card overflow menus. */
 export const ANCHOR_CARD_OVERFLOW_ACTION_ID = 'docket_anchor_card_overflow';
+
+/** Slack error codes that mean the bot cannot post in the channel a message was captured from. */
+const CARD_UNREACHABLE_CODES: ReadonlySet<string> = new Set([
+  'channel_not_found',
+  'is_archived',
+  'not_in_channel',
+]);
 
 const APP_HOME_ACTION_ID_SET: ReadonlySet<string> = new Set(Object.values(APP_HOME_ACTION_IDS));
 const APP_HOME_MODAL_ID_SET: ReadonlySet<string> = new Set(Object.values(APP_HOME_MODAL_IDS));
@@ -415,19 +422,24 @@ async function postQuickCaptureAnchorCard(args: PostAnchorCardArgs): Promise<voi
     taskId: submitted.task.id,
   });
   if (!snapshot) return;
-  await (deps.postAnchorCard ?? postInitialAnchorCard)(
-    {
-      organizationId: submitted.task.organizationId,
-      integrationId: submission.metadata.integrationId,
-      teamId: submission.metadata.teamId,
-      channelId: submission.metadata.channelId,
-      sourceMessageTs: submission.metadata.sourceMessageTs,
-      broadcast,
-      snapshot,
-      nowMs: receivedAt.getTime(),
-    },
-    { slackClient: client },
-  );
+  try {
+    await (deps.postAnchorCard ?? postInitialAnchorCard)(
+      {
+        organizationId: submitted.task.organizationId,
+        integrationId: submission.metadata.integrationId,
+        teamId: submission.metadata.teamId,
+        channelId: submission.metadata.channelId,
+        sourceMessageTs: submission.metadata.sourceMessageTs,
+        broadcast,
+        snapshot,
+        nowMs: receivedAt.getTime(),
+      },
+      { slackClient: client },
+    );
+  } catch (error) {
+    // The task is already saved. A channel the bot was never invited to just gets no card.
+    if (!(error instanceof SlackApiError && CARD_UNREACHABLE_CODES.has(error.code))) throw error;
+  }
 }
 
 async function handleAppHomeViewSubmit(

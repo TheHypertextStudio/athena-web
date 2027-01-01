@@ -1,6 +1,7 @@
 /**
  * `@docket/api` — unit tests for the unified Slack interaction, command, and event router.
  */
+import { SlackApiError } from '@docket/integrations';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -144,6 +145,34 @@ describe('Slack unified router', () => {
       expect.any(Object),
     );
     expect(spies.handleAppHomeModalSubmit).not.toHaveBeenCalled();
+  });
+
+  it('saves a capture from a channel the bot was never invited to, without a card', async () => {
+    const { deps, spies } = makeRouterDeps();
+    spies.postAnchorCard.mockRejectedValueOnce(
+      new SlackApiError('chat.postMessage', 'not_in_channel', 200),
+    );
+
+    const res = await routeSlackInteraction(
+      {
+        payload: {
+          type: 'view_submission',
+          team: { id: 'T-TEST' },
+          user: { id: 'U-TEST' },
+          view: {
+            callback_id: QUICK_CAPTURE_CALLBACK_ID,
+            private_metadata: '{}',
+            state: { values: {} },
+          },
+        },
+        rawBody: '{}',
+        receivedAt: new Date('2026-12-29T12:00:00.000Z'),
+      },
+      deps,
+    );
+
+    expect(res.body).toEqual({});
+    expect(spies.submitQuickCapture).toHaveBeenCalledTimes(1);
   });
 
   it('dispatches Anchor Card overflow menu with anchorMessageTs and no cross-handler calls', async () => {

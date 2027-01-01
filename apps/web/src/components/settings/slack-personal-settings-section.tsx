@@ -6,20 +6,12 @@
  * @remarks
  * Owns the caller's personal `xoxp-` Slack grant status, Focus status and DND snooze toggles,
  * Focus privacy level bounded by the organization ceiling, personal-workspace title disclosure
- * opt-in, Work Schedule and saved Places sync toggle, and personal capture emoji override.
+ * opt-in, and Work Schedule and saved Places sync toggle.
  */
 import { MessageSquare } from '@docket/ui/icons';
-import {
-  Badge,
-  Button,
-  DecorativeIcon,
-  Input,
-  Select,
-  Skeleton,
-  Switch,
-} from '@docket/ui/primitives';
+import { Badge, Button, DecorativeIcon, Select, Skeleton, Switch } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
-import { type JSX, useId, useState } from 'react';
+import { type JSX, useId } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
 import { useApiMutation, useApiQuery } from '@/lib/query';
@@ -29,8 +21,6 @@ import { SettingRow } from './setting-row';
 import { SETTINGS_NODES } from './settings-capabilities';
 import { SettingsGroup } from './settings-group';
 import {
-  COMMON_CAPTURE_EMOJIS,
-  formatEmojiLabel,
   patchSlackPersonalSettings,
   postSlackPresencePause,
   SLACK_PRIVACY_OPTIONS,
@@ -49,61 +39,6 @@ export interface SlackPersonalSettingsSectionProps {
 }
 
 const DEFAULT_OPTION_VALUE = '__org_default__';
-
-interface PersonalEmojiEditorProps {
-  readonly value: string | null;
-  readonly defaultEmoji: string;
-  readonly disabled: boolean;
-  readonly onSave: (emoji: string | null) => void;
-}
-
-function PersonalEmojiEditor({
-  value,
-  defaultEmoji,
-  disabled,
-  onSave,
-}: PersonalEmojiEditorProps): JSX.Element {
-  const inputId = useId();
-  const listId = useId();
-  const [draft, setDraft] = useState(value ?? '');
-  const trimmed = draft.trim();
-  const dirty = (trimmed || null) !== value;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={inputId} className="sr-only">
-        Personal capture emoji override
-      </label>
-      <Input
-        id={inputId}
-        list={listId}
-        value={draft}
-        disabled={disabled}
-        placeholder={defaultEmoji}
-        className="w-40 font-mono"
-        onChange={(event) => {
-          setDraft(event.target.value);
-        }}
-      />
-      <datalist id={listId}>
-        {COMMON_CAPTURE_EMOJIS.map((emoji) => (
-          <option key={emoji} value={emoji} />
-        ))}
-      </datalist>
-      <Button
-        type="button"
-        variant="secondary"
-        controlSize="sm"
-        disabled={disabled || !dirty}
-        onClick={() => {
-          onSave(trimmed.length > 0 ? trimmed : null);
-        }}
-      >
-        {trimmed.length > 0 ? 'Save' : 'Use default'}
-      </Button>
-    </div>
-  );
-}
 
 interface PersonalPrivacyRowProps {
   readonly view: SlackPersonalSettingsView;
@@ -242,22 +177,6 @@ function PersonalOtherRows({
             disabled={disabled}
             onCheckedChange={(checked) => {
               onPatch({ workScheduleSyncEnabled: checked });
-            }}
-          />
-        }
-      />
-      <SettingRow
-        label="Personal capture emoji"
-        description={`Override the workspace capture emoji (${formatEmojiLabel(view.defaultCaptureEmoji)}) with any standard or custom emoji.`}
-        trailingLayout="stacked-on-narrow"
-        trailing={
-          <PersonalEmojiEditor
-            key={view.settings.personalCaptureEmoji ?? ''}
-            value={view.settings.personalCaptureEmoji}
-            defaultEmoji={view.defaultCaptureEmoji}
-            disabled={disabled}
-            onSave={(emoji) => {
-              onPatch({ personalCaptureEmoji: emoji });
             }}
           />
         }

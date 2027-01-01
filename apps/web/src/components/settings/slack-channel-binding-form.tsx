@@ -4,7 +4,7 @@
  * `settings` — Form for binding a Slack channel to one Docket work object.
  */
 import { EntitySelect, type PickerOption } from '@docket/ui/components';
-import { Badge, Button, Input, Select, Switch } from '@docket/ui/primitives';
+import { Button, Input, Select } from '@docket/ui/primitives';
 import { type JSX, useId, useMemo, useState } from 'react';
 
 import {
@@ -21,7 +21,6 @@ import {
 export interface AddBindingFormProps {
   readonly targets: readonly BindingTargetOption[];
   readonly defaultTeamId: string | null;
-  readonly hasPaidCanvasPlan: boolean;
   readonly busy: boolean;
   readonly onSubmit: (body: UpsertBindingPayload) => void;
 }
@@ -148,23 +147,15 @@ function TargetPickerFields({
 
 interface AddBindingControlsProps {
   readonly broadcastMode: BindingBroadcastMode;
-  readonly canvasEnabled: boolean;
-  readonly hasPaidCanvasPlan: boolean;
-  readonly busy: boolean;
   readonly canSave: boolean;
   readonly onModeChange: (mode: BindingBroadcastMode) => void;
-  readonly onCanvasChange: (enabled: boolean) => void;
   readonly onSave: () => void;
 }
 
 function AddBindingControls({
   broadcastMode,
-  canvasEnabled,
-  hasPaidCanvasPlan,
-  busy,
   canSave,
   onModeChange,
-  onCanvasChange,
   onSave,
 }: AddBindingControlsProps): JSX.Element {
   const modeField = useId();
@@ -188,17 +179,7 @@ function AddBindingControls({
           ))}
         </Select>
       </div>
-      <div className="flex items-end justify-between gap-2 pb-1">
-        <div className="flex items-center gap-2">
-          <Switch
-            aria-label="Enable living read-only Canvas"
-            checked={hasPaidCanvasPlan && canvasEnabled}
-            disabled={!hasPaidCanvasPlan || busy}
-            onCheckedChange={onCanvasChange}
-          />
-          <span className="text-body-small text-on-surface">Maintain read-only channel Canvas</span>
-          {!hasPaidCanvasPlan ? <Badge variant="secondary">Docket Pro</Badge> : null}
-        </div>
+      <div className="flex items-end justify-end pb-1">
         <Button
           type="button"
           controlSize="sm"
@@ -222,7 +203,6 @@ function handleSaveClick(onSave: () => void): () => void {
 export function AddBindingForm({
   targets,
   defaultTeamId,
-  hasPaidCanvasPlan,
   busy,
   onSubmit,
 }: AddBindingFormProps): JSX.Element {
@@ -231,7 +211,6 @@ export function AddBindingForm({
   const [targetKind, setTargetKind] = useState<BindingTargetKind>('project');
   const [targetId, setTargetId] = useState('');
   const [broadcastMode, setBroadcastMode] = useState<BindingBroadcastMode>('contextual');
-  const [canvasEnabled, setCanvasEnabled] = useState(false);
 
   const matchingTarget = targets.some(
     (entry) => entry.kind === targetKind && entry.id === targetId,
@@ -248,12 +227,11 @@ export function AddBindingForm({
       targetKind,
       targetId,
       broadcastMode,
-      canvasEnabled: hasPaidCanvasPlan ? canvasEnabled : false,
+      canvasEnabled: false,
     });
     setChannelId('');
     setChannelName('');
     setTargetId('');
-    setCanvasEnabled(false);
   };
 
   return (
@@ -277,12 +255,8 @@ export function AddBindingForm({
         />
         <AddBindingControls
           broadcastMode={broadcastMode}
-          canvasEnabled={canvasEnabled}
-          hasPaidCanvasPlan={hasPaidCanvasPlan}
-          busy={busy}
           canSave={canSave}
           onModeChange={setBroadcastMode}
-          onCanvasChange={setCanvasEnabled}
           onSave={handleSave}
         />
       </div>

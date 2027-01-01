@@ -167,7 +167,7 @@ describe('GET /internal/integrations/slack/callback', () => {
         ),
     );
     expect(unsealCredential(assertDefined(acct.accessToken))).toBe('mock');
-    expect(acct.scope).toContain('im:history');
+    expect(acct.scope).toBe('users.profile:write,dnd:write');
   });
 
   it('reconnecting updates the existing account row instead of duplicating it', async () => {
@@ -211,7 +211,7 @@ describe('GET /internal/integrations/slack/callback', () => {
         ),
     );
     expect(unsealCredential(assertDefined(acct.accessToken))).toBe('mock-bot');
-    expect(acct.scope).toContain('canvases:write');
+    expect(acct.scope).toBe('commands,chat:write,reactions:write,links:read,links:write');
   });
 });
 

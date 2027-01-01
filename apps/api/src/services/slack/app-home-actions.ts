@@ -18,7 +18,6 @@ import { approveGroupAndResumeSession } from '../../agent/loop/approval-resume';
 import type { HubNeedsYouRef } from '../../contracts/hub-decisions';
 import { ConflictError } from '../../error';
 import { appProvenance, runWithProvenance } from '../../lib/provenance/context';
-import { assertSlackFeatureAllowed } from '../../lib/slack-entitlements';
 import { sanitizeSlackMrkdwn } from '../../lib/slack-untrusted';
 import { cancelSession } from '../../mcp/tools-shared-session';
 import { loadCallerScope } from '../../routes/hub-decisions';
@@ -32,7 +31,6 @@ import {
   delegateNeedsYouItem,
   replyToNeedsYouWork,
 } from '../needs-you/actions';
-import { createAthenaDraftSuggestionFromCapture } from './athena-assistant';
 import {
   APP_HOME_MODAL_IDS,
   publishAppHome,
@@ -189,8 +187,6 @@ async function executeVerifiedAction(
       return { message: 'Review accepted and task completed.', refreshHome: true };
     case 'defer':
       return executeDeferAction(caller, token, input, now);
-    case 'ask_athena_context':
-      return executeAskAthenaContextAction(caller, token, now);
     case 'session_stop':
       await stopWorkingSession(caller, token);
       return { message: 'Session stopped.', refreshHome: true };
@@ -235,25 +231,6 @@ async function openVerifiedActionModal(
     default:
       return null;
   }
-}
-
-async function executeAskAthenaContextAction(
-  caller: SlackCaller,
-  token: Extract<AppHomeTokenPayload, { kind: 'ask_athena_context' }>,
-  now: Date,
-): Promise<ExecutedActionOutcome> {
-  await assertSlackFeatureAllowed(token.organizationId, 'athena_assistant');
-  await createAthenaDraftSuggestionFromCapture({
-    organizationId: token.organizationId,
-    actorId: caller.actorId,
-    teamId: caller.teamId,
-    channelId: caller.slackUserId,
-    threadTs: String(Math.floor(now.getTime() / 1000)),
-    messageTs: String(Math.floor(now.getTime() / 1000)),
-    messageText: `Gather context for Needs you item: ${token.title}`,
-    authorSlackUserId: caller.slackUserId,
-  });
-  return { message: 'Asked Athena to prepare context for review in Docket.', refreshHome: true };
 }
 
 async function openModal(

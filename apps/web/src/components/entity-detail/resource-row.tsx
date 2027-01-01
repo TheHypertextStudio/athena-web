@@ -29,8 +29,17 @@ interface ResourceTitleProps {
   readonly resource: AttachmentOut;
 }
 
-/** Links to another Docket record go straight there; everything else opens in the side panel. */
+/**
+ * Links to another Docket record go straight there, and a Slack thread opens in Slack because Docket
+ * cannot read its messages. Everything else opens in the side panel.
+ */
 function ResourceTitle({ resource }: ResourceTitleProps): JSX.Element {
+  if (resource.kind === 'slack_thread' && resource.url)
+    return (
+      <a href={resource.url} target="_blank" rel="noreferrer noopener" className={TITLE_CLASS}>
+        {resource.title}
+      </a>
+    );
   if (resource.url?.startsWith('/'))
     return (
       <Link href={resource.url} className={TITLE_CLASS}>

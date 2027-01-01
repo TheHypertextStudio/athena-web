@@ -4,23 +4,14 @@
  * `settings` — Org Settings → Connections → Slack.
  *
  * @remarks
- * Owns workspace-level Slack bot status, Focus privacy ceiling, default capture emoji (any
- * standard or custom emoji), and public unfurl and Canvas refresh toggles, and composes
- * {@link SlackChannelBindingsSection} for channel-to-work-object bindings. Personal `xoxp-`
+ * Owns workspace-level Slack bot status, Focus privacy ceiling, and the public unfurl toggle, and
+ * composes {@link SlackChannelBindingsSection} for channel-to-work-object bindings. Personal `xoxp-`
  * presence toggles live separately in {@link SlackPersonalSettingsSection}.
  */
 import { MessageSquare } from '@docket/ui/icons';
-import {
-  Badge,
-  Button,
-  DecorativeIcon,
-  Input,
-  Select,
-  Skeleton,
-  Switch,
-} from '@docket/ui/primitives';
+import { Badge, Button, DecorativeIcon, Select, Skeleton, Switch } from '@docket/ui/primitives';
 import { useQueryClient } from '@tanstack/react-query';
-import { type JSX, useId, useState } from 'react';
+import { type JSX, useId } from 'react';
 
 import { QueryLoadFailure } from '@/components/feedback';
 import { useApiMutation, useApiQuery } from '@/lib/query';
@@ -31,8 +22,6 @@ import { SETTINGS_NODES } from './settings-capabilities';
 import { SettingsGroup } from './settings-group';
 import { SlackChannelBindingsSection } from './slack-channel-bindings-section';
 import {
-  COMMON_CAPTURE_EMOJIS,
-  formatEmojiLabel,
   patchSlackOrgSettings,
   SLACK_PRIVACY_OPTIONS,
   slackOrgSettingsQuery,
@@ -71,94 +60,10 @@ function connectLabel(status: SlackConnectionStatus): string {
   return status === 'disconnected' ? 'Connect Slack' : 'Reconnect Slack';
 }
 
-interface OrgEmojiEditorProps {
-  readonly value: string;
-  readonly disabled: boolean;
-  readonly onSave: (emoji: string) => void;
-}
-
-function OrgEmojiEditor({ value, disabled, onSave }: OrgEmojiEditorProps): JSX.Element {
-  const inputId = useId();
-  const listId = useId();
-  const [draft, setDraft] = useState(value);
-  const trimmed = draft.trim();
-  const dirty = trimmed.length > 0 && trimmed !== value;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={inputId} className="sr-only">
-        Default capture emoji
-      </label>
-      <Input
-        id={inputId}
-        list={listId}
-        value={draft}
-        disabled={disabled}
-        placeholder="pushpin"
-        className="w-40 font-mono"
-        onChange={(event) => {
-          setDraft(event.target.value);
-        }}
-      />
-      <datalist id={listId}>
-        {COMMON_CAPTURE_EMOJIS.map((emoji) => (
-          <option key={emoji} value={emoji} />
-        ))}
-      </datalist>
-      <Button
-        type="button"
-        variant="secondary"
-        controlSize="sm"
-        disabled={disabled || !dirty}
-        onClick={() => {
-          if (trimmed.length > 0) onSave(trimmed);
-        }}
-      >
-        Save
-      </Button>
-    </div>
-  );
-}
-
 interface OrgControlsBodyProps {
   readonly view: SlackOrgSettingsView;
   readonly disabled: boolean;
   readonly onPatch: (patch: SlackOrgSettingsPatch) => void;
-}
-
-function OrgFeatureSwitches({ view, disabled, onPatch }: OrgControlsBodyProps): JSX.Element {
-  return (
-    <>
-      <SettingRow
-        label="Public link previews"
-        description="Show Docket metadata when a linked workspace record is posted in a matching channel."
-        trailing={
-          <Switch
-            aria-label="Public link previews"
-            checked={view.settings.publicUnfurlEnabled}
-            disabled={disabled}
-            onCheckedChange={(checked) => {
-              onPatch({ publicUnfurlEnabled: checked });
-            }}
-          />
-        }
-      />
-      <SettingRow
-        label="Channel Canvas updates"
-        description="Keep bound channel Canvases updated when health, milestones, or blockers change."
-        trailing={
-          <Switch
-            aria-label="Channel Canvas updates"
-            checked={view.settings.canvasRefreshEnabled}
-            disabled={disabled}
-            onCheckedChange={(checked) => {
-              onPatch({ canvasRefreshEnabled: checked });
-            }}
-          />
-        }
-      />
-    </>
-  );
 }
 
 function OrgControlsBody({ view, disabled, onPatch }: OrgControlsBodyProps): JSX.Element {
@@ -191,21 +96,19 @@ function OrgControlsBody({ view, disabled, onPatch }: OrgControlsBodyProps): JSX
         }
       />
       <SettingRow
-        label="Default capture emoji"
-        description={`Any standard or custom Slack emoji starts Quick Capture. Current: ${formatEmojiLabel(view.settings.defaultCaptureEmoji)}.`}
-        trailingLayout="stacked-on-narrow"
+        label="Public link previews"
+        description="Show Docket metadata when a linked workspace record is posted in a matching channel."
         trailing={
-          <OrgEmojiEditor
-            key={view.settings.defaultCaptureEmoji}
-            value={view.settings.defaultCaptureEmoji}
+          <Switch
+            aria-label="Public link previews"
+            checked={view.settings.publicUnfurlEnabled}
             disabled={disabled}
-            onSave={(emoji) => {
-              onPatch({ defaultCaptureEmoji: emoji });
+            onCheckedChange={(checked) => {
+              onPatch({ publicUnfurlEnabled: checked });
             }}
           />
         }
       />
-      <OrgFeatureSwitches view={view} disabled={disabled} onPatch={onPatch} />
     </>
   );
 }

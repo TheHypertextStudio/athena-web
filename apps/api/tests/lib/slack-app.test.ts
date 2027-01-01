@@ -176,7 +176,7 @@ describe('exchangeSlackCode', () => {
       'user_presence',
     );
     expect(presenceGrant).toMatchObject({
-      scope: mod.SLACK_USER_PRESENCE_SCOPES.join(','),
+      scope: mod.SLACK_USER_SCOPES.join(','),
       tier: 'user_presence',
     });
   });
@@ -294,7 +294,7 @@ describe('exchangeSlackCode', () => {
     );
   });
 
-  it('builds bot, presence, and capture authorize URLs and exchanges bot grants', async () => {
+  it('builds bot and presence authorize URLs and exchanges bot grants', async () => {
     env.APP_MODE = 'production';
     env.SLACK_CLIENT_ID = 'slack-client-id-123';
     env.SLACK_CLIENT_SECRET = 'slack-client-secret-456';
@@ -306,14 +306,7 @@ describe('exchangeSlackCode', () => {
     const presenceUrl = new URL(
       assertDefined(mod.buildSlackAuthorizeUrl('s', { tier: 'user_presence' })),
     );
-    expect(presenceUrl.searchParams.get('user_scope')).toBe(
-      mod.SLACK_USER_PRESENCE_SCOPES.join(','),
-    );
-
-    const captureUrl = new URL(
-      assertDefined(mod.buildSlackAuthorizeUrl('s', { tier: 'user_capture' })),
-    );
-    expect(captureUrl.searchParams.get('user_scope')).toBe(mod.SLACK_USER_CAPTURE_SCOPES.join(','));
+    expect(presenceUrl.searchParams.get('user_scope')).toBe(mod.SLACK_USER_SCOPES.join(','));
 
     vi.stubGlobal(
       'fetch',

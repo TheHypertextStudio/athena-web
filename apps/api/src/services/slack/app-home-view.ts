@@ -145,15 +145,7 @@ function buildNeedsYouSection(
     return blocks;
   }
   for (const item of snapshot.needsYou.items) {
-    blocks.push(
-      ...buildNeedsYouItemBlocks(
-        snapshot.userId,
-        item,
-        origin,
-        nowMs,
-        snapshot.athenaEnabled === true,
-      ),
-    );
+    blocks.push(...buildNeedsYouItemBlocks(snapshot.userId, item, origin, nowMs));
   }
   const omitted = snapshot.needsYou.total - snapshot.needsYou.items.length;
   if (omitted > 0) {
@@ -168,7 +160,6 @@ interface BuildNeedsYouActionsInput {
   readonly title: string;
   readonly origin: string;
   readonly nowMs: number;
-  readonly athenaEnabled: boolean;
 }
 
 function buildNeedsYouItemBlocks(
@@ -176,7 +167,6 @@ function buildNeedsYouItemBlocks(
   item: NeedsYouItemInput,
   origin: string,
   nowMs: number,
-  athenaEnabled: boolean,
 ): SlackBlock[] {
   const label = describeNeedsYouLabel(item);
   const deferHint =
@@ -189,7 +179,6 @@ function buildNeedsYouItemBlocks(
     title: label.title,
     origin,
     nowMs,
-    athenaEnabled,
   });
   return [
     section(`${label.text}${deferHint}`),
@@ -270,7 +259,7 @@ function refForNeedsYouItem(item: NeedsYouItemInput): HubNeedsYouRef {
 }
 
 function buildNeedsYouActions(input: BuildNeedsYouActionsInput): ActionsBlockElement[] {
-  const { userId, item, title, origin, nowMs, athenaEnabled } = input;
+  const { userId, item, title, origin, nowMs } = input;
   const itemRefJson = JSON.stringify(refForNeedsYouItem(item));
   const expiresAt = item.kind === 'question' ? item.question.expiresAt : null;
   const deferBtn = actionButton(
@@ -288,15 +277,6 @@ function buildNeedsYouActions(input: BuildNeedsYouActionsInput): ActionsBlockEle
         signAppHomeToken({ kind: 'delegate', ...scope }, nowMs),
       ),
     );
-    if (athenaEnabled) {
-      buttons.push(
-        actionButton(
-          'Ask Athena for context',
-          APP_HOME_ACTION_IDS.askAthenaContext,
-          signAppHomeToken({ kind: 'ask_athena_context', ...scope }, nowMs),
-        ),
-      );
-    }
   }
   return buttons;
 }

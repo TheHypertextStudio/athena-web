@@ -19,7 +19,6 @@ import {
 import { evaluateAnchorCardBroadcast } from '../../../src/services/slack/broadcast-policy';
 import { buildQuickCaptureModalView } from '../../../src/services/slack/capture-modal';
 import { buildAppHomeView } from '../../../src/services/slack/app-home-view';
-import { APP_HOME_ACTION_IDS } from '../../../src/services/slack/app-home';
 import { routeSlackInboundEvent, routeSlackInteraction } from '../../../src/services/slack/router';
 import { getDb, grantDocketPro, seedBaseOrg } from '../../support/routes-harness';
 
@@ -302,7 +301,7 @@ describe('Phase 4 Athena-in-Slack assistant service', () => {
     ).toMatchObject({ broadcast: false, disabled: true, rule: 'privacy_block' });
   });
 
-  it('renders Quick Capture Draft with Athena, App Home directive banner, and routes Phase 4 events', async () => {
+  it('renders Quick Capture Draft with Athena, App Home directive banner, and routes Athena events', async () => {
     const modal = buildQuickCaptureModalView({
       source: {
         integrationId: 'int_1',
@@ -372,13 +371,10 @@ describe('Phase 4 Athena-in-Slack assistant service', () => {
         reason: 'One block slipped past noon.',
         recommendedTitle: 'Ship launch',
       },
-      athenaEnabled: true,
     });
     const homeJson = JSON.stringify(home);
     expect(homeJson).toContain('Directive posture');
     expect(homeJson).toContain('behind schedule');
-    expect(homeJson).toContain('Ask Athena for context');
-    expect(homeJson).toContain(APP_HOME_ACTION_IDS.askAthenaContext);
 
     const caller = {
       userId: 'u1',

@@ -74,13 +74,6 @@ const DeleteOutSchema = z.object({
   teamId: z.string(),
 });
 
-const SyncOutSchema = z.object({
-  status: z.enum(['created', 'updated', 'skipped']),
-  canvasId: z.string().nullable(),
-  reason: z.enum(['canvas_disabled', 'target_unavailable']).nullable(),
-  syncedAt: z.string(),
-});
-
 /** Request body sent to `PUT /bindings`. */
 export interface UpsertBindingPayload {
   readonly teamId?: string;
@@ -219,19 +212,5 @@ export async function removeBinding(orgId: string, vars: ChannelActionVars): Pro
         { method: 'DELETE' },
       ),
     'Could not remove the Slack channel binding.',
-  );
-}
-
-/** Send `POST /v1/orgs/:orgId/integrations/slack/bindings/:channelId/sync-canvas`. */
-export async function triggerCanvasSync(orgId: string, vars: ChannelActionVars): Promise<void> {
-  const query = new URLSearchParams({ teamId: vars.teamId }).toString();
-  await unwrap(
-    () =>
-      bindingRequest(
-        `/v1/orgs/${orgId}/integrations/slack/bindings/${encodeURIComponent(vars.channelId)}/sync-canvas?${query}`,
-        SyncOutSchema,
-        { method: 'POST' },
-      ),
-    'Could not sync the channel Canvas.',
   );
 }

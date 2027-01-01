@@ -41,16 +41,6 @@ vi.mock('../../../src/components/settings/slack-channel-bindings-section', () =>
   SlackChannelBindingsSection: () => <div data-testid="slack-channel-bindings" />,
 }));
 
-interface MockDrawerProps {
-  readonly open: boolean;
-  readonly attachmentId: string | null;
-}
-
-vi.mock('@/components/attachments/slack-thread-drawer', () => ({
-  SlackThreadDrawer: ({ open, attachmentId }: MockDrawerProps) =>
-    open ? <div data-testid="slack-thread-drawer">{attachmentId}</div> : null,
-}));
-
 import { ResourcesTab } from '../../../src/components/entity-detail/resources-tab';
 import { ConnectionsPanel } from '../../../src/components/settings/connections-panel';
 import {
@@ -246,7 +236,8 @@ describe('Slack UI mount wiring', () => {
     expect(screen.getByText('Pause presence sync')).toBeInTheDocument();
   });
 
-  it('renders SlackThreadRow inside ResourcesTab and opens SlackThreadDrawer on click', () => {
+  it('lists a captured Slack thread as a resource that opens in Slack', () => {
+    const onRemove = vi.fn();
     const thread = AttachmentOut.parse({
       id: '01ARZ3NDEKTSV4RRFFQ69G5FD9',
       organizationId: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
@@ -254,7 +245,7 @@ describe('Slack UI mount wiring', () => {
       subjectId: '01ARZ3NDEKTSV4RRFFQ69G5FC0',
       kind: 'slack_thread',
       title: 'Release coordination thread',
-      url: null,
+      url: 'https://acme.slack.com/archives/C0123ABCDEF/p1700000000000100',
       sourceIntegrationId: null,
       externalId: '1700000000.000100',
       metadata: {
@@ -286,18 +277,18 @@ describe('Slack UI mount wiring', () => {
         onAdd={vi.fn(() => Promise.resolve())}
         onUpload={vi.fn(() => Promise.resolve())}
         onUpdate={vi.fn(() => Promise.resolve())}
-        onRemove={vi.fn()}
+        onRemove={onRemove}
       />,
     );
 
-    const row = screen.getByRole('button', { name: /#releases/ });
-    expect(row).toHaveTextContent('3 replies');
-    expect(row).toHaveTextContent('Can we ship after CI turns green?');
-    expect(screen.queryByTestId('slack-thread-drawer')).not.toBeInTheDocument();
-
-    fireEvent.click(row);
-    expect(screen.getByTestId('slack-thread-drawer')).toHaveTextContent(
-      '01ARZ3NDEKTSV4RRFFQ69G5FD9',
+    expect(screen.getByRole('link', { name: 'Release coordination thread' })).toHaveAttribute(
+      'href',
+      'https://acme.slack.com/archives/C0123ABCDEF/p1700000000000100',
     );
+    expect(screen.getByText('Slack thread')).toBeInTheDocument();
+    expect(screen.getByText('#releases')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Release coordination thread' }));
+    expect(onRemove).toHaveBeenCalledWith('01ARZ3NDEKTSV4RRFFQ69G5FD9');
   });
 });

@@ -9,8 +9,8 @@ Slack only accepts a submission once the app is installed on **10 or more active
 
 Checked January 1, 2027. Do not submit until each is closed.
 
-1. **Manifest and listing match what works.** The manifest subscribes to `app_mention`, `message.channels` and `message.groups` without the bot scopes they need (`app_mentions:read`, `channels:history`, `groups:history`), and to `function_executed` without declaring any functions. The Athena assistant pane opens but nothing answers a message typed into it. Emoji capture cannot open its form, because Slack sends no trigger id with a reaction. Paid features cannot be bought while `BILLING_ENABLED` is `false` in production.
-2. **Privacy policy.** `https://clearthedocket.com/privacy` does not mention Slack. Proposed text, not yet approved, for the version of the app without channel message events:
+1. **Live workspace test.** The app was cut to the features that work on January 1, 2027 (capture, slash commands, task cards, link previews, App Home, Focus status). None of it has run against a real Slack workspace. Run Step 6 once the secrets are set.
+2. **Privacy policy.** `https://clearthedocket.com/privacy` does not mention Slack. Proposed text, not yet approved:
    > **Slack.** When you connect Slack, Docket receives your workspace and member identifiers and display names. It receives message text and links when you capture a message or paste a Docket link. What you capture stays with your work until you delete it; we delete the raw events Slack sends us after 30 days. If you turn on status sync, Docket sets your Slack status and Do Not Disturb. Disconnecting stops further access.
 3. **`inbound_event` retention.** Nothing deletes stored webhook deliveries. The text above promises 30 days, so the pruning job must ship before the text is published.
 4. **Support address.** Confirm mail to `support@clearthedocket.com` reaches someone.
@@ -50,7 +50,7 @@ Use separate Slack apps for staging/dev and production because Slack allows only
 3. Copy [`infra/slack/docket-app-manifest.yaml`](../../infra/slack/docket-app-manifest.yaml) and substitute:
    - `<api-host>` → `api.clearthedocket.com`
    - `<web-host>` → `clearthedocket.com`
-4. Verify `token_rotation_enabled` stays `false` and Phase 4 Athena fields (`assistant:write`, `assistant_thread_started`, `assistant_thread_context_changed`, `features.assistant_view`) stay absent.
+4. Verify `token_rotation_enabled` stays `false`.
 5. Save the manifest. Confirm Slack verifies:
    - Events URL: `https://api.clearthedocket.com/internal/ingest/slack` (shows **Verified**)
    - OAuth redirect URL: `https://api.clearthedocket.com/internal/integrations/slack/callback`
@@ -76,25 +76,25 @@ Slack's manifest schema does not accept icon or legal URL fields. Configure them
 
 ## Step 5: Capture real Marketplace screenshots
 
-Capture the six 1600×1000 PNG screenshots listed in [`docs/marketing/slack-app-directory-listing.md`](../marketing/slack-app-directory-listing.md#screenshot-shot-list-16001000-or-20001250-png-real-ui-captures-only) from a seeded test Slack workspace and Docket organization. Upload them under **App Directory → Screenshots**.
+Capture the five 1600×1000 PNG screenshots listed in [`docs/marketing/slack-app-directory-listing.md`](../marketing/slack-app-directory-listing.md#screenshot-shot-list-16001000-or-20001250-png-real-ui-captures-only) from a seeded test Slack workspace and Docket organization. Upload them under **App Directory → Screenshots**.
 
 ## Step 6: Run live-workspace smoke tests
 
 Run every check below against production `docket-api` and a dedicated test Slack workspace before submitting. Record pass/fail results in your release notes.
 
-| #   | Check                                | Procedure                                                                                                                            | Pass criteria                                                                                                                                           |
-| --- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Webhook ACK latency                  | Trigger 10 `reaction_added` or `link_shared` events and check the Worker's request latency for `POST /internal/ingest/slack`.        | p99 ACK latency is strictly `< 1.5s` (Slack's hard limit is 3.0s).                                                                                      |
-| 2   | Quick Capture                        | Post a fresh top-level message in a test channel. Run **Create in Docket** and submit.                                               | Task is created with `slack_thread` attachment; Live Anchor Card posts in thread.                                                                       |
-| 3   | Contextual broadcast                 | Capture (a) a fresh high-priority message in a bound shared channel and (b) a message in a personal workspace or older than 2 hours. | (a) defaults **Also post card** checked; (b) defaults unchecked (personal workspace locks the checkbox disabled).                                       |
-| 4   | Anchor Card in-place update          | Edit task status and assignee rapidly twice inside Docket, wait 30 seconds.                                                          | Same Anchor Card updates via `chat.update`; zero duplicate status messages appear.                                                                      |
-| 5   | Unfurl privacy isolation             | Paste one public org URL and one private/personal URL in a shared channel. Inspect as a second Slack user.                           | Public URL unfurls with inline actions; private URL returns ephemeral preview invisible to the second user.                                             |
-| 6   | App Home + `defer_reason_required`   | Open **Docket → Home**, verify all four sections match Web counts, and defer one Needs you item three times.                         | Third deferral opens the private `defer_reason_required` modal instead of silently hiding the item.                                                     |
-| 7   | `/docket` slash commands             | Run `/docket help`, `/docket focus 15`, `/docket now`, `/docket pause`, and `/docket done` in a public channel.                      | Every personal response is ephemeral.                                                                                                                   |
-| 8   | Focus presence sync                  | Authorize Personal Presence tier, start Immersive Focus, inspect Slack status + DND, then pause.                                     | Status sets with `status_expiration`; pausing clears status and DND snooze. Personal-workspace task shows `Focusing` unless opted in.                   |
-| 9   | Paid channel binding & Canvas        | On a Pro/Teams org, bind the test channel to a public Project and trigger a Canvas sync.                                             | Pinned read-only Canvas updates with health, Cycle, milestones, and Docket links.                                                                       |
-| 10  | `tokens_revoked` / `app_uninstalled` | Revoke the bot token or uninstall the app from the test workspace.                                                                   | Integration flips to `error` immediately; Settings shows `Slack disconnected. Anchor Cards and link previews are paused until an org admin reconnects.` |
-| 11  | Android coexistence                  | Observe a `com.Slack` notification on Android while connected to the same Slack workspace.                                           | Raw device notification stores; duplicate `notification_triage_event` is suppressed.                                                                    |
+| #   | Check                    | Procedure                                                                                                                            | Pass criteria                                                                                                 |
+| --- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Webhook ACK latency      | Paste 10 Docket links and check the Worker's request latency for `POST /internal/ingest/slack`.                                      | p99 ACK latency is strictly `< 1.5s` (Slack's hard limit is 3.0s).                                            |
+| 2   | Quick Capture            | Invite `@Docket` to a test channel, post a message, run **Create in Docket** and submit.                                             | Task is created with the thread attached; a task card posts in the thread.                                    |
+| 3   | Capture without the bot  | Capture a message in a channel where `@Docket` was not invited.                                                                      | Task is created, the form closes without an error, and no card posts.                                         |
+| 4   | Contextual broadcast     | Capture (a) a fresh high-priority message in a bound shared channel and (b) a message in a personal workspace or older than 2 hours. | (a) defaults **Also post card** checked; (b) defaults unchecked (personal workspace locks the checkbox).      |
+| 5   | Card in-place update     | Edit task status and assignee twice inside Docket, wait 30 seconds, then mark it done.                                               | The same card updates; no duplicate messages; `:white_check_mark:` appears on the captured message.           |
+| 6   | Unfurl privacy isolation | Paste one public org URL and one private or personal URL in a shared channel. Inspect as a second Slack user.                        | Public URL unfurls with actions; private URL gives a preview the second user cannot see.                      |
+| 7   | App Home                 | Open **Docket → Home**, compare all four sections with the web app, and defer one item three times.                                  | Third deferral opens the private reason form.                                                                 |
+| 8   | `/docket` commands       | Run `/docket help`, `/docket focus 15`, `/docket now`, `/docket pause`, and `/docket done` in a public channel.                      | Every personal response is visible only to you.                                                               |
+| 9   | Focus status             | Link your account, start a Focus session, check Slack status and Do Not Disturb, then pause.                                         | Status sets with an expiry; pausing clears both.                                                              |
+| 10  | Uninstall                | Uninstall the app from the test workspace.                                                                                           | Settings shows `Slack disconnected. Anchor Cards and link previews are paused until an org admin reconnects.` |
+| 11  | Android coexistence      | Receive a Slack notification on Android while connected to the same workspace.                                                       | The raw notification is stored; no duplicate triage item appears.                                             |
 
 ## Step 7: Submit to Slack App Directory
 
@@ -107,7 +107,7 @@ Run every check below against production `docket-api` and a dedicated test Slack
 ## Step 8: Post-approval checks
 
 1. Confirm the listing is live in Slack Marketplace and test a fresh install from the Marketplace link into a clean workspace.
-2. Verify `conversations.history` / `conversations.replies` rate tiers are elevated only for on-demand thread drawer reads (background sweeps remain disabled).
+2. Confirm the installed app lists only the scopes in the manifest.
 3. Monitor 5xx rate and p99 latency on `/internal/ingest/slack`, `/internal/integrations/slack/interactions`, and `/internal/integrations/slack/commands`.
 4. Confirm zero raw Slack message content or tokens appear in structured API logs.
 

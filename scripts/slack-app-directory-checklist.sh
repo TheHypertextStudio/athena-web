@@ -126,10 +126,10 @@ if [[ -f "$MANIFEST" ]]; then
       fail "Manifest missing expected entry: ${token}"
     fi
   done
-  if grep -Eq '^[[:space:]]*-[[:space:]]*assistant:write' "$MANIFEST"; then
-    fail "Phase 4 scope assistant:write must stay disabled in Phases 1-3"
+  if grep -Eq '^[[:space:]]*-[[:space:]]*(assistant:write|canvases:|reactions:read|[a-z]+:history)' "$MANIFEST"; then
+    fail "Manifest requests a scope no shipped feature uses (assistant, canvas, reaction read or history)"
   else
-    pass "Phase 4 Athena scope assistant:write is not active"
+    pass "Manifest requests no assistant, canvas, reaction-read or history scope"
   fi
 else
   fail "Manifest missing: ${MANIFEST}"
@@ -240,8 +240,8 @@ STEPS=(
   "Step 3: Deploy docket-api BEFORE saving the Slack manifest so url_verification passes at https://${API_HOST}/internal/ingest/slack."
   "Step 4: Import infra/slack/docket-app-manifest.yaml at https://api.slack.com/apps replacing <api-host> with ${API_HOST} and <web-host> with ${WEB_HOST}."
   "Step 5: Upload icon (apps/web/public/icons/icon-512.png or 1024x1024 export), set Privacy URL https://${WEB_HOST}/privacy, Terms URL https://${WEB_HOST}/terms, Support email support@clearthedocket.com, and copy listing text from docs/marketing/slack-app-directory-listing.md."
-  "Step 6: Activate Public Distribution under Manage Distribution and upload 6 real 1600x1000 PNG screenshots."
-  "Step 7: Run live smoke tests (p99 ACK < 1.5s, capture, contextual broadcast, unfurl privacy isolation, App Home defer_reason_required, /docket ephemeral replies, Focus sync, Paid Canvas, tokens_revoked, Android com.Slack dedup)."
+  "Step 6: Activate Public Distribution under Manage Distribution and upload 5 real 1600x1000 PNG screenshots."
+  "Step 7: Run the live smoke tests in Step 6 of docs/engineering/slack-launch-runbook.md."
   "Step 8: Add reviewer Docket account + walkthrough and click Submit for Review (allow 5-10 business days before January 31, 2027)."
 )
 

@@ -1,4 +1,4 @@
-# Unified dual-grant Docket Slack app manifest.
+# Docket Slack app manifest.
 #
 # Create or update the app at https://api.slack.com/apps -> "Create New App" -> "From a manifest".
 # Substitute:
@@ -12,24 +12,18 @@
 # token_rotation_enabled stays false so xoxp- user tokens do not expire without refresh logic.
 # Revocation and uninstall are handled immediately via tokens_revoked and app_uninstalled events.
 #
-# Phase 4 Athena assistant capabilities are active in this same dual-grant app manifest:
-#   - Bot scope: assistant:write
-#   - Bot events: app_mention, assistant_thread_started, assistant_thread_context_changed
-#   - App feature: features.assistant_view
-#   - Streaming APIs: chat.startStream, chat.appendStream, chat.stopStream
-# Paid organizations (`shared_work`) unlock Athena, Huddle synthesis, and approval-gated Slack Connect replies.
+# List only scopes and events that a shipped feature uses. Slack reviewers reject unused ones.
+# The bot scopes must match SLACK_BOT_SCOPES in apps/api/src/lib/slack-app.ts.
 display_information:
   name: Docket
   description: Capture and track Docket in Slack.
   background_color: '#1a1a2e'
-  long_description: Docket connects Slack conversations to structured work without turning channels into a second task tracker. Capture messages as tasks with attached threads, keep Live Anchor Cards updated in place, review Needs you items in App Home, sync Focus status, and bind channels to read-only Canvases.
+  long_description: Docket connects Slack conversations to your tasks. Capture a message as a task, see a task card that stays up to date in the thread, preview Docket links, check your day in the app's Home tab, run /docket commands, and show your Focus status in Slack.
 features:
-  assistant_view:
-    is_enabled: true
   app_home:
     home_tab_enabled: true
     messages_tab_enabled: true
-    messages_tab_read_only_enabled: false
+    messages_tab_read_only_enabled: true
   bot_user:
     display_name: Docket
     always_online: false
@@ -41,7 +35,7 @@ features:
   slash_commands:
     - command: /docket
       url: https://<api-host>/internal/integrations/slack/commands
-      description: Capture work, check today's focus, and link Slack threads to Docket.
+      description: Capture work, check today's focus, and run a Focus timer in Docket.
       usage_hint: '[capture [title] | now | focus [minutes] | pause | done | link]'
       should_escape: false
   unfurl_domains:
@@ -52,48 +46,22 @@ oauth_config:
   scopes:
     bot:
       - commands # /docket slash command and Create in Docket message shortcut
-      - chat:write # Anchor Cards, bound thread updates, completion receipts, DM notifications
-      - reactions:read # Capture emoji trigger detection (reaction_added)
-      - reactions:write # Completion checkmark reaction (slack.react)
+      - chat:write # Task cards, private link previews, and direct messages
+      - reactions:write # Checkmark on the captured message when its task is done
       - links:read # Detect pasted Docket URLs via link_shared
       - links:write # Permission-safe channel and ephemeral link unfurling (chat.unfurl)
-      - canvases:read # Read bound channel Canvas metadata before updating in place
-      - canvases:write # Create and update living read-only Canvases in bound channels
-      - channels:read # Resolve public channel names and list bindable channels
-      - groups:read # Resolve private channel names where the bot is a member
-      - users:read # Resolve Slack display names and source-person attribution
-      - im:write # Open DM channels for App Home notifications and context_request cards
-      - assistant:write # Athena split-pane assistant threads, suggested prompts, and streaming replies
     user:
-      # Presence tier (requested when a user enables Focus / Work Schedule sync):
-      - users.profile:write # Set Focus, timebox, OOO, and working-location status with expiration
-      - dnd:write # Enable and clear DND snooze during active Focus blocks
-      # Capture tier (optional, requested only when a user opts into personal Stream capture):
-      - channels:history # message.channels user events in public channels the user belongs to
-      - groups:history # message.groups user events in private channels the user belongs to
-      - im:history # message.im user events for the user's direct messages
-      - mpim:history # message.mpim user events for the user's group direct messages
-      - authorizations:read # Verify DM visibility via apps.event.authorizations.list
+      # Requested only when a person turns on Focus and Work Schedule status:
+      - users.profile:write # Set Focus, timebox, day off, and working-location status with expiration
+      - dnd:write # Enable and clear Do Not Disturb during Focus blocks
 settings:
   event_subscriptions:
     request_url: https://<api-host>/internal/ingest/slack
     bot_events:
       - app_home_opened
-      - app_mention
-      - assistant_thread_started
-      - assistant_thread_context_changed
-      - function_executed
       - link_shared
-      - reaction_added
       - tokens_revoked
       - app_uninstalled
-      - message.channels
-      - message.groups
-    user_events:
-      - message.channels
-      - message.groups
-      - message.im
-      - message.mpim
   interactivity:
     is_enabled: true
     request_url: https://<api-host>/internal/integrations/slack/interactions

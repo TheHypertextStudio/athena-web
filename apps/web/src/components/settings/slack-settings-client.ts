@@ -161,16 +161,6 @@ export const SLACK_PRIVACY_OPTIONS: readonly SlackPrivacyOption[] = [
   },
 ];
 
-/** Preset standard capture emojis offered alongside arbitrary custom emoji input. */
-export const COMMON_CAPTURE_EMOJIS: readonly string[] = [
-  'pushpin',
-  'ticket',
-  'memo',
-  'bookmark',
-  'hammer_and_wrench',
-  'white_check_mark',
-];
-
 /** Query keys scoped to Slack org settings, personal settings, and live Focus presence. */
 export const slackQueryKeys = {
   orgSettings: (orgId: string) => ['org', orgId, 'integrations', 'slack', 'settings'] as const,
@@ -309,12 +299,4 @@ export async function fetchSlackPersonalConnectUrl(orgId?: string): Promise<Slac
     () => slackRequest(`/v1/me/slack/connect${query}`, SlackConnectUrlSchema),
     'Could not start your personal Slack connection.',
   );
-}
-
-/** Normalize a capture reaction emoji shortcode for clean display. */
-export function formatEmojiLabel(emoji: string): string {
-  const trimmed = emoji.trim();
-  if (!trimmed) return ':pushpin:';
-  if (/^[a-zA-Z0-9_+-]+$/.test(trimmed)) return `:${trimmed}:`;
-  return trimmed;
 }

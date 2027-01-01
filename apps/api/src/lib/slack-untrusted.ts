@@ -70,8 +70,19 @@ const SLACK_BROADCAST_TOKEN = /<!(here|channel|everyone)(?:\|[^>]*)?>/gi;
 const SLACK_SUBTEAM_TOKEN = /<!subteam\^[^|>]+(?:\|([^>]*))?>/gi;
 const SLACK_DATE_TOKEN = /<!date\^[^|>]+(?:\|([^>]*))?>/gi;
 
+// Slack's link forms: <https://…|label> and <https://…>.
+const SLACK_LABELLED_LINK = /<((?:https?:\/\/|mailto:)[^|<>]+)\|([^<>]*)>/g;
+const SLACK_BARE_LINK = /<((?:https?:\/\/|mailto:)[^|<>]+)>/g;
+
 // Whitespace-padded variants of the provenance envelope tag that could sneak past a tight regex.
 const PADDED_PROVENANCE_TAG = /<\s*(\/?)\s*docket\s*:\s*external/gi;
+
+function slackSourceLine(channelName: string): string {
+  if (channelName === 'privategroup') return 'From a private Slack channel:';
+  if (channelName === 'directmessage') return 'From a Slack direct message:';
+  const name = sanitizeMetadataToken(channelName);
+  return name ? `From Slack, #${name}:` : 'From Slack:';
+}
 
 function sanitizeMetadataToken(value: string): string {
   return value
@@ -163,6 +174,34 @@ export function wrapUntrustedSlackContent(
       ? `${cleaned.slice(0, maxChars)}\n[truncated at ${String(maxChars)} characters]`
       : cleaned;
   return markProvenance(bounded, 'external_agent', buildSlackOrigin(metadata));
+}
+
+/**
+ * Quote a Slack message for a task description that people read.
+ *
+ * @remarks
+ * The model envelope from {@link wrapUntrustedSlackContent} carries instructions to an AI and must
+ * not appear in a person's task. This keeps the same cleanup and length bound, and marks the text as
+ * someone else's words with a Markdown quote under a line saying where it came from. The approval
+ * gate and session scopes remain what stops an assistant from acting on it.
+ *
+ * @param text - The saved Slack message.
+ * @param channelName - The channel name Slack sent; `privategroup` and `directmessage` are generic.
+ * @returns Markdown for the task description.
+ */
+export function quoteSlackMessage(text: string, channelName: string): string {
+  const cleaned = stripSlackControlTokens(text)
+    .replaceAll(SLACK_LABELLED_LINK, '$2 ($1)')
+    .replaceAll(SLACK_BARE_LINK, '$1');
+  const bounded =
+    cleaned.length > DEFAULT_MAX_SLACK_CONTENT_CHARS
+      ? `${cleaned.slice(0, DEFAULT_MAX_SLACK_CONTENT_CHARS)}\n[message cut short]`
+      : cleaned;
+  const quoted = bounded
+    .split('\n')
+    .map((line) => `> ${line}`.trimEnd())
+    .join('\n');
+  return `${slackSourceLine(channelName)}\n\n${quoted}`;
 }
 
 /**

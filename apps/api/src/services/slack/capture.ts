@@ -23,7 +23,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { NotFoundError } from '../../error';
 import { deriveCaptureTitle } from '../../lib/capture-title';
-import { stripSlackControlTokens, wrapUntrustedSlackContent } from '../../lib/slack-untrusted';
+import { quoteSlackMessage, stripSlackControlTokens } from '../../lib/slack-untrusted';
 import { recordTaskChanges } from '../../lib/task-audit';
 import { resolveLandingTarget } from '../../lib/task-landing';
 import { landingStatus } from '../../lib/work-status';
@@ -312,14 +312,6 @@ async function createCapturedTaskAndAttachment(
   );
   const parentIds = await validateParentIds(database, orgId, submission);
   const assigneeId = await validateAssigneeId(database, orgId, submission.assigneeId);
-  const wrappedDescription = wrapUntrustedSlackContent(metadata.sourceMessageText, {
-    teamId: metadata.teamId,
-    channelId: metadata.channelId,
-    channelName: metadata.channelName,
-    messageTs: metadata.sourceMessageTs,
-    threadTs: metadata.threadTs,
-    ...(metadata.authorSlackUserId ? { authorId: metadata.authorSlackUserId } : {}),
-  });
   const dueDate = submission.dueDate ? new Date(`${submission.dueDate}T00:00:00.000Z`) : null;
   const [createdTask] = await database
     .insert(task)
@@ -327,7 +319,7 @@ async function createCapturedTaskAndAttachment(
       organizationId: orgId,
       createdBy: input.actorId,
       title: submission.title,
-      description: wrappedDescription,
+      description: quoteSlackMessage(metadata.sourceMessageText, metadata.channelName),
       teamId: resolvedTeam.teamId,
       statusId: resolvedTeam.statusId,
       state: resolvedTeam.state,
@@ -380,7 +372,7 @@ async function createCapturedTaskAndAttachment(
  * Commit a Quick Capture submission idempotently.
  *
  * @remarks
- * Creates the canonical Task (with provenance-wrapped Slack context), optional `daily_plan_item`,
+ * Creates the canonical Task (its description quotes the saved message), optional `daily_plan_item`,
  * `slack_thread` attachment, and unlinked `source-person` attribution without sending invitations.
  * Duplicate retries with the same idempotency key return the existing Task and attachment.
  */

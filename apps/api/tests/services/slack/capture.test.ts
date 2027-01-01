@@ -346,8 +346,10 @@ describe('submitQuickCaptureModal', () => {
     expect(first.deduplicated).toBe(false);
     expect(first.addedToToday).toBe(true);
     expect(first.task.title).toBe('Confirm booth manifest');
-    expect(String(first.task.description)).toContain('docket:external');
-    expect(String(first.task.description)).toContain('[channel]');
+    // People read the description, so it is a plain quote with no model envelope.
+    expect(first.task.description).toBe(
+      'From Slack, #q1-launch:\n\n> [channel] Confirm vendor booth manifest\n> Check freight cutoff date.',
+    );
     expect(first.attachment.kind).toBe('slack_thread');
     // The resource row reads as the message that was saved, without Slack's control tokens.
     expect(first.attachment.title).toContain('Confirm vendor booth manifest');

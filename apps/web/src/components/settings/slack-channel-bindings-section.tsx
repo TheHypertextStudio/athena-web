@@ -83,25 +83,27 @@ function BindingRowControls({
   const modeId = useId();
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <label htmlFor={modeId} className="sr-only">
         Where task cards appear for {channelTitle(binding)}
       </label>
-      <Select
-        id={modeId}
-        value={binding.broadcastMode}
-        disabled={!canManage || busy}
-        className="w-72"
-        onChange={(event) => {
-          onUpdate(buildUpdatePayload(binding, event.target.value as BindingBroadcastMode));
-        }}
-      >
-        {BROADCAST_MODE_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
+      {/* `Select` fills its parent, so the width is set here. */}
+      <div className="w-72 max-w-full min-w-0">
+        <Select
+          id={modeId}
+          value={binding.broadcastMode}
+          disabled={!canManage || busy}
+          onChange={(event) => {
+            onUpdate(buildUpdatePayload(binding, event.target.value as BindingBroadcastMode));
+          }}
+        >
+          {BROADCAST_MODE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </div>
       {canManage ? (
         <Button
           type="button"

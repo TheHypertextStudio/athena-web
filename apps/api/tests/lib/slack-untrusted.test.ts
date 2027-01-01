@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CapabilityError } from '../../src/error';
 import {
   computeSlackOutboundSnapshotHash,
+  quoteSlackMessage,
   DEFAULT_MAX_SLACK_CONTENT_CHARS,
   sanitizeSlackMrkdwn,
   stripSlackControlTokens,
@@ -153,5 +154,25 @@ describe('Slack outbound approval snapshot guards', () => {
         },
       );
     }).toThrow(CapabilityError);
+  });
+});
+
+describe('quoteSlackMessage', () => {
+  it('quotes the message under the channel it came from', () => {
+    expect(
+      quoteSlackMessage('Ship it\n\n<!here> see <https://example.com/a|the plan>', 'launch'),
+    ).toBe('From Slack, #launch:\n\n> Ship it\n>\n> [here] see the plan (https://example.com/a)');
+  });
+
+  it('does not invent a name for private channels or direct messages', () => {
+    expect(quoteSlackMessage('Hi', 'privategroup')).toBe('From a private Slack channel:\n\n> Hi');
+    expect(quoteSlackMessage('<https://example.com>', 'directmessage')).toBe(
+      'From a Slack direct message:\n\n> https://example.com',
+    );
+    expect(quoteSlackMessage('Hi', '')).toBe('From Slack:\n\n> Hi');
+  });
+
+  it('bounds a very long message', () => {
+    expect(quoteSlackMessage('a'.repeat(100_000), 'launch')).toContain('[message cut short]');
   });
 });

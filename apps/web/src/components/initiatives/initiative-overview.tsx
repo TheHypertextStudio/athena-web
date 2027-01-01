@@ -11,6 +11,7 @@
 import type { InitiativeConnectedWork, InitiativeDetail } from '@docket/work/initiative-contract';
 import type { JSX } from 'react';
 
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { TemplateAwareEntityDocument } from '@/components/editor/apply-description-template';
 import {
   LatestUpdateSummary,
@@ -92,17 +93,19 @@ export function InitiativeOverview({
           />
         </>
       )}
-      <TemplateAwareEntityDocument
-        orgId={orgId}
-        kind="initiative"
-        currentActorId={currentActorId}
-        value={initiative.description}
-        canEdit={canEdit}
-        onSave={(description) => {
-          patch({ description });
-        }}
-        placeholder="Describe this initiative…"
-      />
+      <MediaOriginProvider value={`In the description of ${initiative.name}`}>
+        <TemplateAwareEntityDocument
+          orgId={orgId}
+          kind="initiative"
+          currentActorId={currentActorId}
+          value={initiative.description}
+          canEdit={canEdit}
+          onSave={(description) => {
+            patch({ description });
+          }}
+          placeholder="Describe this initiative…"
+        />
+      </MediaOriginProvider>
       {/* A summary, not the list again: the tab beside this one holds the rows and every
           control that changes them. What it cannot show at a glance is the health spread. */}
       {work.failed || screen !== undefined ? null : (

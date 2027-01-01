@@ -5,6 +5,7 @@ import type { UpdateOut } from '@docket/work/update-contract';
 import { ActorAvatar } from '@docket/ui/components';
 import type { JSX } from 'react';
 
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import { StaticMarkdown } from '@/components/editor/static-markdown';
 import { HEALTH_FILL_CLASS, HEALTH_LABEL } from '@/components/entity-display/health';
 import { relativeTime } from '@docket/ui';
@@ -33,7 +34,6 @@ export function LatestUpdateSummary({
   resolveActor,
 }: LatestUpdateSummaryProps): JSX.Element {
   const update = updates[0] ?? null;
-  const author = update ? contentAuthor(update, resolveActor) : null;
 
   return (
     <section aria-label="Latest update" className="flex flex-col gap-3">
@@ -46,28 +46,42 @@ export function LatestUpdateSummary({
           No updates yet. Use the Updates tab to keep this work current.
         </p>
       ) : (
-        <div className="bg-surface-container-low flex gap-3 rounded-xl p-4">
-          <ActorAvatar kind={author?.kind ?? 'human'} name={author?.name ?? 'Unknown'} size={32} />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-on-surface text-body-medium">{author?.name}</span>
-              <span className="text-on-surface-variant text-label-large">
-                {relativeTime(update.createdAt)}
-              </span>
-              {update.health ? (
-                <span className="text-on-surface-variant text-label-large inline-flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`size-1.5 rounded-full ${HEALTH_FILL_CLASS[update.health]}`}
-                  />
-                  {HEALTH_LABEL[update.health]}
-                </span>
-              ) : null}
-            </div>
-            <StaticMarkdown value={update.body} className="max-w-none" />
-          </div>
-        </div>
+        <UpdateCard update={update} author={contentAuthor(update, resolveActor)} />
       )}
     </section>
+  );
+}
+
+interface UpdateCardProps {
+  readonly update: UpdateOut;
+  readonly author: ResolvedUpdateActor;
+}
+
+/** Who wrote the update, when, the health given, and the text. */
+function UpdateCard({ update, author }: UpdateCardProps): JSX.Element {
+  return (
+    <div className="bg-surface-container-low flex gap-3 rounded-xl p-4">
+      <ActorAvatar kind={author.kind} name={author.name} size={32} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-on-surface text-body-medium">{author.name}</span>
+          <span className="text-on-surface-variant text-label-large">
+            {relativeTime(update.createdAt)}
+          </span>
+          {update.health ? (
+            <span className="text-on-surface-variant text-label-large inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${HEALTH_FILL_CLASS[update.health]}`}
+              />
+              {HEALTH_LABEL[update.health]}
+            </span>
+          ) : null}
+        </div>
+        <MediaOriginProvider value={`In an update by ${author.name}`}>
+          <StaticMarkdown value={update.body} className="max-w-none" />
+        </MediaOriginProvider>
+      </div>
+    </div>
   );
 }

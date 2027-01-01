@@ -90,7 +90,7 @@ test('people attach deliverables to an update and a task comment, retain a faile
     expect(savedPost.status(), await savedPost.text()).toBe(201);
     const saved = (await savedPost.json()) as { authorId: string };
     expect(saved).toMatchObject({ attachments: [{ fileName: name }] });
-    const link = page.getByRole('link', { name, exact: true });
+    const link = page.getByRole('link', { name: `Download ${name}`, exact: true });
     await expect(link).toBeVisible();
     await expect(editor).toBeEmpty();
     const downloaded = await page.request.get((await link.getAttribute('href')) ?? '');
@@ -111,7 +111,7 @@ test('people attach deliverables to an update and a task comment, retain a faile
       ).toBeVisible();
     }
     await page.reload();
-    await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: `Download ${name}`, exact: true })).toBeVisible();
   }
 
   await page.goto(`/orgs/${orgId}/tasks/${task.id}`, { waitUntil: 'domcontentloaded' });
@@ -124,7 +124,9 @@ test('people attach deliverables to an update and a task comment, retain a faile
     .setInputFiles(resolve(process.cwd(), 'e2e/fixtures/task-detail.jpg'));
   await expect(page.getByRole('img', { name: imageName, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Comment', exact: true }).click();
-  await expect(page.getByRole('link', { name: imageName, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: `Download ${imageName}`, exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('img', { name: imageName, exact: true })).toBeVisible();
   await expect
     .poll(() =>
@@ -221,7 +223,7 @@ test('keyboard upload controls preserve other files through failure, cancellatio
   await expect(otherFile).toBeVisible();
   await submit.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: `Download ${name}`, exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'task-detail.jpg', exact: true })).toBeVisible();
   for (const fileName of [name, 'task-detail.jpg']) {
     const bounds = await page.getByRole('link', { name: fileName, exact: true }).boundingBox();

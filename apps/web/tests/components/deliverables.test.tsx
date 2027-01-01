@@ -250,6 +250,7 @@ describe('deliverable picker', () => {
     ]);
     expect(screen.getByRole('progressbar', { name: 'Uploading first.pdf' })).toBeInTheDocument();
     expect(screen.getByText('second.pdf')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Cancel upload of second.pdf' }));
     await user.click(screen.getByRole('button', { name: 'Remove second.pdf from this upload' }));
     FakeUploadRequest.requests[0]?.finish();
     await waitFor(() => expect(screen.getByText(uploaded.title)).toBeVisible());

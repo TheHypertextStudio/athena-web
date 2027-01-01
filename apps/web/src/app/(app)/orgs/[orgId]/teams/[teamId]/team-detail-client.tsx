@@ -28,6 +28,7 @@ import { EmptyState, InlineBanner } from '@docket/ui/components';
 import { useVocabulary } from '@docket/ui/hooks';
 import { ChevronLeft, Folder } from '@docket/ui/icons';
 import { LazyTabPanels, Button, Skeleton, Tabs } from '@docket/ui/primitives';
+import { MediaOriginProvider } from '@/components/media/media-origin';
 import Link from '@/components/docket-link';
 import { QueryLoadFailure } from '@/components/feedback';
 import { type JSX, useMemo, useState } from 'react';
@@ -243,17 +244,19 @@ export default function TeamDetailClient(): JSX.Element {
       <LazyTabPanels values={teamDetailTabs(canManage).map((item) => item.value)} value={tab}>
         {tab === 'overview' ? (
           <section className="flex flex-col gap-6">
-            <EntityDocument
-              value={team.description}
-              canEdit
-              // A team charter is a few short sections. A contents rail beside two headings is
-              // navigation for a distance nobody has to travel.
-              contents={false}
-              onSave={(value) => {
-                saveDescription.mutate(value);
-              }}
-              placeholder="What is this team for? Anything you reference here shows up in its Library."
-            />
+            <MediaOriginProvider value={`In the description of ${team.name}`}>
+              <EntityDocument
+                value={team.description}
+                canEdit
+                // A team charter is a few short sections. A contents rail beside two headings is
+                // navigation for a distance nobody has to travel.
+                contents={false}
+                onSave={(value) => {
+                  saveDescription.mutate(value);
+                }}
+                placeholder="What is this team for? Anything you reference here shows up in its Library."
+              />
+            </MediaOriginProvider>
           </section>
         ) : null}
 

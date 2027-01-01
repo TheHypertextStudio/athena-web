@@ -1,5 +1,5 @@
 /** Behavior tests for the ordinary Task composer and its shared creation contract. */
-import { taskTemplate } from './create-task-fixtures';
+import { offerTemplates } from './blank-template-routes';
 import { chooseEntity } from '../support/pickers';
 import { OrganizationId, TeamId } from '@docket/identity-access/ids';
 import { type TeamOut } from '../../src/lib/contracts/team';
@@ -18,7 +18,6 @@ const {
   labelsGet,
   milestonesGet,
   teamGet,
-  templatesGet,
   workStructureGet,
   creationState,
   createObjectState,
@@ -40,7 +39,6 @@ const {
     labelsGet: vi.fn(),
     milestonesGet: vi.fn(),
     teamGet: vi.fn(),
-    templatesGet: vi.fn(),
     workStructureGet: vi.fn(),
     creationState,
     createObjectState,
@@ -63,8 +61,8 @@ vi.mock('../../src/lib/api', async () => ({
             { ':id': { milestones: { $get: milestonesGet } } },
           ),
           labels: { $get: labelsGet },
+          statuses: (await import('./blank-template-routes')).emptyStatusRoutes,
           templates: {
-            $get: templatesGet,
             definitions: (await import('./blank-template-routes')).blankTemplateRoutes,
           },
           settings: { 'work-structure': { $get: workStructureGet } },
@@ -200,6 +198,7 @@ const TARGET_TEAMS: readonly TeamOut[] = [
 const AGENTS: unknown[] = [];
 
 beforeEach(() => {
+  offerTemplates();
   taskPost.mockReset();
   recurringTaskPost.mockReset();
   membersGet.mockReset().mockResolvedValue(jsonResponse(true, { items: MEMBERS }));
@@ -207,7 +206,6 @@ beforeEach(() => {
   projectsGet.mockReset().mockResolvedValue(jsonResponse(true, { items: PROJECTS }));
   labelsGet.mockReset().mockResolvedValue(jsonResponse(true, { items: LABELS }));
   milestonesGet.mockReset().mockResolvedValue(jsonResponse(true, { items: MILESTONES }));
-  templatesGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
   workStructureGet.mockReset().mockResolvedValue(jsonResponse(true, { estimationScale: 'none' }));
   teamGet.mockReset().mockResolvedValue(
     jsonResponse(true, {
@@ -477,6 +475,11 @@ function renderDelayedOpeningTaskDefaults() {
   );
 }
 
+/** The composer's one template control, named by the template in use. */
+function findTemplatePicker(): Promise<HTMLElement> {
+  return screen.findByRole('button', { name: 'Blank work' });
+}
+
 describe('CreateTaskDialog — robust composer', () => {
   it('opens a suggested title for review before creating a task', () => {
     renderGlobalTask({
@@ -488,13 +491,15 @@ describe('CreateTaskDialog — robust composer', () => {
     expect(taskPost).not.toHaveBeenCalled();
   });
 
-  it('keeps template identity before the title instead of inside overflowing properties', async () => {
+  it('keeps the template picker inline in the property strip, after the title', async () => {
     renderComposer();
-    const picker = await screen.findByRole('button', {
-      name: /^(Blank work|Templates unavailable · Retry)$/,
-    });
+    const picker = await findTemplatePicker();
     const title = screen.getByLabelText('Task title');
-    expect(picker.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(picker.closest('[data-entity-metadata-item]')).toHaveAttribute(
+      'data-entity-metadata-priority',
+      '0',
+    );
   });
 
   it('states empty task properties as current values', async () => {
@@ -514,78 +519,46 @@ describe('CreateTaskDialog — robust composer', () => {
     ).toHaveAttribute('data-entity-metadata-priority', '7');
   });
 
-  it('renders Start from template inside the empty editor after the task title', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [taskTemplate(ORG_ID, 'My template', 'personal', ADA_ID, null)],
-      }),
-    );
+  it('leads with the destination and the title, then offers the template once', async () => {
     renderGlobalTask();
 
     const workspace = screen.getByRole('combobox', { name: 'Workspace' });
     const team = screen.getByRole('button', { name: /Team — General/ });
-    const template = await screen.findByRole('button', { name: 'Start from template' });
+    const template = await findTemplatePicker();
     const title = screen.getByLabelText('Task title');
 
     expect(workspace.compareDocumentPosition(team) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(team.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(title.compareDocumentPosition(template) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start from template' })).toBeNull();
     expect(screen.getAllByRole('button', { name: /Team/ })).toHaveLength(1);
     expect(document.querySelectorAll('[data-testid="ChevronRightIcon"]')).toHaveLength(1);
   });
 
   it('omits the team control from the global context row when one team is implied', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [taskTemplate(ORG_ID, 'My template', 'personal', ADA_ID, null)],
-      }),
-    );
     renderGlobalTask({ teams: TEAMS });
 
     expect(screen.getByRole('combobox', { name: 'Workspace' })).toBeVisible();
-    expect(await screen.findByRole('button', { name: 'Start from template' })).toBeVisible();
+    expect(await findTemplatePicker()).toBeVisible();
     expect(screen.queryByRole('button', { name: /Team/ })).toBeNull();
     expect(document.querySelectorAll('[data-testid="ChevronRightIcon"]')).toHaveLength(0);
   });
 
-  it('does not leave a blank context row in the legacy single-team composer', async () => {
+  it('does not leave a blank context row in the single-team composer', async () => {
     renderComposer();
 
-    await waitFor(() => {
-      expect(templatesGet).toHaveBeenCalled();
-    });
-
+    expect(await findTemplatePicker()).toBeVisible();
     expect(document.querySelector('[data-composer-context-row]')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Start from template' })).toBeNull();
   });
 
-  it('keeps the legacy Team context visible when no templates are available', async () => {
+  it('keeps the Team context visible above the title', async () => {
     renderComposer({ teams: GLOBAL_TEAMS, defaultTeamId: TEAM_ID });
 
-    await waitFor(() => {
-      expect(templatesGet).toHaveBeenCalled();
-    });
-
-    const team = screen.getByRole('button', { name: /Team — General/ });
+    const team = await screen.findByRole('button', { name: /Team — General/ });
     const title = screen.getByLabelText('Task title');
 
     expect(team).toBeVisible();
     expect(team.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('does not add a legacy context row to a template-only composer', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [taskTemplate(ORG_ID, 'My template', 'personal', ADA_ID, null)],
-      }),
-    );
-    renderComposer();
-
-    const template = await screen.findByRole('button', { name: 'Start from template' });
-    const title = screen.getByLabelText('Task title');
-
-    expect(title.compareDocumentPosition(template) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(document.querySelector('[data-composer-context-row]')).toBeNull();
   });
 
   it.each(BLOCKED_DESTINATIONS)('disables submission when %s', async (_reason, destination) => {
@@ -661,32 +634,13 @@ describe('CreateTaskDialog — robust composer', () => {
   });
 
   it('closes the global composer before navigating to template settings', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [taskTemplate(ORG_ID, 'Shared template', 'organization', null, null)],
-      }),
-    );
+    offerTemplates({ name: 'Shared template' });
     const { closeCreate } = renderGlobalTask();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
+    fireEvent.click(await findTemplatePicker());
     fireEvent.click(await screen.findByRole('link', { name: 'Manage templates…' }));
 
     expect(closeCreate).toHaveBeenCalledOnce();
-  });
-
-  it('lists a sole personal template without a scope heading', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [taskTemplate(ORG_ID, 'My template', 'personal', ADA_ID, null)],
-      }),
-    );
-    renderGlobalTask();
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
-
-    const menu = await screen.findByRole('listbox');
-    expect(within(menu).queryByText('Yours')).not.toBeInTheDocument();
-    expect(within(menu).getByText('My template')).toBeVisible();
   });
 
   it('clears a prior team workflow and cycle before submitting under the newly selected team', async () => {
@@ -775,29 +729,23 @@ describe('CreateTaskDialog — robust composer', () => {
     expect(body).not.toHaveProperty('labels');
   });
 
-  it('offers only templates scoped to the selected person and team', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [
-          taskTemplate(ORG_ID, 'Workspace template', 'organization', null, null),
-          taskTemplate(ORG_ID, 'My template', 'personal', ADA_ID, null),
-          taskTemplate(ORG_ID, 'Someone else template', 'personal', APOLLO_ID, null),
-          taskTemplate(ORG_ID, 'General template', 'team', APOLLO_ID, TEAM_ID),
-          taskTemplate(ORG_ID, 'Platform template', 'team', APOLLO_ID, SECOND_TEAM_ID),
-        ],
-      }),
+  it('offers the workspace templates and those of the selected team', async () => {
+    offerTemplates(
+      { name: 'Workspace template' },
+      { name: 'My template', scope: 'personal' },
+      { name: 'General template', scope: 'team', teamId: TEAM_ID },
+      { name: 'Platform template', scope: 'team', teamId: SECOND_TEAM_ID },
     );
     renderGlobalTask();
 
     await waitFor(() => {
-      expect(templatesGet).toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: /Status — Backlog/ })).toBeVisible();
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Start from template' }));
+    fireEvent.click(await findTemplatePicker());
 
     expect(await screen.findByText('Workspace template')).toBeVisible();
     expect(screen.getByText('My template')).toBeVisible();
     expect(screen.getByText('General template')).toBeVisible();
-    expect(screen.queryByText('Someone else template')).toBeNull();
     expect(screen.queryByText('Platform template')).toBeNull();
   });
 

@@ -22,6 +22,12 @@ interface WorkTemplatePickerProps {
   selectedLabel?: string | undefined;
   onSelect: (template: WorkTemplateOut, startingStatus?: string) => void;
   disabled: boolean;
+  /** Also offer the person's unpublished templates, marked as drafts. */
+  includeDrafts?: boolean | undefined;
+  /** Leave out templates that belong to a team other than `teamId`. */
+  matchTeam?: boolean | undefined;
+  /** Runs when the person leaves for template settings, so a global composer can close first. */
+  onManage?: (() => void) | undefined;
 }
 interface TemplateTriggerProps extends ButtonProps {
   readonly label: string;
@@ -43,6 +49,34 @@ function TemplateTrigger({ label, earlier, ...props }: TemplateTriggerProps): JS
   );
 }
 
+/** A read that can be made again. */
+interface RetryableRead {
+  readonly refetch: () => Promise<unknown>;
+}
+
+/** Props for {@link TemplateReadRetry}. */
+interface TemplateReadRetryProps {
+  readonly disabled: boolean | undefined;
+  readonly reads: readonly RetryableRead[];
+}
+
+/** Stands in for the picker when either of its reads failed, and reads both again. */
+function TemplateReadRetry({ disabled, reads }: TemplateReadRetryProps): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={disabled}
+      onClick={() => {
+        void Promise.allSettled(reads.map((read) => read.refetch()));
+      }}
+    >
+      Templates unavailable · Retry
+    </Button>
+  );
+}
+
 /** Creation identity remains visible after a starting document has been filled in. */
 export function WorkTemplatePicker({
   orgId,
@@ -53,26 +87,15 @@ export function WorkTemplatePicker({
   selectedLabel,
   onSelect,
   disabled,
+  includeDrafts = false,
+  matchTeam = false,
+  onManage,
 }: WorkTemplatePickerProps): JSX.Element {
-  const query = useApiQuery(workTemplatesDef(orgId, { targetType: kind }));
+  const query = useApiQuery(workTemplatesDef(orgId, listFilter(kind, includeDrafts)));
   const statusQuery = useApiQuery(statusSetsDef(orgId, statusTeamId(kind, teamId)));
-  const templates = (query.data?.items ?? []).filter(
-    (item) => item.offeredTeamIds.length === 0 || item.offeredTeamIds.some((id) => id === teamId),
-  );
+  const templates = offerable(query.data?.items, teamId, matchTeam);
   if (query.isError || statusQuery.isError)
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={disabled}
-        onClick={() => {
-          void Promise.allSettled([query.refetch(), statusQuery.refetch()]);
-        }}
-      >
-        Templates unavailable · Retry
-      </Button>
-    );
+    return <TemplateReadRetry disabled={disabled} reads={[query, statusQuery]} />;
   const unavailable = disabled || query.isPending || statusQuery.isPending;
   const { label, earlier } = selectionLabel(
     query.isPending ? undefined : templates,
@@ -92,19 +115,53 @@ export function WorkTemplatePicker({
       searchPlaceholder="Find a template…"
       placeholder="Template"
       value={selectedTemplate(templates, selectedId)?.id ?? null}
-      options={templates.map((item) => ({
-        value: item.id,
-        label: item.definition.name,
-        supporting: item.definition.description ?? undefined,
-      }))}
+      options={templates.map(templateOption)}
       onChange={chooseTemplate}
       trigger={
         <TemplateTrigger label={selectedLabel ?? label} earlier={earlier} disabled={unavailable} />
       }
       disabled={unavailable}
-      footer={<ManageTemplatesLink href={workTemplateHref(orgId)} />}
+      footer={<ManageTemplatesLink href={workTemplateHref(orgId)} onNavigate={onManage} />}
     />
   );
+}
+
+/** One template as the picker lists it; an unpublished one says so. */
+function templateOption(template: WorkTemplateOut) {
+  return {
+    value: template.id,
+    label: template.definition.name,
+    supporting: template.definition.description ?? undefined,
+    hint: template.status === 'draft' ? 'Draft' : undefined,
+  };
+}
+
+/** What to ask the list for. Drafts are left out unless the surface offers them. */
+function listFilter(kind: TemplateTargetType, includeDrafts: boolean) {
+  return { targetType: kind, ...(includeDrafts ? { includeDrafts } : {}) };
+}
+
+/** The templates the record's team can use, and with `matchTeam`, no other team's own. */
+function offerable(
+  templates: readonly WorkTemplateOut[] | undefined,
+  teamId: string | null,
+  matchTeam: boolean,
+): readonly WorkTemplateOut[] {
+  return (templates ?? []).filter(
+    (item) => offeredTo(item, teamId) && (!matchTeam || ownedBy(item, teamId)),
+  );
+}
+
+/** Whether a template is on offer to the record's team. */
+function offeredTo(template: WorkTemplateOut, teamId: string | null): boolean {
+  return (
+    template.offeredTeamIds.length === 0 || template.offeredTeamIds.some((id) => id === teamId)
+  );
+}
+
+/** Whether a team's own template belongs to the record's team. */
+function ownedBy(template: WorkTemplateOut, teamId: string | null): boolean {
+  return template.scope !== 'team' || template.teamId === teamId;
 }
 
 /** Only tasks have statuses of their own per team. */

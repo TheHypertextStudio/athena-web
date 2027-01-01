@@ -1,7 +1,7 @@
 'use client';
 import { useBlueprintCreationReview } from '@/components/composer/use-blueprint-creation-review';
 import { useComposerWorkspaceReset } from '@/components/composer/use-composer-workspace-reset';
-import { ComposerTemplateRow } from '@/components/composer/composer-template-row';
+import { ComposerTemplateProperty } from '@/components/composer/composer-template-property';
 import type { WorkTemplateDraftFields } from '@/components/composer/work-template-draft';
 
 /**
@@ -49,7 +49,7 @@ import { api } from '@/lib/api';
 import { ComposerShell } from '@/components/composer/composer-shell';
 import { useComposerContinuation } from '@/components/composer/use-composer-continuation';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
-import { useComposerTemplateContribution } from '@/components/composer/use-template-contribution';
+import { useComposerTemplate } from '@/components/composer/use-template-contribution';
 import { withComposerReset } from '@/components/composer/reset-on-open';
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 import { completeCreateObject } from '@/components/create-object/create-object-completion';
@@ -263,13 +263,13 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
     teamId,
     workflowStates,
   });
-  const templateContribution = useComposerTemplateContribution<TaskDraft>({
+  const templatePicker = useComposerTemplate<TaskDraft>({
     kind: 'task',
     selection: draft,
     orgId,
     open,
     destinationReady,
-    host: globalCreation,
+    hosted: globalCreation !== undefined,
     contextualDefaultsApply: contextualRequestDefaultsApply,
     defaultTemplateId,
     resumeDraftId,
@@ -456,12 +456,6 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
     <ComposerShell
       open={open}
       onOpenChange={onOpenChange}
-      leadingFields={
-        <ComposerTemplateRow
-          selection={templateContribution.selection}
-          review={blueprintReview.dialog}
-        />
-      }
       heading="New task"
       propertyAriaLabel="Task properties"
       contextRow={
@@ -510,7 +504,6 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
         setField('description', next);
       }}
       bodyPlaceholder="Add a description"
-      bodyContributions={[templateContribution]}
       mentionOrgId={orgId}
       error={error ?? globalCreation?.loadError ?? null}
       drafts={persistence.controls}
@@ -529,6 +522,7 @@ export const CreateTaskDialog = withComposerReset(function CreateTaskComposer({
             : 'Create repeating task'
       }
     >
+      <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <TaskComposerPickers
         orgId={orgId}
         teamId={teamId}

@@ -20,7 +20,16 @@ vi.mock('@/components/composer/blueprint-preview-queries', () => ({
   useBlueprintPreview: () => ({ mutateAsync: mocks.preview, isPending: false }),
 }));
 vi.mock('@/components/templates/work-template-queries', () => ({ workTemplatesDef: () => ({}) }));
-vi.mock('@/lib/query', () => ({ useApiQuery: () => ({ data: { items: [] } }) }));
+/** The chosen template creates a second item, which is what there is to review. */
+const templates = vi.hoisted(() => ({
+  items: [
+    {
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+      definition: { blueprint: { steps: [{ path: 'prepare' }], dependencies: [] } },
+    },
+  ],
+}));
+vi.mock('@/lib/query', () => ({ useApiQuery: () => ({ data: templates }) }));
 const id = WorkTypeId.parse('01ARZ3NDEKTSV4RRFFQ69G5FAV');
 function fixture(): BlueprintCreationPreview {
   return {

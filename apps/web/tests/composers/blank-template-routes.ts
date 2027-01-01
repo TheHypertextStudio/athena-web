@@ -1,3 +1,44 @@
+/** Templates a test offers beside the blank base. */
+export const offeredTemplates: object[] = [];
+
+/** What one offered template is. */
+export interface OfferedTemplate {
+  readonly name: string;
+  readonly scope?: 'organization' | 'personal' | 'team';
+  readonly teamId?: string | null;
+}
+
+/** Offer published templates in the composer's picker. Call with nothing to offer none. */
+export function offerTemplates(...templates: readonly OfferedTemplate[]): void {
+  offeredTemplates.splice(0);
+  for (const { name, scope = 'organization', teamId = null } of templates) {
+    const id = `${name.replaceAll(' ', '_')}_id`;
+    offeredTemplates.push({ id, isBase: false, scope, teamId, offeredTeamIds: [], name });
+  }
+}
+
+/** An offered template before the request says which kind it creates. */
+interface OfferedRow {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The published definition the API would list for an offered template. */
+function publishedAs(offered: OfferedRow, kind: string): object {
+  const definition = {
+    name: offered.name,
+    payload: { targetType: kind },
+    blueprint: { steps: [], dependencies: [] },
+    defaultSchedules: [],
+  };
+  return {
+    ...offered,
+    status: 'published',
+    definition,
+    latestVersion: { id: `${offered.id}_v1`, number: 1, definition },
+  };
+}
+
 /** Empty published base templates used by composer tests whose subject is ordinary root fields. */
 export const blankTemplateRoutes = {
   $get: async ({ query }: { query: { targetType?: string } }) => {
@@ -17,6 +58,7 @@ export const blankTemplateRoutes = {
           definition,
           latestVersion: { id: '01ARZ3NDEKTSV4RRFFQ69G5FAW', number: 1, definition },
         },
+        ...offeredTemplates.map((offered) => publishedAs(offered as OfferedRow, kind)),
       ],
     });
   },
@@ -38,4 +80,9 @@ export const blankTemplateRoutes = {
         }),
     },
   },
+};
+
+/** No saved statuses: the picker only needs the read to answer. */
+export const emptyStatusRoutes = {
+  $get: async () => Response.json({ items: [] }),
 };

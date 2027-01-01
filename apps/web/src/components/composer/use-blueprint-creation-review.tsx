@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
+import type { WorkTemplateOut } from '@docket/work/work-template-contract';
 import { Button } from '@docket/ui/primitives';
 import type {
   BlueprintCreationOptions,
@@ -77,17 +78,19 @@ export function useBlueprintCreationReview(props: ReviewProps): {
       readBlueprintFailure(response, controller.review, fallback),
     dialog: (
       <>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={props.disabled === true || mutation.isPending}
-          onClick={() => {
-            void controller.review();
-          }}
-        >
-          Review included work
-        </Button>
+        {hasIncludedWork(definitions.data?.items, selection.workTypeId) ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={props.disabled === true || mutation.isPending}
+            onClick={() => {
+              void controller.review();
+            }}
+          >
+            Review included work
+          </Button>
+        ) : null}
         <BlueprintCreationPreviewDialog
           open={controller.open}
           preview={controller.preview}
@@ -111,6 +114,18 @@ export function useBlueprintCreationReview(props: ReviewProps): {
       </>
     ),
   };
+}
+
+/** Whether the chosen template creates anything besides the record itself. */
+function hasIncludedWork(
+  templates: readonly WorkTemplateOut[] | undefined,
+  chosenId: string | null | undefined,
+): boolean {
+  const chosen = templates?.find((item) => (chosenId ? item.id === chosenId : item.isBase));
+  const definition: Partial<WorkTemplateOut['definition']> = chosen?.definition ?? {};
+  return (
+    (definition.blueprint?.steps.length ?? 0) > 0 || (definition.defaultSchedules?.length ?? 0) > 0
+  );
 }
 
 async function readBlueprintFailure(

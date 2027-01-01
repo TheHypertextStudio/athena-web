@@ -53,14 +53,13 @@ import { FailureNotice } from '@/components/feedback';
 import { KindPicker } from '@/components/create-object/kind-picker';
 import { useDocumentContents } from '@/components/editor/document-contents';
 import { FreeformTextEditor } from '@/components/editor/freeform-text';
-import type { EditorContribution } from '@/components/editor/editor-contribution';
 
 import {
-  ComposerActionRow,
   ComposerBodyRegion,
   ComposerIdentityHeader,
   PropertyStrip,
 } from './composer-shell-regions';
+import { ComposerActionRow } from './composer-action-row';
 
 function composerPresentation(expanded: boolean): DialogPresentation {
   return {
@@ -134,6 +133,8 @@ export interface ComposerShellProps {
    * the thing it makes.
    */
   leadingFields?: ReactNode | undefined;
+  /** An identifying field that belongs with the title, such as a team's key. */
+  titleDetail?: ReactNode | undefined;
   /** Supplemental draft sections that use the body without reducing the description's height. */
   supplementalSections?: readonly ComposerSupplementalSection[] | undefined;
   /** The current title text. */
@@ -173,8 +174,6 @@ export interface ComposerShellProps {
   onBodyChange: (body: string) => void;
   /** Placeholder for the description field (omit to hide the description body entirely). */
   bodyPlaceholder?: string | undefined;
-  /** Feature behavior supplied to the shared description editor. */
-  bodyContributions?: readonly EditorContribution[] | undefined;
   /** The destination organization whose entities the body editor may mention. */
   mentionOrgId?: string | undefined;
   /** The inline row of compact property pickers. */
@@ -258,6 +257,7 @@ export function ComposerShell({
   propertyLayout = 'compact',
   continuation,
   leadingFields,
+  titleDetail,
   supplementalSections = [],
   title,
   onTitleChange,
@@ -271,7 +271,6 @@ export function ComposerShell({
   bodyResetKey,
   onBodyChange,
   bodyPlaceholder,
-  bodyContributions = [],
   mentionOrgId,
   children,
   error,
@@ -353,7 +352,6 @@ export function ComposerShell({
         placeholder={bodyPlaceholder}
         ariaLabel={bodyPlaceholder}
         mentionOrgId={mentionOrgId}
-        contributions={bodyContributions}
         onSubmit={() => {
           if (submittable) onSubmit();
         }}
@@ -398,7 +396,7 @@ export function ComposerShell({
             />
           ) : null}
 
-          {/* A composer owns its destination context. Template actions belong inside the editor. */}
+          {/* A composer owns its destination context. A template is one of its properties. */}
           <form
             id={formId}
             onSubmit={(event) => {
@@ -426,6 +424,7 @@ export function ComposerShell({
               legacyContextVisible={legacyContextVisible}
               bodyPlaceholder={bodyPlaceholder}
               leadingFields={leadingFields}
+              titleDetail={titleDetail}
               editDisabled={editDisabled}
               title={title}
               onTitleChange={onTitleChange}

@@ -46,26 +46,13 @@ export default function InboxClient(): JSX.Element {
   return (
     <TabsScope>
       <div className="mx-auto flex h-full w-full max-w-4xl flex-col gap-6 p-4 @2xl:p-6 @4xl:p-8">
-        <header className="flex flex-col gap-1">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-on-surface text-title-large">Inbox</h1>
-          </div>
-        </header>
-
-        <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <SegmentedTabs
-              label="Inbox filters"
-              segments={segments}
-              value={tab}
-              onChange={setTab}
-            />
-          </div>
+        <header className="flex min-h-8 items-center justify-between gap-3">
+          <h1 className="text-on-surface text-title-large min-w-0">Inbox</h1>
           {tab !== 'activity' && !loading && visibleUnreadCount > 0 ? (
             <Button
               variant="ghost"
               size="sm"
-              className="shrink-0 self-end sm:self-auto"
+              className="-me-3 shrink-0"
               disabled={markingAll}
               onClick={() => {
                 void onMarkAllRead();
@@ -75,7 +62,9 @@ export default function InboxClient(): JSX.Element {
               {markingAll ? 'Marking…' : 'Mark all read'}
             </Button>
           ) : null}
-        </div>
+        </header>
+
+        <SegmentedTabs label="Inbox filters" segments={segments} value={tab} onChange={setTab} />
 
         {error ? <PartialLoadNotice title={error} onRetry={refetch} /> : null}
 

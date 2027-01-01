@@ -298,6 +298,9 @@ export function DialogContent({
   );
 }
 
+/** Which corner controls a dialog heading keeps clear of. */
+type DialogHeaderControls = 'one' | 'two' | 'responsive-two' | 'none';
+
 /**
  * Heading block at the top of the dialog (title + optional description).
  *
@@ -312,8 +315,11 @@ export function DialogHeader({
   ...props
 }: React.ComponentProps<'div'> & {
   readonly inset?: DialogInset | undefined;
-  /** Reserve the end gutter for the built-in close control or for close plus one extra control. */
-  readonly controls?: 'one' | 'two' | 'responsive-two' | undefined;
+  /**
+   * Reserve the end gutter for the built-in close control or for close plus one extra control.
+   * `none` leaves the block full width, for a caller whose first row alone shares the corner.
+   */
+  readonly controls?: DialogHeaderControls | undefined;
 }): React.JSX.Element {
   return (
     <div
@@ -401,10 +407,8 @@ function overlayInsetClass(inset: DialogBodyInset, region: DialogRegion): string
   return 'px-4 py-3 sm:px-6 sm:py-4';
 }
 
-function dialogHeaderControlClass(
-  inset: DialogInset,
-  controls: 'one' | 'two' | 'responsive-two',
-): string {
+function dialogHeaderControlClass(inset: DialogInset, controls: DialogHeaderControls): string {
+  if (controls === 'none') return '';
   if (inset !== 'responsive') {
     if (controls === 'two') return 'coarse:pr-[6.5rem] pr-20';
     if (controls === 'responsive-two')

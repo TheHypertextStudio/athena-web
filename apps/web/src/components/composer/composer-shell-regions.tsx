@@ -2,7 +2,6 @@
 
 import {
   TabPanel,
-  Button,
   ControlGroup,
   DialogBody,
   DialogHeader,
@@ -19,10 +18,7 @@ import { DocumentContentsRail, type DocumentContents } from '@/components/editor
 import MentionHydrationProvider from '@/components/mentions/mention-hydration';
 import { EntityMetadataRow } from '@/components/views/entity-detail-layout';
 
-import { ComposerClosePrompt, type ComposerClosePromptProps } from './composer-close-prompt';
-import { ComposerDraftsChip } from './composer-drafts-chip';
-import type { ComposerContinuation, ComposerSupplementalSection } from './composer-shell';
-import type { ComposerDraftControls } from './use-composer-draft-persistence';
+import type { ComposerSupplementalSection } from './composer-shell';
 
 /** Props for the identity fields and optional section switcher above a composer body. */
 interface ComposerIdentityHeaderProps {
@@ -36,6 +32,8 @@ interface ComposerIdentityHeaderProps {
   readonly legacyContextVisible: boolean;
   readonly bodyPlaceholder?: string | undefined;
   readonly leadingFields?: ReactNode | undefined;
+  /** An identifying field that belongs with the title, such as a team's key. */
+  readonly titleDetail?: ReactNode | undefined;
   readonly editDisabled: boolean;
   readonly title: string;
   readonly onTitleChange: (title: string) => void;
@@ -58,13 +56,14 @@ function ComposerContext({
   icon,
   context,
   legacyContextVisible,
-}: Pick<
-  ComposerIdentityHeaderProps,
-  'context' | 'contextRow' | 'icon' | 'legacyContextVisible'
->): JSX.Element | null {
+  cornerRoom,
+}: Pick<ComposerIdentityHeaderProps, 'context' | 'contextRow' | 'icon' | 'legacyContextVisible'> & {
+  readonly cornerRoom: string;
+}): JSX.Element | null {
   if (contextRow !== undefined) {
     return (
-      <div data-composer-context-row="" className="min-w-0">
+      // Pulled out by the quiet controls' own padding, so their icons sit on the title's edge.
+      <div data-composer-context-row="" className={cn('-ml-2 min-w-0', cornerRoom)}>
         <EntityMetadataRow ariaLabel="Composer context" className="text-label-large min-w-0">
           {contextRow}
         </EntityMetadataRow>
@@ -75,7 +74,8 @@ function ComposerContext({
   return (
     <div
       className={cn(
-        'text-body-medium flex items-center gap-2 pr-16 has-[>div:only-child:empty]:hidden',
+        'text-body-medium flex items-center gap-2 has-[>div:only-child:empty]:hidden',
+        cornerRoom,
         !legacyContextVisible && 'hidden',
       )}
     >
@@ -152,6 +152,7 @@ export function ComposerIdentityHeader({
   legacyContextVisible,
   bodyPlaceholder,
   leadingFields,
+  titleDetail,
   editDisabled,
   title,
   onTitleChange,
@@ -170,21 +171,21 @@ export function ComposerIdentityHeader({
   const Region = embedded ? 'div' : DialogHeader;
   const IdentityFields =
     fieldPresentation === 'form' ? ComposerIdentityFields : ComposerDocumentIdentityFields;
+  const hasContextLine = contextRow !== undefined || legacyContextVisible;
+  // Only the first line shares the corner with the close and expand controls. Everything under it,
+  // the section tabs included, runs the full width of the body below.
+  const cornerRoom = embedded ? '' : cornerRoomClass(bodyPlaceholder !== undefined);
   return (
-    <Region {...identityRegionProps(embedded, bodyPlaceholder)} className="min-w-0">
+    <Region {...identityRegionProps(embedded)} className="min-w-0">
       <ComposerContext
         contextRow={contextRow}
         icon={icon}
         context={context}
         legacyContextVisible={legacyContextVisible}
+        cornerRoom={cornerRoom}
       />
 
-      <div
-        className={cn(
-          'flex min-h-0 flex-col',
-          contextRow !== undefined || legacyContextVisible ? 'pt-3' : '',
-        )}
-      >
+      <div className={cn('flex min-h-0 flex-col', hasContextLine && 'pt-3')}>
         <ComposerLeadingFields disabled={editDisabled}>{leadingFields}</ComposerLeadingFields>
 
         <IdentityFields
@@ -197,6 +198,8 @@ export function ComposerIdentityHeader({
           summaryPlaceholder={summaryPlaceholder}
           summaryMaxLength={summaryMaxLength}
           editDisabled={editDisabled}
+          titleClassName={hasContextLine ? undefined : cornerRoom}
+          titleDetail={titleDetail}
         />
         <ComposerSectionTabs
           hasSectionSwitcher={hasSectionSwitcher}
@@ -222,7 +225,11 @@ type IdentityFieldsProps = Pick<
   | 'summaryPlaceholder'
   | 'summaryMaxLength'
   | 'editDisabled'
->;
+  | 'titleDetail'
+> & {
+  /** Keeps a title that opens the dialog clear of the corner controls. */
+  readonly titleClassName?: string | undefined;
+};
 
 function ComposerDocumentIdentityFields({
   title,
@@ -234,6 +241,8 @@ function ComposerDocumentIdentityFields({
   summaryPlaceholder,
   summaryMaxLength,
   editDisabled,
+  titleClassName,
+  titleDetail,
 }: IdentityFieldsProps): JSX.Element {
   return (
     <div className="flex flex-col gap-1">
@@ -246,8 +255,12 @@ function ComposerDocumentIdentityFields({
         onChange={(event) => {
           onTitleChange(event.target.value);
         }}
-        className="placeholder:text-on-surface-variant text-on-surface text-headline-small w-full bg-transparent outline-none disabled:opacity-50"
+        className={cn(
+          'placeholder:text-on-surface-variant text-on-surface text-headline-small w-full bg-transparent outline-none disabled:opacity-50',
+          titleClassName,
+        )}
       />
+      {titleDetail}
       {onSummaryChange ? (
         <input
           aria-label={summaryPlaceholder ?? 'Summary'}
@@ -399,104 +412,6 @@ export function ComposerBodyRegion({
   );
 }
 
-/** Props for {@link ComposerActionRow}. */
-interface ComposerActionRowProps {
-  readonly confirmingDiscard: boolean;
-  readonly onKeepEditing: () => void;
-  readonly onDiscard: () => void;
-  readonly drafts?: ComposerDraftControls | undefined;
-  readonly draftNoun: string;
-  readonly continuation?: ComposerContinuation | undefined;
-  readonly editDisabled: boolean;
-  readonly formId: string;
-  readonly creating: boolean;
-  readonly canSubmit: boolean;
-  readonly submitLabel: string;
-}
-
-/** Render ordinary composer actions or the inline discard confirmation. */
-export function ComposerActionRow({
-  confirmingDiscard,
-  onKeepEditing,
-  onDiscard,
-  drafts,
-  draftNoun,
-  continuation,
-  editDisabled,
-  formId,
-  creating,
-  canSubmit,
-  submitLabel,
-}: ComposerActionRowProps): JSX.Element {
-  if (confirmingDiscard) {
-    return (
-      <ComposerClosePrompt
-        onKeepEditing={onKeepEditing}
-        {...closePromptAnswers(drafts, onDiscard)}
-      />
-    );
-  }
-
-  return (
-    <div className="flex w-full flex-row items-center gap-2">
-      {drafts ? (
-        <ComposerDraftsChip drafts={drafts} noun={draftNoun} disabled={editDisabled} />
-      ) : null}
-      {continuation ? (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={continuation.checked}
-          disabled={editDisabled}
-          onClick={() => {
-            continuation.onCheckedChange(!continuation.checked);
-          }}
-          className="text-on-surface-variant hover:bg-surface-container-high text-label-large touch-target mr-auto inline-flex h-8 items-center gap-2 rounded-md px-2 whitespace-nowrap disabled:opacity-50"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'bg-outline-variant inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors',
-              continuation.checked && 'bg-primary justify-end',
-            )}
-          >
-            <span className="bg-surface h-3 w-3 rounded-full" />
-          </span>
-          Create more
-        </button>
-      ) : null}
-      <Button
-        type="submit"
-        form={formId}
-        disabled={creating || !canSubmit}
-        aria-busy={creating}
-        className={cn(
-          'disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-100',
-          !continuation && 'ml-auto',
-        )}
-      >
-        {creating ? 'Creating…' : submitLabel}
-      </Button>
-    </div>
-  );
-}
-
-/** Resolve close-prompt actions through saved-draft persistence when it is available. */
-function closePromptAnswers(
-  drafts: ComposerDraftControls | undefined,
-  close: () => void,
-): Pick<ComposerClosePromptProps, 'onDiscard' | 'onSave'> {
-  if (!drafts) return { onDiscard: close };
-  return {
-    onDiscard: () => {
-      void drafts.onDiscard().then(close);
-    },
-    onSave: () => {
-      void drafts.onKeep().then(close);
-    },
-  };
-}
-
 /** Render compact work properties inline or as a column without overflow hiding. */
 export function PropertyStrip({
   ariaLabel,
@@ -523,18 +438,21 @@ export function PropertyStrip({
   return (
     <EntityMetadataRow
       ariaLabel={ariaLabel}
-      className="[&_[data-entity-metadata-inline]_button]:bg-surface-container-highest [&_[data-entity-metadata-inline]_button:hover]:bg-secondary-container [&_[data-entity-metadata-inline]_button:hover]:text-on-secondary-container [&_[data-entity-metadata-inline]_button]:rounded-full"
+      // A switch keeps its own track colour; every other button in the strip is drawn as a chip.
+      className="[&_[data-entity-metadata-inline]_button:not([role=switch])]:bg-surface-container-highest [&_[data-entity-metadata-inline]_button:not([role=switch]):hover]:bg-secondary-container [&_[data-entity-metadata-inline]_button:not([role=switch]):hover]:text-on-secondary-container [&_[data-entity-metadata-inline]_button]:rounded-full"
     >
       {children}
     </EntityMetadataRow>
   );
 }
 
-function identityRegionProps(
-  embedded: boolean,
-  bodyPlaceholder: string | undefined,
-): { inset?: 'responsive'; controls?: 'responsive-two' | 'one' } {
-  return embedded
-    ? {}
-    : { inset: 'responsive', controls: bodyPlaceholder !== undefined ? 'responsive-two' : 'one' };
+function identityRegionProps(embedded: boolean): { inset?: 'responsive'; controls?: 'none' } {
+  return embedded ? {} : { inset: 'responsive', controls: 'none' };
+}
+
+/** The room the first line leaves for the close control, and the expand control beside it. */
+function cornerRoomClass(expandable: boolean): string {
+  return expandable
+    ? 'coarse:pr-11 pr-8 sm:pr-14 sm:coarse:pr-20'
+    : 'coarse:pr-11 pr-8 sm:pr-6 sm:coarse:pr-9';
 }

@@ -16,12 +16,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { type JSX, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { offerTemplates } from './blank-template-routes';
 
 const {
   programPost,
   membersGet,
   agentsGet,
-  templatesGet,
   creationState,
   createObjectState,
   sessionState,
@@ -34,7 +34,6 @@ const {
     programPost: vi.fn(),
     membersGet: vi.fn(),
     agentsGet: vi.fn(),
-    templatesGet: vi.fn(),
     creationState,
     createObjectState,
     sessionState: { data: { user: { id: 'user_1' } }, isPending: false },
@@ -54,8 +53,8 @@ vi.mock('../../src/lib/api', async () => ({
           programs: { $post: programPost },
           members: { $get: membersGet },
           agents: { $get: agentsGet },
+          statuses: (await import('./blank-template-routes')).emptyStatusRoutes,
           templates: {
-            $get: templatesGet,
             definitions: (await import('./blank-template-routes')).blankTemplateRoutes,
           },
         },
@@ -129,7 +128,7 @@ beforeEach(() => {
   programPost.mockReset();
   membersGet.mockReset().mockResolvedValue(jsonResponse(true, { items: MEMBERS }));
   agentsGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
-  templatesGet.mockReset().mockResolvedValue(jsonResponse(true, { items: [] }));
+  offerTemplates();
   createObjectState.current = {
     request: null,
     closeCreate: vi.fn(),
@@ -250,28 +249,6 @@ function renderGlobalProgram({
   return { client, closeCreate, onCreated };
 }
 
-/** Make a Program template fixture for selected-person and no-team filtering. */
-function programTemplate(
-  name: string,
-  scope: 'organization' | 'personal' | 'team',
-  ownerActorId: string | null,
-  teamId: string | null,
-) {
-  return {
-    id: `${name.replaceAll(' ', '_')}_id`,
-    organizationId: ORG_ID,
-    targetType: 'program',
-    name,
-    description: null,
-    scope,
-    ownerActorId,
-    teamId,
-    payload: { targetType: 'program' },
-    isSeed: false,
-    createdAt: '2026-01-01T00:00:00Z',
-  };
-}
-
 describe('CreateProgramDialog — visibility picker', () => {
   it('states empty program properties as current values', () => {
     renderGlobalProgram();
@@ -280,20 +257,16 @@ describe('CreateProgramDialog — visibility picker', () => {
     expect(screen.getByText('Health')).toBeVisible();
   });
 
-  it('renders Workspace, Owner, then Start from template above the title without a duplicate Owner', async () => {
-    templatesGet.mockResolvedValue(
-      jsonResponse(true, {
-        items: [
-          programTemplate('My program', 'personal', OWNER_ID, null),
-          programTemplate('Team program', 'team', OWNER_ID, 'TEAM0000000000000000000005'),
-        ],
-      }),
+  it('leads with the destination and the name, then offers the templates it can use', async () => {
+    offerTemplates(
+      { name: 'My program', scope: 'personal' },
+      { name: 'Team program', scope: 'team', teamId: 'TEAM0000000000000000000005' },
     );
     renderGlobalProgram();
 
     const workspace = screen.getByRole('combobox', { name: 'Workspace' });
     const owner = screen.getByRole('button', { name: /Owner/ });
-    const template = await screen.findByRole('button', { name: 'Start from template' });
+    const template = await screen.findByRole('button', { name: 'Blank work' });
     const title = screen.getByLabelText('Program name');
 
     expect(

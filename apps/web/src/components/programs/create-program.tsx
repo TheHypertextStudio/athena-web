@@ -1,5 +1,5 @@
 'use client';
-import { ComposerTemplateRow } from '@/components/composer/composer-template-row';
+import { ComposerTemplateProperty } from '@/components/composer/composer-template-property';
 import { useBlueprintCreationReview } from '@/components/composer/use-blueprint-creation-review';
 import { useProgramWorkspaceReset } from './use-program-workspace-reset';
 import { completeNamedWork } from '@/components/composer/complete-named-work';
@@ -41,7 +41,7 @@ import { api } from '@/lib/api';
 import { ComposerShell } from '@/components/composer/composer-shell';
 import { useComposerContinuation } from '@/components/composer/use-composer-continuation';
 import { useComposerDraft } from '@/components/composer/use-composer-draft';
-import { useComposerTemplateContribution } from '@/components/composer/use-template-contribution';
+import { useComposerTemplate } from '@/components/composer/use-template-contribution';
 import { withComposerReset } from '@/components/composer/reset-on-open';
 import { useResumeDraft } from '@/components/create-object/use-resume-draft';
 import { completeCreateObject } from '@/components/create-object/create-object-completion';
@@ -171,13 +171,13 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
     onDraftIdChange,
     options,
   });
-  const templateContribution = useComposerTemplateContribution<ProgramDraft>({
+  const templatePicker = useComposerTemplate<ProgramDraft>({
     kind: 'program',
     selection: draft,
     orgId,
     open,
     destinationReady,
-    host: globalCreation,
+    hosted: globalCreation !== undefined,
     contextualDefaultsApply: contextualRequestDefaultsApply,
     defaultTemplateId,
     resumeDraftId,
@@ -269,12 +269,6 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
     <ComposerShell
       open={open}
       onOpenChange={onOpenChange}
-      leadingFields={
-        <ComposerTemplateRow
-          selection={templateContribution.selection}
-          review={blueprintReview.dialog}
-        />
-      }
       heading={`New ${programNounLower}`}
       propertyAriaLabel={`${programNoun} properties`}
       contextRow={
@@ -324,7 +318,6 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
         setField('description', next);
       }}
       bodyPlaceholder="Add a description"
-      bodyContributions={[templateContribution]}
       mentionOrgId={orgId}
       error={error ?? globalCreation?.loadError ?? null}
       drafts={persistence.controls}
@@ -335,6 +328,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
       onSubmit={() => void submit(continuation.createMore)}
       submitLabel={`Create ${programNoun}`}
     >
+      <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <ProgramComposerPickers
         orgId={orgId}
         actorOptions={options.actorOptions}

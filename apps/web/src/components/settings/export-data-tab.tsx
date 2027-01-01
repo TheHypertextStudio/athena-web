@@ -113,7 +113,7 @@ export function ExportDataTab({ focusedExportId }: ExportDataTabProps): JSX.Elem
       <div className="flex flex-col gap-2">
         <p className="text-on-surface-variant text-body-medium max-w-prose">
           Create a downloadable ZIP file of the Docket data you choose. Exporting does not delete
-          anything. Docket captures the selected data when it prepares your export.
+          anything. Docket captures the selected data while preparing your export.
         </p>
         {focusedExportQ.isError ? (
           <FailureNotice title="That export is no longer available. Create a new export below." />

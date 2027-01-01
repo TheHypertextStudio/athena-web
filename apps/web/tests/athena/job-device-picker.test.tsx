@@ -125,7 +125,7 @@ describe('work waiting for its computer', () => {
     renderWork(waitingWork());
 
     expect(
-      await screen.findByText('Mac Studio is offline. Athena is waiting for it.'),
+      await screen.findByText('Athena is waiting because Mac Studio is offline.'),
     ).toBeVisible();
     fireEvent.click(await screen.findByRole('button', { name: 'Send to MacBook Air' }));
     await waitFor(() => {
@@ -140,7 +140,7 @@ describe('work waiting for its computer', () => {
     computers([STUDIO]);
     renderWork(waitingWork());
 
-    await screen.findByText('Mac Studio is offline. Athena is waiting for it.');
+    await screen.findByText('Athena is waiting because Mac Studio is offline.');
     await waitFor(() => {
       expect(devicesGet).toHaveBeenCalled();
     });

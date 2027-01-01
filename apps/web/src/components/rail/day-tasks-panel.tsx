@@ -171,7 +171,7 @@ export default function DayTasksPanel(): JSX.Element {
         ) : plan.length === 0 ? (
           <div className="bg-surface-container-low text-on-surface-variant text-body-medium flex flex-col gap-1 rounded-lg p-4">
             <span className="text-on-surface font-emphasis">Nothing planned for today.</span>
-            <span>Tasks due today land here — drag one onto the calendar to timebox it.</span>
+            <span>Tasks due today appear here. Drag a task onto the calendar to block time.</span>
           </div>
         ) : (
           <ul className="flex flex-col gap-2">

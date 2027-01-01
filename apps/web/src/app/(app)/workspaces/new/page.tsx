@@ -78,7 +78,7 @@ export default function NewWorkspacePage(): JSX.Element {
           Create a workspace
         </h1>
         <p className="text-on-surface-variant text-body-large max-w-xl text-balance">
-          Give your team a shared home for its projects, tasks, and day-to-day work.
+          Give your team one shared place for projects, tasks, and day-to-day work.
         </p>
       </div>
 

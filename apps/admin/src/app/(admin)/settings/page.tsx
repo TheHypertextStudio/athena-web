@@ -37,14 +37,14 @@ const CONTROLS: readonly ControlPresentation[] = [
     id: 'lattice-polling-enabled',
     label: 'Collect results from Lattice runtimes',
     description:
-      'Athena checks on work it already sent and records the results. Turn this off to leave that work waiting until you turn it back on.',
+      'Athena checks on previously sent work and records the results. Turn this off to leave that work waiting until this setting is on again.',
   },
   {
     field: 'serviceProbesEnabled',
     id: 'service-probes-enabled',
     label: 'Check service health on a schedule',
     description:
-      'Docket checks each service every five minutes and records what it found. Turn this off to stop checking; the status board then reports the last verdicts it has and says how old they are.',
+      'Docket checks each service every five minutes and records the results. Turn this off to stop checking. The status board then shows the last results and how old each one is.',
   },
 ];
 

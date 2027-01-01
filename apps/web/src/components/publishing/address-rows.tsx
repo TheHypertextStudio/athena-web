@@ -38,7 +38,7 @@ import {
 const VERIFY_FAILURE_COPY: Record<string, string> = {
   'lookup-failed': 'We couldn’t find that record yet. DNS changes can take up to an hour.',
   'no-record': 'No Docket verification record was found at that name yet.',
-  'token-mismatch': 'A Docket record is there, but it carries a different code.',
+  'token-mismatch': 'A Docket record exists with a different code.',
 };
 
 /** Indent that lines a row's disclosed content up with the address above it. */
@@ -441,8 +441,8 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
         <div className={`flex flex-col gap-2 ${ROW_INDENT}`}>
           <Text as="p" token="body-medium" tone="muted">
             {domain.routingRecord
-              ? 'Add both records at your DNS provider. We’ll keep checking until they land.'
-              : 'Add this record at your DNS provider. We’ll keep checking until it lands.'}
+              ? 'Add both records at your DNS provider. We’ll keep checking until both records appear.'
+              : 'Add this record at your DNS provider. We’ll keep checking until the record appears.'}
           </Text>
           <div className="bg-surface-container flex flex-col gap-3 rounded-lg px-3 py-2">
             <DnsRecord record={domain.verificationRecord} />
@@ -496,8 +496,8 @@ export function DomainRow({ orgId, domain, primary }: DomainRowProps): JSX.Eleme
           a "Verified" badge over a silent omission reads as working. */}
       {domain.verified && !domain.routingRecord ? (
         <Text as="p" token="body-medium" tone="muted" className={ROW_INDENT} role="status">
-          Ownership is confirmed, but this deployment has no address to route the domain to yet, so
-          it isn’t serving your pages.
+          Ownership is confirmed, but your pages aren’t live because this deployment has no address
+          for the domain yet.
         </Text>
       ) : null}
 

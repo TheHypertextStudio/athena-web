@@ -219,13 +219,13 @@ export default function StatusesSettingsPage(): JSX.Element {
       entityType: 'program',
       title: programWord,
       one: programOne,
-      description: 'How an ongoing area of work reads, including when it ends.',
+      description: 'How an ongoing area of work reads, active or ended.',
     },
     {
       entityType: 'initiative',
       title: initiativeWord,
       one: initiativeOne,
-      description: 'How a strategic theme reads while it is being pursued.',
+      description: 'How a strategic theme in progress reads.',
     },
   ];
 
@@ -233,7 +233,7 @@ export default function StatusesSettingsPage(): JSX.Element {
   return (
     <SettingsSectionPage
       title="Statuses"
-      description="The states work moves through. Rename them to match how your workspace talks."
+      description="The states work moves through. Rename any status to use your workspace's words."
     >
       {setsQ.isPending ? (
         <Skeleton className="h-[36rem] max-w-3xl rounded-xl" />

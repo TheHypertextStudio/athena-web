@@ -213,7 +213,7 @@ export default function WorkStructureSettingsPage(): JSX.Element {
               Complete parent tasks automatically
             </h3>
             <p className="text-on-surface-variant text-body-medium mt-1">
-              When every subtask is complete or canceled, automatically complete its parent.
+              When every subtask is complete or canceled, automatically complete the parent task.
               Reopening a subtask reopens a parent that this setting completed.
             </p>
           </div>

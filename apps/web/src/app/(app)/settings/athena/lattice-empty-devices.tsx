@@ -47,7 +47,7 @@ export function LatticeEmptyDevices({
         <EmptyState
           icon={Computer}
           title="No computers paired"
-          body="Install Lattice on a computer to pair it here."
+          body="Install Lattice on a computer, then pair the computer here."
           frame="none"
           action={
             <Button asChild variant="secondary">

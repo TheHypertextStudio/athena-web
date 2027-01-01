@@ -164,7 +164,7 @@ export function BroadcastWarning({ recipientCount }: BroadcastWarningProps): JSX
         </Text>
         <Text as="p" token="body-medium" tone="muted">
           {recipientCount === undefined
-            ? 'Create the draft to see how many people this reaches before sending it.'
+            ? 'Create the draft to see the audience size before sending.'
             : `${recipientCount.toLocaleString()} people receive this on the channels you selected.`}
         </Text>
       </Stack>

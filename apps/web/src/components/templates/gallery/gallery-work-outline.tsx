@@ -103,8 +103,8 @@ function RecurringWork({
     >
       <h2 className="text-title-large">Recurring work</h2>
       <p className="text-body-medium text-on-surface-variant">
-        These routines begin when you create a {program} from this template. Each {program} gets its
-        own editable copies.
+        These routines begin when you create a {program} from this template. Each {program} gets
+        separate editable copies.
       </p>
       <ol className="flex min-w-0 flex-col gap-4">
         {definition.defaultSchedules.map((schedule) => {

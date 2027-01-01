@@ -122,7 +122,7 @@ describe('blueprint sample authoring', () => {
     section('Included work');
     expect(screen.getByLabelText('Document')).not.toBeVisible();
     expect(screen.getByText('No included work yet')).toBeVisible();
-    expect(screen.getByText(/A new project can stand on its own/)).toBeVisible();
+    expect(screen.getByText(/A new project can start empty/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /Edit parent/ })).not.toBeInTheDocument();
     section('Review');
     expect(screen.getByRole('button', { name: 'Publish to workspace' })).toBeEnabled();
@@ -346,7 +346,7 @@ describe('blueprint sample authoring', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Parent task' }));
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Child work: Parent task' })).getByRole('button', {
-        name: 'Remove work and its included items',
+        name: 'Remove work and included items',
       }),
     );
     expect(screen.queryByRole('group', { name: /Child work:/ })).not.toBeInTheDocument();

@@ -142,7 +142,7 @@ describe('work structure planning calendar', () => {
     expect(parentCompletion).toHaveAttribute('aria-checked', 'true');
     expect(
       screen.getByText(
-        'When every subtask is complete or canceled, automatically complete its parent. Reopening a subtask reopens a parent that this setting completed.',
+        'When every subtask is complete or canceled, automatically complete the parent task. Reopening a subtask reopens a parent that this setting completed.',
       ),
     ).toBeVisible();
 

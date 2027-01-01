@@ -49,7 +49,7 @@ export const PUBLIC_PROBLEM_RECOVERY: Record<ProblemRecovery, PublicProblemRecov
     href: '/sign-in',
     label: 'Sign in to reconnect',
     instruction:
-      'Sign in, then restart the connection from the client that made this request and approve the additional access it requests.',
+      'Sign in, then restart the connection from the client that made this request and approve the additional access requested.',
   },
   return: {
     href: '/today',

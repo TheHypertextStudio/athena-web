@@ -40,7 +40,7 @@ type MapState = 'loading' | 'ready' | 'failed' | 'selected';
 
 function geolocationErrorCopy(code: number): string {
   if (code === 1) {
-    return 'Location permission is off. Allow it in this browser’s site settings, then try again.';
+    return 'Location permission is off. Allow location in this browser’s site settings, then try again.';
   }
   if (code === 3) return 'This browser did not get a current position in time. Try again.';
   return 'This browser could not determine your current position.';

@@ -64,7 +64,7 @@ export function WorkTemplateFields({
           description={
             form.definition.defaultStatusKey ? (
               <Text token="body-medium">
-                If this status is removed, new work uses its normal starting status.
+                If this status is removed, new work uses the default starting status.
               </Text>
             ) : undefined
           }
@@ -261,7 +261,7 @@ export function WorkTemplatePurposeFields({
           title={form.scope === 'team' ? 'Draft privacy · A team' : 'Draft privacy · Only you'}
         >
           <p className="text-body-medium text-on-surface-variant">
-            Choose who can review the draft. Publishing it for your workspace is a separate action.
+            Choose who can review the draft. Publishing to your workspace is a separate action.
           </p>
           <DraftPrivacyFields form={form} teams={options.teamOptions} />
         </TemplateDisclosure>

@@ -355,7 +355,7 @@ describe('PublishingSettings — custom domain verification state', () => {
     });
 
     const row = addressRow('updates.acme.com');
-    expect(within(row).getByRole('status')).toHaveTextContent(/isn.t serving/i);
+    expect(within(row).getByRole('status')).toHaveTextContent(/aren.t live/i);
   });
 
   it('offers a retry when the automatic re-check of an already-verified domain fails', () => {

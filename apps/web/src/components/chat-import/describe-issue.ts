@@ -12,10 +12,10 @@ const FIELD_NEEDS: Readonly<Record<string, string>> = {
   title: 'needs a title',
   description: 'has a description Docket can’t read',
   parent: 'has a parent Docket can’t read',
-  due: 'needs its due date written as YYYY-MM-DD',
-  estimateMinutes: 'needs its estimate as a whole number of minutes',
-  labels: 'needs its labels as a list of short names',
-  dependsOn: 'needs its dependencies as a list of item ids',
+  due: 'the due date must be written as YYYY-MM-DD',
+  estimateMinutes: 'the estimate must be a whole number of minutes',
+  labels: 'labels must be a list of short names',
+  dependsOn: 'dependencies must be a list of item ids',
   format: 'needs the format line "docket-import/1"',
   items: 'needs a list of items',
   context: 'has a context Docket can’t read',
@@ -25,12 +25,12 @@ const FIELD_NEEDS: Readonly<Record<string, string>> = {
 const RULE_COPY: Readonly<Record<DocketImportRule, (ref: string) => string>> = {
   'repeated-id': (ref) => `another item also uses the id "${ref}"`,
   'project-parent': () => 'a project cannot have a parent',
-  'parent-not-project': (ref) => `its parent "${ref}" is not a project in this import`,
-  'unknown-dependency': (ref) => `no item has the id "${ref}" it depends on`,
+  'parent-not-project': (ref) => `the parent "${ref}" is not a project in this import`,
+  'unknown-dependency': (ref) => `the dependency "${ref}" does not match any item id`,
   'self-dependency': () => 'an item cannot list the same item as a dependency',
   'dependency-kind': (ref) =>
     `"${ref}" is a different kind of item and cannot be a dependency here`,
-  'dependency-cycle': () => 'its dependencies loop back to it',
+  'dependency-cycle': () => 'the dependencies form a loop back to this item',
 };
 
 /** What a reference issue without a rule code needs, by the field it sits under. */

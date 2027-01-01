@@ -210,7 +210,10 @@ describe('PlaceMapPicker', () => {
   });
 
   it.each([
-    [1, 'Location permission is off. Allow it in this browser’s site settings, then try again.'],
+    [
+      1,
+      'Location permission is off. Allow location in this browser’s site settings, then try again.',
+    ],
     [2, 'This browser could not determine your current position.'],
     [3, 'This browser did not get a current position in time. Try again.'],
   ])('preserves geolocation error category %s', async (code, copy) => {

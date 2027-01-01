@@ -40,8 +40,8 @@ export function TemplateTailoringChoices({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <p className="text-body-medium text-on-surface-variant">
-        Choose saved context to guide a private proposal. Athena will use these records; it will not
-        change existing work.
+        Choose saved context to guide a private proposal. Athena will use these records without
+        changing existing work.
       </p>
       <SourceGroups
         conversations={conversations}

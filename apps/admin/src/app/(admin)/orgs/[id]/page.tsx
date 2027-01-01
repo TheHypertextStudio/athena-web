@@ -292,7 +292,7 @@ function ComplimentaryAction({
         label={pending === 'revoke-complimentary' ? 'Revoking…' : 'Revoke complimentary Pro'}
         disabled={disabled}
         title="Revoke complimentary Pro?"
-        description={`${orgName} loses every Pro capability immediately, and nothing restores it automatically. The reason you entered is recorded in the audit log.`}
+        description={`${orgName} loses every Pro capability immediately. Pro is not restored automatically. The reason you entered is recorded in the audit log.`}
         confirmLabel="Revoke complimentary Pro"
         onConfirm={onRevoke}
       />

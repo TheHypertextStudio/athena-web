@@ -219,7 +219,7 @@ function stoppedProgress(detail: PersonalAthenaSessionDetail): string {
   const count = jobChanges(detail).length;
   if (count > 0) return `after ${countLabel(count, 'change')}`;
   const newest = newestActivityLine(detail);
-  return newest ? `at ${newest}` : 'before its first step';
+  return newest ? `at ${newest}` : 'before the first step';
 }
 
 /** What each device failure says after the computer's name. */
@@ -236,7 +236,7 @@ const DEVICE_FAILURE_PREDICATE: Readonly<Record<AthenaDeviceFailureReason, strin
  */
 function deviceFailureLine({ reason, deviceName, waiting }: AthenaDeviceFailureOut): string {
   if (waiting) {
-    return `${deviceName ?? 'The chosen computer'} is offline. Athena is waiting for it.`;
+    return `Athena is waiting because ${deviceName ?? 'the chosen computer'} is offline.`;
   }
   const name = deviceName ?? 'the chosen computer';
   return `Stopped because ${name} ${DEVICE_FAILURE_PREDICATE[reason]}`;
@@ -245,7 +245,7 @@ function deviceFailureLine({ reason, deviceName, waiting }: AthenaDeviceFailureO
 /**
  * A stopped job's line, always concrete: the step that failed, the step that never ran, or how far
  * the work got — "Stopped · Could not set state to In Progress", "Canceled · Did not send the
- * recap", "Stopped after 2 changes", "Canceled before its first step".
+ * recap", "Stopped after 2 changes", "Canceled before the first step".
  */
 function stoppedLine({ detail, summary }: StateLineInput): string {
   const status = detail?.status ?? summary.status;

@@ -239,7 +239,8 @@ function DetailsEditor({
       </Field>
       <ContactRows draft={draft} disabled={busy} onChange={onChange} />
       <Text as="p" token="body-medium" tone="muted">
-        Contact details are for your workspace&apos;s records. Docket never sends to them.
+        Contact details are for your workspace&apos;s records. Docket never sends anything to these
+        contact details.
       </Text>
       {error ? (
         <Text as="p" role="alert" token="body-medium" tone="error">

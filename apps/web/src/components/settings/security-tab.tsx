@@ -120,8 +120,8 @@ function RecoveryCodesSection(): JSX.Element {
           </div>
         ) : (
           <InlineBanner tone="critical" title="No recovery codes">
-            You haven&apos;t set up recovery codes. Without them, losing your passkey means losing
-            access to your account for good.
+            You haven&apos;t set up recovery codes. Without recovery codes, losing your passkey
+            permanently locks you out of your account.
           </InlineBanner>
         )}
 

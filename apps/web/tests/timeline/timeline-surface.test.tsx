@@ -94,7 +94,7 @@ describe('undated rows are rows', () => {
     // instruction in its accessible name whatever the container width has done to the copy.
     expect(
       screen.getAllByRole('button', {
-        name: /not scheduled\. Drag across this row to schedule it\./,
+        name: /not scheduled\. Drag across this row to schedule\./,
       }),
     ).toHaveLength(2);
     expect(screen.getAllByText(/Not scheduled/)).toHaveLength(2);

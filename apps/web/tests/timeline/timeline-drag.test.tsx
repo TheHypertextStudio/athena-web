@@ -202,7 +202,7 @@ describe('a schedule drag says where the object will land', () => {
         />,
       );
       const lane = screen.getByRole('button', {
-        name: /Project undated — not scheduled\. Drag across this row to schedule it\./,
+        name: /Project undated — not scheduled\. Drag across this row to schedule\./,
       });
       // Press 30 days in, then drag out four more days.
       dragBy(lane, PLOT.left + PX_PER_DAY * 30, PX_PER_DAY * 4);

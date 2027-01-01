@@ -701,7 +701,7 @@ function UnscheduledLane({
       type="button"
       aria-label={
         schedulable
-          ? `${label} — ${spokenLabel}. Drag across this row to schedule it.`
+          ? `${label} — ${spokenLabel}. Drag across this row to schedule.`
           : `${label} — ${spokenLabel}.`
       }
       onPointerDown={schedulable ? onPointerDown : undefined}

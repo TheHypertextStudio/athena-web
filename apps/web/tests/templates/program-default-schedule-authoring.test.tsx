@@ -229,7 +229,7 @@ describe('Program reusable recurring work authoring', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move earlier' }));
     expect(screen.queryByRole('list', { name: 'Repeating work outline' })).not.toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Child work outline' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Programs already created keep their schedules/)).toBeVisible();
+    expect(screen.getByText(/Programs already created don’t change schedules/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Back to included work' }));
     const outline = screen.getByRole('list', { name: 'Repeating work outline' });
     expect(
@@ -305,7 +305,7 @@ describe('Program reusable recurring work authoring', () => {
     expect(screen.getByRole('option', { name: 'When this Practice is created' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Template version' }));
     expect(
-      screen.getByText('Each new item uses the latest version available to its Practice.'),
+      screen.getByText('Each new item uses the latest version available to the Practice.'),
     ).toBeVisible();
     section('Review');
     expect(

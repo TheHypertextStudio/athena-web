@@ -76,7 +76,7 @@ export function RelativeRepeatFields({
       <RelativeStart {...{ value, onChange }} />
       <RelativeEnd {...{ value, onChange }} />
       <p className="text-body-medium text-on-surface-variant">
-        These settings apply each time you create a {program}. You can change its repeat schedule
+        These settings apply each time you create a {program}. You can change the repeat schedule
         later.
       </p>
     </fieldset>

@@ -94,7 +94,7 @@ describe('Program mutation invalidation', () => {
     await waitFor(() => {
       expect(presentFailure).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: 'Archive this program to keep its recurring work and run history.',
+          message: 'Archive this program to keep the recurring work and run history.',
           status: 409,
         }),
         expect.anything(),

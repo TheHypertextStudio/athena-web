@@ -272,7 +272,7 @@ describe('NotionMirrorPanel — linked database mappings', () => {
     renderPanel();
 
     expect(await screen.findByText('Review linked Notion mappings')).toBeInTheDocument();
-    expect(screen.getByText(/Project.*won’t be synced until you review it/)).toBeInTheDocument();
+    expect(screen.getByText(/Project.*won’t sync until reviewed/)).toBeInTheDocument();
   });
 });
 

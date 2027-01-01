@@ -173,7 +173,7 @@ export const WORKSPACE_NAVIGATION_DESCRIPTORS: readonly WorkspaceNavigationDescr
   {
     key: 'work-templates',
     label: 'Work templates',
-    description: 'Define the kinds of work your organization does and how they fit together.',
+    description: "Define your organization's kinds of work and how the kinds fit together.",
     aliases: ['templates', 'work definitions', 'blueprints'],
     icon: LayoutTemplate,
     segment: 'work-templates',

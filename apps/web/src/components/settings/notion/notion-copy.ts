@@ -17,7 +17,7 @@ import type {
 
 /** Shown inside the preview disclosure when the databases have been designed but not created. */
 export const EMPTY_DATABASE_HINT =
-  'None of these exist in Notion yet. Customize any of them before you create them, or leave them as they are.';
+  'None of these databases exist in Notion yet. Customize any before creating, or keep the defaults.';
 
 /** The setup card's heading — the one action a fresh Notion connection is waiting on. */
 export const SETUP_TITLE = 'Set up Docket in Notion';
@@ -35,7 +35,7 @@ export const SETUP_BODY =
   'Pick a page in your Notion workspace. Docket builds databases inside that page and keeps the databases current. You can move the databases anywhere in Notion afterwards. Nothing is created until you press Create.';
 
 /** The label above the page picker. */
-export const SETUP_PAGE_LABEL = 'Build them under';
+export const SETUP_PAGE_LABEL = 'Build databases under';
 
 /** The setup card's primary action, and its in-flight form. */
 export const SETUP_ACTION = 'Create in Notion';
@@ -44,7 +44,7 @@ export const SETUP_ACTION_BUSY = 'Creating…';
 
 /** Shown under the button while the provision run is in flight. */
 export const SETUP_RUNNING =
-  'Building your databases and filling them in. This can take a minute for a large workspace — you can leave this page.';
+  'Building and filling your databases. A large workspace can take a minute. You can leave this page.';
 
 /** Shown when a provision run reports a status other than success. */
 export const SETUP_FAILED =
@@ -126,14 +126,14 @@ export const PAGE_CONTENT_PERMISSION_DETAIL =
   'Docket is still syncing properties, but cannot read or replace some page bodies. Reconnect Notion to grant page-content access.';
 
 /** The safe warning when Notion omitted blocks from its Markdown response. */
-export const PAGE_CONTENT_TRUNCATED_TITLE = 'Some Notion page content was kept as it is.';
+export const PAGE_CONTENT_TRUNCATED_TITLE = 'Some Notion page content was left unchanged.';
 /** The outcome of a truncated Markdown response, or of a page Notion would not let Docket replace. */
 export const PAGE_CONTENT_TRUNCATED_DETAIL =
   'Those pages hold blocks or sub-pages Docket can’t copy or replace, so those page bodies stay unchanged. Everything else on those pages still syncs.';
 
 /** The follow-up line on the hub's broken-connection alert, beside {@link RECONNECT_ACTION}. */
 export const CONNECTION_ERROR_DETAIL =
-  'Your designed databases are kept — reconnecting picks up where this left off rather than rebuilding them.';
+  'Your designed databases are saved. Reconnecting resumes syncing without rebuilding the databases.';
 
 /** The hub's repair action. */
 export const RECONNECT_ACTION = 'Reconnect Notion';
@@ -161,7 +161,7 @@ export function ignoredTitle(count: number): string {
  * needs to know what that is still doing — not that they once clicked a button.
  */
 export const IGNORED_DETAIL =
-  'Anything assigned to them in Notion won’t reach Docket. You can change your mind at any time.';
+  'Anything assigned to them in Notion won’t reach Docket. You can change this at any time.';
 
 /** The action that returns a skipped person to the list of decisions still to make. */
 export const UNIGNORE_ACTION = 'Sort out';
@@ -223,7 +223,7 @@ export const CONTAINER_UNKNOWN = 'A page in your Notion workspace';
 
 /** The reassurance beside {@link CONTAINER_LABEL}. */
 export const CONTAINER_NOTE =
-  'Move it anywhere in Notion — Docket keeps up. Deleting it removes the databases.';
+  'You can move this page anywhere in Notion. Deleting the page removes the databases.';
 
 /** The per-row link out to the real Notion database. */
 export const OPEN_IN_NOTION = 'Open in Notion';
@@ -287,7 +287,7 @@ export const REPRESENTATION_CHOICES: readonly RepresentationChoice[] = [
     value: 'notion_person',
     label: 'Notion person',
     detail:
-      'Adds a second column for native @-mentions and notifications, beside the name. Only people with a Notion account in this workspace appear in it.',
+      'Adds a second column for native @-mentions and notifications, beside the name. Only people with a Notion account in this workspace appear in that column.',
   },
   {
     value: 'docket_people_table',
@@ -306,8 +306,8 @@ export const SAMPLE_ROWS_NOTE =
 /** Explains why the projected row count is lower than the workspace's total. */
 export function excludedRowsNote(count: number): string {
   return count === 1
-    ? '1 task is left out because it already syncs to one of your own Notion databases.'
-    : `${String(count)} tasks are left out because they already sync to one of your own Notion databases.`;
+    ? '1 task that already syncs to one of your own Notion databases is left out.'
+    : `${String(count)} tasks that already sync to your own Notion databases are left out.`;
 }
 
 /**

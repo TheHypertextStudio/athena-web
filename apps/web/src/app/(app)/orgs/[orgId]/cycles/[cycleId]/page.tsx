@@ -295,7 +295,7 @@ export default function CycleDetailPage(): JSX.Element {
         <EmptyState
           icon={RefreshCw}
           title={`This ${cycleNounLower} could not be found`}
-          body="It may have been removed, or the link may point somewhere that no longer exists."
+          body={`The ${cycleNounLower} may have been removed, or the link may be out of date.`}
         />
       </PageContainer>
     );
@@ -421,7 +421,7 @@ export default function CycleDetailPage(): JSX.Element {
               <EmptyState
                 icon={RefreshCw}
                 title="Nothing is committed yet"
-                body={`Add the work this ${cycleNounLower} is meant to deliver and it will show up here, grouped by ${projectNoun.toLowerCase()}.`}
+                body={`Add the ${taskNounPlural.toLowerCase()} this ${cycleNounLower} should deliver. Each one appears here, grouped by ${projectNoun.toLowerCase()}.`}
               />
             ) : (
               <TaskTable

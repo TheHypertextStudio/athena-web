@@ -21,7 +21,7 @@ import { type JSX } from 'react';
 
 /** The dial positions, in ascending autonomy, with their human wording. */
 const POSITIONS: readonly { value: ApprovalPolicy; label: string; hint: string }[] = [
-  { value: 'suggest', label: 'Suggest only', hint: 'Lines changes up; you place them' },
+  { value: 'suggest', label: 'Suggest only', hint: 'Proposes changes for you to apply' },
   { value: 'act_with_approval', label: 'Ask first', hint: 'Works, but writes wait for you' },
   { value: 'autonomous', label: 'On her own', hint: 'Applies changes, fully audited' },
 ];
@@ -52,7 +52,7 @@ export function TrustDial({ value, canManage, pending, onChange }: TrustDialProp
     <div className="flex flex-col gap-1">
       <div
         role="radiogroup"
-        aria-label="How much can this agent do on its own?"
+        aria-label="Agent autonomy"
         className="border-outline-variant bg-surface-container inline-flex w-fit items-center gap-0.5 rounded-lg border p-0.5"
       >
         {POSITIONS.map((position) => {

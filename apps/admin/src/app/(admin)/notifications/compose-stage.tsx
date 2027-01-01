@@ -173,8 +173,8 @@ export function ComposeStage({
         </Button>
       </ControlGroup>
       <Text as="p" token="body-medium" tone="muted">
-        Creating a draft does not send anything. It produces the audience estimate and the channel
-        previews you review before sending.
+        Creating a draft does not send anything. Docket prepares an audience estimate and channel
+        previews for you to review before sending.
       </Text>
     </form>
   );

@@ -123,7 +123,7 @@ function DeliveryNote({ deliveryEmail }: DeliveryNoteProps): JSX.Element {
           is ready.{' '}
         </>
       ) : (
-        'It appears below when it’s ready. '
+        'The export appears below when ready.  '
       )}
       Your download stays available for 14 days.
     </p>
@@ -224,8 +224,8 @@ export function ExportRequestForm({
         </p>
         {hasPendingExport ? (
           <p role="status" aria-live="polite" className="text-on-surface-variant text-body-medium">
-            An export is already being prepared. You can leave this page and download it here when
-            it is ready.
+            An export is already being prepared. You can leave this page and download the export
+            here later.
           </p>
         ) : null}
         <div>

@@ -77,7 +77,7 @@ export function LibraryAside({
     <aside aria-label="Item not found" className={`${className} gap-2 p-4`}>
       <h2 className="text-on-surface text-title-small">Item not found</h2>
       <p className="text-on-surface-variant text-body-medium">
-        It was removed, or you do not have access to it.
+        The item was removed, or you do not have access.
       </p>
       <Button variant="secondary" className="self-start" onClick={onClose}>
         Close

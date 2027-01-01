@@ -193,8 +193,8 @@ function MappingsReviewCard({ mappings }: MappingsReviewCardProps): JSX.Element 
           <li key={`${mapping.dataSourceId}:${mapping.property}`} className="px-4 py-3">
             <p className="text-on-surface text-body-medium">{mapping.property}</p>
             <p className="text-on-surface-variant text-body-medium mt-1">
-              {mapping.property} won’t be synced until you review it. Docket only resolves relations
-              that already map to a page in this connection.
+              {mapping.property} won’t sync until reviewed. Docket only resolves relations that
+              already map to a page in this connection.
             </p>
           </li>
         ))}
@@ -230,7 +230,7 @@ export function NotionMirrorPanel({ orgId, canManage }: NotionMirrorPanelProps):
         <EmptyState
           icon={LayoutTemplate}
           title="Notion isn’t connected yet"
-          body="Connect a Notion workspace and Docket can build databases inside it for your work, and keep them current."
+          body="Connect a Notion workspace, and Docket can build up-to-date databases for your work there."
           frame="none"
           action={
             <Button asChild>

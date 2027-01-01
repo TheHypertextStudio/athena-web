@@ -69,7 +69,7 @@ export function GrantOperatorForm(): JSX.Element {
   return (
     <AdminSection
       title="Grant operator access"
-      description="Search for an existing account or paste its user ID to grant a manual staff role."
+      description="Search for an existing account, or paste a user ID, to grant a manual staff role."
     >
       {grant.error ? (
         <QueryErrorBanner error={grant.error} fallback="Could not grant operator access." />

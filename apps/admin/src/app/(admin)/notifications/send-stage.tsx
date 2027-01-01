@@ -92,7 +92,7 @@ export function SendStage({
             label={pendingAction === 'cancel' ? 'Canceling…' : 'Cancel announcement'}
             disabled={disabled}
             title="Cancel this announcement?"
-            description="It will not be sent, and a scheduled send is called off. The draft stays in the list."
+            description="The announcement will not be sent, and any scheduled send is canceled. The draft stays in the list."
             confirmLabel="Cancel announcement"
             onConfirm={onCancel}
           />
@@ -107,12 +107,12 @@ function reachLine(estimate: AdminNotificationEstimate | null): string {
   if (!estimate) return 'No audience estimate yet — create or reselect the announcement.';
   const people = estimate.recipientCount.toLocaleString();
   const noun = estimate.recipientCount === 1 ? 'person receives' : 'people receive';
-  return `${people} ${noun} this on the channels it requested.`;
+  return `${people} ${noun} this announcement on the chosen channels.`;
 }
 
 /** What the confirmation says the send will do. */
 function sendConsequence(estimate: AdminNotificationEstimate | null): string {
-  if (!estimate) return 'This sends the announcement to its audience immediately.';
+  if (!estimate) return 'This sends the announcement immediately.';
   const people = estimate.recipientCount.toLocaleString();
   const noun = estimate.recipientCount === 1 ? 'person' : 'people';
   return `This delivers the announcement to ${people} ${noun} immediately.`;

@@ -178,5 +178,5 @@ function nextReviewInstructions(undone: boolean, consumers: readonly string[]): 
   if (undone)
     return 'Templates already used or edited stay available. Choose starting points to make another copy.';
   if (!consumers.length) return 'Open a saved template to continue setup.';
-  return `${consumers.join(' and ')} ${consumers.length === 1 ? 'uses' : 'use'} this template. Review and share it first.`;
+  return `${consumers.join(' and ')} ${consumers.length === 1 ? 'uses' : 'use'} this template, so review and share this one first.`;
 }

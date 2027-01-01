@@ -71,7 +71,7 @@ function agendaActions(plan: ReadyPlanningController) {
         const next = resizeSession(plan.draft, session, startsAt, endsAt);
         plan.saveSession(next.session, next.draft);
       } catch {
-        plan.setError('This block is too short for its tasks.');
+        plan.setError('The tasks in this block need more time than the block has.');
       }
     },
     onDropTask: (taskId: string, minute: number): void => {

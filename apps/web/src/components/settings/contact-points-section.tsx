@@ -320,8 +320,8 @@ function ContactPointGroup({
                     <p className="text-on-surface-variant text-body-medium">
                       {STATUS_NOTE[point.status]}{' '}
                       {point.status === 'disabled'
-                        ? `Add it again above to resume ${copy.channel} notifications.`
-                        : `Remove it and add it again to resume ${copy.channel} notifications.`}
+                        ? `Add ${point.value} again above to resume ${copy.channel} notifications.`
+                        : `Remove and re-add ${point.value} to resume ${copy.channel} notifications.`}
                     </p>
                   )}
                 </div>
@@ -419,8 +419,8 @@ function ContactPointGroup({
  * Both are recoverable, and both recover the same way, so the row says so.
  */
 const STATUS_NOTE: Partial<Record<ContactPointOut['status'], string>> = {
-  bounced: 'Delivery to this address keeps failing, so Docket stopped sending to it.',
-  unsubscribed: 'You unsubscribed, so Docket stopped sending to it.',
+  bounced: 'Docket stopped sending because delivery to this address keeps failing.',
+  unsubscribed: 'Docket stopped sending because you unsubscribed.',
   disabled: 'Docket does not send here.',
 };
 

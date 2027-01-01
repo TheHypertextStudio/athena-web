@@ -56,7 +56,7 @@ export function ProgramDefaultScheduleEditor(props: {
         </>
       ) : (
         <p className="text-body-medium text-on-surface-variant">
-          Choose a template for the work to repeat. Its included work comes with it.
+          Choose a template for the work to repeat. The template’s included work is added too.
         </p>
       )}
     </section>
@@ -245,7 +245,7 @@ function RoutineVersionField({
       <p className="text-body-medium text-on-surface-variant">
         {selection.kind === 'pinned'
           ? `Keep the selected version${template?.latestVersion?.id === selection.workTypeVersionId ? ` · Version ${template.latestVersion.number}` : ''}.`
-          : `Each new item uses the latest version available to its ${program}.`}
+          : `Each new item uses the latest version available to the ${program}.`}
       </p>
     </TemplateDisclosure>
   );
@@ -298,7 +298,7 @@ function RoutineActions({
         </Button>
       </div>
       <p className="text-body-medium text-on-surface-variant">
-        New {programs} won’t include this repeating work. {programs} already created keep their
+        New {programs} won’t include this repeating work. {programs} already created don’t change
         schedules.
       </p>
     </section>
@@ -338,7 +338,7 @@ function PendingRoutineVersion({
       </Badge>
       <p className="text-body-medium text-on-surface-variant">
         This repeating work will use the template’s first published version. Publish that template
-        before publishing the template that includes it.
+        first, then publish this one.
       </p>
       {template.canEdit ? (
         <Button asChild variant="ghost" className="self-start">

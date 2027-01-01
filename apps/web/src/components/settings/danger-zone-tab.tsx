@@ -113,7 +113,7 @@ export function DangerZoneTab(): JSX.Element {
             },
           }}
         >
-          It will be permanently deleted on{' '}
+          Docket will permanently delete the account on{' '}
           <span className="text-label-large">{formatCalendarDate(status.deleteAfterAt)}</span> (
           {daysUntil(status.deleteAfterAt)} days left). Cancel any time before then to restore
           everything.
@@ -128,8 +128,8 @@ export function DangerZoneTab(): JSX.Element {
             <>
               You&apos;re the only owner of{' '}
               {blockers.length === 1 ? 'a shared workspace' : 'some shared workspaces'} with other
-              members. Transfer ownership (or delete the workspace) so it isn&apos;t left without an
-              owner, then you can delete your account.
+              members. Transfer ownership (or delete the workspace) so every workspace keeps an
+              owner. Then you can delete your account.
             </>
           }
           body="rows"

@@ -373,7 +373,7 @@ describe('cycle detail — panels', () => {
   it('uses the shared empty state when nothing is committed', () => {
     renderPage();
     expect(screen.getByText('Nothing is committed yet')).toBeInTheDocument();
-    expect(screen.getByText(/Add the work this cycle is meant to deliver/)).toBeInTheDocument();
+    expect(screen.getByText(/Add the tasks this cycle should deliver/)).toBeInTheDocument();
   });
 
   it('renders the pace stat tiles once the Pace tab is selected', () => {

@@ -257,7 +257,7 @@ export function WorkspaceGeneralSettings({ orgId }: WorkspaceGeneralSettingsProp
   return (
     <SettingsSectionPage
       title="General"
-      description="Edit how this workspace appears, how its work is named, and its working calendar."
+      description="Edit the workspace’s appearance, work names, and working calendar."
     >
       {workspaceQ.isError ? (
         <QueryLoadFailure title="Workspace settings" query={workspaceQ} />

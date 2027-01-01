@@ -282,7 +282,7 @@ function PortfolioContent({
         <EmptyState
           icon={LayoutGrid}
           title="No roadmap yet"
-          body="Once you have projects in flight, they appear here on one shared timeline."
+          body="Projects in progress appear here on one shared timeline."
         />
       </div>
     );
@@ -293,7 +293,7 @@ function PortfolioContent({
         <EmptyState
           icon={LayoutGrid}
           title="Nothing in flight"
-          body="Once you have projects in flight, they appear here on one shared timeline."
+          body="Projects in progress appear here on one shared timeline."
         />
       </div>
     );

@@ -45,7 +45,7 @@ const STEP_COPY: Readonly<Record<OnboardingStep, StepCopy>> = {
     eyebrow: 'Connect a source',
     title: 'Import existing work',
     subtitle:
-      'Connect your calendar, tasks, issues, or docs to bring work into Docket. Imported records stay linked to their source.',
+      'Connect your calendar, tasks, issues, or docs to bring work into Docket. Imported records stay linked to the original source.',
   },
   schedule: {
     eyebrow: 'Work schedule',
@@ -62,8 +62,7 @@ const STEP_COPY: Readonly<Record<OnboardingStep, StepCopy>> = {
   first_plan: {
     eyebrow: 'Your first day',
     title: 'What matters most today?',
-    subtitle:
-      'Today is your daily focus view. Add a task or two now so it opens ready for you, or jump straight in.',
+    subtitle: 'Today is your daily focus view. Add a task or two now, or start with an empty day.',
   },
   passkey: {
     eyebrow: 'Secure your account',

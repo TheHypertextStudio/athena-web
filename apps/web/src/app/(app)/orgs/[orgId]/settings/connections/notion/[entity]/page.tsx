@@ -53,7 +53,7 @@ export default function NotionTableDesignerPage(): JSX.Element {
   return (
     <SettingsSectionPage
       title={entityLabel(parsed.data)}
-      description="Shape the Notion database Docket will build for this, then review it against your own rows."
+      description="Design the Notion database Docket will build, and preview the table with your own rows."
       parent={parent}
       loading={loading || permissionLoading}
     >

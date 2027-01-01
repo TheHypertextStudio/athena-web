@@ -41,12 +41,12 @@ const ATHENA_MODES: readonly AthenaModeOption[] = [
   {
     mode: 'suggest_only',
     title: 'Suggest only',
-    description: 'Athena proposes plans and waits for you to apply them.',
+    description: 'Athena proposes plans for you to apply.',
   },
   {
     mode: 'ask_before_acting',
     title: 'Ask before acting (Recommended)',
-    description: 'Athena prepares updates and checks with you before applying them.',
+    description: 'Athena prepares updates and applies each one after you approve.',
   },
   {
     mode: 'routine_autonomy',
@@ -89,10 +89,10 @@ export function StepAthena({ value, onChange }: StepAthenaProps): JSX.Element {
       <div
         className="space-y-3"
         role="radiogroup"
-        aria-label="How much should Athena do on its own?"
+        aria-label="How much should Athena do without asking?"
       >
         <Text as="p" token="title-small">
-          How much should Athena do on its own?
+          How much should Athena do without asking?
         </Text>
         <div className="grid gap-3">
           {ATHENA_MODES.map((option) => (

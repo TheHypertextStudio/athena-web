@@ -332,7 +332,7 @@ function DecisionControls({
           label={rejecting ? 'Rejecting…' : 'Reject'}
           disabled={busy || noReason}
           title="Reject this application?"
-          description={`${application.organizationName} is told their application was not approved. The reason you entered is recorded and sent with the decision.`}
+          description={`${application.organizationName} is told that the application was not approved. The reason you entered is recorded and sent with the decision.`}
           confirmLabel="Reject application"
           onConfirm={onReject}
         />
@@ -340,7 +340,7 @@ function DecisionControls({
 
       {preview ? null : (
         <Text as="p" token="body-medium" tone="muted">
-          Approval needs a preview first — it confirms exactly what changes at the provider.
+          Preview before approving. The preview confirms exactly what changes at the provider.
         </Text>
       )}
     </Stack>

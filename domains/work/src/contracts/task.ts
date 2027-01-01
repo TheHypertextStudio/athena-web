@@ -378,6 +378,12 @@ export const TaskOut = z
     autoCompletedBySubtasks: z
       .boolean()
       .describe('Whether the system completed this task after every direct child ended.'),
+    estimate: z
+      .number()
+      .int()
+      .nullable()
+      .optional()
+      .describe('Point estimate on the workspace scale; null when unestimated.'),
     estimateMinutes: z
       .number()
       .int()

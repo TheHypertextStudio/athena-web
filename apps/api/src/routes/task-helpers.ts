@@ -55,6 +55,7 @@ export function toOut(
     parentTaskId: t.parentTaskId,
     templateId: t.templateId,
     autoCompletedBySubtasks: t.autoCompletedBySubtasks,
+    estimate: t.estimate,
     estimateMinutes: t.estimateMinutes,
     startDate: t.startDate?.toISOString() ?? null,
     dueDate: t.dueDate?.toISOString() ?? null,

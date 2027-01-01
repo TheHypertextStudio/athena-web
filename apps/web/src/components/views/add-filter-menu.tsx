@@ -49,7 +49,7 @@ export function AddFilterMenu<T>({
         <Button
           variant={buttonVariant}
           size="sm"
-          className="text-on-surface min-h-10 gap-1.5 px-2.5 @2xl:min-h-8 @2xl:px-3"
+          className="text-on-surface gap-1.5 px-2.5 @2xl:px-3"
           aria-label={
             activeCount > 0 ? `${triggerLabel}, ${String(activeCount)} active` : triggerLabel
           }

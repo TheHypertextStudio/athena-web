@@ -58,6 +58,7 @@ export {
   type ControlSize,
   controlChrome,
   DEFAULT_CONTROL_SIZE,
+  TOUCH_TARGET,
   useControlMetrics,
   useControlSize,
 } from './control';

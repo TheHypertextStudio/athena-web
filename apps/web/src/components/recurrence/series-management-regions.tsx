@@ -52,7 +52,7 @@ export function SeriesManagementHeader({
             {next ? ` · Next ${formatDate(next.scheduledFor)}` : ''}
           </p>
         </div>
-        <div className="flex items-center gap-2 [&_button]:min-h-10">
+        <div className="flex items-center gap-2">
           <SeriesLifecycleActions state={state} locked={locked} />
           {onClose ? (
             <Button
@@ -86,7 +86,7 @@ export function SeriesManagementSchedule({ state, locked }: RegionProps): JSX.El
       as="aside"
       tone="card"
       pad="roomy"
-      className="flex h-fit flex-col gap-4 @2xl:col-start-2 @2xl:row-start-1 [&_button]:min-h-10 [&_input]:min-h-10"
+      className="flex h-fit flex-col gap-4 @2xl:col-start-2 @2xl:row-start-1"
     >
       <div>
         <h2 className="text-title-small text-on-surface">Schedule</h2>
@@ -115,7 +115,7 @@ export function SeriesManagementSchedule({ state, locked }: RegionProps): JSX.El
               ariaLabel="Apply from"
               min={earliestEffectiveFrom}
               triggerVariant="secondary"
-              triggerClassName="min-h-10 w-full justify-between"
+              triggerClassName="w-full justify-between"
               disabled={(locked ?? false) || state.busy || detail.status === 'ended'}
             />
           </div>

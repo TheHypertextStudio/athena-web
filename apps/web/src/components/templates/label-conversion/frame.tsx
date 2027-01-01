@@ -31,7 +31,7 @@ export function ConversionFrame({
           className="flex min-w-0 items-center justify-between gap-2"
         >
           {command.phase === 'ready' && command.review && !command.receipt ? (
-            <Button variant="ghost" className="h-auto min-h-10 px-0" onClick={command.back}>
+            <Button variant="ghost" className="h-auto min-h-8 px-0" onClick={command.back}>
               <ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
               Choose work
             </Button>

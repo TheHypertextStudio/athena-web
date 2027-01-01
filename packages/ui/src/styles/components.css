@@ -83,6 +83,39 @@
 }
 
 /*
+ * A finger needs a 40px target; the control does not need to look 40px tall. On a coarse pointer
+ * this grows what takes the tap, not what is drawn. It sits in the components layer so a control
+ * positioned by a utility (`absolute`, `fixed`) keeps that position.
+ */
+@layer components {
+  @media (pointer: coarse) {
+    .touch-target {
+      position: relative;
+    }
+
+    .touch-target::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+      translate: -50% -50%;
+    }
+
+    /*
+     * Fields still draw 40px on touch, because an input cannot extend its own target. A button on
+     * the same row matches the field, so the two never sit at different heights.
+     */
+    :has(> .field-box, > [data-field]) > .touch-target {
+      min-height: 2.5rem;
+    }
+  }
+}
+
+/*
  * Role-relative inline emphasis. Each MD3 role publishes its emphasized weight (one step heavier)
  * as `--type-emphasis-weight`; `font-emphasis` and <strong> pick it up from the nearest role, so a
  * bold name inside a body-medium sentence gets body-medium-emphasized weight, never an ad hoc one.

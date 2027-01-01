@@ -35,7 +35,7 @@ export default function FocusModeLauncher(): JSX.Element {
     <div className="flex shrink-0 justify-end px-3 pt-2 pb-3">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" controlSize="sm" className="min-h-10">
+          <Button variant="ghost" controlSize="sm">
             <Maximize aria-hidden="true" />
             Focus mode
             <ChevronDown aria-hidden="true" />

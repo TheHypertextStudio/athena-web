@@ -22,7 +22,6 @@ export function ResourceFileUpload({
         type="button"
         variant="ghost"
         size="sm"
-        className="min-h-10"
         disabled={uploading || pending}
         aria-describedby={limitId}
         onClick={() => fileInput.current?.click()}

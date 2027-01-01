@@ -451,7 +451,7 @@ export function ComposerActionRow({
           onClick={() => {
             continuation.onCheckedChange(!continuation.checked);
           }}
-          className="text-on-surface-variant hover:bg-surface-container-high text-label-large coarse:min-h-10 mr-auto inline-flex h-8 items-center gap-2 rounded-md px-2 whitespace-nowrap disabled:opacity-50"
+          className="text-on-surface-variant hover:bg-surface-container-high text-label-large touch-target mr-auto inline-flex h-8 items-center gap-2 rounded-md px-2 whitespace-nowrap disabled:opacity-50"
         >
           <span
             aria-hidden="true"

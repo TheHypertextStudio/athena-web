@@ -56,7 +56,7 @@ export function PlanningSteps({
               disabled={disabled}
               size="sm"
               variant="link"
-              className={`min-h-10 min-w-10 px-1 sm:min-h-8 ${stage === step ? 'text-on-surface' : 'text-on-surface-variant'}`}
+              className={`px-1 ${stage === step ? 'text-on-surface' : 'text-on-surface-variant'}`}
               aria-label={label}
               aria-current={stage === step ? 'step' : undefined}
               onClick={() => {

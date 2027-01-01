@@ -68,7 +68,6 @@ function UnplacedTask({
         <Button
           size="sm"
           variant="secondary"
-          className="min-h-10"
           disabled={Boolean(plan.preview)}
           onClick={() => {
             plan.setEditing({ taskId: task.taskId });
@@ -82,7 +81,6 @@ function UnplacedTask({
               size="sm"
               variant="ghost"
               iconOnly
-              className="min-h-10 min-w-10"
               aria-label={`Actions for unscheduled ${plan.titleFor(task.taskId)}`}
               disabled={Boolean(plan.preview)}
             >

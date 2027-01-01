@@ -111,7 +111,7 @@ function ChangeTrigger({ children }: ChangeTriggerProps): JSX.Element {
       <Button
         variant="ghost"
         size="sm"
-        className="group coarse:min-h-10 text-label-large -ml-2 h-auto min-h-8 max-w-full min-w-0 justify-start gap-2 px-2 text-left whitespace-normal"
+        className="group text-label-large -ml-2 h-auto min-h-8 max-w-full min-w-0 justify-start gap-2 px-2 text-left whitespace-normal"
       >
         <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
         <ChevronDown
@@ -285,7 +285,7 @@ function RelatedDiscussionRowContent({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="group coarse:min-h-10 text-label-medium text-on-surface-variant -ml-2 h-auto min-h-7 justify-start gap-1.5 px-2"
+                  className="group text-label-medium text-on-surface-variant -ml-2 h-auto min-h-7 justify-start gap-1.5 px-2"
                 >
                   <span>{open ? 'Hide excerpt' : 'Show excerpt'}</span>
                   <ChevronDown

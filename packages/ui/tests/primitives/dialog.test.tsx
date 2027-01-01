@@ -188,7 +188,7 @@ describe('Dialog family', () => {
     await screen.findByRole('dialog');
 
     const close = screen.getByRole('button', { name: 'Close' });
-    expect(close).toHaveClass('h-7', 'w-7', 'coarse:h-10', 'coarse:w-10');
+    expect(close).toHaveClass('h-7', 'w-7', 'touch-target');
     expect(close).toHaveClass('[&_svg]:size-4!');
     fireEvent.click(close);
 

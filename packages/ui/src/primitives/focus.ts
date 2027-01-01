@@ -65,4 +65,4 @@ export const focusRingInset =
  * ring's 2px on every side and pads its content back, so nothing moves and the ring shows whole. The
  * container must size itself (no `w-full`) and have 2px free around it.
  */
-export const focusRingRoom = '-m-0.5 p-0.5' as const;
+export const focusRingRoom = '-m-0.5 p-0.5 coarse:-my-1.5 coarse:py-1.5' as const;

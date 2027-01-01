@@ -99,7 +99,7 @@ export function TemplatePublicationReadiness({
           <Button
             asChild
             variant="secondary"
-            className="coarse:h-auto h-auto min-h-10 max-w-full py-2 whitespace-normal"
+            className="h-auto min-h-8 max-w-full py-1 whitespace-normal"
           >
             <Link
               href={`${workTemplateHref(orgId)}/${item.id}?section=review${parentId ? `&returnTo=${parentId}${parentContext}` : ''}`}

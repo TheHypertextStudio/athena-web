@@ -341,7 +341,7 @@ function PendingRoutineVersion({
         before publishing the template that includes it.
       </p>
       {template.canEdit ? (
-        <Button asChild variant="ghost" className="min-h-10 self-start">
+        <Button asChild variant="ghost" className="self-start">
           <Link
             navigation="activity"
             href={`${workTemplateHref(orgId, `/${template.id}`)}?section=review${parentTemplateId ? `&returnTo=${parentTemplateId}${parentContext}` : ''}`}

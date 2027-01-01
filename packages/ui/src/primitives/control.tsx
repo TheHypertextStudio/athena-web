@@ -31,14 +31,15 @@
  * | `lg` | 36px   | 14px      | 8px | 18px | `label-large`  | `body-medium`    | dialog + settings form fields, menu rows |
  * | `xl` | 40px   | 16px      | 8px | 20px | `label-large`  | `body-large`     | primary dialog actions, the global search field |
  *
- * ## The 40px floor on a coarse pointer
+ * ## Touch targets on a coarse pointer
  *
- * Every control renders at least 40px tall on a coarse pointer. The craft rubric's a11y gate
- * requires a 40px touch target on mobile, and the settings form step is 36px — so a 40px
- * touch target on mobile, and the settings form step is 36px — so *every* field, every primary
- * action and the dialog's own close button failed it, along with every 32px `sm` button beside
- * them. That is not a settings defect; it is the scale being a mouse scale, and a phone reading it
- * as one.
+ * A control looks the same height with a finger as with a mouse. What grows is the area that
+ * takes the tap: buttons and menu triggers carry {@link TOUCH_TARGET}, which extends the
+ * tappable area to at least 40px without drawing anything. Raising the visible box instead made
+ * every dropdown and menu button on a phone as tall as a primary action.
+ *
+ * Fields are the exception. An `<input>` or `<select>` cannot own a pseudo-element, so its box is
+ * its target and it still renders 40px tall on a coarse pointer (see {@link COARSE_FLOOR}).
  *
  * `coarse` is a `pointer: coarse` variant rather than a width breakpoint on purpose: the thing
  * that needs a bigger target is a finger, and a narrow window on a laptop still has a mouse.
@@ -354,23 +355,24 @@ export function useControlMetrics(explicit?: ControlSize): ControlMetrics {
 }
 
 /**
- * The minimum a control may render at on a coarse pointer.
+ * Extends a control's tappable area to at least 40px on a coarse pointer, leaving its box alone.
  *
  * @remarks
- * Applied by the chrome builders rather than written into the four steps it raises, so the metrics
- * table stays one token per field — several callers and the design-contract test read
- * `height`/`minHeight` as single class names.
+ * The rule lives in `styles/components.css`. It positions the control and draws an empty
+ * pseudo-element centred on it, so a control that sets `overflow-hidden` clips the extension.
+ */
+export const TOUCH_TARGET = 'touch-target' as const;
+
+/**
+ * The height a field renders at on a coarse pointer.
  *
- * Exported because fields do not go through {@link controlChrome}: `fieldSurface` reads the same
- * metrics directly, and a floor that only one of the two builders applied would leave every text
- * input at 36px while the button beside it grew to 40.
- *
- * `xl` is already 40px, so the floor is a no-op there and is applied unconditionally.
+ * @remarks
+ * For boxes that cannot use {@link TOUCH_TARGET}: text inputs, textareas, and selects, plus the
+ * segments of `ExclusiveChoice`, whose scrolling track would clip an extended target.
  */
 export const COARSE_FLOOR = {
   fixed: 'coarse:h-10',
   growable: 'coarse:min-h-10',
-  width: 'coarse:w-10',
 } as const;
 
 /**
@@ -398,15 +400,14 @@ export function controlChrome(
   const metrics = CONTROL[size];
   return cn(
     'inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors select-none',
-    options?.growable === true
-      ? cn(metrics.minHeight, COARSE_FLOOR.growable)
-      : cn(metrics.height, COARSE_FLOOR.fixed),
-    options?.iconOnly === true ? cn(metrics.width, COARSE_FLOOR.width, 'px-0') : metrics.paddingX,
+    options?.growable === true ? metrics.minHeight : metrics.height,
+    options?.iconOnly === true ? cn(metrics.width, 'px-0') : metrics.paddingX,
     metrics.gap,
     CONTROL_RADIUS,
     typeClass(metrics.labelToken),
     metrics.iconApply,
     '[&_svg]:shrink-0 [&_svg]:pointer-events-none',
     'disabled:pointer-events-none disabled:opacity-50',
+    TOUCH_TARGET,
   );
 }

@@ -81,7 +81,7 @@ export default function AgendaHeader(): JSX.Element {
             ariaLabel="Agenda date"
             today={today}
             triggerVariant="ghost"
-            triggerClassName="text-title-small min-h-10 min-w-0 justify-start px-0"
+            triggerClassName="text-title-small min-w-0 justify-start px-0"
           />
         </div>
         <AgendaDisplayMenu />

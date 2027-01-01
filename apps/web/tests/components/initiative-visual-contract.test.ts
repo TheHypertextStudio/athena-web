@@ -212,7 +212,7 @@ describe('Initiative visual contract', () => {
     expect(overview).not.toContain('max-w-7xl flex-col gap-6');
   });
 
-  it('keeps icon-only Initiative controls at least 40px and uses a 48px detail glyph', () => {
+  it('gives icon-only Initiative controls a 40px target and uses a 48px detail glyph', () => {
     const workPage = source(workPagePath);
     const detail = source(detailPath);
     const picker = source(iconPickerPath);
@@ -226,8 +226,7 @@ describe('Initiative visual contract', () => {
     expect(button).toContain("icon: 'xl'");
     expect(control).toMatch(/xl:\s*\{[^}]*height: 'h-10'/);
     expect(control).toMatch(/xl:\s*\{[^}]*width: 'w-10'/);
-    expect(control).toContain("fixed: 'coarse:h-10'");
-    expect(control).toContain("width: 'coarse:w-10'");
+    expect(control).toContain("TOUCH_TARGET = 'touch-target'");
     expect(dialog).toContain("controlChrome('sm', { iconOnly: true })");
     expect(PAGE_COPY.initiative.icon).toBe(Target);
     expect(picker).toContain('props.size ?? 32');

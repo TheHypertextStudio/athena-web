@@ -68,7 +68,6 @@ function RowActions({ resource, actions }: RowActionsProps): JSX.Element {
         type="button"
         variant="ghost"
         size="icon"
-        className="min-h-10 min-w-10"
         aria-label={`Edit ${resource.title}`}
         disabled={actions.busy}
         onClick={() => {
@@ -81,7 +80,6 @@ function RowActions({ resource, actions }: RowActionsProps): JSX.Element {
         type="button"
         variant="ghost"
         size="icon"
-        className="min-h-10 min-w-10"
         aria-label={`Remove ${resource.title}`}
         disabled={actions.busy}
         onClick={() => {

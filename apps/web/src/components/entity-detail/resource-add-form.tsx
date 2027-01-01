@@ -55,7 +55,7 @@ export function ResourceAddForm({ pending, onAdd }: ResourceAddFormProps): JSX.E
       <div className="grid gap-3 @2xl:col-span-2">
         <ResourceDetailsFields value={details} onChange={setDetails} disabled={pending} />
       </div>
-      <Button type="submit" size="sm" className="min-h-10 w-fit" disabled={pending || !ready}>
+      <Button type="submit" size="sm" className="w-fit" disabled={pending || !ready}>
         Add
       </Button>
     </form>

@@ -13,7 +13,7 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
 
 <DocketLayout
   title="About — Docket"
-  description="Why Docket brings fast, opinionated work structure beyond engineering, builds in personal daily planning, and prepares teams for AI-assisted work."
+  description="Where work is heading as people and AI agents share it, and why Docket gives every team one opinionated structure to plan, execute, monitor, and build on that work."
   path="about/"
 >
   <section class="subpage-hero about-hero wrap" aria-labelledby="about-title">
@@ -21,15 +21,16 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
       <p class="legal-eyebrow">About Docket</p>
       <h1 id="about-title">Why we are building one shared record for plans, days, and time.</h1>
       <p class="lead">
-        Fast, opinionated work structure for every team, paired with personal daily planning.
+        People and AI agents will plan, execute, monitor, and build on work in one structure. Docket
+        is that structure for every team.
       </p>
     </div>
     <nav class="about-chapters" aria-label="Chapters">
       <ol class="about-chapters-list">
         <li>
-          <a href="#why-work-broke-apart">
+          <a href="#where-work-is-heading">
             <span class="about-chapter-num">I.</span>{' '}
-            <span class="about-chapter-title">Why work broke apart</span>
+            <span class="about-chapter-title">Where work is heading</span>
           </a>
         </li>
         <li>
@@ -56,31 +57,35 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
 
   <section
     class="subpage-band about-band about-band-essay"
-    id="why-work-broke-apart"
+    id="where-work-is-heading"
     aria-labelledby="act-1-title"
   >
     <div class="wrap">
       <div class="about-essay-stack">
         <div class="about-essay-head">
-          <h2 id="act-1-title">Why work broke apart</h2>
+          <h2 id="act-1-title">Where work is heading</h2>
         </div>
         <div class="about-essay-prose">
           <p class="about-lead-paragraph">
-            Most work software copied the physical office instead of rethinking it. Filing cabinets
-            became docs, ticket trays became trackers, wall calendars became scheduling apps, and
-            punch cards became timesheets.
+            Work software is converging on one structure. Goals break into projects, projects break
+            into tasks, and every task has an owner, a state, and a time when someone will do it.
           </p>
           <p>
-            Software engineering broke out of that pattern with fast, opinionated tools like Linear,
-            while the rest of the company stayed behind. Engineering lives in Linear or Jira,
-            marketing runs launches in Asana or Notion, operations tracks renewals in spreadsheets,
-            and everyone else stitches the gaps together in chat. Anyone working across teams opens
-            four tools just to follow one release, then copies their own slice into a personal
-            calendar and to-do app every morning.
+            This started before AI. Trackers added documents and roadmaps. Documents added tasks and
+            databases. Spreadsheets added boards and timelines. Open any of them today and you find
+            the same objects in the same few views.
           </p>
           <p>
-            So every week, people rewrite goals as checklists, move dates by hand, and guess how
-            long things took.
+            AI makes that structure necessary. An agent can write the code, the brief, or the
+            follow-up, but first it needs to know what the work is for, what finished means, and who
+            decides. The person reviewing it needs the same facts. As more work starts with an
+            instruction and ends with a review, the screen people keep open all day will be the one
+            that holds the plan.
+          </p>
+          <p>
+            Most companies still keep that plan in pieces. Engineering uses Linear or Jira,
+            marketing uses Asana or Notion, operations uses spreadsheets, and each person’s day sits
+            in a separate calendar. An agent working in one of those tools sees only its part.
           </p>
         </div>
       </div>
@@ -97,21 +102,22 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
       <div class="about-essay-head">
         <h2 id="act-2-title">Our product philosophy</h2>
         <p>
-          Tools like Linear showed what happens when work software stays fast and opinionated. We
-          are bringing that same hierarchy of initiatives, projects, cycles, and tasks to every team
-          and discipline.
+          Docket is opinionated because we expect every team, and every agent working with it, to
+          need this structure. Linear showed how good it can be for software teams. We are building
+          it for everyone else too.
         </p>
       </div>
 
       <div class="about-split-feature">
         <div class="about-split-copy">
-          <h3>Isolated organizations, one personal day</h3>
-          <p>Team boards show projects. They don’t help you plan your day.</p>
+          <h3>Separate organizations, one day</h3>
           <p>
-            Most operators, founders, and contributors work across more than one commitment in the
-            same day: a company, a nonprofit, or personal work alongside team projects. Docket keeps
-            each organization separate, and puts everything assigned to you in one daily plan. Your
-            estimates and your recorded hours are kept apart.
+            Many people work for a company, a nonprofit, and themselves in the same week. In Docket,
+            each organization keeps its own members, tools, and terms.
+          </p>
+          <p>
+            The tasks assigned to you in all of them appear in one daily plan, next to your
+            calendar. The time you expected and the time you recorded are kept apart.
           </p>
         </div>
         <AboutIllustration variant="altitudes" />
@@ -121,57 +127,91 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
         <div class="about-choices-intro">
           <h3>Why we are opinionated</h3>
           <p>
-            Most tools tangle two separate questions: what kind of effort a piece of work is, and
-            when someone intends to do it. That puts fake deadlines on ongoing operations and forces
-            non-engineering teams into either rigid sprint trackers or blank databases they have to
-            maintain themselves.
+            A blank database lets every team invent its own structure. That works while people are
+            the only readers, because they can ask each other what a column means. Agents now read
+            the plan, act on it, and report back into it, so it has to mean the same thing in every
+            team.
+          </p>
+          <p>
+            Docket fixes the parts that carry meaning. A project ends, and an ongoing program does
+            not. A deadline is a promise to someone, and a scheduled time is when you intend to
+            work. An estimate is never counted as time spent. Every change records who made it, a
+            person or an agent. What you call things, and the templates you start from, stay yours.
           </p>
         </div>
 
+        <dl class="about-jobs">
+          <div class="about-job">
+            <dt>Plan</dt>
+            <dd>
+              Goals become projects and tasks, and the tasks you choose become a day that fits your
+              hours.
+            </dd>
+          </div>
+          <div class="about-job">
+            <dt>Execute</dt>
+            <dd>People and agents take on the same tasks and read the same brief.</dd>
+          </div>
+          <div class="about-job">
+            <dt>Monitor</dt>
+            <dd>
+              Progress comes from the work itself, so you can check it without asking anyone for a
+              status report.
+            </dd>
+          </div>
+          <div class="about-job">
+            <dt>Build on it</dt>
+            <dd>
+              Finished work keeps its decisions, files, and recorded hours, ready for whoever plans
+              next.
+            </dd>
+          </div>
+        </dl>
+
         <div class="about-choices">
           <div class="about-choices-head" aria-hidden="true">
-            <span>What most tools do</span>
-            <span>What Docket does</span>
+            <span>Most tools</span>
+            <span>Docket</span>
           </div>
           <dl class="about-choices-list">
             <div class="about-choice-row">
               <dt>
-                <span class="about-choice-kicker">What most tools do</span>
-                Fast trackers locked inside engineering with per-seat fees
+                <span class="about-choice-kicker">Most tools</span>
+                The fast, well-structured tools are made for engineering teams.
               </dt>
               <dd>
-                <span class="about-choice-kicker">What Docket does</span>
-                Shared hierarchy and speed across every team, in flat team bands
+                <span class="about-choice-kicker">Docket</span>
+                Every team uses the same goals, projects, and tasks.
               </dd>
             </div>
             <div class="about-choice-row">
               <dt>
-                <span class="about-choice-kicker">What most tools do</span>
-                Blank database canvases teams must build and maintain
+                <span class="about-choice-kicker">Most tools</span>
+                Other teams get an empty database and design their own columns.
               </dt>
               <dd>
-                <span class="about-choice-kicker">What Docket does</span>
-                Opinionated core primitives with configurable vocabulary and presets
+                <span class="about-choice-kicker">Docket</span>
+                The structure is already there, and you can rename its parts.
               </dd>
             </div>
             <div class="about-choice-row">
               <dt>
-                <span class="about-choice-kicker">What most tools do</span>
-                Deadlines bolted onto ongoing work
+                <span class="about-choice-kicker">Most tools</span>
+                Work that never ends, such as support, gets a due date anyway.
               </dt>
               <dd>
-                <span class="about-choice-kicker">What Docket does</span>
-                Bounded projects with finish lines, separate from ongoing programs
+                <span class="about-choice-kicker">Docket</span>
+                Ongoing work is a program. Only projects have to finish.
               </dd>
             </div>
             <div class="about-choice-row">
               <dt>
-                <span class="about-choice-kicker">What most tools do</span>
-                Team boards detached from calendars and finite workdays
+                <span class="about-choice-kicker">Most tools</span>
+                Your tasks and your calendar are in separate apps.
               </dt>
               <dd>
-                <span class="about-choice-kicker">What Docket does</span>
-                Separate organizations, one daily plan, and your real hours
+                <span class="about-choice-kicker">Docket</span>
+                Your tasks and your calendar are in one daily plan.
               </dd>
             </div>
           </dl>
@@ -189,8 +229,8 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
       <div class="about-essay-head">
         <h2 id="act-3-title">How AI changes work</h2>
         <p>
-          When agents draft briefs, write code, and run follow-ups overnight, the morning job shifts
-          from typing updates to reviewing proposals and deciding what ships.
+          You can give an agent a task the way you give one to a teammate. You write down what
+          finished means, and you check the result.
         </p>
       </div>
 
@@ -198,31 +238,30 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
 
       <div class="about-ai-columns">
         <div class="about-ai-col">
-          <h3>The work record comes before the chat</h3>
+          <h3>Giving work to an agent</h3>
           <p>
-            Decisions made in chat are hard to find later. Docket puts the structured record first
-            so people and connected assistants work from the same briefs, deadlines, and
-            permissions. When Docket drafts a morning schedule or an assistant proposes edits to a
-            project, nothing changes your commitments until a person confirms it.
+            Connect your own assistant and it can take the next open task it is allowed to work on.
+            It reads the brief on the task, so you don’t have to explain the work again in a chat.
+          </p>
+          <p>
+            When it stops, it posts a summary on the task. Then it marks the task done, asks you to
+            review it, or asks the question it needs answered.
           </p>
         </div>
-        {
-          siteEnv.aboutAthenaEnabled && (
-            <div class="about-ai-col">
-              <h3>Docket and Athena</h3>
-              <p>
-                Docket stays agent-agnostic and works with your team or your own connected assistants.
-                Alongside it, we build <a href={siteEnv.siblingUrl}>Athena</a>, a digital chief of staff
-                that reads Docket’s record to prepare briefings, weigh competing priorities, and draft
-                follow-up.
-              </p>
-              <p>
-                Athena is open by invite during early access and included with Docket Pro and Docket for
-                Teams at launch.
-              </p>
-            </div>
-          )
-        }
+        {siteEnv.aboutAthenaEnabled && (
+          <div class="about-ai-col">
+            <h3>Athena</h3>
+            <p>
+              <a href={siteEnv.siblingUrl}>Athena</a> is the assistant we make. It prepares
+              briefings before meetings, recommends what needs your attention, and drafts follow-up
+              for you to approve. You can use Docket without it.
+            </p>
+            <p>
+              Athena is open by invite during early access and will be included with Docket Pro and
+              Docket for Teams at launch.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   </section>
@@ -241,8 +280,9 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
           <div class="about-studio-copy">
             <p>Hypertext Studio is an independent software studio based in Las Vegas.</p>
             <p>
-              We build and run {siteEnv.aboutAthenaEnabled ? 'Docket and Athena' : 'Docket'} ourselves.
-              We don’t run ads or sell your data, and you can export your records at any time.
+              We build and run {siteEnv.aboutAthenaEnabled ? 'Docket and Athena' : 'Docket'}{' '}
+              ourselves. We don’t run ads or sell your data, and you can export your records at any
+              time.
             </p>
           </div>
 

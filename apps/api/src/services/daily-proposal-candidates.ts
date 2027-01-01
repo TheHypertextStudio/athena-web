@@ -5,6 +5,7 @@ import type { ProposalCandidate } from '@docket/planning/daily-proposal';
 import type { Interval } from '@docket/planning/intervals';
 import { and, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { timed, type StageTimes } from '../lib/stage-timing';
 import { resolveResourceAccess, resourceAccessKey } from '../permissions/resource-access';
 import { visibleProjectNames } from '../routes/daily-plan-day-read';
 import { topologicalOrder, type DependencyEdge } from './scheduling/day-planner';
@@ -27,6 +28,8 @@ export interface ProposalWorkInput {
   readonly draft: DailyPlanSnapshot | null;
   readonly dayEnd: Date;
   readonly now: Date;
+  /** Where to record how long each read took. */
+  readonly times?: StageTimes | undefined;
 }
 
 /** Everything a proposal reads about the person's open work. */
@@ -231,17 +234,22 @@ function blockersByTask(edges: readonly DependencyEdge[]): Map<string, string[]>
 
 /** Read the open work the person selected, was assigned or created, and can see. */
 export async function loadProposalWork(input: ProposalWorkInput): Promise<ProposalWork> {
-  const { selectedIds, openWork } = await workScope(input);
+  const times = input.times ?? {};
+  const { selectedIds, openWork } = await timed(times, 'scopeMs', workScope(input));
   if (openWork === null)
     return { rows: [], selectedIds, edges: [], projectNames: new Map(), history: new Map() };
   const [rows, edges, actuals] = await Promise.all([
-    db.select(candidateColumns).from(task).where(openWork),
-    loadBlockers(openWork),
-    loadActuals(db, input.hubId, new Date(input.now.getTime() - 120 * 86_400_000)),
+    timed(times, 'rowsMs', Promise.resolve(db.select(candidateColumns).from(task).where(openWork))),
+    timed(times, 'edgesMs', loadBlockers(openWork)),
+    timed(
+      times,
+      'actualsMs',
+      loadActuals(db, input.hubId, new Date(input.now.getTime() - 120 * 86_400_000)),
+    ),
   ]);
   const [eligible, projectNames] = await Promise.all([
-    visibleCandidates(rows, input, selectedIds),
-    visibleProjectNames(input.userId, rows),
+    timed(times, 'accessMs', visibleCandidates(rows, input, selectedIds)),
+    timed(times, 'projectsMs', visibleProjectNames(input.userId, rows)),
   ]);
   const eligibleIds = new Set(eligible.map((row) => row.id));
   return {

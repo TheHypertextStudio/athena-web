@@ -15,6 +15,7 @@ import {
 } from '../services/daily-proposal-candidates';
 import { restoreLegacyTimeboxes } from '../services/daily-proposal-legacy';
 import { loadSchedulingPreferences } from '../services/scheduling/repository';
+import { timed, type StageTimes } from '../lib/stage-timing';
 import { buildAgendaPayload } from './calendar-shared';
 import { loadRecordedDayWork } from './daily-plan-work';
 
@@ -188,16 +189,8 @@ function existingSnapshot(input: BuildProposalInput): DailyPlanSnapshot | null {
 /** A proposal slower than this logs where the time went. */
 const SLOW_PROPOSAL_MILLIS = 1_000;
 
-/** Time one read of a proposal, so a slow answer can say which read it waited for. */
-async function timed<T>(times: Record<string, number>, name: string, read: Promise<T>): Promise<T> {
-  const started = performance.now();
-  const value = await read;
-  times[name] = Math.round(performance.now() - started);
-  return value;
-}
-
 /** Log a slow proposal's stages and size. It holds no ids, titles or dates. */
-function reportSlowProposal(started: number, times: Record<string, number>, tasks: number): void {
+function reportSlowProposal(started: number, times: StageTimes, tasks: number): void {
   const totalMs = Math.round(performance.now() - started);
   if (totalMs >= SLOW_PROPOSAL_MILLIS)
     console.warn('[daily-plan] slow proposal', { totalMs, tasks, ...times });
@@ -212,7 +205,7 @@ interface ProposalFactsInput {
 }
 
 /** Read the day's hours, recorded work, calendar and open work, all at once. */
-async function readProposalFacts(input: ProposalFactsInput, times: Record<string, number>) {
+async function readProposalFacts(input: ProposalFactsInput, times: StageTimes) {
   const { userId, hubId, date } = input;
   const { timezone } = await timed(times, 'preferencesMs', loadSchedulingPreferences(db, hubId));
   const dayStart = instantAt(date, 0, timezone);
@@ -220,8 +213,13 @@ async function readProposalFacts(input: ProposalFactsInput, times: Record<string
   const [availability, actual, agenda, work] = await Promise.all([
     timed(times, 'availabilityMs', loadProposalAvailability({ ...input, timezone })),
     timed(times, 'recordedMs', loadRecordedDayWork(hubId, dayStart, dayEnd)),
-    timed(times, 'agendaMs', buildAgendaPayload(userId, { date, dayStart, dayEnd })),
-    timed(times, 'workMs', loadProposalWork({ ...input, dayEnd })),
+    timed(
+      times,
+      'agendaMs',
+      // Only calendar events block time; the planned work is already in the draft.
+      buildAgendaPayload(userId, { date, dayStart, dayEnd, includeTaskTimeboxes: false }),
+    ),
+    timed(times, 'workMs', loadProposalWork({ ...input, dayEnd, times })),
   ]);
   return { dayStart, dayEnd, availability, actual, agenda, work };
 }
@@ -235,12 +233,14 @@ export async function buildDailyProposal(
     throw new ConflictError('The planning draft changed before proposing');
   const now = new Date(Math.ceil(Date.now() / 60_000) * 60_000);
   const started = performance.now();
-  const times: Record<string, number> = {};
+  const cpuStarted = process.cpuUsage();
+  const times: StageTimes = {};
   const existing = existingSnapshot(input);
   const { dayStart, dayEnd, availability, actual, agenda, work } = await readProposalFacts(
     { ...input, draft: existing, now },
     times,
   );
+  const readsDone = performance.now();
   let draft: DailyPlanSnapshot = existing ?? {
     date: input.date,
     finishAt: availability.finishAt,
@@ -290,6 +290,10 @@ export async function buildDailyProposal(
       ? { maxPlannedMinutes: input.maxPlannedMinutes }
       : {}),
   });
+  times['computeMs'] = Math.round(performance.now() - readsDone);
+  // The whole process's processor time while this ran, so a wait can be told from work.
+  const cpu = process.cpuUsage(cpuStarted);
+  times['cpuMs'] = Math.round((cpu.user + cpu.system) / 1_000);
   reportSlowProposal(started, times, candidates.length);
   return {
     ...result,

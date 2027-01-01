@@ -176,6 +176,8 @@ export async function buildAgendaPayload(
     dayStart?: Date;
     dayEnd?: Date;
     includeGoogleCalendar?: boolean | undefined;
+    /** Pass false when only calendar events are wanted, to skip reading the day's planned work. */
+    includeTaskTimeboxes?: boolean | undefined;
     connectionIds?: readonly string[] | undefined;
     calendarIds?: readonly string[] | undefined;
   },
@@ -184,7 +186,7 @@ export async function buildAgendaPayload(
   const end = options.dayEnd ?? new Date(start.getTime() + 24 * 60 * 60_000);
 
   const [taskEntries, eventEntries] = await Promise.all([
-    loadPlannedAgendaEntries(userId, options.date),
+    options.includeTaskTimeboxes === false ? [] : loadPlannedAgendaEntries(userId, options.date),
     options.includeGoogleCalendar === false
       ? []
       : loadCalendarEntriesOrNone(userId, start, end, options),

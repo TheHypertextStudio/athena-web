@@ -8,7 +8,7 @@
  */
 import { relations } from 'drizzle-orm';
 
-import { user } from './schema/auth';
+import { account, session, user } from './schema/auth';
 import {
   calendarItem,
   calendarItemRelation,
@@ -33,6 +33,22 @@ import {
   recurrenceSeriesRevision,
 } from './schema/recurrence';
 import { project, task } from './schema/work';
+
+/** Session → its user. Better Auth reads both together for every signed-in request. */
+export const sessionRelations = relations(session, ({ one }) => ({
+  user: one(user, { fields: [session.userId], references: [user.id] }),
+}));
+
+/** Account → its user. */
+export const accountRelations = relations(account, ({ one }) => ({
+  user: one(user, { fields: [account.userId], references: [user.id] }),
+}));
+
+/** User → its sessions and linked accounts. */
+export const userRelations = relations(user, ({ many }) => ({
+  sessions: many(session),
+  accounts: many(account),
+}));
 
 /** Organization → its actors, teams, projects, tasks. */
 export const organizationRelations = relations(organization, ({ many }) => ({

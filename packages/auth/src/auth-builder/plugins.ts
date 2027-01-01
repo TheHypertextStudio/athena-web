@@ -54,7 +54,11 @@ function configuredDocketOAuthProvider(e: AuthEnv): BetterAuthPlugin[] {
   return [
     // The provider requires the JWT plugin because Docket verifies access tokens locally at each
     // protected resource. Discovery and RFC 9207 authorization responses use the API auth mount.
-    jwt({ jwt: { issuer } }),
+    //
+    // `disableSettingJwtHeader`: the plugin otherwise reads the signing key and signs a token on
+    // every session lookup, to send a `set-auth-jwt` header that no Docket client reads. Tokens are
+    // still issued by the token endpoints.
+    jwt({ jwt: { issuer }, disableSettingJwtHeader: true }),
     createDocketOAuthProvider(
       {
         loginPage: e.OIDC_LOGIN_PAGE_URL,

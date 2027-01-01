@@ -35,11 +35,13 @@ export { SECURITY_EVENTS_WEBHOOK_BASE_PATH };
 const GOOGLE_RISC_PROFILE = createGoogleRiscProfile();
 const verifiersByCacheKey = new Map<string, SecurityEventTokenVerifier>();
 
+/** The settings that say which Google client ids a security event may be addressed to. */
 export interface DocketSecurityEventEnv {
   readonly GOOGLE_CLIENT_ID?: string | undefined;
   readonly GOOGLE_RISC_CLIENT_IDS?: string | undefined;
 }
 
+/** One received event, recorded so that a repeat delivery is recognized. */
 export interface DocketSecurityEventClaimRecord {
   providerId: string;
   jti: string;
@@ -48,11 +50,13 @@ export interface DocketSecurityEventClaimRecord {
   expiresAtMs: number;
 }
 
+/** A linked provider account and the person who owns it. */
 export interface DocketSecurityEventAccountRow {
   id: string;
   userId: string;
 }
 
+/** A linked provider account with its refresh token as stored. */
 export interface DocketSecurityEventRefreshTokenRow {
   id: string;
   userId: string;
@@ -60,6 +64,7 @@ export interface DocketSecurityEventRefreshTokenRow {
   refreshToken: string;
 }
 
+/** The reads and writes that handling a security event needs. */
 export interface DocketSecurityEventStore {
   claimEvent(record: DocketSecurityEventClaimRecord): Promise<boolean>;
   releaseEvent(providerId: string, jti: string): Promise<void>;
@@ -247,6 +252,13 @@ export function signInProviderOf(context: SignInRequestContext | null | undefine
   return typeof source === 'string' ? source : null;
 }
 
+/**
+ * Whether a security event turned off sign-in for one provider identity.
+ *
+ * @param providerId - The external provider, such as `google`.
+ * @param providerSubject - The provider's own id for the person.
+ * @returns `true` while sign-in with that identity is off.
+ */
 export async function isProviderIdentityDisabled(
   providerId: string,
   providerSubject: string,
@@ -264,6 +276,13 @@ export async function isProviderIdentityDisabled(
   return row?.disabled === true;
 }
 
+/**
+ * Whether a security event turned off sign-in for any account a person linked from one provider.
+ *
+ * @param userId - The Docket user.
+ * @param providerId - The external provider, such as `google`.
+ * @returns `true` while at least one of those identities is off.
+ */
 export async function isUserProviderDisabled(userId: string, providerId: string): Promise<boolean> {
   const [row] = await db
     .select({ subject: identityProviderSecurityState.providerSubject })
@@ -286,6 +305,7 @@ export async function isUserProviderDisabled(userId: string, providerId: string)
   return row !== undefined;
 }
 
+/** What handling an event needs from its caller, and the parts a test can replace. */
 export interface DocketSecurityEventOptions {
   /** Turn a stored refresh token back into the value the provider issued. */
   readStoredToken: (stored: string) => Promise<string>;
@@ -294,6 +314,15 @@ export interface DocketSecurityEventOptions {
   now?: () => number;
 }
 
+/**
+ * Answer a provider's security event request and act on the events it carries.
+ *
+ * @param providerId - The provider named in the webhook path.
+ * @param request - The provider's request, holding a signed security event token.
+ * @param env - The client ids the token may be addressed to.
+ * @param options - The stored-token reader, and replacements for the verifier, store, and clock.
+ * @returns the response for the provider, which is a 404 for a provider Docket does not handle.
+ */
 export async function handleDocketSecurityEvent(
   providerId: string,
   request: Request,

@@ -204,7 +204,9 @@ test('Library finds, groups, explains, and downloads a file at desktop and phone
   await expect(page.getByRole('grid', { name: 'Library resources' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: INITIATIVE_NAME })).toBeVisible();
   await expect(page.getByRole('link', { name: OFFSCREEN_FILE_NAME })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Display · Work context' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Display, grouped by Work context' }),
+  ).toBeVisible();
 
   const search = page.getByRole('searchbox', { name: 'Search the Library' });
   await page.keyboard.press('ControlOrMeta+f');
@@ -265,7 +267,7 @@ test('Library finds, groups, explains, and downloads a file at desktop and phone
 
   await search.fill('');
   await expect(page.getByRole('grid', { name: 'Library resources' })).toBeVisible();
-  await page.getByRole('button', { name: 'Display · Work context' }).click();
+  await page.getByRole('button', { name: 'Display, grouped by Work context' }).click();
   await page.getByRole('menuitemradio', { name: 'Source' }).click();
   await expect(page).toHaveURL(/(?:\?|&)group=provider(?:&|$)/);
   await expect(
@@ -281,7 +283,7 @@ test('Library finds, groups, explains, and downloads a file at desktop and phone
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Add filter' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Display · Source' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Display, grouped by Source' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

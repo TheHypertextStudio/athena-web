@@ -35,9 +35,8 @@ describe('FilterToolbar display trigger', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: /Display · Work context/ })).toHaveAttribute(
-      'aria-label',
-      'Display · Work context',
-    );
+    expect(
+      screen.getByRole('button', { name: /Display, grouped by Work context/ }),
+    ).toHaveAttribute('aria-label', 'Display, grouped by Work context');
   });
 });

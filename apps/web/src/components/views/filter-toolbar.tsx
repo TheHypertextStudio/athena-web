@@ -176,12 +176,12 @@ export function FilterToolbar<T>({
                 variant={buttonVariant}
                 size="sm"
                 className="min-h-10 gap-1.5 @2xl:min-h-8"
-                aria-label={activeGroupLabel ? `Display · ${activeGroupLabel}` : 'Display'}
+                aria-label={
+                  activeGroupLabel ? `Display, grouped by ${activeGroupLabel}` : 'Display'
+                }
               >
                 <TuneRounded className="size-4" aria-hidden="true" />
-                <span className="hidden @2xl:inline">
-                  {activeGroupLabel ? `Display · ${activeGroupLabel}` : 'Display'}
-                </span>
+                <DisplayTriggerText group={activeGroupLabel} />
                 <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -260,6 +260,27 @@ export function FilterToolbar<T>({
 
       <ActiveFilterChips filters={state.filters} catalog={catalog} onRemove={removeFilter} />
     </div>
+  );
+}
+
+/** Props for {@link DisplayTriggerText}. */
+interface DisplayTriggerTextProps {
+  /** The active grouping's label, or `undefined` without a grouping. */
+  readonly group: string | undefined;
+}
+
+/**
+ * The Display button's words, with the active grouping in a quieter color beside them.
+ *
+ * @param props - The {@link DisplayTriggerTextProps}.
+ * @returns the words, which are hidden in narrow containers.
+ */
+function DisplayTriggerText({ group }: DisplayTriggerTextProps): JSX.Element {
+  return (
+    <>
+      <span className="hidden @2xl:inline">Display</span>
+      {group ? <span className="text-on-surface-variant hidden @2xl:inline">{group}</span> : null}
+    </>
   );
 }
 

@@ -1056,9 +1056,9 @@ The API receives Google's security events at `/webhooks/security-events/google` 
 addressed to `GOOGLE_CLIENT_ID`, or to the comma-separated `GOOGLE_RISC_CLIENT_IDS` when set. Google
 sends nothing until the endpoint is registered as the project's event stream: enable the RISC API in
 the Google Cloud project, create a service account with the RISC Configuration Admin role, and
-register `https://api.clearthedocket.com/webhooks/security-events/google`. Follow
-[Google's guide](https://developers.google.com/identity/protocols/risc). There is no script for this
-yet.
+register `https://api.clearthedocket.com/webhooks/security-events/google`.
+[Register a product for Google's security alerts](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/guides/google-security-alerts.md)
+has the script that checks and registers it.
 
 ### Native Google Sign-In
 

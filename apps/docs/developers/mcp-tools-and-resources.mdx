@@ -27,32 +27,35 @@ or move work on its own.
 
 ### Dependency graphs
 
-Use `view_work_graph` for remaining work, what blocks it, and what it blocks. Pass the person's own
-words in `about`:
+Use `view_work_graph` for remaining work, blockers, and work that depends on a selected item. Pass
+`orgId` and a typed scope, for example:
 
 ```json
-{ "about": "launching the mobile app" }
+{
+  "orgId": "<workspace-id>",
+  "scope": { "kind": "project", "id": "<project-id>" }
+}
 ```
 
-`about` matches the name of an initiative, program, project or task in any workspace the caller belongs
-to. Pass `scope` with a `kind` and an `id` instead when you know them, and `orgId` to stay in one
-workspace.
+Scopes can be a task, project, program, or initiative. Optional `focus` uses a `kind:id` work key.
+`expanded` contains container keys, and `completion` accepts `collapsed` (the default), `all`, or
+`remaining`. The app offers Remaining work and All work. Completed and canceled work have separate
+counts; connected work outside the selected scope provides context without changing its totals.
 
-The other fields change what is shown:
+MCP Apps clients render `ui://docket/work-graph`: a compact conversation answer opens into a spatial
+explorer with project groups, search, selection details, and a relationship-list alternative. The
+same graph opens from work-detail apps and lists scoped to one project. Search finds authorized
+work across collapsed groups, completion display and pages; choosing a result reveals and frames
+it. Back restores the previous view. Selection updates context without starting a turn; Ask in chat
+sends an explicit question.
 
-- `show` is `remaining` by default. `all` adds completed and canceled work.
-- `filters` narrows by a field, such as `{ "field": "assignee", "values": ["me"] }`. Values are names or
-  IDs, and `not` leaves them out instead.
-- `groupBy` divides the graph by a field, such as `team`, `status` or `milestone`.
-- `search` keeps tasks with those words in their title.
-- `focus` opens on one task or project, and `level` sets how far to zoom in.
-
-The answer has counts, the tasks nothing blocks, the blocked tasks with what blocks them, and the
-projects in the order they can be worked through. Clients that show MCP Apps also show
-`ui://docket/work-graph`, a graph the person can zoom, filter and explore.
-
-The tool requires `work:read`, checks access on every call and never changes work. Only dependencies
-recorded in Docket are known, so a task with no blocker listed may still not be ready to start.
+Supply `display` (`inline` or `fullscreen`) and a coarse `viewport` (`portrait`, `square`, or
+`landscape`) when requesting geometry directly. The app negotiates the actual host display mode and
+retains an inline explorer when expansion is unavailable. Expanded scenes contain at most 200 work
+items, with 100-child pages for large containers and explicit continuation. Authorized scope totals
+remain separate from displayed counts. The structured snapshot and text summary also work in clients
+without app rendering. Reads require `work:read` and check current access before returning work or
+counts. Recorded visible dependencies do not establish that an item is ready to start.
 
 ### Daily workload
 

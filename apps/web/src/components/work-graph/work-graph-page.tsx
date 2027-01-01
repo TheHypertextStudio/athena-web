@@ -197,6 +197,7 @@ function Details({
           selectedId={selectedId}
           lookups={state.lookups}
           canEdit={state.people.canEdit}
+          sheet={bottom}
           writes={writes}
           onSelect={onSelect}
           onFocus={state.focusTaskId === selectedId ? null : focus}

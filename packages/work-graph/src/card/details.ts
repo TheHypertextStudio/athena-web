@@ -6,7 +6,7 @@ import type { WorkGraphCardData } from '../card-data';
 import { taskFacts } from '../facts';
 import { progressText } from '../labels';
 import { boxNeighbours, type GraphBoxInfo } from '../model';
-import { factLine } from './fact-line';
+import { type CardFact, factGrid } from './fact-line';
 import type { CardHost } from './host';
 import { progressBar } from './map-labels';
 import type { CardScene } from './state';
@@ -59,9 +59,8 @@ function list(input: DetailsInput, label: string, items: readonly Item[]): HTMLE
 const taskItems = (host: CardHost, tasks: readonly WorkGraphTask[]): readonly Item[] =>
   tasks.map(({ id, title, category }) => ({ id, title, glyph: host.stateGlyph(category) }));
 
-function heading({ host, onSelect }: DetailsInput, title: string, glyph: Node | null): HTMLElement {
+function heading({ host, onSelect }: DetailsInput, title: string): HTMLElement {
   const head = host.el('div', 'wg-details-head');
-  if (glyph !== null) head.append(glyph);
   const name = host.el('h2', 'wg-details-title', title);
   name.tabIndex = -1;
   const close = host.iconOnly('close', 'Close details', () => {
@@ -71,16 +70,18 @@ function heading({ host, onSelect }: DetailsInput, title: string, glyph: Node | 
   return head;
 }
 
-/** What is set on a Task, then its Project and its type. */
-function taskFactList({ host, data, scene }: DetailsInput, task: WorkGraphTask): HTMLElement {
-  const { graph } = data;
-  const project = graph.projects.find((item) => item.id === task.projectId);
-  const type = graph.workTypes.find((item) => item.id === task.workTypeId);
-  const node = host.el('div', 'wg-facts');
-  node.append(factLine(host, task, taskFacts(task, scene.book)));
-  if (project !== undefined) node.append(host.el('span', '', project.name));
-  if (type?.isBase === false) node.append(host.el('span', '', type.name));
-  return node;
+/** What is set on a Task, then its type and its Project. The lists below say what it blocks. */
+function taskFactGrid({ host, data, scene }: DetailsInput, task: WorkGraphTask): HTMLElement {
+  const { projects, workTypes } = data.graph;
+  const project = projects.find((item) => item.id === task.projectId);
+  const type = workTypes.find((item) => item.id === task.workTypeId);
+  const more = (kind: 'project' | 'type', text: string | undefined): readonly CardFact[] =>
+    text === undefined ? [] : [{ key: kind, kind, text, spoken: text }];
+  return factGrid(host, task, [
+    ...taskFacts(task, scene.book).filter(({ kind }) => kind !== 'blocks'),
+    ...more('type', type?.isBase === false ? type.name : undefined),
+    ...more('project', project?.name),
+  ]);
 }
 
 function taskDetails(input: DetailsInput, task: WorkGraphTask): readonly (HTMLElement | null)[] {
@@ -94,8 +95,8 @@ function taskDetails(input: DetailsInput, task: WorkGraphTask): readonly (HTMLEl
   const elsewhere = scene.book.waitingFor(task.id) - blocks.length;
   const related = data.about?.kind === 'task' && data.about.id === task.id;
   return [
-    heading(input, task.title, host.stateGlyph(task.category)),
-    taskFactList(input, task),
+    heading(input, task.title),
+    taskFactGrid(input, task),
     list(input, 'Blocked by', find(scene.model.links.before.get(task.id))),
     list(input, 'Blocks', blocks),
     elsewhere > 0
@@ -149,7 +150,7 @@ function boxDetails(input: DetailsInput, box: GraphBoxInfo): readonly (HTMLEleme
   if (bar !== null) facts.append(bar);
   const scope = scopeOfBox(data, box.id);
   return [
-    heading(input, box.title, null),
+    heading(input, box.title),
     facts,
     list(input, 'Blocked by', near('before')),
     list(input, 'Blocks', near('after')),

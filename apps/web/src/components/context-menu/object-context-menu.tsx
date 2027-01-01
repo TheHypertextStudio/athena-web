@@ -46,6 +46,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
+  useMarkOpener,
 } from '@docket/ui/primitives';
 import {
   createContext,
@@ -67,6 +68,7 @@ import {
   objectKey,
   readObjectActionScope,
   readObjectTarget,
+  OBJECT_PAGE_ATTRIBUTE,
 } from '@/lib/actions/object';
 import { useActionRegistry } from '@/lib/actions/registry-context';
 import { useResolvedActions } from '@/lib/actions/registry-context';
@@ -308,6 +310,8 @@ function ObjectContextMenuSurface({ menu, onClose }: ObjectContextMenuSurfacePro
   const resolveContext = useCallback((): ActionContext => contextForOpenMenu(menu), [menu]);
   const actions = useResolvedActions(resolveContext);
   const heading = describeMenuSubject(menu.objects);
+  // The row or ⋯ button that raised this stays tinted. A whole page's header does not.
+  useMarkOpener(menu.origin?.hasAttribute(OBJECT_PAGE_ATTRIBUTE) ? null : menu.origin);
 
   return (
     <DropdownMenu

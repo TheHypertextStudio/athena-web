@@ -84,6 +84,13 @@ const BUTTON_COLOR: Readonly<Record<ButtonVariant, string>> = {
  *
  * Delete this axis (and {@link LEGACY_BUTTON_SIZE}) once no callsite passes `size`.
  */
+/** Variants that paint a fill at rest; the open-menu look darkens these. See components.css. */
+const BUTTON_FILL: Readonly<Partial<Record<ButtonVariant, 'solid' | 'tonal'>>> = {
+  default: 'solid',
+  secondary: 'tonal',
+  destructive: 'solid',
+};
+
 export type LegacyButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
 /** Legacy size name → control step. Chosen so every existing callsite renders unchanged. */
@@ -188,6 +195,7 @@ export function Button({
   const Comp = asChild ? Slot : 'button';
   return (
     <Comp
+      data-fill={BUTTON_FILL[variant ?? 'default']}
       className={cn(
         controlChrome(step, { iconOnly: square, growable }),
         growable && WRAPPED_LABEL,

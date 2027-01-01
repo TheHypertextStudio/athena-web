@@ -175,3 +175,41 @@
     font-weight: var(--type-emphasis-weight, 500);
   }
 }
+
+/*
+ * A control whose menu, picker or popover is open stays pressed, so a person can see what they
+ * opened. Popup triggers are matched by the ARIA they already carry, so a new one needs nothing.
+ * These rules are unlayered on purpose: they have to beat the control's own resting colour
+ * utilities. The keyboard focus ring is a box-shadow and is left alone.
+ */
+[aria-haspopup][aria-expanded='true']:not(input, textarea, [contenteditable], [data-fill='solid']) {
+  background-color: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* A filled control is already that colour or a stronger one, so it darkens as well. */
+[data-fill][aria-haspopup][aria-expanded='true'],
+[data-chip-variant][data-selected][aria-haspopup][aria-expanded='true'] {
+  background-image: linear-gradient(
+    color-mix(in oklab, currentcolor 16%, transparent),
+    color-mix(in oklab, currentcolor 16%, transparent)
+  );
+}
+
+/* A hover-only trigger must not fade out while the pointer is in its menu. */
+[aria-haspopup][aria-expanded='true'] {
+  opacity: 1;
+}
+
+/*
+ * The row or control that raised a menu without being its ARIA trigger: a right-clicked row, or
+ * the element a picker is anchored to. A tint over its own fill keeps a coloured card readable.
+ */
+[data-menu-open],
+[data-context-trigger][data-state='open'] {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--secondary-container) 75%, transparent),
+    color-mix(in oklab, var(--secondary-container) 75%, transparent)
+  );
+  opacity: 1;
+}

@@ -33,7 +33,7 @@ import {
 } from '@/components/initiatives/initiative-hierarchy-write-coordinator';
 import { selfOrDescendantPredicate } from '@/components/initiatives/hierarchy-dnd';
 import {
-  capturePickerAnchor,
+  usePickerAnchor,
   type InitiativeHierarchyPickerRequest,
 } from '@/components/pickers/picker-overlay';
 import { api } from '@/lib/api';
@@ -287,14 +287,12 @@ export function InitiativeHierarchyPickerOverlay({
     void reconcile(pending);
   }, [reconcile]);
 
-  const capturedAnchor = useRef(
-    capturePickerAnchor(
-      request.anchor ??
-        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null),
-    ),
-  ).current;
+  const capturedAnchor = usePickerAnchor(
+    request.anchor,
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
   const anchorRef = useRef<PopoverVirtualAnchor | null>(capturedAnchor.virtual);
 
   // placeholder: the initiatives this one may be filed under.

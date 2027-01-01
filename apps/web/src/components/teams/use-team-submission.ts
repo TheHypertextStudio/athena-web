@@ -152,6 +152,14 @@ interface TeamRefusal {
   readonly showRefusal: (res: Response) => Promise<void>;
 }
 
+/** Which team holds a key, without saying the noun twice for a team named "Design team". */
+function takenSentence(holder: Pick<TeamOut, 'name' | 'key'>, teamNounLower: string): string {
+  const named = holder.name.toLowerCase().endsWith(teamNounLower)
+    ? holder.name
+    : `${holder.name} ${teamNounLower}`;
+  return `The ${named} already uses ${holder.key}.`;
+}
+
 /** A taken key is the key field's problem; anything else is the dialog's. */
 function useTeamRefusal(orgId: string, key: string, teamNounLower: string): TeamRefusal {
   const [error, setError] = useState<string | null>(null);
@@ -184,8 +192,8 @@ function useTeamRefusal(orgId: string, key: string, teamNounLower: string): Team
   const wanted = refused?.key.trim().toUpperCase();
   const holder = teams.data?.items.find((team) => team.key === wanted);
   const keyError =
-    refused && holder ? `${holder.name} already uses ${holder.key}.` : refused?.reason;
-  return { error, keyError: keyError ?? null, setError, showRefusal };
+    refused && holder ? takenSentence(holder, teamNounLower) : (refused?.reason ?? null);
+  return { error, keyError, setError, showRefusal };
 }
 
 /** The create request, with the optional framing fields left out while blank. */

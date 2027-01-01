@@ -13,9 +13,10 @@ import { FieldError, Switch, TagInput, Textarea } from '@docket/ui/primitives';
 import { type JSX, useId } from 'react';
 
 import type { ComposerSupplementalSection } from '@/components/composer/composer-shell';
+import type { ComposerIdentityDetail } from '@/components/composer/composer-shell-regions';
 import { EntityMetadataItem } from '@/components/views/entity-detail-layout';
 
-/** Props for {@link TeamKeyField}. */
+/** Props for {@link useTeamKeyDetail}. */
 export interface TeamKeyFieldProps {
   readonly value: string;
   /** The singular, vocabulary-skinned team noun, for the field's accessible name. */
@@ -27,20 +28,20 @@ export interface TeamKeyFieldProps {
 }
 
 /**
- * The short prefix that fronts the team's work, at the end of its name's line and drawn like the key
- * on a team card. A refused key turns red, and the reason takes its own line under the name.
+ * The team's key, drawn like the key on a team card: the field goes at the end of the name's line,
+ * and a refused key turns it red, with the reason after the summary.
  */
-export function TeamKeyField({
+export function useTeamKeyDetail({
   value,
   teamNoun,
   disabled,
   error,
   onChange,
-}: TeamKeyFieldProps): JSX.Element {
+}: TeamKeyFieldProps): ComposerIdentityDetail {
   const errorId = useId();
 
-  return (
-    <>
+  return {
+    beside: (
       <TagInput
         aria-label={`${teamNoun} key`}
         aria-describedby={error === null ? undefined : errorId}
@@ -53,13 +54,9 @@ export function TeamKeyField({
           onChange(event.target.value.toUpperCase());
         }}
       />
-      {error === null ? null : (
-        <div className="basis-full text-right">
-          <FieldError id={errorId}>{error}</FieldError>
-        </div>
-      )}
-    </>
-  );
+    ),
+    after: error === null ? null : <FieldError id={errorId}>{error}</FieldError>,
+  };
 }
 
 /** Props for {@link TeamTriageProperty}. */

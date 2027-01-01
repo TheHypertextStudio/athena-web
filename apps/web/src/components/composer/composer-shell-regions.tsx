@@ -20,6 +20,12 @@ import { EntityMetadataRow } from '@/components/views/entity-detail-layout';
 
 import type { ComposerSupplementalSection } from './composer-shell';
 
+/** What a dialog adds to the identity at its top: one thing beside the title, one after the summary. */
+export interface ComposerIdentityDetail {
+  readonly beside: ReactNode;
+  readonly after: ReactNode;
+}
+
 /** Props for the identity fields and optional section switcher above a composer body. */
 interface ComposerIdentityHeaderProps {
   /** Render identity fields inside the host's scrolling body instead of a dialog header. */
@@ -33,7 +39,7 @@ interface ComposerIdentityHeaderProps {
   readonly bodyPlaceholder?: string | undefined;
   readonly leadingFields?: ReactNode | undefined;
   /** An identifying field that belongs with the title, such as a team's key. */
-  readonly titleDetail?: ReactNode | undefined;
+  readonly identityDetail?: ComposerIdentityDetail | undefined;
   readonly editDisabled: boolean;
   readonly title: string;
   readonly onTitleChange: (title: string) => void;
@@ -159,7 +165,7 @@ export function ComposerIdentityHeader({
   legacyContextVisible,
   bodyPlaceholder,
   leadingFields,
-  titleDetail,
+  identityDetail,
   editDisabled,
   title,
   onTitleChange,
@@ -206,7 +212,7 @@ export function ComposerIdentityHeader({
           summaryMaxLength={summaryMaxLength}
           editDisabled={editDisabled}
           titleClassName={hasContextLine ? undefined : cornerRoom}
-          titleDetail={titleDetail}
+          identityDetail={identityDetail}
         />
         <ComposerSectionTabs
           hasSectionSwitcher={hasSectionSwitcher}
@@ -232,7 +238,7 @@ type IdentityFieldsProps = Pick<
   | 'summaryPlaceholder'
   | 'summaryMaxLength'
   | 'editDisabled'
-  | 'titleDetail'
+  | 'identityDetail'
 > & {
   /** Keeps a title that opens the dialog clear of the corner controls. */
   readonly titleClassName?: string | undefined;
@@ -249,7 +255,7 @@ function ComposerDocumentIdentityFields({
   summaryMaxLength,
   editDisabled,
   titleClassName,
-  titleDetail,
+  identityDetail,
 }: IdentityFieldsProps): JSX.Element {
   return (
     <div className="flex flex-col gap-1">
@@ -266,20 +272,26 @@ function ComposerDocumentIdentityFields({
           }}
           className="placeholder:text-on-surface-variant text-on-surface text-headline-small min-w-0 flex-1 bg-transparent outline-none disabled:opacity-50"
         />
-        {titleDetail}
+        {identityDetail?.beside}
       </div>
       {onSummaryChange ? (
-        <input
-          aria-label={summaryPlaceholder ?? 'Summary'}
-          placeholder={summaryPlaceholder}
-          maxLength={summaryMaxLength}
-          value={summary ?? ''}
-          disabled={editDisabled}
-          onChange={(event) => {
-            onSummaryChange(event.target.value);
-          }}
-          className="placeholder:text-on-surface-variant text-on-surface-variant text-body-large w-full bg-transparent outline-none disabled:opacity-50"
-        />
+        // The detail shares the summary's line when both fit. Otherwise it wraps upward, to stay
+        // under the title.
+        <div className="flex flex-wrap-reverse items-center gap-x-3 gap-y-1">
+          <input
+            aria-label={summaryPlaceholder ?? 'Summary'}
+            placeholder={summaryPlaceholder}
+            maxLength={summaryMaxLength}
+            size={Math.max(summary?.length ?? 0, summaryPlaceholder?.length ?? 0)}
+            value={summary ?? ''}
+            disabled={editDisabled}
+            onChange={(event) => {
+              onSummaryChange(event.target.value);
+            }}
+            className="placeholder:text-on-surface-variant text-on-surface-variant text-body-large min-w-0 flex-auto bg-transparent outline-none disabled:opacity-50"
+          />
+          {identityDetail?.after ? <div className="ml-auto">{identityDetail.after}</div> : null}
+        </div>
       ) : null}
     </div>
   );

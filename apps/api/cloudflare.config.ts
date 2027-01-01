@@ -68,7 +68,9 @@ const container = defineContainer({
   image: existingImage
     ? { reference: existingImage }
     : { dockerfile: './cloudflare/Dockerfile', buildContext: './dist' },
-  instanceType: 'basic',
+  // One whole processor with the memory and disk of `basic`. A quarter of one made single requests wait on it, and
+  // processor time is billed by use, so the larger limit costs about the same.
+  instanceType: { vcpu: 1, memoryMib: 1024, diskMb: 4000 },
   maxInstances: 4,
   rollout: {
     stepPercentage: [50, 100],

@@ -29,7 +29,7 @@ export function StaticMarkdown({ value, className }: StaticMarkdownProps): JSX.E
   const tokens = useMemo(() => parsePersistedMarkdown(value), [value]);
   return (
     <div data-static-markdown="" className={cn(STATIC_MARKDOWN_CONTENT_CLASS, className)}>
-      {renderBlocks(tokens)}
+      {renderBlocks(tokens, 'block', { zoomableImages: true })}
     </div>
   );
 }

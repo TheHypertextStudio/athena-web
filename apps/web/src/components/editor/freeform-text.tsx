@@ -52,6 +52,7 @@ import {
 import type { EditorContribution } from './editor-contribution';
 import { ContextualInsert, EmptyDocumentPrompt } from './freeform-editor-overlays';
 import { createMarkdownClipboardExtension } from './markdown-clipboard';
+import { createLinkEmbedExtension } from './link-embed-extension';
 import { MarkdownTableKit } from './markdown-table-extension';
 import { createMediaSlashCommands } from './media-slash-commands';
 import { TaskItem, TaskList } from './checklist-nodes';
@@ -291,7 +292,10 @@ export function FreeformTextEditor({
       // After Markdown: the clipboard extension reads the manager that extension installs.
       createMarkdownClipboardExtension({
         handleImageFiles: (files, position) => insertFiguresRef.current(files, position),
+        handleMediaFiles: (files, position) => insertMediaRef.current(files, position),
       }),
+      // A link alone on its line plays or previews under itself, as it does in posted text.
+      createLinkEmbedExtension(),
       // `showOnlyWhenEditable` (the default) already keeps this silent for the read-only instance
       // below — that one never reaches an empty document anyway, since `FreeformText` renders its
       // own `<p>{emptyText}</p>` instead of mounting an editor over nothing to prompt into.
@@ -359,7 +363,9 @@ export function FreeformTextEditor({
     },
   });
 
-  const figureUploads = useDocumentFigureUploads(editor, images.upload);
+  const figureUploads = useDocumentFigureUploads(editor, images.upload, (files, position) =>
+    insertMediaRef.current(files, position),
+  );
   insertFiguresRef.current = figureUploads.insert;
   const mediaUploads = useDocumentMediaUploads({
     orgId: uploadOrgId,

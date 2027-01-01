@@ -17,14 +17,13 @@ import {
   type DocumentFigure,
   type DocumentMedia,
 } from '@docket/markdown-tree';
-import { formatBytes } from '@docket/ui';
-import { Download, Mic } from '@docket/ui/icons';
-import { Button, Surface } from '@docket/ui/primitives';
+import { Surface } from '@docket/ui/primitives';
 
 import Link from '@/components/docket-link';
-import { fileFormatIcon } from '@/components/library/resource-icon';
 import { resolveApprovedEmbed } from '@/components/library/viewers/embed-registry';
 import { ThirdPartyEmbed } from '@/components/library/viewers/third-party-embed';
+import { MediaBody } from '@/components/media/media-body';
+import { ZoomableImage } from '@/components/media/zoomable-image';
 
 import { MarkdownTable, MarkdownTaskItem, type MarkdownTableCell } from './markdown-block-parts';
 import { StaticCode } from './static-code-block';
@@ -58,6 +57,8 @@ export interface MarkdownRenderOptions {
   readonly resolveImageSource?: (src: string) => string | undefined;
   /** Render ordinary anchors with the browser alone, for a server-only public document. */
   readonly nativeLinks?: boolean;
+  /** Let the reader open a picture at full size. Off where a picture is only part of a preview. */
+  readonly zoomableImages?: boolean;
 }
 
 /** Resolve an image through the caller's stricter policy or the default persisted-Markdown policy. */
@@ -127,53 +128,16 @@ function renderMedia(media: DocumentMedia, key: string, options: MarkdownRenderO
       </p>
     );
   }
-  const extension =
-    /\.([a-z0-9]{1,8})$/i.exec(media.fileName)?.[1]?.toUpperCase() ?? media.kind.toUpperCase();
-  const FileIcon = fileFormatIcon(media.mimeType, media.fileName);
   return (
     <figure key={key} data-docket-media="1" data-media-kind={media.kind} className="my-4">
       <Surface tone="page" shape="small" className="flex flex-col gap-2 p-2.5">
-        {media.kind === 'video' ? (
-          <video
-            controls
-            preload="metadata"
-            src={media.src}
-            aria-label={media.fileName}
-            className="max-h-[60dvh] w-full rounded-md"
-          />
-        ) : media.kind === 'audio' ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-on-surface text-title-small flex items-center gap-2">
-              <Mic aria-hidden className="text-on-surface-variant size-4 shrink-0" />
-              <span className="truncate">{media.fileName}</span>
-            </span>
-            <audio
-              controls
-              preload="metadata"
-              src={media.src}
-              aria-label={media.fileName}
-              className="w-full"
-            />
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <FileIcon aria-hidden className="text-on-surface-variant size-5 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-on-surface text-title-small truncate">{media.fileName}</p>
-                <p className="text-on-surface-variant text-label-medium font-mono tabular-nums">
-                  {extension} · {formatBytes(media.byteSize)}
-                </p>
-              </div>
-            </div>
-            <Button asChild variant="secondary" size="sm">
-              <a href={media.src} download={media.fileName} data-native-navigation="">
-                <Download aria-hidden className="size-4" />
-                Download
-              </a>
-            </Button>
-          </div>
-        )}
+        <MediaBody
+          kind={media.kind}
+          src={media.src}
+          fileName={media.fileName}
+          mimeType={media.mimeType}
+          byteSize={media.byteSize}
+        />
       </Surface>
       {media.caption ? (
         <figcaption className="text-on-surface-variant text-body-medium px-1 pt-2">
@@ -200,7 +164,11 @@ function renderFigure(
       itemScope
       itemType="https://schema.org/ImageObject"
     >
-      <img src={src} alt={figure.decorative ? '' : figure.alt} itemProp="contentUrl" />
+      {options.zoomableImages ? (
+        <ZoomableImage src={src} alt={figure.decorative ? '' : figure.alt} itemProp="contentUrl" />
+      ) : (
+        <img src={src} alt={figure.decorative ? '' : figure.alt} itemProp="contentUrl" />
+      )}
       {hasFigureCaption(figure) ? (
         <figcaption>
           {figure.caption ? <span itemProp="caption">{figure.caption}</span> : null}
@@ -218,7 +186,8 @@ function renderLinkToken(
   options: MarkdownRenderOptions,
 ): ReactNode {
   const href = safeHref(link.href);
-  const content = renderInline(link.tokens, key, options);
+  // A picture inside a link already has a job when pressed, and a control cannot nest in a link.
+  const content = renderInline(link.tokens, key, { ...options, zoomableImages: false });
   if (href === undefined) return <Fragment key={key}>{content}</Fragment>;
   if (options.nativeLinks) {
     return (
@@ -242,6 +211,17 @@ function renderLegacyImageToken(
 ): ReactNode {
   const src = resolvedImageSource(image.href, options);
   if (src === undefined) return <Fragment key={key}>{image.text}</Fragment>;
+  if (options.zoomableImages) {
+    return (
+      <ZoomableImage
+        key={key}
+        src={src}
+        alt={image.text}
+        title={image.title ?? undefined}
+        frameClassName="inline-block"
+      />
+    );
+  }
   return <img key={key} src={src} alt={image.text} title={image.title ?? undefined} />;
 }
 

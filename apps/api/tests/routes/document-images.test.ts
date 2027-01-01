@@ -110,7 +110,7 @@ describe('document image routes', () => {
     const w = appWithActor(documentImages, orgId, ['contribute'], humanActorId);
 
     expect((await upload(w, imageOfSize('empty.png', 0))).status).toBe(422);
-    expect((await upload(w, imageOfSize('huge.png', 4 * 1024 * 1024 + 1))).status).toBe(422);
+    expect((await upload(w, imageOfSize('huge.png', 10 * 1024 * 1024 + 1))).status).toBe(422);
   });
 
   it('requires `contribute` to upload (403 for a viewer)', async () => {

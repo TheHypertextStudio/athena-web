@@ -98,6 +98,7 @@ import { describeScope, OAUTH_SCOPE_ACCESS_LABEL } from '@/lib/oauth-scope-copy'
 import { OAUTH_SCOPE_ICON } from '@/lib/oauth-scope-icons';
 import { accountLabel } from '@/lib/account-label';
 import { resolveSessionStatus } from '@/lib/session-status';
+import { hostOf, returnDestinationFor } from './return-destination';
 
 /** Shown while the session read is still in flight, in place of the account address. */
 
@@ -140,21 +141,6 @@ async function fetchClientMetadata(
 function clientDisplayName(metadata: { name: string } | null): string {
   if (metadata?.name) return metadata.name;
   return UNKNOWN_CLIENT_DISPLAY_NAME;
-}
-
-/** The hostname of an absolute URL, or `null` when the value is absent or unparseable. */
-function hostOf(value: string | null): string | null {
-  if (!value) return null;
-  try {
-    return new URL(value).hostname;
-  } catch {
-    return null;
-  }
-}
-
-/** Whether a callback host refers back to the device running the requesting client. */
-function isLoopbackHost(host: string): boolean {
-  return host === '127.0.0.1' || host === '::1' || host === 'localhost';
 }
 
 /** Up to two initials for a display name, used as the avatar fallback (e.g. "Claude" → "C"). */
@@ -517,7 +503,6 @@ function ConsentPage(): JSX.Element {
   const signature = params.get('sig');
   const clientId = params.get('client_id') ?? '';
   const scopeParam = params.get('scope') ?? '';
-  const returnHost = hostOf(params.get('redirect_uri'));
 
   // `useMemo`, not a plain re-split on every render: `ScopeList`'s own effect depends on this
   // array by reference to know when to re-observe its rows, and a fresh array every render (e.g.
@@ -660,12 +645,7 @@ function ConsentPage(): JSX.Element {
   // in flight, before the session has settled, or while a switch-account sign-out is tearing this
   // tab's session down underneath them. Computed once so the condition isn't duplicated per button.
   const decisionDisabled = pending !== null || !sessionSettled || switchingAccount;
-  const returnDestination =
-    returnHost === null
-      ? null
-      : isLoopbackHost(returnHost)
-        ? `${displayName} on this device`
-        : returnHost;
+  const returnDestination = returnDestinationFor(params.get('redirect_uri'), displayName);
   const errorCopy = error ? CONSENT_ERROR_COPY[error] : null;
 
   return (

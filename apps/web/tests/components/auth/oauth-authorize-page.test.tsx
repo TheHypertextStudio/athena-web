@@ -318,6 +318,30 @@ describe('OAuthAuthorizePage', () => {
       expect(screen.queryByText('127.0.0.1')).toBeNull();
     });
 
+    it.each([
+      ['a host-bearing app scheme', 'raycast%3A%2F%2Fmcp-oauth-callback'],
+      ['a reverse-domain app scheme', 'com.raycast%3A%2Foauth'],
+    ])('names this device for %s', async (_label, redirectUri) => {
+      metadataGet.mockResolvedValue({
+        ok: true,
+        json: async () => ({ name: 'Raycast', icon: null }),
+      });
+      window.history.replaceState(
+        null,
+        '',
+        `/oauth/authorize?sig=abc123&client_id=raycast&redirect_uri=${redirectUri}&scope=work%3Aread`,
+      );
+      useSession.mockReturnValue({
+        data: { user: { email: 'ada@example.com', id: 'user_ada' } },
+        isPending: false,
+        error: null,
+      });
+
+      render(<OAuthAuthorizePage />);
+
+      expect(await screen.findByText('Raycast on this device')).toBeInTheDocument();
+    });
+
     it('does not show an opaque client identifier while metadata loads', () => {
       metadataGet.mockImplementation(() => new Promise<never>(() => undefined));
       window.history.replaceState(

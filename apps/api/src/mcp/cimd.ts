@@ -13,6 +13,7 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
 
+import { isAppSchemeRedirectUri } from '@docket/auth/redirect-uri';
 import { db, oauthClient } from '@docket/db';
 import { sql } from 'drizzle-orm';
 import type { Context, Next } from 'hono';
@@ -96,7 +97,11 @@ function parseRedirectUri(value: string): URL {
   }
   if (url.protocol === 'https:') return url;
   if (url.protocol === 'http:' && isLocalhostRedirectHost(url.hostname)) return url;
-  throw new CimdError('invalid_redirect_uri', 'redirect_uri must use HTTPS or localhost');
+  if (isAppSchemeRedirectUri(url)) return url;
+  throw new CimdError(
+    'invalid_redirect_uri',
+    'redirect_uri must use HTTPS, localhost, or an app’s own URL scheme',
+  );
 }
 
 function ipv4Parts(address: string): readonly number[] | null {

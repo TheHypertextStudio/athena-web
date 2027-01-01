@@ -95,6 +95,37 @@ describe('CIMD client metadata validation', () => {
     });
   });
 
+  it('accepts the app URL schemes Raycast publishes', async () => {
+    const redirectUris = [
+      'com.raycast:/oauth',
+      'com.raycast-x.development:/oauth',
+      'raycast://mcp-oauth-callback',
+      'http://127.0.0.1/callback',
+    ];
+    await expect(
+      cimd.resolveCimdClient(
+        'https://allowed.example/client.json',
+        deps({ client_id: 'https://allowed.example/client.json', redirect_uris: redirectUris }),
+      ),
+    ).resolves.toMatchObject({ redirectUris });
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,hello',
+    'file:///etc/passwd',
+    'ftp://allowed.example/callback',
+    'mailto:someone@allowed.example',
+    'myapp:/callback',
+  ])('rejects %s as a redirect URI', async (redirectUri) => {
+    await expect(
+      cimd.resolveCimdClient(
+        'https://allowed.example/client.json',
+        deps({ client_id: 'https://allowed.example/client.json', redirect_uris: [redirectUri] }),
+      ),
+    ).rejects.toMatchObject({ code: 'invalid_redirect_uri' });
+  });
+
   it('accepts any public HTTPS metadata host without a vendor allowlist', async () => {
     await expect(
       cimd.resolveCimdClient(

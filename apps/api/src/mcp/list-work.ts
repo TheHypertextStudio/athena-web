@@ -40,7 +40,7 @@ import { Priority } from '@docket/work/task-contract';
 import { DateResolution } from '@docket/work/planning-timeframe';
 
 import { ValidationError } from '../error';
-import { taskIsBlockedSql, taskIsBlockingSql } from '../lib/task-blocked';
+import { blockedTaskIdsSql, taskIsBlockingSql } from '../lib/task-blocked';
 import { buildTaskViewFilter, type ViewableTaskParts } from '../routes/task-helpers';
 import { DESCRIPTOR_HINT, resolveDescriptor, resolveOptional } from './descriptors';
 import { entityHref } from './entity-href';
@@ -491,7 +491,9 @@ async function listTasks(
   if (input.unfiled === true) {
     where.push(and(isNull(task.projectId), isNull(task.programId)));
   }
-  if (input.blocked === true) where.push(taskIsBlockedSql(sql`${task.id}`));
+  if (input.blocked === true) {
+    where.push(sql`${task.id} in ${blockedTaskIdsSql([orgId])}`);
+  }
   if (input.blocking === true) where.push(taskIsBlockingSql(sql`${task.id}`));
   if (input.dueBefore !== undefined) where.push(lte(task.dueDate, new Date(input.dueBefore)));
   if (input.dueAfter !== undefined) where.push(gte(task.dueDate, new Date(input.dueAfter)));

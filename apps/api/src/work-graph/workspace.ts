@@ -26,7 +26,7 @@ import type { WorkStatusCategory } from '@docket/work/work-status-contract';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 
-import { taskRowIsBlockedSql } from '../lib/task-blocked';
+import { blockedTaskIdsSql } from '../lib/task-blocked';
 import { loadWorkTemplateDisplays } from '../lib/work-template-identities';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { graphViewableKeys } from './access';
@@ -132,7 +132,7 @@ function readTasks(orgId: string) {
       dueDate: task.dueDate,
       estimate: task.estimate,
       visibility: task.visibility,
-      blocked: sql<boolean>`${taskRowIsBlockedSql()}`,
+      blocked: sql<boolean>`${task.id} in ${blockedTaskIdsSql([orgId])}`,
     })
     .from(task)
     .innerJoin(workStatus, eq(workStatus.id, task.statusId))

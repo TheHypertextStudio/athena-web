@@ -20,58 +20,38 @@ import { task, type Database } from '@docket/db';
 import { inArray, sql, type SQL } from 'drizzle-orm';
 
 /**
- * Whether the Task with the given id is blocked, as a correlated SQL predicate.
- *
- * @param taskId - A Task id column from the surrounding query, qualified by its table or alias.
- */
-export function taskIsBlockedSql(taskId: SQL): SQL {
-  // `lineage` is the Task and the open Tasks above it. `ahead` is everything a blocker waits on,
-  // following both its blockers and its parents, and is only read for a blocker found on a parent.
-  return sql`exists (
-    with recursive lineage(id, parent_task_id, inherited) as (
-      select own.id, own.parent_task_id, false from task own
-      where own.id = ${taskId} and ${isOpen('own')}
-      union
-      select above.id, above.parent_task_id, true
-      from lineage below join task above on above.id = below.parent_task_id
-      where ${isOpen('above')}
-    )
-    select 1 from lineage
-    join task_dependency waits on waits.blocked_task_id = lineage.id
-    join task blocker on blocker.id = waits.blocking_task_id and ${isOpen('blocker')}
-    where not lineage.inherited or not exists (
-      with recursive ahead(id) as (
-        select blocker.id
-        union
-        select step.id from ahead
-        join task waiting on waiting.id = ahead.id
-        cross join lateral (
-          select earlier.id from task_dependency link
-          join task earlier on earlier.id = link.blocking_task_id and ${isOpen('earlier')}
-          where link.blocked_task_id = waiting.id
-          union all
-          select container.id from task container
-          where container.id = waiting.parent_task_id and ${isOpen('container')}
-        ) step
-      )
-      select 1 from ahead where ahead.id = lineage.id
-    )
-  )`;
-}
-
-/**
- * {@link taskIsBlockedSql} for a query that reads `task` itself, and reads many rows of it.
+ * Every blocked Task in the given workspaces, as a subquery of ids: `task.id in (…)`.
  *
  * @remarks
- * A Task with no parent can only be blocked directly, which one join answers. Walking a lineage for
- * each of them took five of the six seconds a 20,000-Task graph needed. Subtasks take the full rule.
+ * The subquery never mentions the surrounding row, so the database works it out once per query. The
+ * same rule asked about one Task at a time took 16 seconds to filter 20,000 Tasks.
+ *
+ * @param orgIds - Workspaces whose Tasks to check.
  */
-export function taskRowIsBlockedSql(): SQL {
-  return sql`case when ${task.parentTaskId} is null then ${isOpen('task')} and exists (
-    select 1 from task_dependency waits
-    join task blocker on blocker.id = waits.blocking_task_id and ${isOpen('blocker')}
-    where waits.blocked_task_id = ${task.id}
-  ) else ${taskIsBlockedSql(sql`${task.id}`)} end`;
+export function blockedTaskIdsSql(orgIds: readonly string[]): SQL {
+  const scope = sql`array[${sql.join(
+    orgIds.map((id) => sql`${id}`),
+    sql`, `,
+  )}]::text[]`;
+  // `waiting` is every open Task with an open blocker. `held` starts from the ones whose blocker
+  // also holds up their subtasks, and walks down through the open subtasks.
+  return sql`(
+    with recursive waiting(id, blocker_id) as materialized (
+      select blocked.id, blocker.id from task_dependency waits
+      join task blocked on blocked.id = waits.blocked_task_id and ${isOpen('blocked')}
+      join task blocker on blocker.id = waits.blocking_task_id and ${isOpen('blocker')}
+      where blocked.organization_id = any(${scope})
+    ), held(id) as (
+      select waiting.id from waiting
+      where exists (
+        select 1 from task child where child.parent_task_id = waiting.id and ${isOpen('child')}
+      ) and not ${waitsOnSql(sql`waiting.blocker_id`, sql`waiting.id`)}
+      union
+      select child.id from held
+      join task child on child.parent_task_id = held.id and ${isOpen('child')}
+    )
+    select id from waiting union select id from held
+  )`;
 }
 
 /**
@@ -92,18 +72,46 @@ export function taskIsBlockingSql(taskId: SQL): SQL {
  * Find which of the given Tasks are blocked.
  *
  * @param reader - Database or open transaction to read through.
+ * @param orgIds - Workspaces the Tasks belong to.
  * @param taskIds - Tasks to check. The caller has already decided who may see them.
  */
 export async function loadBlockedTaskIds(
   reader: Reader,
+  orgIds: readonly string[],
   taskIds: readonly string[],
 ): Promise<Set<string>> {
   if (taskIds.length === 0) return new Set();
   const rows = await reader
     .select({ id: task.id })
     .from(task)
-    .where(sql`${inArray(task.id, [...taskIds])} and ${taskIsBlockedSql(sql`${task.id}`)}`);
+    .where(sql`${inArray(task.id, [...taskIds])} and ${task.id} in ${blockedTaskIdsSql(orgIds)}`);
   return new Set(rows.map((row) => row.id));
+}
+
+/**
+ * Whether one Task waits on another, through any chain of open blockers and open parents.
+ *
+ * @param from - The Task that may be waiting, usually a blocker.
+ * @param target - The Task it may be waiting on.
+ */
+function waitsOnSql(from: SQL, target: SQL): SQL {
+  return sql`exists (
+    with recursive ahead(id) as (
+      select ${from}
+      union
+      select step.id from ahead
+      join task passing on passing.id = ahead.id
+      cross join lateral (
+        select earlier.id from task_dependency link
+        join task earlier on earlier.id = link.blocking_task_id and ${isOpen('earlier')}
+        where link.blocked_task_id = passing.id
+        union all
+        select container.id from task container
+        where container.id = passing.parent_task_id and ${isOpen('container')}
+      ) step
+    )
+    select 1 from ahead where ahead.id = ${target}
+  )`;
 }
 
 /** Anything that can read rows: the database client or an open transaction. */

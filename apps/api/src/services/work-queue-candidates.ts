@@ -21,7 +21,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
-import { taskIsBlockedSql } from '../lib/task-blocked';
+import { blockedTaskIdsSql } from '../lib/task-blocked';
 import { isHandedBack } from './work-queue-handback';
 
 /**
@@ -71,8 +71,12 @@ function heldByAthena(): SQL {
   );
 }
 
-/** Open, held by nobody, waiting for nothing. */
-export function isFree(): SQL | undefined {
+/**
+ * Open, held by nobody, waiting for nothing.
+ *
+ * @param orgIds - Workspaces the surrounding query reads tasks from.
+ */
+export function isFree(orgIds: readonly string[]): SQL | undefined {
   return and(
     isNull(task.archivedAt),
     isNull(task.completedAt),
@@ -84,7 +88,7 @@ export function isFree(): SQL | undefined {
         .where(and(eq(workClaim.taskId, task.id), isNull(workClaim.releasedAt))),
     ),
     not(heldByAthena()),
-    not(taskIsBlockedSql(sql`${task.id}`)),
+    sql`${task.id} not in ${blockedTaskIdsSql(orgIds)}`,
     not(isHandedBack()),
   );
 }
@@ -119,7 +123,7 @@ export async function candidateTasks(search: CandidateSearch): Promise<TaskRow[]
     .where(
       and(
         eq(task.organizationId, search.organizationId),
-        isFree(),
+        isFree([search.organizationId]),
         search.eligible,
         not(lacksCapability(search.capabilities)),
       ),

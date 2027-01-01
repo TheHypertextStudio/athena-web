@@ -189,10 +189,12 @@ function routedFor(ownerUserId: string): SQL {
  * @returns the tasks, best first: priority, due date, then age.
  */
 export async function eligibleLatticeTasks(ownerUserId: string): Promise<RoutableTask[]> {
-  const ownerActors = db
-    .select({ id: actor.id })
+  const owners = await db
+    .select({ id: actor.id, organizationId: actor.organizationId })
     .from(actor)
     .where(and(eq(actor.userId, ownerUserId), eq(actor.kind, 'human')));
+  const ownerActors = owners.map((owner) => owner.id);
+  const orgIds = owners.map((owner) => owner.organizationId);
   const labeled = exists(
     db
       .select({ one: sql`1` })
@@ -205,7 +207,8 @@ export async function eligibleLatticeTasks(ownerUserId: string): Promise<Routabl
     .from(task)
     .where(
       and(
-        isFree(),
+        inArray(task.organizationId, orgIds),
+        isFree(orgIds),
         or(inArray(task.assigneeId, ownerActors), inArray(task.createdBy, ownerActors)),
         labeled,
         not(routedFor(ownerUserId)),

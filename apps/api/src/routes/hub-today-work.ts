@@ -11,7 +11,7 @@ import {
 } from '@docket/db';
 import { and, asc, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 
-import { loadBlockedTaskIds, taskIsBlockedSql } from '../lib/task-blocked';
+import { blockedTaskIdsSql, loadBlockedTaskIds } from '../lib/task-blocked';
 import { acceptedTodayRows, loadAcceptedToday, type AcceptedToday } from './hub-today-accepted';
 import type { TaskRow } from './hub-helpers';
 
@@ -79,7 +79,7 @@ export async function selectBlockedTasks(
       and(
         inArray(task.organizationId, orgIds),
         inArray(task.assigneeId, actorIds),
-        taskIsBlockedSql(sql`${task.id}`),
+        sql`${task.id} in ${blockedTaskIdsSql(orgIds)}`,
       ),
     );
 }
@@ -93,7 +93,7 @@ export async function loadDependencyFacts(
   const ids = candidates.map((row) => row.id);
   // A canceled, completed or archived task waits for nothing, so it does not count toward impact.
   const [blockedTaskIds, waiting] = await Promise.all([
-    loadBlockedTaskIds(db, ids),
+    loadBlockedTaskIds(db, orgIds, ids),
     db
       .select({ blockingTaskId: taskDependency.blockingTaskId, waiting: count() })
       .from(taskDependency)

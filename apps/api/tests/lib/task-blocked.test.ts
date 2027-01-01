@@ -54,13 +54,7 @@ async function workspace() {
       .values({ organizationId: orgId, blockingTaskId, blockedTaskId });
   };
   const blocked = async () => {
-    const ids = await rule.loadBlockedTaskIds(db, [...names.keys()]);
-    // The shortcut for reading many rows has to give the same answer in every case here.
-    const rows = await db
-      .select({ id: schema.task.id })
-      .from(schema.task)
-      .where(sql`${eq(schema.task.organizationId, orgId)} and ${rule.taskRowIsBlockedSql()}`);
-    expect(rows.map((row) => row.id).sort()).toEqual([...ids].sort());
+    const ids = await rule.loadBlockedTaskIds(db, [orgId], [...names.keys()]);
     return [...ids].map((id) => names.get(id)).sort();
   };
   const blocking = async () => {
@@ -78,10 +72,10 @@ async function workspace() {
       .set({ [column]: new Date() })
       .where(eq(schema.task.id, id));
   };
-  return { add, blocks, blocked, blocking, close };
+  return { orgId, add, blocks, blocked, blocking, close };
 }
 
-describe('taskIsBlockedSql', () => {
+describe('blockedTaskIdsSql', () => {
   it('blocks an open task that waits on another open task', async () => {
     const w = await workspace();
     const venue = await w.add('Book venue');
@@ -165,7 +159,19 @@ describe('taskIsBlockedSql', () => {
     expect(await w.blocked()).toEqual(['Food', 'Room']);
   });
 
+  it('reads only the workspaces it is given', async () => {
+    const w = await workspace();
+    await w.blocks(await w.add('Book venue'), await w.add('Send invitations'));
+    const other = await workspace();
+    await other.blocks(await other.add('Order cake'), await other.add('Pick it up'));
+    const titles = await db
+      .select({ title: schema.task.title })
+      .from(schema.task)
+      .where(sql`${schema.task.id} in ${rule.blockedTaskIdsSql([other.orgId])}`);
+    expect(titles).toEqual([{ title: 'Pick it up' }]);
+  });
+
   it('returns nothing for an empty list', async () => {
-    expect(await rule.loadBlockedTaskIds(db, [])).toEqual(new Set());
+    expect(await rule.loadBlockedTaskIds(db, [], [])).toEqual(new Set());
   });
 });

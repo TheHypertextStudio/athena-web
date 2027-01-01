@@ -1,7 +1,7 @@
 import type { ViewTarget } from '@docket/work/view-contract';
 import { sql, type SQL } from 'drizzle-orm';
 
-import { taskIsBlockedSql, taskIsBlockingSql } from '../task-blocked';
+import { blockedTaskIdsSql, taskIsBlockingSql } from '../task-blocked';
 import { compileAuthorizationSql } from './authorization-sql';
 import { WORK_VIEW_SQL_CONTRACTS } from './contracts';
 import { compileProjectHasTeamSql } from './project-team-sql';
@@ -152,7 +152,7 @@ export function compileContextSql(
   }
 }
 
-function enrichmentSql(target: ViewTarget): SQL {
+function enrichmentSql(target: ViewTarget, organizationId: string): SQL {
   const status = sql`case status_meta.category
       when 'backlog' then 0 when 'unstarted' then 1 when 'started' then 2
       when 'completed' then 3 when 'canceled' then 4 else 5 end as _status_category_rank,
@@ -160,7 +160,7 @@ function enrichmentSql(target: ViewTarget): SQL {
   switch (target) {
     case 'task':
       return sql`${status},
-        ${taskIsBlockedSql(sql`e.id`)} as _blocked,
+        (e.id in ${blockedTaskIdsSql([organizationId])}) as _blocked,
         ${taskIsBlockingSql(sql`e.id`)} as _blocking,
         (not ${compileTenantScalarRelationExistsSql(
           WORK_VIEW_SCALAR_RELATIONS.project,
@@ -260,7 +260,7 @@ export function compileRosterCtes(
           ${active}
           and ${compileAuthorizationSql('initiative', organizationId, actorId, userId)}
       ), authorized as materialized (
-        select e.*, ${enrichmentSql('initiative')} from authorized_base e
+        select e.*, ${enrichmentSql('initiative', organizationId)} from authorized_base e
         left join work_status status_meta on status_meta.id=e.status_id
           and status_meta.organization_id=e.organization_id
       ), direct_candidates as materialized (
@@ -298,7 +298,7 @@ export function compileRosterCtes(
         and ${authorizationScope}
         and ${compileAuthorizationSql(target, organizationId, actorId, userId)}
     ), authorized as not materialized (
-      select e.*, ${enrichmentSql(target)} from authorized_base e
+      select e.*, ${enrichmentSql(target, organizationId)} from authorized_base e
       left join work_status status_meta on status_meta.id=e.status_id
         and status_meta.organization_id=e.organization_id
     ), matched as not materialized (

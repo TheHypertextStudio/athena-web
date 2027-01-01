@@ -74,8 +74,8 @@ export function ScheduleCard({
       </div>
       {schedule.templateArchived ? (
         <p className="text-body-medium text-on-surface-variant">
-          Archived template · This schedule continues with its saved versions. History shows the
-          version used for each run.
+          Archived template · This schedule continues with the saved template versions. History
+          shows the version used for each run.
         </p>
       ) : null}
       {(schedule.failedRunCount ?? 0) > 0 ? (

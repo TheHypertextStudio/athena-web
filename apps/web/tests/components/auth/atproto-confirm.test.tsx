@@ -158,7 +158,7 @@ describe('confirmWithAtproto', () => {
   it('owns the copy for every code', () => {
     expect(atprotoConfirmError('atproto_denied')).toBe('Confirmation was canceled on your server.');
     expect(atprotoConfirmError('something_else')).toBe(
-      'We couldn’t confirm it’s you. Please try again.',
+      'We couldn’t verify your identity. Please try again.',
     );
   });
 });

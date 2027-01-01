@@ -110,7 +110,7 @@ function LatticeControls({
       {actionError ? (
         <QueryErrorBanner
           error={actionError}
-          fallback="Could not change this control. It is unchanged for everyone."
+          fallback="Could not change this control. The setting is unchanged for everyone."
         />
       ) : null}
       <Stack gap={2} aria-busy={pending !== null}>

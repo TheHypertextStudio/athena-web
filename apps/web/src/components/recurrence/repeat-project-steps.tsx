@@ -195,7 +195,7 @@ function CalendarReview({
       : schedule.end.kind === 'on_date'
         ? formatDate(schedule.end.date)
         : `After ${schedule.end.count} occurrences`;
-  const missed = { skip: 'Mark it skipped', carry: 'Keep it overdue', resolve: 'Ask what to do' };
+  const missed = { skip: 'Mark as skipped', carry: 'Keep as overdue', resolve: 'Ask what to do' };
   return (
     <>
       <dt className="text-on-surface-variant">Starts</dt>

@@ -49,7 +49,7 @@ export function RepeatMenuItems({ repeat }: RepeatMenuProps): JSX.Element {
           </DropdownMenuRadioItem>
         ))}
         {value === ON_CHANGE ? (
-          <DropdownMenuRadioItem value={ON_CHANGE}>When it changes</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={ON_CHANGE}>On change</DropdownMenuRadioItem>
         ) : null}
       </DropdownMenuRadioGroup>
       {assignment ? (

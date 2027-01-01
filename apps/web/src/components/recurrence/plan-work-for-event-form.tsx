@@ -54,7 +54,7 @@ function ReusableWorkStatus({
   if (empty) {
     return (
       <p className="text-body-medium text-on-surface-variant">
-        Repeat a project first to make its work reusable here.
+        Repeat a project first to reuse the project’s work here.
       </p>
     );
   }

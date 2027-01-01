@@ -103,9 +103,7 @@ export default function SignInPage(): JSX.Element {
         router.push('/');
       } catch (caught) {
         if (!autoFill) {
-          setError(
-            passkeyErrorMessage(caught, 'Something went wrong signing in. Please try again.'),
-          );
+          setError(passkeyErrorMessage(caught, 'Could not sign you in. Please try again.'));
         }
       } finally {
         if (!autoFill) setPending(false);

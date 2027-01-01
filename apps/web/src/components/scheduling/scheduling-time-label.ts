@@ -43,7 +43,8 @@ const REPEATED_EDIT_GUIDANCE =
   'That time repeats because clocks change. Open the item to choose Earlier or Later.';
 const SKIPPED_EDIT_GUIDANCE =
   'That time does not exist because clocks change. Open the item to choose another time.';
-const INVALID_EDIT_GUIDANCE = 'That edit cannot be placed at this time. Open the item to edit it.';
+const INVALID_EDIT_GUIDANCE =
+  'That edit cannot be placed at this time. Open the item to change the time.';
 
 /** Return the short zone name emitted for one exact instant. */
 function shortZoneName(formatter: Intl.DateTimeFormat, instant: Date): string | undefined {

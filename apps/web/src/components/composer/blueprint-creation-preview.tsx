@@ -92,7 +92,8 @@ export function BlueprintCreationPreviewDialog({
         <DialogHeader>
           <DialogTitle>Included work</DialogTitle>
           <DialogDescription>
-            Review what will be created with this item. Choose any optional work before creating it.
+            Review what will be created with this item. Choose any optional work before creating the
+            work.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-3">
@@ -139,7 +140,7 @@ function CreationTeamField({
   return (
     <Field
       label="Team for included work"
-      description="Children can use this team when their parent has none."
+      description="Child items use this team when the parent item has no team."
     >
       <EntitySelect
         value={options.creationTeamId ?? ''}

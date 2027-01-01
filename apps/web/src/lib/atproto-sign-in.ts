@@ -31,7 +31,8 @@ export const ATPROTO_SIGN_IN_PATH = '/sign-in/atproto';
 export const ATPROTO_HELP_URL = '/docs/guides/manage/atproto-accounts';
 
 /** Copy when the value is neither a handle nor a reachable server. */
-const NOT_FOUND = 'We couldn’t find that handle or server. Check it and try again.';
+const NOT_FOUND =
+  'We couldn’t find that handle or server. Check the handle or server and try again.';
 const START_FAILED = 'We couldn’t reach your account’s server. Please try again.';
 
 /** Messages for the `?error=` codes a failed round trip returns with. */

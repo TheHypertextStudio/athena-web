@@ -116,7 +116,7 @@ export function ExportDataTab({ focusedExportId }: ExportDataTabProps): JSX.Elem
           anything. Docket captures the selected data when it prepares your export.
         </p>
         {focusedExportQ.isError ? (
-          <FailureNotice title="That export is gone. Create a new one below." />
+          <FailureNotice title="That export is no longer available. Create a new export below." />
         ) : null}
       </div>
 

@@ -167,7 +167,7 @@ function replayNoticeDetail(
   }
   if (entry.receipt.action === 'add_dependency' || entry.receipt.action === 'remove_dependency') {
     return direction === 'undo'
-      ? 'The dependency returned to its previous state'
+      ? 'The dependency change was undone'
       : 'The dependency was updated again';
   }
   if (entry.receipt.action === 'trash') {

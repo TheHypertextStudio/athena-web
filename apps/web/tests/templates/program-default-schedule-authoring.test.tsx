@@ -340,7 +340,7 @@ describe('Program reusable recurring work authoring', () => {
         />
       </VocabularyProvider>,
     );
-    expect(screen.getByText(/Each Practice keeps its own editable copy/)).toBeVisible();
+    expect(screen.getByText(/Each Practice keeps a separate editable copy/)).toBeVisible();
     expect(screen.getByText('Community · Gathering · Every month')).toBeVisible();
   });
   it('bounds the outline at twenty routines and preserves reader inspection', () => {

@@ -20,8 +20,10 @@ const COPY: Record<BlueprintWarningCode, string> = {
     'Private schedule changes are not copied. Check each new routine before it runs.',
   capture_cycle: 'A specific cycle was removed. Review how future work joins a cycle.',
   capture_dependency: 'A link to work outside this group was left out. Check the work order.',
-  actor_unavailable: 'No one is available for this assignment. Choose an owner before using it.',
-  athena_unavailable: 'Athena is unavailable for this assignment. Choose an owner before using it.',
+  actor_unavailable:
+    'No one is available for this assignment. Choose an owner before using the template.',
+  athena_unavailable:
+    'Athena is unavailable for this assignment. Choose an owner before using the template.',
   cycle_unavailable: 'No suitable cycle is available. Review the cycle rule.',
   label_unavailable: 'Unavailable labels were omitted. Review labels in the draft.',
   warning_overflow: 'More work needs review. Check the complete outline in the draft.',

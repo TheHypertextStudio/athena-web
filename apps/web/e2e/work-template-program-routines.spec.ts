@@ -78,7 +78,7 @@ async function authorRoutine(
     .getByRole('textbox', { name: 'Template name', exact: true })
     .fill('Community gatherings');
   await page
-    .getByRole('textbox', { name: 'When to use it', exact: true })
+    .getByRole('textbox', { name: 'When to use', exact: true })
     .fill('Operate a regular neighborhood dinner with preparation and follow-up.');
   await page.getByRole('button', { name: 'Continue to starting work', exact: true }).click();
   await page

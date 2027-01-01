@@ -133,7 +133,7 @@ export function EnableNotificationsPrompt({
       await register.mutateAsync(created.toJSON());
     } catch {
       // Application-owned copy: the browser's own exception text never reaches the screen.
-      setFailure('Your browser would not turn notifications on. Check its site settings.');
+      setFailure('Notifications stayed off. Check your browser’s site settings.');
     }
   }, [config.data?.publicKey, register]);
 

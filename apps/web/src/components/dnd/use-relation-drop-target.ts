@@ -110,7 +110,7 @@ function rejectedLabel(reason: RelationRejectionReason): string {
     case 'cross_organization':
       return 'This item belongs to another workspace';
     case 'self_relation':
-      return 'An item cannot be related to itself';
+      return 'Choose two different items to relate';
     case 'incompatible_parent':
       return 'This destination belongs to a different parent';
     case 'hierarchy_cycle':

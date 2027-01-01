@@ -151,8 +151,8 @@ const VISIBILITY_LABEL: Record<Visibility, string> = {
  * promise the product does not keep.
  */
 const VISIBILITY_DESCRIPTION: Record<Visibility, string> = {
-  public: 'Anyone in this workspace can find it in search.',
-  private: 'Kept out of search for anyone without access to it.',
+  public: 'Anyone in this workspace can find this in search.',
+  private: 'Hidden from search for anyone without access.',
 };
 
 /** The {@link Visibility} enum choices (public, then private), each explaining itself. */

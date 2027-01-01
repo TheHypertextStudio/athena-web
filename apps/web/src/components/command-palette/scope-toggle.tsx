@@ -51,7 +51,7 @@ export function ScopeToggle({
         onClick={() => {
           onChange('org');
         }}
-        title={orgBound ? undefined : 'Open an organization to search just it'}
+        title={orgBound ? undefined : 'Open an organization to search only that organization'}
         className={cn(
           'focus-visible:ring-ring text-label-large flex max-w-[8rem] items-center gap-1 rounded px-2 py-1 transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:opacity-40',
           scope === 'org'

@@ -83,8 +83,8 @@ export function GtasksAccountsSection(props: GtasksAccountsSectionProps): JSX.El
           title="No Google Tasks connections yet"
           body={
             canManage
-              ? 'Connect a linked Google account to sync its task lists.'
-              : 'An admin can connect a Google account to sync its task lists.'
+              ? 'Connect a linked Google account to sync the account’s task lists.'
+              : 'An admin can connect a Google account to sync the account’s task lists.'
           }
           frame="none"
           {...(canManage ? { cta: { label: 'Connect account', onClick: picker.toggle } } : {})}

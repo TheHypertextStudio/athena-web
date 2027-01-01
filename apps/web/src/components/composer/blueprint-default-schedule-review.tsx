@@ -21,7 +21,7 @@ export function BlueprintDefaultScheduleReview({
         <h3 className="text-title-medium">Independent schedules</h3>
         <p className="text-body-medium text-on-surface-variant mt-1">
           {schedules.length} {schedules.length === 1 ? 'routine comes' : 'routines come'} with this
-          work. Each {program} keeps its own editable copy in Schedules.
+          work. Each {program} keeps a separate editable copy in Schedules.
         </p>
       </div>
       <ul className="flex min-w-0 flex-col gap-3">

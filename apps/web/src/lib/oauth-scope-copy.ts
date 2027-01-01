@@ -142,7 +142,7 @@ export function describeScope(scope: string): OAuthScopeCopy {
   if (isIssuableScope(scope)) return OAUTH_SCOPE_COPY[scope];
   return {
     label: 'A permission Docket does not offer',
-    detail: 'This app asked for something Docket cannot give it. Approving will not grant this.',
+    detail: 'This app asked for access Docket cannot give. Approving will not grant that access.',
     access: 'none',
   };
 }

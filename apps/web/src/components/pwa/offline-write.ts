@@ -45,7 +45,7 @@ export class QueuedOfflineWriteError extends UserFacingError {
   readonly entryId: string;
 
   constructor(entryId: string) {
-    super("Saved on this device. Docket will sync it as soon as you're back online.", {
+    super("Saved on this device. Docket will sync the change as soon as you're back online.", {
       status: 0,
     });
     this.name = 'QueuedOfflineWriteError';

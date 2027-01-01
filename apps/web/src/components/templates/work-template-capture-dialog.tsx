@@ -47,7 +47,8 @@ export function WorkTemplateCaptureDialog(props: WorkTemplateCaptureDialogProps)
         <DialogHeader>
           <DialogTitle>Save as template</DialogTitle>
           <DialogDescription>
-            Only you can see this draft. Check the included work, then finish setting it up.
+            Only you can see this draft. Check the included work, then finish setting up the
+            template.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">
@@ -63,7 +64,7 @@ export function WorkTemplateCaptureDialog(props: WorkTemplateCaptureDialogProps)
           {props.failure ? (
             <FieldError>
               {props.failure === 'stale'
-                ? 'This work changed. Refresh and check it again. Your template name is kept.'
+                ? 'This work changed. Refresh and check the work again. Your template name is kept.'
                 : 'Could not save this draft. Your template name is kept; try again.'}
             </FieldError>
           ) : null}

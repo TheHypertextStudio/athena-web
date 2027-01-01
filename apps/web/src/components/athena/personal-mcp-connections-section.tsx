@@ -131,7 +131,7 @@ export function PersonalMcpConnectionsSection(): JSX.Element {
         <EmptyState
           icon={Cable}
           title="No personal tools connected"
-          body="Connect an MCP server only your personal Athena can call without sharing it with a workspace."
+          body="Connect an MCP server only your personal Athena can call without sharing the server with a workspace."
           frame="none"
           cta={{
             label: 'Add personal tool',

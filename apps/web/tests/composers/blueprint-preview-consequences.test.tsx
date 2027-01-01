@@ -16,12 +16,12 @@ describe('included-work preview consequences', () => {
     );
     expect(screen.getByText('5 items will be unassigned.')).toBeVisible();
     expect(
-      screen.getByText('2 items need a date anchor. Set their parent or milestone dates.'),
+      screen.getByText('2 items need a date anchor. Set the parent or milestone dates.'),
     ).toBeVisible();
     expect(
       screen.getByText('1 item will receive dates after prerequisite completion.'),
     ).toBeVisible();
-    expect(screen.getByText('Set responsibility in Work to assign them.')).toBeVisible();
+    expect(screen.getByText('Set responsibility in Work to assign these items.')).toBeVisible();
     expect(screen.queryByText(/affected fields or children/)).not.toBeInTheDocument();
   });
   it('bounds omitted metadata counts and renders no empty attention block', () => {

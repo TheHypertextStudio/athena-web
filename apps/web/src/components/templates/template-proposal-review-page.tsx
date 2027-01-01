@@ -127,7 +127,7 @@ function ReviewContent({
     return (
       <FailureNotice
         title="This review did not load."
-        detail="You may no longer have access to it."
+        detail="You may no longer have access to the proposal."
         action={{ label: 'Try again', onSelect: () => void state.query.refetch() }}
       />
     );

@@ -36,7 +36,7 @@ describe('blueprint sample authoring', () => {
       </ContextProvider>,
     );
     change('Template name', 'Event');
-    change('When to use it', 'Community gatherings');
+    change('When to use', 'Community gatherings');
     fireEvent.click(screen.getByRole('button', { name: 'Continue to starting work' }));
     expect(screen.getByRole('heading', { name: 'Event' })).toBeVisible();
     change('Name for new work', 'Community dinner');
@@ -47,12 +47,12 @@ describe('blueprint sample authoring', () => {
     initial.definition.description = 'For neighborhood events.';
     render(<WorkTemplateForm orgId="org" initial={initial} onCreated={vi.fn()} />);
     section('Purpose');
-    const purpose = screen.getByRole('textbox', { name: 'When to use it' });
+    const purpose = screen.getByRole('textbox', { name: 'When to use' });
     expect(purpose).toHaveValue('For neighborhood events.');
     fireEvent.change(purpose, { target: { value: 'For community meals.' } });
     section('Starting work');
     section('Purpose');
-    expect(screen.getByRole('textbox', { name: 'When to use it' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'When to use' })).toHaveValue(
       'For community meals.',
     );
   });
@@ -94,7 +94,7 @@ describe('blueprint sample authoring', () => {
     render(<WorkTemplateForm orgId="org" initial={null} onCreated={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Purpose' })).toHaveAttribute('aria-current', 'step');
     change('Template name', 'Event');
-    change('When to use it', 'Community events with preparation and follow-up');
+    change('When to use', 'Community events with preparation and follow-up');
     fireEvent.click(screen.getByRole('button', { name: 'Continue to starting work' }));
     const child = add('task');
     change('Title', 'Book venue', child);
@@ -110,7 +110,7 @@ describe('blueprint sample authoring', () => {
       ),
     ).toBeVisible();
     section('Purpose');
-    expect(screen.getByLabelText('When to use it')).toHaveValue(
+    expect(screen.getByLabelText('When to use')).toHaveValue(
       'Community events with preparation and follow-up',
     );
     section('Included work');

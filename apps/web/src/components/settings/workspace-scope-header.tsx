@@ -26,8 +26,8 @@ export function WorkspaceScopeHeader({
     <div className="flex flex-col gap-1">
       <h3 className="text-on-surface text-title-small">This workspace</h3>
       <p className="text-on-surface-variant text-body-medium max-w-prose">
-        These connections belong to this workspace — anyone with access can use them, and workspace
-        admins manage them.{' '}
+        These connections belong to this workspace — anyone with access can use the connections, and
+        workspace admins manage the connections.{' '}
         {linkedAccountsHref ? (
           <>
             Linking a personal account happens in{' '}

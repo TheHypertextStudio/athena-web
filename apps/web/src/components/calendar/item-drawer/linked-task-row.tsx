@@ -125,7 +125,7 @@ export function LinkedTaskRow({ itemId, link, onOpenTask }: LinkedTaskRowProps):
           <DialogHeader>
             <DialogTitle>Detach &ldquo;{link.title}&rdquo;?</DialogTitle>
             <DialogDescription>
-              The task stays as-is; only its link to this calendar item is removed.
+              The task stays as-is; only the link to this calendar item is removed.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

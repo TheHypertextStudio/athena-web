@@ -61,14 +61,14 @@ export function ScheduleReview({
       />
       {archived ? (
         <InlineBanner tone="info" title="This template is archived">
-          This schedule keeps its saved included work. Choose a published template in Work to change
+          This schedule keeps the saved included work. Choose a published template in Work to change
           which children are included. Responsibility and future timing remain editable.
         </InlineBanner>
       ) : null}
       <ScheduleSelectedWorkReview input={input} preview={preview} options={options} />
       <p className="text-body-medium text-on-surface-variant">
-        Saving affects future runs from {input.effectiveFrom}. Existing work and past runs keep
-        their original choices.
+        Saving affects future runs from {input.effectiveFrom}. Existing work and past runs keep the
+        original choices.
       </p>
     </div>
   );

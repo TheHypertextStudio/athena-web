@@ -87,7 +87,7 @@ describe('ChatImportDialog', () => {
     expect(writeText).toHaveBeenCalledWith(PROMPT);
     expect(currentStep()).toContain('Reply');
     expect(document.activeElement).toBe(replyField());
-    expect(screen.getByText('Copy the chatbot’s reply and paste it here.')).toBeTruthy();
+    expect(screen.getByText('Copy the chatbot’s reply and paste the reply here.')).toBeTruthy();
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(
       expect.arrayContaining(['Back', 'Continue']),
     );
@@ -189,7 +189,7 @@ describe('ChatImportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy fix request' }));
 
     expect(
-      await screen.findByText('Send the fix request in the same chat, then paste its reply here.'),
+      await screen.findByText('Send the fix request in the same chat, then paste the reply here.'),
     ).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining('- The docket-import block is not valid JSON.'),

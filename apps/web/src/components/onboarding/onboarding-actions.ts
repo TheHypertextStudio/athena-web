@@ -105,7 +105,7 @@ export async function persistFirstPlanTasks(
       },
     });
     if (!planRes.ok) {
-      throw new Error('Added your task, but could not place it on today’s plan.');
+      throw new Error('Added your task, but could not place the task on today’s plan.');
     }
   }
 }

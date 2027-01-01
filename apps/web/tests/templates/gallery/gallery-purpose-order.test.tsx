@@ -5,7 +5,7 @@ import { WorkTemplateForm } from '@/components/templates/work-template-authoring
 it('names the actual work and its use before shape, with draft privacy separate from its icon', () => {
   render(<WorkTemplateForm orgId="org" initial={null} onCreated={vi.fn()} />);
   const name = screen.getByRole('textbox', { name: 'Template name' });
-  const use = screen.getByRole('textbox', { name: 'When to use it' });
+  const use = screen.getByRole('textbox', { name: 'When to use' });
   const kind = screen.getByRole('combobox', { name: 'Kind of work' });
   expect(name.compareDocumentPosition(kind) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(use.compareDocumentPosition(kind) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

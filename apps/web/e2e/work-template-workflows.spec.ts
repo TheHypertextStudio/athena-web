@@ -84,7 +84,7 @@ for (const kind of ['Task', 'Project', 'Initiative', 'Program'] as const) {
       .selectOption(kind.toLocaleLowerCase());
     await page.getByRole('textbox', { name: 'Template name', exact: true }).fill(name);
     await page
-      .getByRole('textbox', { name: 'When to use it', exact: true })
+      .getByRole('textbox', { name: 'When to use', exact: true })
       .fill(`Reusable ${kind.toLocaleLowerCase()} starting fields.`);
     await page.getByRole('button', { name: 'Continue to starting work', exact: true }).click();
     const starting = 'Name for new work';
@@ -111,7 +111,7 @@ for (const kind of ['Task', 'Project', 'Initiative', 'Program'] as const) {
     await selectWorkDefinitionSection(page, 'Purpose');
     const renamed = `${name} revised`;
     await page.getByRole('textbox', { name: 'Template name', exact: true }).fill(renamed);
-    await page.getByRole('textbox', { name: 'When to use it', exact: true }).fill('');
+    await page.getByRole('textbox', { name: 'When to use', exact: true }).fill('');
     const updated = waitForApiResponse(page, /\/draft$/, { method: 'PATCH' });
     await page.getByRole('button', { name: /^Save (draft|changes)$/ }).click();
     expect((await updated).ok()).toBe(true);
@@ -125,9 +125,7 @@ for (const kind of ['Task', 'Project', 'Initiative', 'Program'] as const) {
     await expect(page.getByRole('textbox', { name: 'Template name', exact: true })).toHaveValue(
       renamed,
     );
-    await expect(page.getByRole('textbox', { name: 'When to use it', exact: true })).toHaveValue(
-      '',
-    );
+    await expect(page.getByRole('textbox', { name: 'When to use', exact: true })).toHaveValue('');
     await selectWorkDefinitionSection(page, 'Starting work');
     await expect(page.getByRole('textbox', { name: 'Document', exact: true })).toContainText(
       'Record the goal, owner, and next action.',

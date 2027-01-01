@@ -31,9 +31,9 @@ export function TemplateApplicationPreview({
         <DialogHeader>
           <DialogTitle>Use {name}</DialogTitle>
           <DialogDescription>
-            Keep your current fields, or apply the template’s starting fields. Applying appends its
-            document and fills empty names; it replaces status, labels and other properties. Dates
-            stay unchanged.
+            Keep your current fields, or apply the template’s starting fields. Applying appends the
+            template’s document, fills empty names and replaces status, labels and other properties.
+            Dates stay unchanged.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

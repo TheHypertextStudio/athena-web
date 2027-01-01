@@ -63,7 +63,7 @@ export function CommentPreview({
       </div>
       {content.redacted ? (
         <Text as="p" token="body-medium" tone="muted">
-          Comment content is hidden because it contains credential-like text.
+          This comment is hidden because the text looks like a credential.
         </Text>
       ) : (
         <StaticMarkdown value={content.body} className="min-w-0 break-words" />

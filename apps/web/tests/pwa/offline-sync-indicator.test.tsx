@@ -514,8 +514,12 @@ describe('syncSentence', () => {
   });
 
   it('never promises a sync for a change that has stopped trying', () => {
-    expect(syncSentence(0, 1, false)).toBe('1 change could not be sent. Review or discard it.');
-    expect(syncSentence(0, 2, true)).toBe('2 changes could not be sent. Review or discard them.');
+    expect(syncSentence(0, 1, false)).toBe(
+      '1 change could not be sent. Review or discard the change.',
+    );
+    expect(syncSentence(0, 2, true)).toBe(
+      '2 changes could not be sent. Review or discard the changes.',
+    );
   });
 
   it('reports both facts when both are true', () => {

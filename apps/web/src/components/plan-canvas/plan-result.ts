@@ -88,7 +88,7 @@ const UNDO_FAILURES: readonly UndoFailureCause[] = [
   {
     code: 'conflict',
     status: 409,
-    copy: 'Some of this work changed after it was created, so it was left in place.',
+    copy: 'Some of this work changed after creation, so the changed work was left in place.',
   },
   { code: 'unauthorized', status: 401, copy: 'Your session ended. Sign in, then undo.' },
   {

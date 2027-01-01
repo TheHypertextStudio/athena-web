@@ -69,7 +69,7 @@ async function uploadOne(queue: UploadQueueContext, item: PendingDeliverableUplo
       state,
     });
     if (state !== 'cancelled')
-      queue.setError('One or more files could not upload. Retry that file or remove it.');
+      queue.setError('One or more files could not upload. Retry or remove the file.');
   }
 }
 

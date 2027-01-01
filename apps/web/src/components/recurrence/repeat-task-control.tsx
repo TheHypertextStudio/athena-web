@@ -519,8 +519,8 @@ function RepeatOptions({
             });
           }}
         >
-          <option value="skip">Mark it skipped</option>
-          <option value="carry">Keep it overdue</option>
+          <option value="skip">Mark as skipped</option>
+          <option value="carry">Keep as overdue</option>
           <option value="resolve">Ask what to do</option>
         </Select>
       </label>

@@ -90,9 +90,7 @@ export function CalendarItemWorkspace({
           editor={editor}
           onClose={onClose}
         />
-        <DialogDescription className="sr-only">
-          Edit this event and the work around it.
-        </DialogDescription>
+        <DialogDescription className="sr-only">Edit this event and related work.</DialogDescription>
       </DialogHeader>
 
       <DialogBody

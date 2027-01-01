@@ -139,7 +139,7 @@ const STATE_MESSAGE: Partial<Record<PhoneChallengeState, ChallengeNotice>> = {
   },
   expired: { title: 'That code expired', body: 'Send a new one to continue.' },
   attempts_exhausted: {
-    title: 'That code used all of its tries',
+    title: 'That code has no tries left',
     body: 'Send a new one to continue.',
   },
 };
@@ -669,8 +669,8 @@ export function VoicePhoneNumbers(): JSX.Element {
                 challenge ? (
                   <>
                     {liveChallengeState(verifying, now) === 'delivery_unknown'
-                      ? `A code may still arrive at ${verifying.masked}. It works until `
-                      : `We texted it to ${verifying.masked}. It works until `}
+                      ? `A code may still arrive at ${verifying.masked}. The code works until  `
+                      : `We texted a code to ${verifying.masked}. The code works until  `}
                     <time dateTime={challenge.expiresAt}>{formatClock(challenge.expiresAt)}</time>,
                     and you have {String(challenge.attemptsRemaining)} tries.
                   </>

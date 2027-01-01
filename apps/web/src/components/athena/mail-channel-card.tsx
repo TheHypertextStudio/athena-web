@@ -151,7 +151,7 @@ function ChannelSave({
         Email conversations require automatic replies to your verified account email. Emailing
         anyone else requires your approval in Docket. Forwarded messages are context, not permission
         to act. Turning email off cancels replies that have not started. Started sends may still
-        arrive; their delivery status is retained.
+        arrive, and Docket keeps the delivery status.
       </Text>
       {failure ? (
         <FailureNotice title={failureMessage(failure, 'Email settings were not saved.')} />
@@ -327,7 +327,7 @@ function ChannelAddress({
       ) : null}
       {copyState === 'failed' ? (
         <Text role="status" token="body-medium">
-          Could not copy. Select the address above to copy it.
+          Could not copy. Select the address above and copy the address.
         </Text>
       ) : null}
     </>

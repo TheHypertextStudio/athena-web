@@ -280,7 +280,9 @@ function FigureDetails({ open, attrs, onOpenChange, onSave }: FigureDetailsProps
   const sourceIssue = attributionUrlIssue(sourceUrl);
   const licenseIssue = attributionUrlIssue(licenseUrl);
   const altIssue =
-    !decorative && alt.trim() === '' ? 'Describe the image or mark it decorative.' : undefined;
+    !decorative && alt.trim() === ''
+      ? 'Describe the image or mark the image as decorative.'
+      : undefined;
   const canSave = sourceIssue === undefined && licenseIssue === undefined && altIssue === undefined;
 
   useEffect(() => {
@@ -307,7 +309,7 @@ function FigureDetails({ open, attrs, onOpenChange, onSave }: FigureDetailsProps
         <DialogHeader>
           <DialogTitle>Image details</DialogTitle>
           <DialogDescription>
-            Describe the image for readers and keep its source and license with this use.
+            Describe the image for readers and keep the source and license with this use.
           </DialogDescription>
         </DialogHeader>
         <form

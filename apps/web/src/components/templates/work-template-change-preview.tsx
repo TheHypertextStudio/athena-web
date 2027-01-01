@@ -168,7 +168,7 @@ function StartingChanges({
         : null}
       {ready && preview?.mode !== 'update' && preview?.changes.length === 0 ? (
         <p>
-          Your work will use this {workTypeContext ? 'type' : 'template'}. Its details stay the
+          Your work will use this {workTypeContext ? 'type' : 'template'}. The details stay the
           same.
         </p>
       ) : null}

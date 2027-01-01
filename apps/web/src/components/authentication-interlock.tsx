@@ -99,7 +99,7 @@ export function AuthenticationInterlockProvider({
               {reason === 'authentication'
                 ? 'Your session is no longer available for this action. Sign in to continue from this exact place, or close this to keep looking around.'
                 : reason === 'cleanup-failed'
-                  ? "Docket could not clear this browser's offline data, so it stopped before another account could be affected. Close other Docket tabs and try again."
+                  ? "Docket could not clear this browser's offline data, so Docket stopped before another account could be affected. Close other Docket tabs and try again."
                   : 'Docket could not confirm that your session ended. Your account remains available in this tab. Check your connection and try again.'}
             </DialogDescription>
           </DialogHeader>

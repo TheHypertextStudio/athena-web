@@ -39,7 +39,7 @@ describe('presentFailure', () => {
 
     const alert = await present(() => presentFailure(error, 'Could not send your message.'));
     expect(alert).toHaveTextContent(/Lattice computer.*unavailable/i);
-    expect(alert).toHaveTextContent(/wake it or reconnect/i);
+    expect(alert).toHaveTextContent(/wake the computer or reconnect/i);
   });
 
   it('never shows an exception message, only application-owned copy', async () => {

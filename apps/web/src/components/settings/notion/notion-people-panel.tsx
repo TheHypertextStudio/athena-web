@@ -129,7 +129,7 @@ export function NotionPeoplePanel({
           <UnmatchedHeader count={people.unmatched.length} />
           <p className="text-on-surface-variant text-body-medium px-4 py-2">
             These people work in your Notion workspace but Docket doesn’t know who they are. Until
-            you say, anything assigned to them in Notion can’t reach Docket.
+            you match these people, anything assigned to them in Notion can’t reach Docket.
           </p>
           <ul aria-label="People who need a decision">
             {people.unmatched.map((person) => (

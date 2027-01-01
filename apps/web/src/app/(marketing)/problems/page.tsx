@@ -18,8 +18,8 @@ export default function ProblemsPage(): JSX.Element {
         <p className="text-on-surface-variant text-label-large">Support</p>
         <h1 className="text-display-small text-on-surface mt-3">Problem types</h1>
         <p className="text-on-surface-variant text-body-large mt-4 max-w-2xl">
-          Docket links errors here by stable code. These pages describe general recovery only; they
-          do not contain information about a specific account, request, or item.
+          Docket links errors here by stable code. These pages describe general recovery only and do
+          not contain information about a specific account, request, or item.
         </p>
       </header>
 

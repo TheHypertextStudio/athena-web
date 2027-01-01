@@ -293,7 +293,7 @@ export function useImportController({
     productRequired: data.productRequired,
     intro: {
       crossHref: `/orgs/${orgId}/settings/connections`,
-      crossText: 'Want to keep a tool in sync instead? Connect it →',
+      crossText: 'Want to keep a tool in sync instead? Connect the tool →',
     },
     connectionsHref: `/orgs/${orgId}/settings/connections`,
     categories,

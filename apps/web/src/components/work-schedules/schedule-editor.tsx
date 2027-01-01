@@ -174,7 +174,7 @@ function ScheduleEditorActions({
           ? scheduleTitleExample(draft)
           : (state.preview.data?.title ??
             scheduleTitleExample(draft) ??
-            'Define the work, then choose its rhythm')}
+            'Define the work, then choose how often the work repeats')}
       </span>
       <Button
         className="ml-auto"
@@ -206,7 +206,7 @@ function IncompleteScheduleReview({ onWork }: { readonly onWork: () => void }): 
         A few choices need attention
       </h2>
       <p className="text-body-large text-on-surface-variant">
-        Choose a published template, name the schedule and check its title, dates and timezone
+        Choose a published template, name the schedule and check the title, dates and timezone
         before review.
       </p>
       <Button variant="secondary" onClick={onWork}>

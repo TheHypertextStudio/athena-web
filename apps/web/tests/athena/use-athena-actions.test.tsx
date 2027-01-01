@@ -184,7 +184,7 @@ describe('useAthenaActions', () => {
     vi.mocked(api.undoChange).mockResolvedValueOnce(problemResponse('conflict', 409, 'conflict'));
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Someone changed this since; undo left it as it is.',
+      'Someone changed this item since, so Undo made no change.',
     );
   });
 

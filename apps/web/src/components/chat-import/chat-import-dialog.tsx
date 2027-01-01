@@ -192,8 +192,8 @@ type ChatImportFlow = ReturnType<typeof useChatImportFlow>;
 /** What each view says under the title: what to do, and for a reply that needs work, why. */
 const VIEW_DESCRIPTION: Record<ChatImportView, string> = {
   copy: 'For chatbots that can’t connect to Docket, like Gemini in NotebookLM. Send this prompt in the chat you want to import.',
-  paste: 'Copy the chatbot’s reply and paste it here.',
-  repaste: 'Send the fix request in the same chat, then paste its reply here.',
+  paste: 'Copy the chatbot’s reply and paste the reply here.',
+  repaste: 'Send the fix request in the same chat, then paste the reply here.',
   problems: 'Docket can’t read this export. Copy the fix request into the same chat.',
   missing: 'That text has no export. Paste the chatbot’s whole reply, or copy the prompt again.',
 };
@@ -242,7 +242,7 @@ function CopyPromptButton({ flow, label }: CopyPromptButtonProps): JSX.Element {
       icon={<Copy />}
       label={label}
       doneLabel="Copied"
-      doneMessage="Prompt copied. Paste it into your chatbot."
+      doneMessage="Prompt copied. Paste the prompt into your chatbot."
       onAction={() => flow.copyFor('prompt', exportPromptText())}
     />
   );
@@ -284,7 +284,7 @@ function ProblemsActions({ flow }: ViewProps): JSX.Element {
         icon={<Copy />}
         label="Copy fix request"
         doneLabel="Copied"
-        doneMessage="Fix request copied. Paste it into your chatbot."
+        doneMessage="Fix request copied. Paste the request into your chatbot."
         onAction={() => flow.copyFor('fix', fixRequest(issues))}
       />
     </>

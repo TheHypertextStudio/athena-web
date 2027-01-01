@@ -316,7 +316,7 @@ export function InitiativeHierarchyPickerOverlay({
             title="Could not refresh the initiative hierarchy."
             action={{ label: 'Retry refresh', onSelect: retryRefresh }}
           >
-            The change was saved; the list here is the one from before it.
+            The change was saved, but this list has not updated yet.
           </OverlayFailureNotice>
         ) : writeError ? (
           <OverlayFailureNotice title={writeError}>

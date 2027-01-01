@@ -393,7 +393,9 @@ test('archived plans explain their state after fresh loads in both layouts and t
         .locator('[data-plan-ref="p-outreach"] .group-hover\\:bg-surface-container-high')
         .click();
       await expect(
-        page.getByText('This plan is archived. You can view its work here.', { exact: true }),
+        page.getByText('This plan is archived. You can view the plan’s work here.', {
+          exact: true,
+        }),
       ).toBeVisible();
       await expect(page.getByLabel('Title', { exact: true })).toBeDisabled();
     }

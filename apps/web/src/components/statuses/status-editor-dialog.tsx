@@ -99,8 +99,8 @@ export function StatusEditorDialog({
         <DialogHeader>
           <DialogTitle>{status === null ? `New ${entityLabel} status` : 'Edit status'}</DialogTitle>
           <DialogDescription>
-            A status is a name and a category. The category decides how it looks and whether work
-            here counts as finished.
+            A status is a name and a category. The category sets the status’s appearance and whether
+            work in this status counts as finished.
           </DialogDescription>
         </DialogHeader>
 

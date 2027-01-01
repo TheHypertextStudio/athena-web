@@ -60,8 +60,8 @@ export function IdentityAccountRow({
         {identity.connectionCount > 0 ? (
           <span className="text-on-surface-variant text-body-medium">
             {identity.connectionCount} Docket connection
-            {identity.connectionCount === 1 ? ' uses' : 's use'} this account, so it cannot be
-            removed yet.{' '}
+            {identity.connectionCount === 1 ? ' uses' : 's use'} this account, so the account cannot
+            be removed yet.{' '}
             <Link href="/settings/connections" className="text-primary underline">
               Review connections
             </Link>

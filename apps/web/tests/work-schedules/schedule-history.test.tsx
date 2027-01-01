@@ -100,7 +100,7 @@ describe('schedule run recovery', () => {
     };
     render(<ScheduleHistory orgId={orgId} schedule={schedule} open onOpenChange={vi.fn()} />);
     expect(screen.getByText('Needs a decision')).toBeVisible();
-    expect(screen.getByText(/using its scheduled dates/)).toBeVisible();
+    expect(screen.getByText(/using the scheduled dates/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Retry this run' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Create work' }));
     await waitFor(() => {

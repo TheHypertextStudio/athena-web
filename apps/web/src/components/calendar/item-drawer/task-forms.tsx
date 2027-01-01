@@ -85,9 +85,7 @@ export function LinkTaskForm({ itemId, onDone }: LinkTaskFormProps): JSX.Element
             }}
             placeholder="Paste a task link"
           />
-          {invalid ? (
-            <FieldError id={errorId}>Paste a link to the task, or its id.</FieldError>
-          ) : null}
+          {invalid ? <FieldError id={errorId}>Paste the task’s link or ID.</FieldError> : null}
         </label>
         {/* A pasted link names its own workspace, so the picker is only for a bare id. */}
         {pasted ? null : (

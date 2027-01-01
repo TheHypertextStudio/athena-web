@@ -46,7 +46,9 @@ describe('Program schedule overview', () => {
   });
   it('explains archive continuity and suppresses writes for a reader', () => {
     show({ templateArchived: true, canEdit: false });
-    expect(screen.getByText(/This schedule continues with its saved versions/)).toBeVisible();
+    expect(
+      screen.getByText(/This schedule continues with the saved template versions/),
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'End schedule' })).not.toBeInTheDocument();
   });

@@ -297,6 +297,6 @@ export function syncSentence(pending: number, stalled: number, online: boolean):
       : `${changes} waiting here and will sync as soon as you're back online.`;
   }
   return stalled === 1
-    ? '1 change could not be sent. Review or discard it.'
-    : `${String(stalled)} changes could not be sent. Review or discard them.`;
+    ? '1 change could not be sent. Review or discard the change.'
+    : `${String(stalled)} changes could not be sent. Review or discard the changes.`;
 }

@@ -252,7 +252,7 @@ export default function LabelsSettingsPage(): JSX.Element {
           {!hideScope && teamScoped.length > 0 ? (
             <LabelSection
               title="Limited to a team"
-              description="Offered only inside their own team."
+              description="Offered only inside each label’s own team."
               labels={teamScoped}
               renderRow={(label) => <LabelSettingsRow key={label.id} {...rowProps(label)} />}
             />
@@ -307,9 +307,9 @@ export default function LabelsSettingsPage(): JSX.Element {
         title="Delete this label?"
         description={
           deleting
-            ? `“${deleting.name}” comes off ${deleting.usageCount ?? 0} ${
+            ? `“${deleting.name}” will be removed from ${deleting.usageCount ?? 0} ${
                 (deleting.usageCount ?? 0) === 1 ? 'item' : 'items'
-              }. The work itself is untouched. To keep the tagging, merge it into another label instead.`
+              }. The work stays unchanged. To keep the tagging, merge this label into another label instead.`
             : ''
         }
         confirmLabel="Delete label"
@@ -332,7 +332,7 @@ export default function LabelsSettingsPage(): JSX.Element {
         title="Dissolve this group?"
         description={
           dissolving
-            ? `“${dissolving.name}” stops being a single choice. Its labels stay exactly where they are — they just become ordinary labels.`
+            ? `“${dissolving.name}” stops being a single choice. The labels in this group stay where the labels are and become ordinary labels.`
             : ''
         }
         confirmLabel="Dissolve group"
@@ -461,7 +461,7 @@ function EmptyLabels({
       <EmptyState
         icon={Tag}
         title="No labels yet"
-        body="Type a new name into the label picker on any task or project and it will be created as you go. This page is for tidying up afterwards."
+        body="Type a new name into the label picker on any task or project to create a label. Use this page to rename, merge or delete labels."
         frame="none"
         {...(canManage ? { cta: { label: 'Create one now', onClick: onCreate } } : {})}
       />

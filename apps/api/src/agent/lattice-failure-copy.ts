@@ -16,7 +16,7 @@ const COPY: Readonly<Record<string, string>> = {
   result_invalid: 'Athena received a Lattice result that did not contain a usable report.',
   task_comment_failed: 'Athena could not add the Lattice result to the assigned task.',
   device_offline:
-    'That computer is not reachable. Wake it and make sure Lattice is running, then try again.',
+    'That computer is not reachable. Wake the computer and make sure Lattice is running, then try again.',
 };
 
 /** Unknown codes cannot introduce provider or stored prose into the owner's activity stream. */

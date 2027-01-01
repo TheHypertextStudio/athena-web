@@ -416,7 +416,7 @@ describe('PlacesSettingsPage', () => {
     expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Automatic location' })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Choose a saved place, then add its location on the map.'),
+      screen.getByText('Choose a saved place, then add the location on the map.'),
     ).toBeInTheDocument();
   });
 

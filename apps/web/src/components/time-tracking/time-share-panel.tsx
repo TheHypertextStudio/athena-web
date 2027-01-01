@@ -140,7 +140,7 @@ export function TimeSharePanel(): JSX.Element {
           Show which workspace it belongs to
         </ShareOption>
         <Text as="p" token="body-medium" tone="muted">
-          The key is shown once, right after you create it, and cannot be recovered afterwards.
+          The key is shown once, right after you create the key, and cannot be recovered afterwards.
         </Text>
         <ControlGroup controlSize="lg">
           <Button

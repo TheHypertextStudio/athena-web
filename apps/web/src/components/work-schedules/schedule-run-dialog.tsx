@@ -55,7 +55,8 @@ export function ScheduleRunDialog({
         <DialogHeader>
           <DialogTitle>Run {schedule.name}</DialogTitle>
           <DialogDescription>
-            Create its work for one date. This uses the saved schedule and keeps its normal cadence.
+            Create this schedule’s work for one date. The run uses the saved schedule and keeps the
+            normal cadence.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

@@ -78,7 +78,8 @@ function LinearAgentFooter({
       ) : null}
       {needsReauth ? (
         <CardNote tone="error">
-          The Linear Agent connection expired. Reconnect it to keep delegating to Athena in Linear.
+          The Linear Agent connection expired. Reconnect the agent to keep delegating to Athena in
+          Linear.
         </CardNote>
       ) : null}
       {isErrored || installReturn === 'error' ? (

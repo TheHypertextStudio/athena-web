@@ -150,7 +150,7 @@ function InlineRepeatDialogs({
           if (!open && !writes.lifecycle.isPending) setEnding(null);
         }}
         title="End this schedule?"
-        description={`Future runs of ${ending?.name ?? 'this schedule'} will stop permanently. Existing work and run history are kept. Pause it instead if you may want to resume.`}
+        description={`Future runs of ${ending?.name ?? 'this schedule'} will stop permanently. Existing work and run history are kept. Pause the schedule instead if you may want to resume.`}
         confirmLabel="End schedule"
         pending={writes.lifecycle.isPending}
         onConfirm={() => {

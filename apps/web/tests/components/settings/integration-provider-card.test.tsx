@@ -67,7 +67,7 @@ function renderNotion(existing: IntegrationOut | undefined): void {
       existing={existing}
       canManage
       actionLabel="Connect"
-      connectHint="Keep it in sync"
+      connectHint="Keep in sync"
       effect="Keep your Notion databases and Docket tasks in sync."
       busy={false}
       syncing={false}
@@ -130,7 +130,7 @@ describe('IntegrationProviderCard', () => {
         existing={PENDING_NOTION}
         canManage
         actionLabel="Connect"
-        connectHint="Keep it in sync"
+        connectHint="Keep in sync"
         busy={false}
         syncing={false}
         disconnecting={false}
@@ -147,7 +147,7 @@ describe('IntegrationProviderCard', () => {
       />,
     );
 
-    expect(screen.getByText('Keep it in sync')).toBeInTheDocument();
+    expect(screen.getByText('Keep in sync')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Finish setup' })).toBeInTheDocument();
     expect(await screen.findByText('Could not validate this connection.')).toBeInTheDocument();
     expect(screen.getAllByRole('alert')).toHaveLength(1);

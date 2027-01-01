@@ -197,7 +197,7 @@ export function useConnectionsController({
                 connectHint:
                   provider.provider === 'github'
                     ? 'Choose the GitHub account and repositories Docket can access'
-                    : 'Keep it in sync',
+                    : 'Keep in sync',
                 effect: copy.effect,
                 configurable: hasInlineConfigPanel(provider.provider),
                 state: rowState(provider.provider, existing),
@@ -254,7 +254,7 @@ export function useConnectionsController({
     productRequired: data.productRequired,
     intro: {
       crossHref: `/orgs/${orgId}/settings/import`,
-      crossText: 'Moving off a tool entirely? Import it →',
+      crossText: 'Moving off a tool entirely? Import the data →',
     },
     scope: { linkedAccountsHref },
     gtasks,

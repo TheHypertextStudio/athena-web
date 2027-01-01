@@ -72,7 +72,7 @@ export function ExportHistory({
         </ol>
       ) : (
         <p className="text-on-surface-variant text-body-medium px-4 py-3">
-          You have not created an export yet. Choose what to include above, and it will appear here.
+          You have not created an export yet. Choose what to include above. New exports appear here.
         </p>
       )}
     </SettingsGroup>

@@ -120,8 +120,8 @@ export function McpConnectorsSection({ orgId, canManage }: McpConnectorsSectionP
           title="No tools connected yet"
           body={
             canManage
-              ? 'Connect an MCP server so Athena can use its tools and show its interactive apps.'
-              : 'An admin can connect an MCP server so Athena can use its tools and apps.'
+              ? 'Connect an MCP server so Athena can use the server’s tools and show interactive apps.'
+              : 'An admin can connect an MCP server so Athena can use the server’s tools and apps.'
           }
           frame="none"
           {...(canManage
@@ -142,7 +142,7 @@ export function McpConnectorsSection({ orgId, canManage }: McpConnectorsSectionP
           <DialogHeader>
             <DialogTitle>Connect a tool or app</DialogTitle>
             <DialogDescription>
-              Give Athena access to a remote MCP server it can use for tools and interactive apps.
+              Give Athena access to a remote MCP server for tools and interactive apps.
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
@@ -282,7 +282,7 @@ function McpConnectorRow({ orgId, mcp, canManage }: McpConnectorRowProps): JSX.E
         ) : null}
         {mcp.status === 'error' ? (
           <InlineBanner tone="critical" density="compact" title="This server could not be reached.">
-            Verify the connection or reconnect it below.
+            Verify the connection or reconnect the server below.
           </InlineBanner>
         ) : null}
       </div>
@@ -377,7 +377,7 @@ function McpConnectorRow({ orgId, mcp, canManage }: McpConnectorRowProps): JSX.E
         open={confirmDisconnect}
         onOpenChange={setConfirmDisconnect}
         title={`Disconnect ${mcp.label}?`}
-        description="Athena loses access to this tool for everyone in the workspace. You can connect it again later."
+        description="Athena loses access to this tool for everyone in the workspace. You can connect the server again later."
         confirmLabel="Disconnect"
         pending={disconnect.isPending}
         onConfirm={() => {
@@ -478,7 +478,7 @@ export function AddMcpConnectorForm({ orgId, onConnected }: AddMcpConnectorFormP
       // passed. A failed check rejects the write, which keeps the dialog open with the failure
       // presented, not a false "connected".
       if (mcp.status !== 'connected') {
-        throw new UserFacingError('Could not verify that server. Check its settings.');
+        throw new UserFacingError('Could not verify that server. Check the server’s settings.');
       }
       return { mcp, authorizationUrl: null };
     },

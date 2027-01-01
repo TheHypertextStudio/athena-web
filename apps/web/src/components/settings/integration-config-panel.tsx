@@ -449,8 +449,8 @@ function TaskDatabaseSelection({
     <div className="flex flex-col gap-1">
       {requiresSelection ? (
         <p className="text-on-surface-variant text-body-medium px-2">
-          Select databases that contain tasks. Leave them unchecked to pause task imports. Docket’s
-          typed Notion sync runs separately.
+          Select databases that contain tasks. Leave the databases unchecked to pause task imports.
+          Docket’s typed Notion sync runs separately.
         </p>
       ) : (
         <label className="hover:bg-surface-container-high flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5">

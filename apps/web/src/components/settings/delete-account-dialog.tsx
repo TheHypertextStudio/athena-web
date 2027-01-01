@@ -78,7 +78,7 @@ export function DeleteAccountDialog({
       // below presents its own failure; only the step-up needs a notice from here.
       await reauth();
     } catch (caught) {
-      presentFailure(caught, 'Could not confirm it’s you.');
+      presentFailure(caught, 'Could not verify your identity.');
       setBusy(false);
       return;
     }
@@ -103,9 +103,9 @@ export function DeleteAccountDialog({
         <DialogHeader>
           <DialogTitle>Delete your account?</DialogTitle>
           <DialogDescription>
-            Your account enters a 14-day grace period before it&apos;s permanently deleted. Sign in
-            any time before then to cancel and restore everything. After that, your account,
-            personal workspace, and the workspaces only you belong to are removed for good.
+            Your account is permanently deleted after 14 days. Sign in before then to cancel the
+            deletion. After 14 days, your account, personal workspace and the workspaces only you
+            belong to cannot be restored.
           </DialogDescription>
         </DialogHeader>
 

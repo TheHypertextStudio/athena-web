@@ -154,7 +154,7 @@ export function PlanningTimeSelection(props: SelectionProps): JSX.Element {
             <>
               <p>
                 Choose existing work to schedule. Fully scheduled tasks can be adjusted by opening
-                their blocks.
+                the time blocks.
               </p>
               <ExistingWorkBrowser plan={props.plan} />
             </>

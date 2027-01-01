@@ -276,7 +276,7 @@ function DraftText({ node, focusTitle = false, canEdit, setField }: DraftProps):
         label="Description"
         value={node.fields.description ?? ''}
         multiline
-        placeholder="What this is and why it matters"
+        placeholder="Describe this work and the reason for the work"
         disabled={!canEdit}
         onCommit={(description) => {
           setField({ description: description.length === 0 ? null : description });
@@ -443,7 +443,7 @@ export default function PlanInspector(props: PlanInspectorProps): JSX.Element | 
         </div>
         {plan.status === 'archived' ? (
           <Text as="p" token="body-medium" tone="muted" role="status">
-            This plan is archived. You can view its work here.
+            This plan is archived. You can view the plan’s work here.
           </Text>
         ) : null}
         <PlanChecks node={node} canEdit={canEdit} onApply={props.onApply} />

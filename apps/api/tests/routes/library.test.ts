@@ -102,6 +102,55 @@ describe('opening a Library item', () => {
     });
   });
 
+  it('returns the page a linked attachment points to, with its fetched title, summary and picture', async () => {
+    const f = await fixture();
+    const page = one(
+      await schema.db
+        .insert(schema.externalResource)
+        .values({
+          organizationId: f.orgId,
+          provider: 'web',
+          canonicalKey: `web:${schema.genId()}`,
+          canonicalUrl: 'https://example.com/tram-route',
+          title: 'Tram route options',
+          description: 'Three routes along the river, with costs.',
+          siteName: 'City Transit',
+          thumbnailUrl: 'https://example.com/route.png',
+          unfurlStatus: 'ok',
+        })
+        .returning(),
+    );
+    const link = one(
+      await schema.db
+        .insert(schema.attachment)
+        .values({
+          organizationId: f.orgId,
+          subjectType: 'task',
+          subjectId: f.taskId,
+          kind: 'url',
+          title: 'Route options',
+          url: 'https://example.com/tram-route',
+          externalResourceId: page.id,
+        })
+        .returning(),
+    );
+    const item = (await (await f.app.request(`/attachment/${link.id}`)).json()) as LibraryItemOut;
+    expect(item.page).toMatchObject({
+      id: page.id,
+      title: 'Tram route options',
+      description: 'Three routes along the river, with costs.',
+      siteName: 'City Transit',
+      thumbnailUrl: 'https://example.com/route.png',
+    });
+  });
+
+  it('gives a file no page', async () => {
+    const f = await fixture();
+    const id = await textFile(f.orgId, f.taskId);
+    const item = (await (await f.app.request(`/attachment/${id}`)).json()) as LibraryItemOut;
+    expect(item.page).toBeNull();
+  });
+
   it('reports another workspace’s file as not found, and refuses an unknown kind', async () => {
     const f = await fixture();
     const other = await fixture();

@@ -67,6 +67,9 @@ export const LibraryItemOut = LibrarySummary.extend({
     .string()
     .nullable()
     .describe('The opening text of an uploaded file; null when the file has no readable text.'),
+  page: ExternalResourceOut.nullable().describe(
+    'For a link attached to work, the page it points to with its fetched title, summary and picture; null otherwise.',
+  ),
 }).meta({ id: 'LibraryItemOut' });
 /** A Library item value. */
 export type LibraryItemOut = z.infer<typeof LibraryItemOut>;

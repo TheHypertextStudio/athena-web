@@ -15,6 +15,7 @@ import {
   readAttachmentFile,
 } from './attachment-file';
 import { loadInboundReferences } from './entity-references';
+import { toExternalResourceOut } from './resource-view';
 import {
   libraryUri,
   scoreLibrarySource,
@@ -111,16 +112,39 @@ export async function readLibraryItem(
   ref: LibraryRef,
 ): Promise<LibraryItemOut> {
   const { source, scored } = await currentResource(caller, ref, 'app');
-  const [usedIn, usedBy, excerpt] = await Promise.all([
+  const [usedIn, usedBy, excerpt, page] = await Promise.all([
     usedInForPage([scored], caller),
     resourceUsage(caller, ref, source),
     'blobKey' in source ? attachmentText(source, EXCERPT_LENGTH) : null,
+    linkedPage(source),
   ]);
   return {
     ...summarizeLibraryResource(ref, source, [...(usedIn.get(scored.row.id) ?? [])]),
     usedBy,
     excerpt,
+    page,
   };
+}
+
+/**
+ * The page a link attachment points to. Attaching a link already records the page and fetches its
+ * title, summary and picture in the background, through the same guarded fetch as every other
+ * unfurl, so reading it here makes no outbound request.
+ */
+async function linkedPage(source: LibrarySource): Promise<LibraryItemOut['page']> {
+  if ('canonicalUrl' in source || source.kind !== 'url' || !source.externalResourceId) return null;
+  const [row] = await db
+    .select()
+    .from(externalResource)
+    .where(
+      and(
+        eq(externalResource.id, source.externalResourceId),
+        eq(externalResource.organizationId, source.organizationId),
+        isNull(externalResource.archivedAt),
+      ),
+    )
+    .limit(1);
+  return row ? toExternalResourceOut(row) : null;
 }
 
 async function resourceUsage(

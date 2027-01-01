@@ -80,7 +80,9 @@ describe('FocusCard', () => {
 
     // Timebox and defer are reachable, but not as peers of the primary action.
     expect(within(now).queryByRole('button', { name: /timebox/i })).not.toBeInTheDocument();
-    expect(within(now).queryByRole('button', { name: 'Defer' })).not.toBeInTheDocument();
+    expect(
+      within(now).queryByRole('button', { name: 'Move to another day' }),
+    ).not.toBeInTheDocument();
     expect(defer).not.toHaveBeenCalled();
   });
 });

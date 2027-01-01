@@ -270,7 +270,7 @@ describe('useTodayActions', () => {
 
     expect(
       await screen.findByText(
-        "You've deferred more than 30% of your plan on 3 of the last 5 days.",
+        "You've moved more than 30% of your plan to another day on 3 of the last 5 days.",
       ),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
@@ -281,7 +281,7 @@ describe('useTodayActions', () => {
       new Response(
         JSON.stringify({
           type: 'about:blank',
-          title: 'Give a reason to defer this task again.',
+          title: 'Give a reason to move this task again.',
           status: 409,
           code: 'defer_reason_required',
         }),
@@ -310,9 +310,9 @@ describe('useTodayActions', () => {
     render(<Harness />, { wrapper });
     await user.click(screen.getByRole('button', { name: 'Start deferring' }));
 
-    expect(await screen.findByText('Why defer “Task now” again?')).toBeVisible();
+    expect(await screen.findByText('Why move “Task now” again?')).toBeVisible();
     expect(client.getQueryData<HubTodayOut>(queryKeys.today(DATE))?.plan).toHaveLength(2);
-    const submit = screen.getByRole('button', { name: 'Defer' });
+    const submit = screen.getByRole('button', { name: 'Move' });
     expect(submit).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: 'Other' }));
     expect(submit).toBeDisabled();
@@ -328,7 +328,7 @@ describe('useTodayActions', () => {
         reason: { kind: 'other', note: 'Waiting for the new brief' },
       },
     });
-    expect(screen.queryByText('Why defer “Task now” again?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Why move “Task now” again?')).not.toBeInTheDocument();
     expect(client.getQueryData<HubTodayOut>(queryKeys.today(DATE))?.plan).toHaveLength(1);
   });
 

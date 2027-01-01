@@ -136,7 +136,7 @@ describe('MorningReview', () => {
     renderWithQuery(<MorningReview onChanged={onChanged} />);
 
     fireEvent.click(
-      within(screen.getByTestId('morning-agenda-item')).getByRole('button', { name: 'Move out' }),
+      within(screen.getByTestId('morning-agenda-item')).getByRole('button', { name: 'Move' }),
     );
 
     expect(decideMutate).toHaveBeenCalledWith(

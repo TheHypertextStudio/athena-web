@@ -98,7 +98,7 @@ function UnplacedTask({
                 void plan.deferTask(task.taskId, task.organizationId);
               }}
             >
-              Defer
+              Move to another day
             </DropdownMenuItem>
             <DropdownMenuItem
               className="min-h-10"

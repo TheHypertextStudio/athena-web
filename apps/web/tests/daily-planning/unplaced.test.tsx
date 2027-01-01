@@ -38,7 +38,7 @@ describe('unscheduled work actions', () => {
     expect(screen.getByText('60 minutes outside available work hours')).toBeVisible();
     expect(screen.getAllByRole('button')).toHaveLength(2);
     expect(screen.getByRole('button', { name: actionsName })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Defer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move to another day' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
     expect(plan.setEditing).toHaveBeenCalledWith({ taskId: 'task' });
@@ -50,7 +50,7 @@ describe('unscheduled work actions', () => {
     render(<UnplacedWork plan={plan} />);
     screen.getByRole('button', { name: actionsName }).focus();
     await user.keyboard('{Enter}');
-    const move = await screen.findByRole('menuitem', { name: 'Defer' });
+    const move = await screen.findByRole('menuitem', { name: 'Move to another day' });
     move.focus();
     await user.keyboard('{Enter}');
     expect(plan.deferTask).toHaveBeenCalledWith('task', 'org');
@@ -74,7 +74,7 @@ describe('unscheduled work actions', () => {
       const user = userEvent.setup();
       render(<UnplacedWork plan={plan} />);
       await user.click(screen.getByRole('button', { name: actionsName }));
-      const move = await screen.findByRole('menuitem', { name: 'Defer' });
+      const move = await screen.findByRole('menuitem', { name: 'Move to another day' });
       expect(move).toHaveAttribute('aria-disabled', 'true');
       await user.click(move);
       expect(plan.deferTask).not.toHaveBeenCalled();
@@ -90,7 +90,7 @@ describe('unscheduled work actions', () => {
     const user = userEvent.setup();
     render(<UnplacedWork plan={plan} />);
     await user.click(screen.getByRole('button', { name: actionsName }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Defer' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to another day' }));
     expect(plan.deferTask).not.toHaveBeenCalled();
   });
 

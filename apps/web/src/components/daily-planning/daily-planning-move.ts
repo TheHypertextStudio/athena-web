@@ -63,7 +63,7 @@ export function useDailyPlanningMove(input: PlanningMoveInput) {
     },
     onFailed: () => {
       if (latest.current.date === date)
-        latest.current.setError('Could not defer this task. Your plan is unchanged.');
+        latest.current.setError('Could not move this task. Your plan is unchanged.');
     },
   });
   const run = async (task: DeferrableTask, reason?: DeferralReason): Promise<void> => {

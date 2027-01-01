@@ -149,7 +149,7 @@ it('offers Adjust plan from the current task once the day is accepted', async ()
     'href',
     `/plan/day?date=2026-10-06&task=${current.id}`,
   );
-  expect(screen.queryByRole('menuitem', { name: 'Defer' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Move to another day' })).not.toBeInTheDocument();
 });
 
 describe('NeedsAttention', () => {

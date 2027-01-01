@@ -167,7 +167,7 @@ describe('handleAppHomeAction timers, reviews, sessions, and deferrals', () => {
       slackClient: slack,
       now,
     });
-    expect(farRes).toEqual({ ok: true, message: 'Deferred until later.', viewPublished: true });
+    expect(farRes).toEqual({ ok: true, message: 'Snoozed until later.', viewPublished: true });
 
     await db
       .update(schema.needsYouHold)
@@ -192,7 +192,7 @@ describe('handleAppHomeAction timers, reviews, sessions, and deferrals', () => {
       slackClient: slack,
       now,
     });
-    expect(nearRes).toEqual({ ok: true, message: 'Deferred until later.', viewPublished: true });
+    expect(nearRes).toEqual({ ok: true, message: 'Snoozed until later.', viewPublished: true });
     const [hold] = await db
       .select()
       .from(schema.needsYouHold)

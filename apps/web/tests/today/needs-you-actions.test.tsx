@@ -188,7 +188,7 @@ afterEach(() => {
 
 it('defers a row, takes it off the page, and brings it back with Undo', async () => {
   open([review], [task]);
-  await choose('In 1 hour');
+  await choose('For 1 hour');
 
   await waitFor(() => {
     expect(screen.queryByText('Needs attention')).not.toBeInTheDocument();
@@ -206,7 +206,7 @@ it('defers a row, takes it off the page, and brings it back with Undo', async ()
 it('puts the row back when the defer fails', async () => {
   calls.defer.mockImplementation(() => new Response('{}', { status: 500 }));
   open([review], [task]);
-  await choose('Tomorrow morning');
+  await choose('Until tomorrow morning');
 
   expect(await screen.findByText('Something went wrong on our side.')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Needs attention/ })).toBeInTheDocument();
@@ -215,9 +215,9 @@ it('puts the row back when the defer fails', async () => {
 it('warns in the notice when the person has deferred three or more items in 24 hours', async () => {
   calls.defer.mockImplementation(() => deferredResponse('warn', 1, 3));
   open([review], [task]);
-  await choose('In 1 hour');
+  await choose('For 1 hour');
 
-  expect(await screen.findByText("You've deferred 3 items in the last 24 hours.")).toBeVisible();
+  expect(await screen.findByText("You've snoozed 3 items in the last 24 hours.")).toBeVisible();
   expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
 });
 
@@ -228,7 +228,7 @@ it('keeps the row and asks why on a third deferral, then sends the reason', asyn
         new Response(
           JSON.stringify({
             type: 'about:blank',
-            title: 'Give a reason to defer this task again.',
+            title: 'Give a reason to move this task again.',
             status: 409,
             code: 'defer_reason_required',
           }),
@@ -238,10 +238,10 @@ it('keeps the row and asks why on a third deferral, then sends the reason', asyn
     .mockImplementationOnce(() => deferredResponse('reason_required', 3, 3));
   open([{ ...review, deferCount: 2 }], [task]);
 
-  expect(screen.getByText('Deferred 2 times. Deferring again will ask why.')).toBeVisible();
-  await choose('In 1 hour');
+  expect(screen.getByText('Snoozed 2 times. Next time, Docket asks why.')).toBeVisible();
+  await choose('For 1 hour');
 
-  const dialog = await screen.findByRole('dialog', { name: `Why defer “${task.title}” again?` });
+  const dialog = await screen.findByRole('dialog', { name: `Why snooze “${task.title}” again?` });
   expect(
     screen.getByRole('heading', { name: /Needs attention/, hidden: true }),
   ).toBeInTheDocument();
@@ -250,7 +250,7 @@ it('keeps the row and asks why on a third deferral, then sends the reason', asyn
   fireEvent.change(within(dialog).getByLabelText('Private note'), {
     target: { value: 'Waiting on finance.' },
   });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Defer' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Snooze' }));
 
   await waitFor(() => {
     expect(calls.defer).toHaveBeenLastCalledWith({
@@ -267,11 +267,11 @@ it('keeps the row and asks why on a third deferral, then sends the reason', asyn
 it('asks for a time later than now before deferring to a picked time', async () => {
   open([review], [task]);
   await choose('Pick a time');
-  const dialog = await screen.findByRole('dialog', { name: 'Defer until' });
+  const dialog = await screen.findByRole('dialog', { name: 'Snooze until' });
   fireEvent.change(within(dialog).getByLabelText('Date and time'), {
     target: { value: '2020-01-01T09:00' },
   });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Defer' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Snooze' }));
 
   expect(await within(dialog).findByText('Choose a time later than now.')).toBeInTheDocument();
   expect(calls.defer).not.toHaveBeenCalled();
@@ -465,7 +465,7 @@ it('lets a person answer an agent that had to stop', async () => {
 
 it("defers an agent's question", async () => {
   open([blocked], []);
-  await choose('In 1 hour');
+  await choose('For 1 hour');
 
   await waitFor(() => {
     expect(calls.defer).toHaveBeenCalledWith({

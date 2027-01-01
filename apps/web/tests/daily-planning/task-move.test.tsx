@@ -135,7 +135,7 @@ describe('deferring selected work', () => {
     });
     expect(hook.result.current.draft.tasks).toEqual(initial.tasks);
     expect(hook.result.current.draft.finishAt).toBe('2026-10-07T18:00:00.000Z');
-    expect(hook.result.current.error).toBe('Could not defer this task. Your plan is unchanged.');
+    expect(hook.result.current.error).toBe('Could not move this task. Your plan is unchanged.');
   });
   it('does not remove work from a different date after navigation', async () => {
     let resolve!: () => void;

@@ -218,7 +218,7 @@ describe('handleAppHomeModalSubmit validation and submission paths', () => {
     });
     expect(okDeferOther).toEqual({
       ok: true,
-      message: 'Item deferred with your private reason.',
+      message: 'Snoozed until later. Your reason is private.',
       viewPublished: true,
     });
   });

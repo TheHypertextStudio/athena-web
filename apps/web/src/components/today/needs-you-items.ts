@@ -114,8 +114,8 @@ export interface DeferTimesInput {
 /**
  * The ready-made defer times still ahead of `now` and ahead of the item's own deadline.
  *
- * @returns "In 1 hour", "Tonight" (7 PM) while it is over an hour away, and "Tomorrow morning"
- *   (8 AM), in that order.
+ * @returns "For 1 hour", "Until tonight" (7 PM) while it is over an hour away, and "Until tomorrow
+ *   morning" (8 AM), in that order. Each reads on from the menu's heading, "Snooze".
  */
 export function deferTimes({ now, displayTimezone, before }: DeferTimesInput): DeferTime[] {
   const today = toLocalInputValue(now.toISOString(), displayTimezone).slice(0, 10);
@@ -123,9 +123,9 @@ export function deferTimes({ now, displayTimezone, before }: DeferTimesInput): D
   const tonight = instantAt(today, EVENING_HOUR * MINUTES_PER_HOUR, displayTimezone);
   const morning = instantAt(addDays(today, 1), MORNING_HOUR * MINUTES_PER_HOUR, displayTimezone);
   const times = [
-    { label: 'In 1 hour', at: inAnHour },
-    ...(tonight > inAnHour ? [{ label: 'Tonight', at: tonight }] : []),
-    { label: 'Tomorrow morning', at: morning },
+    { label: 'For 1 hour', at: inAnHour },
+    ...(tonight > inAnHour ? [{ label: 'Until tonight', at: tonight }] : []),
+    { label: 'Until tomorrow morning', at: morning },
   ];
   const limit = before === null ? Number.POSITIVE_INFINITY : Date.parse(before);
   return times

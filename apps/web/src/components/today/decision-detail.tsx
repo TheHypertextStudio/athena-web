@@ -105,7 +105,7 @@ function RepeatDeferNotice({ items }: DecisionDetailProps): JSX.Element | null {
   if (highest < DEFAULT_DEFERRAL_THRESHOLDS.itemDeferralThreshold - 1) return null;
   return (
     <p className="text-on-surface-variant text-body-medium">
-      Deferred {highest} {highest === 1 ? 'time' : 'times'}. Deferring again will ask why.
+      Snoozed {highest} {highest === 1 ? 'time' : 'times'}. Next time, Docket asks why.
     </p>
   );
 }

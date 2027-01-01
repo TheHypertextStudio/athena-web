@@ -57,7 +57,7 @@ export function NeedsYouMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Defer</DropdownMenuLabel>
+          <DropdownMenuLabel>Snooze</DropdownMenuLabel>
           {times.map(({ label, until }) => (
             <DropdownMenuItem
               key={label}

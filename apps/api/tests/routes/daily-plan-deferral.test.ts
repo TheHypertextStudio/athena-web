@@ -254,7 +254,7 @@ describe('repeated deferral', () => {
     });
     expect(await commentsOn(taskId)).toEqual([
       {
-        body: 'Deferred to Thursday, January 11. Blocked. Waiting on the vendor.',
+        body: 'Moved to Thursday, January 11. Blocked. Waiting on the vendor.',
         authorId: p.actorId,
       },
     ]);

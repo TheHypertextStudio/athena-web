@@ -25,16 +25,16 @@ describe('deferTimes', () => {
   it('offers an hour, tonight and tomorrow morning in the display timezone', () => {
     const now = at('2026-10-06T17:00:00.000Z'); // 10 AM in Los Angeles
     expect(deferTimes({ now, displayTimezone, before: null })).toEqual([
-      { label: 'In 1 hour', until: '2026-10-06T18:00:00.000Z' },
-      { label: 'Tonight', until: '2026-10-07T02:00:00.000Z' },
-      { label: 'Tomorrow morning', until: '2026-10-07T15:00:00.000Z' },
+      { label: 'For 1 hour', until: '2026-10-06T18:00:00.000Z' },
+      { label: 'Until tonight', until: '2026-10-07T02:00:00.000Z' },
+      { label: 'Until tomorrow morning', until: '2026-10-07T15:00:00.000Z' },
     ]);
   });
 
   it('leaves Tonight out once the evening is an hour away or less', () => {
     const now = at('2026-10-07T01:30:00.000Z'); // 6:30 PM in Los Angeles
     const labels = deferTimes({ now, displayTimezone, before: null }).map(({ label }) => label);
-    expect(labels).toEqual(['In 1 hour', 'Tomorrow morning']);
+    expect(labels).toEqual(['For 1 hour', 'Until tomorrow morning']);
   });
 
   it('keeps 8 AM across a clock change', () => {
@@ -47,7 +47,7 @@ describe('deferTimes', () => {
   it('leaves out times at or after a question closes', () => {
     const now = at('2026-10-06T17:00:00.000Z');
     expect(deferTimes({ now, displayTimezone, before: '2026-10-07T02:00:00.000Z' })).toEqual([
-      { label: 'In 1 hour', until: '2026-10-06T18:00:00.000Z' },
+      { label: 'For 1 hour', until: '2026-10-06T18:00:00.000Z' },
     ]);
   });
 });

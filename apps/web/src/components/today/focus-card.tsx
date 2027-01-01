@@ -164,7 +164,7 @@ function FocusPlanningActions({
               onDefer(item);
             }}
           >
-            Defer
+            Move to another day
           </DropdownMenuItem>
         </>
       )}

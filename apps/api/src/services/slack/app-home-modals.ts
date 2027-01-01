@@ -145,8 +145,8 @@ export function buildDeferReasonModal(
     type: 'modal',
     callback_id: APP_HOME_MODAL_IDS.deferReason,
     private_metadata: signAppHomeToken({ ...token, expiresAt: until.toISOString() }, nowMs),
-    title: { type: 'plain_text', text: 'Why defer again?' },
-    submit: { type: 'plain_text', text: 'Defer item' },
+    title: { type: 'plain_text', text: 'Why snooze it again?' },
+    submit: { type: 'plain_text', text: 'Snooze' },
     close: { type: 'plain_text', text: 'Cancel' },
     blocks: [
       {

@@ -309,7 +309,7 @@ async function executeDeferAction(
   const until = computeDefaultDeferUntil(now, token.expiresAt);
   try {
     await deferNeedsYouItem(caller.userId, ref, until);
-    return { message: 'Deferred until later.', refreshHome: true };
+    return { message: 'Snoozed until later.', refreshHome: true };
   } catch (error) {
     if (error instanceof ConflictError && error.code === 'defer_reason_required') {
       return openModal(
@@ -401,7 +401,7 @@ async function submitDeferReasonModal(
     ? new Date(token.expiresAt)
     : computeDefaultDeferUntil(new Date(), null);
   await deferNeedsYouItem(caller.userId, ref, until, { reason: parsedReason.data });
-  return { ok: true, message: 'Item deferred with your private reason.' };
+  return { ok: true, message: 'Snoozed until later. Your reason is private.' };
 }
 
 async function submitDelegateModal(

@@ -116,7 +116,7 @@ function reasonBody(targetDate: string, reason: DeferralReason): string {
     day: 'numeric',
     timeZone: 'UTC',
   });
-  return `Deferred to ${day}. ${formatDeferralReason(reason)}`;
+  return `Moved to ${day}. ${formatDeferralReason(reason)}`;
 }
 
 /**

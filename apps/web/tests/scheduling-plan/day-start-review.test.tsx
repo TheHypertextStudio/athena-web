@@ -7,7 +7,7 @@
  * regression would either move the wrong block or move a block nobody may move:
  *
  * - each answer reaches `onDecide` with that proposal's own key and the right decision;
- * - a proposal Docket did not place (`deferable: false`) offers "Keep" and no "Move out" at all,
+ * - a proposal Docket did not place (`deferable: false`) offers "Keep" and no "Move" at all,
  *   because an enabled button that 422s is worse than an absent one;
  * - every row locks while a decision is in flight, so a double-click cannot answer twice;
  * - a walked-through day (`acknowledgedAt` set) is readable but no longer answerable.
@@ -123,12 +123,12 @@ describe('DayStartReview', () => {
 
     // The second row must not answer for the first: the key is what decides which calendar block
     // moves, so a shared or stale key would defer the wrong block out of today.
-    fireEvent.click(within(row(1)).getByRole('button', { name: 'Move out' }));
+    fireEvent.click(within(row(1)).getByRole('button', { name: 'Move' }));
     expect(onDecide).toHaveBeenLastCalledWith({ key: 'block-b', decision: 'defer' });
     expect(onDecide).toHaveBeenCalledTimes(2);
   });
 
-  it('offers no "Move out" for a block Docket did not place', () => {
+  it('offers no "Move" for a block Docket did not place', () => {
     render(
       <DayStartReview
         dayStart={dayStart([proposal({ key: 'block-a', deferable: false })])}
@@ -140,10 +140,10 @@ describe('DayStartReview', () => {
     );
 
     const answers = within(row(0))
-      .getAllByRole('button', { name: /^(Keep|Move out)$/ })
+      .getAllByRole('button', { name: /^(Keep|Move)$/ })
       .map((button) => button.textContent);
     expect(answers).toEqual(['Keep']);
-    expect(within(row(0)).queryByRole('button', { name: 'Move out' })).not.toBeInTheDocument();
+    expect(within(row(0)).queryByRole('button', { name: 'Move' })).not.toBeInTheDocument();
   });
 
   it('locks every row while a decision is in flight', () => {
@@ -159,7 +159,7 @@ describe('DayStartReview', () => {
       />,
     );
 
-    for (const button of screen.getAllByRole('button', { name: /Keep|Move out/ })) {
+    for (const button of screen.getAllByRole('button', { name: /Keep|Move/ })) {
       expect(button).toBeDisabled();
     }
     // A second answer landing on top of an unsettled first is how one of them gets lost.
@@ -200,7 +200,7 @@ describe('DayStartReview', () => {
       />,
     );
 
-    expect(within(row(0)).getByRole('button', { name: 'Move out' })).toHaveAttribute(
+    expect(within(row(0)).getByRole('button', { name: 'Move' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

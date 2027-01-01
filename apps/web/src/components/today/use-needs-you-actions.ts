@@ -148,7 +148,7 @@ function warnDetail(
       highest = Math.max(highest, result.friction.recentDecisionDeferrals);
     }
   }
-  return highest > 0 ? `You've deferred ${String(highest)} items in the last 24 hours.` : undefined;
+  return highest > 0 ? `You've snoozed ${String(highest)} items in the last 24 hours.` : undefined;
 }
 
 /** Offer Undo, which brings a deferred or asked-about row straight back. */
@@ -204,7 +204,7 @@ function useDefer(
                   ...(reason ? { reason } : {}),
                 },
               }),
-            'Could not defer that.',
+            'Could not snooze that.',
           ),
         ),
       ),
@@ -219,12 +219,12 @@ function useDefer(
         });
         return;
       }
-      presentFailure(error, 'Could not defer that.');
+      presentFailure(error, 'Could not snooze that.');
     },
     onSuccess: (results, input) => {
       onSettled();
       const time = formatDeferTime({ until: input.until, now: new Date(), displayTimezone });
-      offerUndo(`Deferred until ${time}`, input, warnDetail(results));
+      offerUndo(`Snoozed until ${time}`, input, warnDetail(results));
     },
     invalidateKeys: keysFor(date),
     failure: 'silent',

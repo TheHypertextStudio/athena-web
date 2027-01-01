@@ -151,7 +151,7 @@ export const PUBLIC_PROBLEM_TITLES = {
   not_found: 'That item could not be found.',
   conflict: 'That change conflicts with the current state.',
   accepted_plan_requires_revision: 'Revise the accepted daily plan to make this change.',
-  defer_reason_required: 'Give a reason to defer this task again.',
+  defer_reason_required: 'Give a reason to move this task again.',
   cadence_changed: 'Cycle settings changed. Refresh and try again.',
   blueprint_limit: 'A template can create at most 500 work items.',
   blueprint_loop: 'Remove the template loop before continuing.',
@@ -219,7 +219,7 @@ export const PUBLIC_PROBLEM_SUMMARIES = {
   conflict: 'The requested change no longer matches the saved state.',
   accepted_plan_requires_revision:
     'Preview the change in the daily planner and confirm the revised plan.',
-  defer_reason_required: 'Choose why the task is moving, then defer it.',
+  defer_reason_required: 'Choose why the task is moving, then move it.',
   cadence_changed: 'The team cadence changed after you loaded it.',
   blueprint_limit: 'Reduce the expanded template tree before creating work.',
   blueprint_loop: 'A nested template, dependency or timing rule points back to itself.',

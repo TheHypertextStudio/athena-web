@@ -78,6 +78,8 @@ export interface DeferReasonDialogProps {
 export interface DeferReasonModalProps {
   readonly heading: string;
   readonly commentLabel?: string;
+  /** The action the reason goes with, in the words of the menu that opened the dialog. */
+  readonly submitLabel: string;
   readonly submitting: boolean;
   readonly onSubmit: (reason: DeferralReason) => void;
   readonly onCancel: () => void;
@@ -87,6 +89,7 @@ export interface DeferReasonModalProps {
 function ReasonForm({
   heading,
   commentLabel = 'Comment on the task',
+  submitLabel,
   submitting,
   onSubmit,
   onCancel,
@@ -134,7 +137,7 @@ function ReasonForm({
           Cancel
         </Button>
         <Button type="submit" disabled={!reason || submitting}>
-          Defer
+          {submitLabel}
         </Button>
       </DialogFooter>
     </form>
@@ -164,8 +167,9 @@ export function DeferReasonDialog({ deferral }: DeferReasonDialogProps): JSX.Ele
   return (
     <DeferReasonModal
       key={task.taskId}
-      heading={`Why defer “${task.title}” again?`}
+      heading={`Why move “${task.title}” again?`}
       commentLabel="Comment on the task"
+      submitLabel="Move"
       submitting={deferral.deferring}
       onSubmit={(reason) => {
         void deferral.defer(task, reason);

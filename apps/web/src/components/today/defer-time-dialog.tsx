@@ -95,7 +95,7 @@ export function DeferTimeDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Defer until</DialogTitle>
+            <DialogTitle>Snooze until</DialogTitle>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-2">
             <CalendarTimeField
@@ -117,7 +117,7 @@ export function DeferTimeDialog({
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit">Defer</Button>
+            <Button type="submit">Snooze</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -38,7 +38,7 @@ const POSTURE_HEADLINE: Readonly<Record<DirectiveOut['posture'], string>> = {
 
 /** Application-owned copy for each outstanding gate step. */
 const STEP_COPY: Readonly<Record<string, string>> = {
-  agenda_reviewed: 'Choose Keep or Move out for each block',
+  agenda_reviewed: 'Keep or move each block',
   day_reconciled: 'Choose what happens to unfinished work',
   day_reflected: 'Answer the three review questions',
   tomorrow_confirmed: "Confirm tomorrow's agenda",
@@ -205,7 +205,7 @@ function ProposalRow(props: {
                 props.onDecide?.({ key: proposal.key, decision: choice });
               }}
             >
-              {choice === 'keep' ? 'Keep' : 'Move out'}
+              {choice === 'keep' ? 'Keep' : 'Move'}
             </Button>
           );
         })}

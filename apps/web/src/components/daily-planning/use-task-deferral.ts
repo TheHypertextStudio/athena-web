@@ -114,7 +114,7 @@ export function useTaskDeferral(options: TaskDeferralOptions): TaskDeferral {
               ...(reason ? { reason } : {}),
             },
           }),
-        'Could not defer that task.',
+        'Could not move that task.',
       ),
     invalidateKeys: keysFor(date),
     failure: 'silent',
@@ -133,7 +133,7 @@ export function useTaskDeferral(options: TaskDeferralOptions): TaskDeferral {
         title: `Moved to ${deferredDayName(targetDate, date)}`,
         detail:
           friction.level === 'warn'
-            ? `You've deferred more than ${String(sharePercent)}% of your plan on ${String(friction.heavyDays)} of the last ${String(DEFAULT_DEFERRAL_THRESHOLDS.windowDays)} days.`
+            ? `You've moved more than ${String(sharePercent)}% of your plan to another day on ${String(friction.heavyDays)} of the last ${String(DEFAULT_DEFERRAL_THRESHOLDS.windowDays)} days.`
             : undefined,
         // A reason is already posted on the task by now, so there is nothing clean to undo.
         action: reason
@@ -152,7 +152,7 @@ export function useTaskDeferral(options: TaskDeferralOptions): TaskDeferral {
       } else if (options.onFailed) {
         options.onFailed();
       } else {
-        presentFailure(error, 'Could not defer that task.', {
+        presentFailure(error, 'Could not move that task.', {
           retry: () => void defer(task, reason),
         });
       }

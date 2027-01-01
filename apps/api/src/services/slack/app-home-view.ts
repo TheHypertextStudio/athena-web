@@ -274,7 +274,7 @@ function buildNeedsYouActions(input: BuildNeedsYouActionsInput): ActionsBlockEle
   const itemRefJson = JSON.stringify(refForNeedsYouItem(item));
   const expiresAt = item.kind === 'question' ? item.question.expiresAt : null;
   const deferBtn = actionButton(
-    'Defer',
+    'Snooze',
     APP_HOME_ACTION_IDS.defer,
     signAppHomeToken({ kind: 'defer', userId, itemRefJson, title, expiresAt }, nowMs),
   );

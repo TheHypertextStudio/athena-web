@@ -217,8 +217,9 @@ export default function NeedsAttention({
       {actions.reasonFor === null ? null : (
         <DeferReasonModal
           key={`${actions.reasonFor.target.taskId}:${actions.reasonFor.until}`}
-          heading={`Why defer “${actions.reasonFor.title}” again?`}
+          heading={`Why snooze “${actions.reasonFor.title}” again?`}
           commentLabel="Private note"
+          submitLabel="Snooze"
           submitting={actions.deferring}
           onSubmit={(reason) => {
             const pending = actions.reasonFor;

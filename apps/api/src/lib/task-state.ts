@@ -16,7 +16,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { isTerminalCategory, type WorkStatusCategory } from '@docket/work/work-status-contract';
 
 import { resolveStateTransition } from '../routes/task-helpers';
-import { emitEvent, emitEventStrict, emitTimerEvent } from '../routes/event-emit';
+import { emitEvent, emitTimerEvent } from '../routes/event-emit';
 import { enqueueSearchUpsert } from '../search/write-through';
 import { ConflictError, NotFoundError } from '../error';
 import { hydrateTimeRecords } from '../time/read-models';
@@ -27,6 +27,7 @@ import {
   resolveTaskChangeLabels,
   subtaskCompletionChange,
 } from './task-audit';
+import { announceTaskState, type AnnounceTaskStateInput } from './task-state-announce';
 import { advanceCompletedProcessTask } from './recurrence/advance';
 import { loadStatusSets } from './work-status';
 import type { BlueprintSnapshotAuthority } from './work-template-blueprints/snapshot-types';
@@ -481,30 +482,12 @@ export async function applySubtaskCompletionPolicyForParents(
 
 /** Publish the stream, search, and process consequences after durable history is committed. */
 export async function finishTaskStateConsequences(
-  input: {
-    readonly actorId: string | null;
-    readonly enqueueSearch?: boolean;
-    readonly occurredAt?: Date;
-    readonly dedupeToken?: string;
-    readonly strict?: boolean;
-  },
+  input: AnnounceTaskStateInput,
   mutation: TaskStateMutation,
 ): Promise<void> {
   const { before, after } = mutation;
   if (sameTaskTerminalState(before, after)) return;
-  await (input.strict ? emitEventStrict : emitEvent)({
-    organizationId: after.organizationId,
-    kind: after.completedAt ? 'completed' : 'status_change',
-    actorId: input.actorId,
-    ...(input.occurredAt && { occurredAt: input.occurredAt }),
-    title: after.title,
-    subject: { type: 'task', id: after.id, title: after.title },
-    detail: { schema: 'docket.state_change', fromState: before.state, toState: after.state },
-    ...(input.dedupeToken && { dedupeToken: input.dedupeToken }),
-  });
-  if (input.enqueueSearch !== false) {
-    await enqueueSearchUpsert(after.organizationId, 'task', after.id);
-  }
+  await announceTaskState(input, mutation);
   if (after.completedAt) {
     await advanceCompletedProcessTask(db, {
       organizationId: after.organizationId,
@@ -517,7 +500,12 @@ export async function finishTaskStateConsequences(
 
 /** Publish durable history and every post-commit consequence for a state transition. */
 export async function finishTaskStateTransition(
-  input: { readonly actorId: string | null; readonly enqueueSearch?: boolean },
+  input: {
+    readonly actorId: string | null;
+    readonly enqueueSearch?: boolean;
+    /** See {@link finishTaskStateConsequences}. */
+    readonly afterResponse?: boolean;
+  },
   mutation: TaskStateMutation,
 ): Promise<void> {
   const { before, after } = mutation;
@@ -528,13 +516,16 @@ export async function finishTaskStateTransition(
   if (after.autoCompletedBySubtasks && before.completedAt === null && after.completedAt !== null) {
     changes.push(subtaskCompletionChange());
   }
-  await recordTaskChanges({
-    organizationId: after.organizationId,
-    taskId: after.id,
-    title: after.title,
-    actorId: input.actorId,
-    changes,
-  });
+  await recordTaskChanges(
+    {
+      organizationId: after.organizationId,
+      taskId: after.id,
+      title: after.title,
+      actorId: input.actorId,
+      changes,
+    },
+    { announceAfterResponse: input.afterResponse === true },
+  );
   await finishTaskStateConsequences(input, mutation);
 }
 

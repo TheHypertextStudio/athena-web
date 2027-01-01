@@ -194,6 +194,13 @@ describe('buildAgendaPayload', () => {
       date: '2026-07-01',
       includeGoogleCalendar: false,
     });
+    // A proposal wants only calendar events, and skips the planned work.
+    const eventsOnly = await calendarShared.buildAgendaPayload(userId, {
+      date: '2026-07-01',
+      includeGoogleCalendar: false,
+      includeTaskTimeboxes: false,
+    });
+    expect(eventsOnly.entries).toEqual([]);
     expect(payload.entries).toEqual([
       expect.objectContaining({
         kind: 'task_timebox',

@@ -4,8 +4,9 @@ import type { MapItem, WorkGraphMap } from '@docket/work/work-graph-map';
 import { mix } from './camera';
 import type { ScreenRect } from './lines';
 
-/** How long the camera takes to travel, and items to settle, in milliseconds. */
+/** How long the camera takes to travel, in milliseconds. */
 export const GLIDE_MS = 440;
+/** How long items take to settle, in milliseconds. */
 export const SLIDE_MS = 480;
 
 /** Start and stop gently, for the camera. */

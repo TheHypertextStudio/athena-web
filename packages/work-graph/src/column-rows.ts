@@ -16,8 +16,9 @@ import { fitTitle, LINE } from './text';
 const TRACK = 10;
 const GUTTER = 14;
 
-/** Space at the screen's edges, and how far a subtask is indented. */
+/** Space at the screen's edges. */
 export const COLUMN_EDGE = 16;
+/** How far a subtask is indented. */
 export const COLUMN_INDENT = 24;
 const GLYPH = 28;
 const ROW_PADDING = 20;

@@ -18,10 +18,10 @@ import type { WorkGraphNames } from '@docket/work-graph/catalog';
 import { GRAPH } from '@docket/work-graph/testing';
 import { chromium, type FrameLocator, type Page } from '@playwright/test';
 
-import { WORK_GRAPH_HTML } from '../src/mcp/apps/work-graph';
-import { WorkGraphRequest } from '../src/work-graph/contract';
-import { respond } from '../src/work-graph/respond';
-import { findSubject } from '../src/work-graph/subject';
+import { WORK_GRAPH_HTML } from '../../src/mcp/apps/work-graph';
+import { WorkGraphRequest } from '../../src/work-graph/contract';
+import { respond } from '../../src/work-graph/respond';
+import { findSubject } from '../../src/work-graph/subject';
 
 const folder = process.env['CAPTURE_DIR'];
 assert(folder, 'Set CAPTURE_DIR to the folder for the pictures.');

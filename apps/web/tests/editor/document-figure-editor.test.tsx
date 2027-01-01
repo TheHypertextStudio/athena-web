@@ -152,27 +152,58 @@ describe('semantic figures in the shared prose editor', () => {
     expect(imageUpload.run).toHaveBeenCalledOnce();
   });
 
-  it('ignores non-file drops and rejects SVG before upload', async () => {
-    const { user } = renderEditor();
+  it('selects a picture on the first press and opens it on the next', async () => {
+    const { user } = renderEditor(
+      serializeDocumentFigure({
+        version: 1,
+        src: '/v1/orgs/org_1/images/chart',
+        alt: 'Chart',
+        decorative: false,
+      }),
+    );
+    const picture = await screen.findByRole('img', { name: 'Chart' });
+
+    await user.click(picture);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(picture);
+
+    expect(await screen.findByRole('dialog', { name: 'Chart' })).toBeVisible();
+  });
+
+  it('ignores non-file drops and keeps an SVG as a file instead of drawing it', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        url: '/v1/orgs/org_1/document-media/media_1',
+        fileName: 'unsafe.svg',
+        mimeType: 'image/svg+xml',
+        mediaKind: 'file',
+        byteSize: 6,
+      }),
+    );
+    vi.stubGlobal('fetch', request);
+    const { user, onChange } = renderEditor();
     const editor = await screen.findByRole('textbox', { name: 'Description' });
     await user.click(editor);
 
     const nonFile = fireEvent.drop(editor, {
       dataTransfer: { files: [], types: ['text/plain'] },
     });
-    fireEvent.drop(editor, {
-      dataTransfer: { files: [image('unsafe.svg', 'image/svg+xml')], types: ['Files'] },
-    });
-
     expect(nonFile).toBe(true);
     fireEvent.change(screen.getByLabelText('Choose images to insert'), {
       target: { files: [image('unsafe.svg', 'image/svg+xml')] },
     });
-    expect(imageUpload.run).not.toHaveBeenCalled();
-    expect(await screen.findByText('Images must be PNG, JPEG, GIF, or WebP.')).toHaveAttribute(
-      'aria-live',
-      'polite',
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.stringContaining('/v1/orgs/org_1/document-media/media_1'),
+      );
+    });
+    expect(request).toHaveBeenCalledWith(
+      '/v1/orgs/org_1/document-media',
+      expect.objectContaining({ method: 'POST' }),
     );
+    expect(imageUpload.run).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('keeps a failed upload in place with retry and remove actions', async () => {

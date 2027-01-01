@@ -2,7 +2,6 @@
 
 import type { NodeViewProps } from '@tiptap/core';
 import { NodeViewWrapper } from '@tiptap/react';
-import { InlineBanner } from '@docket/ui/components';
 import { FileImage, Info, MoreHorizontal, Trash2 } from '@docket/ui/icons';
 import {
   Button,
@@ -38,6 +37,8 @@ import {
   readDocumentFigureAttributes,
   type DocumentFigureAttributes,
 } from './document-figure-extension';
+import { FigureMedia } from './document-figure-media';
+import { figureNodeCommands } from './figure-node-commands';
 
 /** Actions the editor host performs for a figure node view. */
 export interface DocumentFigureActions {
@@ -62,6 +63,7 @@ interface FigureToolbarProps {
   readonly visible: boolean;
   readonly replaceInputRef: RefObject<HTMLInputElement | null>;
   readonly onOpenDetails: () => void;
+  readonly onView: () => void;
   readonly onRemove: () => void;
   readonly onReplace: (file: File | undefined) => void;
   readonly onEscape: () => void;
@@ -72,6 +74,7 @@ function FigureToolbar({
   visible,
   replaceInputRef,
   onOpenDetails,
+  onView,
   onRemove,
   onReplace,
   onEscape,
@@ -121,6 +124,7 @@ function FigureToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={onView}>View full size</DropdownMenuItem>
           <DropdownMenuItem className="min-[391px]:hidden" onSelect={onOpenDetails}>
             Details
           </DropdownMenuItem>
@@ -142,59 +146,6 @@ function FigureToolbar({
           event.currentTarget.value = '';
         }}
       />
-    </div>
-  );
-}
-
-interface FigureMediaProps {
-  readonly attrs: DocumentFigureAttributes;
-  readonly onRetry: () => void;
-  readonly onRemove: () => void;
-}
-
-/** Render image bytes, pending progress, or recoverable upload failure. */
-function FigureMedia({ attrs, onRetry, onRemove }: FigureMediaProps): JSX.Element {
-  const imageSource = attrs.previewSrc || attrs.src;
-  return (
-    <div
-      className="bg-surface-container relative overflow-hidden rounded-xl"
-      contentEditable={false}
-    >
-      {imageSource ? (
-        <img
-          src={imageSource}
-          alt={attrs.decorative ? '' : attrs.alt}
-          itemProp="contentUrl"
-          className="mx-auto block h-auto max-h-[70vh] max-w-full object-contain"
-        />
-      ) : (
-        <div className="text-on-surface-variant flex min-h-36 items-center justify-center">
-          <FileImage aria-hidden="true" className="size-8" />
-        </div>
-      )}
-      {/* placeholder: the image itself, which exists only once its upload completes. */}
-      {attrs.status === 'uploading' ? (
-        <div
-          role="status"
-          className="bg-scrim/60 text-inverse-on-surface text-body-small absolute inset-0 flex items-center justify-center"
-        >
-          Uploading image…
-        </div>
-      ) : null}
-      {attrs.status === 'failed' ? (
-        <div className="absolute inset-x-2 bottom-2">
-          <InlineBanner
-            tone="critical"
-            density="compact"
-            title="Could not upload this image."
-            action={{ label: 'Retry', onSelect: onRetry }}
-          >
-            <Button type="button" variant="ghost-destructive" size="sm" onClick={onRemove}>
-              Remove
-            </Button>
-          </InlineBanner>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -442,24 +393,15 @@ export function DocumentFigureNodeView({
   const figureRef = useRef<HTMLElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const position = (): number | null => {
-    const value = getPos();
-    return typeof value === 'number' ? value : null;
-  };
-  const focusFigure = (): void => {
-    const at = position();
-    if (at !== null) editor.commands.setNodeSelection(at);
-    figureRef.current?.focus();
-  };
-  const remove = (): void => {
-    actions?.forget(attrs.uploadId);
-    deleteNode();
-  };
-  const replace = (file: File | undefined): void => {
-    const at = position();
-    if (file === undefined || at === null) return;
-    actions?.replace(at, file);
-  };
+  const [expanded, setExpanded] = useState(false);
+  const { focusFigure, remove, retry, replace } = figureNodeCommands({
+    editor,
+    getPos,
+    deleteNode,
+    actions,
+    uploadId: attrs.uploadId,
+    figureRef,
+  });
 
   return (
     <NodeViewWrapper
@@ -482,15 +424,20 @@ export function DocumentFigureNodeView({
         onOpenDetails={() => {
           setDetailsOpen(true);
         }}
+        onView={() => {
+          setExpanded(true);
+        }}
         onRemove={remove}
         onReplace={replace}
         onEscape={focusFigure}
       />
       <FigureMedia
         attrs={attrs}
-        onRetry={() => {
-          actions?.retry(attrs.uploadId);
-        }}
+        editable={editor.isEditable}
+        selected={selected}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        onRetry={retry}
         onRemove={remove}
       />
       <FigureCaption

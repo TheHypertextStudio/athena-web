@@ -43,6 +43,11 @@ dropping, retrying, and replacing all pass through one upload controller. A pend
 its intended document position. It announces progress politely. A failed upload exposes retry and
 remove actions and uses an alert without changing persisted prose.
 
+A picture up to 10 MB is drawn inline. A larger picture, or one in another format, is added as a
+file card instead, and a notice says so. Videos, audio, and other files up to 50 MB go in through
+the same paste and drop paths. A reader can open any drawn picture at full size, preview a PDF file
+card, and play a video linked alone on its line.
+
 The caption remains directly editable below the image. A Details panel edits alt text, the
 decorative state, credit, source, license text, and license URL. A selected figure toolbar exposes
 Replace and Details. Narrow widths move lower-priority actions into an overflow menu. The toolbar

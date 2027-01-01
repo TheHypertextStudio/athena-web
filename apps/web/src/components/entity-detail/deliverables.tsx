@@ -13,6 +13,8 @@ import {
 } from '@docket/ui/primitives';
 import { cn } from '@docket/ui/lib/utils';
 import { useRef, type JSX, type ReactNode } from 'react';
+import { PdfDisclosure } from '@/components/media/pdf-disclosure';
+import { ZoomableImage } from '@/components/media/zoomable-image';
 import { useDeliverableDraft, type DeliverableDraftState } from '@/lib/use-deliverable-draft';
 
 /** Props shared by the comment and update attachment picker. */
@@ -54,11 +56,12 @@ export function DeliverableList({
           className="flex min-w-0 flex-col gap-2"
         >
           {file.previewUrl && file.mimeType.toLowerCase().startsWith('image/') ? (
-            <img
+            <ZoomableImage
               src={file.previewUrl}
               alt={file.title}
               loading="lazy"
-              className="max-h-80 max-w-full self-start rounded-md object-contain"
+              frameClassName="self-start"
+              className="max-h-80 max-w-full rounded-md object-contain"
             />
           ) : null}
           {file.previewUrl && file.mimeType.toLowerCase().startsWith('audio/') ? (
@@ -106,6 +109,9 @@ export function DeliverableList({
               </a>
             ) : null}
           </div>
+          {file.previewUrl && file.mimeType.toLowerCase() === 'application/pdf' ? (
+            <PdfDisclosure src={file.previewUrl} fileName={file.fileName} />
+          ) : null}
         </Surface>
       ))}
     </ul>

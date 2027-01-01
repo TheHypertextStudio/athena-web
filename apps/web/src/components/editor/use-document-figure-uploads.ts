@@ -1,5 +1,6 @@
 'use client';
 
+import { notify, notifyFailure } from '@docket/ui/components';
 import type { Editor } from '@tiptap/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -12,7 +13,7 @@ interface RetainedUpload {
   readonly previewSrc: string;
 }
 
-const MAX_DOCUMENT_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_DOCUMENT_IMAGE_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 
 /** Return fixed application copy when a file cannot enter the raster upload pipeline. */
@@ -21,8 +22,35 @@ function imageFileIssue(file: File): string | null {
     return 'Images must be PNG, JPEG, GIF, or WebP.';
   }
   if (file.size === 0) return 'The image is empty.';
-  if (file.size > MAX_DOCUMENT_IMAGE_BYTES) return 'Images must be 4 MB or smaller.';
+  if (file.size > MAX_DOCUMENT_IMAGE_BYTES) return 'Images must be 10 MB or smaller.';
   return null;
+}
+
+/** Puts files into the document as downloadable file cards. */
+export type AttachAsFile = (files: readonly File[], position?: number) => boolean;
+
+/**
+ * Keep a picture the inline pipeline refuses, and tell the person what happened to it.
+ *
+ * @remarks
+ * A picture that is too large or in another format still goes in as a file card, so nothing a
+ * person adds disappears. An empty file has nothing to keep.
+ */
+function keepRefused(
+  files: readonly File[],
+  position: number | undefined,
+  attachAsFile: AttachAsFile | undefined,
+): void {
+  for (const file of files) {
+    const issue = imageFileIssue(file);
+    if (issue === null) continue;
+    const name = file.name || 'The image';
+    if (file.size > 0 && attachAsFile?.([file], position) === true) {
+      notify({ title: `${name} was added as a file`, detail: issue });
+    } else {
+      notifyFailure({ title: `${name} wasn't added`, detail: issue });
+    }
+  }
 }
 
 /** The figure upload controller shared by browse, paste, drop, retry, and replacement. */
@@ -96,13 +124,16 @@ function uploadContext(
 export function useDocumentFigureUploads(
   editor: Editor | null,
   upload: PastedImageUploader | null,
+  attachAsFile?: AttachAsFile,
 ): DocumentFigureUploads {
   const retainedRef = useRef(new Map<string, RetainedUpload>());
   const editorRef = useRef(editor);
   const uploadRef = useRef(upload);
+  const attachRef = useRef(attachAsFile);
   const [announcement, setAnnouncement] = useState('');
   editorRef.current = editor;
   uploadRef.current = upload;
+  attachRef.current = attachAsFile;
 
   useEffect(
     () => () => {
@@ -159,11 +190,8 @@ export function useDocumentFigureUploads(
       const currentEditor = editorRef.current;
       if (!currentEditor || !uploadRef.current || files.length === 0) return false;
       const accepted = files.filter((file) => imageFileIssue(file) === null);
-      if (accepted.length === 0) {
-        const first = files[0];
-        setAnnouncement(first ? (imageFileIssue(first) ?? 'Could not add the image.') : '');
-        return true;
-      }
+      keepRefused(files, position, attachRef.current);
+      if (accepted.length === 0) return true;
       const ids = accepted.map(() => uploadId());
       const figures = accepted.map((file, index) => {
         const id = ids[index] ?? uploadId();
@@ -193,7 +221,7 @@ export function useDocumentFigureUploads(
         if (!currentEditor || !uploadRef.current) return;
         const issue = imageFileIssue(file);
         if (issue !== null) {
-          setAnnouncement(issue);
+          notifyFailure({ title: "The image wasn't replaced", detail: issue });
           return;
         }
         const id = uploadId();

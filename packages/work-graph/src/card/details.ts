@@ -21,7 +21,13 @@ export interface DetailsInput {
   readonly scene: CardScene;
   readonly onSelect: (id: string | null) => void;
   /** Show only this item and the work connected to it. */
-  readonly onOpen: (scope: { readonly kind: string; readonly id: string }) => void;
+  readonly onOpen: (scope: ScopeRef) => void;
+}
+
+/** One item the graph can be limited to. */
+interface ScopeRef {
+  readonly kind: string;
+  readonly id: string;
 }
 
 interface Item {
@@ -124,6 +130,19 @@ const openButton = ({ host }: DetailsInput, href: string) =>
 
 const SCOPES = new Set(['project', 'initiative', 'program']);
 
+/** Draw the details of an item, or null when it is not in the graph. */
+export function drawDetails(input: DetailsInput, id: string): HTMLElement | null {
+  const { model } = input.scene;
+  const task = model.tasks.get(id);
+  const box = model.boxes.get(id);
+  const parts = task ? taskDetails(input, task) : box ? boxDetails(input, box) : null;
+  if (parts === null) return null;
+  const node = input.host.el('section', 'wg-details');
+  node.setAttribute('aria-label', 'Details');
+  node.append(...parts.filter((part) => part !== null));
+  return node;
+}
+
 /** The scope a box stands for, or null when it stands for a value or for what is already shown. */
 function scopeOfBox(data: WorkGraphCardData, boxId: string) {
   const [kind = '', id = ''] = boxId.split(':');
@@ -164,17 +183,4 @@ function boxDetails(input: DetailsInput, box: GraphBoxInfo): readonly (HTMLEleme
           }),
     ]),
   ];
-}
-
-/** Draw the details of an item, or null when it is not in the graph. */
-export function drawDetails(input: DetailsInput, id: string): HTMLElement | null {
-  const { model } = input.scene;
-  const task = model.tasks.get(id);
-  const box = model.boxes.get(id);
-  const parts = task ? taskDetails(input, task) : box ? boxDetails(input, box) : null;
-  if (parts === null) return null;
-  const node = input.host.el('section', 'wg-details');
-  node.setAttribute('aria-label', 'Details');
-  node.append(...parts.filter((part) => part !== null));
-  return node;
 }

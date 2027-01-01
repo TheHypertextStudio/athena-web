@@ -17,10 +17,20 @@ import { dehydrate, getServerApi, getServerQueryClient } from '@/lib/query-serve
 
 import GraphClient from './graph-client';
 
+/** The route's path values. */
+interface GraphRouteParams {
+  orgId: string;
+}
+
+/** The query values the server render reads. */
+interface GraphSearchParams {
+  closed?: string;
+}
+
 /** Props for {@link GraphPage}. */
 interface GraphPageProps {
-  readonly params: Promise<{ orgId: string }>;
-  readonly searchParams: Promise<{ closed?: string }>;
+  readonly params: Promise<GraphRouteParams>;
+  readonly searchParams: Promise<GraphSearchParams>;
 }
 
 /**

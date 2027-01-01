@@ -14,21 +14,6 @@ export interface GraphGestures {
   readonly onPointerCancel: (event: PointerEvent<HTMLElement>) => void;
 }
 
-/** Pan and zoom with a wheel or trackpad. React's own wheel handler cannot stop the page scrolling. */
-function useWheel(host: HTMLElement | null, jump: GraphCamera['jump']): void {
-  useEffect(() => {
-    if (host === null) return undefined;
-    const onWheel = (event: WheelEvent): void => {
-      event.preventDefault();
-      jump((camera) => wheelCamera(camera, event, host));
-    };
-    host.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      host.removeEventListener('wheel', onWheel);
-    };
-  }, [host, jump]);
-}
-
 /**
  * Connect gestures on an element to the camera.
  *
@@ -61,4 +46,19 @@ export function useGraphGestures(
       },
     };
   }, [jump, taps]);
+}
+
+/** Pan and zoom with a wheel or trackpad. React's own wheel handler cannot stop the page scrolling. */
+function useWheel(host: HTMLElement | null, jump: GraphCamera['jump']): void {
+  useEffect(() => {
+    if (host === null) return undefined;
+    const onWheel = (event: WheelEvent): void => {
+      event.preventDefault();
+      jump((camera) => wheelCamera(camera, event, host));
+    };
+    host.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      host.removeEventListener('wheel', onWheel);
+    };
+  }, [host, jump]);
 }

@@ -209,6 +209,37 @@ const SCALAR_TESTS: Readonly<
 };
 
 /**
+ * Read a multi-valued field's values, dropping blanks.
+ *
+ * @remarks
+ * Only called for descriptors that declare {@link FieldDescriptor.values}; an empty result means
+ * unset and is handled by the callers exactly as a `null` scalar would be.
+ */
+export function readValues<T>(field: FieldDescriptor<T>, row: T): readonly string[] {
+  return field.values ? field.values(row).filter((value) => value.length > 0) : [];
+}
+
+/**
+ * Apply a filter set to the rows (AND across predicates).
+ *
+ * @typeParam T - The row type.
+ * @param rows - The rows to filter (typically the page's loaded query results).
+ * @param filters - The active predicates; an empty set passes every row through.
+ * @param catalog - The page's field catalog (resolves each predicate's field accessor).
+ * @returns the rows satisfying every predicate (input order preserved).
+ */
+export function filterRows<T>(
+  rows: readonly T[],
+  filters: readonly ViewFilterTerm[],
+  catalog: FieldCatalog<T>,
+): readonly T[] {
+  if (filters.length === 0) return rows;
+  return rows.filter((row) =>
+    filters.every((filter) => matchesFilter(row, filter, findField(catalog, filter.field))),
+  );
+}
+
+/**
  * Evaluate a single filter predicate against a row.
  *
  * @remarks
@@ -225,17 +256,6 @@ function matchesFilter<T>(
   if (!field) return true;
   if (field.values) return matchesMultiFilter(readValues(field, row), filter);
   return SCALAR_TESTS[filter.op](asScalar(field.accessor(row)), filter.value);
-}
-
-/**
- * Read a multi-valued field's values, dropping blanks.
- *
- * @remarks
- * Only called for descriptors that declare {@link FieldDescriptor.values}; an empty result means
- * unset and is handled by the callers exactly as a `null` scalar would be.
- */
-export function readValues<T>(field: FieldDescriptor<T>, row: T): readonly string[] {
-  return field.values ? field.values(row).filter((value) => value.length > 0) : [];
 }
 
 /**
@@ -273,24 +293,4 @@ function matchesMultiFilter(values: readonly string[], filter: ViewFilterTerm): 
     default:
       return true;
   }
-}
-
-/**
- * Apply a filter set to the rows (AND across predicates).
- *
- * @typeParam T - The row type.
- * @param rows - The rows to filter (typically the page's loaded query results).
- * @param filters - The active predicates; an empty set passes every row through.
- * @param catalog - The page's field catalog (resolves each predicate's field accessor).
- * @returns the rows satisfying every predicate (input order preserved).
- */
-export function filterRows<T>(
-  rows: readonly T[],
-  filters: readonly ViewFilterTerm[],
-  catalog: FieldCatalog<T>,
-): readonly T[] {
-  if (filters.length === 0) return rows;
-  return rows.filter((row) =>
-    filters.every((filter) => matchesFilter(row, filter, findField(catalog, filter.field))),
-  );
 }

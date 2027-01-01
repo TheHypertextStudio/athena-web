@@ -6,11 +6,6 @@ import type { GraphSubject } from '@docket/work-graph/card-data';
 
 import type { GraphKind, WorkGraphRequest } from './contract';
 
-/** Work that fits a name, and how well. */
-interface Candidate extends GraphSubject {
-  readonly score: number;
-}
-
 /** What a request turned out to be about. */
 export interface FoundSubject {
   /** Null when the request names nothing, which means the whole workspace. */
@@ -20,39 +15,17 @@ export interface FoundSubject {
   readonly score: number;
 }
 
+/** Work that fits a name, and how well. */
+interface Candidate extends GraphSubject {
+  readonly score: number;
+}
+
 /** Closed work can still be asked for, but open work with a similar name is likelier to be meant. */
 const CLOSED_PENALTY = 0.5;
 
 /** Matches this close to the best one are worth mentioning. */
 const NEAR = 0.35;
 const MOST_OTHERS = 3;
-
-type Item = Pick<WorkGraphOut['tasks'][number], 'category'> & {
-  readonly id: string;
-  readonly kind: GraphKind;
-  readonly title: string;
-};
-
-/** Everything that can be asked for, larger things first, because a name usually means those. */
-function itemsOf(graph: WorkGraphOut): readonly Item[] {
-  const named = (
-    kind: GraphKind,
-    rows: readonly (Omit<Item, 'kind' | 'title'> & { name: string })[],
-  ) => rows.map(({ id, name, category }) => ({ id, kind, title: name, category }));
-  return [
-    ...named('initiative', graph.initiatives),
-    ...named('program', graph.programs),
-    ...named('project', graph.projects),
-    ...graph.tasks.map(({ id, title, category }) => ({
-      id,
-      kind: 'task' as const,
-      title,
-      category,
-    })),
-  ];
-}
-
-const subjectOf = ({ kind, id, title }: GraphSubject): GraphSubject => ({ kind, id, title });
 
 /**
  * Work out what a request is about.
@@ -89,3 +62,30 @@ export function findSubject(
     score: best.score,
   };
 }
+
+type Item = Pick<WorkGraphOut['tasks'][number], 'category'> & {
+  readonly id: string;
+  readonly kind: GraphKind;
+  readonly title: string;
+};
+
+/** Everything that can be asked for, larger things first, because a name usually means those. */
+function itemsOf(graph: WorkGraphOut): readonly Item[] {
+  const named = (
+    kind: GraphKind,
+    rows: readonly (Omit<Item, 'kind' | 'title'> & { name: string })[],
+  ) => rows.map(({ id, name, category }) => ({ id, kind, title: name, category }));
+  return [
+    ...named('initiative', graph.initiatives),
+    ...named('program', graph.programs),
+    ...named('project', graph.projects),
+    ...graph.tasks.map(({ id, title, category }) => ({
+      id,
+      kind: 'task' as const,
+      title,
+      category,
+    })),
+  ];
+}
+
+const subjectOf = ({ kind, id, title }: GraphSubject): GraphSubject => ({ kind, id, title });

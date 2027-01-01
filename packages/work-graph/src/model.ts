@@ -63,15 +63,6 @@ export interface WorkGraphView {
   readonly focusTaskId: string | null;
 }
 
-/** Where a Task or Project goes: its container, and the group around that container. */
-interface Placement {
-  readonly id: string;
-  readonly title: string;
-  readonly href: string | null;
-  readonly project: WorkGraphProject | null;
-  readonly group: Pick<GraphBoxInfo, 'id' | 'title' | 'href'> | null;
-}
-
 /** Follow links from one Task as far as they go. */
 export function linkedChain(
   start: string,
@@ -135,6 +126,15 @@ export function boxNeighbours(
   return [...found].flatMap((id) => model.boxes.get(id) ?? []);
 }
 
+/** Where a Task or Project goes: its container, and the group around that container. */
+interface Placement {
+  readonly id: string;
+  readonly title: string;
+  readonly href: string | null;
+  readonly project: WorkGraphProject | null;
+  readonly group: Pick<GraphBoxInfo, 'id' | 'title' | 'href'> | null;
+}
+
 function linksBetween(links: readonly GraphLink[]): GraphLinksOf {
   const before = new Map<string, string[]>();
   const after = new Map<string, string[]>();
@@ -166,6 +166,82 @@ const PROJECT_BOX = 'project:';
 /** The id of the box that stands for a Project. */
 export function projectBoxId(projectId: string): string {
   return `${PROJECT_BOX}${projectId}`;
+}
+
+/** A Task, its subtasks, and every Task before or after any of them. */
+export function focusChain(graph: WorkGraphOut, taskId: string): ReadonlySet<string> {
+  const links = linksBetween(taskLinksIn(graph));
+  const subtasks = linksBetween(
+    graph.tasks.flatMap((task) =>
+      task.parentTaskId === null ? [] : [{ from: task.parentTaskId, to: task.id }],
+    ),
+  ).after;
+  const family = [taskId, ...linkedChain(taskId, subtasks)];
+  return new Set(
+    family.flatMap((id) => [id, ...linkedChain(id, links.before), ...linkedChain(id, links.after)]),
+  );
+}
+
+/** What {@link buildWorkGraphModel} reads. */
+export interface WorkGraphModelInput {
+  readonly orgId: string;
+  /** The graph, already narrowed to its scope. */
+  readonly graph: WorkGraphOut;
+  readonly catalog: readonly WorkGraphField[];
+  readonly view: WorkGraphView;
+  /** What the graph was narrowed to. */
+  readonly scope: WorkGraphScope | undefined;
+}
+
+/**
+ * Build one view of the work.
+ *
+ * @param input - The data and the view of it. See {@link WorkGraphModelInput}.
+ * @returns the boxes, Tasks and lines to draw.
+ */
+export function buildWorkGraphModel({
+  orgId,
+  graph,
+  catalog,
+  view,
+  scope,
+}: WorkGraphModelInput): WorkGraphModel {
+  const rows = selectRows(graph, view, catalog);
+  const selected = new Set<string>(rows.flatMap((row) => (row.task ? [row.task.id] : [])));
+  const outside = outsideTaskIds(graph, selected);
+  const prefer = new Set([...wantedValues(view), ...(scope === undefined ? [] : [scope.id])]);
+  const tasks = graph.tasks.filter((task) => selected.has(task.id) || outside.has(task.id));
+  const builder = new BoxBuilder();
+  // Inside one Project, work from elsewhere keeps its own Project's box instead of joining a milestone.
+  const isElsewhere = (row: WorkGraphRow) =>
+    scope?.kind === 'project' && row.project?.id !== scope.id;
+  const place = (row: WorkGraphRow) =>
+    placeRow(row, isElsewhere(row) ? null : view.groupBy, orgId, prefer);
+  const boxOf = placeTasks(graph, tasks, builder, place);
+  for (const row of rows) {
+    const placement = row.task === null ? place(row) : boxOf.get(row.task.id);
+    if (placement === undefined) continue;
+    if (row.task === null) builder.place(placement);
+    else builder.count(placement, row.task);
+  }
+  const taskLinks = taskLinksIn(graph).filter(({ from, to }) => boxOf.has(from) && boxOf.has(to));
+  const whole = view.filters.length === 0 && view.search === '' && view.focusTaskId === null;
+  return {
+    map: {
+      tasks: tasks.flatMap((task) => {
+        const box = boxOf.get(task.id);
+        return box ? [{ id: task.id, parentId: task.parentTaskId, containerId: box.id }] : [];
+      }),
+      containers: orderedContainers(builder, view.groupBy),
+      taskLinks,
+      containerLinks: projectLinks(graph, builder),
+      lanes: view.groupBy?.lanes === true,
+    },
+    tasks: new Map(tasks.map((task) => [task.id as string, task])),
+    boxes: builder.finish(whole),
+    links: linksBetween(taskLinks),
+    outside,
+  };
 }
 
 /** Decide which box a row belongs in. */
@@ -235,20 +311,6 @@ function selectRows(
     if (needle.length === 0) return true;
     return (row.task?.title ?? row.project?.name ?? '').toLowerCase().includes(needle);
   });
-}
-
-/** A Task, its subtasks, and every Task before or after any of them. */
-export function focusChain(graph: WorkGraphOut, taskId: string): ReadonlySet<string> {
-  const links = linksBetween(taskLinksIn(graph));
-  const subtasks = linksBetween(
-    graph.tasks.flatMap((task) =>
-      task.parentTaskId === null ? [] : [{ from: task.parentTaskId, to: task.id }],
-    ),
-  ).after;
-  const family = [taskId, ...linkedChain(taskId, subtasks)];
-  return new Set(
-    family.flatMap((id) => [id, ...linkedChain(id, links.before), ...linkedChain(id, links.after)]),
-  );
 }
 
 /** Collects boxes while Tasks are placed in them. */
@@ -340,68 +402,6 @@ function wantedValues(view: WorkGraphView): ReadonlySet<string> {
       Array.isArray(term.value) ? term.value.map(String) : [String(term.value)],
     ),
   );
-}
-
-/** What {@link buildWorkGraphModel} reads. */
-export interface WorkGraphModelInput {
-  readonly orgId: string;
-  /** The graph, already narrowed to its scope. */
-  readonly graph: WorkGraphOut;
-  readonly catalog: readonly WorkGraphField[];
-  readonly view: WorkGraphView;
-  /** What the graph was narrowed to. */
-  readonly scope: WorkGraphScope | undefined;
-}
-
-/**
- * Build one view of the work.
- *
- * @param input - The data and the view of it. See {@link WorkGraphModelInput}.
- * @returns the boxes, Tasks and lines to draw.
- */
-export function buildWorkGraphModel({
-  orgId,
-  graph,
-  catalog,
-  view,
-  scope,
-}: WorkGraphModelInput): WorkGraphModel {
-  const rows = selectRows(graph, view, catalog);
-  const selected = new Set<string>(rows.flatMap((row) => (row.task ? [row.task.id] : [])));
-  const outside = outsideTaskIds(graph, selected);
-  const prefer = new Set([...wantedValues(view), ...(scope === undefined ? [] : [scope.id])]);
-  const tasks = graph.tasks.filter((task) => selected.has(task.id) || outside.has(task.id));
-  const builder = new BoxBuilder();
-  // Inside one Project, work from elsewhere keeps its own Project's box instead of joining a milestone.
-  const isElsewhere = (row: WorkGraphRow) =>
-    scope?.kind === 'project' && row.project?.id !== scope.id;
-  const place = (row: WorkGraphRow) =>
-    placeRow(row, isElsewhere(row) ? null : view.groupBy, orgId, prefer);
-  const boxOf = placeTasks(graph, tasks, builder, place);
-  for (const row of rows) {
-    const placement = row.task === null ? place(row) : boxOf.get(row.task.id);
-    if (placement === undefined) continue;
-    if (row.task === null) builder.place(placement);
-    else builder.count(placement, row.task);
-  }
-  const taskLinks = taskLinksIn(graph).filter(({ from, to }) => boxOf.has(from) && boxOf.has(to));
-  const whole = view.filters.length === 0 && view.search === '' && view.focusTaskId === null;
-  return {
-    map: {
-      tasks: tasks.flatMap((task) => {
-        const box = boxOf.get(task.id);
-        return box ? [{ id: task.id, parentId: task.parentTaskId, containerId: box.id }] : [];
-      }),
-      containers: orderedContainers(builder, view.groupBy),
-      taskLinks,
-      containerLinks: projectLinks(graph, builder),
-      lanes: view.groupBy?.lanes === true,
-    },
-    tasks: new Map(tasks.map((task) => [task.id as string, task])),
-    boxes: builder.finish(whole),
-    links: linksBetween(taskLinks),
-    outside,
-  };
 }
 
 /**

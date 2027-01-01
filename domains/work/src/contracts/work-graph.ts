@@ -73,7 +73,9 @@ export const WorkGraphProject = z
     leadId: ActorId.nullable(),
     teamId: TeamId.nullable(),
     programId: ProgramId.nullable(),
-    initiativeIds: z.array(InitiativeId).describe('Every Initiative this Project contributes to.'),
+    initiativeIds: z
+      .array(InitiativeId)
+      .describe('Every Initiative this Project contributes to, its main one first.'),
     targetDate: z.string().nullable(),
     taskCount: z
       .number()

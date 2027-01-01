@@ -84,6 +84,49 @@ const HEALTH: readonly FieldOption[] = [
   { value: 'on_track', label: 'On track' },
 ];
 
+/**
+ * List the fields that make sense for a graph.
+ *
+ * @param graph - The graph in scope.
+ * @param names - People, teams and labels, which the graph refers to only by id.
+ * @param singleProject - Whether the graph is one Project's.
+ * @returns the fields in menu order. A field that divides by Project is not offered for grouping
+ * inside a single Project, where it could make only one group.
+ */
+export function workGraphCatalog(
+  graph: WorkGraphOut,
+  names: WorkGraphNames,
+  singleProject: boolean,
+): readonly WorkGraphField[] {
+  const fields = [
+    ...placementFields(graph),
+    milestoneField(graph),
+    ...peopleFields(names),
+    ...stateFields(),
+    ...typeFields(graph),
+    labelField(names),
+  ];
+  return fields
+    .filter((field) => singleProject || field.singleProject !== true)
+    .map((field) =>
+      singleProject && field.divides === 'project' ? { ...field, groupable: false } : field,
+    );
+}
+
+/**
+ * The field a graph is divided by until somebody chooses another.
+ *
+ * @param graph - The graph in scope.
+ * @param scope - What kind of work it is about, or undefined for a whole workspace.
+ */
+export function defaultGroupKey(
+  graph: WorkGraphOut,
+  scope: WorkGraphScope['kind'] | undefined,
+): string | null {
+  if (scope === undefined) return 'initiative';
+  return scope === 'project' && graph.milestones.length > 0 ? 'milestone' : null;
+}
+
 function placementFields(graph: WorkGraphOut): WorkGraphField[] {
   const initiatives = options(graph.initiatives, 'No initiative');
   const programs = options(graph.programs, 'No program');
@@ -203,6 +246,19 @@ function stateFields(): WorkGraphField[] {
   ];
 }
 
+/** Labels, which a Task can have several of. A Project row has none, so it only matches "No label". */
+function labelField(names: WorkGraphNames): WorkGraphField {
+  return {
+    key: 'label',
+    label: 'Label',
+    type: 'relation',
+    accessor: (row) => ofTask(row, (task) => task.labelIds[0] ?? null),
+    values: (row) =>
+      row.task !== null && row.task.labelIds.length > 0 ? row.task.labelIds : [UNSET],
+    options: options(names.labels, 'No label'),
+  };
+}
+
 /** The two type fields. A type nobody uses here is left out, because it could match nothing. */
 function typeFields(graph: WorkGraphOut): WorkGraphField[] {
   const used = (ids: ReadonlySet<string>) =>
@@ -242,46 +298,4 @@ function milestoneField(graph: WorkGraphOut): WorkGraphField {
     singleProject: true,
     rank: rankIn(milestones.map((milestone) => milestone.id)),
   };
-}
-
-/**
- * List the fields that make sense for a graph.
- *
- * @param graph - The graph in scope.
- * @param names - People, teams and labels, which the graph refers to only by id.
- * @param singleProject - Whether the graph is one Project's.
- * @returns the fields in menu order. A field that divides by Project is not offered for grouping
- * inside a single Project, where it could make only one group.
- */
-export function workGraphCatalog(
-  graph: WorkGraphOut,
-  names: WorkGraphNames,
-  singleProject: boolean,
-): readonly WorkGraphField[] {
-  const fields = [
-    ...placementFields(graph),
-    milestoneField(graph),
-    ...peopleFields(names),
-    ...stateFields(),
-    ...typeFields(graph),
-  ];
-  return fields
-    .filter((field) => singleProject || field.singleProject !== true)
-    .map((field) =>
-      singleProject && field.divides === 'project' ? { ...field, groupable: false } : field,
-    );
-}
-
-/**
- * The field a graph is divided by until somebody chooses another.
- *
- * @param graph - The graph in scope.
- * @param scope - What kind of work it is about, or undefined for a whole workspace.
- */
-export function defaultGroupKey(
-  graph: WorkGraphOut,
-  scope: WorkGraphScope['kind'] | undefined,
-): string | null {
-  if (scope === undefined) return 'initiative';
-  return scope === 'project' && graph.milestones.length > 0 ? 'milestone' : null;
 }

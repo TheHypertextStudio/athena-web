@@ -6,22 +6,28 @@ import WorkGraphPage from '@/components/work-graph/work-graph-page';
 
 import { GRAPH, id, ORG } from '@docket/work-graph/testing';
 
-const { graphGet, taskGet, setState, post, remove, push, search } = vi.hoisted(() => ({
-  graphGet: vi.fn(),
-  taskGet: vi.fn(),
-  setState: vi.fn(),
-  post: vi.fn(),
-  remove: vi.fn(),
-  push: vi.fn(),
-  search: { value: '' },
-}));
+const { graphGet, initiativePut, taskGet, setState, post, remove, push, search } = vi.hoisted(
+  () => ({
+    graphGet: vi.fn(),
+    initiativePut: vi.fn(),
+    taskGet: vi.fn(),
+    setState: vi.fn(),
+    post: vi.fn(),
+    remove: vi.fn(),
+    push: vi.fn(),
+    search: { value: '' },
+  }),
+);
 
 vi.mock('@/lib/api', () => ({
   api: {
     v1: {
       orgs: {
         ':orgId': {
-          'work-graph': { $get: graphGet },
+          'work-graph': {
+            $get: graphGet,
+            projects: { ':projectId': { 'main-initiative': { $put: initiativePut } } },
+          },
           tasks: {
             ':id': {
               'aggregate-detail': { $get: taskGet },
@@ -251,6 +257,42 @@ describe('the work graph on a computer', () => {
     );
   });
 
+  it('moves a Project under the main initiative a person chooses for it', async () => {
+    initiativePut.mockReturnValue(new Promise(() => undefined));
+    const [first] = GRAPH.initiatives;
+    graphGet.mockResolvedValue(
+      ok({
+        ...GRAPH,
+        initiatives: [...GRAPH.initiatives, { ...first, id: id('N', 9), name: 'Growth' }],
+        projects: GRAPH.projects.map((project) =>
+          project.id === id('P', 2)
+            ? { ...project, initiativeIds: [id('N', 1), id('N', 9)] }
+            : project,
+        ),
+      }),
+    );
+    open();
+    fireEvent.click(await item('Website'));
+    clickFirst(await screen.findByRole('button', { name: 'Change the main initiative' }));
+    fireEvent.click(await screen.findByText('Growth', { selector: '[role=option] *' }));
+
+    await waitFor(() => {
+      expect(initiativePut).toHaveBeenCalledWith({
+        param: { orgId: ORG, projectId: id('P', 2) },
+        json: { initiativeId: id('N', 9) },
+      });
+    });
+    expect(await section('Main initiative')).toHaveTextContent('Growth');
+  });
+
+  it('keeps the search and the zoom level in the link', async () => {
+    open('q=headline&zoom=details');
+
+    expect(await item('Choose a headline')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Sign the release/u })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Details' })).toBeChecked();
+  });
+
   it('works from the keyboard', async () => {
     open();
     fireEvent.click(await item('Publish the app'));
@@ -298,9 +340,7 @@ describe('the work graph on a computer', () => {
     fireEvent.keyDown(status, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('menuitem', { name: /Done/u }));
     await waitFor(() => {
-      expect(setState).toHaveBeenCalledWith(
-        expect.objectContaining({ json: { state: 'done' } }),
-      );
+      expect(setState).toHaveBeenCalledWith(expect.objectContaining({ json: { state: 'done' } }));
     });
   });
 

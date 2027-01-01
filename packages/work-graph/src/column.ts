@@ -37,35 +37,6 @@ export function columnLevels(model: WorkGraphModel): readonly ColumnLevel[] {
   return grouped ? ['groups', 'containers', 'tasks'] : ['containers', 'tasks'];
 }
 
-function boxSection(boxId: string | null, ids: readonly string[], links: LinkIndex): ColumnSection {
-  const inside = links.among(ids);
-  const rows = dependencyOrder(ids, inside).map((id) => ({ id, depth: 0 }));
-  return { boxId, rows, links: inside };
-}
-
-/** A container's Tasks, each followed by its subtasks. */
-function taskSection(
-  boxId: string,
-  relations: GraphRelations,
-  taskLinks: LinkIndex,
-): ColumnSection {
-  const rows: ColumnRow[] = [];
-  const add = (tasks: readonly MapTask[], links: LinkIndex, depth: number): void => {
-    const byId = new Map(tasks.map((task) => [task.id, task]));
-    const ids = [...byId.keys()];
-    for (const id of dependencyOrder(ids, links.among(ids))) {
-      rows.push({ id, depth });
-      add(relations.children.get(id) ?? [], taskLinks, depth + 1);
-    }
-  };
-  add(relations.roots.get(boxId) ?? [], relations.between.tasks, 0);
-  return {
-    boxId,
-    rows,
-    links: taskLinks.among(rows.map((row) => row.id)),
-  };
-}
-
 /**
  * Divide the graph into headed runs of rows for one zoom level.
  *
@@ -123,6 +94,35 @@ export interface PlacedSection {
   readonly lines: readonly SideLine[];
   readonly tracks: number;
   readonly height: number;
+}
+
+function boxSection(boxId: string | null, ids: readonly string[], links: LinkIndex): ColumnSection {
+  const inside = links.among(ids);
+  const rows = dependencyOrder(ids, inside).map((id) => ({ id, depth: 0 }));
+  return { boxId, rows, links: inside };
+}
+
+/** A container's Tasks, each followed by its subtasks. */
+function taskSection(
+  boxId: string,
+  relations: GraphRelations,
+  taskLinks: LinkIndex,
+): ColumnSection {
+  const rows: ColumnRow[] = [];
+  const add = (tasks: readonly MapTask[], links: LinkIndex, depth: number): void => {
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    const ids = [...byId.keys()];
+    for (const id of dependencyOrder(ids, links.among(ids))) {
+      rows.push({ id, depth });
+      add(relations.children.get(id) ?? [], taskLinks, depth + 1);
+    }
+  };
+  add(relations.roots.get(boxId) ?? [], relations.between.tasks, 0);
+  return {
+    boxId,
+    rows,
+    links: taskLinks.among(rows.map((row) => row.id)),
+  };
 }
 
 /** More tracks than this would leave too little width for the words. */

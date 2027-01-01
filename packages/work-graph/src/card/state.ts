@@ -82,19 +82,7 @@ export function cardScene(
 /** What to change when asking the server for another graph. */
 export interface RequestChanges {
   readonly show?: WorkGraphCardData['show'];
-  readonly scope?: { readonly kind: string; readonly id: string } | null;
-}
-
-const valuesOf = ({ value }: ViewFilterTerm): readonly string[] =>
-  (Array.isArray(value) ? (value as unknown[]) : [value]).map(String);
-
-/** The filters of a view, as `view_work_graph` takes them. */
-function requestFilters(filters: readonly ViewFilterTerm[]) {
-  return filters.map((term) => ({
-    field: term.field,
-    values: valuesOf(term).map((value) => (value === '__none__' ? 'none' : value)),
-    not: term.op === 'nin' || term.op === 'neq',
-  }));
+  readonly scope?: RequestScope | null;
 }
 
 /** The arguments that ask `view_work_graph` for this graph, with some changes. */
@@ -185,4 +173,22 @@ export function firstRows(sections: readonly ColumnSection[], limit: number) {
 /** The levels of the column below a box: its Projects for a group, or its Tasks. */
 export function levelBelow(model: WorkGraphModel, boxId: string): 'containers' | 'tasks' {
   return model.map.containers.some((container) => container.id === boxId) ? 'tasks' : 'containers';
+}
+
+/** The item a request limits the graph to. */
+interface RequestScope {
+  readonly kind: string;
+  readonly id: string;
+}
+
+const valuesOf = ({ value }: ViewFilterTerm): readonly string[] =>
+  (Array.isArray(value) ? (value as unknown[]) : [value]).map(String);
+
+/** The filters of a view, as `view_work_graph` takes them. */
+function requestFilters(filters: readonly ViewFilterTerm[]) {
+  return filters.map((term) => ({
+    field: term.field,
+    values: valuesOf(term).map((value) => (value === '__none__' ? 'none' : value)),
+    not: term.op === 'nin' || term.op === 'neq',
+  }));
 }

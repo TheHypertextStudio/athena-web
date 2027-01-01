@@ -1,7 +1,7 @@
 'use client';
 
 /** Read a workspace's graph, and change what blocks what on it. */
-import { TaskId } from '@docket/work/ids';
+import { InitiativeId, ProjectId, TaskId } from '@docket/work/ids';
 import { isClosedWork } from '@docket/work/work-graph';
 import type { WorkGraphOut } from '@docket/work/work-graph-contract';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,11 +17,6 @@ export interface TaskDependency {
   readonly blockedId: string;
 }
 
-/** Undoes an optimistic change. */
-interface Rollback {
-  readonly rollback: () => void;
-}
-
 /**
  * Read the whole workspace's graph.
  *
@@ -34,6 +29,86 @@ interface Rollback {
  */
 export function useWorkGraph(orgId: string, closed: boolean) {
   return useApiQuery(workGraphDef(orgId, closed));
+}
+
+/** The writes the graph offers. */
+export interface DependencyWrites {
+  readonly add: (dependency: TaskDependency) => void;
+  readonly remove: (dependency: TaskDependency) => void;
+  /** Choose which of a Project's Initiatives the graph shows it under. */
+  readonly chooseInitiative: (choice: InitiativeChoice) => void;
+}
+
+/** A Project and the Initiative it is to be shown under. */
+export interface InitiativeChoice {
+  readonly projectId: string;
+  readonly initiativeId: string;
+}
+
+/**
+ * Add and remove Task dependencies, showing each change before the server answers.
+ *
+ * @param orgId - The workspace.
+ * @param closed - The same value given to {@link useWorkGraph}, so the graph on screen is changed.
+ */
+export function useDependencyWrites(orgId: string, closed: boolean): DependencyWrites {
+  const queryClient = useQueryClient();
+  const key = workGraphDef(orgId, closed).queryKey;
+  const patch = (change: (graph: WorkGraphOut) => WorkGraphOut): Rollback =>
+    optimisticPatch<WorkGraphOut | undefined>(queryClient, key, (graph) =>
+      graph === undefined ? graph : change(graph),
+    );
+  const invalidateKeys = [queryKeys.taskGraphs(orgId), queryKeys.tasks(orgId)];
+  const add = useApiMutation<unknown, TaskDependency, Rollback>({
+    mutationFn: ({ blockingId, blockedId }) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId'].tasks[':id'].dependencies.$post({
+            param: { orgId, id: blockedId },
+            json: { blockingTaskId: TaskId.parse(blockingId) },
+          }),
+        'Could not add the dependency.',
+      ),
+    onMutate: (dependency) => patch((graph) => withDependency(graph, dependency)),
+    onError: (_error, _dependency, context) => context?.rollback(),
+    invalidateKeys,
+    failureTitle: 'Could not add the dependency.',
+  });
+  const remove = useApiMutation<unknown, TaskDependency, Rollback>({
+    mutationFn: ({ blockingId, blockedId }) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId'].tasks[':id'].dependencies[':depId'].$delete({
+            param: { orgId, id: blockedId, depId: blockingId },
+          }),
+        'Could not remove the dependency.',
+      ),
+    onMutate: (dependency) => patch((graph) => withoutDependency(graph, dependency)),
+    onError: (_error, _dependency, context) => context?.rollback(),
+    invalidateKeys,
+    failureTitle: 'Could not remove the dependency.',
+  });
+  const choose = useApiMutation<unknown, InitiativeChoice, Rollback>({
+    mutationFn: ({ projectId, initiativeId }) =>
+      unwrap(
+        () =>
+          api.v1.orgs[':orgId']['work-graph'].projects[':projectId']['main-initiative'].$put({
+            param: { orgId, projectId: ProjectId.parse(projectId) },
+            json: { initiativeId: InitiativeId.parse(initiativeId) },
+          }),
+        'Could not change the main initiative.',
+      ),
+    onMutate: (choice) => patch((graph) => withMainInitiative(graph, choice)),
+    onError: (_error, _choice, context) => context?.rollback(),
+    invalidateKeys,
+    failureTitle: 'Could not change the main initiative.',
+  });
+  return { add: add.mutate, remove: remove.mutate, chooseInitiative: choose.mutate };
+}
+
+/** Undoes an optimistic change. */
+interface Rollback {
+  readonly rollback: () => void;
 }
 
 const isSame = (dependency: TaskDependency) => (edge: WorkGraphOut['dependencies'][number]) =>
@@ -86,54 +161,15 @@ function withoutDependency(graph: WorkGraphOut, dependency: TaskDependency): Wor
   };
 }
 
-/** The writes the graph offers. */
-export interface DependencyWrites {
-  readonly add: (dependency: TaskDependency) => void;
-  readonly remove: (dependency: TaskDependency) => void;
-}
-
-/**
- * Add and remove Task dependencies, showing each change before the server answers.
- *
- * @param orgId - The workspace.
- * @param closed - The same value given to {@link useWorkGraph}, so the graph on screen is changed.
- */
-export function useDependencyWrites(orgId: string, closed: boolean): DependencyWrites {
-  const queryClient = useQueryClient();
-  const key = workGraphDef(orgId, closed).queryKey;
-  const patch = (change: (graph: WorkGraphOut) => WorkGraphOut): Rollback =>
-    optimisticPatch<WorkGraphOut | undefined>(queryClient, key, (graph) =>
-      graph === undefined ? graph : change(graph),
-    );
-  const invalidateKeys = [queryKeys.taskGraphs(orgId), queryKeys.tasks(orgId)];
-  const add = useApiMutation<unknown, TaskDependency, Rollback>({
-    mutationFn: ({ blockingId, blockedId }) =>
-      unwrap(
-        () =>
-          api.v1.orgs[':orgId'].tasks[':id'].dependencies.$post({
-            param: { orgId, id: blockedId },
-            json: { blockingTaskId: TaskId.parse(blockingId) },
-          }),
-        'Could not add the dependency.',
-      ),
-    onMutate: (dependency) => patch((graph) => withDependency(graph, dependency)),
-    onError: (_error, _dependency, context) => context?.rollback(),
-    invalidateKeys,
-    failureTitle: 'Could not add the dependency.',
-  });
-  const remove = useApiMutation<unknown, TaskDependency, Rollback>({
-    mutationFn: ({ blockingId, blockedId }) =>
-      unwrap(
-        () =>
-          api.v1.orgs[':orgId'].tasks[':id'].dependencies[':depId'].$delete({
-            param: { orgId, id: blockedId, depId: blockingId },
-          }),
-        'Could not remove the dependency.',
-      ),
-    onMutate: (dependency) => patch((graph) => withoutDependency(graph, dependency)),
-    onError: (_error, _dependency, context) => context?.rollback(),
-    invalidateKeys,
-    failureTitle: 'Could not remove the dependency.',
-  });
-  return { add: add.mutate, remove: remove.mutate };
+/** The graph with one Project's chosen Initiative first. */
+function withMainInitiative(graph: WorkGraphOut, choice: InitiativeChoice): WorkGraphOut {
+  return {
+    ...graph,
+    projects: graph.projects.map((project) => {
+      if (project.id !== choice.projectId) return project;
+      const chosen = project.initiativeIds.filter((id) => id === choice.initiativeId);
+      const others = project.initiativeIds.filter((id) => id !== choice.initiativeId);
+      return { ...project, initiativeIds: [...chosen, ...others] };
+    }),
+  };
 }

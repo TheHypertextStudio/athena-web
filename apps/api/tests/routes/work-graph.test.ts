@@ -145,4 +145,44 @@ describe('work graph', () => {
     expect((await app.request('/?scopeKind=project&scopeId=nope')).status).toBe(404);
     expect((await app.request('/?scopeKind=project')).status).toBe(422);
   });
+
+  it('shows a project under the initiative a person chose, and keeps the other links', async () => {
+    const s = await seedLaunch();
+    const growth = one(
+      await db
+        .insert(schema.initiative)
+        .values({
+          organizationId: s.orgId,
+          name: 'Growth',
+          status: 'active',
+          statusId: s.statusId('initiative', 'active'),
+        })
+        .returning(),
+    );
+    await db
+      .insert(schema.initiativeProject)
+      .values({ organizationId: s.orgId, initiativeId: growth.id, projectId: s.app.id });
+    const choose = (initiativeId: string | null, capability = 'contribute', projectId = s.app.id) =>
+      appWithActor(router, s.orgId, [capability], s.humanActorId).request(
+        `/projects/${projectId}/main-initiative`,
+        {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ initiativeId }),
+        },
+      );
+    const linked = async () =>
+      (await read(s.orgId, s.humanActorId)).projects.find((item) => item.id === s.app.id)
+        ?.initiativeIds;
+
+    expect((await choose(growth.id)).status).toBe(200);
+    expect(await linked()).toEqual([growth.id, s.launch.id]);
+    expect((await choose(s.launch.id)).status).toBe(200);
+    expect(await linked()).toEqual([s.launch.id, growth.id]);
+    expect((await choose(null)).status).toBe(200);
+    expect(await linked()).toHaveLength(2);
+
+    expect((await choose(growth.id, 'view')).status).toBe(403);
+    expect((await choose(growth.id, 'contribute', s.office.id)).status).toBe(404);
+  });
 });

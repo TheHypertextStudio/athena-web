@@ -26,6 +26,20 @@ const TAP_SLOP = 5;
 const DOUBLE_TAP_MS = 340;
 const DOUBLE_TAP_SLOP = 24;
 
+/** Whether a wheel event asks to zoom. Browsers report a trackpad pinch as a wheel with Control. */
+export const zooms = (event: Pick<WheelEvent, 'ctrlKey' | 'metaKey'>): boolean =>
+  event.ctrlKey || event.metaKey;
+
+/** Pan or zoom for one wheel event. */
+export function wheelCamera(camera: Camera, event: WheelEvent, host: Element): Camera {
+  if (!zooms(event)) {
+    return { ...camera, x: camera.x - event.deltaX, y: camera.y - event.deltaY };
+  }
+  // A mouse wheel moves in large steps and a trackpad pinch in small ones.
+  const speed = Math.abs(event.deltaY) > 40 ? 0.003 : 0.011;
+  return zoomAt(camera, pointIn(host, event), Math.exp(-event.deltaY * speed));
+}
+
 interface Pinch {
   readonly distance: number;
   readonly middle: GraphPoint;
@@ -39,20 +53,6 @@ function pointIn(
 ): GraphPoint {
   const box = element.getBoundingClientRect();
   return { x: event.clientX - box.left, y: event.clientY - box.top };
-}
-
-/** Whether a wheel event asks to zoom. Browsers report a trackpad pinch as a wheel with Control. */
-export const zooms = (event: Pick<WheelEvent, 'ctrlKey' | 'metaKey'>): boolean =>
-  event.ctrlKey || event.metaKey;
-
-/** Pan or zoom for one wheel event. */
-export function wheelCamera(camera: Camera, event: WheelEvent, host: Element): Camera {
-  if (!zooms(event)) {
-    return { ...camera, x: camera.x - event.deltaX, y: camera.y - event.deltaY };
-  }
-  // A mouse wheel moves in large steps and a trackpad pinch in small ones.
-  const speed = Math.abs(event.deltaY) > 40 ? 0.003 : 0.011;
-  return zoomAt(camera, pointIn(host, event), Math.exp(-event.deltaY * speed));
 }
 
 const PAN_STEP = 80;

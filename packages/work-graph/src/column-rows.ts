@@ -57,26 +57,6 @@ export interface SectionLayout {
 /** The most lines of facts in a row, so that a long list stays easy to run down. */
 const FACT_LINES = 2;
 
-/** Write one row's words and measure them. */
-function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): RowText {
-  const task = model.tasks.get(row.id);
-  const box = model.boxes.get(row.id);
-  const title = task?.title ?? box?.title ?? '';
-  const blockers = nameList(blockersWithoutLine(model, row.id, section));
-  const lines = [
-    box ? progressText(box) : null,
-    blockers === null ? null : `Blocked by ${blockers}`,
-  ].filter((line): line is string => line !== null);
-  const room = width - row.depth * COLUMN_INDENT - (task ? GLYPH : 0);
-  const { titleLines } = fitTitle(title, { width: room, height: 68 });
-  const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
-  const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
-  const bar = box !== undefined && box.completed > 0 ? 12 : 0;
-  const height = (titleLines + facts.length + lines.length) * LINE.body + ROW_PADDING + bar;
-  const spoken = [title, ...all.map((fact) => fact.spoken), ...lines].join('. ');
-  return { title, facts, lines, spoken, titleLines, height };
-}
-
 /** Lay out one section of the column. */
 export function layoutSection(input: RowsInput): SectionLayout {
   const { section, width, edge = COLUMN_EDGE } = input;
@@ -107,3 +87,23 @@ export function sidePath(line: SideLine, width: number): string {
 /** The arrowhead at the end of a side line. */
 export const sideTip = (line: SideLine, width: number): string =>
   `M ${String(width + 4)} ${String(line.endY)} l -6 -3.5 v 7 z`;
+
+/** Write one row's words and measure them. */
+function rowText({ model, section, book, width }: RowsInput, row: ColumnRow): RowText {
+  const task = model.tasks.get(row.id);
+  const box = model.boxes.get(row.id);
+  const title = task?.title ?? box?.title ?? '';
+  const blockers = nameList(blockersWithoutLine(model, row.id, section));
+  const lines = [
+    box ? progressText(box) : null,
+    blockers === null ? null : `Blocked by ${blockers}`,
+  ].filter((line): line is string => line !== null);
+  const room = width - row.depth * COLUMN_INDENT - (task ? GLYPH : 0);
+  const { titleLines } = fitTitle(title, { width: room, height: 68 });
+  const all = task ? taskFacts(task, book, model.outside.has(row.id)) : [];
+  const facts = factRows(task ? factsUnder(model, task, all) : [], room, FACT_LINES);
+  const bar = box !== undefined && box.completed > 0 ? 12 : 0;
+  const height = (titleLines + facts.length + lines.length) * LINE.body + ROW_PADDING + bar;
+  const spoken = [title, ...all.map((fact) => fact.spoken), ...lines].join('. ');
+  return { title, facts, lines, spoken, titleLines, height };
+}

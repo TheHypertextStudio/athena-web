@@ -119,6 +119,43 @@ const REMEMBERED = 4000;
 const shapes = new Map<string, RankedShape>();
 
 /**
+ * Place boxes so that what comes first is to the left of what comes after.
+ *
+ * @remarks
+ * Boxes with no line go in rows underneath. When the result would be too wide, every box goes in
+ * rows instead, still in dependency order.
+ */
+export function arrangeBoxes(
+  boxes: readonly GraphBox[],
+  links: readonly GraphLink[],
+  options: ArrangeOptions,
+): Arranged {
+  return arrangeEachWay(boxes, links, options, [options.wrapWidth])[0] ?? NOTHING;
+}
+
+/**
+ * Place the same boxes once for each row width. See {@link arrangeBoxes}.
+ *
+ * @remarks
+ * Working out the dependency order is the slow part, and it is the same for every width.
+ */
+export function arrangeEachWay(
+  boxes: readonly GraphBox[],
+  links: readonly GraphLink[],
+  options: ArrangeOptions,
+  wrapWidths: readonly (number | undefined)[],
+): Arranged[] {
+  if (boxes.length === 0) return wrapWidths.map(() => NOTHING);
+  const linkedIds = new Set(links.flatMap((link) => [link.from, link.to]));
+  const linked = boxes.filter((box) => linkedIds.has(box.id));
+  const loose = boxes.filter((box) => !linkedIds.has(box.id));
+  if (linked.length > MOST_RANKED)
+    return wrapWidths.map((w) => flowInOrder(boxes, links, options, w));
+  const ranked = rank(linked, links, options);
+  return wrapWidths.map((wrapWidth) => placeRanked({ linked, loose, ranked }, options, wrapWidth));
+}
+
+/**
  * Rank a shape, or repeat the answer for one that was ranked before.
  *
  * @remarks
@@ -213,47 +250,44 @@ function looseWidth(boxes: readonly GraphBox[], gap: number): number {
 }
 
 /**
- * Place boxes so that what comes first is to the left of what comes after.
- *
- * @remarks
- * Boxes with no line go in rows underneath. When the result would be too wide, every box goes in
- * rows instead, still in dependency order.
- */
-export function arrangeBoxes(
-  boxes: readonly GraphBox[],
-  links: readonly GraphLink[],
-  options: ArrangeOptions,
-): Arranged {
-  return arrangeEachWay(boxes, links, options, [options.wrapWidth])[0] ?? NOTHING;
-}
-
-/**
- * Place the same boxes once for each row width. See {@link arrangeBoxes}.
- *
- * @remarks
- * Working out the dependency order is the slow part, and it is the same for every width.
- */
-export function arrangeEachWay(
-  boxes: readonly GraphBox[],
-  links: readonly GraphLink[],
-  options: ArrangeOptions,
-  wrapWidths: readonly (number | undefined)[],
-): Arranged[] {
-  if (boxes.length === 0) return wrapWidths.map(() => NOTHING);
-  const linkedIds = new Set(links.flatMap((link) => [link.from, link.to]));
-  const linked = boxes.filter((box) => linkedIds.has(box.id));
-  const loose = boxes.filter((box) => !linkedIds.has(box.id));
-  if (linked.length > MOST_RANKED)
-    return wrapWidths.map((w) => flowInOrder(boxes, links, options, w));
-  const ranked = rank(linked, links, options);
-  return wrapWidths.map((wrapWidth) => placeRanked({ linked, loose, ranked }, options, wrapWidth));
-}
-
-/**
  * How many linked boxes to place by their lines. Beyond this the lines cross too much to follow, no
  * screen can hold the result, and ranking takes many seconds.
  */
 const MOST_RANKED = 80;
+
+/**
+ * Put ids in dependency order, for a list read from top to bottom.
+ *
+ * @remarks
+ * Ids keep the order given wherever no line decides it. When ids block each other in a loop, the one
+ * in the loop that is held back least goes first, and whatever the loop blocks comes after it.
+ *
+ * @param ids - What to order.
+ * @param links - Lines between them. Lines to anything else are ignored.
+ */
+export function dependencyOrder(ids: readonly string[], links: readonly GraphLink[]): string[] {
+  const waiting = new Map(ids.map((id) => [id, 0]));
+  const hold = (id: string, change: number): void => {
+    const count = waiting.get(id);
+    if (count !== undefined) waiting.set(id, count + change);
+  };
+  const inside = links.filter(
+    ({ from, to }) => from !== to && waiting.has(from) && waiting.has(to),
+  );
+  const after = new Map<string, GraphLink[]>(ids.map((id) => [id, []]));
+  for (const link of inside) {
+    after.get(link.from)?.push(link);
+    hold(link.to, link.count ?? 1);
+  }
+  const order: string[] = [];
+  while (waiting.size > 0) {
+    const next = firstFree(waiting) ?? leastHeld(firstLoop([...waiting.keys()], inside), waiting);
+    order.push(next);
+    waiting.delete(next);
+    for (const link of after.get(next) ?? []) hold(link.to, -(link.count ?? 1));
+  }
+  return order;
+}
 
 /** Rows in dependency order, for more boxes than can be ranked. */
 function flowInOrder(
@@ -301,40 +335,6 @@ function placeRanked(
     at: new Map([...ranked.at, ...rows.at]),
     routes: ranked.routes,
   };
-}
-
-/**
- * Put ids in dependency order, for a list read from top to bottom.
- *
- * @remarks
- * Ids keep the order given wherever no line decides it. When ids block each other in a loop, the one
- * in the loop that is held back least goes first, and whatever the loop blocks comes after it.
- *
- * @param ids - What to order.
- * @param links - Lines between them. Lines to anything else are ignored.
- */
-export function dependencyOrder(ids: readonly string[], links: readonly GraphLink[]): string[] {
-  const waiting = new Map(ids.map((id) => [id, 0]));
-  const hold = (id: string, change: number): void => {
-    const count = waiting.get(id);
-    if (count !== undefined) waiting.set(id, count + change);
-  };
-  const inside = links.filter(
-    ({ from, to }) => from !== to && waiting.has(from) && waiting.has(to),
-  );
-  const after = new Map<string, GraphLink[]>(ids.map((id) => [id, []]));
-  for (const link of inside) {
-    after.get(link.from)?.push(link);
-    hold(link.to, link.count ?? 1);
-  }
-  const order: string[] = [];
-  while (waiting.size > 0) {
-    const next = firstFree(waiting) ?? leastHeld(firstLoop([...waiting.keys()], inside), waiting);
-    order.push(next);
-    waiting.delete(next);
-    for (const link of after.get(next) ?? []) hold(link.to, -(link.count ?? 1));
-  }
-  return order;
 }
 
 /** The first id that nothing holds back. */

@@ -71,17 +71,48 @@ function useLayout(model: WorkGraphModel, view: Viewport): WorkGraphMap {
   );
 }
 
-/** Open on the whole graph, or on the start of a very large one, whenever what is shown changes. */
-function useOpeningView(map: WorkGraphMap, view: Viewport, key: string, camera: GraphCamera) {
+/** What opening and linking the graph's view needs. */
+interface OpeningInput {
+  readonly map: WorkGraphMap;
+  readonly view: Viewport;
+  readonly state: WorkGraphViewState;
+  readonly camera: GraphCamera;
+}
+
+/** How long the camera has to rest on a level before the link says so. */
+const LINK_AFTER_MS = 400;
+
+/**
+ * Open on the level the link names, and otherwise on the whole graph or the start of a very large
+ * one, whenever what is shown changes. The link then follows the level the person moves to.
+ */
+function useOpeningView({ map, view, state, camera }: OpeningInput): void {
   const opened = useRef<string | null>(null);
   const { glide, jump } = camera;
+  const { viewKey, zoom } = state;
+  const { setSearchParam } = state.view;
   useEffect(() => {
-    if (opened.current === key) return;
+    if (opened.current === viewKey) return;
     const home = homeCamera(map, view);
-    if (opened.current === null) jump(() => home);
-    else glide(home);
-    opened.current = key;
-  }, [glide, jump, key, map, view]);
+    const linked = levelsOf(map, view).find((level) => level === zoom);
+    const target =
+      linked === undefined
+        ? home
+        : cameraForLevel({ map, level: linked, camera: home, view, selectedId: null });
+    if (opened.current === null) jump(() => target);
+    else glide(target);
+    opened.current = viewKey;
+  }, [glide, jump, map, view, viewKey, zoom]);
+  const level = levelAt(map, camera.camera.zoom);
+  const homeLevel = levelAt(map, homeCamera(map, view).zoom);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchParam('zoom', level === homeLevel ? null : level);
+    }, LINK_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [homeLevel, level, setSearchParam]);
 }
 
 /** Props for {@link NothingToShow}. */
@@ -226,7 +257,7 @@ function GraphStage({ orgId, state, model, view }: GraphStageProps): JSX.Element
   );
   const camera = useGraphCamera(view);
   const { glide } = camera;
-  useOpeningView(map, view, state.viewKey, camera);
+  useOpeningView({ map, view, state, camera });
   const select = usePick(setSelectedId, { map, free, camera, selectedId: selected });
   const showLevel = (level: ZoomLevel): void => {
     glide(cameraForLevel({ map, level, camera: camera.camera, view: free, selectedId: selected }));
@@ -266,7 +297,9 @@ const FEW_TASKS = 30;
 /** The graph on a narrow screen. Zooming in on a row opens the next level at that row. */
 function GraphColumn({ orgId, state, model, view }: GraphStageProps): JSX.Element {
   const levels = columnLevels(model);
-  const opening = model.tasks.size <= FEW_TASKS ? 'tasks' : (levels[0] ?? 'tasks');
+  const opening =
+    levels.find((level) => level === state.zoom) ??
+    (model.tasks.size <= FEW_TASKS ? 'tasks' : (levels[0] ?? 'tasks'));
   const [zoom, setZoom] = useState<ColumnZoom>({
     key: state.viewKey,
     level: opening,
@@ -277,6 +310,7 @@ function GraphColumn({ orgId, state, model, view }: GraphStageProps): JSX.Elemen
   const known = selectedId !== null && (model.tasks.has(selectedId) || model.boxes.has(selectedId));
   const show = (level: ColumnLevel, target: string | null): void => {
     setZoom({ key: state.viewKey, level, target });
+    state.view.setSearchParam('zoom', level);
   };
   return (
     <>

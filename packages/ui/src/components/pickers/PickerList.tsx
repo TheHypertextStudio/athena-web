@@ -530,7 +530,7 @@ export function PickerList<TValue extends string = string>({
         // No height of its own. The popover is already capped at the height Radix measured for
         // it, so a second 256px cap here only made the list short on a tall screen — a stubby
         // scrolling window with a bar in it and several hundred pixels of free space below.
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none"
+        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain outline-none"
       >
         {rows.length === 0 ? (
           loading ? (

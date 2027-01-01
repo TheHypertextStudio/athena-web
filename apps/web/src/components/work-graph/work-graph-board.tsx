@@ -36,44 +36,6 @@ export interface WorkGraphBoardProps {
   readonly onSelect: (id: string | null) => void;
 }
 
-/** Read the theme's colours again whenever the theme changes. */
-function useGraphColors(host: HTMLElement | null): GraphColors | null {
-  const [colors, setColors] = useState<GraphColors | null>(null);
-  useLayoutEffect(() => {
-    if (host === null) return undefined;
-    const read = (): void => {
-      setColors(readGraphColors(host));
-    };
-    read();
-    const watcher = new MutationObserver(read);
-    watcher.observe(document.documentElement, { attributes: true });
-    const system = matchMedia('(prefers-color-scheme: dark)');
-    system.addEventListener('change', read);
-    return () => {
-      watcher.disconnect();
-      system.removeEventListener('change', read);
-    };
-  }, [host]);
-  return colors;
-}
-
-/** Pan with the arrow keys, zoom with plus and minus, and let go of the selection with Escape. */
-function useBoardKeys({
-  camera,
-  view,
-  onSelect,
-}: Pick<WorkGraphBoardProps, 'camera' | 'view' | 'onSelect'>): (
-  event: KeyboardEvent<HTMLElement>,
-) => void {
-  return (event) => {
-    const move = keyMove(event, view);
-    if (move !== null) camera.jump(move);
-    else if (event.key === 'Escape') onSelect(null);
-    else return;
-    event.preventDefault();
-  };
-}
-
 /** Draw one graph and respond to touch, pointer and keyboard. */
 export function WorkGraphBoard({
   label,
@@ -155,4 +117,42 @@ export function WorkGraphBoard({
       />
     </section>
   );
+}
+
+/** Read the theme's colours again whenever the theme changes. */
+function useGraphColors(host: HTMLElement | null): GraphColors | null {
+  const [colors, setColors] = useState<GraphColors | null>(null);
+  useLayoutEffect(() => {
+    if (host === null) return undefined;
+    const read = (): void => {
+      setColors(readGraphColors(host));
+    };
+    read();
+    const watcher = new MutationObserver(read);
+    watcher.observe(document.documentElement, { attributes: true });
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    system.addEventListener('change', read);
+    return () => {
+      watcher.disconnect();
+      system.removeEventListener('change', read);
+    };
+  }, [host]);
+  return colors;
+}
+
+/** Pan with the arrow keys, zoom with plus and minus, and let go of the selection with Escape. */
+function useBoardKeys({
+  camera,
+  view,
+  onSelect,
+}: Pick<WorkGraphBoardProps, 'camera' | 'view' | 'onSelect'>): (
+  event: KeyboardEvent<HTMLElement>,
+) => void {
+  return (event) => {
+    const move = keyMove(event, view);
+    if (move !== null) camera.jump(move);
+    else if (event.key === 'Escape') onSelect(null);
+    else return;
+    event.preventDefault();
+  };
 }

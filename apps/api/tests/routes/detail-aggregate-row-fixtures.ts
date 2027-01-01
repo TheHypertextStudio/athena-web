@@ -66,6 +66,7 @@ export const projectRow: ProjectRow = {
   leadId: null,
   programId: null,
   teamId: null,
+  mainInitiativeId: null,
   status: 'planned',
   statusId: 'project-planned',
   priority: 'none',

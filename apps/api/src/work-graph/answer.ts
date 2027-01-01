@@ -26,6 +26,42 @@ export interface AnswerInput {
   readonly href: string;
 }
 
+/** Write the answer. */
+export function answerFor(input: AnswerInput): WorkGraphAnswer {
+  const { orgId, workspace, subject, everything, show, href } = input;
+  const projects = projectRows(everything);
+  return {
+    orgId,
+    workspace,
+    about:
+      subject === null ? null : { ...subject, href: entityHref(orgId, subject.kind, subject.id) },
+    otherMatches: [...input.others],
+    show,
+    counts: countTasks(asked(everything)),
+    next: nextTasks(input),
+    blocked: blockedTasks(everything),
+    projects: projects.slice(0, ANSWER_LIMIT * 2),
+    projectCount: projects.length,
+    href,
+  };
+}
+
+/** Say the answer in words, for assistants that read only text. */
+export function answerText(answer: WorkGraphAnswer): string {
+  const { counts } = answer;
+  const name = answer.about?.title ?? answer.workspace;
+  const lines = [
+    `${name}: ${String(counts.remaining)} tasks remaining and ${String(counts.completed)} completed. ${String(counts.inProgress)} in progress, ${String(counts.ready)} ready to start, ${String(counts.blocked)} blocked.`,
+  ];
+  if (answer.otherMatches.length > 0) {
+    lines.push(
+      `Also matches: ${answer.otherMatches.map((item) => `${item.title} (${item.kind})`).join(', ')}.`,
+    );
+  }
+  lines.push('Only dependencies recorded in Docket are known.');
+  return lines.join('\n');
+}
+
 /** The Tasks asked for. Blockers from elsewhere are drawn but never counted. */
 const asked = (model: WorkGraphModel): readonly WorkGraphTask[] =>
   [...model.tasks.values()].filter((task) => !model.outside.has(task.id));
@@ -133,40 +169,4 @@ function projectRows(model: WorkGraphModel): WorkGraphAnswer['projects'] {
       completed: box.completed,
       blockedBy: [...(needed.get(box.id) ?? [])].map(title),
     }));
-}
-
-/** Write the answer. */
-export function answerFor(input: AnswerInput): WorkGraphAnswer {
-  const { orgId, workspace, subject, everything, show, href } = input;
-  const projects = projectRows(everything);
-  return {
-    orgId,
-    workspace,
-    about:
-      subject === null ? null : { ...subject, href: entityHref(orgId, subject.kind, subject.id) },
-    otherMatches: [...input.others],
-    show,
-    counts: countTasks(asked(everything)),
-    next: nextTasks(input),
-    blocked: blockedTasks(everything),
-    projects: projects.slice(0, ANSWER_LIMIT * 2),
-    projectCount: projects.length,
-    href,
-  };
-}
-
-/** Say the answer in words, for assistants that read only text. */
-export function answerText(answer: WorkGraphAnswer): string {
-  const { counts } = answer;
-  const name = answer.about?.title ?? answer.workspace;
-  const lines = [
-    `${name}: ${String(counts.remaining)} tasks remaining and ${String(counts.completed)} completed. ${String(counts.inProgress)} in progress, ${String(counts.ready)} ready to start, ${String(counts.blocked)} blocked.`,
-  ];
-  if (answer.otherMatches.length > 0) {
-    lines.push(
-      `Also matches: ${answer.otherMatches.map((item) => `${item.title} (${item.kind})`).join(', ')}.`,
-    );
-  }
-  lines.push('Only dependencies recorded in Docket are known.');
-  return lines.join('\n');
 }

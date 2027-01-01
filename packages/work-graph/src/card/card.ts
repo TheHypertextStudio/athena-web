@@ -57,13 +57,6 @@ export interface CardScope {
   readonly id: string;
 }
 
-/** Everything to go back to. */
-interface Place {
-  readonly data: WorkGraphCardData;
-  readonly view: CardView;
-  readonly selectedId: string | null;
-}
-
 /** A graph another card asks for. */
 export interface OpenRequest {
   readonly orgId?: string | undefined;
@@ -582,4 +575,11 @@ export class WorkGraphCard {
     const structuredContent = contextFor(place.data, place.view, scene, place.selectedId);
     this.host.updateContext({ structuredContent }).catch(() => undefined);
   }
+}
+
+/** Everything to go back to. */
+interface Place {
+  readonly data: WorkGraphCardData;
+  readonly view: CardView;
+  readonly selectedId: string | null;
 }

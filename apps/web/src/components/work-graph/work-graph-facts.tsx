@@ -20,6 +20,35 @@ interface FactMarkProps {
 
 const ICON = 'size-4 shrink-0';
 
+/** Props for {@link WorkGraphFacts}. */
+export interface WorkGraphFactsProps {
+  readonly task: WorkGraphTask;
+  readonly facts: readonly TaskFact[];
+}
+
+/** Draw facts on one line that is known to fit, each with a mark that says what it is about. */
+export function WorkGraphFacts({ task, facts }: WorkGraphFactsProps): JSX.Element {
+  return (
+    <span className="text-on-surface-variant text-body-medium flex items-center gap-x-3 overflow-hidden">
+      {facts.map((fact) => (
+        <Fact key={fact.key} fact={fact} mark={<FactMark fact={fact} task={task} />} />
+      ))}
+    </span>
+  );
+}
+
+/** Props for {@link WorkGraphProperties}. */
+export interface WorkGraphPropertiesProps {
+  readonly task: WorkGraphTask;
+  readonly facts: readonly TaskFact[];
+  /** Keep to one line that scrolls sideways, in place of as many lines as it takes. */
+  readonly oneLine: boolean;
+  /** The link to the Task's Project, when it has one. */
+  readonly project: ReactNode;
+  /** What sort of Task it is, when it is more than a plain one. */
+  readonly type: ReactNode;
+}
+
 function FactMark({ fact, task }: FactMarkProps): JSX.Element | null {
   switch (fact.kind) {
     case 'due':
@@ -46,23 +75,6 @@ function FactMark({ fact, task }: FactMarkProps): JSX.Element | null {
   }
 }
 
-/** Props for {@link WorkGraphFacts}. */
-export interface WorkGraphFactsProps {
-  readonly task: WorkGraphTask;
-  readonly facts: readonly TaskFact[];
-}
-
-/** Draw facts on one line that is known to fit, each with a mark that says what it is about. */
-export function WorkGraphFacts({ task, facts }: WorkGraphFactsProps): JSX.Element {
-  return (
-    <span className="text-on-surface-variant text-body-medium flex items-center gap-x-3 overflow-hidden">
-      {facts.map((fact) => (
-        <Fact key={fact.key} fact={fact} mark={<FactMark fact={fact} task={task} />} />
-      ))}
-    </span>
-  );
-}
-
 /** Props for {@link Fact}. */
 interface FactProps {
   readonly fact: Pick<TaskFact, 'text' | 'late'>;
@@ -81,18 +93,6 @@ function Fact({ fact, mark }: FactProps): JSX.Element {
       <span className="truncate">{fact.text}</span>
     </RowMeta>
   );
-}
-
-/** Props for {@link WorkGraphProperties}. */
-export interface WorkGraphPropertiesProps {
-  readonly task: WorkGraphTask;
-  readonly facts: readonly TaskFact[];
-  /** Keep to one line that scrolls sideways, in place of as many lines as it takes. */
-  readonly oneLine: boolean;
-  /** The link to the Task's Project, when it has one. */
-  readonly project: ReactNode;
-  /** What sort of Task it is, when it is more than a plain one. */
-  readonly type: ReactNode;
 }
 
 /** The kinds of facts that come before the Project. */

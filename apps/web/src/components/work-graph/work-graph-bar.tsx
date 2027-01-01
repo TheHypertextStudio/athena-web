@@ -6,6 +6,7 @@ import { ChevronDown, ChevronLeft, FitScreen } from '@docket/ui/icons';
 import {
   Button,
   DropdownMenuCheckboxItem,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   ExclusiveChoice,
   Popover,
@@ -16,6 +17,7 @@ import {
 import type { WorkGraphOut } from '@docket/work/work-graph-contract';
 import { type JSX, useMemo, useState } from 'react';
 
+import { useOptionalAthenaPanel } from '@/components/athena/athena-panel-provider';
 import CanvasSearchField from '@/components/canvas/canvas-search-field';
 import Link from '@/components/docket-link';
 import { FilterToolbar } from '@/components/views/filter-toolbar';
@@ -33,21 +35,6 @@ export interface ScopePickerProps {
 }
 
 const WHOLE_WORKSPACE = 'workspace';
-
-function scopeOptions(graph: WorkGraphOut | undefined): readonly PickerOption[] {
-  if (graph === undefined) return [];
-  const list = (
-    kind: string,
-    group: string,
-    items: readonly { readonly id: string; readonly name: string }[],
-  ) => items.map((item) => ({ value: `${kind}:${item.id}`, label: item.name, group }));
-  return [
-    { value: WHOLE_WORKSPACE, label: 'All work' },
-    ...list('initiative', 'Initiatives', graph.initiatives),
-    ...list('program', 'Programs', graph.programs),
-    ...list('project', 'Projects', graph.projects),
-  ];
-}
 
 /** The graph's title, which opens a search for something else to look at. */
 export function ScopePicker({ graph, value, name, onPick }: ScopePickerProps): JSX.Element {
@@ -76,18 +63,6 @@ export function ScopePicker({ graph, value, name, onPick }: ScopePickerProps): J
       </PopoverContent>
     </Popover>
   );
-}
-
-/** Where the back button goes: the page this graph was opened from. */
-function backTarget(orgId: string, state: WorkGraphViewState) {
-  if (state.focusTaskId !== null) {
-    return { href: `/orgs/${orgId}/tasks/${state.focusTaskId}`, label: 'Back to task' };
-  }
-  if (state.scope === undefined) {
-    return { href: `/orgs/${orgId}/my-work`, label: 'Back to workspace' };
-  }
-  const { kind, id } = state.scope;
-  return { href: `/orgs/${orgId}/${kind}s/${id}`, label: `Back to ${kind}` };
 }
 
 /** Props for {@link WorkGraphBar}. */
@@ -130,42 +105,7 @@ export function WorkGraphBar({ orgId, state }: WorkGraphBarProps): JSX.Element {
           }}
         />
       }
-      controls={<GraphFilters state={state} />}
-    />
-  );
-}
-
-/** Search, filters, and how the graph is divided. */
-function GraphFilters({ state }: Pick<WorkGraphBarProps, 'state'>): JSX.Element {
-  const { view } = state;
-  return (
-    <FilterToolbar
-      catalog={state.catalog}
-      state={view.state}
-      onFiltersChange={view.setFilters}
-      onGroupByChange={view.setGroupBy}
-      onSortChange={view.setSort}
-      buttonVariant="ghost"
-      leading={
-        <CanvasSearchField
-          value={state.search}
-          onChange={state.setSearch}
-          label="Search this graph"
-        />
-      }
-      displayExtras={
-        <>
-          <DropdownMenuSeparator />
-          <DropdownMenuCheckboxItem
-            checked={state.closed}
-            onCheckedChange={(checked) => {
-              view.setSearchParam('closed', checked ? 'true' : null);
-            }}
-          >
-            Show completed tasks
-          </DropdownMenuCheckboxItem>
-        </>
-      }
+      controls={<GraphFilters orgId={orgId} state={state} />}
     />
   );
 }
@@ -222,6 +162,90 @@ export function WorkGraphZoom({
       )}
       {legend ? <Legend /> : null}
     </Surface>
+  );
+}
+
+function scopeOptions(graph: WorkGraphOut | undefined): readonly PickerOption[] {
+  if (graph === undefined) return [];
+  const list = (
+    kind: string,
+    group: string,
+    items: readonly { readonly id: string; readonly name: string }[],
+  ) => items.map((item) => ({ value: `${kind}:${item.id}`, label: item.name, group }));
+  return [
+    { value: WHOLE_WORKSPACE, label: 'All work' },
+    ...list('initiative', 'Initiatives', graph.initiatives),
+    ...list('program', 'Programs', graph.programs),
+    ...list('project', 'Projects', graph.projects),
+  ];
+}
+
+/** Where the back button goes: the page this graph was opened from. */
+function backTarget(orgId: string, state: WorkGraphViewState) {
+  if (state.focusTaskId !== null) {
+    return { href: `/orgs/${orgId}/tasks/${state.focusTaskId}`, label: 'Back to task' };
+  }
+  if (state.scope === undefined) {
+    return { href: `/orgs/${orgId}/my-work`, label: 'Back to workspace' };
+  }
+  const { kind, id } = state.scope;
+  return { href: `/orgs/${orgId}/${kind}s/${id}`, label: `Back to ${kind}` };
+}
+
+/**
+ * Put the question of what is missing to Athena, which asks before it changes anything. The draft is
+ * left for the person to read and send.
+ */
+function SuggestDependencies({ orgId, state }: WorkGraphBarProps): JSX.Element | null {
+  const athena = useOptionalAthenaPanel();
+  if (athena === null || !state.people.canEdit) return null;
+  return (
+    <DropdownMenuItem
+      onSelect={() => {
+        athena.openAthena(
+          { workspaceId: orgId },
+          `Look through the open tasks in ${scopeName(state.graph, state.scope) ?? 'this workspace'} and list dependencies that look like they are missing, with a reason for each. Ask me before adding any.`,
+        );
+      }}
+    >
+      Ask Athena for missing dependencies
+    </DropdownMenuItem>
+  );
+}
+
+/** Search, filters, and how the graph is divided. */
+function GraphFilters({ orgId, state }: WorkGraphBarProps): JSX.Element {
+  const { view } = state;
+  return (
+    <FilterToolbar
+      catalog={state.catalog}
+      state={view.state}
+      onFiltersChange={view.setFilters}
+      onGroupByChange={view.setGroupBy}
+      onSortChange={view.setSort}
+      buttonVariant="ghost"
+      leading={
+        <CanvasSearchField
+          value={state.search}
+          onChange={state.setSearch}
+          label="Search this graph"
+        />
+      }
+      displayExtras={
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuCheckboxItem
+            checked={state.closed}
+            onCheckedChange={(checked) => {
+              view.setSearchParam('closed', checked ? 'true' : null);
+            }}
+          >
+            Show completed tasks
+          </DropdownMenuCheckboxItem>
+          <SuggestDependencies orgId={orgId} state={state} />
+        </>
+      }
+    />
   );
 }
 

@@ -72,11 +72,6 @@ const styleOf = (frame: LabelFrame): CSSProperties => ({
 
 const LABEL = 'absolute top-0 left-0 flex overflow-hidden text-left focus-visible:outline-2';
 
-/** Props for {@link ProgressBar}. */
-interface ProgressBarProps {
-  readonly box: GraphBoxInfo;
-}
-
 /** How much of a box is finished. Nothing is drawn before the first Task is done. */
 export function ProgressBar({ box }: ProgressBarProps): JSX.Element | null {
   if (box.completed === 0 || box.total === 0) return null;
@@ -88,6 +83,11 @@ export function ProgressBar({ box }: ProgressBarProps): JSX.Element | null {
       />
     </span>
   );
+}
+
+/** Props for {@link ProgressBar}. */
+interface ProgressBarProps {
+  readonly box: GraphBoxInfo;
 }
 
 /** Props for {@link BoxLabel}. */
@@ -227,6 +227,18 @@ const TaskLabel = memo(function TaskLabel({
   );
 });
 
+/** Draw the labels that can be seen from where the camera is. */
+export function WorkGraphLabels(props: WorkGraphLabelsProps): JSX.Element {
+  const scene: LabelScene = { ...props, detail: detailAt(props.map, props.camera.zoom) };
+  const { boxes, tasks } = labelItems(scene);
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {boxes.map((item) => boxLabel(scene, item))}
+      {tasks.map((item) => taskLabel(scene, item))}
+    </div>
+  );
+}
+
 /** Everything a label needs besides its own item. */
 type LabelScene = LabelView & Pick<WorkGraphLabelsProps, 'lookups' | 'selectedId' | 'onSelect'>;
 
@@ -254,17 +266,5 @@ function taskLabel(scene: LabelScene, item: MapItem): JSX.Element | null {
       outside={model.outside.has(item.id)}
       onSelect={scene.onSelect}
     />
-  );
-}
-
-/** Draw the labels that can be seen from where the camera is. */
-export function WorkGraphLabels(props: WorkGraphLabelsProps): JSX.Element {
-  const scene: LabelScene = { ...props, detail: detailAt(props.map, props.camera.zoom) };
-  const { boxes, tasks } = labelItems(scene);
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {boxes.map((item) => boxLabel(scene, item))}
-      {tasks.map((item) => taskLabel(scene, item))}
-    </div>
   );
 }

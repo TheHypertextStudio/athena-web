@@ -32,9 +32,9 @@ import { useTaskMutations } from '@/lib/use-task-mutations';
 import { WorkGraphProperties } from './work-graph-facts';
 import { ScrollFade } from './work-graph-fade';
 
-/** A filled tonal control, one step above the surfaces around it, so it reads as pressable. */
+/** MD3's filled tonal button, so that a property reads as pressable on the sheet in both themes. */
 const CONTROL =
-  'bg-surface-container-highest hover:bg-surface-container-highest/70 text-body-medium rounded-corner-md h-10 w-auto max-w-64 shrink-0 justify-start px-3';
+  'bg-secondary-container text-on-secondary-container hover:bg-secondary-container/80 text-body-medium rounded-corner-md h-10 w-auto max-w-64 shrink-0 justify-start px-3';
 
 /** Props for {@link WorkGraphTaskControls}. */
 export interface WorkGraphTaskControlsProps {
@@ -59,23 +59,11 @@ export function WorkGraphTaskControls({
   const detail = useTaskDetail(orgId, task.id);
   if (detail.task === null) {
     return (
-      <WorkGraphProperties
-        task={task}
-        facts={facts}
-        oneLine={oneLine}
-        project={null}
-        type={type}
-      />
+      <WorkGraphProperties task={task} facts={facts} oneLine={oneLine} project={null} type={type} />
     );
   }
   return (
-    <Controls
-      orgId={orgId}
-      task={detail.task}
-      detail={detail}
-      oneLine={oneLine}
-      type={type}
-    />
+    <Controls orgId={orgId} task={detail.task} detail={detail} oneLine={oneLine} type={type} />
   );
 }
 

@@ -18,6 +18,41 @@ import { authorize, errorResult, jsonResult, runTool, scopedActor } from './resu
 import { requireScope } from './scope';
 import { callerMemberships } from './workspace-memberships';
 
+/** Register the work graph for people and agents. */
+export function registerWorkGraphTool(server: McpRegistrar, ctx: McpContext): void {
+  server.registerTool(
+    'view_work_graph',
+    {
+      title: 'View work graph',
+      // Local models read only the first paragraph, which keeps the shared toolbox under its
+      // prompt ceiling. MCP hosts read the rest too.
+      description:
+        'Show remaining work and what blocks what, for anything the person names, such as "launching Curfew".\n\nReturns counts, what to do next and what is blocked, and shows the person a graph to explore. Pass their words in about. Filter, regroup, search or zoom with the other fields. Call it again to change what is shown. It never changes work.',
+      inputSchema: WorkGraphRequest.shape,
+      outputSchema: WorkGraphAnswer.shape,
+      _meta: widgetMeta(WIDGET.workGraph),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    (input) =>
+      runTool(async () => {
+        requireScope(ctx.scopes, 'work:read');
+        const request = WorkGraphRequest.parse(input);
+        const workspaces = await openEach(ctx, request.orgId);
+        const namesNothing = request.about === undefined && request.scope === undefined;
+        if (workspaces.length > 1 && namesNothing) return whichWorkspace(workspaces);
+        const match = bestMatch(workspaces, request);
+        if (match !== null) return showGraph(match, request);
+        if (request.about === undefined || workspaces.length === 0) throw new NotFoundError();
+        return nothingFound(request, workspaces);
+      }),
+  );
+}
+
 /** A workspace and what the request is about in it. */
 interface Match {
   readonly workspace: OpenWorkspace;
@@ -103,39 +138,4 @@ async function showGraph({ workspace, found }: Match, request: WorkGraphRequest)
     ...jsonResult(answer, { [WORK_GRAPH_META_KEY]: card }),
     content: [{ type: 'text' as const, text }],
   };
-}
-
-/** Register the work graph for people and agents. */
-export function registerWorkGraphTool(server: McpRegistrar, ctx: McpContext): void {
-  server.registerTool(
-    'view_work_graph',
-    {
-      title: 'View work graph',
-      // Local models read only the first paragraph, which keeps the shared toolbox under its
-      // prompt ceiling. MCP hosts read the rest too.
-      description:
-        'Show remaining work and what blocks what, for anything the person names, such as "launching Curfew".\n\nReturns counts, what to do next and what is blocked, and shows the person a graph to explore. Pass their words in about. Filter, regroup, search or zoom with the other fields. Call it again to change what is shown. It never changes work.',
-      inputSchema: WorkGraphRequest.shape,
-      outputSchema: WorkGraphAnswer.shape,
-      _meta: widgetMeta(WIDGET.workGraph),
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      },
-    },
-    (input) =>
-      runTool(async () => {
-        requireScope(ctx.scopes, 'work:read');
-        const request = WorkGraphRequest.parse(input);
-        const workspaces = await openEach(ctx, request.orgId);
-        const namesNothing = request.about === undefined && request.scope === undefined;
-        if (workspaces.length > 1 && namesNothing) return whichWorkspace(workspaces);
-        const match = bestMatch(workspaces, request);
-        if (match !== null) return showGraph(match, request);
-        if (request.about === undefined || workspaces.length === 0) throw new NotFoundError();
-        return nothingFound(request, workspaces);
-      }),
-  );
 }

@@ -164,20 +164,6 @@ export function frameOf(view: LabelView, item: MapItem, opacity: number): LabelF
   return { ...frame, opacity: opacity * strength };
 }
 
-/** The part of a box above its contents, kept in view while the box runs off the left edge. */
-function headerFrame(view: LabelView, item: MapItem, frame: LabelFrame): LabelFrame {
-  const { compact } = view.map;
-  const heights = compact ? { group: 100, other: 92 } : { group: 360, other: 130 };
-  const world = item.level === 'group' ? heights.group : heights.other;
-  const x = Math.min(Math.max(frame.x, 0), frame.x + Math.max(0, frame.width - 240));
-  return {
-    ...frame,
-    x,
-    width: Math.min(frame.x + frame.width, view.width) - x,
-    height: Math.min(frame.height, Math.max(32, world * view.camera.zoom)),
-  };
-}
-
 /** A box's label, ready to draw. */
 export interface PlacedBox extends BoxWords {
   readonly frame: LabelFrame;
@@ -230,6 +216,20 @@ export function levelLabels(groupBy: WorkGraphField | null): Readonly<Record<Zoo
     containers: groupBy?.divides === 'task' ? plural : 'Projects',
     tasks: 'Tasks',
     details: 'Details',
+  };
+}
+
+/** The part of a box above its contents, kept in view while the box runs off the left edge. */
+function headerFrame(view: LabelView, item: MapItem, frame: LabelFrame): LabelFrame {
+  const { compact } = view.map;
+  const heights = compact ? { group: 100, other: 92 } : { group: 360, other: 130 };
+  const world = item.level === 'group' ? heights.group : heights.other;
+  const x = Math.min(Math.max(frame.x, 0), frame.x + Math.max(0, frame.width - 240));
+  return {
+    ...frame,
+    x,
+    width: Math.min(frame.x + frame.width, view.width) - x,
+    height: Math.min(frame.height, Math.max(32, world * view.camera.zoom)),
   };
 }
 

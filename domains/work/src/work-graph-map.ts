@@ -176,18 +176,6 @@ const move = (item: MapItem, by: GraphPoint): MapItem => ({
   y: item.y + by.y,
 });
 
-function groupBy<Item>(items: readonly Item[], keyOf: (item: Item) => string | null) {
-  const groups = new Map<string, Item[]>();
-  for (const item of items) {
-    const key = keyOf(item);
-    if (key === null) continue;
-    const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
-  }
-  return groups;
-}
-
 /**
  * What holds what, and which boxes the dependencies join.
  *
@@ -256,6 +244,18 @@ export class GraphRelations {
       tasks: new LinkIndex(this.rootLinks),
     };
   }
+}
+
+function groupBy<Item>(items: readonly Item[], keyOf: (item: Item) => string | null) {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    if (key === null) continue;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
 }
 
 /** A Task with its subtasks hanging under it. */
@@ -438,6 +438,25 @@ function legibleZoom(boxes: readonly GraphBox[], hasGroups: boolean): number {
 /** Part of the view's width that is free of margins. */
 const USABLE_WIDTH = 0.94;
 
+/**
+ * Lay out a work graph.
+ *
+ * @remarks
+ * A small graph is laid out twice, once with Tasks stacked and once spread out by dependency, and
+ * the version whose text appears larger on the given view is kept.
+ *
+ * @param input - What to draw. Every id must be unique across groups, containers and Tasks.
+ * @returns the layout. The same input always gives the same result.
+ */
+export function layoutWorkGraph(input: MapInput): WorkGraphMap {
+  const relations = new GraphRelations(input);
+  const roomy = () => assemble(input, relations, false);
+  if (input.tasks.length > READABLE_TASKS) return roomy();
+  const compact = assemble(input, relations, true);
+  const spread = roomy();
+  return fitScale(compact, input.view) >= fitScale(spread, input.view) ? compact : spread;
+}
+
 /** Try a dependency layout and several row widths, and keep the one that appears largest. */
 function arrangeOuter(
   boxes: readonly FilledBox[],
@@ -550,23 +569,4 @@ function allLinks(
     ...relations.containerLinks.map(at('container')),
     ...input.taskLinks.map(at('task')),
   ];
-}
-
-/**
- * Lay out a work graph.
- *
- * @remarks
- * A small graph is laid out twice, once with Tasks stacked and once spread out by dependency, and
- * the version whose text appears larger on the given view is kept.
- *
- * @param input - What to draw. Every id must be unique across groups, containers and Tasks.
- * @returns the layout. The same input always gives the same result.
- */
-export function layoutWorkGraph(input: MapInput): WorkGraphMap {
-  const relations = new GraphRelations(input);
-  const roomy = () => assemble(input, relations, false);
-  if (input.tasks.length > READABLE_TASKS) return roomy();
-  const compact = assemble(input, relations, true);
-  const spread = roomy();
-  return fitScale(compact, input.view) >= fitScale(spread, input.view) ? compact : spread;
 }

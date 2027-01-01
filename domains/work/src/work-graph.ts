@@ -6,49 +6,6 @@ import type {
   WorkGraphTask,
 } from './contracts/work-graph';
 
-/** The Initiative and every Initiative nested under it. */
-function initiativeFamily(graph: WorkGraphOut, rootId: string): ReadonlySet<string> {
-  const family = new Set([rootId]);
-  let size = 0;
-  while (size !== family.size) {
-    size = family.size;
-    for (const item of graph.initiatives) {
-      if (item.parentId !== null && family.has(item.parentId)) family.add(item.id);
-    }
-  }
-  return family;
-}
-
-/** The containers a scope covers. Tasks are in scope when one of these holds them. */
-interface ScopeMembers {
-  readonly initiatives: ReadonlySet<string>;
-  readonly programs: ReadonlySet<string>;
-  readonly projects: ReadonlySet<string>;
-}
-
-function scopeMembers(graph: WorkGraphOut, scope: WorkGraphScope): ScopeMembers {
-  const none: ReadonlySet<string> = new Set<string>();
-  if (scope.kind === 'project') {
-    return { initiatives: none, programs: none, projects: new Set([scope.id]) };
-  }
-  const initiatives = scope.kind === 'initiative' ? initiativeFamily(graph, scope.id) : none;
-  const contributes = (ids: readonly string[]) => ids.some((id) => initiatives.has(id));
-  const programs =
-    scope.kind === 'program'
-      ? new Set<string>([scope.id])
-      : new Set<string>(
-          graph.programs.filter((p) => contributes(p.initiativeIds)).map((p) => p.id),
-        );
-  const inScope = (project: WorkGraphProject) =>
-    contributes(project.initiativeIds) ||
-    (project.programId !== null && programs.has(project.programId));
-  return {
-    initiatives,
-    programs,
-    projects: new Set(graph.projects.filter(inScope).map((project) => project.id)),
-  };
-}
-
 /** Whether a Task's status means there is nothing left to do on it. */
 export function isClosedWork(item: Pick<WorkGraphTask, 'category'>): boolean {
   return item.category === 'completed' || item.category === 'canceled';
@@ -167,6 +124,49 @@ export function narrowWorkGraph(graph: WorkGraphOut, part: WorkGraphPart): WorkG
   const none: ReadonlySet<string> = new Set<string>();
   const members = { initiatives: none, programs: none, projects: none };
   return keepReferenced(graph, part.tasks, part.projectIds, members);
+}
+
+/** The Initiative and every Initiative nested under it. */
+function initiativeFamily(graph: WorkGraphOut, rootId: string): ReadonlySet<string> {
+  const family = new Set([rootId]);
+  let size = 0;
+  while (size !== family.size) {
+    size = family.size;
+    for (const item of graph.initiatives) {
+      if (item.parentId !== null && family.has(item.parentId)) family.add(item.id);
+    }
+  }
+  return family;
+}
+
+/** The containers a scope covers. Tasks are in scope when one of these holds them. */
+interface ScopeMembers {
+  readonly initiatives: ReadonlySet<string>;
+  readonly programs: ReadonlySet<string>;
+  readonly projects: ReadonlySet<string>;
+}
+
+function scopeMembers(graph: WorkGraphOut, scope: WorkGraphScope): ScopeMembers {
+  const none: ReadonlySet<string> = new Set<string>();
+  if (scope.kind === 'project') {
+    return { initiatives: none, programs: none, projects: new Set([scope.id]) };
+  }
+  const initiatives = scope.kind === 'initiative' ? initiativeFamily(graph, scope.id) : none;
+  const contributes = (ids: readonly string[]) => ids.some((id) => initiatives.has(id));
+  const programs =
+    scope.kind === 'program'
+      ? new Set<string>([scope.id])
+      : new Set<string>(
+          graph.programs.filter((p) => contributes(p.initiativeIds)).map((p) => p.id),
+        );
+  const inScope = (project: WorkGraphProject) =>
+    contributes(project.initiativeIds) ||
+    (project.programId !== null && programs.has(project.programId));
+  return {
+    initiatives,
+    programs,
+    projects: new Set(graph.projects.filter(inScope).map((project) => project.id)),
+  };
 }
 
 /** Keep only the containers, types and dependencies that the chosen Tasks and Projects refer to. */

@@ -22,19 +22,6 @@ const COMMON = new Set([
   'with',
 ]);
 
-/** Undo a doubled last letter, as in "shipping" and "planned". */
-const single = (word: string): string => (/([bdgmnprt])\1$/.test(word) ? word.slice(0, -1) : word);
-
-/** Cut a word down to the part that its forms share. It only has to be the same for each form. */
-function stem(word: string): string {
-  let root = word;
-  if (/(?:ch|sh|ss|x)es$/.test(root)) root = root.slice(0, -2);
-  else if (/[^s]s$/.test(root) && root.length > 3) root = root.slice(0, -1);
-  if (root.endsWith('ing') && root.length > 5) root = single(root.slice(0, -3));
-  else if (root.endsWith('ed') && root.length > 4) root = single(root.slice(0, -2));
-  return root.length > 3 && root.endsWith('e') ? root.slice(0, -1) : root;
-}
-
 /** The words of a name in the form they are compared in. */
 export function nameWords(text: string): readonly string[] {
   const all = text
@@ -63,4 +50,17 @@ export function nameMatch(name: string, title: string): number {
   // Either everything asked for is in the title, or the whole title is in what was asked.
   const answers = ofName === 1 || (ofTitle === 1 && ofName >= 0.5);
   return answers ? ofName + ofTitle : 0;
+}
+
+/** Undo a doubled last letter, as in "shipping" and "planned". */
+const single = (word: string): string => (/([bdgmnprt])\1$/.test(word) ? word.slice(0, -1) : word);
+
+/** Cut a word down to the part that its forms share. It only has to be the same for each form. */
+function stem(word: string): string {
+  let root = word;
+  if (/(?:ch|sh|ss|x)es$/.test(root)) root = root.slice(0, -2);
+  else if (/[^s]s$/.test(root) && root.length > 3) root = root.slice(0, -1);
+  if (root.endsWith('ing') && root.length > 5) root = single(root.slice(0, -3));
+  else if (root.endsWith('ed') && root.length > 4) root = single(root.slice(0, -2));
+  return root.length > 3 && root.endsWith('e') ? root.slice(0, -1) : root;
 }

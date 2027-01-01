@@ -37,6 +37,65 @@ export function useSheetShrink(): (() => void) | null {
   return useContext(SheetShrinkContext);
 }
 
+/** Props for {@link WorkGraphPanel}. */
+export interface WorkGraphPanelProps {
+  readonly label: string;
+  /** What to show, or null to close the panel. */
+  readonly children: ReactNode | null;
+  readonly onClose: () => void;
+  /** Rise from the bottom instead, where there is no room beside the graph. */
+  readonly bottom?: boolean;
+}
+
+/** Slide a panel in from the right while it has something to show. */
+export function WorkGraphPanel({
+  label,
+  children,
+  onClose,
+  bottom = false,
+}: WorkGraphPanelProps): JSX.Element {
+  const [shown, setShown] = useState<ReactNode | null>(children);
+  const open = children !== null;
+  const [expanded, setExpanded] = useState(false);
+  if (!open && expanded) setExpanded(false);
+  const full = bottom && expanded;
+  const shrink = useCallback(() => {
+    setExpanded(false);
+  }, []);
+  // Keep the last contents while the panel leaves, so that it never slides away empty.
+  if (open && shown !== children) setShown(children);
+  useEffect(() => {
+    if (open) return undefined;
+    const timer = setTimeout(() => {
+      setShown(null);
+    }, LEAVE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [open]);
+  return (
+    <Surface
+      tone="floating"
+      elevation="floating"
+      shape="medium"
+      role="complementary"
+      aria-label={label}
+      inert={!open}
+      style={bottom ? undefined : { width: PANEL_WIDTH }}
+      onKeyDown={(event) => {
+        // A menu or picker opened from here takes its own Escape first.
+        if (event.key === 'Escape' && !event.defaultPrevented) onClose();
+      }}
+      className={panelClass(open, bottom, full)}
+    >
+      {bottom && !full ? <SheetHandle onExpand={setExpanded} onDismiss={onClose} /> : null}
+      <SheetShrinkContext value={full ? shrink : null}>
+        {open ? children : shown}
+      </SheetShrinkContext>
+    </Surface>
+  );
+}
+
 /** Props for {@link SheetHandle}. */
 interface SheetHandleProps {
   readonly onExpand: (expanded: boolean) => void;
@@ -76,78 +135,23 @@ function SheetHandle({ onExpand, onDismiss }: SheetHandleProps): JSX.Element {
   );
 }
 
-/** Props for {@link WorkGraphPanel}. */
-export interface WorkGraphPanelProps {
-  readonly label: string;
-  /** What to show, or null to close the panel. */
-  readonly children: ReactNode | null;
-  readonly onClose: () => void;
-  /** Rise from the bottom instead, where there is no room beside the graph. */
-  readonly bottom?: boolean;
-}
-
 /** Where the panel sits, and how it looks on the way in and out. */
 function panelClass(open: boolean, bottom: boolean, full: boolean): string {
   const resting = bottom
     ? cn(
         'inset-x-0 bottom-0 rounded-b-none pb-[env(safe-area-inset-bottom)] [interpolate-size:allow-keywords]',
-        full ? 'fixed top-0 z-(--z-sheet) h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] animate-in slide-in-from-bottom-24 motion-reduce:animate-none' : 'max-h-[60%]',
+        full
+          ? 'fixed top-0 z-(--z-sheet) h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] animate-in slide-in-from-bottom-24 motion-reduce:animate-none'
+          : 'max-h-[60%]',
       )
     : 'top-15 right-2 max-h-[calc(100%-4.25rem)]';
   const gone = cn('pointer-events-none opacity-0', bottom ? 'translate-y-6' : 'translate-x-6');
   return cn(
-    full ? 'flex flex-col overflow-hidden' : 'absolute z-(--z-canvas-chrome) flex flex-col overflow-hidden',
+    full
+      ? 'flex flex-col overflow-hidden'
+      : 'absolute z-(--z-canvas-chrome) flex flex-col overflow-hidden',
     'transition-[translate,opacity,height,max-height] duration-200 motion-reduce:transition-none',
     resting,
     !open && gone,
-  );
-}
-
-/** Slide a panel in from the right while it has something to show. */
-export function WorkGraphPanel({
-  label,
-  children,
-  onClose,
-  bottom = false,
-}: WorkGraphPanelProps): JSX.Element {
-  const [shown, setShown] = useState<ReactNode | null>(children);
-  const open = children !== null;
-  const [expanded, setExpanded] = useState(false);
-  if (!open && expanded) setExpanded(false);
-  const full = bottom && expanded;
-  const shrink = useCallback(() => {
-    setExpanded(false);
-  }, []);
-  // Keep the last contents while the panel leaves, so that it never slides away empty.
-  if (open && shown !== children) setShown(children);
-  useEffect(() => {
-    if (open) return undefined;
-    const timer = setTimeout(() => {
-      setShown(null);
-    }, LEAVE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [open]);
-  return (
-    <Surface
-      tone="card"
-      elevation="floating"
-      shape="medium"
-      role="complementary"
-      aria-label={label}
-      inert={!open}
-      style={bottom ? undefined : { width: PANEL_WIDTH }}
-      onKeyDown={(event) => {
-        // A menu or picker opened from here takes its own Escape first.
-        if (event.key === 'Escape' && !event.defaultPrevented) onClose();
-      }}
-      className={panelClass(open, bottom, full)}
-    >
-      {bottom && !full ? <SheetHandle onExpand={setExpanded} onDismiss={onClose} /> : null}
-      <SheetShrinkContext value={full ? shrink : null}>
-        {open ? children : shown}
-      </SheetShrinkContext>
-    </Surface>
   );
 }

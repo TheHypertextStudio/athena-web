@@ -2,18 +2,6 @@
 import type { WorkGraphCardData } from '../card-data';
 import type { CardHost } from './host';
 
-/** How far the work has got, in one line. */
-function progressLine({ counts }: WorkGraphCardData): string {
-  const { remaining, completed, blocked } = counts;
-  const total = remaining + completed;
-  if (total === 0) return '';
-  const done =
-    completed > 0
-      ? `${String(completed)} of ${String(total)} done`
-      : `${String(total)} ${total === 1 ? 'task' : 'tasks'}`;
-  return blocked === 0 ? done : `${done}, ${String(blocked)} blocked`;
-}
-
 /**
  * Draw the heading.
  *
@@ -68,4 +56,16 @@ export function drawNothing(
     node.append(host.button('Show completed', onShowAll, { tonal: true }));
   }
   return node;
+}
+
+/** How far the work has got, in one line. */
+function progressLine({ counts }: WorkGraphCardData): string {
+  const { remaining, completed, blocked } = counts;
+  const total = remaining + completed;
+  if (total === 0) return '';
+  const done =
+    completed > 0
+      ? `${String(completed)} of ${String(total)} done`
+      : `${String(total)} ${total === 1 ? 'task' : 'tasks'}`;
+  return blocked === 0 ? done : `${done}, ${String(blocked)} blocked`;
 }

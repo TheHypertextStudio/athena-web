@@ -42,91 +42,6 @@ export const resultWith = (data: WorkGraphCardData): ToolResult => ({
   _meta: { [WORK_GRAPH_META_KEY]: data },
 });
 
-const el = (tag: string, className = '', text = ''): HTMLElement => {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-};
-
-function button(text: string, onClick: () => void, options: ButtonOptions = {}) {
-  const node = el('button', '', text);
-  if (options.label !== undefined) node.setAttribute('aria-label', options.label);
-  node.addEventListener('click', onClick);
-  return node;
-}
-
-function header({ title, lede = '', actions = [] }: HeaderOptions): HTMLElement {
-  const node = el('header');
-  node.append(el('h1', 'title', title), el('p', 'lede', lede));
-  node.append(...actions.filter((action) => action !== null));
-  return node;
-}
-
-function section({ label = '' }: SectionOptions) {
-  const node = el('section');
-  node.setAttribute('aria-label', label);
-  const body = el('div');
-  node.append(body);
-  return { node, body };
-}
-
-function tabs(
-  options: readonly TabOption[],
-  current: string | null,
-  onSelect: (value: string) => void,
-  label: string,
-): HTMLElement {
-  const node = el('div', 'tabs');
-  node.setAttribute('aria-label', label);
-  for (const option of options) {
-    const tab = button(option.label, () => {
-      onSelect(option.value);
-    });
-    tab.setAttribute('aria-pressed', String(option.value === current));
-    node.append(tab);
-  }
-  return node;
-}
-
-function search(label: string, value: string, onInput: (value: string) => void): HTMLElement {
-  const node = el('label', 'search');
-  const input = document.createElement('input');
-  input.setAttribute('aria-label', label);
-  input.value = value;
-  input.addEventListener('input', () => {
-    onInput(input.value);
-  });
-  node.append(input);
-  return node;
-}
-
-/** Ways to read a page and to use it the way a person does. */
-function reader(canvas: HTMLElement) {
-  const all = (selector: string) => [...canvas.querySelectorAll<HTMLElement>(selector)];
-  const named = (name: string) =>
-    all('button').find(
-      (node) => node.getAttribute('aria-label') === name || node.textContent === name,
-    );
-  return {
-    all,
-    has: (name: string) => named(name) !== undefined,
-    texts: (selector: string) => all(selector).map((node) => node.textContent),
-    /** Press a button by its name, or fail when there is none. */
-    press: (name: string) => {
-      const node = named(name);
-      if (node === undefined) throw new Error(`No button called ${name}`);
-      node.click();
-    },
-    type: (label: string, value: string) => {
-      const input = canvas.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
-      if (input === null) throw new Error(`No field called ${label}`);
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    },
-  };
-}
-
 /** The settings of a test's page. */
 export interface PageOptions {
   readonly width?: number;
@@ -238,4 +153,89 @@ export function fakeBrowser(reducedMotion = false) {
   vi.stubGlobal('matchMedia', () => ({ matches: reducedMotion }));
   Element.prototype.setPointerCapture = () => undefined;
   return pen;
+}
+
+const el = (tag: string, className = '', text = ''): HTMLElement => {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+};
+
+function button(text: string, onClick: () => void, options: ButtonOptions = {}) {
+  const node = el('button', '', text);
+  if (options.label !== undefined) node.setAttribute('aria-label', options.label);
+  node.addEventListener('click', onClick);
+  return node;
+}
+
+function header({ title, lede = '', actions = [] }: HeaderOptions): HTMLElement {
+  const node = el('header');
+  node.append(el('h1', 'title', title), el('p', 'lede', lede));
+  node.append(...actions.filter((action) => action !== null));
+  return node;
+}
+
+function section({ label = '' }: SectionOptions) {
+  const node = el('section');
+  node.setAttribute('aria-label', label);
+  const body = el('div');
+  node.append(body);
+  return { node, body };
+}
+
+function tabs(
+  options: readonly TabOption[],
+  current: string | null,
+  onSelect: (value: string) => void,
+  label: string,
+): HTMLElement {
+  const node = el('div', 'tabs');
+  node.setAttribute('aria-label', label);
+  for (const option of options) {
+    const tab = button(option.label, () => {
+      onSelect(option.value);
+    });
+    tab.setAttribute('aria-pressed', String(option.value === current));
+    node.append(tab);
+  }
+  return node;
+}
+
+function search(label: string, value: string, onInput: (value: string) => void): HTMLElement {
+  const node = el('label', 'search');
+  const input = document.createElement('input');
+  input.setAttribute('aria-label', label);
+  input.value = value;
+  input.addEventListener('input', () => {
+    onInput(input.value);
+  });
+  node.append(input);
+  return node;
+}
+
+/** Ways to read a page and to use it the way a person does. */
+function reader(canvas: HTMLElement) {
+  const all = (selector: string) => [...canvas.querySelectorAll<HTMLElement>(selector)];
+  const named = (name: string) =>
+    all('button').find(
+      (node) => node.getAttribute('aria-label') === name || node.textContent === name,
+    );
+  return {
+    all,
+    has: (name: string) => named(name) !== undefined,
+    texts: (selector: string) => all(selector).map((node) => node.textContent),
+    /** Press a button by its name, or fail when there is none. */
+    press: (name: string) => {
+      const node = named(name);
+      if (node === undefined) throw new Error(`No button called ${name}`);
+      node.click();
+    },
+    type: (label: string, value: string) => {
+      const input = canvas.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+      if (input === null) throw new Error(`No field called ${label}`);
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    },
+  };
 }

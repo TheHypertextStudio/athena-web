@@ -14,15 +14,6 @@ export interface ScrollFadeProps {
 /** How far the fade reaches into the content, in pixels. */
 const FADE = 24;
 
-/** Pixels hidden past each end of a scrolling element, up to {@link FADE}. */
-function hiddenPast(node: HTMLElement, axis: 'x' | 'y'): readonly [number, number] {
-  const [at, all, shown] =
-    axis === 'x'
-      ? [node.scrollLeft, node.scrollWidth, node.clientWidth]
-      : [node.scrollTop, node.scrollHeight, node.clientHeight];
-  return [Math.min(FADE, Math.max(0, at)), Math.min(FADE, Math.max(0, all - shown - at))];
-}
-
 /** Scroll along one axis, and fade each end that hides something. Nothing fades when it all fits. */
 export function ScrollFade({ axis, className, children }: ScrollFadeProps): JSX.Element {
   const [outer, setOuter] = useState<HTMLElement | null>(null);
@@ -57,4 +48,13 @@ export function ScrollFade({ axis, className, children }: ScrollFadeProps): JSX.
       </div>
     </div>
   );
+}
+
+/** Pixels hidden past each end of a scrolling element, up to {@link FADE}. */
+function hiddenPast(node: HTMLElement, axis: 'x' | 'y'): readonly [number, number] {
+  const [at, all, shown] =
+    axis === 'x'
+      ? [node.scrollLeft, node.scrollWidth, node.clientWidth]
+      : [node.scrollTop, node.scrollHeight, node.clientHeight];
+  return [Math.min(FADE, Math.max(0, at)), Math.min(FADE, Math.max(0, all - shown - at))];
 }

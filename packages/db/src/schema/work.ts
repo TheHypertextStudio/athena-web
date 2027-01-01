@@ -308,6 +308,10 @@ export const project = pgTable(
     leadId: text('lead_id').references(() => actor.id, { onDelete: 'set null' }),
     programId: text('program_id').references(() => program.id, { onDelete: 'set null' }),
     teamId: text('team_id').references(() => team.id, { onDelete: 'set null' }),
+    /** The Initiative a person chose to show this Project under, out of those it contributes to. */
+    mainInitiativeId: text('main_initiative_id').references(() => initiative.id, {
+      onDelete: 'set null',
+    }),
     status: text('status').notNull().default('planned'),
     statusId: text('status_id').notNull(),
     priority: taskPriority('priority').notNull().default('none'),

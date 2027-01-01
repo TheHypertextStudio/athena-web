@@ -22,6 +22,7 @@ import {
   type WorkGraphModel,
 } from '@docket/work-graph/model';
 import { taskFacts } from '@docket/work-graph/facts';
+import { initiativesOf, MainInitiativePicker } from './work-graph-main-initiative';
 import { WorkGraphDetailsFrame } from './work-graph-details-frame';
 import { WorkGraphTaskControls } from './work-graph-task-controls';
 import { WorkGraphTaskPicker } from './work-graph-task-picker';
@@ -53,10 +54,7 @@ interface SectionProps {
 
 function Section({ title, action, children }: SectionProps): JSX.Element {
   return (
-    <section
-      aria-label={title}
-      className="bg-surface-container-high rounded-corner-lg flex flex-col px-3 py-1.5"
-    >
+    <section aria-label={title} className="bg-surface rounded-corner-lg flex flex-col px-3 py-1.5">
       <div className="-mr-2 flex min-h-8 items-center justify-between">
         <h3 className="text-on-surface-variant text-label-large">{title}</h3>
         {action}
@@ -210,6 +208,68 @@ interface DescriptionProps {
 /** The most of a description to read, which is more than three lines can show. */
 const EXCERPT = 600;
 
+/** The panel for whatever is selected on the graph. */
+export function WorkGraphInspector(props: WorkGraphInspectorProps): JSX.Element | null {
+  const { orgId, graph, model, selectedId, sheet, onFocus, onClose } = props;
+  const task = model.tasks.get(selectedId);
+  if (task !== undefined) {
+    return (
+      <WorkGraphDetailsFrame
+        title={task.title}
+        sheet={sheet}
+        closeLabel="Close task details"
+        onClose={onClose}
+        actions={
+          <>
+            {onFocus === null ? null : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  onFocus(task.id);
+                }}
+              >
+                Show only related
+              </Button>
+            )}
+            <OpenLink href={`/orgs/${orgId}/tasks/${task.id}`}>Open task</OpenLink>
+          </>
+        }
+      >
+        <TaskSummary orgId={orgId} task={task} lookups={props.lookups} sheet={sheet} />
+        <TaskDependencies
+          graph={graph}
+          task={task}
+          canEdit={props.canEdit}
+          writes={props.writes}
+          onSelect={props.onSelect}
+        />
+      </WorkGraphDetailsFrame>
+    );
+  }
+  const box = model.boxes.get(selectedId);
+  if (box === undefined) return null;
+  return (
+    <WorkGraphDetailsFrame
+      title={box.title}
+      sheet={sheet}
+      closeLabel="Close details"
+      onClose={onClose}
+      actions={box.href === null ? null : <OpenLink href={box.href}>Open</OpenLink>}
+    >
+      <BoxDetails
+        graph={graph}
+        canEdit={props.canEdit}
+        writes={props.writes}
+        model={model}
+        box={box}
+        onSelect={props.onSelect}
+      />
+    </WorkGraphDetailsFrame>
+  );
+}
+
 /** How a Task's description starts, once it is here. */
 function Description({ orgId, taskId }: DescriptionProps): JSX.Element | null {
   const text = useTaskDetail(orgId, taskId).task?.description?.trim();
@@ -253,13 +313,47 @@ function TaskSummary({
   );
 }
 
+/** The Initiative a Project is shown under, when it has more than one to choose from. */
+function MainInitiative({
+  graph,
+  box,
+  canEdit,
+  writes,
+}: Pick<WorkGraphInspectorProps, 'graph' | 'canEdit' | 'writes'> &
+  Pick<BoxDetailsProps, 'box'>): JSX.Element | null {
+  const project = graph.projects.find((item) => item.id === box.project?.id);
+  if (project === undefined) return null;
+  const [main, ...others] = initiativesOf(graph, project);
+  if (main === undefined || others.length === 0) return null;
+  return (
+    <Section
+      title="Main initiative"
+      action={
+        canEdit ? <MainInitiativePicker graph={graph} project={project} writes={writes} /> : null
+      }
+    >
+      <span className="text-on-surface text-body-medium py-1.5">{main.name}</span>
+    </Section>
+  );
+}
+
 /** Props for {@link BoxDetails}. */
-interface BoxDetailsProps extends Pick<WorkGraphInspectorProps, 'model' | 'onSelect'> {
+interface BoxDetailsProps extends Pick<
+  WorkGraphInspectorProps,
+  'graph' | 'canEdit' | 'writes' | 'model' | 'onSelect'
+> {
   readonly box: GraphBoxInfo;
 }
 
 /** What a Project or group waits for, what waits for it, and the work in it that can be done now. */
-function BoxDetails({ model, box, onSelect }: BoxDetailsProps): JSX.Element {
+function BoxDetails({
+  graph,
+  canEdit,
+  writes,
+  model,
+  box,
+  onSelect,
+}: BoxDetailsProps): JSX.Element {
   const ready = box.taskIds
     .flatMap((id) => model.tasks.get(id) ?? [])
     .filter((task) => !task.blocked && !isClosedWork(task));
@@ -273,6 +367,7 @@ function BoxDetails({ model, box, onSelect }: BoxDetailsProps): JSX.Element {
         <span className="text-on-surface text-body-medium">{progressText(box) ?? 'No tasks'}</span>
         <ProgressBar box={box} />
       </div>
+      <MainInitiative graph={graph} box={box} canEdit={canEdit} writes={writes} />
       {sides
         .filter((side) => side.boxes.length > 0)
         .map((side) => (
@@ -311,65 +406,5 @@ function OpenLink({ href, children }: OpenLinkProps): JSX.Element {
     <Button asChild variant="secondary" size="sm">
       <Link href={href}>{children}</Link>
     </Button>
-  );
-}
-
-/** The panel for whatever is selected on the graph. */
-export function WorkGraphInspector(props: WorkGraphInspectorProps): JSX.Element | null {
-  const { orgId, graph, model, selectedId, sheet, onFocus, onClose } = props;
-  const task = model.tasks.get(selectedId);
-  if (task !== undefined) {
-    return (
-      <WorkGraphDetailsFrame
-        title={task.title}
-        sheet={sheet}
-        closeLabel="Close task details"
-        onClose={onClose}
-        actions={
-          <>
-            {onFocus === null ? null : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  onFocus(task.id);
-                }}
-              >
-                Show only related
-              </Button>
-            )}
-            <OpenLink href={`/orgs/${orgId}/tasks/${task.id}`}>Open task</OpenLink>
-          </>
-        }
-      >
-        <TaskSummary
-          orgId={orgId}
-          task={task}
-          lookups={props.lookups}
-          sheet={sheet}
-        />
-        <TaskDependencies
-          graph={graph}
-          task={task}
-          canEdit={props.canEdit}
-          writes={props.writes}
-          onSelect={props.onSelect}
-        />
-      </WorkGraphDetailsFrame>
-    );
-  }
-  const box = model.boxes.get(selectedId);
-  if (box === undefined) return null;
-  return (
-    <WorkGraphDetailsFrame
-      title={box.title}
-      sheet={sheet}
-      closeLabel="Close details"
-      onClose={onClose}
-      actions={box.href === null ? null : <OpenLink href={box.href}>Open</OpenLink>}
-    >
-      <BoxDetails model={model} box={box} onSelect={props.onSelect} />
-    </WorkGraphDetailsFrame>
   );
 }

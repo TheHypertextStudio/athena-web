@@ -22,6 +22,13 @@ export interface ColumnInput {
   readonly onSelect: (id: string) => void;
 }
 
+/** Draw the list. */
+export function drawColumn(host: CardHost, input: ColumnInput): HTMLElement {
+  const column = host.el('div', 'wg-column');
+  column.append(...input.sections.map((section) => drawSection(host, input, section)));
+  return column;
+}
+
 function shape(tag: string, attributes: Readonly<Record<string, string>>): SVGElement {
   const node = document.createElementNS(SVG, tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
@@ -108,11 +115,4 @@ function drawSection(host: CardHost, input: ColumnInput, section: ColumnSection)
   }
   node.append(rows);
   return node;
-}
-
-/** Draw the list. */
-export function drawColumn(host: CardHost, input: ColumnInput): HTMLElement {
-  const column = host.el('div', 'wg-column');
-  column.append(...input.sections.map((section) => drawSection(host, input, section)));
-  return column;
 }

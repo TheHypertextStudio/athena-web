@@ -197,6 +197,57 @@ const Section = memo(function Section(props: SectionProps): JSX.Element {
   );
 });
 
+/** Draw one level of the graph as a scrolling column. */
+export function WorkGraphColumn(props: WorkGraphColumnProps): JSX.Element {
+  const { model, level, target, label, selectedId } = props;
+  const host = useRef<HTMLDivElement>(null);
+  const sections = useMemo(() => columnSections(model, level), [level, model]);
+  useEffect(() => {
+    const list = host.current;
+    if (list === null) return;
+    const section =
+      target === null ? null : list.querySelector(`[data-column-section="${CSS.escape(target)}"]`);
+    if (section) section.scrollIntoView({ block: 'start' });
+    else list.scrollTo({ top: 0 });
+    if (prefersReducedMotion()) return;
+    list.animate(
+      [
+        { opacity: 0, scale: 0.98 },
+        { opacity: 1, scale: 1 },
+      ],
+      {
+        duration: 220,
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    );
+  }, [level, target]);
+  useEffect(() => {
+    if (selectedId === null) return;
+    const row = host.current?.querySelector(`[data-graph-item="${CSS.escape(selectedId)}"]`);
+    row?.scrollIntoView({
+      block: 'start',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [selectedId]);
+  return (
+    <div
+      ref={host}
+      role="region"
+      aria-label={label}
+      data-testid="work-graph"
+      className={cn(
+        'absolute inset-x-0 top-15 bottom-0 overflow-y-auto overscroll-contain',
+        // Room to bring the last rows above the details, or above the zoom control.
+        selectedId === null ? 'pb-24' : 'pb-[60vh]',
+      )}
+    >
+      {sections.map((section) => (
+        <Section key={section.boxId ?? 'all'} {...props} section={section} />
+      ))}
+    </div>
+  );
+}
+
 function SectionRows({ section, ...props }: SectionProps): JSX.Element {
   const { model, width, lookups, selectedId } = props;
   const { placed, texts, inset } = useMemo(
@@ -275,56 +326,5 @@ function SectionRow({ row, text, inset, ...props }: SectionRowProps): JSX.Elemen
     >
       {box ? <ProgressBar box={box} /> : null}
     </Row>
-  );
-}
-
-/** Draw one level of the graph as a scrolling column. */
-export function WorkGraphColumn(props: WorkGraphColumnProps): JSX.Element {
-  const { model, level, target, label, selectedId } = props;
-  const host = useRef<HTMLDivElement>(null);
-  const sections = useMemo(() => columnSections(model, level), [level, model]);
-  useEffect(() => {
-    const list = host.current;
-    if (list === null) return;
-    const section =
-      target === null ? null : list.querySelector(`[data-column-section="${CSS.escape(target)}"]`);
-    if (section) section.scrollIntoView({ block: 'start' });
-    else list.scrollTo({ top: 0 });
-    if (prefersReducedMotion()) return;
-    list.animate(
-      [
-        { opacity: 0, scale: 0.98 },
-        { opacity: 1, scale: 1 },
-      ],
-      {
-        duration: 220,
-        easing: 'cubic-bezier(0.2, 0, 0, 1)',
-      },
-    );
-  }, [level, target]);
-  useEffect(() => {
-    if (selectedId === null) return;
-    const row = host.current?.querySelector(`[data-graph-item="${CSS.escape(selectedId)}"]`);
-    row?.scrollIntoView({
-      block: 'start',
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
-  }, [selectedId]);
-  return (
-    <div
-      ref={host}
-      role="region"
-      aria-label={label}
-      data-testid="work-graph"
-      className={cn(
-        'absolute inset-x-0 top-15 bottom-0 overflow-y-auto overscroll-contain',
-        // Room to bring the last rows above the details, or above the zoom control.
-        selectedId === null ? 'pb-24' : 'pb-[60vh]',
-      )}
-    >
-      {sections.map((section) => (
-        <Section key={section.boxId ?? 'all'} {...props} section={section} />
-      ))}
-    </div>
   );
 }

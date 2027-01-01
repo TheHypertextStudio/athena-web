@@ -3,7 +3,7 @@
 /** The view of the work graph: what the link asks for, turned into boxes and lines. */
 import { scopeWorkGraph } from '@docket/work/work-graph';
 import type { WorkGraphOut, WorkGraphScope } from '@docket/work/work-graph-contract';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useViewState, type UseViewStateDefaults } from '@/components/views/use-view-state';
 import { api } from '@/lib/api';
@@ -38,6 +38,27 @@ const DEFAULT_GROUP: Readonly<Record<WorkGraphScope['kind'] | 'workspace', UseVi
 export interface WorkGraphPeople {
   readonly names: WorkGraphNames;
   readonly canEdit: boolean;
+}
+
+/** The state of the page, and the ways to change it. */
+export interface WorkGraphViewState {
+  readonly query: ReturnType<typeof useWorkGraph>;
+  readonly graph: WorkGraphOut | undefined;
+  readonly model: WorkGraphModel | null;
+  readonly scope: WorkGraphScope | undefined;
+  readonly focusTaskId: string | null;
+  readonly closed: boolean;
+  /** The zoom level the link asks for, which may name a level this graph does not have. */
+  readonly zoom: string | null;
+  readonly catalog: readonly WorkGraphField[];
+  readonly groupBy: WorkGraphField | null;
+  readonly search: string;
+  readonly setSearch: (search: string) => void;
+  readonly view: ReturnType<typeof useViewState>;
+  readonly people: WorkGraphPeople;
+  readonly lookups: GraphLookups;
+  /** Changes when the graph shows something else, and not when its data is refreshed. */
+  readonly viewKey: string;
 }
 
 /** Load the names the graph refers to by id. */
@@ -75,25 +96,6 @@ function usePeople(orgId: string): WorkGraphPeople {
   }, [agents, canEdit, labels, members, teams]);
 }
 
-/** The state of the page, and the ways to change it. */
-export interface WorkGraphViewState {
-  readonly query: ReturnType<typeof useWorkGraph>;
-  readonly graph: WorkGraphOut | undefined;
-  readonly model: WorkGraphModel | null;
-  readonly scope: WorkGraphScope | undefined;
-  readonly focusTaskId: string | null;
-  readonly closed: boolean;
-  readonly catalog: readonly WorkGraphField[];
-  readonly groupBy: WorkGraphField | null;
-  readonly search: string;
-  readonly setSearch: (search: string) => void;
-  readonly view: ReturnType<typeof useViewState>;
-  readonly people: WorkGraphPeople;
-  readonly lookups: GraphLookups;
-  /** Changes when the graph shows something else, and not when its data is refreshed. */
-  readonly viewKey: string;
-}
-
 const NO_GRAPH: WorkGraphOut = {
   tasks: [],
   projects: [],
@@ -115,7 +117,17 @@ export function useWorkGraphView(orgId: string): WorkGraphViewState {
   const focusTaskId = params.get('rootTaskId');
   const closed = params.get('closed') === 'true';
   const view = useViewState(DEFAULT_GROUP[scope?.kind ?? 'workspace']);
-  const [search, setSearch] = useState('');
+  // Held here so that typing never waits for the address bar, and written to the link as it changes.
+  const [search, setSearchText] = useState(() => params.get('q') ?? '');
+  const { setSearchParam } = view;
+  const setSearch = useCallback(
+    (next: string) => {
+      setSearchText(next);
+      setSearchParam('q', next === '' ? null : next);
+    },
+    [setSearchParam],
+  );
+  const zoom = params.get('zoom');
   const query = useWorkGraph(orgId, closed);
   const people = usePeople(orgId);
   const graph = query.data;
@@ -156,6 +168,7 @@ export function useWorkGraphView(orgId: string): WorkGraphViewState {
     scope,
     focusTaskId,
     closed,
+    zoom,
     catalog,
     groupBy,
     search,

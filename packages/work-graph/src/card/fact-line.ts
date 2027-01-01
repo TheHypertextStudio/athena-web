@@ -19,24 +19,6 @@ const ICONS: Readonly<Partial<Record<CardFact['kind'], string>>> = {
   project: 'project',
 };
 
-function mark(host: CardHost, task: WorkGraphTask, { kind, color }: CardFact): HTMLElement | null {
-  if (kind === 'priority') return host.priorityGlyph(task.priority);
-  if (kind === 'label') {
-    const dot = host.el('span', 'wg-dot');
-    dot.dataset['color'] = color;
-    return dot;
-  }
-  const icon = ICONS[kind];
-  return icon === undefined ? null : host.kindIcon(icon);
-}
-
-function drawFact(fact: CardFact, host: CardHost, icon: HTMLElement | null): HTMLElement {
-  const node = host.el('span', fact.late === true ? 'wg-fact wg-late' : 'wg-fact');
-  if (icon !== null) node.append(icon);
-  node.append(host.el('span', '', fact.text));
-  return node;
-}
-
 /** Draw facts beside each other. The Task's status mark is beside its title, so its status has none. */
 export function factLine(
   host: CardHost,
@@ -71,4 +53,22 @@ export function factGrid(
   }
   if (labels.childElementCount > 0) all.append(labels);
   return all;
+}
+
+function mark(host: CardHost, task: WorkGraphTask, { kind, color }: CardFact): HTMLElement | null {
+  if (kind === 'priority') return host.priorityGlyph(task.priority);
+  if (kind === 'label') {
+    const dot = host.el('span', 'wg-dot');
+    dot.dataset['color'] = color;
+    return dot;
+  }
+  const icon = ICONS[kind];
+  return icon === undefined ? null : host.kindIcon(icon);
+}
+
+function drawFact(fact: CardFact, host: CardHost, icon: HTMLElement | null): HTMLElement {
+  const node = host.el('span', fact.late === true ? 'wg-fact wg-late' : 'wg-fact');
+  if (icon !== null) node.append(icon);
+  node.append(host.el('span', '', fact.text));
+  return node;
 }

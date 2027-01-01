@@ -31,8 +31,47 @@ export interface LineInput {
 /** Boxes in one column that are further apart than this have something between them. */
 const NEAR: Readonly<Record<MapLevel, number>> = { task: 40, container: 130, group: 280 };
 
+/** Draw a direct line between two boxes, leaving and arriving on the sides that face each other. */
+export function lineCurve(input: LineInput): LineCurve {
+  const { from, to, level, zoom } = input;
+  const shared = to.x < right(from) && from.x < right(to);
+  const below = shared && to.y > bottom(from);
+  const above = shared && from.y > bottom(to);
+  if (!below && !above) return sideways(input);
+  const gap = (below ? to.y - bottom(from) : from.y - bottom(to)) / zoom;
+  const sameColumn = Math.abs(from.x - to.x) < from.width * 0.35;
+  return gap >= NEAR[level] && sameColumn ? aroundRight(input, gap) : upOrDown(input, below);
+}
+/** Pin a routed line's two ends to its boxes, which keep their exact sides at any zoom. */
+export function routedLine(
+  route: readonly GraphPoint[],
+  from: ScreenRect,
+  to: ScreenRect,
+): readonly GraphPoint[] {
+  return [
+    { x: right(from), y: down(from, 0.5) },
+    ...route.slice(1, -1),
+    { x: to.x, y: down(to, 0.5) },
+  ];
+}
+/** Whether any part of a rectangle, or the space between two, can be seen. */
+export function onScreen(
+  rects: readonly ScreenRect[],
+  size: Pick<ScreenRect, 'width' | 'height'>,
+): boolean {
+  const margin = 40;
+  return (
+    Math.min(...rects.map((rect) => rect.x)) < size.width + margin &&
+    Math.min(...rects.map((rect) => rect.y)) < size.height + margin &&
+    Math.max(...rects.map(right)) > -margin &&
+    Math.max(...rects.map(bottom)) > -margin
+  );
+}
+
 const right = (rect: ScreenRect) => rect.x + rect.width;
+
 const bottom = (rect: ScreenRect) => rect.y + rect.height;
+
 const down = (rect: ScreenRect, share: number) => rect.y + rect.height * share;
 
 /** Go around the right side of whatever sits between two boxes in one column. */
@@ -77,43 +116,4 @@ function sideways({ from, to }: LineInput): LineCurve {
     bendEnd: { x: end.x - pull, y: end.y },
     end,
   };
-}
-
-/** Draw a direct line between two boxes, leaving and arriving on the sides that face each other. */
-export function lineCurve(input: LineInput): LineCurve {
-  const { from, to, level, zoom } = input;
-  const shared = to.x < right(from) && from.x < right(to);
-  const below = shared && to.y > bottom(from);
-  const above = shared && from.y > bottom(to);
-  if (!below && !above) return sideways(input);
-  const gap = (below ? to.y - bottom(from) : from.y - bottom(to)) / zoom;
-  const sameColumn = Math.abs(from.x - to.x) < from.width * 0.35;
-  return gap >= NEAR[level] && sameColumn ? aroundRight(input, gap) : upOrDown(input, below);
-}
-
-/** Pin a routed line's two ends to its boxes, which keep their exact sides at any zoom. */
-export function routedLine(
-  route: readonly GraphPoint[],
-  from: ScreenRect,
-  to: ScreenRect,
-): readonly GraphPoint[] {
-  return [
-    { x: right(from), y: down(from, 0.5) },
-    ...route.slice(1, -1),
-    { x: to.x, y: down(to, 0.5) },
-  ];
-}
-
-/** Whether any part of a rectangle, or the space between two, can be seen. */
-export function onScreen(
-  rects: readonly ScreenRect[],
-  size: Pick<ScreenRect, 'width' | 'height'>,
-): boolean {
-  const margin = 40;
-  return (
-    Math.min(...rects.map((rect) => rect.x)) < size.width + margin &&
-    Math.min(...rects.map((rect) => rect.y)) < size.height + margin &&
-    Math.max(...rects.map(right)) > -margin &&
-    Math.max(...rects.map(bottom)) > -margin
-  );
 }

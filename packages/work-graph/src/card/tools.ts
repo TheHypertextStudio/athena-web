@@ -62,15 +62,6 @@ export function markLevel(
   });
 }
 
-function toggle(input: ToolsInput, panel: 'filter' | 'group', text: string): HTMLElement {
-  const open = input.panel === panel;
-  const node = input.host.button(text, () => {
-    input.onPanel(open ? null : panel);
-  });
-  node.setAttribute('aria-expanded', String(open));
-  return node;
-}
-
 /** The row of controls. */
 export function drawTools(input: ToolsInput, levels: HTMLElement): HTMLElement {
   const { host, view } = input;
@@ -120,6 +111,41 @@ export function drawFilters(input: ToolsInput): HTMLElement | null {
   return row;
 }
 
+/** The choices for filtering or grouping, or null while both are closed. */
+export function drawPanel(input: ToolsInput): HTMLElement | null {
+  const { host, scene, panel } = input;
+  if (panel === null || !input.roomy) return null;
+  const node = host.el('div', 'wg-panel');
+  if (panel === 'group') {
+    const options = [
+      { value: '', label: 'Nothing' },
+      ...choosable(input)
+        .filter((field) => field.groupable === true)
+        .map((field) => ({ value: field.key, label: field.label })),
+    ];
+    const choose = (value: string): void => {
+      input.onGroupBy(value === '' ? null : value);
+    };
+    node.append(host.tabs(options, scene.groupBy?.key ?? '', choose, 'Group by'));
+    return node;
+  }
+  const fields = choosable(input);
+  const field = fields.find((item) => item.key === input.field) ?? fields[0];
+  if (field === undefined) return null;
+  const tabs = fields.map((item) => ({ value: item.key, label: item.label }));
+  node.append(host.tabs(tabs, field.key, input.onField, 'Filter by'), ...drawOptions(input, field));
+  return node;
+}
+
+function toggle(input: ToolsInput, panel: 'filter' | 'group', text: string): HTMLElement {
+  const open = input.panel === panel;
+  const node = input.host.button(text, () => {
+    input.onPanel(open ? null : panel);
+  });
+  node.setAttribute('aria-expanded', String(open));
+  return node;
+}
+
 /** Fields with something to choose, without the one that the whole graph is about. */
 const choosable = ({ scene, aboutKind }: ToolsInput) =>
   scene.catalog.filter((field) => field.key !== aboutKind && optionsFor(field).length > 1);
@@ -147,30 +173,4 @@ function drawOptions(input: ToolsInput, field: WorkGraphField): readonly HTMLEle
   fill('');
   if (options.length <= FEW_OPTIONS) return [list];
   return [host.search(`Search ${field.label.toLowerCase()}`, '', fill), list];
-}
-
-/** The choices for filtering or grouping, or null while both are closed. */
-export function drawPanel(input: ToolsInput): HTMLElement | null {
-  const { host, scene, panel } = input;
-  if (panel === null || !input.roomy) return null;
-  const node = host.el('div', 'wg-panel');
-  if (panel === 'group') {
-    const options = [
-      { value: '', label: 'Nothing' },
-      ...choosable(input)
-        .filter((field) => field.groupable === true)
-        .map((field) => ({ value: field.key, label: field.label })),
-    ];
-    const choose = (value: string): void => {
-      input.onGroupBy(value === '' ? null : value);
-    };
-    node.append(host.tabs(options, scene.groupBy?.key ?? '', choose, 'Group by'));
-    return node;
-  }
-  const fields = choosable(input);
-  const field = fields.find((item) => item.key === input.field) ?? fields[0];
-  if (field === undefined) return null;
-  const tabs = fields.map((item) => ({ value: item.key, label: item.label }));
-  node.append(host.tabs(tabs, field.key, input.onField, 'Filter by'), ...drawOptions(input, field));
-  return node;
 }

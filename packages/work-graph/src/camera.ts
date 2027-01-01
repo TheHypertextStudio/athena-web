@@ -59,16 +59,9 @@ const MAX_HOME_ZOOM = 1.05;
 /** How far below readable a graph may open to fit its whole width. */
 const WIDTH_FIRST = 0.8;
 
-const between = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
-
 /** Blend two numbers. */
 export function mix(from: number, to: number, amount: number): number {
   return from + (to - from) * amount;
-}
-
-function fade(zoom: number, [start, end]: readonly [number, number]): number {
-  const t = between(0, (zoom - start) / (end - start), 1);
-  return t * t * (3 - 2 * t);
 }
 
 /** How much to show at a zoom. */
@@ -82,22 +75,6 @@ export function detailAt(map: WorkGraphMap, zoom: number): Detail {
     blocks: nested ? fade(zoom, FADE.blocks) : 1,
     tasks: fade(zoom, map.compact ? FADE.compactTasks : FADE.tasks),
     more: fade(zoom, FADE.more),
-  };
-}
-
-const freeWidth = ({ width, insets }: Viewport) => width - insets.left - insets.right;
-const freeHeight = ({ height, insets }: Viewport) => height - insets.top - insets.bottom;
-
-function fitZoom(size: GraphSize, view: Viewport): number {
-  return Math.min(freeWidth(view) / size.width, freeHeight(view) / size.height);
-}
-
-/** Put the middle of a rectangle in the middle of the free space. */
-function centered(rect: Pick<MapItem, 'x' | 'y' | 'width' | 'height'>, zoom: number, v: Viewport) {
-  return {
-    x: v.insets.left + freeWidth(v) / 2 - (rect.x + rect.width / 2) * zoom,
-    y: v.insets.top + freeHeight(v) / 2 - (rect.y + rect.height / 2) * zoom,
-    zoom,
   };
 }
 
@@ -123,8 +100,6 @@ export function wholeCamera(map: WorkGraphMap, view: Viewport): Camera {
   return centered({ x: 0, y: 0, ...sizeOf(map) }, zoom, view);
 }
 
-const sizeOf = ({ width, height }: GraphSize): GraphSize => ({ width, height });
-
 /** Zoom by a factor while the point under the pointer stays where it is. */
 export function zoomAt(camera: Camera, at: Readonly<Record<'x' | 'y', number>>, factor: number) {
   // Showing a very large graph whole can go below the usual limit. Do not jump back up from there.
@@ -136,7 +111,6 @@ export function zoomAt(camera: Camera, at: Readonly<Record<'x' | 'y', number>>, 
     zoom,
   };
 }
-
 /** The view that brings one item forward, close enough to read what is inside it. */
 export function cameraInto(item: MapItem, view: Viewport): Camera {
   if (item.level === 'task') return centered(item, LEVEL_ZOOM.details, view);
@@ -145,6 +119,32 @@ export function cameraInto(item: MapItem, view: Viewport): Camera {
   const readable = item.level === 'group' ? 0.3 : 0.76;
   return startingAt(item, Math.min(1.2, Math.max(fit, readable)), view);
 }
+
+const between = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
+
+function fade(zoom: number, [start, end]: readonly [number, number]): number {
+  const t = between(0, (zoom - start) / (end - start), 1);
+  return t * t * (3 - 2 * t);
+}
+
+const freeWidth = ({ width, insets }: Viewport) => width - insets.left - insets.right;
+
+const freeHeight = ({ height, insets }: Viewport) => height - insets.top - insets.bottom;
+
+function fitZoom(size: GraphSize, view: Viewport): number {
+  return Math.min(freeWidth(view) / size.width, freeHeight(view) / size.height);
+}
+
+/** Put the middle of a rectangle in the middle of the free space. */
+function centered(rect: Pick<MapItem, 'x' | 'y' | 'width' | 'height'>, zoom: number, v: Viewport) {
+  return {
+    x: v.insets.left + freeWidth(v) / 2 - (rect.x + rect.width / 2) * zoom,
+    y: v.insets.top + freeHeight(v) / 2 - (rect.y + rect.height / 2) * zoom,
+    zoom,
+  };
+}
+
+const sizeOf = ({ width, height }: GraphSize): GraphSize => ({ width, height });
 
 /** A box this near the zoom that opening it gives is already open. */
 const CLOSE_ENOUGH = 0.9;
@@ -173,16 +173,6 @@ export function cameraPicking(
   return fits ? cameraShowing(item, camera, view) : camera;
 }
 
-/** Centre a box, or start at its top left, where the work begins, when it is too big to fit. */
-function startingAt(item: MapItem, zoom: number, view: Viewport): Camera {
-  const middle = centered(item, zoom, view);
-  return {
-    x: item.width * zoom > freeWidth(view) ? view.insets.left - item.x * zoom : middle.x,
-    y: item.height * zoom > freeHeight(view) ? view.insets.top - item.y * zoom : middle.y,
-    zoom,
-  };
-}
-
 /** The levels this graph has. One that opens with readable Tasks has only the last two. */
 export function levelsOf(map: WorkGraphMap, view: Viewport): readonly ZoomLevel[] {
   if (homeCamera(map, view).zoom > FADE.tasks[1]) return ['tasks', 'details'];
@@ -196,23 +186,6 @@ export function levelAt(map: WorkGraphMap, zoom: number): ZoomLevel {
   if (zoom > 1.33) return 'details';
   if (zoom > (map.compact ? FADE.compactTasks[0] : 0.49)) return 'tasks';
   return map.hasGroups && zoom <= 0.235 ? 'groups' : 'containers';
-}
-
-/** The item of a level closest to the middle of the view. */
-function nearest(map: WorkGraphMap, level: MapItem['level'], camera: Camera, view: Viewport) {
-  const x = (view.insets.left + freeWidth(view) / 2 - camera.x) / camera.zoom;
-  const y = (view.insets.top + freeHeight(view) / 2 - camera.y) / camera.zoom;
-  let best: MapItem | undefined;
-  let distance = Infinity;
-  for (const item of map.items.values()) {
-    if (item.level !== level) continue;
-    const away = Math.hypot(item.x + item.width / 2 - x, item.y + item.height / 2 - y);
-    if (away < distance) {
-      distance = away;
-      best = item;
-    }
-  }
-  return best;
 }
 
 /** What {@link cameraForLevel} works from. */
@@ -291,6 +264,33 @@ export function itemAt(
     if (shown[item.level] < 0.3) continue;
     if (x < item.x || y < item.y || x > item.x + item.width || y > item.y + item.height) continue;
     if (best === null || item.width * item.height < best.width * best.height) best = item;
+  }
+  return best;
+}
+
+/** Centre a box, or start at its top left, where the work begins, when it is too big to fit. */
+function startingAt(item: MapItem, zoom: number, view: Viewport): Camera {
+  const middle = centered(item, zoom, view);
+  return {
+    x: item.width * zoom > freeWidth(view) ? view.insets.left - item.x * zoom : middle.x,
+    y: item.height * zoom > freeHeight(view) ? view.insets.top - item.y * zoom : middle.y,
+    zoom,
+  };
+}
+
+/** The item of a level closest to the middle of the view. */
+function nearest(map: WorkGraphMap, level: MapItem['level'], camera: Camera, view: Viewport) {
+  const x = (view.insets.left + freeWidth(view) / 2 - camera.x) / camera.zoom;
+  const y = (view.insets.top + freeHeight(view) / 2 - camera.y) / camera.zoom;
+  let best: MapItem | undefined;
+  let distance = Infinity;
+  for (const item of map.items.values()) {
+    if (item.level !== level) continue;
+    const away = Math.hypot(item.x + item.width / 2 - x, item.y + item.height / 2 - y);
+    if (away < distance) {
+      distance = away;
+      best = item;
+    }
   }
   return best;
 }

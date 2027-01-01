@@ -24,36 +24,6 @@ export interface WorkGraphTaskPickerProps {
 /** How many Tasks to list at once. Typing narrows the list. */
 const LIMIT = 50;
 
-/** What the list is made from. */
-interface ChoicesInput extends Pick<WorkGraphTaskPickerProps, 'graph' | 'chosen' | 'exclude'> {
-  readonly query: string;
-}
-
-/** The Tasks already chosen, then the open Tasks, that match what was typed. */
-function choices({ graph, chosen, exclude, query }: ChoicesInput): readonly PickerOption[] {
-  const words = query.toLowerCase().split(/\s+/u).filter(Boolean);
-  const projects = new Map(graph.projects.map((project) => [project.id as string, project.name]));
-  const first = new Set(chosen.map((task) => task.id as string));
-  const options: PickerOption[] = [];
-  const offer = (task: WorkGraphTask): void => {
-    const project = task.projectId === null ? undefined : projects.get(task.projectId);
-    const text = `${task.title} ${project ?? ''}`.toLowerCase();
-    if (!words.every((word) => text.includes(word))) return;
-    options.push({
-      value: task.id,
-      label: task.title,
-      icon: <StatusIcon type={task.category} label={task.statusName} />,
-      supporting: project,
-    });
-  };
-  chosen.forEach(offer);
-  for (const task of graph.tasks) {
-    if (options.length >= LIMIT) break;
-    if (!first.has(task.id) && !exclude.has(task.id) && !isClosedWork(task)) offer(task);
-  }
-  return options;
-}
-
 /** A small button that opens a searchable list of the workspace's open Tasks. */
 export function WorkGraphTaskPicker({
   graph,
@@ -103,4 +73,34 @@ export function WorkGraphTaskPicker({
       </PopoverContent>
     </Popover>
   );
+}
+
+/** What the list is made from. */
+interface ChoicesInput extends Pick<WorkGraphTaskPickerProps, 'graph' | 'chosen' | 'exclude'> {
+  readonly query: string;
+}
+
+/** The Tasks already chosen, then the open Tasks, that match what was typed. */
+function choices({ graph, chosen, exclude, query }: ChoicesInput): readonly PickerOption[] {
+  const words = query.toLowerCase().split(/\s+/u).filter(Boolean);
+  const projects = new Map(graph.projects.map((project) => [project.id as string, project.name]));
+  const first = new Set(chosen.map((task) => task.id as string));
+  const options: PickerOption[] = [];
+  const offer = (task: WorkGraphTask): void => {
+    const project = task.projectId === null ? undefined : projects.get(task.projectId);
+    const text = `${task.title} ${project ?? ''}`.toLowerCase();
+    if (!words.every((word) => text.includes(word))) return;
+    options.push({
+      value: task.id,
+      label: task.title,
+      icon: <StatusIcon type={task.category} label={task.statusName} />,
+      supporting: project,
+    });
+  };
+  chosen.forEach(offer);
+  for (const task of graph.tasks) {
+    if (options.length >= LIMIT) break;
+    if (!first.has(task.id) && !exclude.has(task.id) && !isClosedWork(task)) offer(task);
+  }
+  return options;
 }

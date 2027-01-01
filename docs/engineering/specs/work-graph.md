@@ -51,8 +51,10 @@ The link holds the whole view, so a person or an assistant can share it.
 | `rootTaskId`                             | Only this Task and what it is connected to   |
 | `closed`                                 | `true` includes completed and canceled Tasks |
 | `filter`, `group`                        | The same filters and grouping the lists use  |
+| `q`                                      | What is typed in the search                  |
+| `zoom`                                   | `groups`, `containers`, `tasks` or `details` |
 
-Search and the zoom level are not in the link yet.
+The link names a zoom level, not a camera position, so it opens well at any window size.
 
 ## Filtering and grouping
 
@@ -63,7 +65,9 @@ A field says what it divides. A Project field, such as Initiative or lead, puts 
 groups. A Task field, such as status or assignee, mixes Tasks from every Project. A subtask always
 stays under its parent.
 
-A Project in several Initiatives is drawn once.
+A Project in several Initiatives is drawn once, under its main one. A person chooses it in the
+Project's details (`PUT /work-graph/projects/:projectId/main-initiative`). The choice changes no
+links, and `initiativeIds` lists it first.
 
 ## Layout
 
@@ -117,6 +121,13 @@ first, and choosing one adds or removes it. Choices that would make a loop are l
 put back if the server refuses them. The server checks for loops again.
 
 The buttons appear when `canContribute` beside the graph is true. The server still checks every change.
+
+On the web a Task's properties are the Task page's own pickers, drawn as tonal buttons. On a phone the
+sheet drags up to fill the screen. The details use the `floating` surface with `page` groups inside,
+so that each level stands out in light and dark.
+
+The Display menu has "Ask Athena for missing dependencies". It drafts the question for the person to
+send. Athena asks before it changes anything.
 
 ## Measured
 

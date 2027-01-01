@@ -55,6 +55,12 @@ async function workspace() {
   };
   const blocked = async () => {
     const ids = await rule.loadBlockedTaskIds(db, [...names.keys()]);
+    // The shortcut for reading many rows has to give the same answer in every case here.
+    const rows = await db
+      .select({ id: schema.task.id })
+      .from(schema.task)
+      .where(sql`${eq(schema.task.organizationId, orgId)} and ${rule.taskRowIsBlockedSql()}`);
+    expect(rows.map((row) => row.id).sort()).toEqual([...ids].sort());
     return [...ids].map((id) => names.get(id)).sort();
   };
   const blocking = async () => {

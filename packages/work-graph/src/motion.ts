@@ -31,14 +31,6 @@ export function animateFor(duration: number, step: (progress: number) => void): 
   };
 }
 
-/** The rectangle of an item that was not there before: it opens out from its own middle. */
-const opening = (item: MapItem): ScreenRect => ({
-  x: item.x + item.width / 2,
-  y: item.y + item.height / 2,
-  width: 1,
-  height: 1,
-});
-
 /** Where an item is on its way from an earlier layout to its own. */
 export function placeBetween(
   from: WorkGraphMap['items'],
@@ -53,3 +45,11 @@ export function placeBetween(
     height: mix(start.height, item.height, progress),
   };
 }
+
+/** The rectangle of an item that was not there before: it opens out from its own middle. */
+const opening = (item: MapItem): ScreenRect => ({
+  x: item.x + item.width / 2,
+  y: item.y + item.height / 2,
+  width: 1,
+  height: 1,
+});

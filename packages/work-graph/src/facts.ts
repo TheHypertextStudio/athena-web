@@ -52,12 +52,12 @@ export interface FactSources {
   readonly locale?: string | undefined;
 }
 
-const pad = (part: number) => String(part).padStart(2, '0');
-
 /** A moment's calendar date where the person is. */
 export function localDate(at: Date): string {
   return `${String(at.getFullYear())}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 }
+
+const pad = (part: number) => String(part).padStart(2, '0');
 
 /** The start of a calendar date where the person is. */
 function midnight(isoDate: string): Date {
@@ -67,14 +67,6 @@ function midnight(isoDate: string): Date {
 
 /** Half a year. A date closer than this cannot be mistaken for the same day of another year. */
 const NEAR_MS = 183 * 24 * 60 * 60 * 1000;
-
-/** Write a date in as few words as possible, with its year only when it is far away. */
-function writeDate(isoDate: string, today: string, locale: string | undefined): string {
-  const at = midnight(isoDate);
-  const far = Math.abs(at.getTime() - midnight(today).getTime()) > NEAR_MS;
-  const year = far ? { year: 'numeric' as const } : {};
-  return at.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...year });
-}
 
 /** Put the names a graph refers to by id where the facts can find them. */
 export function factBook({ graph, names, waiting, locale }: FactSources): FactBook {
@@ -90,36 +82,6 @@ export function factBook({ graph, names, waiting, locale }: FactSources): FactBo
     date: (isoDate) => writeDate(isoDate, today, locale),
     today,
   };
-}
-
-function nextDay(isoDate: string): string {
-  const day = midnight(isoDate);
-  day.setDate(day.getDate() + 1);
-  return localDate(day);
-}
-
-/** When a Task is due. Finished work is never late. */
-function dueFact(task: WorkGraphTask, book: FactBook): TaskFact | null {
-  if (task.dueDate === null) return null;
-  const due = task.dueDate.slice(0, 10);
-  const say = (text: string, late = false): TaskFact => ({
-    key: 'due',
-    kind: 'due',
-    text,
-    spoken: text,
-    late,
-  });
-  if (isClosedWork(task) || due > nextDay(book.today)) return say(`Due ${book.date(due)}`);
-  if (due < book.today) return say(`Overdue since ${book.date(due)}`, true);
-  return say(due === book.today ? 'Due today' : 'Due tomorrow');
-}
-
-const count = (amount: number, noun: string) =>
-  `${String(amount)} ${noun}${amount === 1 ? '' : 's'}`;
-
-/** A fact with nothing to say but its words, or null when there are none. */
-function plain(kind: FactKind, text: string | null, spoken = text): TaskFact | null {
-  return text === null ? null : { key: kind, kind, text, spoken: spoken ?? text };
 }
 
 /**
@@ -151,6 +113,44 @@ export function taskFacts(
       return { key: `label:${id}`, kind: 'label', text: name, spoken: name, color };
     }),
   ].filter((fact) => fact !== null);
+}
+
+/** Write a date in as few words as possible, with its year only when it is far away. */
+function writeDate(isoDate: string, today: string, locale: string | undefined): string {
+  const at = midnight(isoDate);
+  const far = Math.abs(at.getTime() - midnight(today).getTime()) > NEAR_MS;
+  const year = far ? { year: 'numeric' as const } : {};
+  return at.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...year });
+}
+
+function nextDay(isoDate: string): string {
+  const day = midnight(isoDate);
+  day.setDate(day.getDate() + 1);
+  return localDate(day);
+}
+
+/** When a Task is due. Finished work is never late. */
+function dueFact(task: WorkGraphTask, book: FactBook): TaskFact | null {
+  if (task.dueDate === null) return null;
+  const due = task.dueDate.slice(0, 10);
+  const say = (text: string, late = false): TaskFact => ({
+    key: 'due',
+    kind: 'due',
+    text,
+    spoken: text,
+    late,
+  });
+  if (isClosedWork(task) || due > nextDay(book.today)) return say(`Due ${book.date(due)}`);
+  if (due < book.today) return say(`Overdue since ${book.date(due)}`, true);
+  return say(due === book.today ? 'Due today' : 'Due tomorrow');
+}
+
+const count = (amount: number, noun: string) =>
+  `${String(amount)} ${noun}${amount === 1 ? '' : 's'}`;
+
+/** A fact with nothing to say but its words, or null when there are none. */
+function plain(kind: FactKind, text: string | null, spoken = text): TaskFact | null {
+  return text === null ? null : { key: kind, kind, text, spoken: spoken ?? text };
 }
 
 /** The space between two facts, and what a fact's mark takes. The page's styles use the same. */

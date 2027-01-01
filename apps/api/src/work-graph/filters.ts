@@ -20,36 +20,6 @@ const MOST_SUGGESTED = 12;
 const SELF = new Set(['me', 'myself']);
 const NOT_SET = new Set(['none', 'unset', 'nobody', 'unassigned']);
 
-/** The options a value stands for. A name that several options fit equally well means all of them. */
-function optionsNamed(options: readonly FieldOption[], value: string): readonly string[] {
-  const wanted = value.trim().toLowerCase();
-  const exact = options.filter(
-    (option) => option.value === value || option.label.toLowerCase() === wanted,
-  );
-  if (exact.length > 0) return exact.map((option) => option.value);
-  const scored = options.map((option) => ({ option, score: nameMatch(value, option.label) }));
-  const best = Math.max(0, ...scored.map(({ score }) => score));
-  return best === 0
-    ? []
-    : scored.filter(({ score }) => score === best).map(({ option }) => option.value);
-}
-
-function meaning(value: string, options: readonly FieldOption[], actorId: string) {
-  const word = value.trim().toLowerCase();
-  if (SELF.has(word) && options.some((option) => option.value === actorId)) return [actorId];
-  if (NOT_SET.has(word) && options.some((option) => option.value === UNSET)) return [UNSET];
-  return optionsNamed(options, value);
-}
-
-function unknown(field: WorkGraphField, value: string, options: readonly FieldOption[]): string {
-  const names = options.filter((option) => option.value !== UNSET).map((option) => option.label);
-  const some = names.slice(0, MOST_SUGGESTED).join(', ');
-  const more =
-    names.length > MOST_SUGGESTED ? ` and ${String(names.length - MOST_SUGGESTED)} more` : '';
-  const known = names.length === 0 ? 'There are none here.' : `There is ${some}${more}.`;
-  return `No ${field.label.toLowerCase()} here is called "${value}". ${known}`;
-}
-
 /**
  * Resolve a request's filters.
  *
@@ -80,4 +50,34 @@ export function resolveFilters(
     terms.push({ field: field.key, op: filter.not ? 'nin' : 'in', value: values });
   }
   return { terms };
+}
+
+/** The options a value stands for. A name that several options fit equally well means all of them. */
+function optionsNamed(options: readonly FieldOption[], value: string): readonly string[] {
+  const wanted = value.trim().toLowerCase();
+  const exact = options.filter(
+    (option) => option.value === value || option.label.toLowerCase() === wanted,
+  );
+  if (exact.length > 0) return exact.map((option) => option.value);
+  const scored = options.map((option) => ({ option, score: nameMatch(value, option.label) }));
+  const best = Math.max(0, ...scored.map(({ score }) => score));
+  return best === 0
+    ? []
+    : scored.filter(({ score }) => score === best).map(({ option }) => option.value);
+}
+
+function meaning(value: string, options: readonly FieldOption[], actorId: string) {
+  const word = value.trim().toLowerCase();
+  if (SELF.has(word) && options.some((option) => option.value === actorId)) return [actorId];
+  if (NOT_SET.has(word) && options.some((option) => option.value === UNSET)) return [UNSET];
+  return optionsNamed(options, value);
+}
+
+function unknown(field: WorkGraphField, value: string, options: readonly FieldOption[]): string {
+  const names = options.filter((option) => option.value !== UNSET).map((option) => option.label);
+  const some = names.slice(0, MOST_SUGGESTED).join(', ');
+  const more =
+    names.length > MOST_SUGGESTED ? ` and ${String(names.length - MOST_SUGGESTED)} more` : '';
+  const known = names.length === 0 ? 'There are none here.' : `There is ${some}${more}.`;
+  return `No ${field.label.toLowerCase()} here is called "${value}". ${known}`;
 }

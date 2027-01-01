@@ -1,26 +1,6 @@
 /** What a card shows when the assistant passed on the short answer without the graph. */
 import type { CardHost, ToolResult } from './host';
 
-/** The parts of the answer that are shown. Its full shape is in the API's `work-graph/contract.ts`. */
-interface ShortAnswer {
-  readonly workspace: string;
-  readonly about: { readonly kind: string; readonly title: string } | null;
-  readonly counts: { readonly remaining: number; readonly completed: number };
-  readonly next: readonly {
-    readonly title: string;
-    readonly status: string;
-    readonly project: string | null;
-    readonly href: string;
-  }[];
-  readonly href: string;
-}
-
-function answerIn({ structuredContent }: ToolResult): ShortAnswer | null {
-  const answer = structuredContent;
-  if (typeof answer !== 'object' || answer === null) return null;
-  return 'next' in answer && 'counts' in answer ? (answer as ShortAnswer) : null;
-}
-
 /** Draw the short answer: how far the work is, what to do next, and a way to the graph in Docket. */
 export function drawAnswer(host: CardHost, result: ToolResult): void {
   const answer = answerIn(result);
@@ -49,4 +29,39 @@ export function drawAnswer(host: CardHost, result: ToolResult): void {
     { tonal: true },
   );
   canvas.append(open);
+}
+
+/** What an answer is about. */
+interface AnswerSubject {
+  readonly kind: string;
+  readonly title: string;
+}
+
+/** How much work an answer covers. */
+interface AnswerCounts {
+  readonly remaining: number;
+  readonly completed: number;
+}
+
+/** A task an answer names as ready next. */
+interface AnswerTask {
+  readonly title: string;
+  readonly status: string;
+  readonly project: string | null;
+  readonly href: string;
+}
+
+/** The parts of the answer that are shown. Its full shape is in the API's `work-graph/contract.ts`. */
+interface ShortAnswer {
+  readonly workspace: string;
+  readonly about: AnswerSubject | null;
+  readonly counts: AnswerCounts;
+  readonly next: readonly AnswerTask[];
+  readonly href: string;
+}
+
+function answerIn({ structuredContent }: ToolResult): ShortAnswer | null {
+  const answer = structuredContent;
+  if (typeof answer !== 'object' || answer === null) return null;
+  return 'next' in answer && 'counts' in answer ? (answer as ShortAnswer) : null;
 }

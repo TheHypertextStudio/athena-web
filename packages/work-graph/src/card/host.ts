@@ -18,7 +18,7 @@ export interface ToolResult {
 export interface HostContext {
   /** The language its person reads, such as `en-US`. */
   readonly locale?: string;
-  readonly containerDimensions?: { readonly maxHeight?: number };
+  readonly containerDimensions?: ContainerDimensions;
 }
 
 /** A card's heading. */
@@ -76,10 +76,7 @@ export interface CardHost {
   readonly stateGlyph: (category: string) => HTMLElement | null;
   readonly priorityGlyph: (priority: string) => HTMLElement;
   readonly kindIcon: (kind: string) => HTMLElement | null;
-  readonly section: (options: SectionOptions) => {
-    readonly node: HTMLElement;
-    readonly body: HTMLElement;
-  };
+  readonly section: (options: SectionOptions) => CardSection;
   readonly row: (options: RowOptions) => HTMLElement;
   /** Make a row do something inside the card. The hint is the word seen under a pointer. */
   readonly actionRow: (
@@ -103,4 +100,15 @@ export interface CardHost {
   readonly updateContext: (context: unknown) => Promise<unknown>;
   readonly canDisplay: (mode: 'fullscreen') => boolean;
   readonly requestDisplayMode: (mode: 'fullscreen') => Promise<string>;
+}
+
+/** The room the assistant's app gives a card. */
+interface ContainerDimensions {
+  readonly maxHeight?: number;
+}
+
+/** A section of a card and the element its content goes in. */
+interface CardSection {
+  readonly node: HTMLElement;
+  readonly body: HTMLElement;
 }

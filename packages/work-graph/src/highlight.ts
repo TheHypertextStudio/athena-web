@@ -9,25 +9,6 @@ export interface Highlight {
   readonly links: ReadonlySet<string>;
 }
 
-/** The Tasks connected to the selected item. */
-function relatedTasks(model: WorkGraphModel, selected: MapItem): ReadonlySet<string> {
-  if (selected.level === 'task') {
-    return new Set([
-      selected.id,
-      ...linkedChain(selected.id, model.links.before),
-      ...linkedChain(selected.id, model.links.after),
-    ]);
-  }
-  const inside = model.boxes.get(selected.id)?.taskIds ?? [];
-  return new Set(
-    inside.flatMap((id) => [
-      id,
-      ...(model.links.before.get(id) ?? []),
-      ...(model.links.after.get(id) ?? []),
-    ]),
-  );
-}
-
 /**
  * Work out what to keep bright for a selection.
  *
@@ -70,4 +51,23 @@ export function highlightFor(
         .map((link) => link.key),
     ),
   };
+}
+
+/** The Tasks connected to the selected item. */
+function relatedTasks(model: WorkGraphModel, selected: MapItem): ReadonlySet<string> {
+  if (selected.level === 'task') {
+    return new Set([
+      selected.id,
+      ...linkedChain(selected.id, model.links.before),
+      ...linkedChain(selected.id, model.links.after),
+    ]);
+  }
+  const inside = model.boxes.get(selected.id)?.taskIds ?? [];
+  return new Set(
+    inside.flatMap((id) => [
+      id,
+      ...(model.links.before.get(id) ?? []),
+      ...(model.links.after.get(id) ?? []),
+    ]),
+  );
 }

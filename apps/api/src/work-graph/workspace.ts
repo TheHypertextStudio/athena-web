@@ -26,7 +26,7 @@ import type { WorkStatusCategory } from '@docket/work/work-status-contract';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 
-import { taskIsBlockedSql } from '../lib/task-blocked';
+import { taskRowIsBlockedSql } from '../lib/task-blocked';
 import { loadWorkTemplateDisplays } from '../lib/work-template-identities';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 import { graphViewableKeys } from './access';
@@ -47,6 +47,73 @@ const work = {
   statusName: workStatus.name,
 };
 
+/** The visible work in a workspace, before it is shaped for one kind of client. */
+export type VisibleWork = Awaited<ReturnType<typeof readVisibleWork>>;
+
+/**
+ * Read everything needed to draw a workspace's work graph.
+ *
+ * @param query - The workspace, the viewer, and whether finished Tasks are included.
+ * @returns visible work in a stable order, so the same data always draws the same picture.
+ */
+export async function readWorkspaceGraph(query: WorkspaceGraphQuery): Promise<WorkGraphRows> {
+  const visible = await readVisibleWork(query);
+  const { links } = visible;
+  const shown = query.closed
+    ? visible.tasks
+    : visible.tasks.filter((row) => !isClosed(row.category));
+  const ids = {
+    tasks: idSet(shown),
+    projects: idSet(visible.projects),
+    programs: idSet(visible.programs),
+    initiatives: idSet(visible.initiatives),
+  };
+  const labelIds = idsByOwner(links.labels);
+  const projectInitiatives = idsByOwner(links.projectLinks, ids.initiatives);
+  const programInitiatives = idsByOwner(links.programLinks, ids.initiatives);
+  const parentOf = new Map(links.nesting.map((link) => [link.childId, link.parentId]));
+  const counts = taskCounts(visible.tasks);
+  const typed = [...shown, ...visible.projects, ...visible.programs, ...visible.initiatives];
+  const workTypes = await loadWorkTemplateDisplays(
+    query.orgId,
+    typed.map((row) => row.workTypeId),
+  );
+  return {
+    tasks: shown.map(({ visibility: _visibility, ...row }) => ({
+      ...row,
+      projectId: visibleRef(row.projectId, ids.projects),
+      programId: visibleRef(row.programId, ids.programs),
+      parentTaskId: visibleRef(row.parentTaskId, ids.tasks),
+      labelIds: labelIds(row.id),
+      startDate: day(row.startDate),
+      dueDate: day(row.dueDate),
+      outside: false,
+    })),
+    projects: visible.projects.map(({ mainInitiativeId, ...row }) => ({
+      ...row,
+      programId: visibleRef(row.programId, ids.programs),
+      initiativeIds: mainFirst(projectInitiatives(row.id), mainInitiativeId),
+      targetDate: day(row.targetDate),
+      taskCount: counts.get(row.id)?.total ?? 0,
+      completedTaskCount: counts.get(row.id)?.completed ?? 0,
+    })),
+    programs: visible.programs.map((row) => ({
+      ...row,
+      initiativeIds: programInitiatives(row.id),
+    })),
+    initiatives: visible.initiatives.map((row) => ({
+      ...row,
+      parentId: visibleRef(parentOf.get(row.id) ?? null, ids.initiatives),
+      targetDate: day(row.targetDate),
+    })),
+    milestones: visible.milestones
+      .filter((row) => ids.projects.has(row.projectId))
+      .map((row) => ({ ...row, targetDate: day(row.targetDate) })),
+    workTypes,
+    dependencies: visibleDependencies(links, ids.tasks, ids.projects),
+  };
+}
+
 function readTasks(orgId: string) {
   return db
     .select({
@@ -65,7 +132,7 @@ function readTasks(orgId: string) {
       dueDate: task.dueDate,
       estimate: task.estimate,
       visibility: task.visibility,
-      blocked: sql<boolean>`${taskIsBlockedSql(sql`${task.id}`)}`,
+      blocked: sql<boolean>`${taskRowIsBlockedSql()}`,
     })
     .from(task)
     .innerJoin(workStatus, eq(workStatus.id, task.statusId))
@@ -85,6 +152,7 @@ function readProjects(orgId: string) {
       leadId: project.leadId,
       teamId: project.teamId,
       programId: project.programId,
+      mainInitiativeId: project.mainInitiativeId,
       targetDate: project.targetDate,
     })
     .from(project)
@@ -177,7 +245,6 @@ interface OwnedLink {
   readonly ownerId: string;
   readonly id: string;
 }
-
 /** Group links by owner, in a stable order, keeping only ids the viewer may see. */
 function idsByOwner(links: readonly OwnedLink[], visible?: ReadonlySet<string>) {
   const groups = new Map<string, string[]>();
@@ -187,10 +254,11 @@ function idsByOwner(links: readonly OwnedLink[], visible?: ReadonlySet<string>) 
   }
   return (ownerId: string): string[] => groups.get(ownerId) ?? [];
 }
-
 const isClosed = (category: WorkStatusCategory) =>
   category === 'completed' || category === 'canceled';
+
 const day = (value: Date | null) => value?.toISOString() ?? null;
+
 const idSet = (rows: readonly { readonly id: string }[]) => new Set(rows.map((row) => row.id));
 
 /** A reference the viewer may follow, or null when it points at hidden work. */
@@ -224,8 +292,10 @@ async function readVisibleWork({ orgId, actorId }: WorkspaceGraphQuery) {
   };
 }
 
-/** The visible work in a workspace, before it is shaped for one kind of client. */
-export type VisibleWork = Awaited<ReturnType<typeof readVisibleWork>>;
+/** A Project's Initiatives with the chosen one first. A choice no longer linked changes nothing. */
+function mainFirst(ids: string[], main: string | null): string[] {
+  return main === null || !ids.includes(main) ? ids : [main, ...ids.filter((id) => id !== main)];
+}
 
 /** Tasks per Project. Counts completed Tasks and leaves out canceled ones. */
 function taskCounts(tasks: VisibleWork['tasks']) {
@@ -265,68 +335,4 @@ function visibleDependencies(
       left.blockingId.localeCompare(right.blockingId) ||
       left.blockedId.localeCompare(right.blockedId),
   );
-}
-
-/**
- * Read everything needed to draw a workspace's work graph.
- *
- * @param query - The workspace, the viewer, and whether finished Tasks are included.
- * @returns visible work in a stable order, so the same data always draws the same picture.
- */
-export async function readWorkspaceGraph(query: WorkspaceGraphQuery): Promise<WorkGraphRows> {
-  const visible = await readVisibleWork(query);
-  const { links } = visible;
-  const shown = query.closed
-    ? visible.tasks
-    : visible.tasks.filter((row) => !isClosed(row.category));
-  const ids = {
-    tasks: idSet(shown),
-    projects: idSet(visible.projects),
-    programs: idSet(visible.programs),
-    initiatives: idSet(visible.initiatives),
-  };
-  const labelIds = idsByOwner(links.labels);
-  const projectInitiatives = idsByOwner(links.projectLinks, ids.initiatives);
-  const programInitiatives = idsByOwner(links.programLinks, ids.initiatives);
-  const parentOf = new Map(links.nesting.map((link) => [link.childId, link.parentId]));
-  const counts = taskCounts(visible.tasks);
-  const typed = [...shown, ...visible.projects, ...visible.programs, ...visible.initiatives];
-  const workTypes = await loadWorkTemplateDisplays(
-    query.orgId,
-    typed.map((row) => row.workTypeId),
-  );
-  return {
-    tasks: shown.map(({ visibility: _visibility, ...row }) => ({
-      ...row,
-      projectId: visibleRef(row.projectId, ids.projects),
-      programId: visibleRef(row.programId, ids.programs),
-      parentTaskId: visibleRef(row.parentTaskId, ids.tasks),
-      labelIds: labelIds(row.id),
-      startDate: day(row.startDate),
-      dueDate: day(row.dueDate),
-      outside: false,
-    })),
-    projects: visible.projects.map((row) => ({
-      ...row,
-      programId: visibleRef(row.programId, ids.programs),
-      initiativeIds: projectInitiatives(row.id),
-      targetDate: day(row.targetDate),
-      taskCount: counts.get(row.id)?.total ?? 0,
-      completedTaskCount: counts.get(row.id)?.completed ?? 0,
-    })),
-    programs: visible.programs.map((row) => ({
-      ...row,
-      initiativeIds: programInitiatives(row.id),
-    })),
-    initiatives: visible.initiatives.map((row) => ({
-      ...row,
-      parentId: visibleRef(parentOf.get(row.id) ?? null, ids.initiatives),
-      targetDate: day(row.targetDate),
-    })),
-    milestones: visible.milestones
-      .filter((row) => ids.projects.has(row.projectId))
-      .map((row) => ({ ...row, targetDate: day(row.targetDate) })),
-    workTypes,
-    dependencies: visibleDependencies(links, ids.tasks, ids.projects),
-  };
 }

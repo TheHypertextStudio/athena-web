@@ -54,6 +54,47 @@ export interface GraphFrame {
 /** How faint an item or line becomes when something unrelated is selected. */
 const FADED = { item: 0.38, line: 0.14 } as const;
 
+/**
+ * Paint one frame.
+ *
+ * @param canvas - The canvas, which is resized to match the frame and the screen's pixel density.
+ * @param frame - What to draw and from where.
+ * @param colors - Resolved theme colours.
+ */
+export function paintWorkGraph(
+  canvas: HTMLCanvasElement,
+  frame: GraphFrame,
+  colors: GraphColors,
+): void {
+  const context = canvas.getContext('2d');
+  if (context === null) return;
+  const density = window.devicePixelRatio || 1;
+  const width = Math.round(frame.width * density);
+  const height = Math.round(frame.height * density);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.setTransform(density, 0, 0, density, 0, 0);
+  context.clearRect(0, 0, frame.width, frame.height);
+  new Painter(context, frame, colors).paint();
+}
+
+/** Read the theme's current colours. */
+export function readGraphColors(host: Element): GraphColors {
+  const style = getComputedStyle(host);
+  const read = (key: keyof GraphColors) => style.getPropertyValue(GRAPH_COLOR_TOKENS[key]).trim();
+  return {
+    group: read('group'),
+    container: read('container'),
+    open: read('open'),
+    blocked: read('blocked'),
+    completed: read('completed'),
+    line: read('line'),
+    bright: read('bright'),
+  };
+}
+
 /** Draws one frame. A class only so that the many small steps can share the frame. */
 class Painter {
   private readonly detail: Detail;
@@ -263,45 +304,4 @@ class Painter {
     context.stroke();
     context.globalAlpha = 1;
   }
-}
-
-/**
- * Paint one frame.
- *
- * @param canvas - The canvas, which is resized to match the frame and the screen's pixel density.
- * @param frame - What to draw and from where.
- * @param colors - Resolved theme colours.
- */
-export function paintWorkGraph(
-  canvas: HTMLCanvasElement,
-  frame: GraphFrame,
-  colors: GraphColors,
-): void {
-  const context = canvas.getContext('2d');
-  if (context === null) return;
-  const density = window.devicePixelRatio || 1;
-  const width = Math.round(frame.width * density);
-  const height = Math.round(frame.height * density);
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-  context.setTransform(density, 0, 0, density, 0, 0);
-  context.clearRect(0, 0, frame.width, frame.height);
-  new Painter(context, frame, colors).paint();
-}
-
-/** Read the theme's current colours. */
-export function readGraphColors(host: Element): GraphColors {
-  const style = getComputedStyle(host);
-  const read = (key: keyof GraphColors) => style.getPropertyValue(GRAPH_COLOR_TOKENS[key]).trim();
-  return {
-    group: read('group'),
-    container: read('container'),
-    open: read('open'),
-    blocked: read('blocked'),
-    completed: read('completed'),
-    line: read('line'),
-    bright: read('bright'),
-  };
 }

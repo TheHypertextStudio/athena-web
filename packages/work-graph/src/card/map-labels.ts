@@ -24,19 +24,6 @@ export interface LabelScene extends LabelView {
   readonly selectedId: string | null;
 }
 
-/** How to fill a label. `key` changes only when the words do, so panning rewrites nothing. */
-interface LabelContent {
-  readonly key: string;
-  readonly className: string;
-  readonly spoken: string;
-  readonly fill: (label: HTMLElement) => void;
-}
-
-interface DrawnLabel {
-  readonly node: HTMLButtonElement;
-  key: string;
-}
-
 /** A title cut to a number of whole lines. */
 export function clampedTitle(host: CardHost, title: string, lines: number): HTMLElement {
   const node = host.el('span', 'wg-title', title);
@@ -52,6 +39,19 @@ export function progressBar(host: CardHost, box: GraphBoxInfo): HTMLElement | nu
   done.style.width = `${String((box.completed / box.total) * 100)}%`;
   bar.append(done);
   return bar;
+}
+
+/** How to fill a label. `key` changes only when the words do, so panning rewrites nothing. */
+interface LabelContent {
+  readonly key: string;
+  readonly className: string;
+  readonly spoken: string;
+  readonly fill: (label: HTMLElement) => void;
+}
+
+interface DrawnLabel {
+  readonly node: HTMLButtonElement;
+  key: string;
 }
 
 function boxContent(host: CardHost, placed: PlacedBox): LabelContent {
@@ -76,42 +76,6 @@ function boxContent(host: CardHost, placed: PlacedBox): LabelContent {
 
 const isQuiet = (task: WorkGraphTask) =>
   task.blocked || task.category === 'completed' || task.category === 'canceled';
-
-function taskContent(
-  host: CardHost,
-  scene: LabelScene,
-  task: WorkGraphTask,
-  frame: LabelFrame,
-): LabelContent {
-  const { model, book } = scene;
-  const selected = scene.selectedId === task.id;
-  const room = { width: frame.width - 44, height: frame.height };
-  const { titleLines, blocker, facts, padding, spoken } = fitTask(
-    { model, book, task, selected },
-    room,
-  );
-  const classes = [
-    'wg-label wg-task',
-    isQuiet(task) ? 'wg-quiet' : '',
-    model.outside.has(task.id) ? 'wg-outside' : '',
-    selected ? 'wg-selected' : '',
-  ];
-  return {
-    key: JSON.stringify([task.title, task.category, blocker, facts, titleLines, padding]),
-    className: classes.filter(Boolean).join(' '),
-    spoken,
-    fill: (label) => {
-      label.style.paddingTop = `${String(padding)}px`;
-      const glyph = host.stateGlyph(task.category);
-      if (glyph !== null) label.append(glyph);
-      const words = host.el('span', 'wg-words');
-      words.append(clampedTitle(host, task.title, titleLines));
-      if (blocker !== null) words.append(host.el('span', 'wg-line', blocker));
-      words.append(...facts.map((row) => factLine(host, task, row)));
-      label.append(words);
-    },
-  };
-}
 
 /** Keeps one element for each label in view, and changes only what moved or changed. */
 export class LabelLayer {
@@ -186,4 +150,40 @@ export class LabelLayer {
     this.drawn.set(id, label);
     return label;
   }
+}
+
+function taskContent(
+  host: CardHost,
+  scene: LabelScene,
+  task: WorkGraphTask,
+  frame: LabelFrame,
+): LabelContent {
+  const { model, book } = scene;
+  const selected = scene.selectedId === task.id;
+  const room = { width: frame.width - 44, height: frame.height };
+  const { titleLines, blocker, facts, padding, spoken } = fitTask(
+    { model, book, task, selected },
+    room,
+  );
+  const classes = [
+    'wg-label wg-task',
+    isQuiet(task) ? 'wg-quiet' : '',
+    model.outside.has(task.id) ? 'wg-outside' : '',
+    selected ? 'wg-selected' : '',
+  ];
+  return {
+    key: JSON.stringify([task.title, task.category, blocker, facts, titleLines, padding]),
+    className: classes.filter(Boolean).join(' '),
+    spoken,
+    fill: (label) => {
+      label.style.paddingTop = `${String(padding)}px`;
+      const glyph = host.stateGlyph(task.category);
+      if (glyph !== null) label.append(glyph);
+      const words = host.el('span', 'wg-words');
+      words.append(clampedTitle(host, task.title, titleLines));
+      if (blocker !== null) words.append(host.el('span', 'wg-line', blocker));
+      words.append(...facts.map((row) => factLine(host, task, row)));
+      label.append(words);
+    },
+  };
 }

@@ -69,15 +69,8 @@ function ComposerContext({
   if (contextRow !== undefined) {
     return (
       // Pulled out by the quiet controls' own padding, so their icons sit on the title's edge.
-      // On touch the close button is 40px tall, so the row is too and the two share a center line.
-      <div
-        data-composer-context-row=""
-        className={cn(
-          'coarse:flex coarse:min-h-10 coarse:items-center max-sm:coarse:mt-1 -ml-2 min-w-0',
-          cornerRoom,
-        )}
-      >
-        <EntityMetadataRow ariaLabel="Composer context" className="text-label-large w-full min-w-0">
+      <div data-composer-context-row="" className={cn('-ml-2 min-w-0', cornerRoom)}>
+        <EntityMetadataRow ariaLabel="Composer context" className="text-label-large min-w-0">
           {contextRow}
         </EntityMetadataRow>
       </div>

@@ -32,9 +32,7 @@ export function TagInput({
   return (
     <label
       className={cn(
-        'focus-within:ring-ring relative inline-flex h-8 shrink-0 cursor-text items-center gap-1.5 rounded-md px-2 focus-within:ring-2',
-        // Drawn 32px tall everywhere; on touch an unseen margin makes the tap area 44px.
-        'coarse:after:absolute coarse:after:inset-x-0 coarse:after:-inset-y-1.5',
+        'focus-within:ring-ring touch-target inline-flex h-8 shrink-0 cursor-text items-center gap-1.5 rounded-md px-2 focus-within:ring-2',
         invalid
           ? 'bg-error-container text-on-error-container'
           : 'bg-surface-container-highest text-on-surface-variant',

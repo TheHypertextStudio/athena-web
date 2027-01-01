@@ -42,7 +42,11 @@ await test('terms of service preserves billing rules, prospective dates, contact
 
 await test('privacy policy preserves contacts, hosted processing disclosures, retention rules, and AI terms', () => {
   const html = readPage('privacy/index.html');
-  assert.match(html, /Published and effective October 14, 2026\./);
+  assert.match(html, /Published and effective January 1, 2027\./);
+  assert.match(
+    html,
+    /file or video from Figma, Google, Loom, or YouTube, that service receives your IP address/,
+  );
   assert.match(html, /href="mailto:contact@clearthedocket\.com"/);
   assert.match(html, /href="mailto:support@clearthedocket\.com"/);
   assert.match(html, /href="mailto:legal@hypertext\.studio"/);
@@ -87,6 +91,10 @@ await test('policy history links to complete dated archives and retains original
     historyHtml,
     /href="\/legal\/history\/privacy-2026-09-08\/"[^>]*>\s*Privacy policy effective September 8, 2026/,
   );
+  assert.match(
+    historyHtml,
+    /href="\/legal\/history\/privacy-2026-10-14\/"[^>]*>\s*Privacy policy effective October 14, 2026/,
+  );
 
   const termsArchive = readPage('legal/history/terms-2026-08-28/index.html');
   assert.match(termsArchive, /Effective August 28, 2026/);
@@ -104,6 +112,12 @@ await test('policy history links to complete dated archives and retains original
   assert.match(privacyArchive, /href="\/legal\/history\/"[^>]*>\s*See history/);
   assert.match(privacyArchive, /href="\/privacy\/"[^>]*>\s*Current privacy policy/);
   assert.match(privacyArchive, /<h2[^>]*>Google user data<\/h2>/);
+
+  const octoberArchive = readPage('legal/history/privacy-2026-10-14/index.html');
+  assert.match(octoberArchive, /Published and effective October 14, 2026\./);
+  assert.match(octoberArchive, /This version is no longer current\./);
+  assert.match(octoberArchive, /href="\/privacy\/"[^>]*>\s*Current privacy policy/);
+  assert.doesNotMatch(octoberArchive, /receives your IP address/);
   assert.match(privacyArchive, /<a href="https:\/\/hypertext\.studio">Hypertext Studio<\/a>/);
 });
 

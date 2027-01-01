@@ -73,6 +73,7 @@ await test('pages of this site and lookalike names stay here', async () => {
     '/legal/history/',
     '/legal/history/terms-2026-08-28/',
     '/legal/history/privacy-2026-09-08/',
+    '/legal/history/privacy-2026-10-14/',
   ];
   for (const path of [...pages, ...legalPages, '/for/teams/', '/todays', '/planning']) {
     const response = await visit(path);

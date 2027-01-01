@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe('slow request log', () => {
-  it('says how many queries a slow request sent, and measures a round trip once a minute', async () => {
+  it('says how many queries a slow request sent, and probes the database once a minute', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const handler = app(() => 1_500);
 
@@ -38,8 +38,11 @@ describe('slow request log', () => {
     const lines = warn.mock.calls.map(([, line]) => line as Record<string, unknown>);
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatchObject({ route: '/work/:id', totalMs: 1_500, queries: 2, status: 200 });
-    expect(lines[0]?.['roundTripMs']).toEqual(expect.any(Number));
-    expect(lines[1]?.['roundTripMs']).toBeNull();
+    expect(lines[0]?.['database']).toMatchObject({
+      roundTripMs: expect.any(Number) as number,
+      jit: expect.any(String) as string,
+    });
+    expect(lines[1]?.['database']).toBeNull();
     expect(JSON.stringify(lines)).not.toContain('secret-id');
   });
 

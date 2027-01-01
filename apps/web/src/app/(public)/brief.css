@@ -127,6 +127,18 @@
     max-width: 100%;
   }
 
+  .brief-prose figure video {
+    border-radius: 0.75rem;
+    display: block;
+    max-height: 70vh;
+    width: 100%;
+  }
+
+  .brief-prose figure audio {
+    display: block;
+    width: 100%;
+  }
+
   .brief-prose figcaption {
     color: var(--brief-ink-muted);
     display: flex;
@@ -233,6 +245,12 @@
   .brief-prose figure img {
     height: auto;
     max-width: 100%;
+  }
+
+  /* Paper cannot play anything, so the caption stands for the file. */
+  .brief-prose figure video,
+  .brief-prose figure audio {
+    display: none;
   }
 
   /* On paper the page box is the measure: `@page`'s 16mm side margins leave ~180mm of text on

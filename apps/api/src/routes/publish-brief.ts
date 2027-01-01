@@ -51,7 +51,7 @@ import type { z } from 'zod';
 
 import { env } from '../env';
 import { NotFoundError } from '../error';
-import { enrichPublicBrief, requireLiveBriefImage } from './publish-resources';
+import { enrichPublicBrief } from './publish-resources';
 
 /**
  * How many rows one brief section lists before it reports a remainder instead.
@@ -161,14 +161,6 @@ interface ResolvedPublication {
   readonly publishedAt: Date;
 }
 
-/** The storage fields needed to serve one image from a currently live public brief. */
-export interface PublicBriefImage {
-  /** The immutable blob-store key. */
-  readonly blobKey: string;
-  /** The allowlisted raster MIME type recorded at upload. */
-  readonly mimeType: string;
-}
-
 /**
  * Resolve which workspace a locator addresses, before its brief slug is looked up.
  *
@@ -249,7 +241,7 @@ async function resolvePublication(locator: BriefLocator): Promise<ResolvedPublic
 }
 
 /** Read the current authoritative description for a resolved publication. */
-async function publishedDescription(resolved: ResolvedPublication): Promise<string | null> {
+export async function publishedDescription(resolved: ResolvedPublication): Promise<string | null> {
   if (resolved.subjectKind === 'initiative') {
     const rows = await db
       .select({ description: initiative.description })
@@ -291,23 +283,6 @@ async function publishedDescription(resolved: ResolvedPublication): Promise<stri
     .limit(1);
   if (!rows[0]) throw new NotFoundError('Brief not found');
   return rows[0].description;
-}
-
-/**
- * Authorize one anonymous public-image read against the current publication and prose.
- *
- * @param locator - The same live locator used for the brief document.
- * @param imageId - The image blob named by the public route.
- * @returns The org-owned blob fields when the current description still references the image.
- * @throws {NotFoundError} When the publication, record, reference, or image is not currently live.
- */
-export async function loadPublicBriefImage(
-  locator: BriefLocator,
-  imageId: string,
-): Promise<PublicBriefImage> {
-  const resolved = await resolvePublication(locator);
-  const description = await publishedDescription(resolved);
-  return requireLiveBriefImage(resolved.organizationId, description, imageId);
 }
 
 /** Resolve an owning actor id to a display name, or `null` when unset or deleted. */

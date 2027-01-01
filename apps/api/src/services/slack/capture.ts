@@ -329,6 +329,8 @@ async function createCapturedTaskAndAttachment(
       programId: parentIds.programId,
       dueDate: dueDate && !Number.isNaN(dueDate.getTime()) ? dueDate : null,
       source: 'native',
+      // Records where the description's text came from; assistants are warned from this.
+      externalUrl: metadata.permalink,
     })
     .returning();
   /* v8 ignore next -- @preserve defensive: insert always returns a row */

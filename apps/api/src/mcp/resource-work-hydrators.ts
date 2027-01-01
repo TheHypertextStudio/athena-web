@@ -23,6 +23,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { NotFoundError } from '../error';
 import type { ViewableTaskParts } from '../routes/task-helpers';
 import { milestoneProgressOf } from '../lib/milestone-writes';
+import { slackContentNotice } from '../lib/slack-untrusted';
 import { originOf } from './change-set';
 import { entityHref } from './entity-href';
 import { taskRefGroups, taskRefsWithState, withHrefs } from './hydrated-refs';
@@ -198,6 +199,7 @@ export async function hydrateTask(
     id: t.id,
     title: t.title,
     description: t.description,
+    ...slackContentNotice(t.externalUrl),
     teamId: t.teamId,
     state: t.state,
     // The canonical category `state` maps onto. Per-team state keys are renameable, so this is

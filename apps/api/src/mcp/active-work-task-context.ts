@@ -13,6 +13,7 @@ import {
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { ActiveWorkOut as ActiveWorkPayload } from '../contracts/active-work';
+import { slackContentNotice } from '../lib/slack-untrusted';
 import { resourceAccessKey, resolveResourceAccess } from '../permissions/resource-access';
 import { buildTaskViewFilter } from '../routes/task-helpers';
 
@@ -260,6 +261,7 @@ export async function loadVisibleTaskContext(
     organizationId: taskRow.organizationId,
     title: taskRow.title,
     description: taskRow.description,
+    ...slackContentNotice(taskRow.externalUrl),
     stateType: taskRow.stateType,
     workspace: { id: membership.workspace.id, name: membership.workspace.name },
     project: projectContext

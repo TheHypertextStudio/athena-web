@@ -16,6 +16,8 @@ const ActiveWorkTaskOut = z.object({
   organizationId: z.string(),
   title: z.string(),
   description: z.string().nullable(),
+  /** Present when part of the task's text was written by someone else, such as a Slack message. */
+  contentNotice: z.string().optional(),
   stateType: WorkStatusCategory,
   workspace: z.object({ id: z.string(), name: z.string() }),
   project: z

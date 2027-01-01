@@ -12,6 +12,7 @@ import {
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { LabelTemplateSuggestionSelection } from '@docket/work/template-gallery-contract';
 import { NotFoundError, ValidationError } from '../error';
+import { markSlackQuotes } from '../lib/slack-untrusted';
 import { requireTemplateTeam } from '../lib/templates/authorization';
 import { workTables, type TemplateWorkRow } from '../lib/work-template-selection';
 import type { LabelGroupRow, LabelRow } from '../lib/label-catalog';
@@ -147,7 +148,10 @@ export async function loadLabelSuggestionContext(
       id: row.id,
       kind: input.kind,
       name: 'title' in row ? row.title : row.name,
-      description: row.description,
+      description:
+        'externalUrl' in row && row.description
+          ? markSlackQuotes(row.description, row.externalUrl)
+          : row.description,
     })),
   };
   if (JSON.stringify(context).length > 100_000)

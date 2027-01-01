@@ -35,7 +35,7 @@ test.describe('mentions', () => {
     await expect(page.getByRole('heading', { name: 'My Work' })).toBeVisible({
       timeout: TIMEOUTS.pageReady,
     });
-    await page.getByRole('button', { name: 'New task' }).first().click();
+    await page.getByRole('button', { name: 'Create task' }).first().click();
     const dialog = page.getByRole('dialog');
     const prose = dialog.getByRole('textbox', { name: 'Add a description' });
     await prose.click();

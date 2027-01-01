@@ -326,7 +326,7 @@ export const CreateProgramDialog = withComposerReset(function CreateProgramCompo
       creating={creating}
       canSubmit={canSubmit}
       onSubmit={() => void submit(continuation.createMore)}
-      submitLabel={`Create ${programNoun}`}
+      submitLabel={`Create ${programNounLower}`}
     >
       <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <ProgramComposerPickers

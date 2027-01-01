@@ -257,7 +257,7 @@ describe('WorkViewPage creation continuity', () => {
 
   it('opens a Project created from the roster on its own page', () => {
     render(<WorkViewPage organizationId={ALPHA_ID} target="project" />);
-    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     expect(createState.request).toMatchObject({
       initialWorkspaceId: ALPHA_ID,
@@ -290,13 +290,13 @@ describe('WorkViewPage creation continuity', () => {
     );
   });
 
-  it('names the tab row and New project for the dependencies page to morph from', () => {
+  it('names the tab row and Create project for the dependencies page to morph from', () => {
     render(<WorkViewPage organizationId={ALPHA_ID} target="project" />);
 
     expect(screen.getByRole('group', { name: 'Projects views' }).style.viewTransitionName).toBe(
       PROJECT_LENS_TRANSITION.lens,
     );
-    expect(screen.getByRole('button', { name: 'New project' }).style.viewTransitionName).toBe(
+    expect(screen.getByRole('button', { name: 'Create project' }).style.viewTransitionName).toBe(
       PROJECT_LENS_TRANSITION.create,
     );
   });
@@ -304,6 +304,8 @@ describe('WorkViewPage creation continuity', () => {
   it('leaves other rosters unnamed', () => {
     render(<WorkViewPage organizationId={ALPHA_ID} target="task" />);
 
-    expect(screen.getByRole('button', { name: 'New task' }).style.viewTransitionName).toBeFalsy();
+    expect(
+      screen.getByRole('button', { name: 'Create task' }).style.viewTransitionName,
+    ).toBeFalsy();
   });
 });

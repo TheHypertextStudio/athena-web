@@ -266,7 +266,7 @@ export default function AutomationsTab({
               setCreating((current) => !current);
             }}
           >
-            {creating ? 'Close' : 'New automation'}
+            {creating ? 'Close' : 'Create automation'}
           </Button>
         ) : undefined
       }
@@ -327,7 +327,7 @@ export default function AutomationsTab({
           {...(canManage
             ? {
                 cta: {
-                  label: 'New automation',
+                  label: 'Create automation',
                   onClick: () => {
                     setCreating(true);
                   },

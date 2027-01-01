@@ -8,7 +8,7 @@ import { workTemplateHref } from '@/components/templates/work-template-navigatio
 export function WorkTemplateGuidedCreate({ orgId }: { orgId: string }): JSX.Element {
   return (
     <Button asChild>
-      <Link href={`${workTemplateHref(orgId)}/new`}>New template</Link>
+      <Link href={`${workTemplateHref(orgId)}/new`}>Create template</Link>
     </Button>
   );
 }

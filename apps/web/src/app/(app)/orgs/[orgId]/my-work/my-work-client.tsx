@@ -259,7 +259,7 @@ function CreateTaskAction({
       onClick={onCreate}
     >
       <Plus aria-hidden="true" className="size-4" />
-      New task
+      Create task
     </Button>
   );
 }

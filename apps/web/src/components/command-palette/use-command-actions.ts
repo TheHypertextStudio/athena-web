@@ -84,8 +84,8 @@ export function useCommandActions({ open, close }: CommandActionsInput): readonl
           section: 'templates',
           label:
             template.scope === 'organization'
-              ? `New ${template.name}`
-              : `New ${noun.toLocaleLowerCase()} from ${template.name} · Draft`,
+              ? `Create ${template.name}`
+              : `Create ${noun.toLocaleLowerCase()} from ${template.name} · Draft`,
           hint: noun,
           icon: LayoutTemplate,
           keywords: [template.name, noun, 'template', 'new', 'create'],

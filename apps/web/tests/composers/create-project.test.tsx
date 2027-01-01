@@ -507,7 +507,7 @@ describe('CreateProjectDialog — robust composer', () => {
 
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Blocked' } });
 
-    expect(screen.getByRole('button', { name: 'Create Project' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeDisabled();
     expect(projectPost).not.toHaveBeenCalled();
   });
 
@@ -525,7 +525,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.change(screen.getByLabelText('Project name'), {
       target: { value: 'Delayed project' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -545,7 +545,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.change(screen.getByLabelText(/^(Project|Engagement) name$/), {
       target: { value: 'Delayed project' },
     });
-    expect(screen.getByRole('button', { name: /^Create (Project|Engagement)$/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Create (project|engagement)$/ })).toBeDisabled();
     expect(projectPost).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('Freeze opening workspace'));
@@ -553,9 +553,9 @@ describe('CreateProjectDialog — robust composer', () => {
       expect(programsGet).toHaveBeenCalledWith(
         expect.objectContaining({ param: { orgId: TARGET_ORG_ID } }),
       );
-      expect(screen.getByRole('button', { name: /^Create (Project|Engagement)$/ })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /^Create (project|engagement)$/ })).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole('button', { name: /^Create (Project|Engagement)$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Create (project|engagement)$/ }));
 
     await waitFor(() => {
       expect(routerPush).toHaveBeenCalledWith(
@@ -594,12 +594,12 @@ describe('CreateProjectDialog — robust composer', () => {
 
     chooseEntity(screen.getByRole('combobox', { name: 'Workspace' }), ORG_ID);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Create Project' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled();
       expect(programsGet).toHaveBeenCalledWith(
         expect.objectContaining({ param: { orgId: ORG_ID } }),
       );
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -618,7 +618,7 @@ describe('CreateProjectDialog — robust composer', () => {
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Stay' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -669,9 +669,9 @@ describe('CreateProjectDialog — robust composer', () => {
       expect(programsGet).toHaveBeenCalledWith(
         expect.objectContaining({ param: { orgId: TARGET_ORG_ID } }),
       );
-      expect(screen.getByRole('button', { name: 'Create Project' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Create project' })).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -711,7 +711,7 @@ describe('CreateProjectDialog — robust composer', () => {
       description.innerHTML = '<p>Re-platform.</p>';
       fireEvent.input(description);
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -737,7 +737,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Q3 2026' }));
     fireEvent.click(screen.getByRole('button', { name: /Project target/ }));
     fireEvent.click(screen.getByRole('option', { name: 'December 2026' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -761,7 +761,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Led' } });
     fireEvent.click(screen.getByRole('button', { name: /Lead/ }));
     fireEvent.click(await screen.findByText('Grace Hopper'));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -784,7 +784,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.click(await screen.findByText('Q3 Reliability'));
     fireEvent.click(initiativesTrigger);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -812,7 +812,7 @@ describe('CreateProjectDialog — robust composer', () => {
     ).toBeVisible();
 
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Scoped' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -845,7 +845,7 @@ describe('CreateProjectDialog — robust composer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Lead/ }));
     fireEvent.click(await screen.findByText('Grace Hopper'));
     fireEvent.click(screen.getByRole('switch', { name: 'Create more' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Project name')).toHaveValue('');
@@ -918,7 +918,7 @@ describe('CreateProjectDialog — robust composer', () => {
     addMilestone('Beta');
     addMilestone('Launch');
     fireEvent.click(screen.getByRole('tab', { name: 'Description' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: 'proj_ms' }));
@@ -941,7 +941,7 @@ describe('CreateProjectDialog — robust composer', () => {
     addMilestone('Launch');
     const [firstName] = screen.getAllByLabelText('Milestone name');
     fireEvent.change(assertDefined(firstName), { target: { value: '  ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -957,7 +957,7 @@ describe('CreateProjectDialog — robust composer', () => {
 
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Atlas' } });
     addMilestone('Beta');
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     // Nothing was written, so the drafts are still the person's to retry or change.
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -971,7 +971,7 @@ describe('CreateProjectDialog — robust composer', () => {
     const { onCreated } = renderComposer();
 
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Dup' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('Could not create the project.')).toBeTruthy();

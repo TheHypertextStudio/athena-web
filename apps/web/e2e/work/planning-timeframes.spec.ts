@@ -176,7 +176,7 @@ test('saved planning periods retain their fiscal basis across every product surf
   await page.getByLabel('Project name').fill('Planning periods rollout');
   await chooseTimeframe(page, /Project start/, 'Quarter', 'Q1 FY 2027');
   await chooseTimeframe(page, /Project target/, 'Half-year', 'H2 FY 2027');
-  await page.getByRole('button', { name: 'Create Project' }).click();
+  await page.getByRole('button', { name: 'Create project' }).click();
   await page.waitForURL(/\/projects\/[^/]+$/, { timeout: TIMEOUTS.pageReady });
   const projectId = page.url().split('/').at(-1);
   expect(projectId).toBeTruthy();

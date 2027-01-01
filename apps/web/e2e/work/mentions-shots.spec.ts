@@ -38,7 +38,7 @@ test.describe('mention visuals', () => {
       await expect(page.getByRole('heading', { name: 'My Work' })).toBeVisible({
         timeout: TIMEOUTS.pageReady,
       });
-      await page.getByRole('button', { name: 'New task' }).first().click();
+      await page.getByRole('button', { name: 'Create task' }).first().click();
       const prose = page.getByRole('dialog').getByRole('textbox', { name: 'Add a description' });
       await prose.click();
       await openMentionMenu(prose, taskTitle);

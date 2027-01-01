@@ -356,7 +356,7 @@ describe('WorkViewPage selection and permissions', () => {
       capability.canContribute = canContribute;
       render(<WorkViewPage organizationId={ROUTE_ORG} target="task" />);
 
-      expect(screen.queryByRole('button', { name: 'New task' }) !== null).toBe(canCreate);
+      expect(screen.queryByRole('button', { name: 'Create task' }) !== null).toBe(canCreate);
       expect(screen.getByTestId('renderer').getAttribute('data-can-contribute')).toBe(
         String(canContribute),
       );

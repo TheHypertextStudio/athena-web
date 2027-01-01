@@ -61,14 +61,14 @@ afterEach(cleanup);
 it('does not offer an inert server-rendered create action before the client session resolves', () => {
   const server = document.createElement('div');
   server.innerHTML = renderToString(<MyWorkClient />);
-  const buttons = within(server).getAllByRole('button', { name: 'New task' });
+  const buttons = within(server).getAllByRole('button', { name: 'Create task' });
   expect(buttons).toHaveLength(2);
   for (const button of buttons) expect(button).toBeDisabled();
 });
 
 it('enables both task entry points for the resolved caller and opens the actual destination', () => {
   const { rerender } = render(<MyWorkClient />);
-  const buttons = screen.getAllByRole('button', { name: 'New task' });
+  const buttons = screen.getAllByRole('button', { name: 'Create task' });
   for (const button of buttons) {
     expect(button).toBeDisabled();
     fireEvent.click(button);

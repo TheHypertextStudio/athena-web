@@ -55,7 +55,7 @@ export function InitiativeWorkSummary({
   const createButton = canEdit ? (
     <Button type="button" variant="secondary" className="gap-1.5" onClick={onCreateProject}>
       <Plus aria-hidden className="size-4" />
-      New {projectNoun.toLowerCase()}
+      Create {projectNoun.toLowerCase()}
     </Button>
   ) : null;
 

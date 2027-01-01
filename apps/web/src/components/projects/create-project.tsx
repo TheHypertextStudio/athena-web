@@ -405,7 +405,7 @@ export const CreateProjectDialog = withComposerReset(function CreateProjectCompo
       creating={creating}
       canSubmit={canSubmit}
       onSubmit={() => void submit(continuation.createMore)}
-      submitLabel={`Create ${projectNoun}`}
+      submitLabel={`Create ${projectNounLower}`}
     >
       <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <ProjectComposerPickers

@@ -190,7 +190,7 @@ test('Event project retains its publication, then changes identity without repla
   const draft = await createDraft(page, orgId, 'project', name);
   const versionOne = await publish(page);
   await page.goto(`/orgs/${orgId}/projects`, { waitUntil: 'commit', timeout: TIMEOUTS.pageReady });
-  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await page.getByRole('button', { name: 'Create project', exact: true }).click();
   const composer = page.getByRole('dialog', { name: 'New project', exact: true });
   await composer.getByRole('button', { name: /^Blank project$/ }).click();
   await page
@@ -205,7 +205,7 @@ test('Event project retains its publication, then changes identity without repla
     .getByRole('textbox', { name: 'Project name', exact: true })
     .fill('Neighborhood dinner');
   const created = waitForApiResponse(page, /\/projects$/, { method: 'POST' });
-  await composer.getByRole('button', { name: 'Create Project', exact: true }).click();
+  await composer.getByRole('button', { name: 'Create project', exact: true }).click();
   expect((await created).ok()).toBe(true);
   const project = (await (await created).json()) as {
     id: string;

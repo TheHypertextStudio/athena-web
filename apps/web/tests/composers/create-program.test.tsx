@@ -286,7 +286,7 @@ describe('CreateProgramDialog — visibility picker', () => {
     renderGlobalProgram({ destination });
     fireEvent.change(screen.getByLabelText('Program name'), { target: { value: 'Blocked' } });
 
-    expect(screen.getByRole('button', { name: 'Create Program' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create program' })).toBeDisabled();
     expect(programPost).not.toHaveBeenCalled();
   });
 
@@ -302,7 +302,7 @@ describe('CreateProgramDialog — visibility picker', () => {
       const { onCreated } = renderGlobalProgram({ request: { sameWorkspaceCompletion } });
 
       fireEvent.change(screen.getByLabelText('Program name'), { target: { value: 'Origin' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Create Program' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Create program' }));
 
       await waitFor(() => {
         expect(programPost).toHaveBeenCalledTimes(1);
@@ -351,9 +351,9 @@ describe('CreateProgramDialog — visibility picker', () => {
         param: { orgId: TARGET_ORG_ID },
         query: { limit: '100' },
       });
-      expect(screen.getByRole('button', { name: 'Create Retainer' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Create retainer' })).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Retainer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create retainer' }));
 
     await waitFor(() => {
       expect(programPost).toHaveBeenCalledTimes(1);
@@ -400,7 +400,7 @@ describe('CreateProgramDialog — visibility picker', () => {
     fireEvent.change(screen.getByLabelText('Program name'), { target: { value: 'Ops' } });
     fireEvent.click(screen.getByRole('button', { name: 'Visibility — Public' }));
     choosePickerOption(/Private/);
-    fireEvent.click(screen.getByRole('button', { name: 'Create Program' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create program' }));
 
     await waitFor(() => {
       expect(programPost).toHaveBeenCalledTimes(1);
@@ -423,7 +423,7 @@ describe('CreateProgramDialog — visibility picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Visibility — Public' }));
     choosePickerOption(/Private/);
     fireEvent.click(screen.getByRole('switch', { name: 'Create more' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Program' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create program' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Program name')).toHaveValue('');

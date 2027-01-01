@@ -78,31 +78,31 @@ describe('ProjectGraphBar', () => {
     expect(region).not.toHaveTextContent('1 dependencies');
   });
 
-  it('opens creation from the New project action, handing back the button to return focus to', () => {
+  it('opens creation from the Create project action, handing back the button to return focus to', () => {
     const onCreate = vi.fn();
     renderBar({ counts: { projects: 0, dependencies: 0 }, onCreate });
 
-    const button = screen.getByRole('button', { name: 'New project' });
+    const button = screen.getByRole('button', { name: 'Create project' });
     fireEvent.click(button);
 
     expect(onCreate).toHaveBeenCalledWith(button);
   });
 
-  it('names its title and New project for the roster to morph into', () => {
+  it('names its title and Create project for the roster to morph into', () => {
     renderBar({ counts: { projects: 0, dependencies: 0 }, onCreate: vi.fn() });
 
     expect(screen.getByRole('heading', { level: 1 }).style.viewTransitionName).toBe(
       PROJECT_LENS_TRANSITION.title,
     );
-    expect(screen.getByRole('button', { name: 'New project' }).style.viewTransitionName).toBe(
+    expect(screen.getByRole('button', { name: 'Create project' }).style.viewTransitionName).toBe(
       PROJECT_LENS_TRANSITION.create,
     );
   });
 
-  it('carries no New project action for a viewer who cannot contribute', () => {
+  it('carries no Create project action for a viewer who cannot contribute', () => {
     renderBar({ counts: { projects: 0, dependencies: 0 } });
 
-    expect(screen.queryByRole('button', { name: 'New project' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument();
   });
 
   it('stops short of a floating inspector and reports its height', () => {

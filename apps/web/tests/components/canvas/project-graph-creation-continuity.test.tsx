@@ -112,7 +112,7 @@ vi.mock('../../../src/components/canvas/project-graph-bar', () => ({
           onCreate(event.currentTarget);
         }}
       >
-        New project
+        Create from the bar
       </button>
     ),
 }));
@@ -218,7 +218,7 @@ describe('Project graph creation continuity', () => {
       canvasState.onInit?.({ fitView });
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create from the bar' }));
     expect(createState.request).toMatchObject({
       kind: 'project',
       initialWorkspaceId: 'org_1',

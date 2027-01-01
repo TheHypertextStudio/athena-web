@@ -24,7 +24,7 @@ it('offers project creation from an empty initiative without a misleading health
   );
   expect(screen.getByText('No projects advance this initiative yet.')).toBeVisible();
   expect(screen.queryByRole('list')).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'New project' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Create project' }));
   expect(create).toHaveBeenCalledOnce();
 });
 

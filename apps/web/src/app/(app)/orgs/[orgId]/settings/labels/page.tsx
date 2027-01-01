@@ -206,7 +206,7 @@ export default function LabelsSettingsPage(): JSX.Element {
             }}
           >
             <Plus />
-            New label
+            Create label
           </Button>
         ) : undefined
       }
@@ -279,7 +279,7 @@ export default function LabelsSettingsPage(): JSX.Element {
                 disabled={createGroup.isPending}
               >
                 <Plus />
-                New group
+                Create group
               </Button>
             </div>
           ) : null}

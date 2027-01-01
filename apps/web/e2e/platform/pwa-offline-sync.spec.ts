@@ -50,7 +50,7 @@ test.describe('offline reads, offline writes, and sync on reconnect', () => {
     // A task to work with, created the way a person would.
     const title = `Offline subject ${String(Date.now())}`;
     await page.goto(`/orgs/${orgId}/tasks`);
-    await page.getByRole('button', { name: 'New task' }).click();
+    await page.getByRole('button', { name: 'Create task' }).click();
     await page.getByPlaceholder('Task title').fill(title);
     await page.getByRole('button', { name: 'Create task' }).click();
     await expect(page.getByText(title)).toBeVisible();

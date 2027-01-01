@@ -71,7 +71,7 @@ describe('CreateCycleDialog continuation', () => {
     );
     fireEvent.change(screen.getByLabelText(/name optional/), { target: { value: 'First' } });
     fireEvent.click(screen.getByRole('switch', { name: 'Create more' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Cycle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create cycle' }));
 
     await waitFor(() => {
       expect(cyclePost).toHaveBeenCalledTimes(1);
@@ -84,7 +84,7 @@ describe('CreateCycleDialog continuation', () => {
     };
 
     fireEvent.change(screen.getByLabelText(/name optional/), { target: { value: 'Second' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Cycle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create cycle' }));
 
     await waitFor(() => {
       expect(cyclePost).toHaveBeenCalledTimes(2);

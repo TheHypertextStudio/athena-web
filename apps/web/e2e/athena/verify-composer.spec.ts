@@ -22,7 +22,7 @@ test.describe('new-task composer', () => {
     await expect(page.getByRole('heading', { name: 'My Work' })).toBeVisible();
 
     const dialog = page.getByRole('dialog');
-    const newTaskButton = page.getByRole('button', { name: 'New task' }).first();
+    const newTaskButton = page.getByRole('button', { name: 'Create task' }).first();
     // `domcontentloaded` — and the heading check above, which is satisfied by the server-rendered
     // HTML alone — both resolve before React has necessarily finished hydrating and attached this
     // button's click handler. A click that lands in that gap is silently dropped: nothing throws,

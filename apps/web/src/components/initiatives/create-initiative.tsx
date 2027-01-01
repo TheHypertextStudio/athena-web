@@ -367,7 +367,7 @@ export const CreateInitiativeDialog = withComposerReset(function CreateInitiativ
       creating={creating}
       canSubmit={canSubmit}
       onSubmit={() => void submit(continuation.createMore)}
-      submitLabel={`Create ${initiativeNoun}`}
+      submitLabel={`Create ${initiativeNounLower}`}
     >
       <ComposerTemplateProperty selection={templatePicker} review={blueprintReview.dialog} />
       <InitiativeComposerPickers

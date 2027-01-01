@@ -342,7 +342,7 @@ test('shared work rosters pass the release geometry and interaction contract', a
   await expect(compactInitiativeGrid).toBeVisible({ timeout: TIMEOUTS.pageReady });
 
   const newTitle = 'Created while the Initiative roster stays mounted';
-  await page.getByRole('button', { name: 'New initiative' }).click();
+  await page.getByRole('button', { name: 'Create initiative' }).click();
   const createDialog = page.getByRole('dialog', { name: 'New initiative' });
   await createDialog.getByRole('textbox', { name: 'Initiative name' }).fill(newTitle);
   await createDialog.getByRole('switch', { name: 'Create more' }).click();
@@ -352,7 +352,7 @@ test('shared work rosters pass the release geometry and interaction contract', a
       response.request().method() === 'POST' &&
       response.status() === 201,
   );
-  await createDialog.getByRole('button', { name: 'Create Initiative' }).click();
+  await createDialog.getByRole('button', { name: 'Create initiative' }).click();
   await createResponse;
   await expect(createDialog).toHaveAttribute('aria-busy', 'false');
   await page.keyboard.press('Escape');

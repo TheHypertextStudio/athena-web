@@ -30,7 +30,7 @@ export function ProgramTemplateCreate({
     <OptionPicker
       ariaLabel="Project template"
       searchPlaceholder="Find a template…"
-      placeholder="New from template"
+      placeholder="Create from template"
       value={null}
       onOpenChange={setOpen}
       loading={query.isPending}
@@ -51,7 +51,7 @@ export function ProgramTemplateCreate({
           onCreated,
         });
       }}
-      trigger={<Button variant="secondary">New from template</Button>}
+      trigger={<Button variant="secondary">Create from template</Button>}
       footer={
         query.isError ? (
           <Button

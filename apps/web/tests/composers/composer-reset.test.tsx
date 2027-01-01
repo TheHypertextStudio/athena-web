@@ -216,7 +216,7 @@ describe('Create composer draft lifetime', () => {
     openComposer();
     fireEvent.change(titleField(), { target: { value: 'Atlas' } });
     fireEvent.change(summaryField(), { target: { value: 'Re-platform the ingest path' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
@@ -237,7 +237,7 @@ describe('Create composer draft lifetime', () => {
 
     openComposer();
     fireEvent.change(titleField(), { target: { value: 'Dup' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
 
     // The failed create keeps the dialog open with the error, so the draft is not lost mid-flight.
     await screen.findByText('Could not create the project.');
@@ -274,7 +274,7 @@ describe('Create composer draft lifetime', () => {
       expect(screen.queryByText('No lead')).toBeNull();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     await waitFor(() => {
       expect(projectPost).toHaveBeenCalledTimes(1);
     });

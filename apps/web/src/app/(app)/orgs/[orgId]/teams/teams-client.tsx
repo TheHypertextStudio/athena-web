@@ -251,7 +251,7 @@ export default function TeamsListClient(): JSX.Element {
         </div>
         <Button type="button" className="gap-1.5" onClick={openTeamComposer}>
           <Plus aria-hidden="true" className="size-4" />
-          New team
+          Create team
         </Button>
       </header>
 

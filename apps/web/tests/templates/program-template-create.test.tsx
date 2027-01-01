@@ -28,7 +28,7 @@ vi.mock('@/lib/query', () => ({
 describe('Program template creation', () => {
   it('opens the ordinary project composer with a selected publication and containing Program', async () => {
     render(<ProgramTemplateCreate orgId="org" programId="program" onCreated={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'New from template' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create from template' }));
     expect(
       screen.queryByRole('option', { name: /Restricted|Blank project/ }),
     ).not.toBeInTheDocument();

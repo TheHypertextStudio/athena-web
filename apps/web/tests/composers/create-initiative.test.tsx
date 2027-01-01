@@ -263,7 +263,7 @@ describe('GlobalInitiativeComposer', () => {
       renderGlobalInitiative({ destination });
       fireEvent.change(screen.getByLabelText('Initiative name'), { target: { value: 'Blocked' } });
 
-      expect(screen.getByRole('button', { name: 'Create Initiative' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Create initiative' })).toBeDisabled();
       expect(initiativePost).not.toHaveBeenCalled();
     },
   );
@@ -280,7 +280,7 @@ describe('GlobalInitiativeComposer', () => {
       const { onCreated } = renderGlobalInitiative({ request: { sameWorkspaceCompletion } });
 
       fireEvent.change(screen.getByLabelText('Initiative name'), { target: { value: 'Origin' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Create Initiative' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Create initiative' }));
 
       await waitFor(() => {
         expect(initiativePost).toHaveBeenCalledTimes(1);
@@ -329,9 +329,9 @@ describe('GlobalInitiativeComposer', () => {
         param: { orgId: TARGET_ORG_ID },
         query: { limit: '100' },
       });
-      expect(screen.getByRole('button', { name: 'Create Engagement' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Create engagement' })).toBeEnabled();
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Engagement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create engagement' }));
 
     await waitFor(() => {
       expect(initiativePost).toHaveBeenCalledTimes(1);
@@ -369,7 +369,7 @@ describe('GlobalInitiativeComposer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Priority — No priority' }));
     fireEvent.click(await screen.findByText('High priority'));
     fireEvent.click(screen.getByRole('switch', { name: 'Create more' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Initiative' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create initiative' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Initiative name')).toHaveValue('');
@@ -396,7 +396,7 @@ describe('GlobalInitiativeComposer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Initiative target/ }));
     fireEvent.click(screen.getByRole('option', { name: 'December 2026' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create Initiative' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create initiative' }));
 
     await waitFor(() => {
       expect(initiativePost).toHaveBeenCalledTimes(1);

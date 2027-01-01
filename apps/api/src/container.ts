@@ -107,6 +107,7 @@ export interface AppRuntimeEnv {
   readonly GITHUB_APP_WEBHOOK_SECRET?: string;
   readonly SLACK_SIGNING_SECRET?: string;
   readonly RESEND_API_KEY?: string;
+  readonly ATHENA_MAIL_SEND_API_KEY?: string;
   readonly RESEND_RECEIVING_API_KEY?: string;
   readonly RESEND_INBOUND_WEBHOOK_SECRET?: string;
   readonly RESEND_RECEIVING_API_BASE?: string;

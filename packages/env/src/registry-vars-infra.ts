@@ -83,6 +83,17 @@ export const INFRA_VARS: readonly VarSpec[] = [
     sensitive: true,
   },
   {
+    name: 'ATHENA_MAIL_SEND_API_KEY',
+    slice: 'ops',
+    scope: 'server',
+    targets: ['api'],
+    required: false,
+    zod: opsServer.ATHENA_MAIL_SEND_API_KEY,
+    where:
+      "Resend key used only to send Athena's mail; account mail keeps its own transport. Absent uses the account mail transport.",
+    sensitive: true,
+  },
+  {
     name: 'RESEND_RECEIVING_API_KEY',
     slice: 'ops',
     scope: 'server',

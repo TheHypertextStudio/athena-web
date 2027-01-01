@@ -7,10 +7,10 @@ import { AthenaMailOutboxOut } from '@docket/athena/athena-mail-contract';
 import { randomUUID } from 'node:crypto';
 import { athenaMailOutbox, db } from '@docket/db';
 import { and, asc, eq, inArray, lte, or, isNull } from 'drizzle-orm';
-import { getContainer } from '../../container';
 import { mailboxAddress } from '../../routes/athena-mail-store';
 import { mailChannelAuthority } from './channel';
 import { outboundRetryAllowed } from './policy';
+import { athenaMailer } from './sender';
 
 type Outbox = typeof athenaMailOutbox.$inferSelect;
 /** Serialize honest provider acceptance separately from actual recipient delivery. */
@@ -111,7 +111,7 @@ async function sendMailAttempt(
   current: SQL | undefined,
 ): Promise<void> {
   try {
-    const receipt = await getContainer().mailer.send({
+    const receipt = await athenaMailer().send({
       from: `Athena <${mailboxAddress(authority)}>`,
       replyTo: mailboxAddress(authority) ?? '',
       to: row.toAddress,

@@ -68,9 +68,10 @@ const container = defineContainer({
   image: existingImage
     ? { reference: existingImage }
     : { dockerfile: './cloudflare/Dockerfile', buildContext: './dist' },
-  // One whole processor with the memory and disk of `basic`. A quarter of one made single requests wait on it, and
-  // processor time is billed by use, so the larger limit costs about the same.
-  instanceType: { vcpu: 1, memoryMib: 1024, diskMb: 4000 },
+  // One whole processor, because a quarter of one made single requests wait on it. Cloudflare wants
+  // 3 GiB of memory for each processor and refuses the release with less. Its page on limits doesn't
+  // say so.
+  instanceType: { vcpu: 1, memoryMib: 3072, diskMb: 4000 },
   maxInstances: 4,
   rollout: {
     stepPercentage: [50, 100],

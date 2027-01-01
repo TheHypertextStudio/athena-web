@@ -30,6 +30,9 @@ import { CycleId, LabelId, MilestoneId, ProgramId, ProjectId, TaskId, TemplateId
 
 export { TaskListQuery } from './task-list-query';
 
+/** A point estimate that a response may leave out, or send as null when there is none. */
+const OptionalPoints = z.number().int().nullable().optional();
+
 /**
  * The earliest calendar day any task date may name.
  *
@@ -378,6 +381,9 @@ export const TaskOut = z
     autoCompletedBySubtasks: z
       .boolean()
       .describe('Whether the system completed this task after every direct child ended.'),
+    estimate: OptionalPoints.describe(
+      'Point estimate on the workspace scale; null when unestimated.',
+    ),
     estimateMinutes: z
       .number()
       .int()
@@ -665,12 +671,7 @@ export const TaskDetail = TaskOut.extend({
   parentTaskId: TaskId.nullable()
     .optional()
     .describe('Parent task id when this is a subtask; null for a top-level task.'),
-  estimate: z
-    .number()
-    .int()
-    .nullable()
-    .optional()
-    .describe('Point estimate (integer); null when unestimated.'),
+  estimate: OptionalPoints.describe('Point estimate (integer); null when unestimated.'),
   estimateMinutes: z
     .number()
     .int()

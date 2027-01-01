@@ -429,4 +429,26 @@ describe('toOut', () => {
     // reached any client — a write-only column with a contract that advertised reads.
     expect(toOut(row, []).summary).toBe('Broker needs the signed schedule before the 1st.');
   });
+
+  it('returns the point estimate, so a list can size its work without opening each task', async () => {
+    const schema = await getDb();
+    const { db } = schema;
+    const base = await seedBaseOrg(db, schema);
+    const row = one(
+      await db
+        .insert(schema.task)
+        .values({
+          organizationId: base.orgId,
+          title: 'Draft the renewal letter',
+          estimate: 5,
+          teamId: base.teamId,
+          state: 'todo',
+          statusId: base.statusId('task', 'todo'),
+        })
+        .returning(),
+    );
+
+    expect(toOut(row, []).estimate).toBe(5);
+    expect(toOut({ ...row, estimate: null }, []).estimate).toBeNull();
+  });
 });

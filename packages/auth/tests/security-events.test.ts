@@ -1,4 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+
+import { account, db, securityEventDedup, session, user } from '@docket/db';
+import { env } from '@docket/env/api';
+import { assertDefined } from '@docket/test-utils';
+import { symmetricEncrypt } from 'better-auth/crypto';
+import { eq } from 'drizzle-orm';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   SECURITY_EVENTS_WEBHOOK_BASE_PATH,
@@ -95,6 +104,9 @@ function makeMemoryStore() {
       if (seenKeys.has(key)) return false;
       seenKeys.add(key);
       return true;
+    },
+    releaseEvent: async (providerId, jti) => {
+      seenKeys.delete(`${providerId}:${jti}`);
     },
     findProviderAccountsBySubject: async (providerId, subject) =>
       providerId === 'google' && subject === 'google-sub-1'
@@ -289,5 +301,149 @@ describe('Docket provider-agnostic security events handler', () => {
       disabled: false,
       reason: null,
     });
+  });
+});
+
+describe('Docket security events against the database', () => {
+  beforeAll(async () => {
+    await migrate(db as never, {
+      migrationsFolder: resolve(import.meta.dirname, '../../db/drizzle'),
+    });
+  });
+
+  /** Create a signed-in user whose Google refresh token is stored encrypted, as in production. */
+  async function makeGoogleUser(refreshToken: string) {
+    const [created] = await db
+      .insert(user)
+      .values({ name: 'Ada', email: `ada-${randomUUID()}@example.com` })
+      .returning({ id: user.id });
+    const userId = assertDefined(created).id;
+    const subject = `google-${randomUUID()}`;
+    await db.insert(account).values({
+      userId,
+      providerId: 'google',
+      accountId: subject,
+      refreshToken: await symmetricEncrypt({ key: env.BETTER_AUTH_SECRET, data: refreshToken }),
+    });
+    await db.insert(session).values({
+      userId,
+      token: randomUUID(),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    return { userId, subject };
+  }
+
+  async function deliver(jwt: string, verifier: SecurityEventTokenVerifier) {
+    return handleDocketSecurityEvent(
+      'google',
+      new Request(`https://api.clearthedocket.com${SECURITY_EVENTS_WEBHOOK_BASE_PATH}/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/secevent+jwt' },
+        body: jwt,
+      }),
+      { GOOGLE_CLIENT_ID: CLIENT_ID },
+      { verifier },
+    );
+  }
+
+  it('clears only the encrypted refresh token that Google revoked', async () => {
+    const revoked = await makeGoogleUser('1//0gRevokedRefreshTokenExample');
+    const other = await makeGoogleUser('1//0gUnrelatedRefreshTokenExample');
+    const key = await createRsaKeyPair('docket-kid-db-1');
+    const jwt = await signSet(key, {
+      iss: 'https://accounts.google.com',
+      aud: CLIENT_ID,
+      iat: 1_700_000_000,
+      jti: randomUUID(),
+      events: {
+        [GOOGLE_RISC_EVENT_TYPES.TOKEN_REVOKED]: {
+          subject: {
+            token_type: 'refresh_token',
+            token_identifier_alg: 'prefix',
+            token: '1//0gRevokedRefr',
+          },
+        },
+      },
+    });
+
+    expect((await deliver(jwt, makeGoogleVerifier(key.publicJwk))).status).toBe(202);
+
+    const tokenOf = async (userId: string) =>
+      assertDefined((await db.select().from(account).where(eq(account.userId, userId)))[0])
+        .refreshToken;
+    expect(await tokenOf(revoked.userId)).toBeNull();
+    expect(await tokenOf(other.userId)).not.toBeNull();
+  });
+
+  it('signs the person out and records the event once', async () => {
+    const { userId, subject } = await makeGoogleUser('1//0gSessionsRevokedExample');
+    const key = await createRsaKeyPair('docket-kid-db-2');
+    const jti = randomUUID();
+    const jwt = await signSet(key, {
+      iss: 'https://accounts.google.com',
+      aud: CLIENT_ID,
+      iat: 1_700_000_000,
+      jti,
+      events: {
+        [GOOGLE_RISC_EVENT_TYPES.SESSIONS_REVOKED]: {
+          subject: { subject_type: 'iss-sub', iss: 'https://accounts.google.com', sub: subject },
+        },
+      },
+    });
+
+    expect((await deliver(jwt, makeGoogleVerifier(key.publicJwk))).status).toBe(202);
+    expect(await db.select().from(session).where(eq(session.userId, userId))).toHaveLength(0);
+    expect(
+      await db.select().from(securityEventDedup).where(eq(securityEventDedup.jti, jti)),
+    ).toHaveLength(1);
+  });
+});
+
+describe('a security event whose handling fails', () => {
+  it('is processed when the provider sends it again', async () => {
+    const key = await createRsaKeyPair('docket-kid-retry');
+    const verifier = makeGoogleVerifier(key.publicJwk);
+    const mem = makeMemoryStore();
+    let failures = 1;
+    const store: DocketSecurityEventStore = {
+      ...mem.store,
+      revokeUserSessions: async (userId, now) => {
+        if (failures > 0) {
+          failures -= 1;
+          throw new Error('database unavailable');
+        }
+        await mem.store.revokeUserSessions(userId, now);
+      },
+    };
+    const jwt = await signSet(key, {
+      iss: 'https://accounts.google.com',
+      aud: CLIENT_ID,
+      iat: 1_700_000_000,
+      jti: 'docket-jti-retry',
+      events: {
+        [GOOGLE_RISC_EVENT_TYPES.SESSIONS_REVOKED]: {
+          subject: {
+            subject_type: 'iss-sub',
+            iss: 'https://accounts.google.com',
+            sub: 'google-sub-1',
+          },
+        },
+      },
+    });
+    const send = () =>
+      handleDocketSecurityEvent(
+        'google',
+        new Request(`https://api.clearthedocket.com${SECURITY_EVENTS_WEBHOOK_BASE_PATH}/google`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/secevent+jwt' },
+          body: jwt,
+        }),
+        { GOOGLE_CLIENT_ID: CLIENT_ID },
+        { verifier, store },
+      );
+
+    await expect(send()).rejects.toThrow('database unavailable');
+    expect((await send()).status).toBe(202);
+    expect(mem.revokedUsers).toEqual(['user-1']);
   });
 });

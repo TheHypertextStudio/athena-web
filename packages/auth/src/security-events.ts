@@ -15,6 +15,8 @@ import {
   securityEventDedup,
   session,
 } from '@docket/db';
+import { env as apiEnv } from '@docket/env/api';
+import { symmetricDecrypt } from 'better-auth/crypto';
 import { and, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 
 import {
@@ -24,6 +26,7 @@ import {
   createGoogleRiscProfile,
   handleSecurityEventRequest,
   parseSecurityEventAudiences,
+  type SecurityEventHandlers,
   type SecurityEventProviderProfile,
   type SecurityEventTokenSubject,
 } from './vendor/security-events';
@@ -40,19 +43,6 @@ const CONNECTORS_BY_PROVIDER: Readonly<Record<string, readonly string[]>> = {
 
 const GOOGLE_RISC_PROFILE = createGoogleRiscProfile();
 const verifiersByCacheKey = new Map<string, SecurityEventTokenVerifier>();
-
-function sharedVerifier(
-  profile: SecurityEventProviderProfile,
-  audiences: string[],
-): SecurityEventTokenVerifier {
-  const key = `${profile.providerId}:${[...audiences].sort().join(',')}`;
-  let verifier = verifiersByCacheKey.get(key);
-  if (!verifier) {
-    verifier = new SecurityEventTokenVerifier({ profile, audiences });
-    verifiersByCacheKey.set(key, verifier);
-  }
-  return verifier;
-}
 
 export interface DocketSecurityEventEnv {
   readonly GOOGLE_CLIENT_ID?: string | undefined;
@@ -81,6 +71,8 @@ export interface DocketSecurityEventRefreshTokenRow {
 
 export interface DocketSecurityEventStore {
   claimEvent(record: DocketSecurityEventClaimRecord): Promise<boolean>;
+  /** Forget a claimed event whose handling failed, so the provider's retry is processed. */
+  releaseEvent(providerId: string, jti: string): Promise<void>;
   findProviderAccountsBySubject(
     providerId: string,
     providerSubject: string,
@@ -103,6 +95,36 @@ export interface DocketSecurityEventStore {
   ): Promise<void>;
 }
 
+function sharedVerifier(
+  profile: SecurityEventProviderProfile,
+  audiences: string[],
+): SecurityEventTokenVerifier {
+  const key = `${profile.providerId}:${[...audiences].sort().join(',')}`;
+  let verifier = verifiersByCacheKey.get(key);
+  if (!verifier) {
+    verifier = new SecurityEventTokenVerifier({ profile, audiences });
+    verifiersByCacheKey.set(key, verifier);
+  }
+  return verifier;
+}
+
+/**
+ * Decrypt a refresh token as Better Auth stores it (`account.encryptOAuthTokens`), so it can be
+ * compared with the plain token a provider names in an event.
+ *
+ * @returns The plain token, or `null` when the stored value cannot be decrypted.
+ */
+async function readStoredRefreshToken(stored: string, secret: string): Promise<string | null> {
+  const encrypted =
+    stored.startsWith('$ba$') || (stored.length % 2 === 0 && /^[0-9a-f]+$/i.test(stored));
+  if (!encrypted) return stored;
+  try {
+    return await symmetricDecrypt({ key: secret, data: stored });
+  } catch {
+    return null;
+  }
+}
+
 const drizzleSecurityEventStore: DocketSecurityEventStore = {
   async claimEvent({ providerId, jti, eventTypes, receivedAtMs, expiresAtMs }) {
     const receivedAt = new Date(receivedAtMs);
@@ -122,6 +144,12 @@ const drizzleSecurityEventStore: DocketSecurityEventStore = {
     return inserted.length > 0;
   },
 
+  async releaseEvent(providerId, jti) {
+    await db
+      .delete(securityEventDedup)
+      .where(and(eq(securityEventDedup.providerId, providerId), eq(securityEventDedup.jti, jti)));
+  },
+
   async findProviderAccountsBySubject(providerId, providerSubject) {
     return db
       .select({ id: account.id, userId: account.userId })
@@ -139,10 +167,16 @@ const drizzleSecurityEventStore: DocketSecurityEventStore = {
       })
       .from(account)
       .where(and(eq(account.providerId, providerId), isNotNull(account.refreshToken)));
-    return rows.filter(
-      (row): row is DocketSecurityEventRefreshTokenRow =>
-        typeof row.refreshToken === 'string' && row.refreshToken.length > 0,
-    );
+    const readable: DocketSecurityEventRefreshTokenRow[] = [];
+    for (const row of rows) {
+      if (!row.refreshToken) continue;
+      const refreshToken = await readStoredRefreshToken(
+        row.refreshToken,
+        apiEnv.BETTER_AUTH_SECRET,
+      );
+      if (refreshToken) readable.push({ ...row, refreshToken });
+    }
+    return readable;
   },
 
   async revokeUserSessions(userId, now) {
@@ -267,6 +301,51 @@ export interface DocketSecurityEventOptions {
   now?: () => number;
 }
 
+export async function handleDocketSecurityEvent(
+  providerId: string,
+  request: Request,
+  env: DocketSecurityEventEnv,
+  options: DocketSecurityEventOptions = {},
+): Promise<Response> {
+  const resolved = resolveProviderConfig(providerId, env);
+  if (!resolved) {
+    return new Response(
+      JSON.stringify({
+        err: 'unknown_provider',
+        description: 'Unsupported security-event provider.',
+      }),
+      { status: 404, headers: { 'content-type': 'application/json; charset=utf-8' } },
+    );
+  }
+
+  const { profile, audiences } = resolved;
+  const nowFn = options.now ?? (() => Date.now());
+  const store = options.store ?? drizzleSecurityEventStore;
+  const verifier =
+    options.verifier ?? (audiences.length > 0 ? sharedVerifier(profile, audiences) : undefined);
+
+  const claimed: string[] = [];
+  try {
+    return await handleSecurityEventRequest(request, {
+      profile,
+      audiences,
+      ...(verifier ? { verifier } : {}),
+      now: nowFn,
+      dedupStore: {
+        claimEvent: async (record) => {
+          const isNew = await store.claimEvent(record);
+          if (isNew) claimed.push(record.jti);
+          return isNew;
+        },
+      },
+      handlers: buildHandlers(store, nowFn),
+    });
+  } catch (error) {
+    for (const jti of claimed) await store.releaseEvent(providerId, jti);
+    throw error;
+  }
+}
+
 interface ResolvedProviderConfig {
   profile: SecurityEventProviderProfile;
   audiences: string[];
@@ -318,84 +397,57 @@ async function handleTokenRevoked(
   }
 }
 
-export async function handleDocketSecurityEvent(
-  providerId: string,
-  request: Request,
-  env: DocketSecurityEventEnv,
-  options: DocketSecurityEventOptions = {},
-): Promise<Response> {
-  const resolved = resolveProviderConfig(providerId, env);
-  if (!resolved) {
-    return new Response(
-      JSON.stringify({
-        err: 'unknown_provider',
-        description: 'Unsupported security-event provider.',
-      }),
-      { status: 404, headers: { 'content-type': 'application/json; charset=utf-8' } },
-    );
-  }
-
-  const { profile, audiences } = resolved;
-  const nowFn = options.now ?? (() => Date.now());
-  const store = options.store ?? drizzleSecurityEventStore;
-  const verifier =
-    options.verifier ?? (audiences.length > 0 ? sharedVerifier(profile, audiences) : undefined);
-
-  return handleSecurityEventRequest(request, {
-    profile,
-    audiences,
-    ...(verifier ? { verifier } : {}),
-    now: nowFn,
-    dedupStore: {
-      claimEvent: (record) => store.claimEvent(record),
+/** What Docket does for each verified event: sign people out, drop tokens, or hold a sign-in. */
+function buildHandlers(
+  store: DocketSecurityEventStore,
+  nowFn: () => number,
+): SecurityEventHandlers {
+  return {
+    onSessionsRevoked: async ({ providerId: pid, subject }) => {
+      const now = new Date(nowFn());
+      const accounts = await store.findProviderAccountsBySubject(pid, subject);
+      for (const acc of accounts) {
+        await store.revokeUserSessions(acc.userId, now);
+      }
     },
-    handlers: {
-      onSessionsRevoked: async ({ providerId: pid, subject }) => {
-        const now = new Date(nowFn());
-        const accounts = await store.findProviderAccountsBySubject(pid, subject);
-        for (const acc of accounts) {
-          await store.revokeUserSessions(acc.userId, now);
-        }
-      },
-      onTokensRevoked: async ({ providerId: pid, subject }) => {
-        await revokeTokensAndDemote(store, pid, subject, new Date(nowFn()), true);
-      },
-      onTokenRevoked: async (ctx) => {
-        await handleTokenRevoked(
-          store,
-          ctx.providerId,
-          ctx.tokenSubject,
-          (stored, subject) => ctx.matchToken(stored, subject),
-          new Date(nowFn()),
-        );
-      },
-      onAccountDisabled: async ({ providerId: pid, subject, reason }) => {
-        const now = new Date(nowFn());
-        await store.setProviderSignInDisabled(pid, subject, true, reason ?? null, now);
-        if (reason === 'hijacking' || !reason) {
-          await revokeTokensAndDemote(store, pid, subject, now, true);
-        } else {
-          console.warn('[security-events] account-disabled', { providerId: pid, reason });
-        }
-      },
-      onAccountEnabled: async ({ providerId: pid, subject }) => {
-        await store.setProviderSignInDisabled(pid, subject, false, null, new Date(nowFn()));
-      },
-      onCredentialChangeRequired: async ({ providerId: pid, subject }) => {
-        const now = new Date(nowFn());
-        console.warn('[security-events] credential-change-required', { providerId: pid });
-        const accounts = await store.findProviderAccountsBySubject(pid, subject);
-        for (const acc of accounts) {
-          await store.revokeUserSessions(acc.userId, now);
-        }
-      },
-      onVerification: async ({ providerId: pid, jti, state }) => {
-        console.info('[security-events] verification', {
-          providerId: pid,
-          jti,
-          state: state ?? null,
-        });
-      },
+    onTokensRevoked: async ({ providerId: pid, subject }) => {
+      await revokeTokensAndDemote(store, pid, subject, new Date(nowFn()), true);
     },
-  });
+    onTokenRevoked: async (ctx) => {
+      await handleTokenRevoked(
+        store,
+        ctx.providerId,
+        ctx.tokenSubject,
+        (stored, subject) => ctx.matchToken(stored, subject),
+        new Date(nowFn()),
+      );
+    },
+    onAccountDisabled: async ({ providerId: pid, subject, reason }) => {
+      const now = new Date(nowFn());
+      await store.setProviderSignInDisabled(pid, subject, true, reason ?? null, now);
+      if (reason === 'hijacking' || !reason) {
+        await revokeTokensAndDemote(store, pid, subject, now, true);
+      } else {
+        console.warn('[security-events] account-disabled', { providerId: pid, reason });
+      }
+    },
+    onAccountEnabled: async ({ providerId: pid, subject }) => {
+      await store.setProviderSignInDisabled(pid, subject, false, null, new Date(nowFn()));
+    },
+    onCredentialChangeRequired: async ({ providerId: pid, subject }) => {
+      const now = new Date(nowFn());
+      console.warn('[security-events] credential-change-required', { providerId: pid });
+      const accounts = await store.findProviderAccountsBySubject(pid, subject);
+      for (const acc of accounts) {
+        await store.revokeUserSessions(acc.userId, now);
+      }
+    },
+    onVerification: async ({ providerId: pid, jti, state }) => {
+      console.info('[security-events] verification', {
+        providerId: pid,
+        jti,
+        state: state ?? null,
+      });
+    },
+  };
 }

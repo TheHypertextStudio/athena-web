@@ -239,7 +239,10 @@ export function Chip({
     typeClass(metrics.labelToken),
     metrics.iconApply,
     '[&_svg]:shrink-0 [&_svg]:pointer-events-none',
-    cn(chipSurface(tone, selected), TOUCH_TARGET),
+    chipSurface(tone, selected),
+    // With a remove action each button extends its own target. One on the group around them would
+    // lie over both and take their taps.
+    onRemove === undefined && TOUCH_TARGET,
     'disabled:pointer-events-none disabled:opacity-50',
     className,
   );
@@ -325,7 +328,13 @@ function RemovableChip({
     >
       <button
         type="button"
-        className={cn('inline-flex h-full min-w-0 items-center', gap, CONTROL_RADIUS, focusRing)}
+        className={cn(
+          'inline-flex h-full min-w-0 items-center',
+          gap,
+          CONTROL_RADIUS,
+          TOUCH_TARGET,
+          focusRing,
+        )}
         {...buttonProps}
       >
         {leading}
@@ -338,6 +347,7 @@ function RemovableChip({
         className={cn(
           'hover:text-on-surface text-on-surface-variant inline-flex h-full items-center px-1 transition-colors',
           CONTROL_RADIUS,
+          TOUCH_TARGET,
           focusRing,
         )}
       >

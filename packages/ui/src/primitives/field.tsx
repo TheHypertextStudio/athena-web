@@ -20,31 +20,31 @@
  *
  * | Variant    | Border | Fill | Use for |
  * |------------|--------|------|---------|
- * | `outlined` | 1px `outline` | `surface-container-lowest` | **default** — a well cut into whatever it sits on |
- * | `filled`   | 1px `outline` | `surface-container-highest` | the same idea inverted, for a field on a surface already at the light end of the ramp |
- * | `plain`    | none until hover | none | inline editors that must sit on the same axis as the text they replace — a row title you click to rename, a detail-page heading |
+ * | `outlined` | 1px `outline` | none | **default** — the outline is the whole affordance |
+ * | `filled`   | none (transparent) | `surface-container-highest` | a rounded container with no outline, on a tonal panel that sits lower on the ramp |
+ * | `plain`    | none until hover | none | inline editors that must sit on the same axis as the text they replace — a row title you click to rename, a detail-page heading, the name in a create dialog |
+ *
+ * `outlined` is the default in code as well as in this table. For a time `fieldSurface` fell back
+ * to `filled` while every doc comment and `docs/design/design-system.md` §4 said `outlined`, so a
+ * field with no `variant` rendered the treatment nobody had chosen for it. The default was set to
+ * `outlined` on 2027-01-02, and `field-default.test.tsx` pins it.
  *
  * ## A field is always distinguishable from what it sits on
  *
- * A box that takes typing has to look like one before it is touched, and that takes both halves.
+ * A box that takes typing has to look like one before it is touched. The two boxed variants
+ * answer that differently, and neither relies on a fill alone.
  *
- * **The boundary.** `outlined` and `filled` draw it in `outline`: 3.43:1 against
- * `surface-container-high` in light and 3.39:1 in dark, over WCAG 1.4.11's 3:1 floor for a UI
- * component boundary. It used to be the `outline-variant` separator tint at 1.17:1 — a hairline to
- * hunt for — while `hover:` already used the right value, so only the rest state was wrong.
+ * `outlined` has no container token at all: the 1px `outline` is the affordance, at 3.43:1
+ * against `surface-container-high` in light and 3.39:1 in dark, over WCAG 1.4.11's 3:1 floor for
+ * a component boundary. It used to be the `outline-variant` separator tint at 1.17:1, a hairline
+ * to hunt for.
  *
- * **The fill.** A boundary alone leaves the field's interior identical to the panel, so the box
- * still does not read as a box. `outlined` paints `surface-container-lowest`: lighter than every
- * tinted surface in light, markedly darker in dark, a well cut into the panel either way.
+ * `filled` has no outline: `surface-container-highest` on the control radius carries it, which is
+ * why it belongs on a panel lower on the ramp. A fill can never clear 3:1 by itself — the ramp
+ * spans L 0.93–0.995 in light, so the widest gap it offers is about 1.2:1 — so the focus ring is
+ * the mark that carries a filled field.
  *
- * No fill clears 3:1 on its own — the ramp spans L 0.93–0.995 in light, so the widest gap it offers
- * is about 1.2:1, and reaching 3:1 would take roughly L 0.55, a mid-grey slab. Large adjacent areas
- * read apart well below the text threshold, which is why the pair works: the fill gives the field
- * its shape and the outline carries the measured contrast. `filled` used to paint
- * `surface-container-high` — the token a dialog, sheet, and panel popover all paint — so a filled
- * field inside any of them was exactly 1:1 against its background.
- *
- * Every variant renders a 1px border; `plain` simply makes it transparent. That is
+ * Every variant renders a 1px border; `filled` and `plain` make it transparent. That is
  * deliberate: a `filled` field and an `outlined` field placed side by side are then the same box,
  * to the pixel, and swapping a field's variant never shifts its neighbours.
  *
@@ -139,7 +139,7 @@ export interface FieldSurfaceOptions {
  * closed variant set rather than inventing a fourth look.
  */
 export function fieldSurface({
-  variant = 'filled',
+  variant = 'outlined',
   controlSize,
   invalid = false,
   multiline = false,

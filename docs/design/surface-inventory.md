@@ -122,7 +122,6 @@ GEN-10's acceptance criteria also name the published-brief templates. No publish
 | `event-arc`                    | —   | `apps/web/src/components/calendar/item-drawer/event-arc.tsx`        | —                                                         |
 | `status-actions`               | —   | `apps/web/src/components/calendar/item-drawer/status-actions.tsx`   | —                                                         |
 | `composer-shell`               | —   | `apps/web/src/components/composer/composer-shell.tsx`               | `docs/design/audits/2026-08-28-editor-markdown-tables.md` |
-| `template-editor`              | —   | `apps/web/src/components/templates/template-editor.tsx`             | —                                                         |
 | `confirm-delete-dialog`        | —   | `apps/web/src/components/confirm-delete-dialog.tsx`                 | —                                                         |
 | `close-cycle-dialog`           | —   | `apps/web/src/components/cycles/close-cycle-dialog.tsx`             | —                                                         |
 | `add-person-dialog`            | —   | `apps/web/src/components/people/add-person-dialog.tsx`              | —                                                         |

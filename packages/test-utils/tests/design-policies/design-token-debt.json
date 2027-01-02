@@ -55,10 +55,6 @@
   "apps/web/src/components/calendar/calendar-create-failure-notice.tsx": {
     "ad-hoc-border": 2
   },
-  "apps/web/src/components/calendar/calendar-item-card.tsx": {
-    "ad-hoc-border": 2,
-    "raw-radius-utility": 3
-  },
   "apps/web/src/components/calendar/calendar-timezone-dialog.tsx": {
     "ad-hoc-border": 2
   },

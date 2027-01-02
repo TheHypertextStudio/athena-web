@@ -54,11 +54,11 @@ tail below names exactly which files still owe one.
 
 | Metric                                | Count |
 | ------------------------------------- | ----- |
-| Placeholder elements                  | 292   |
-| Files containing one                  | 140   |
-| Annotated                             | 286   |
+| Placeholder elements                  | 291   |
+| Files containing one                  | 139   |
+| Annotated                             | 285   |
 | Unannotated                           | 6     |
-| Inside the enforced scope             | 292   |
+| Inside the enforced scope             | 291   |
 | Unannotated inside the enforced scope | 6     |
 
 ## Remaining unannotated, by file
@@ -338,7 +338,6 @@ tail below names exactly which files still owe one.
 | `apps/web/src/components/views/entity-detail-skeleton.tsx:113`                       | `EntityDetailSkeleton`             | status-loader | a tab label and its count badge.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `apps/web/src/components/views/entity-detail-skeleton.tsx:168`                       | `EntityDetailSkeleton`             | skeleton      | a tab label and its count badge.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `apps/web/src/components/views/entity-detail-skeleton.tsx:239`                       | `EntityDetailBodySkeleton`         | status-loader | the active tab's panel, still being assembled from the composite read.                                                                                                                                                                                                                                                                                                                                                          |
-| `apps/web/src/components/work-schedules/program-schedules.tsx:212`                   | `ScheduleLoadingState`             | status-loader | the program's work schedules list — unknown until the schedules query resolves                                                                                                                                                                                                                                                                                                                                                  |
 | `apps/web/src/components/work-schedules/schedule-history.tsx:93`                     | `ScheduleHistory`                  | status-loader | the schedule's run history and missed-occurrence records — unknown until the history query resolves                                                                                                                                                                                                                                                                                                                             |
 | `apps/web/src/components/work-views/work-view-page.tsx:171`                          | `CardsSkeleton`                    | status-loader | the roster rows — how many there are, and each one's mark, name, and the two                                                                                                                                                                                                                                                                                                                                                    |
 | `apps/web/src/components/work-views/work-view-page.tsx:182`                          | `CardsSkeleton`                    | skeleton      | the roster rows — how many there are, and each one's mark, name, and the two                                                                                                                                                                                                                                                                                                                                                    |

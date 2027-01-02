@@ -109,8 +109,7 @@ Settings → Profile → Creating.
 
 ## Exclusions
 
-`CreateCycleDialog` has no global host and `TemplateEditorDialog` edits a persisted template; neither
-keeps drafts. Programs' nested "milestones" rows belong to the project payload and get fresh local keys
+`CreateCycleDialog` has no global host, so it keeps no drafts. Programs' nested "milestones" rows belong to the project payload and get fresh local keys
 on hydrate.
 
 ## Testing

@@ -495,10 +495,9 @@ describe('CalendarSchedulingSurface persistence', () => {
   });
 
   describe('the renderItemAction extension point for the start-timer affordance', () => {
-    // `CalendarItemCard` (which already grows a `TaskTimerButton` for a task-shaped item) is
-    // never mounted by the live /calendar timeline — it renders through `SchedulingCanvas`
-    // instead — so this surface has to reach the timer control through the generic canvas's
-    // opt-in `renderItemAction` prop. These tests pin that wiring directly, the same way the
+    // The live /calendar timeline renders through `SchedulingCanvas`, which has no timer control
+    // of its own, so this surface reaches the timer control through the generic canvas's opt-in
+    // `renderItemAction` prop. These tests pin that wiring directly, the same way the
     // `renderItem` tests above call `canvasProps().renderItem` themselves.
     const LINKED_TASK = {
       taskId: TaskId.parse('01BX5ZZKBKACTAV9WEVGEMMVT1'),

@@ -3015,16 +3015,6 @@
       "excess": 55
     }
   },
-  "apps/web/src/components/calendar/calendar-item-card.tsx": {
-    "complexity": {
-      "max": 19,
-      "excess": 7
-    },
-    "max-lines-per-function": {
-      "max": 125,
-      "excess": 45
-    }
-  },
   "apps/web/src/components/calendar/calendar-timezone-dialog.tsx": {
     "max-lines-per-function": {
       "max": 243,
@@ -4697,16 +4687,6 @@
       "excess": 2
     }
   },
-  "apps/web/src/components/templates/template-editor.tsx": {
-    "complexity": {
-      "max": 17,
-      "excess": 9
-    },
-    "max-lines-per-function": {
-      "max": 106,
-      "excess": 26
-    }
-  },
   "apps/web/src/components/time-tracking/focus-idle.tsx": {
     "max-lines-per-function": {
       "max": 87,
@@ -5193,12 +5173,6 @@
     "max-lines-per-function": {
       "max": 104,
       "excess": 24
-    }
-  },
-  "apps/web/src/lib/interactions/use-responsive-action.ts": {
-    "max-lines-per-function": {
-      "max": 173,
-      "excess": 93
     }
   },
   "apps/web/src/lib/mutations/intent-journal.ts": {

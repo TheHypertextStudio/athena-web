@@ -291,12 +291,11 @@ export function CalendarSchedulingSurface({
             />
           )}
           // The start-timer affordance that lets a timer be started for any task, directly from
-          // that task, on the live calendar timeline. `CalendarItemCard`
-          // (which already grows a `TaskTimerButton` for a task-shaped item) is never mounted by
-          // this surface — the real timeline renders through `SchedulingCanvas` — so the control
-          // has to reach the item card through this opt-in extension point instead. Scoped to the
-          // calendar surface only: the agenda view shares this same canvas and deliberately leaves
-          // `renderItemAction` unset.
+          // that task, on the live calendar timeline. The timeline renders through
+          // `SchedulingCanvas`, which has no timer control of its own, so the control reaches the
+          // item card through this opt-in extension point. Scoped to the calendar surface only:
+          // the agenda view shares this same canvas and deliberately leaves `renderItemAction`
+          // unset.
           renderItemAction={({ item }) => {
             const source = dateAxis.itemById.get(item.id);
             if (!source) return null;

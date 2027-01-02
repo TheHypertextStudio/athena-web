@@ -203,7 +203,7 @@ graph LR
   Q --> SAVED["TemplateAwareEntityDocument<br/>(persisted description)"]
   Q --> SET["Settings → Templates"]
   Q --> PAL["Command palette"]
-  SET --> ED["TemplateEditorDialog"]
+  SET --> ED["WorkTemplateAuthoring<br/>(work-templates page)"]
   PAL -->|"direct openCreate request"| COMPOSER["Shell-global composer"]
   MENU --> DRAFT["useComposerDraft"]
   SAVED --> CONTRIBUTION["EditorContribution"]

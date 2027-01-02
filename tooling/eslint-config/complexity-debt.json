@@ -35,8 +35,8 @@
   },
   "apps/admin/src/app/(auth)/sign-in/page.tsx": {
     "max-lines-per-function": {
-      "max": 148,
-      "excess": 68
+      "max": 146,
+      "excess": 66
     }
   },
   "apps/admin/src/components/admin-sidebar.tsx": {
@@ -65,20 +65,10 @@
       "excess": 30
     }
   },
-  "apps/api/src/admin-dto.ts": {
-    "max-lines": {
-      "max": 523,
-      "excess": 23
-    }
-  },
   "apps/api/src/agent/assignments.ts": {
     "complexity": {
       "max": 15,
       "excess": 3
-    },
-    "max-lines-per-function": {
-      "max": 82,
-      "excess": 2
     }
   },
   "apps/api/src/agent/async-runner.ts": {
@@ -131,12 +121,6 @@
     "sonarjs/cognitive-complexity": {
       "max": 29,
       "excess": 24
-    }
-  },
-  "apps/api/src/agent/toolbox.ts": {
-    "max-lines-per-function": {
-      "max": 81,
-      "excess": 1
     }
   },
   "apps/api/src/calendar/calendar-outbox.ts": {
@@ -205,18 +189,6 @@
       "excess": 17
     }
   },
-  "apps/api/src/container.ts": {
-    "max-lines-per-function": {
-      "max": 89,
-      "excess": 9
-    }
-  },
-  "apps/api/src/content/drizzle-mention-storage.ts": {
-    "max-lines-per-function": {
-      "max": 159,
-      "excess": 79
-    }
-  },
   "apps/api/src/content/entity-mentions.ts": {
     "complexity": {
       "max": 17,
@@ -233,20 +205,10 @@
       "excess": 72
     }
   },
-  "apps/api/src/content/reconcile-mentions.ts": {
-    "max-lines-per-function": {
-      "max": 84,
-      "excess": 4
-    }
-  },
   "apps/api/src/content/unfurl-sweep.ts": {
     "complexity": {
       "max": 16,
       "excess": 4
-    },
-    "max-lines-per-function": {
-      "max": 90,
-      "excess": 10
     }
   },
   "apps/api/src/events/write-drafts.ts": {
@@ -273,16 +235,16 @@
   },
   "apps/api/src/lib/automation/route-task.ts": {
     "complexity": {
-      "max": 29,
-      "excess": 17
+      "max": 28,
+      "excess": 16
     },
     "max-lines-per-function": {
       "max": 121,
       "excess": 41
     },
     "sonarjs/cognitive-complexity": {
-      "max": 31,
-      "excess": 16
+      "max": 30,
+      "excess": 15
     }
   },
   "apps/api/src/lib/email-to-task/synthesize.ts": {
@@ -397,8 +359,8 @@
       "excess": 41
     },
     "max-lines": {
-      "max": 884,
-      "excess": 384
+      "max": 883,
+      "excess": 383
     },
     "max-lines-per-function": {
       "max": 148,
@@ -415,8 +377,8 @@
       "excess": 24
     },
     "max-lines": {
-      "max": 898,
-      "excess": 398
+      "max": 897,
+      "excess": 397
     },
     "max-lines-per-function": {
       "max": 122,
@@ -479,8 +441,8 @@
       "excess": 3
     },
     "max-lines-per-function": {
-      "max": 107,
-      "excess": 27
+      "max": 89,
+      "excess": 9
     },
     "max-params": {
       "max": 7,
@@ -593,12 +555,12 @@
       "excess": 20
     },
     "max-lines": {
-      "max": 648,
-      "excess": 148
+      "max": 647,
+      "excess": 147
     },
     "max-lines-per-function": {
-      "max": 125,
-      "excess": 105
+      "max": 124,
+      "excess": 103
     },
     "sonarjs/cognitive-complexity": {
       "max": 41,
@@ -627,12 +589,12 @@
       "excess": 25
     },
     "max-lines": {
-      "max": 588,
-      "excess": 88
+      "max": 561,
+      "excess": 61
     },
     "max-lines-per-function": {
       "max": 140,
-      "excess": 108
+      "excess": 101
     },
     "max-params": {
       "max": 6,
@@ -643,20 +605,14 @@
       "excess": 31
     }
   },
-  "apps/api/src/mcp/organize-tool.ts": {
-    "max-lines-per-function": {
-      "max": 108,
-      "excess": 28
-    }
-  },
   "apps/api/src/mcp/plan-tools.ts": {
     "complexity": {
-      "max": 19,
-      "excess": 7
+      "max": 16,
+      "excess": 4
     },
     "max-lines-per-function": {
-      "max": 119,
-      "excess": 58
+      "max": 94,
+      "excess": 14
     }
   },
   "apps/api/src/mcp/resource-statics.ts": {
@@ -667,22 +623,22 @@
   },
   "apps/api/src/mcp/server.ts": {
     "complexity": {
-      "max": 22,
-      "excess": 10
+      "max": 20,
+      "excess": 8
     },
     "max-lines-per-function": {
-      "max": 93,
-      "excess": 13
+      "max": 87,
+      "excess": 7
     },
     "sonarjs/cognitive-complexity": {
-      "max": 31,
-      "excess": 16
+      "max": 28,
+      "excess": 13
     }
   },
   "apps/api/src/mcp/session-tools.ts": {
     "max-lines-per-function": {
-      "max": 125,
-      "excess": 45
+      "max": 109,
+      "excess": 29
     }
   },
   "apps/api/src/mcp/task-store.ts": {
@@ -708,15 +664,11 @@
   "apps/api/src/mcp/update-tool.ts": {
     "complexity": {
       "max": 14,
-      "excess": 4
+      "excess": 3
     },
     "max-lines-per-function": {
       "max": 106,
       "excess": 71
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 19,
-      "excess": 4
     }
   },
   "apps/api/src/mcp/view-plan-tools.ts": {
@@ -725,30 +677,10 @@
       "excess": 67
     }
   },
-  "apps/api/src/mcp/workspaces-tool.ts": {
-    "max-lines-per-function": {
-      "max": 93,
-      "excess": 13
-    }
-  },
   "apps/api/src/mcp/write-tools.ts": {
     "max-lines-per-function": {
       "max": 165,
       "excess": 85
-    }
-  },
-  "apps/api/src/permissions/resource-access.ts": {
-    "complexity": {
-      "max": 36,
-      "excess": 24
-    },
-    "max-lines-per-function": {
-      "max": 216,
-      "excess": 136
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 55,
-      "excess": 40
     }
   },
   "apps/api/src/routes/actors.ts": {
@@ -837,22 +769,18 @@
       "excess": 1
     },
     "max-lines": {
-      "max": 621,
-      "excess": 121
+      "max": 612,
+      "excess": 112
     }
   },
   "apps/api/src/routes/billing.ts": {
     "complexity": {
-      "max": 18,
-      "excess": 6
+      "max": 15,
+      "excess": 3
     },
     "max-lines": {
-      "max": 511,
-      "excess": 11
-    },
-    "max-lines-per-function": {
-      "max": 83,
-      "excess": 5
+      "max": 501,
+      "excess": 1
     }
   },
   "apps/api/src/routes/calendar-google-adapter.ts": {
@@ -893,8 +821,8 @@
       "excess": 3
     },
     "max-lines-per-function": {
-      "max": 111,
-      "excess": 31
+      "max": 101,
+      "excess": 21
     }
   },
   "apps/api/src/routes/domains.ts": {
@@ -915,14 +843,14 @@
   },
   "apps/api/src/routes/event-sync.ts": {
     "complexity": {
-      "max": 17,
-      "excess": 5
+      "max": 13,
+      "excess": 1
     }
   },
   "apps/api/src/routes/hub-portfolio.ts": {
     "max-lines-per-function": {
-      "max": 105,
-      "excess": 25
+      "max": 82,
+      "excess": 2
     }
   },
   "apps/api/src/routes/hub-today-actions.ts": {
@@ -932,39 +860,19 @@
     }
   },
   "apps/api/src/routes/hub-today.ts": {
-    "complexity": {
-      "max": 24,
-      "excess": 18
-    },
     "max-lines": {
-      "max": 788,
-      "excess": 288
+      "max": 605,
+      "excess": 105
     },
     "max-lines-per-function": {
-      "max": 411,
-      "excess": 381
-    },
-    "max-params": {
-      "max": 7,
-      "excess": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 16,
-      "excess": 1
+      "max": 101,
+      "excess": 21
     }
   },
   "apps/api/src/routes/ingest.ts": {
-    "complexity": {
-      "max": 14,
-      "excess": 2
-    },
-    "max-lines-per-function": {
-      "max": 84,
-      "excess": 4
-    },
     "sonarjs/cognitive-complexity": {
-      "max": 20,
-      "excess": 5
+      "max": 16,
+      "excess": 1
     }
   },
   "apps/api/src/routes/initiative-hierarchy.ts": {
@@ -973,8 +881,8 @@
       "excess": 3
     },
     "max-lines-per-function": {
-      "max": 85,
-      "excess": 5
+      "max": 83,
+      "excess": 3
     }
   },
   "apps/api/src/routes/initiatives.ts": {
@@ -987,12 +895,12 @@
       "excess": 1
     },
     "max-lines": {
-      "max": 763,
-      "excess": 263
+      "max": 762,
+      "excess": 262
     },
     "max-lines-per-function": {
       "max": 109,
-      "excess": 53
+      "excess": 51
     },
     "sonarjs/cognitive-complexity": {
       "max": 31,
@@ -1053,20 +961,14 @@
       "excess": 21
     }
   },
-  "apps/api/src/routes/integrations-slack.ts": {
-    "max-lines-per-function": {
-      "max": 82,
-      "excess": 2
-    }
-  },
   "apps/api/src/routes/integrations.ts": {
     "complexity": {
       "max": 26,
-      "excess": 29
+      "excess": 26
     },
     "max-lines": {
-      "max": 735,
-      "excess": 235
+      "max": 728,
+      "excess": 228
     },
     "max-lines-per-function": {
       "max": 113,
@@ -1074,13 +976,7 @@
     },
     "sonarjs/cognitive-complexity": {
       "max": 23,
-      "excess": 20
-    }
-  },
-  "apps/api/src/routes/lattice.ts": {
-    "complexity": {
-      "max": 14,
-      "excess": 2
+      "excess": 18
     }
   },
   "apps/api/src/routes/me-athena-activity.ts": {
@@ -1096,25 +992,25 @@
   "apps/api/src/routes/me-athena-context.ts": {
     "complexity": {
       "max": 38,
-      "excess": 38
+      "excess": 37
     },
     "max-lines": {
-      "max": 642,
-      "excess": 142
+      "max": 638,
+      "excess": 138
     },
     "max-lines-per-function": {
       "max": 185,
-      "excess": 129
+      "excess": 117
     },
     "sonarjs/cognitive-complexity": {
       "max": 37,
-      "excess": 23
+      "excess": 22
     }
   },
   "apps/api/src/routes/me-calendar.ts": {
     "max-lines": {
-      "max": 631,
-      "excess": 131
+      "max": 605,
+      "excess": 105
     }
   },
   "apps/api/src/routes/me-identities.ts": {
@@ -1183,16 +1079,10 @@
       "excess": 9
     }
   },
-  "apps/api/src/routes/orgs.ts": {
-    "max-lines-per-function": {
-      "max": 82,
-      "excess": 2
-    }
-  },
   "apps/api/src/routes/personal-athena.ts": {
     "max-lines": {
-      "max": 607,
-      "excess": 107
+      "max": 592,
+      "excess": 92
     }
   },
   "apps/api/src/routes/phone-call-authorization.ts": {
@@ -1207,24 +1097,14 @@
   },
   "apps/api/src/routes/phone-numbers.ts": {
     "max-lines-per-function": {
-      "max": 217,
-      "excess": 137
+      "max": 215,
+      "excess": 135
     }
   },
   "apps/api/src/routes/phone-verification.ts": {
     "max-lines-per-function": {
       "max": 86,
       "excess": 6
-    }
-  },
-  "apps/api/src/routes/programs.ts": {
-    "max-lines": {
-      "max": 514,
-      "excess": 14
-    },
-    "max-lines-per-function": {
-      "max": 96,
-      "excess": 16
     }
   },
   "apps/api/src/routes/project-rollup.ts": {
@@ -1249,8 +1129,8 @@
   },
   "apps/api/src/routes/publish-brief.ts": {
     "max-lines": {
-      "max": 541,
-      "excess": 41
+      "max": 527,
+      "excess": 27
     }
   },
   "apps/api/src/routes/roles.ts": {
@@ -1293,8 +1173,8 @@
   },
   "apps/api/src/routes/task-activity-routes.ts": {
     "max-lines-per-function": {
-      "max": 296,
-      "excess": 216
+      "max": 242,
+      "excess": 162
     }
   },
   "apps/api/src/routes/task-helpers.ts": {
@@ -1391,12 +1271,12 @@
       "excess": 2
     },
     "max-lines": {
-      "max": 635,
-      "excess": 135
+      "max": 633,
+      "excess": 133
     },
     "max-lines-per-function": {
-      "max": 94,
-      "excess": 14
+      "max": 92,
+      "excess": 12
     }
   },
   "apps/api/src/search/backfill.ts": {
@@ -1439,12 +1319,12 @@
   },
   "apps/api/src/search/query-ranked-scan.ts": {
     "complexity": {
-      "max": 16,
-      "excess": 4
+      "max": 15,
+      "excess": 3
     },
     "sonarjs/cognitive-complexity": {
-      "max": 21,
-      "excess": 6
+      "max": 19,
+      "excess": 4
     }
   },
   "apps/api/src/search/query-scoring.ts": {
@@ -1477,20 +1357,8 @@
   },
   "apps/api/src/search/used-in.ts": {
     "complexity": {
-      "max": 38,
-      "excess": 45
-    },
-    "max-depth": {
-      "max": 5,
+      "max": 13,
       "excess": 1
-    },
-    "max-lines-per-function": {
-      "max": 168,
-      "excess": 157
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 60,
-      "excess": 73
     }
   },
   "apps/api/src/services/billing-discount-ownership.ts": {
@@ -1501,42 +1369,22 @@
   },
   "apps/api/src/services/billing-launch-audit.ts": {
     "complexity": {
-      "max": 46,
-      "excess": 39
-    },
-    "max-lines-per-function": {
-      "max": 245,
-      "excess": 165
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 50,
-      "excess": 35
+      "max": 18,
+      "excess": 6
     }
   },
   "apps/api/src/services/billing-reconciliation.ts": {
     "complexity": {
-      "max": 78,
-      "excess": 66
-    },
-    "max-depth": {
-      "max": 6,
-      "excess": 5
+      "max": 18,
+      "excess": 11
     },
     "max-lines": {
-      "max": 593,
-      "excess": 93
-    },
-    "max-lines-per-function": {
-      "max": 379,
-      "excess": 299
+      "max": 569,
+      "excess": 69
     },
     "max-params": {
       "max": 6,
       "excess": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 99,
-      "excess": 84
     }
   },
   "apps/api/src/services/boundary/extension-service.ts": {
@@ -1593,20 +1441,6 @@
       "excess": 1
     }
   },
-  "apps/api/src/services/scheduling/week-planner.ts": {
-    "complexity": {
-      "max": 30,
-      "excess": 18
-    },
-    "max-lines-per-function": {
-      "max": 247,
-      "excess": 167
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 48,
-      "excess": 33
-    }
-  },
   "apps/api/src/services/work-location/google-transport.ts": {
     "max-lines-per-function": {
       "max": 124,
@@ -1655,8 +1489,8 @@
       "excess": 10
     },
     "max-lines": {
-      "max": 762,
-      "excess": 262
+      "max": 746,
+      "excess": 246
     },
     "max-lines-per-function": {
       "max": 149,
@@ -1687,8 +1521,8 @@
   },
   "apps/api/tests/agent/lattice-delegations.test.ts": {
     "max-lines": {
-      "max": 4131,
-      "excess": 3631
+      "max": 4130,
+      "excess": 3630
     }
   },
   "apps/api/tests/agent/loop-coverage-gaps.test.ts": {
@@ -1705,8 +1539,8 @@
   },
   "apps/api/tests/agent/user-owned-loop.test.ts": {
     "max-lines": {
-      "max": 1352,
-      "excess": 852
+      "max": 1348,
+      "excess": 848
     }
   },
   "apps/api/tests/contracts/legacy/dto-dto.test.ts": {
@@ -1765,8 +1599,8 @@
   },
   "apps/api/tests/mcp/mcp-plan-tools.test.ts": {
     "max-lines": {
-      "max": 899,
-      "excess": 399
+      "max": 893,
+      "excess": 393
     }
   },
   "apps/api/tests/mcp/mcp-surface.test.ts": {
@@ -1815,8 +1649,8 @@
   },
   "apps/api/tests/routes/automation-engine-db.test.ts": {
     "max-lines": {
-      "max": 1060,
-      "excess": 560
+      "max": 1055,
+      "excess": 555
     }
   },
   "apps/api/tests/routes/automation-task-routing.test.ts": {
@@ -1839,8 +1673,8 @@
   },
   "apps/api/tests/routes/calendar-google-adapter-edges.test.ts": {
     "max-lines": {
-      "max": 584,
-      "excess": 84
+      "max": 548,
+      "excess": 48
     }
   },
   "apps/api/tests/routes/calendar-outbox-edges.test.ts": {
@@ -1897,8 +1731,8 @@
   },
   "apps/api/tests/routes/cycles-detail.test.ts": {
     "max-lines": {
-      "max": 552,
-      "excess": 52
+      "max": 546,
+      "excess": 46
     }
   },
   "apps/api/tests/routes/detail-aggregates.test.ts": {
@@ -1927,14 +1761,14 @@
   },
   "apps/api/tests/routes/group-d.test.ts": {
     "max-lines": {
-      "max": 1383,
-      "excess": 883
+      "max": 1381,
+      "excess": 881
     }
   },
   "apps/api/tests/routes/hub-aggregation.test.ts": {
     "max-lines": {
-      "max": 1190,
-      "excess": 690
+      "max": 1187,
+      "excess": 687
     }
   },
   "apps/api/tests/routes/inbound-mail.test.ts": {
@@ -1957,8 +1791,8 @@
   },
   "apps/api/tests/routes/initiatives-detail.test.ts": {
     "max-lines": {
-      "max": 1443,
-      "excess": 943
+      "max": 1441,
+      "excess": 941
     }
   },
   "apps/api/tests/routes/integration-reconcile-graph-appliers.test.ts": {
@@ -1997,8 +1831,8 @@
   },
   "apps/api/tests/routes/integration-sync-graph.test.ts": {
     "max-lines": {
-      "max": 636,
-      "excess": 136
+      "max": 632,
+      "excess": 132
     }
   },
   "apps/api/tests/routes/integrations-edges.test.ts": {
@@ -2009,8 +1843,8 @@
   },
   "apps/api/tests/routes/integrations-sync.test.ts": {
     "max-lines": {
-      "max": 964,
-      "excess": 464
+      "max": 958,
+      "excess": 458
     }
   },
   "apps/api/tests/routes/lattice-connection-branches.test.ts": {
@@ -2039,8 +1873,8 @@
   },
   "apps/api/tests/routes/me-athena-context.test.ts": {
     "max-lines": {
-      "max": 1199,
-      "excess": 699
+      "max": 1198,
+      "excess": 698
     }
   },
   "apps/api/tests/routes/me-athena.test.ts": {
@@ -2057,14 +1891,14 @@
   },
   "apps/api/tests/routes/object-commands.test.ts": {
     "max-lines": {
-      "max": 3490,
-      "excess": 2990
+      "max": 3485,
+      "excess": 2985
     }
   },
   "apps/api/tests/routes/personal-athena-assignments.test.ts": {
     "max-lines": {
-      "max": 974,
-      "excess": 474
+      "max": 862,
+      "excess": 362
     }
   },
   "apps/api/tests/routes/phone-inbound-call.test.ts": {
@@ -2075,8 +1909,8 @@
   },
   "apps/api/tests/routes/phone-numbers.test.ts": {
     "max-lines": {
-      "max": 581,
-      "excess": 81
+      "max": 579,
+      "excess": 79
     }
   },
   "apps/api/tests/routes/projects-detail.test.ts": {
@@ -2093,8 +1927,8 @@
   },
   "apps/api/tests/routes/publish.test.ts": {
     "max-lines": {
-      "max": 1073,
-      "excess": 573
+      "max": 913,
+      "excess": 413
     }
   },
   "apps/api/tests/routes/recurrence.test.ts": {
@@ -2105,8 +1939,8 @@
   },
   "apps/api/tests/routes/task-activity.test.ts": {
     "max-lines": {
-      "max": 794,
-      "excess": 294
+      "max": 790,
+      "excess": 290
     }
   },
   "apps/api/tests/routes/task-bearing-event-resource-access.test.ts": {
@@ -2261,8 +2095,8 @@
   },
   "apps/api/tests/work-views/query.test.ts": {
     "max-lines": {
-      "max": 1830,
-      "excess": 1330
+      "max": 1829,
+      "excess": 1329
     }
   },
   "apps/api/tests/work-views/scalar-relations.test.ts": {
@@ -2271,8 +2105,8 @@
       "excess": 2
     },
     "max-lines": {
-      "max": 543,
-      "excess": 43
+      "max": 541,
+      "excess": 41
     }
   },
   "apps/api/tests/work-views/tenant-relations.test.ts": {
@@ -2331,10 +2165,6 @@
     "complexity": {
       "max": 23,
       "excess": 11
-    },
-    "max-lines-per-function": {
-      "max": 81,
-      "excess": 1
     },
     "sonarjs/cognitive-complexity": {
       "max": 23,
@@ -2411,12 +2241,6 @@
       "excess": 151
     }
   },
-  "apps/web/src/app/(app)/calendar/calendar-comparison-controls.tsx": {
-    "max-lines-per-function": {
-      "max": 91,
-      "excess": 11
-    }
-  },
   "apps/web/src/app/(app)/calendar/calendar-schedule-model.ts": {
     "complexity": {
       "max": 13,
@@ -2453,8 +2277,8 @@
   },
   "apps/web/src/app/(app)/inbox/inbox-client.tsx": {
     "max-lines-per-function": {
-      "max": 121,
-      "excess": 41
+      "max": 106,
+      "excess": 26
     }
   },
   "apps/web/src/app/(app)/inbox/use-inbox-page.ts": {
@@ -2469,8 +2293,8 @@
       "excess": 9
     },
     "max-lines-per-function": {
-      "max": 352,
-      "excess": 272
+      "max": 348,
+      "excess": 268
     },
     "sonarjs/cognitive-complexity": {
       "max": 16,
@@ -2493,20 +2317,20 @@
   },
   "apps/web/src/app/(app)/orgs/[orgId]/initiatives/[initiativeId]/initiative-detail-client.tsx": {
     "complexity": {
-      "max": 68,
-      "excess": 56
+      "max": 66,
+      "excess": 54
     },
     "max-lines": {
-      "max": 641,
-      "excess": 141
+      "max": 624,
+      "excess": 124
     },
     "max-lines-per-function": {
-      "max": 546,
-      "excess": 466
+      "max": 519,
+      "excess": 439
     },
     "sonarjs/cognitive-complexity": {
-      "max": 21,
-      "excess": 6
+      "max": 19,
+      "excess": 4
     }
   },
   "apps/web/src/app/(app)/orgs/[orgId]/my-work/my-work-client.tsx": {
@@ -2529,26 +2353,26 @@
       "excess": 21
     },
     "max-lines-per-function": {
-      "max": 397,
-      "excess": 317
+      "max": 391,
+      "excess": 311
     }
   },
   "apps/web/src/app/(app)/orgs/[orgId]/projects/[projectId]/project-detail-client.tsx": {
     "complexity": {
-      "max": 79,
-      "excess": 67
+      "max": 78,
+      "excess": 66
     },
     "max-lines": {
-      "max": 868,
-      "excess": 368
+      "max": 867,
+      "excess": 367
     },
     "max-lines-per-function": {
-      "max": 715,
-      "excess": 635
+      "max": 703,
+      "excess": 623
     },
     "sonarjs/cognitive-complexity": {
-      "max": 38,
-      "excess": 23
+      "max": 36,
+      "excess": 21
     }
   },
   "apps/web/src/app/(app)/orgs/[orgId]/sessions/[sessionId]/page.tsx": {
@@ -2582,23 +2406,15 @@
     }
   },
   "apps/web/src/app/(app)/orgs/[orgId]/settings/work-structure/page.tsx": {
-    "complexity": {
-      "max": 15,
-      "excess": 3
-    },
     "max-lines-per-function": {
-      "max": 270,
-      "excess": 190
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 18,
-      "excess": 3
+      "max": 240,
+      "excess": 160
     }
   },
   "apps/web/src/app/(app)/orgs/[orgId]/teams/[teamId]/team-detail-client.tsx": {
     "max-lines-per-function": {
-      "max": 104,
-      "excess": 24
+      "max": 103,
+      "excess": 23
     }
   },
   "apps/web/src/app/(app)/orgs/[orgId]/teams/teams-client.tsx": {
@@ -2613,8 +2429,8 @@
   },
   "apps/web/src/app/(app)/orgs/[orgId]/triage/page.tsx": {
     "max-lines-per-function": {
-      "max": 157,
-      "excess": 77
+      "max": 156,
+      "excess": 76
     },
     "sonarjs/cognitive-complexity": {
       "max": 24,
@@ -2639,8 +2455,8 @@
   },
   "apps/web/src/app/(app)/portfolio/portfolio-client.tsx": {
     "max-lines-per-function": {
-      "max": 140,
-      "excess": 60
+      "max": 132,
+      "excess": 52
     }
   },
   "apps/web/src/app/(app)/settings/athena/lattice-section.tsx": {
@@ -2649,8 +2465,8 @@
       "excess": 11
     },
     "max-lines-per-function": {
-      "max": 239,
-      "excess": 161
+      "max": 197,
+      "excess": 117
     }
   },
   "apps/web/src/app/(app)/settings/calendar/page.tsx": {
@@ -2659,8 +2475,8 @@
       "excess": 12
     },
     "max-lines-per-function": {
-      "max": 254,
-      "excess": 174
+      "max": 241,
+      "excess": 161
     },
     "sonarjs/cognitive-complexity": {
       "max": 21,
@@ -2675,18 +2491,12 @@
   },
   "apps/web/src/app/(app)/settings/places/page.tsx": {
     "max-lines": {
-      "max": 664,
-      "excess": 164
+      "max": 656,
+      "excess": 156
     },
     "max-lines-per-function": {
       "max": 263,
-      "excess": 198
-    }
-  },
-  "apps/web/src/app/(app)/settings/profile/page.tsx": {
-    "max-lines-per-function": {
-      "max": 81,
-      "excess": 1
+      "excess": 191
     }
   },
   "apps/web/src/app/(app)/settings/work-schedule/page.tsx": {
@@ -2707,8 +2517,8 @@
   },
   "apps/web/src/app/(app)/today/use-today-actions.ts": {
     "max-lines-per-function": {
-      "max": 161,
-      "excess": 81
+      "max": 152,
+      "excess": 72
     }
   },
   "apps/web/src/app/(app)/workspaces/new/page.tsx": {
@@ -2719,50 +2529,30 @@
   },
   "apps/web/src/app/(auth)/oauth/authorize/page.tsx": {
     "complexity": {
-      "max": 23,
-      "excess": 11
+      "max": 19,
+      "excess": 7
     },
     "max-lines-per-function": {
-      "max": 201,
-      "excess": 121
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 17,
-      "excess": 2
+      "max": 195,
+      "excess": 115
     }
   },
   "apps/web/src/app/(auth)/recover/page.tsx": {
     "max-lines-per-function": {
-      "max": 178,
-      "excess": 98
+      "max": 172,
+      "excess": 92
     }
   },
   "apps/web/src/app/(auth)/sign-in/sign-in-client.tsx": {
     "max-lines-per-function": {
-      "max": 159,
-      "excess": 79
+      "max": 150,
+      "excess": 70
     }
   },
   "apps/web/src/app/(auth)/sign-up/sign-up-client.tsx": {
     "max-lines-per-function": {
-      "max": 200,
-      "excess": 120
-    }
-  },
-  "apps/web/src/app/onboarding/page.tsx": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
-    },
-    "max-lines-per-function": {
-      "max": 197,
-      "excess": 117
-    }
-  },
-  "apps/web/src/components/account-menu.tsx": {
-    "max-lines-per-function": {
-      "max": 84,
-      "excess": 4
+      "max": 99,
+      "excess": 19
     }
   },
   "apps/web/src/components/actions/entity-navigation-actions.ts": {
@@ -2858,17 +2648,9 @@
     }
   },
   "apps/web/src/components/agents/activity-item.tsx": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
-    },
     "max-lines-per-function": {
-      "max": 102,
-      "excess": 22
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 16,
-      "excess": 1
+      "max": 93,
+      "excess": 13
     }
   },
   "apps/web/src/components/agents/session-sidebar.tsx": {
@@ -2879,28 +2661,22 @@
   },
   "apps/web/src/components/app-shell-frame.tsx": {
     "complexity": {
-      "max": 23,
+      "max": 21,
       "excess": 11
     },
     "max-lines": {
-      "max": 689,
-      "excess": 189
+      "max": 685,
+      "excess": 185
     },
     "max-lines-per-function": {
-      "max": 175,
-      "excess": 134
+      "max": 165,
+      "excess": 120
     }
   },
   "apps/web/src/components/athena/athena-panel-provider.tsx": {
     "max-lines-per-function": {
       "max": 101,
       "excess": 21
-    }
-  },
-  "apps/web/src/components/athena/athena-workspace.tsx": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
     }
   },
   "apps/web/src/components/athena/elicitation-card.tsx": {
@@ -2919,12 +2695,12 @@
       "excess": 17
     },
     "max-lines": {
-      "max": 637,
-      "excess": 137
+      "max": 633,
+      "excess": 133
     },
     "max-lines-per-function": {
-      "max": 162,
-      "excess": 82
+      "max": 155,
+      "excess": 75
     },
     "sonarjs/cognitive-complexity": {
       "max": 24,
@@ -2943,8 +2719,8 @@
   },
   "apps/web/src/components/athena/mail-attach-dialog.tsx": {
     "max-lines-per-function": {
-      "max": 169,
-      "excess": 89
+      "max": 162,
+      "excess": 82
     }
   },
   "apps/web/src/components/athena/mail-message-view.tsx": {
@@ -2959,8 +2735,8 @@
       "excess": 1
     },
     "max-lines": {
-      "max": 530,
-      "excess": 30
+      "max": 516,
+      "excess": 16
     },
     "max-lines-per-function": {
       "max": 352,
@@ -2985,12 +2761,12 @@
       "excess": 18
     },
     "max-lines": {
-      "max": 696,
-      "excess": 196
+      "max": 694,
+      "excess": 194
     },
     "max-lines-per-function": {
-      "max": 438,
-      "excess": 522
+      "max": 436,
+      "excess": 518
     },
     "sonarjs/cognitive-complexity": {
       "max": 27,
@@ -3005,8 +2781,8 @@
   },
   "apps/web/src/components/billing/billing-recovery.tsx": {
     "max-lines-per-function": {
-      "max": 103,
-      "excess": 23
+      "max": 102,
+      "excess": 22
     }
   },
   "apps/web/src/components/calendar/calendar-actions.ts": {
@@ -3027,8 +2803,8 @@
   },
   "apps/web/src/components/calendar/calendar-timezone-dialog.tsx": {
     "max-lines-per-function": {
-      "max": 243,
-      "excess": 163
+      "max": 241,
+      "excess": 161
     }
   },
   "apps/web/src/components/calendar/create-block-form.tsx": {
@@ -3036,13 +2812,9 @@
       "max": 41,
       "excess": 35
     },
-    "max-lines": {
-      "max": 506,
-      "excess": 6
-    },
     "max-lines-per-function": {
-      "max": 424,
-      "excess": 344
+      "max": 389,
+      "excess": 309
     },
     "sonarjs/cognitive-complexity": {
       "max": 28,
@@ -3055,8 +2827,8 @@
       "excess": 3
     },
     "max-lines-per-function": {
-      "max": 202,
-      "excess": 122
+      "max": 193,
+      "excess": 113
     }
   },
   "apps/web/src/components/calendar/item-drawer/linked-task-row.tsx": {
@@ -3111,20 +2883,12 @@
   },
   "apps/web/src/components/canvas/canvas-properties-editor.tsx": {
     "complexity": {
-      "max": 57,
-      "excess": 46
-    },
-    "max-lines": {
-      "max": 778,
-      "excess": 278
+      "max": 18,
+      "excess": 6
     },
     "max-lines-per-function": {
-      "max": 583,
-      "excess": 507
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 50,
-      "excess": 35
+      "max": 133,
+      "excess": 53
     }
   },
   "apps/web/src/components/canvas/canvas-retained-snapshots.ts": {
@@ -3153,18 +2917,12 @@
       "excess": 9
     },
     "max-lines-per-function": {
-      "max": 360,
-      "excess": 288
+      "max": 345,
+      "excess": 273
     },
     "sonarjs/cognitive-complexity": {
       "max": 16,
       "excess": 1
-    }
-  },
-  "apps/web/src/components/canvas/dependency-edge.tsx": {
-    "max-lines-per-function": {
-      "max": 90,
-      "excess": 10
     }
   },
   "apps/web/src/components/canvas/graph-annotate.ts": {
@@ -3215,16 +2973,12 @@
   },
   "apps/web/src/components/canvas/project-node.tsx": {
     "complexity": {
-      "max": 17,
-      "excess": 5
+      "max": 13,
+      "excess": 1
     },
     "max-lines-per-function": {
-      "max": 156,
-      "excess": 76
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 18,
-      "excess": 3
+      "max": 154,
+      "excess": 74
     }
   },
   "apps/web/src/components/canvas/task-graph-panel.tsx": {
@@ -3233,12 +2987,12 @@
       "excess": 9
     },
     "max-lines": {
-      "max": 693,
-      "excess": 193
+      "max": 683,
+      "excess": 183
     },
     "max-lines-per-function": {
-      "max": 608,
-      "excess": 528
+      "max": 596,
+      "excess": 516
     }
   },
   "apps/web/src/components/canvas/task-hierarchy-layout.ts": {
@@ -3261,16 +3015,16 @@
   },
   "apps/web/src/components/canvas/task-node.tsx": {
     "complexity": {
-      "max": 24,
-      "excess": 12
+      "max": 17,
+      "excess": 5
     },
     "max-lines-per-function": {
-      "max": 153,
-      "excess": 73
+      "max": 149,
+      "excess": 69
     },
     "sonarjs/cognitive-complexity": {
-      "max": 31,
-      "excess": 16
+      "max": 24,
+      "excess": 9
     }
   },
   "apps/web/src/components/canvas/use-canvas-command-history.ts": {
@@ -3279,8 +3033,8 @@
       "excess": 6
     },
     "max-lines-per-function": {
-      "max": 166,
-      "excess": 87
+      "max": 155,
+      "excess": 76
     }
   },
   "apps/web/src/components/canvas/use-canvas-relation-drop-target.ts": {
@@ -3319,8 +3073,8 @@
       "excess": 20
     },
     "max-lines-per-function": {
-      "max": 291,
-      "excess": 211
+      "max": 289,
+      "excess": 209
     },
     "sonarjs/cognitive-complexity": {
       "max": 24,
@@ -3329,28 +3083,18 @@
   },
   "apps/web/src/components/command-palette/use-capability-items.ts": {
     "max-lines-per-function": {
-      "max": 105,
-      "excess": 25
+      "max": 97,
+      "excess": 17
     }
   },
   "apps/web/src/components/composer/composer-shell.tsx": {
     "complexity": {
-      "max": 30,
-      "excess": 18
+      "max": 25,
+      "excess": 13
     },
     "max-lines-per-function": {
-      "max": 222,
-      "excess": 142
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 16,
-      "excess": 1
-    }
-  },
-  "apps/web/src/components/composer/template-menu.tsx": {
-    "complexity": {
-      "max": 15,
-      "excess": 3
+      "max": 218,
+      "excess": 138
     }
   },
   "apps/web/src/components/context-menu/object-context-menu.tsx": {
@@ -3385,12 +3129,6 @@
       "excess": 44
     }
   },
-  "apps/web/src/components/cycles/carryover-row.tsx": {
-    "max-lines-per-function": {
-      "max": 87,
-      "excess": 7
-    }
-  },
   "apps/web/src/components/cycles/close-cycle-dialog.tsx": {
     "max-lines-per-function": {
       "max": 81,
@@ -3399,8 +3137,8 @@
   },
   "apps/web/src/components/cycles/create-cycle.tsx": {
     "max-lines-per-function": {
-      "max": 174,
-      "excess": 94
+      "max": 171,
+      "excess": 91
     }
   },
   "apps/web/src/components/dnd/use-relation-drop-target.ts": {
@@ -3437,34 +3175,34 @@
   },
   "apps/web/src/components/editor/document-figure-node-view.tsx": {
     "max-lines-per-function": {
-      "max": 125,
-      "excess": 45
+      "max": 119,
+      "excess": 39
     }
   },
   "apps/web/src/components/editor/editable-title.tsx": {
     "max-lines-per-function": {
-      "max": 122,
-      "excess": 42
+      "max": 116,
+      "excess": 36
     }
   },
   "apps/web/src/components/editor/freeform-text.tsx": {
     "complexity": {
-      "max": 23,
-      "excess": 20
+      "max": 20,
+      "excess": 8
     },
     "max-lines": {
-      "max": 633,
-      "excess": 133
+      "max": 594,
+      "excess": 94
     },
     "max-lines-per-function": {
-      "max": 387,
-      "excess": 324
+      "max": 376,
+      "excess": 323
     }
   },
   "apps/web/src/components/editor/markdown-clipboard.ts": {
     "complexity": {
       "max": 25,
-      "excess": 17
+      "excess": 15
     },
     "sonarjs/cognitive-complexity": {
       "max": 34,
@@ -3473,8 +3211,8 @@
   },
   "apps/web/src/components/editor/render-markdown-tokens.tsx": {
     "complexity": {
-      "max": 19,
-      "excess": 12
+      "max": 18,
+      "excess": 11
     }
   },
   "apps/web/src/components/editor/suggestion-plugin.ts": {
@@ -3507,18 +3245,12 @@
   },
   "apps/web/src/components/entity-detail/resources-tab.tsx": {
     "complexity": {
-      "max": 20,
-      "excess": 8
+      "max": 15,
+      "excess": 3
     },
     "max-lines-per-function": {
-      "max": 210,
-      "excess": 130
-    }
-  },
-  "apps/web/src/components/entity-detail/updates-panel.tsx": {
-    "max-lines-per-function": {
-      "max": 103,
-      "excess": 23
+      "max": 84,
+      "excess": 4
     }
   },
   "apps/web/src/components/entity-display/entity-icon-picker-loaded.tsx": {
@@ -3553,8 +3285,8 @@
       "excess": 5
     },
     "max-lines-per-function": {
-      "max": 244,
-      "excess": 164
+      "max": 238,
+      "excess": 158
     }
   },
   "apps/web/src/components/initiatives/initiative-actions.ts": {
@@ -3571,12 +3303,12 @@
   },
   "apps/web/src/components/initiatives/initiative-hierarchy-picker-overlay.tsx": {
     "complexity": {
-      "max": 30,
-      "excess": 22
+      "max": 29,
+      "excess": 21
     },
     "max-lines-per-function": {
-      "max": 276,
-      "excess": 196
+      "max": 274,
+      "excess": 194
     },
     "sonarjs/cognitive-complexity": {
       "max": 35,
@@ -3607,8 +3339,8 @@
       "excess": 7
     },
     "max-lines-per-function": {
-      "max": 141,
-      "excess": 61
+      "max": 134,
+      "excess": 54
     },
     "sonarjs/cognitive-complexity": {
       "max": 19,
@@ -3617,48 +3349,22 @@
   },
   "apps/web/src/components/library/library-client.tsx": {
     "complexity": {
-      "max": 47,
-      "excess": 35
-    },
-    "max-lines": {
-      "max": 506,
-      "excess": 6
+      "max": 29,
+      "excess": 19
     },
     "max-lines-per-function": {
-      "max": 433,
-      "excess": 353
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 66,
-      "excess": 51
-    }
-  },
-  "apps/web/src/components/library/resource-detail-panel.tsx": {
-    "complexity": {
-      "max": 18,
-      "excess": 6
-    },
-    "max-lines-per-function": {
-      "max": 152,
-      "excess": 72
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 27,
-      "excess": 12
+      "max": 229,
+      "excess": 149
     }
   },
   "apps/web/src/components/mentions/mention-hovercard.tsx": {
     "complexity": {
-      "max": 35,
-      "excess": 23
-    },
-    "max-lines-per-function": {
-      "max": 85,
-      "excess": 5
+      "max": 29,
+      "excess": 17
     },
     "sonarjs/cognitive-complexity": {
-      "max": 23,
-      "excess": 8
+      "max": 20,
+      "excess": 5
     }
   },
   "apps/web/src/components/mentions/mention-menu.tsx": {
@@ -3709,44 +3415,34 @@
   },
   "apps/web/src/components/people/add-person-dialog.tsx": {
     "max-lines-per-function": {
-      "max": 87,
-      "excess": 7
-    }
-  },
-  "apps/web/src/components/people/people-list.tsx": {
-    "max-lines-per-function": {
       "max": 86,
       "excess": 6
     }
   },
   "apps/web/src/components/people/person-profile.tsx": {
     "max-lines-per-function": {
-      "max": 145,
-      "excess": 65
+      "max": 119,
+      "excess": 39
     }
   },
   "apps/web/src/components/pickers/label-picker-overlay.tsx": {
     "complexity": {
-      "max": 16,
-      "excess": 4
+      "max": 15,
+      "excess": 3
     },
     "max-lines-per-function": {
-      "max": 162,
-      "excess": 82
+      "max": 149,
+      "excess": 69
     }
   },
   "apps/web/src/components/pickers/relation-target-picker-overlay.tsx": {
     "complexity": {
-      "max": 23,
-      "excess": 16
+      "max": 20,
+      "excess": 13
     },
     "max-lines-per-function": {
-      "max": 250,
-      "excess": 170
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 17,
-      "excess": 2
+      "max": 245,
+      "excess": 165
     }
   },
   "apps/web/src/components/pickers/use-composer-options.ts": {
@@ -3765,26 +3461,20 @@
       "excess": 3
     },
     "max-lines-per-function": {
-      "max": 230,
-      "excess": 150
-    }
-  },
-  "apps/web/src/components/programs/flow-metrics.ts": {
-    "sonarjs/cognitive-complexity": {
-      "max": 19,
-      "excess": 4
+      "max": 221,
+      "excess": 141
     }
   },
   "apps/web/src/components/programs/program-projects-panel.tsx": {
     "max-lines-per-function": {
-      "max": 123,
-      "excess": 43
+      "max": 105,
+      "excess": 25
     }
   },
   "apps/web/src/components/programs/program-work-view.tsx": {
     "max-lines-per-function": {
-      "max": 197,
-      "excess": 117
+      "max": 179,
+      "excess": 99
     }
   },
   "apps/web/src/components/project-detail/milestone-tasks.tsx": {
@@ -3817,14 +3507,14 @@
       "excess": 9
     },
     "max-lines-per-function": {
-      "max": 285,
-      "excess": 213
+      "max": 275,
+      "excess": 204
     }
   },
   "apps/web/src/components/projects/project-catalog.ts": {
     "max-lines-per-function": {
-      "max": 91,
-      "excess": 11
+      "max": 90,
+      "excess": 10
     }
   },
   "apps/web/src/components/projects/project-form-pickers.tsx": {
@@ -3852,45 +3542,35 @@
   "apps/web/src/components/publishing/address-rows.tsx": {
     "complexity": {
       "max": 22,
-      "excess": 14
+      "excess": 13
     },
     "max-lines-per-function": {
       "max": 177,
-      "excess": 120
+      "excess": 111
     },
     "sonarjs/cognitive-complexity": {
       "max": 24,
       "excess": 9
     }
   },
-  "apps/web/src/components/publishing/brief-document.tsx": {
-    "max-lines-per-function": {
-      "max": 81,
-      "excess": 1
-    }
-  },
   "apps/web/src/components/publishing/publish-action.tsx": {
     "complexity": {
-      "max": 27,
-      "excess": 15
+      "max": 19,
+      "excess": 7
     },
     "max-lines-per-function": {
-      "max": 207,
-      "excess": 127
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 25,
-      "excess": 10
+      "max": 172,
+      "excess": 92
     }
   },
   "apps/web/src/components/publishing/publishing-settings.tsx": {
     "complexity": {
-      "max": 20,
-      "excess": 8
+      "max": 18,
+      "excess": 6
     },
     "max-lines-per-function": {
-      "max": 162,
-      "excess": 82
+      "max": 142,
+      "excess": 62
     }
   },
   "apps/web/src/components/pwa/offline-write.ts": {
@@ -3933,32 +3613,26 @@
       "excess": 4
     }
   },
-  "apps/web/src/components/recovery-nudge-banner.tsx": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
-    }
-  },
   "apps/web/src/components/recurrence/plan-work-for-event-form.tsx": {
     "complexity": {
       "max": 19,
       "excess": 7
     },
     "max-lines-per-function": {
-      "max": 134,
-      "excess": 54
+      "max": 125,
+      "excess": 45
     }
   },
   "apps/web/src/components/recurrence/repeat-project-dialog.tsx": {
     "max-lines-per-function": {
-      "max": 156,
-      "excess": 76
+      "max": 139,
+      "excess": 59
     }
   },
   "apps/web/src/components/recurrence/repeat-task-control.tsx": {
     "max-lines-per-function": {
-      "max": 140,
-      "excess": 60
+      "max": 104,
+      "excess": 24
     }
   },
   "apps/web/src/components/scheduling-plan/evening-review.tsx": {
@@ -3999,24 +3673,18 @@
   },
   "apps/web/src/components/scheduling/scheduling-all-day-lane.tsx": {
     "complexity": {
-      "max": 15,
-      "excess": 3
+      "max": 13,
+      "excess": 1
     },
     "max-lines-per-function": {
-      "max": 122,
-      "excess": 42
+      "max": 108,
+      "excess": 28
     }
   },
   "apps/web/src/components/scheduling/scheduling-all-day-pointer-session.ts": {
     "max-lines-per-function": {
       "max": 137,
       "excess": 57
-    }
-  },
-  "apps/web/src/components/scheduling/scheduling-canvas-header.tsx": {
-    "max-lines-per-function": {
-      "max": 88,
-      "excess": 10
     }
   },
   "apps/web/src/components/scheduling/scheduling-canvas-notice.tsx": {
@@ -4163,20 +3831,12 @@
   },
   "apps/web/src/components/search/search-client.tsx": {
     "complexity": {
-      "max": 56,
-      "excess": 44
-    },
-    "max-lines": {
-      "max": 645,
-      "excess": 145
+      "max": 17,
+      "excess": 5
     },
     "max-lines-per-function": {
-      "max": 420,
-      "excess": 340
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 31,
-      "excess": 16
+      "max": 169,
+      "excess": 89
     }
   },
   "apps/web/src/components/search/search-url-state.ts": {
@@ -4231,32 +3891,28 @@
   },
   "apps/web/src/components/settings/billing-discounts-section.tsx": {
     "complexity": {
-      "max": 42,
-      "excess": 30
+      "max": 41,
+      "excess": 29
     },
     "max-lines-per-function": {
-      "max": 352,
-      "excess": 272
+      "max": 350,
+      "excess": 270
     },
     "sonarjs/cognitive-complexity": {
-      "max": 34,
-      "excess": 19
+      "max": 33,
+      "excess": 18
     }
   },
   "apps/web/src/components/settings/billing-settings.tsx": {
     "complexity": {
-      "max": 21,
-      "excess": 9
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 17,
-      "excess": 2
+      "max": 20,
+      "excess": 8
     }
   },
   "apps/web/src/components/settings/connected-accounts-tab.tsx": {
     "max-lines-per-function": {
-      "max": 119,
-      "excess": 39
+      "max": 107,
+      "excess": 27
     }
   },
   "apps/web/src/components/settings/connected-apps-tab.tsx": {
@@ -4266,23 +3922,15 @@
     }
   },
   "apps/web/src/components/settings/contact-points-section.tsx": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
-    },
     "max-lines-per-function": {
-      "max": 190,
-      "excess": 145
+      "max": 175,
+      "excess": 115
     }
   },
   "apps/web/src/components/settings/danger-zone-tab.tsx": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
-    },
     "max-lines-per-function": {
-      "max": 118,
-      "excess": 38
+      "max": 117,
+      "excess": 37
     }
   },
   "apps/web/src/components/settings/delete-account-dialog.tsx": {
@@ -4297,14 +3945,14 @@
       "excess": 1
     },
     "max-lines-per-function": {
-      "max": 94,
-      "excess": 14
+      "max": 92,
+      "excess": 12
     }
   },
   "apps/web/src/components/settings/export-request-form.tsx": {
     "max-lines-per-function": {
-      "max": 114,
-      "excess": 34
+      "max": 110,
+      "excess": 30
     }
   },
   "apps/web/src/components/settings/google-calendar-settings.tsx": {
@@ -4313,12 +3961,12 @@
       "excess": 24
     },
     "max-lines": {
-      "max": 598,
-      "excess": 98
+      "max": 593,
+      "excess": 93
     },
     "max-lines-per-function": {
-      "max": 272,
-      "excess": 230
+      "max": 270,
+      "excess": 228
     },
     "sonarjs/cognitive-complexity": {
       "max": 17,
@@ -4337,8 +3985,8 @@
       "excess": 10
     },
     "max-lines-per-function": {
-      "max": 254,
-      "excess": 174
+      "max": 248,
+      "excess": 168
     },
     "sonarjs/cognitive-complexity": {
       "max": 23,
@@ -4371,12 +4019,12 @@
       "excess": 11
     },
     "max-lines": {
-      "max": 557,
-      "excess": 57
+      "max": 556,
+      "excess": 56
     },
     "max-lines-per-function": {
       "max": 210,
-      "excess": 262
+      "excess": 260
     },
     "sonarjs/cognitive-complexity": {
       "max": 31,
@@ -4395,8 +4043,8 @@
   },
   "apps/web/src/components/settings/notification-preferences-section.tsx": {
     "max-lines-per-function": {
-      "max": 195,
-      "excess": 115
+      "max": 188,
+      "excess": 108
     }
   },
   "apps/web/src/components/settings/notion/notion-mirror-panel.tsx": {
@@ -4425,8 +4073,8 @@
       "excess": 8
     },
     "max-lines-per-function": {
-      "max": 271,
-      "excess": 191
+      "max": 251,
+      "excess": 171
     },
     "sonarjs/cognitive-complexity": {
       "max": 25,
@@ -4441,14 +4089,14 @@
   },
   "apps/web/src/components/settings/passkeys-section.tsx": {
     "max-lines-per-function": {
-      "max": 95,
-      "excess": 17
+      "max": 82,
+      "excess": 2
     }
   },
   "apps/web/src/components/settings/recovery-codes-dialog.tsx": {
     "max-lines-per-function": {
-      "max": 124,
-      "excess": 44
+      "max": 119,
+      "excess": 39
     }
   },
   "apps/web/src/components/settings/sessions-section.tsx": {
@@ -4483,8 +4131,8 @@
   },
   "apps/web/src/components/settings/settings-shell.tsx": {
     "max-lines-per-function": {
-      "max": 119,
-      "excess": 39
+      "max": 116,
+      "excess": 36
     }
   },
   "apps/web/src/components/settings/use-can-manage-org.ts": {
@@ -4495,8 +4143,8 @@
   },
   "apps/web/src/components/settings/use-connections-controller.ts": {
     "max-lines-per-function": {
-      "max": 144,
-      "excess": 64
+      "max": 140,
+      "excess": 60
     }
   },
   "apps/web/src/components/settings/use-gtasks-controller.ts": {
@@ -4507,8 +4155,8 @@
   },
   "apps/web/src/components/settings/use-integrations-data.ts": {
     "max-lines-per-function": {
-      "max": 364,
-      "excess": 284
+      "max": 358,
+      "excess": 278
     }
   },
   "apps/web/src/components/settings/use-members-mutations.ts": {
@@ -4529,18 +4177,18 @@
       "excess": 1
     },
     "max-lines-per-function": {
-      "max": 126,
-      "excess": 46
+      "max": 125,
+      "excess": 45
     }
   },
   "apps/web/src/components/statuses/status-entity-section.tsx": {
     "complexity": {
-      "max": 16,
-      "excess": 4
+      "max": 13,
+      "excess": 1
     },
     "max-lines-per-function": {
-      "max": 116,
-      "excess": 36
+      "max": 94,
+      "excess": 14
     }
   },
   "apps/web/src/components/statuses/status-settings-row.tsx": {
@@ -4559,8 +4207,8 @@
       "excess": 1
     },
     "max-lines-per-function": {
-      "max": 109,
-      "excess": 29
+      "max": 108,
+      "excess": 28
     }
   },
   "apps/web/src/components/stream/stream-event-line.tsx": {
@@ -4571,8 +4219,8 @@
   },
   "apps/web/src/components/stream/stream-meta.ts": {
     "complexity": {
-      "max": 26,
-      "excess": 24
+      "max": 24,
+      "excess": 22
     }
   },
   "apps/web/src/components/stream/stream-view.tsx": {
@@ -4581,8 +4229,8 @@
       "excess": 5
     },
     "max-lines-per-function": {
-      "max": 152,
-      "excess": 72
+      "max": 150,
+      "excess": 70
     },
     "sonarjs/cognitive-complexity": {
       "max": 21,
@@ -4603,8 +4251,8 @@
   },
   "apps/web/src/components/task-detail/task-activity-feed.tsx": {
     "max-lines-per-function": {
-      "max": 89,
-      "excess": 9
+      "max": 83,
+      "excess": 3
     }
   },
   "apps/web/src/components/tasks/create-task.tsx": {
@@ -4613,12 +4261,12 @@
       "excess": 32
     },
     "max-lines": {
-      "max": 596,
-      "excess": 96
+      "max": 589,
+      "excess": 89
     },
     "max-lines-per-function": {
-      "max": 393,
-      "excess": 327
+      "max": 385,
+      "excess": 319
     }
   },
   "apps/web/src/components/tasks/task-actions.ts": {
@@ -4645,8 +4293,8 @@
   },
   "apps/web/src/components/tasks/task-hierarchy-picker-overlay.tsx": {
     "max-lines-per-function": {
-      "max": 115,
-      "excess": 35
+      "max": 113,
+      "excess": 33
     }
   },
   "apps/web/src/components/tasks/task-relation-port.ts": {
@@ -4675,8 +4323,8 @@
       "excess": 1
     },
     "max-lines-per-function": {
-      "max": 159,
-      "excess": 79
+      "max": 121,
+      "excess": 41
     }
   },
   "apps/web/src/components/teams/team-card.tsx": {
@@ -4689,12 +4337,6 @@
     "max-lines-per-function": {
       "max": 92,
       "excess": 12
-    }
-  },
-  "apps/web/src/components/teams/team-picker.tsx": {
-    "complexity": {
-      "max": 14,
-      "excess": 2
     }
   },
   "apps/web/src/components/templates/template-editor.tsx": {
@@ -4715,16 +4357,16 @@
   },
   "apps/web/src/components/time-tracking/focus-immersive.tsx": {
     "complexity": {
-      "max": 26,
-      "excess": 14
+      "max": 24,
+      "excess": 12
     },
     "max-lines-per-function": {
-      "max": 161,
-      "excess": 81
+      "max": 157,
+      "excess": 77
     },
     "sonarjs/cognitive-complexity": {
-      "max": 26,
-      "excess": 11
+      "max": 23,
+      "excess": 8
     }
   },
   "apps/web/src/components/time-tracking/focus-panel.tsx": {
@@ -4747,8 +4389,8 @@
       "excess": 5
     },
     "max-lines-per-function": {
-      "max": 203,
-      "excess": 123
+      "max": 182,
+      "excess": 102
     }
   },
   "apps/web/src/components/time-tracking/focus-task-context.tsx": {
@@ -4779,12 +4421,12 @@
       "excess": 29
     },
     "max-lines": {
-      "max": 884,
-      "excess": 384
+      "max": 876,
+      "excess": 376
     },
     "max-lines-per-function": {
       "max": 250,
-      "excess": 243
+      "excess": 231
     }
   },
   "apps/web/src/components/time-tracking/time-record-dialog.tsx": {
@@ -4793,8 +4435,8 @@
       "excess": 1
     },
     "max-lines-per-function": {
-      "max": 314,
-      "excess": 240
+      "max": 310,
+      "excess": 236
     }
   },
   "apps/web/src/components/time-tracking/time-review-state.ts": {
@@ -4811,8 +4453,8 @@
   },
   "apps/web/src/components/time-tracking/time-share-panel.tsx": {
     "max-lines-per-function": {
-      "max": 143,
-      "excess": 63
+      "max": 129,
+      "excess": 49
     }
   },
   "apps/web/src/components/time-tracking/use-focus-task.ts": {
@@ -4829,8 +4471,8 @@
   },
   "apps/web/src/components/timeline/timeline-bar.tsx": {
     "max-lines-per-function": {
-      "max": 132,
-      "excess": 52
+      "max": 83,
+      "excess": 3
     }
   },
   "apps/web/src/components/timeline/timeline-canvas.tsx": {
@@ -4839,12 +4481,12 @@
       "excess": 2
     },
     "max-lines": {
-      "max": 640,
-      "excess": 140
+      "max": 607,
+      "excess": 107
     },
     "max-lines-per-function": {
-      "max": 445,
-      "excess": 365
+      "max": 398,
+      "excess": 318
     }
   },
   "apps/web/src/components/timeline/use-timeline-drag.ts": {
@@ -4859,8 +4501,8 @@
       "excess": 6
     },
     "max-lines-per-function": {
-      "max": 106,
-      "excess": 26
+      "max": 104,
+      "excess": 24
     }
   },
   "apps/web/src/components/today/focus-card.tsx": {
@@ -4871,8 +4513,8 @@
   },
   "apps/web/src/components/today/suggested-tasks.tsx": {
     "max-lines-per-function": {
-      "max": 102,
-      "excess": 22
+      "max": 101,
+      "excess": 21
     }
   },
   "apps/web/src/components/today/today-prompt.tsx": {
@@ -4893,46 +4535,34 @@
   },
   "apps/web/src/components/triage/triage-actions.tsx": {
     "max-lines-per-function": {
-      "max": 104,
-      "excess": 24
+      "max": 88,
+      "excess": 8
     }
   },
   "apps/web/src/components/triage/triage-row.tsx": {
     "max-lines-per-function": {
-      "max": 184,
-      "excess": 104
-    }
-  },
-  "apps/web/src/components/views/apply-view.ts": {
-    "complexity": {
-      "max": 18,
-      "excess": 6
+      "max": 168,
+      "excess": 88
     }
   },
   "apps/web/src/components/views/filter-toolbar.tsx": {
     "complexity": {
-      "max": 26,
-      "excess": 14
+      "max": 25,
+      "excess": 13
     },
     "max-lines-per-function": {
       "max": 131,
       "excess": 51
     },
     "sonarjs/cognitive-complexity": {
-      "max": 25,
-      "excess": 10
+      "max": 23,
+      "excess": 8
     }
   },
   "apps/web/src/components/views/save-view-composer.tsx": {
     "max-lines-per-function": {
-      "max": 99,
-      "excess": 19
-    }
-  },
-  "apps/web/src/components/views/task-catalog.ts": {
-    "max-lines-per-function": {
-      "max": 81,
-      "excess": 1
+      "max": 85,
+      "excess": 5
     }
   },
   "apps/web/src/components/views/task-table.tsx": {
@@ -4955,8 +4585,8 @@
   },
   "apps/web/src/components/work-location/occurrence-editor-dialog.tsx": {
     "max-lines-per-function": {
-      "max": 118,
-      "excess": 38
+      "max": 99,
+      "excess": 19
     }
   },
   "apps/web/src/components/work-location/schedule-editor-dialog.tsx": {
@@ -4965,8 +4595,8 @@
       "excess": 27
     },
     "max-lines-per-function": {
-      "max": 248,
-      "excess": 168
+      "max": 233,
+      "excess": 153
     }
   },
   "apps/web/src/components/work-location/use-work-location-calendar-composition.tsx": {
@@ -4985,8 +4615,8 @@
       "excess": 5
     },
     "max-lines": {
-      "max": 812,
-      "excess": 312
+      "max": 804,
+      "excess": 304
     },
     "max-lines-per-function": {
       "max": 363,
@@ -5009,12 +4639,12 @@
   },
   "apps/web/src/components/work-location/work-schedule-editor-dialog.tsx": {
     "max-lines": {
-      "max": 697,
-      "excess": 197
+      "max": 685,
+      "excess": 185
     },
     "max-lines-per-function": {
-      "max": 343,
-      "excess": 336
+      "max": 308,
+      "excess": 249
     }
   },
   "apps/web/src/components/work-views/display-control-panel.tsx": {
@@ -5065,24 +4695,18 @@
       "excess": 5
     },
     "max-lines": {
-      "max": 586,
-      "excess": 86
+      "max": 584,
+      "excess": 84
     },
     "max-lines-per-function": {
-      "max": 303,
-      "excess": 336
+      "max": 302,
+      "excess": 333
     }
   },
   "apps/web/src/components/work-views/work-cards.tsx": {
     "max-lines-per-function": {
       "max": 128,
       "excess": 55
-    }
-  },
-  "apps/web/src/components/work-views/work-list-columns.tsx": {
-    "max-lines": {
-      "max": 512,
-      "excess": 12
     }
   },
   "apps/web/src/components/work-views/work-list.tsx": {
@@ -5105,8 +4729,8 @@
       "excess": 26
     },
     "max-lines": {
-      "max": 682,
-      "excess": 182
+      "max": 673,
+      "excess": 173
     },
     "max-lines-per-function": {
       "max": 420,
@@ -5133,16 +4757,12 @@
   },
   "apps/web/src/lib/actions/registry.ts": {
     "complexity": {
-      "max": 29,
-      "excess": 24
+      "max": 21,
+      "excess": 9
     },
     "max-lines-per-function": {
-      "max": 165,
-      "excess": 85
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 18,
-      "excess": 4
+      "max": 98,
+      "excess": 18
     }
   },
   "apps/web/src/lib/athena/api-adapter.ts": {
@@ -5165,16 +4785,6 @@
     "max-lines": {
       "max": 504,
       "excess": 4
-    }
-  },
-  "apps/web/src/lib/fetch-project-detail.ts": {
-    "complexity": {
-      "max": 23,
-      "excess": 11
-    },
-    "max-lines-per-function": {
-      "max": 124,
-      "excess": 83
     }
   },
   "apps/web/src/lib/interactions/navigation.tsx": {
@@ -5241,8 +4851,8 @@
   },
   "apps/web/src/lib/use-initiative-mutations.ts": {
     "complexity": {
-      "max": 15,
-      "excess": 3
+      "max": 14,
+      "excess": 2
     },
     "max-lines-per-function": {
       "max": 135,
@@ -5257,16 +4867,6 @@
     "max-lines-per-function": {
       "max": 192,
       "excess": 112
-    }
-  },
-  "apps/web/src/lib/use-project-detail-page.ts": {
-    "complexity": {
-      "max": 33,
-      "excess": 21
-    },
-    "max-lines-per-function": {
-      "max": 99,
-      "excess": 19
     }
   },
   "apps/web/src/lib/use-project-mutations.ts": {
@@ -5297,8 +4897,8 @@
   },
   "apps/web/src/lib/use-task-mutations.ts": {
     "max-lines-per-function": {
-      "max": 285,
-      "excess": 205
+      "max": 281,
+      "excess": 201
     }
   },
   "apps/web/src/lib/use-triage.ts": {
@@ -5333,8 +4933,8 @@
   },
   "apps/web/tests/calendar/calendar-item-drawer.test.tsx": {
     "max-lines": {
-      "max": 703,
-      "excess": 203
+      "max": 702,
+      "excess": 202
     }
   },
   "apps/web/tests/calendar/calendar-scheduling-surface.test.tsx": {
@@ -5367,8 +4967,8 @@
       "excess": 7
     },
     "max-lines": {
-      "max": 887,
-      "excess": 387
+      "max": 856,
+      "excess": 356
     }
   },
   "apps/web/tests/composers/create-task.test.tsx": {
@@ -5377,8 +4977,8 @@
       "excess": 3
     },
     "max-lines": {
-      "max": 1123,
-      "excess": 623
+      "max": 1064,
+      "excess": 564
     }
   },
   "apps/web/tests/create-object/create-object-provider.test.tsx": {
@@ -5387,8 +4987,8 @@
       "excess": 10
     },
     "max-lines": {
-      "max": 806,
-      "excess": 306
+      "max": 801,
+      "excess": 301
     }
   },
   "apps/web/tests/create-object/launcher-source-policy.test.ts": {
@@ -5509,8 +5109,8 @@
   },
   "domains/athena/src/contracts/agent.ts": {
     "max-lines": {
-      "max": 599,
-      "excess": 99
+      "max": 594,
+      "excess": 94
     }
   },
   "domains/athena/src/conversation-terms.ts": {
@@ -5529,12 +5129,6 @@
     "complexity": {
       "max": 13,
       "excess": 1
-    }
-  },
-  "domains/athena/src/task-expansion/service.ts": {
-    "complexity": {
-      "max": 25,
-      "excess": 13
     }
   },
   "domains/athena/src/turn/model-backend.ts": {
@@ -5571,14 +5165,14 @@
   },
   "domains/billing/src/adapters/in-memory.ts": {
     "complexity": {
-      "max": 15,
-      "excess": 3
+      "max": 13,
+      "excess": 1
     }
   },
   "domains/billing/src/adapters/stripe-mappers.ts": {
     "complexity": {
-      "max": 21,
-      "excess": 15
+      "max": 20,
+      "excess": 14
     }
   },
   "domains/billing/src/adapters/stripe.ts": {
@@ -5587,8 +5181,8 @@
       "excess": 11
     },
     "max-lines": {
-      "max": 596,
-      "excess": 96
+      "max": 594,
+      "excess": 94
     },
     "sonarjs/cognitive-complexity": {
       "max": 17,
@@ -5597,18 +5191,8 @@
   },
   "domains/billing/src/application/entitlement.ts": {
     "complexity": {
-      "max": 18,
-      "excess": 6
-    }
-  },
-  "domains/billing/src/application/lifecycle.ts": {
-    "complexity": {
-      "max": 32,
-      "excess": 20
-    },
-    "max-lines-per-function": {
-      "max": 100,
-      "excess": 20
+      "max": 15,
+      "excess": 3
     }
   },
   "domains/billing/src/application/provider-state.ts": {
@@ -5627,8 +5211,8 @@
       "excess": 6
     },
     "max-lines-per-function": {
-      "max": 145,
-      "excess": 65
+      "max": 125,
+      "excess": 45
     },
     "sonarjs/cognitive-complexity": {
       "max": 17,
@@ -5645,12 +5229,6 @@
     "max-lines": {
       "max": 1024,
       "excess": 524
-    }
-  },
-  "domains/connections/src/contracts/integration.ts": {
-    "max-lines": {
-      "max": 555,
-      "excess": 55
     }
   },
   "domains/connections/src/notion/adapters/notion-sdk-schema.ts": {
@@ -5711,8 +5289,8 @@
   },
   "domains/work/src/contracts/task.ts": {
     "max-lines": {
-      "max": 663,
-      "excess": 163
+      "max": 661,
+      "excess": 161
     }
   },
   "domains/work/src/generated/emoji-hexcodes.ts": {
@@ -5745,22 +5323,16 @@
       "excess": 79
     }
   },
-  "packages/auth/src/restore-credential.ts": {
-    "max-lines-per-function": {
-      "max": 186,
-      "excess": 106
-    }
-  },
   "packages/auth/src/signup-challenge.ts": {
     "max-lines-per-function": {
-      "max": 105,
-      "excess": 25
+      "max": 103,
+      "excess": 23
     }
   },
   "packages/auth/tests/builder/auth.test.ts": {
     "max-lines": {
-      "max": 1930,
-      "excess": 1430
+      "max": 1918,
+      "excess": 1418
     }
   },
   "packages/auth/tests/passkey-migration.test.ts": {
@@ -5787,16 +5359,6 @@
       "excess": 655
     }
   },
-  "packages/db/src/identity-access.ts": {
-    "max-lines-per-function": {
-      "max": 106,
-      "excess": 26
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 19,
-      "excess": 4
-    }
-  },
   "packages/db/src/schema/recurrence.ts": {
     "max-lines": {
       "max": 552,
@@ -5805,34 +5367,20 @@
   },
   "packages/db/tests/identity-access.test.ts": {
     "max-lines": {
-      "max": 605,
-      "excess": 105
+      "max": 604,
+      "excess": 104
     }
   },
   "packages/db/tests/schema/db.test.ts": {
     "max-lines": {
-      "max": 1231,
-      "excess": 731
+      "max": 927,
+      "excess": 427
     }
   },
   "packages/db/tests/schema/lifecycle-updates.test.ts": {
     "max-lines": {
       "max": 844,
       "excess": 344
-    }
-  },
-  "packages/env/src/api.ts": {
-    "complexity": {
-      "max": 44,
-      "excess": 32
-    },
-    "max-lines-per-function": {
-      "max": 96,
-      "excess": 16
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 49,
-      "excess": 34
     }
   },
   "packages/env/src/custom-domain.ts": {
@@ -5871,8 +5419,8 @@
   },
   "packages/integrations/src/fixtures.ts": {
     "max-lines": {
-      "max": 561,
-      "excess": 61
+      "max": 543,
+      "excess": 43
     }
   },
   "packages/integrations/src/gmail.ts": {
@@ -5917,8 +5465,8 @@
       "excess": 20
     },
     "max-lines": {
-      "max": 627,
-      "excess": 127
+      "max": 624,
+      "excess": 124
     },
     "max-lines-per-function": {
       "max": 81,
@@ -5935,8 +5483,8 @@
       "excess": 9
     },
     "max-lines": {
-      "max": 514,
-      "excess": 14
+      "max": 511,
+      "excess": 11
     },
     "max-lines-per-function": {
       "max": 249,
@@ -6007,8 +5555,8 @@
   },
   "packages/integrations/src/observer-slack.ts": {
     "complexity": {
-      "max": 21,
-      "excess": 9
+      "max": 19,
+      "excess": 7
     }
   },
   "packages/integrations/src/sunsama-fixtures.ts": {
@@ -6027,12 +5575,6 @@
       "excess": 15
     }
   },
-  "packages/integrations/src/unfurl.ts": {
-    "complexity": {
-      "max": 28,
-      "excess": 16
-    }
-  },
   "packages/integrations/tests/connector/real-connector.test.ts": {
     "max-lines": {
       "max": 870,
@@ -6041,8 +5583,8 @@
   },
   "packages/integrations/tests/mcp/mcp-apps-conformance.ts": {
     "max-lines": {
-      "max": 607,
-      "excess": 107
+      "max": 604,
+      "excess": 104
     },
     "max-params": {
       "max": 6,
@@ -6081,8 +5623,8 @@
   },
   "packages/integrations/tests/providers/linear.test.ts": {
     "max-lines": {
-      "max": 753,
-      "excess": 253
+      "max": 750,
+      "excess": 250
     }
   },
   "packages/integrations/tests/providers/microsoft.test.ts": {
@@ -6147,8 +5689,8 @@
       "excess": 41
     },
     "max-lines": {
-      "max": 1678,
-      "excess": 1178
+      "max": 1677,
+      "excess": 1177
     },
     "sonarjs/cognitive-complexity": {
       "max": 29,
@@ -6157,16 +5699,16 @@
   },
   "packages/test-utils/tests/workspace-policies/domain-registry-policy.test.ts": {
     "complexity": {
-      "max": 44,
-      "excess": 32
+      "max": 41,
+      "excess": 29
     },
     "max-lines": {
-      "max": 617,
-      "excess": 117
+      "max": 607,
+      "excess": 107
     },
     "sonarjs/cognitive-complexity": {
-      "max": 73,
-      "excess": 58
+      "max": 66,
+      "excess": 51
     }
   },
   "packages/test-utils/tests/workspace-policies/retired-package-policy.test.ts": {
@@ -6211,46 +5753,24 @@
       "excess": 1
     }
   },
-  "packages/ui/src/components/menus/MenuActionRow.tsx": {
-    "max-lines-per-function": {
-      "max": 138,
-      "excess": 58
-    }
-  },
-  "packages/ui/src/components/menus/MenuListbox.tsx": {
-    "max-lines-per-function": {
-      "max": 81,
-      "excess": 1
-    }
-  },
   "packages/ui/src/components/pickers/CalendarGrid.tsx": {
     "complexity": {
-      "max": 15,
-      "excess": 3
+      "max": 14,
+      "excess": 2
     },
     "max-lines-per-function": {
-      "max": 171,
-      "excess": 91
+      "max": 169,
+      "excess": 89
     }
   },
   "packages/ui/src/components/pickers/PickerList.tsx": {
     "complexity": {
-      "max": 31,
-      "excess": 23
+      "max": 30,
+      "excess": 19
     },
     "max-lines-per-function": {
-      "max": 305,
-      "excess": 256
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 19,
-      "excess": 4
-    }
-  },
-  "packages/ui/src/components/pickers/PropertyTrigger.tsx": {
-    "max-lines-per-function": {
-      "max": 102,
-      "excess": 22
+      "max": 302,
+      "excess": 242
     },
     "sonarjs/cognitive-complexity": {
       "max": 17,
@@ -6259,8 +5779,8 @@
   },
   "packages/ui/src/components/pickers/TimeframePicker.tsx": {
     "max-lines-per-function": {
-      "max": 214,
-      "excess": 134
+      "max": 199,
+      "excess": 119
     }
   },
   "packages/ui/src/components/shell/AppShell.tsx": {
@@ -6275,8 +5795,8 @@
   },
   "packages/ui/src/components/shell/ExpandedSidebar.tsx": {
     "max-lines-per-function": {
-      "max": 162,
-      "excess": 82
+      "max": 124,
+      "excess": 66
     }
   },
   "packages/ui/src/components/shell/NavigationRail.tsx": {
@@ -6293,20 +5813,6 @@
     "sonarjs/cognitive-complexity": {
       "max": 22,
       "excess": 7
-    }
-  },
-  "packages/ui/src/components/shell/WorkspaceSwitcher.tsx": {
-    "complexity": {
-      "max": 18,
-      "excess": 6
-    },
-    "max-lines-per-function": {
-      "max": 102,
-      "excess": 22
-    },
-    "sonarjs/cognitive-complexity": {
-      "max": 17,
-      "excess": 2
     }
   },
   "packages/ui/src/components/shell/tab-overflow-menu.tsx": {
@@ -6327,16 +5833,16 @@
   },
   "packages/ui/src/components/views/EntityListRow.tsx": {
     "complexity": {
-      "max": 30,
-      "excess": 18
+      "max": 28,
+      "excess": 16
     },
     "max-lines-per-function": {
-      "max": 137,
-      "excess": 57
+      "max": 132,
+      "excess": 52
     },
     "sonarjs/cognitive-complexity": {
-      "max": 24,
-      "excess": 9
+      "max": 21,
+      "excess": 6
     }
   },
   "packages/ui/src/components/views/EntityTable.tsx": {
@@ -6356,19 +5862,9 @@
     }
   },
   "packages/ui/src/components/views/entity-table-row.tsx": {
-    "complexity": {
-      "max": 14,
-      "excess": 2
-    },
     "max-lines-per-function": {
-      "max": 134,
-      "excess": 54
-    }
-  },
-  "packages/ui/src/components/views/flatten-groups.ts": {
-    "sonarjs/cognitive-complexity": {
-      "max": 21,
-      "excess": 6
+      "max": 133,
+      "excess": 53
     }
   },
   "packages/ui/src/hooks/use-reorderable.ts": {
@@ -6393,10 +5889,6 @@
     "complexity": {
       "max": 15,
       "excess": 3
-    },
-    "max-lines-per-function": {
-      "max": 91,
-      "excess": 11
     }
   },
   "packages/ui/src/primitives/dialog.tsx": {
@@ -6419,8 +5911,8 @@
   },
   "packages/ui/tests/components/shell/shell-full.test.tsx": {
     "max-lines": {
-      "max": 1524,
-      "excess": 1024
+      "max": 1512,
+      "excess": 1012
     }
   },
   "packages/ui/tests/components/views/entity-table.test.tsx": {
@@ -6431,8 +5923,8 @@
   },
   "packages/ui/tests/primitives/design-contract.test.tsx": {
     "max-lines": {
-      "max": 625,
-      "excess": 125
+      "max": 623,
+      "excess": 123
     }
   },
   "packages/ui/tests/primitives/dialog.test.tsx": {
@@ -6443,14 +5935,8 @@
   },
   "repo-tests/ci/ci-gate-policy.test.ts": {
     "max-lines": {
-      "max": 554,
-      "excess": 54
-    }
-  },
-  "scripts/billing-runtime-rollout.ts": {
-    "complexity": {
-      "max": 13,
-      "excess": 1
+      "max": 549,
+      "excess": 49
     }
   },
   "scripts/doctor.ts": {
@@ -6475,8 +5961,8 @@
   },
   "scripts/integration-providers.ts": {
     "max-lines": {
-      "max": 570,
-      "excess": 70
+      "max": 567,
+      "excess": 67
     }
   },
   "scripts/launch-scorecard.ts": {

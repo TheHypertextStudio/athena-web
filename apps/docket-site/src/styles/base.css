@@ -86,7 +86,7 @@ body::before {
 
 /* 24px-grid-locked CAD construction lines bounded to each framed grid without crossing prose or icons */
 .hero-stage-frame::before,
-.surface-strip::before,
+.surface-rows::before,
 .pricing-contrast::before,
 .subpage-card-muted::before,
 .app-capture::before,
@@ -177,7 +177,7 @@ body::before {
 
 /* Pixel-centered 7x7 hollow square corner nodes on framed containers */
 .hero-stage-frame::after,
-.surface-strip::after,
+.surface-rows::after,
 .pricing-option::after,
 .pricing-contrast::after,
 .subpage-card::after,
@@ -200,8 +200,8 @@ body::before {
     linear-gradient(var(--grid-node), var(--grid-node)) right 0 bottom 0 / 7px 7px no-repeat;
 }
 
-.surface-strip:hover::after,
-.surface-strip:focus-within::after,
+.surface-rows:hover::after,
+.surface-rows:focus-within::after,
 .pricing-option:hover::after,
 .pricing-option:focus-within::after,
 .pricing-contrast:hover::after,
@@ -608,14 +608,14 @@ button {
   .app-capture::before,
   .app-capture::after,
   .hero-stage-frame::after,
-  .surface-strip::after,
+  .surface-rows::after,
   .pricing-option::after,
   .pricing-contrast::after,
   .subpage-card::after,
   .subpage-card-muted::after,
   .solution-callout::after,
   .pricing-options::before,
-  .surface-strip::before,
+  .surface-rows::before,
   .subpage-grid-3::before,
   .tier-strip::before,
   .subpage-grid-2::before,
@@ -626,7 +626,7 @@ button {
   .solution-callout::before {
     display: none;
   }
-  .surface-strip,
+  .surface-rows,
   .pricing-option,
   .pricing-contrast,
   .subpage-card,

@@ -384,48 +384,45 @@
   max-width: round(down, 54ch, 24px);
 }
 
-.surface-strip {
+.surface-rows {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: auto 1fr auto;
-  background: var(--sheet);
-  box-shadow: var(--shadow-card-rest);
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--plane);
 }
 
-.surface-cell {
+.surface-row {
   display: grid;
-  grid-row: span 3;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: subgrid;
-  gap: 24px;
+  grid-template-columns: 264px minmax(0, 1fr) 216px;
+  gap: 24px 48px;
+  align-items: center;
   padding: 24px;
   min-width: 0;
 }
 
-.surface-cell + .surface-cell {
-  box-shadow: inset 1px 0 0 var(--grid-rail);
+.surface-row + .surface-row {
+  box-shadow: inset 0 1px 0 var(--grid-rail);
 }
 
-.surface-cell .card-icon,
+.surface-row .card-icon,
 .pricing-option .card-icon {
   transition: transform var(--dur-base) var(--ease-spring);
 }
 
-.surface-cell:hover .card-icon,
-.surface-cell:focus-within .card-icon,
+.surface-row:hover .card-icon,
+.surface-row:focus-within .card-icon,
 .pricing-option:hover .card-icon,
 .pricing-option:focus-within .card-icon {
   transform: scale(1.12);
 }
 
-.surface-cell h3 {
-  font-size: 24px;
+.surface-row h3 {
+  font-size: 20px;
   line-height: 24px;
   color: var(--ink);
 }
 
-.surface-cell p {
+.surface-row p {
   color: var(--muted);
 }
 
@@ -434,6 +431,10 @@
   flex-wrap: wrap;
   gap: 0 24px;
   align-items: center;
+}
+
+.surface-row .surface-actions {
+  justify-content: flex-end;
 }
 
 /* Shared Athena botanical chapter powered by @docket/marketing-sites/athena-theme.css */
@@ -803,18 +804,6 @@
   .product-chapter .chapter-heading > p {
     max-width: round(down, 56ch, 24px);
   }
-  .surface-strip {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-  }
-  .surface-cell {
-    grid-row: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-  }
-  .surface-cell + .surface-cell {
-    box-shadow: inset 0 1px 0 var(--grid-rail);
-  }
   .pricing-options,
   .pricing-options-full {
     grid-template-columns: minmax(0, 1fr);
@@ -845,6 +834,14 @@
   }
   .contrast-list {
     padding-inline: 24px;
+  }
+  .surface-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .surface-row .surface-actions {
+    justify-content: flex-start;
   }
   .portfolio-chapter .chapter-heading,
   .pricing-section .chapter-heading,
@@ -957,7 +954,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-stage-window,
-  .surface-cell .card-icon,
+  .surface-row .card-icon,
   .pricing-option,
   .pricing-option .card-icon,
   .pricing-contrast,
@@ -967,8 +964,8 @@
     transition: none;
   }
   .hero-stage-frame:hover .hero-stage-window,
-  .surface-cell:hover .card-icon,
-  .surface-cell:focus-within .card-icon,
+  .surface-row:hover .card-icon,
+  .surface-row:focus-within .card-icon,
   .pricing-option:hover,
   .pricing-option:focus-within,
   .pricing-option:hover .card-icon,

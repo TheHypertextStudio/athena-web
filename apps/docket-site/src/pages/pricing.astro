@@ -1,20 +1,29 @@
 ---
 import PricingCards from '../components/PricingCards.astro';
-import { BILLING_FAQ, FEATURE_COMPARISON } from '../data/plans';
+import {
+  BILLING_FAQ,
+  FEATURE_COMPARISON,
+  NONPROFIT_DISCOUNT_PERCENT,
+  PRO_PRICE,
+  STUDENT_DISCOUNT_PERCENT,
+  STUDENT_PRO_PRICE,
+  TEAMS_BASE_PRICE,
+  TEAMS_INCLUDED_MEMBERS,
+} from '../data/plans';
 import DocketLayout from '../layouts/DocketLayout.astro';
 ---
 
 <DocketLayout
   title="Pricing — Docket"
-  description="Docket Free for solo planning, Docket Pro at $8/month for individuals, and Docket for Teams from $29/month for up to 10 people."
+  description={`Docket Free for solo planning, Docket Pro at ${PRO_PRICE}/month for individuals, and Docket for Teams from ${TEAMS_BASE_PRICE}/month for up to ${TEAMS_INCLUDED_MEMBERS} people.`}
   path="pricing/"
 >
   <section class="subpage-hero wrap" aria-labelledby="pricing-title">
     <div class="subpage-hero-copy">
       <h1 id="pricing-title">Plans for individuals and teams.</h1>
       <p class="lead">
-        Start free in a personal workspace, upgrade to Docket Pro for $8 a month, or start Docket
-        for Teams at $29 a month for up to 10 people.
+        Start free in a personal workspace, upgrade to Docket Pro for {PRO_PRICE} a month, or start
+        Docket for Teams at {TEAMS_BASE_PRICE} a month for up to {TEAMS_INCLUDED_MEMBERS} people.
       </p>
     </div>
   </section>
@@ -24,13 +33,14 @@ import DocketLayout from '../layouts/DocketLayout.astro';
       <PricingCards variant="full" />
       <div class="pricing-contrast">
         <div>
-          <h3>50% off for students and nonprofits.</h3>
+          <h3>{STUDENT_DISCOUNT_PERCENT}% off for students and nonprofits.</h3>
           <p>
-            Students get Docket Pro for $4 a month, and nonprofits receive 50% off Docket for Teams.
+            Students get Docket Pro for {STUDENT_PRO_PRICE} a month, and nonprofits receive{' '}
+            {NONPROFIT_DISCOUNT_PERCENT}% off Docket for Teams.
           </p>
         </div>
         <p class="studio-positioning">
-          Plan on flat team bands instead of per-seat tracker rent, and export your workspace data
+          Plan on flat team bands instead of per-seat tracker fees, and export your workspace data
           anytime.
         </p>
       </div>
@@ -52,8 +62,8 @@ import DocketLayout from '../layouts/DocketLayout.astro';
             <tr>
               <th>Capability</th>
               <th>Docket (Free)</th>
-              <th>Docket Pro ($8/mo)</th>
-              <th>Docket for Teams (from $29/mo)</th>
+              <th>Docket Pro ({PRO_PRICE}/mo)</th>
+              <th>Docket for Teams (from {TEAMS_BASE_PRICE}/mo)</th>
             </tr>
           </thead>
           <tbody>

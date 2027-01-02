@@ -272,9 +272,9 @@
 }
 
 .story-decision .art-primary {
-  left: 70%;
+  left: 67%;
   top: 8%;
-  width: 30%;
+  width: 28%;
   transform: rotate(-5deg);
 }
 
@@ -325,16 +325,16 @@
 }
 
 .story-follow .art-secondary {
-  left: 46%;
+  left: 44%;
   top: 44%;
-  width: 28%;
+  width: 26%;
   transform: rotate(3deg);
 }
 
 .story-follow .art-tertiary {
-  left: 76%;
-  top: 40%;
-  width: 30%;
+  left: 70%;
+  top: 38%;
+  width: 26%;
   transform: rotate(-3deg);
 }
 

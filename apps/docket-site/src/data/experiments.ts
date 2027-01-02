@@ -1,4 +1,7 @@
+import { PLAN_CATALOG } from '@docket/billing/catalog';
 import type { HeadlineExperiment } from '@docket/marketing-sites/experiments';
+
+const TEAMS_BASE_PRICE = PLAN_CATALOG.docket_teams.priceDisplay.replace(/^From\s+/i, '');
 
 /** Active homepage headline A/B test and `utm_campaign` tailoring served at the Cloudflare edge. */
 export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
@@ -39,7 +42,7 @@ export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
     {
       id: 'individuals',
       lines: ['Projects and daily', 'schedules, connected.'],
-      lead: 'Replace brittle Notion templates and separate timers with daily schedules tied to your projects and calendar.',
+      lead: 'Skip custom Notion database upkeep and separate timers with daily schedules tied to your projects and calendar.',
       secondaryCtaLabel: 'Docket for individuals',
       secondaryCtaHref: '/for/individuals/',
       title: 'Docket for Individuals — Projects and daily schedules, connected',
@@ -49,12 +52,11 @@ export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
     {
       id: 'teams',
       lines: ['One workspace for', 'your whole team.'],
-      lead: 'Bring engineering, design, marketing, and ops together on flat organization pricing from $29 a month.',
+      lead: `Bring engineering, design, marketing, and ops together on flat organization pricing from ${TEAMS_BASE_PRICE} a month.`,
       secondaryCtaLabel: 'Docket for teams',
       secondaryCtaHref: '/for/teams/',
       title: 'Docket for Teams — One workspace for your whole team',
-      description:
-        'Bring engineering, design, marketing, and ops together on flat organization pricing from $29 a month.',
+      description: `Bring engineering, design, marketing, and ops together on flat organization pricing from ${TEAMS_BASE_PRICE} a month.`,
     },
     {
       id: 'engineering',
@@ -78,13 +80,13 @@ export const HERO_TITLE_EXPERIMENT: HeadlineExperiment = {
     },
     {
       id: 'operations',
-      lines: ['Connect strategy', 'to daily execution.'],
-      lead: 'Tie quarterly initiatives, recurring workflows, and team schedule capacity together without heavy suite overhead.',
+      lines: ['Tie quarterly plans', 'to daily schedules.'],
+      lead: 'Connect ongoing programs, reusable templates, and team calendar capacity without heavy suite overhead.',
       secondaryCtaLabel: 'Docket for operations',
       secondaryCtaHref: '/for/operations/',
-      title: 'Docket for Operations — Connect strategy to daily execution',
+      title: 'Docket for Operations — Tie quarterly plans to daily schedules',
       description:
-        'Tie quarterly initiatives, recurring workflows, and team schedule capacity together without heavy suite overhead.',
+        'Connect ongoing programs, reusable templates, and team calendar capacity without heavy suite overhead.',
     },
     {
       id: 'nonprofits',

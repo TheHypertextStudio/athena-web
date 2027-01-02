@@ -46,13 +46,13 @@ import DocketLayout from '../layouts/DocketLayout.astro';
             tasks quickly, and stay up to date on the go. Runs on Android 12 and newer for phones,
             tablets, and foldables. Opting into the Google Play beta requires a Google account.
           </p>
-          <div class="actions">
-            {siteEnv.androidPlayStoreUrl && (
+          {siteEnv.androidPlayStoreUrl && (
+            <div class="actions">
               <a class="button" href={siteEnv.androidPlayStoreUrl} rel="noopener noreferrer">
                 Join Android beta
               </a>
-            )}
-          </div>
+            </div>
+          )}
         </article>
       </div>
       <p class="entry-expectation">

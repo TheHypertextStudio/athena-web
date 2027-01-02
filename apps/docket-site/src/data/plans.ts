@@ -1,14 +1,33 @@
 import {
   BILLING_FAQ,
   buildTeamsMailto,
+  DISCOUNT_PROGRAMS,
   FEATURE_COMPARISON,
+  PLAN_CATALOG,
   PLAN_TIERS as CANONICAL_PLAN_TIERS,
   type ComparisonRow,
   type FaqItem,
   type PlanTierCard,
 } from '@docket/billing/catalog';
 
-export { BILLING_FAQ, FEATURE_COMPARISON, type ComparisonRow, type FaqItem };
+export {
+  BILLING_FAQ,
+  DISCOUNT_PROGRAMS,
+  FEATURE_COMPARISON,
+  PLAN_CATALOG,
+  type ComparisonRow,
+  type FaqItem,
+};
+
+/** Formatted list and discounted prices derived from `@docket/billing/catalog`. */
+export const PRO_PRICE = PLAN_CATALOG.docket_pro.priceDisplay;
+export const PRO_TRIAL_DAYS = PLAN_CATALOG.docket_pro.trialDays;
+export const TEAMS_BASE_PRICE = PLAN_CATALOG.docket_teams.priceDisplay.replace(/^From\s+/i, '');
+export const TEAMS_INCLUDED_MEMBERS = PLAN_CATALOG.docket_teams.includedMembers ?? 10;
+export const STUDENT_DISCOUNT_PERCENT = DISCOUNT_PROGRAMS.student.percentOff;
+export const STUDENT_PRO_PRICE = DISCOUNT_PROGRAMS.student.formattedDiscountedPrice;
+export const NONPROFIT_DISCOUNT_PERCENT = DISCOUNT_PROGRAMS.nonprofit.percentOff;
+export const NONPROFIT_TEAMS_PRICE = DISCOUNT_PROGRAMS.nonprofit.formattedDiscountedPrice;
 
 /** Marketing pricing card derived from the canonical `@docket/billing/catalog` plan definition. */
 export interface PlanTier extends Omit<PlanTierCard, 'priceUnit' | 'homeCtaHref' | 'homeCtaStyle'> {

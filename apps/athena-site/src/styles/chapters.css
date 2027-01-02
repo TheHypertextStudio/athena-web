@@ -94,9 +94,10 @@
 
 .sibling-explanation {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-column: 1 / -1;
-  gap: 15%;
+  column-gap: 24px;
+  row-gap: 40px;
   margin-top: 40px;
 }
 
@@ -147,9 +148,31 @@
 
 .question-list summary {
   cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
   min-height: 48px;
   padding-block: 16px;
   font: var(--md-sys-typescale-title-medium);
+}
+
+.question-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.question-list summary::after {
+  content: '+';
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--chapter-muted);
+  flex: none;
+}
+
+.question-list details[open] summary::after {
+  content: '−';
 }
 
 .question-list summary:focus-visible {

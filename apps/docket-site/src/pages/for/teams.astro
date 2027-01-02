@@ -1,11 +1,16 @@
 ---
-import { TEAMS_MAILTO } from '../../data/plans';
+import {
+  PRO_PRICE,
+  TEAMS_BASE_PRICE,
+  TEAMS_INCLUDED_MEMBERS,
+  TEAMS_MAILTO,
+} from '../../data/plans';
 import DocketLayout from '../../layouts/DocketLayout.astro';
 ---
 
 <DocketLayout
   title="Docket for Small Teams — Docket"
-  description="Put engineering, design, marketing, and contractors in one workspace on flat organization-size bands starting at $29/month for up to 10 people."
+  description={`Put engineering, design, marketing, and contractors in one workspace on flat organization-size bands starting at ${TEAMS_BASE_PRICE}/month for up to ${TEAMS_INCLUDED_MEMBERS} people.`}
   path="for/teams/"
 >
   <section class="subpage-hero wrap" aria-labelledby="teams-title">
@@ -13,10 +18,10 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
       <p class="subpage-breadcrumb">
         <a href="/solutions/">Solutions</a> / Small teams
       </p>
-      <h1 id="teams-title">Put the whole company in one workspace without paying seat rent.</h1>
+      <h1 id="teams-title">Put the whole company in one workspace without per-seat pricing.</h1>
       <p class="lead">
         Per-seat issue trackers turn every designer, marketer, and contractor into another invoice,
-        pushing half the company into spreadsheets. Docket bills by flat organization size bands.
+        so half the company moves to spreadsheets. Docket bills by flat organization size bands.
       </p>
       <div class="actions">
         <a class="button" href={TEAMS_MAILTO}>
@@ -32,10 +37,11 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
   <section class="subpage-band" aria-labelledby="cost-title">
     <div class="wrap">
       <div class="chapter-heading">
-        <h2 id="cost-title">Stop exiling collaborators to save seats.</h2>
+        <h2 id="cost-title">Keep every collaborator inside the plan.</h2>
         <p>
-          Docket for Teams starts at $29 a month for up to 10 people, below three seats of a typical
-          $10/user tracker, so part-time collaborators and reviewers can stay inside the real plan.
+          Docket for Teams starts at {TEAMS_BASE_PRICE} a month for up to {TEAMS_INCLUDED_MEMBERS}{' '}
+          people, below three seats of a typical $10/user tracker, so part-time collaborators and
+          reviewers can stay inside the real plan.
         </p>
       </div>
       <p class="spec-table-cue" aria-hidden="true">
@@ -60,21 +66,25 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
               <td>
                 <strong>1 person (solo)</strong>
               </td>
-              <td>Free personal workspace, or $8/mo Pro</td>
+              <td>Free personal workspace, or {PRO_PRICE}/mo Pro</td>
               <td>$0 to $18/mo</td>
             </tr>
             <tr>
               <td>
                 <strong>5 people</strong>
               </td>
-              <td>$29/mo (up to 10-person band)</td>
+              <td>
+                {TEAMS_BASE_PRICE}/mo (up to {TEAMS_INCLUDED_MEMBERS}-person band)
+              </td>
               <td>$50 to $90/mo</td>
             </tr>
             <tr>
               <td>
                 <strong>10 people</strong>
               </td>
-              <td>$29/mo (up to 10-person band)</td>
+              <td>
+                {TEAMS_BASE_PRICE}/mo (up to {TEAMS_INCLUDED_MEMBERS}-person band)
+              </td>
               <td>$100 to $180/mo</td>
             </tr>
             <tr>

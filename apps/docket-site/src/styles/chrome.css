@@ -887,7 +887,7 @@
 @media (max-width: 740px) {
   .page-header,
   .header-inner {
-    height: 56px;
+    height: 48px;
   }
   .header-inner {
     position: relative;
@@ -914,8 +914,8 @@
     gap: 8px;
   }
   .header-actions .button-small {
-    min-height: 44px;
-    padding: 10px 14px;
+    min-height: 40px;
+    padding: 8px 14px;
     font-size: 14px;
     line-height: 24px;
   }
@@ -923,11 +923,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 10px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px;
     background: transparent;
     border: 0;
     border-radius: var(--md-sys-shape-corner-small);
@@ -977,7 +977,7 @@
   .page-header.menu-open .nav-sheet {
     display: grid;
     position: fixed;
-    inset: 56px 0 0 0;
+    inset: 48px 0 0 0;
     margin: 0;
     padding: 0;
     gap: 0;

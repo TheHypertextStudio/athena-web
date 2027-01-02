@@ -1,5 +1,6 @@
 ---
 import { siteEnv } from 'virtual:marketing-env';
+import { TEAMS_BASE_PRICE } from '../../data/plans';
 import DocketLayout from '../../layouts/DocketLayout.astro';
 
 const docsOverviewUrl = `${siteEnv.docsUrl}/developers/overview`;
@@ -7,7 +8,7 @@ const docsOverviewUrl = `${siteEnv.docsUrl}/developers/overview`;
 
 <DocketLayout
   title="Docket for Engineering — Docket"
-  description="Honest comparison of Docket vs software issue trackers, coding assistant setup for Claude Code and Codex, and shared briefs across product, design, and marketing."
+  description="How Docket compares with software issue trackers, plus coding assistant setup for Claude Code and Codex alongside product, design, and marketing."
   path="for/engineering/"
 >
   <section class="subpage-hero wrap" aria-labelledby="engineering-title">
@@ -31,13 +32,15 @@ const docsOverviewUrl = `${siteEnv.docsUrl}/developers/overview`;
     </div>
   </section>
 
-  <section class="subpage-band" aria-labelledby="honest-title">
+  <section class="subpage-band" aria-labelledby="comparison-title">
     <div class="wrap">
       <div class="chapter-heading">
-        <h2 id="honest-title">Where Docket beats Linear, and where it does not yet.</h2>
+        <h2 id="comparison-title">
+          Where Docket beats Linear, and where dedicated trackers still lead.
+        </h2>
         <p>
-          If a pure engineering squad only wants mature issue triage today, dedicated issue trackers
-          lead on a few API primitives. Here is the honest tradeoff.
+          If a pure engineering squad only wants mature issue triage today, dedicated trackers still
+          lead on a few API primitives. Here is how they compare.
         </p>
       </div>
       <p class="spec-table-cue" aria-hidden="true">
@@ -62,7 +65,9 @@ const docsOverviewUrl = `${siteEnv.docsUrl}/developers/overview`;
               <td>
                 <strong>Whole-company participation</strong>
               </td>
-              <td>Flat org bands from $29/mo with adaptable presets for every team.</td>
+              <td>
+                Flat org bands from {TEAMS_BASE_PRICE}/mo with adaptable presets for every team.
+              </td>
               <td>Per-seat billing often excludes marketing, ops, and contractors.</td>
             </tr>
             <tr>

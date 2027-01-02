@@ -1,3 +1,5 @@
+import { NONPROFIT_DISCOUNT_PERCENT, STUDENT_DISCOUNT_PERCENT, TEAMS_BASE_PRICE } from './plans';
+
 /** Metadata for a Docket solution landing page organized by team scale or workflow. */
 export interface SolutionEntry {
   slug: string;
@@ -15,31 +17,28 @@ export const SOLUTIONS: readonly SolutionEntry[] = [
     axis: 'scale',
     icon: 'user',
     summary:
-      'Replace brittle Notion life-OS templates and separate timers with daily schedules tied to your projects and calendar.',
+      'Skip custom Notion database maintenance and tie daily schedules directly to your projects and calendar.',
   },
   {
     slug: 'students',
     title: 'Students',
     axis: 'scale',
     icon: 'student',
-    summary:
-      'Balance courses, research, and side projects on one rolling calendar grid, with 50% off Docket Pro after verification.',
+    summary: `Balance courses, research, and side projects on one rolling calendar grid, with ${STUDENT_DISCOUNT_PERCENT}% off Docket Pro after verification.`,
   },
   {
     slug: 'teams',
     title: 'Small teams',
     axis: 'scale',
     icon: 'users',
-    summary:
-      'Bring engineering, design, marketing, and contractors into one workspace on flat organization bands starting at $29/month.',
+    summary: `Bring engineering, design, marketing, and contractors into one workspace on flat organization bands starting at ${TEAMS_BASE_PRICE}/month.`,
   },
   {
     slug: 'nonprofits',
     title: 'Nonprofits',
     axis: 'scale',
     icon: 'nonprofit',
-    summary:
-      'Run grants, programs, and seasonal volunteer cycles without per-seat penalties, at 50% off Docket for Teams.',
+    summary: `Run grants, programs, and seasonal volunteer cycles without per-seat fees, at ${NONPROFIT_DISCOUNT_PERCENT}% off Docket for Teams.`,
   },
   {
     slug: 'engineering',

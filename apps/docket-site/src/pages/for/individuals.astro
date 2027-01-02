@@ -1,5 +1,6 @@
 ---
 import { siteEnv } from 'virtual:marketing-env';
+import { PRO_PRICE, PRO_TRIAL_DAYS } from '../../data/plans';
 import DocketLayout from '../../layouts/DocketLayout.astro';
 
 const billingUrl = `${siteEnv.appUrl}/billing`;
@@ -7,7 +8,7 @@ const billingUrl = `${siteEnv.appUrl}/billing`;
 
 <DocketLayout
   title="Docket for Individuals — Docket"
-  description="Replace brittle Notion life-OS templates and separate timers with projects, daily schedules, calendar blocks, and logged hours connected out of the box."
+  description="Skip custom Notion database upkeep and separate timers. Run projects, daily schedules, calendar blocks, and logged hours connected out of the box."
   path="for/individuals/"
 >
   <section class="subpage-hero wrap" aria-labelledby="individuals-title">
@@ -15,10 +16,10 @@ const billingUrl = `${siteEnv.appUrl}/billing`;
       <p class="subpage-breadcrumb">
         <a href="/solutions/">Solutions</a> / Individuals
       </p>
-      <h1 id="individuals-title">Run multi-project plans without maintaining a DIY database.</h1>
+      <h1 id="individuals-title">Run multi-project plans without maintaining a custom database.</h1>
       <p class="lead">
         Built for people managing client work, side builds, research, and daily logistics without
-        babysitting a sprawling Notion life OS.
+        fixing Notion relations and overdue formulas every week.
       </p>
       <div class="actions">
         <a class="button" href={siteEnv.appUrl}>
@@ -34,10 +35,10 @@ const billingUrl = `${siteEnv.appUrl}/billing`;
   <section class="subpage-band" aria-labelledby="diy-title">
     <div class="wrap">
       <div class="chapter-heading">
-        <h2 id="diy-title">Why DIY life-OS setups eventually break.</h2>
+        <h2 id="diy-title">Why hand-built Notion setups slow you down.</h2>
         <p>
           Flexible doc tools let you assemble anything, which means you spend Sunday evening fixing
-          broken relations, rollups, and overdue formulas instead of deciding what ships on Monday.
+          relations, rollups, and overdue formulas instead of deciding what ships on Monday.
         </p>
       </div>
       <p class="spec-table-cue" aria-hidden="true">
@@ -158,15 +159,15 @@ const billingUrl = `${siteEnv.appUrl}/billing`;
           </div>
         </article>
         <article class="subpage-card-muted">
-          <h2>Add Docket Pro when you connect tools ($8/month)</h2>
+          <h2>Add Docket Pro when you connect tools ({PRO_PRICE}/month)</h2>
           <p>
-            Start with a 14-day free trial to connect GitHub, Linear, Notion, and coding assistants
-            with review and undo. Docket Pro will include Athena at launch, and Athena is open by
-            invite during early access.
+            Start with a {PRO_TRIAL_DAYS}-day free trial to connect GitHub, Linear, Notion, and
+            coding assistants with review and undo. Docket Pro will include Athena at launch, and
+            Athena is open by invite during early access.
           </p>
           <div class="actions">
             <a class="text-link" href={billingUrl}>
-              Start 14-day Pro trial
+              Start {PRO_TRIAL_DAYS}-day Pro trial
             </a>
           </div>
         </article>

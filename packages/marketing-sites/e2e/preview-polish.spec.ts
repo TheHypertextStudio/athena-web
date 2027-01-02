@@ -67,7 +67,7 @@ test('Docket gives the opening screen to its value proposition', async ({ page }
     const hero = page.locator('.outcome-hero');
     const bounds = await hero.boundingBox();
     expect(bounds?.height).toBeLessThan(850);
-    await expect(hero.getByRole('link', { name: 'Start with Docket' })).toBeInViewport();
+    await expect(hero.getByRole('link', { name: 'Get started' })).toBeInViewport();
     await expect(hero.locator('.product-illustration')).toHaveCount(0);
     const firstDrawing = await page.locator('.product-illustration').first().boundingBox();
     expect(bounds && firstDrawing && firstDrawing.y >= bounds.y + bounds.height).toBe(true);
@@ -205,7 +205,7 @@ test('Docket gives Athena a complete companion-product section on phone and desk
     await page.goto('http://127.0.0.1:4174/#athena');
     const section = page.locator('#athena');
     await expect(section.getByRole('heading', { level: 2 })).toContainText(
-      'Your digital chief of staff.',
+      'Your digital chief of staff, working from the same plan.',
     );
     const link = section.getByRole('link', { name: 'Explore Athena', exact: true });
     await expect(link).toHaveAttribute('href', 'http://127.0.0.1:4173/');
@@ -221,7 +221,7 @@ test('Docket gives Athena a complete companion-product section on phone and desk
     await expect(paper).toBeVisible();
     await expect(paper).toHaveCSS('border-top-right-radius', width > 900 ? '72px' : '72px');
     await expect(section.locator('.athena-follow-up')).toBeVisible();
-    await expect(section.locator('.athena-product-copy')).toContainText('shared source of truth');
+    await expect(section.locator('.athena-product-copy')).toContainText('early access');
     await section.screenshot({ path: `../../.scratch/hosted-sites/athena-companion-${width}.png` });
     await link.focus();
     await expect(link).toBeInViewport();

@@ -370,7 +370,7 @@ const PRO_PLAN: PaidPlanDefinition<'docket_pro'> = {
   discountProgramKey: 'student',
   athena: ATHENA_INCLUDED_WAITLIST_GATED,
   summary:
-    'For individuals replacing brittle templates with personal integrations, connected assistants, and Athena at launch.',
+    'For individuals connecting GitHub, Linear, Notion, coding assistants, and Athena at launch.',
   homeSummary: `Personal integrations, connected coding assistants, and Athena at launch, with a ${String(DEFAULT_TRIAL_DAYS)}-day free trial.`,
   features: [
     'Everything in Free for your 1 personal workspace',

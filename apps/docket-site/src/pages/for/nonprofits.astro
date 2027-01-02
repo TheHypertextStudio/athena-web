@@ -1,11 +1,16 @@
 ---
-import { TEAMS_MAILTO } from '../../data/plans';
+import {
+  NONPROFIT_DISCOUNT_PERCENT,
+  NONPROFIT_TEAMS_PRICE,
+  TEAMS_INCLUDED_MEMBERS,
+  TEAMS_MAILTO,
+} from '../../data/plans';
 import DocketLayout from '../../layouts/DocketLayout.astro';
 ---
 
 <DocketLayout
   title="Docket for Nonprofits — Docket"
-  description="Coordinate grants, programs, volunteers, and board deadlines without per-seat penalties, at 50% off Docket for Teams after verification."
+  description={`Coordinate grants, programs, volunteers, and board deadlines without per-seat fees, at ${NONPROFIT_DISCOUNT_PERCENT}% off Docket for Teams after verification.`}
   path="for/nonprofits/"
 >
   <section class="subpage-hero wrap" aria-labelledby="nonprofits-title">
@@ -86,22 +91,26 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
     <div class="wrap">
       <div class="subpage-grid-2">
         <article class="subpage-card">
-          <h2 id="nonprofit-discount-title">50% off Docket for Teams (from $14.50/month)</h2>
+          <h2 id="nonprofit-discount-title">{NONPROFIT_DISCOUNT_PERCENT}% off Docket for Teams</h2>
           <p>
-            Nonprofits receive 50% off Docket for Teams on flat organization-size bands, starting at
-            $14.50 a month for up to 10 people.
+            Verified nonprofits start at {NONPROFIT_TEAMS_PRICE} a month for up to{' '}
+            {TEAMS_INCLUDED_MEMBERS} people on flat organization-size bands.
           </p>
-          <a class="button" href={TEAMS_MAILTO}>
-            Contact us
-          </a>
+          <div class="actions">
+            <a class="button" href={TEAMS_MAILTO}>
+              Contact us
+            </a>
+          </div>
         </article>
         <article class="subpage-card-muted">
           <h2>Built for staff and volunteers</h2>
           <p>
-            Coordinate core staff, board members, and seasonal volunteers inside one shared
-            workspace without paying per-seat software fees. Reach out to our team for nonprofit
-            pricing.
+            Keep core staff, board members, and seasonal volunteers inside one shared workspace
+            without adding a monthly charge for every reviewer.
           </p>
+          <a class="text-link" href="/pricing/#features">
+            Compare capabilities
+          </a>
         </article>
       </div>
     </div>

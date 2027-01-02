@@ -3,18 +3,21 @@ import { getViolations, injectAxe } from 'axe-playwright';
 
 const DOCKET_ORIGIN = 'http://127.0.0.1:4174';
 const SUBPAGES = [
-  { path: '/features/', heading: 'One connected system from strategy to Tuesday afternoon.' },
+  {
+    path: '/features/',
+    heading: 'One connected system from long-range plans to today’s schedule.',
+  },
   {
     path: '/solutions/',
-    heading: 'Structured for complex work across every scale and discipline.',
+    heading: 'One planning structure across every team size and department.',
   },
   {
     path: '/for/individuals/',
-    heading: 'Run multi-project plans without maintaining a DIY database.',
+    heading: 'Run multi-project plans without maintaining a custom database.',
   },
   {
     path: '/for/teams/',
-    heading: 'Put the whole company in one workspace without paying seat rent.',
+    heading: 'Put the whole company in one workspace without per-seat pricing.',
   },
   {
     path: '/for/engineering/',
@@ -26,7 +29,7 @@ const SUBPAGES = [
   },
   { path: '/pricing/', heading: 'Plans for individuals and teams.' },
   { path: '/download/', heading: 'Download Docket.' },
-  { path: '/developers/', heading: 'Build against the work graph.' },
+  { path: '/developers/', heading: 'Connect your assistants and tools to live plans.' },
   { path: '/changelog/', heading: 'Changelog.' },
   {
     path: '/about/',
@@ -116,7 +119,7 @@ test('Docket homepage routes across the five-link Astro navigation cleanly', asy
   await nav.getByRole('link', { name: 'Developers' }).click();
   await expect(page).toHaveURL(`${DOCKET_ORIGIN}/developers/`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Build against the work graph.',
+    'Connect your assistants and tools to live plans.',
   );
 });
 

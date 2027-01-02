@@ -1,6 +1,14 @@
 ---
 import Icon from '@docket/marketing-sites/components/Icon.astro';
 import { siteEnv } from 'virtual:marketing-env';
+import {
+  NONPROFIT_DISCOUNT_PERCENT,
+  PRO_PRICE,
+  STUDENT_DISCOUNT_PERCENT,
+  STUDENT_PRO_PRICE,
+  TEAMS_BASE_PRICE,
+  TEAMS_INCLUDED_MEMBERS,
+} from '../data/plans';
 import PricingCards from '../components/PricingCards.astro';
 import DocketLayout from '../layouts/DocketLayout.astro';
 ---
@@ -16,8 +24,8 @@ import DocketLayout from '../layouts/DocketLayout.astro';
     </h1>
     <div class="hero-description">
       <p class="lead" id="hero-lead">
-        Connect big-picture plans to daily schedules across every team, with adaptable workflows and
-        one shared record of commitments.
+        Map multi-quarter initiatives down to today’s calendar blocks, with workflows that fit each
+        team and one record of what everyone promised.
       </p>
       <div class="actions">
         <a class="button" href={siteEnv.appUrl} data-exp-cta="hero-start">
@@ -270,20 +278,20 @@ import DocketLayout from '../layouts/DocketLayout.astro';
           split your work apart.
         </h2>
         <p>
-          Issue trackers stay narrow, DIY doc setups break under maintenance, and chat threads lose
-          track of commitments. Docket keeps the structure together without rigid overhead.
+          Issue trackers stay narrow, DIY doc setups take constant maintenance, and chat threads
+          lose track of commitments. Docket keeps the structure connected without rigid overhead.
         </p>
       </div>
       <div class="surface-grid">
         <article class="surface-card">
           <div class="card-icon-heading">
             <Icon name="tune" />
-            <h3>Beyond software issue trackers</h3>
+            <h3>More than an issue tracker</h3>
           </div>
           <p>
-            Linear optimizes engineering tickets and bills every seat, pushing marketing, ops, and
-            contractors into spreadsheets. Docket treats engineering as one preset inside a shared
-            plan with daily schedules and flat team bands.
+            Linear and Jira work well for engineering tickets, then bill per seat so marketing, ops,
+            and contractors fall back to spreadsheets. Docket treats engineering as one preset
+            inside a shared plan with daily schedules and flat team bands.
           </p>
           <div class="surface-actions">
             <a class="text-link" href="/for/teams/">
@@ -294,11 +302,11 @@ import DocketLayout from '../layouts/DocketLayout.astro';
         <article class="surface-card">
           <div class="card-icon-heading">
             <Icon name="account-tree" />
-            <h3>Beyond DIY docs and heavy suites</h3>
+            <h3>No DIY database upkeep</h3>
           </div>
           <p>
-            Blank Notion or Coda life-OS databases require constant formula upkeep, while enterprise
-            PM tools bury teams in configuration. Docket ships tasks, dependencies, milestones,
+            Blank Notion and Coda workspaces turn planning into formula maintenance, while heavy
+            suites bury teams in admin screens. Docket ships tasks, dependencies, milestones,
             calendars, and timers connected from day one.
           </p>
           <div class="surface-actions">
@@ -310,10 +318,10 @@ import DocketLayout from '../layouts/DocketLayout.astro';
         <article class="surface-card">
           <div class="card-icon-heading">
             <Icon name="history" />
-            <h3>Beyond ephemeral AI chats</h3>
+            <h3>Plans that outlive a chat</h3>
           </div>
           <p>
-            Standalone chat tools forget priorities once a thread ends. Docket stores live
+            Standalone AI chats forget priorities once a thread ends. Docket stores live
             commitments, calendar slots, and permissions so connected assistants propose changes
             against the real plan and wait for review.
           </p>
@@ -435,7 +443,7 @@ import DocketLayout from '../layouts/DocketLayout.astro';
           <div class="athena-recommendation">
             <h4>Athena recommends</h4>
             <p>
-              Launch the agreed scope on Friday and propose a separate November date for CSV
+              Launch the agreed scope on Friday and propose a separate February date for CSV
               downloads.
             </p>
           </div>
@@ -453,17 +461,18 @@ import DocketLayout from '../layouts/DocketLayout.astro';
       <div class="chapter-heading">
         <h2 id="pricing-title">Free for solo work, Pro and Teams when you need more.</h2>
         <p>
-          Start with a free personal workspace, upgrade to Docket Pro for $8 a month, or start
-          Docket for Teams at $29 a month for up to 10 people.
+          Start with a free personal workspace, upgrade to Docket Pro for {PRO_PRICE} a month, or
+          start Docket for Teams at {TEAMS_BASE_PRICE} a month for up to {TEAMS_INCLUDED_MEMBERS}{' '}
+          people.
         </p>
       </div>
       <PricingCards variant="home" />
       <div class="pricing-contrast">
         <div>
-          <h3>50% off for students and nonprofits.</h3>
+          <h3>{STUDENT_DISCOUNT_PERCENT}% off for students and nonprofits.</h3>
           <p>
-            Verified students get Docket Pro for $4 a month, and verified nonprofits receive 50% off
-            Docket for Teams.
+            Verified students get Docket Pro for {STUDENT_PRO_PRICE} a month, and verified
+            nonprofits receive {NONPROFIT_DISCOUNT_PERCENT}% off Docket for Teams.
           </p>
         </div>
         <p class="studio-positioning">
@@ -478,7 +487,7 @@ import DocketLayout from '../layouts/DocketLayout.astro';
   </section>
 
   <section class="questions-section wrap" id="questions" aria-labelledby="questions-title">
-    <h2 id="questions-title">Before you start.</h2>
+    <h2 id="questions-title">Before you start</h2>
     <div class="questions">
       <details>
         <summary>Can I plan with my own assistant?</summary>

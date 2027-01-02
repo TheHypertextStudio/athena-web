@@ -73,10 +73,14 @@ const mobileSecondaryNav = buildMobileSecondaryNav(siteEnv.docsUrl);
             </a>
           ))}
         </div>
-        <a class="mobile-nav-athena" href={siteEnv.siblingUrl}>
-          <span class="mobile-nav-athena-head">athena</span>
-          <span class="mobile-nav-athena-desc">Your digital chief of staff, built on Docket.</span>
-        </a>
+        {siteEnv.athenaEnabled && (
+          <a class="mobile-nav-athena" href={siteEnv.siblingUrl}>
+            <span class="mobile-nav-athena-head">athena</span>
+            <span class="mobile-nav-athena-desc">
+              Your digital chief of staff, built on Docket.
+            </span>
+          </a>
+        )}
         <div class="mobile-subview" data-mobile-subview-panel hidden>
           <button type="button" class="mobile-subview-back" data-mobile-subview-back>
             <svg

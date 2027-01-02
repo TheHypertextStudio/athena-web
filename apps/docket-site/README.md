@@ -16,7 +16,7 @@ Run `pnpm --filter @docket/marketing-sites exec playwright test --grep 'Docket r
 
 `VITE_SITE_URL` supplies this site’s canonical origin, `VITE_SIBLING_URL` Athena’s website, and `VITE_APP_URL` the application destination. Local preview defaults use ports 4174 and 4173 respectively. Ordinary builds are staging/noindex. `build:public` requires reviewed HTTPS origins and rejects loopback destinations or an application link back to the marketing site. Publication and final domains remain separate. Support and legal links use existing Docket destinations.
 
-`PUBLIC_ABOUT_ATHENA_ENABLED=true` shows the Athena section on the About page; it is off otherwise. The published sites read it from the `ABOUT_ATHENA_ENABLED` repository variable.
+`PUBLIC_ATHENA_ENABLED=true` (or legacy `PUBLIC_ABOUT_ATHENA_ENABLED=true`) shows Athena appearances across the Docket site; they are off by default. The published sites read it from the `ATHENA_ENABLED` repository variable (falling back to `ABOUT_ATHENA_ENABLED`).
 
 ## Navigation, motion and fallback
 

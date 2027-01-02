@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { siteEnv } from 'virtual:marketing-env';
 import DocketLayout from '../layouts/DocketLayout.astro';
 
 const entries = (await getCollection('changelog')).sort((a, b) =>
@@ -37,6 +38,7 @@ const rendered = await Promise.all(
             <h2>{entry.data.title}</h2>
             <p>{entry.data.summary}</p>
             <Content />
+            {siteEnv.athenaEnabled && entry.data.athenaNote && <p>{entry.data.athenaNote}</p>}
           </div>
         </article>
       ))}

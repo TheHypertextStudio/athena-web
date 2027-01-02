@@ -234,7 +234,7 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
         </p>
       </div>
 
-      <AboutIllustration variant="ai-flow" showAthena={siteEnv.aboutAthenaEnabled} />
+      <AboutIllustration variant="ai-flow" showAthena={siteEnv.athenaEnabled} />
 
       <div class="about-ai-columns">
         <div class="about-ai-col">
@@ -248,7 +248,7 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
             review it, or asks the question it needs answered.
           </p>
         </div>
-        {siteEnv.aboutAthenaEnabled && (
+        {siteEnv.athenaEnabled && (
           <div class="about-ai-col">
             <h3>Athena</h3>
             <p>
@@ -280,9 +280,8 @@ const latestVersion = latestRelease ? `v${latestRelease.data.version}` : null;
           <div class="about-studio-copy">
             <p>Hypertext Studio is an independent software studio based in Las Vegas.</p>
             <p>
-              We build and run {siteEnv.aboutAthenaEnabled ? 'Docket and Athena' : 'Docket'}{' '}
-              ourselves. We don’t run ads or sell your data, and you can export your records at any
-              time.
+              We build and run {siteEnv.athenaEnabled ? 'Docket and Athena' : 'Docket'} ourselves.
+              We don’t run ads or sell your data, and you can export your records at any time.
             </p>
           </div>
 

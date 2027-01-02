@@ -32,6 +32,13 @@ export interface FooterDestinations {
   docsUrl: string;
 }
 
+/** Options controlling footer destination URLs and feature-flagged links. */
+export interface FooterColumnOptions {
+  readonly athenaUrl: string;
+  readonly docsUrl: string;
+  readonly showAthena?: boolean;
+}
+
 /** Display labels for navigation panel groups in the mobile menu. */
 export const MOBILE_PANEL_LABELS: Readonly<Record<NavPanelKey, string>> = {
   features: 'Features',
@@ -193,7 +200,16 @@ export const DESKTOP_NAV_PANELS: Readonly<Record<NavPanelKey, readonly NavPanelI
 export function buildFooterColumns({
   athenaUrl,
   docsUrl,
-}: Pick<FooterDestinations, 'athenaUrl' | 'docsUrl'>): readonly FooterColumn[] {
+  showAthena = true,
+}: FooterColumnOptions): readonly FooterColumn[] {
+  const resourceLinks: Pick<NavLink, 'label' | 'href'>[] = [
+    { label: 'Documentation', href: `${docsUrl}/guides/what-docket-is` },
+    { label: 'Developers', href: '/developers/' },
+    { label: 'Developer docs', href: `${docsUrl}/developers/overview` },
+  ];
+  if (showAthena) {
+    resourceLinks.unshift({ label: 'Athena', href: athenaUrl });
+  }
   return [
     {
       heading: 'Docket',
@@ -224,12 +240,7 @@ export function buildFooterColumns({
     },
     {
       heading: 'Resources',
-      links: [
-        { label: 'Athena', href: athenaUrl },
-        { label: 'Documentation', href: `${docsUrl}/guides/what-docket-is` },
-        { label: 'Developers', href: '/developers/' },
-        { label: 'Developer docs', href: `${docsUrl}/developers/overview` },
-      ],
+      links: resourceLinks,
     },
   ];
 }

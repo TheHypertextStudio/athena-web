@@ -80,8 +80,8 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
         <h2 id="discount-title">{STUDENT_DISCOUNT_PERCENT}% off Docket Pro for students.</h2>
         <p>
           Core personal planning is free forever with no task cap. Add Docket Pro for{' '}
-          {STUDENT_PRO_PRICE} a month to connect GitHub and coding assistants, with Athena included
-          at launch after early access.
+          {STUDENT_PRO_PRICE} a month to connect GitHub and coding assistants
+          {siteEnv.athenaEnabled ? ', with Athena included at launch after early access.' : '.'}
         </p>
       </div>
       <div class="subpage-grid-2">
@@ -101,8 +101,10 @@ import DocketLayout from '../../layouts/DocketLayout.astro';
           <h3>Student Docket Pro</h3>
           <p>
             {STUDENT_DISCOUNT_PERCENT}% off Docket Pro ({STUDENT_PRO_PRICE} a month) for students,
-            adding GitHub and Notion integrations, connected coding assistants, and Athena at
-            launch.
+            adding GitHub and Notion integrations
+            {siteEnv.athenaEnabled
+              ? ', connected coding assistants, and Athena at launch.'
+              : ' and connected coding assistants.'}
           </p>
           <a class="text-link" href="/pricing/">
             See pricing

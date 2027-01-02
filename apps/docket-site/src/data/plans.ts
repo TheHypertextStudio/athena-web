@@ -1,23 +1,17 @@
 import {
-  BILLING_FAQ,
+  BILLING_FAQ as CANONICAL_BILLING_FAQ,
   buildTeamsMailto,
   DISCOUNT_PROGRAMS,
-  FEATURE_COMPARISON,
+  FEATURE_COMPARISON as CANONICAL_FEATURE_COMPARISON,
   PLAN_CATALOG,
   PLAN_TIERS as CANONICAL_PLAN_TIERS,
   type ComparisonRow,
   type FaqItem,
   type PlanTierCard,
 } from '@docket/billing/catalog';
+import { siteEnv } from 'virtual:marketing-env';
 
-export {
-  BILLING_FAQ,
-  DISCOUNT_PROGRAMS,
-  FEATURE_COMPARISON,
-  PLAN_CATALOG,
-  type ComparisonRow,
-  type FaqItem,
-};
+export { DISCOUNT_PROGRAMS, PLAN_CATALOG, type ComparisonRow, type FaqItem };
 
 /** Formatted list and discounted prices derived from `@docket/billing/catalog`. */
 export const PRO_PRICE = PLAN_CATALOG.docket_pro.priceDisplay;
@@ -40,10 +34,55 @@ export interface PlanTier extends Omit<PlanTierCard, 'priceUnit' | 'homeCtaHref'
 export const TEAMS_MAILTO = buildTeamsMailto();
 
 /** Published pricing tiers for Docket Free, Pro, and Teams derived from `@docket/billing/catalog`. */
-export const PLAN_TIERS: readonly PlanTier[] = CANONICAL_PLAN_TIERS.map((tier) => ({
-  ...tier,
-  priceUnit: tier.priceUnit ?? 'forever, personal workspace',
-  homeCtaLabel: tier.ctaLabel,
-  homeCtaHref: tier.ctaHref,
-  ctaVariant: tier.id === 'pro' ? 'primary' : 'secondary',
-}));
+export const PLAN_TIERS: readonly PlanTier[] = CANONICAL_PLAN_TIERS.map(toPlanTier);
+
+/** Feature comparison matrix filtered according to `siteEnv.athenaEnabled`. */
+export const FEATURE_COMPARISON: readonly ComparisonRow[] = siteEnv.athenaEnabled
+  ? CANONICAL_FEATURE_COMPARISON
+  : CANONICAL_FEATURE_COMPARISON.filter((row) => row.capability !== 'Athena');
+
+/** Billing FAQ entries adjusted according to `siteEnv.athenaEnabled`. */
+export const BILLING_FAQ: readonly FaqItem[] = siteEnv.athenaEnabled
+  ? CANONICAL_BILLING_FAQ
+  : CANONICAL_BILLING_FAQ.map(stripAthenaFromFaq);
+
+function toPlanTier(tier: PlanTierCard): PlanTier {
+  const base: PlanTier = {
+    ...tier,
+    priceUnit: tier.priceUnit ?? 'forever, personal workspace',
+    homeCtaLabel: tier.ctaLabel,
+    homeCtaHref: tier.ctaHref,
+    ctaVariant: tier.id === 'pro' ? 'primary' : 'secondary',
+  };
+  if (siteEnv.athenaEnabled) return base;
+  if (tier.id === 'pro') {
+    return {
+      ...base,
+      summary: 'For individuals connecting GitHub, Linear, Notion, and coding assistants.',
+      homeSummary: `Personal integrations and connected coding assistants, with a ${String(PRO_TRIAL_DAYS)}-day free trial.`,
+      features: tier.features.filter((feature) => !/\bathena\b/i.test(feature)),
+    };
+  }
+  if (tier.id === 'teams') {
+    return {
+      ...base,
+      features: tier.features.map((feature) =>
+        feature.replace(
+          'Organization-wide integrations, agent controls, and Athena included at launch',
+          'Organization-wide integrations and agent controls',
+        ),
+      ),
+    };
+  }
+  return base;
+}
+
+function stripAthenaFromFaq(item: FaqItem): FaqItem {
+  return {
+    ...item,
+    answer: item.answer.replace(
+      /\s*Athena is open by invite during early access and will be included at launch\./i,
+      '',
+    ),
+  };
+}

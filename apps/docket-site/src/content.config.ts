@@ -10,6 +10,7 @@ const changelog = defineCollection({
     date: z.string(),
     title: z.string(),
     summary: z.string(),
+    athenaNote: z.string().optional(),
   }),
 });
 

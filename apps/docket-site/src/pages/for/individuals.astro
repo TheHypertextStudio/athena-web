@@ -162,8 +162,9 @@ const billingUrl = `${siteEnv.appUrl}/billing`;
           <h2>Add Docket Pro when you connect tools ({PRO_PRICE}/month)</h2>
           <p>
             Start with a {PRO_TRIAL_DAYS}-day free trial to connect GitHub, Linear, Notion, and
-            coding assistants with review and undo. Docket Pro will include Athena at launch, and
-            Athena is open by invite during early access.
+            coding assistants with review and undo.
+            {siteEnv.athenaEnabled &&
+              ' Docket Pro will include Athena at launch, and Athena is open by invite during early access.'}
           </p>
           <div class="actions">
             <a class="text-link" href={billingUrl}>

@@ -402,59 +402,61 @@ import DocketLayout from '../layouts/DocketLayout.astro';
     </div>
   </section>
 
-  <section class="athena-note athena-product" id="athena" aria-labelledby="athena-title">
-    <div class="wrap">
-      <div class="athena-introduction">
-        <a class="athena-word" href={siteEnv.siblingUrl} aria-label="Athena home">
-          athena
-        </a>
-        <h2 id="athena-title">Your digital chief of staff, working from the same plan.</h2>
-        <div class="athena-product-copy">
-          <p>
-            Athena prepares briefings before meetings, recommends what needs your attention, and
-            drafts follow-up across your projects.
-          </p>
-          <p>
-            Athena is open by invite during early access and will be included with Docket Pro and
-            Docket for Teams at launch.
-          </p>
-          <a class="button athena-explore" href={siteEnv.siblingUrl} data-exp-cta="home-athena">
-            Explore Athena
+  {siteEnv.athenaEnabled && (
+    <section class="athena-note athena-product" id="athena" aria-labelledby="athena-title">
+      <div class="wrap">
+        <div class="athena-introduction">
+          <a class="athena-word" href={siteEnv.siblingUrl} aria-label="Athena home">
+            athena
           </a>
+          <h2 id="athena-title">Your digital chief of staff, working from the same plan.</h2>
+          <div class="athena-product-copy">
+            <p>
+              Athena prepares briefings before meetings, recommends what needs your attention, and
+              drafts follow-up across your projects.
+            </p>
+            <p>
+              Athena is open by invite during early access and will be included with Docket Pro and
+              Docket for Teams at launch.
+            </p>
+            <a class="button athena-explore" href={siteEnv.siblingUrl} data-exp-cta="home-athena">
+              Explore Athena
+            </a>
+          </div>
+        </div>
+        <div class="athena-briefing">
+          <div class="athena-source-notes">
+            <span>Client mail</span>
+            <span>Docket plan</span>
+            <span>Sam’s assignment</span>
+          </div>
+          <article class="athena-briefing-paper">
+            <div class="athena-briefing-header">
+              <p class="athena-briefing-meta">Morning briefing, Tuesday at 09:15</p>
+              <h3>CSV downloads before launch?</h3>
+            </div>
+            <div class="athena-briefing-body">
+              <p>
+                A client asked for CSV report downloads three days before Northline Pro launches.
+                Sam’s final tests are due Thursday and stay scheduled around the agreed scope.
+              </p>
+            </div>
+            <div class="athena-recommendation">
+              <h4>Athena recommends</h4>
+              <p>
+                Launch the agreed scope on Friday and propose a separate February date for CSV
+                downloads.
+              </p>
+            </div>
+          </article>
+          <div class="athena-follow-up">
+            <span>On approval</span>
+            <strong>Draft Robin’s follow-up and keep launch scope intact</strong>
+          </div>
         </div>
       </div>
-      <div class="athena-briefing">
-        <div class="athena-source-notes">
-          <span>Client mail</span>
-          <span>Docket plan</span>
-          <span>Sam’s assignment</span>
-        </div>
-        <article class="athena-briefing-paper">
-          <div class="athena-briefing-header">
-            <p class="athena-briefing-meta">Morning briefing, Tuesday at 09:15</p>
-            <h3>CSV downloads before launch?</h3>
-          </div>
-          <div class="athena-briefing-body">
-            <p>
-              A client asked for CSV report downloads three days before Northline Pro launches.
-              Sam’s final tests are due Thursday and stay scheduled around the agreed scope.
-            </p>
-          </div>
-          <div class="athena-recommendation">
-            <h4>Athena recommends</h4>
-            <p>
-              Launch the agreed scope on Friday and propose a separate February date for CSV
-              downloads.
-            </p>
-          </div>
-        </article>
-        <div class="athena-follow-up">
-          <span>On approval</span>
-          <strong>Draft Robin’s follow-up and keep launch scope intact</strong>
-        </div>
-      </div>
-    </div>
-  </section>
+    </section>
+  )}
 
   <section class="chapter pricing-section" id="pricing" aria-labelledby="pricing-title">
     <div class="wrap">
@@ -505,14 +507,16 @@ import DocketLayout from '../layouts/DocketLayout.astro';
           larger outcomes.
         </p>
       </details>
-      <details>
-        <summary>Do I need Athena?</summary>
-        <p>
-          No. Use Docket directly with your team or connect your own assistant. Athena is open by
-          invite during early access and will be included with Docket Pro and Docket for Teams at
-          launch.
-        </p>
-      </details>
+      {siteEnv.athenaEnabled && (
+        <details>
+          <summary>Do I need Athena?</summary>
+          <p>
+            No. Use Docket directly with your team or connect your own assistant. Athena is open by
+            invite during early access and will be included with Docket Pro and Docket for Teams at
+            launch.
+          </p>
+        </details>
+      )}
       <details>
         <summary>What happens when I get started?</summary>
         <p>

@@ -8,6 +8,8 @@ import worker from '../src/worker.ts';
 
 const preview = process.env['SITE_BUILD_MODE'] === 'preview';
 const publicBuild = process.env['SITE_BUILD_MODE'] === 'public';
+const athenaEnabled =
+  (process.env['PUBLIC_ATHENA_ENABLED'] ?? process.env['PUBLIC_ABOUT_ATHENA_ENABLED']) === 'true';
 const playBetaExpected =
   resolveAndroidPlayStoreUrl(
     process.env['PUBLIC_ANDROID_PLAY_STORE_URL'] ?? process.env['VITE_ANDROID_PLAY_STORE_URL'],
@@ -193,7 +195,28 @@ await test('a visitor can read every page and follow destinations without client
     }
   }
   assert.match(homeHtml, /class="outcome-hero wrap"/);
-  assert.match(homeHtml, /class="athena-briefing-paper"/);
+  if (athenaEnabled) {
+    assert.match(homeHtml, /id="athena"/);
+    assert.match(homeHtml, /class="athena-briefing-paper"/);
+  } else {
+    assert.doesNotMatch(homeHtml, /id="athena"|class="athena-briefing-paper"|mobile-nav-athena/);
+    for (const { page, html } of documents) {
+      const isLegalDocument =
+        page.startsWith('legal/') || page === 'terms/index.html' || page === 'privacy/index.html';
+      if (isLegalDocument) continue;
+      const bodyStart = html.search(/<body\b/i);
+      const bodyHtml = bodyStart === -1 ? html : html.slice(bodyStart);
+      const visibleText = bodyHtml
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ');
+      assert.doesNotMatch(
+        visibleText,
+        /\bathena\b/i,
+        `${page} leaked Athena copy while flag is off`,
+      );
+    }
+  }
   assert.doesNotMatch(homeHtml, /id="systems"|Streamable HTTP|PKCE|OAuth 2\.1|\bMCP\b/i);
   assert.match(homeHtml, /id="why"/);
   assert.match(homeHtml, /id="surfaces"/);
@@ -262,7 +285,11 @@ await test('pricing page stays synchronized with @docket/billing/catalog', () =>
   assert.ok(pricingHtml.includes(PLAN_CATALOG.docket_teams.priceDisplay));
   assert.ok(pricingHtml.includes(`${String(PLAN_CATALOG.docket_pro.trialDays)}-day`));
   assert.ok(pricingHtml.includes(DISCOUNT_PROGRAMS.student.formattedDiscountedPrice));
-  assert.ok(pricingHtml.includes(PLAN_CATALOG.docket_pro.athena.matrixLabel));
+  if (athenaEnabled) {
+    assert.ok(pricingHtml.includes(PLAN_CATALOG.docket_pro.athena.matrixLabel));
+  } else {
+    assert.ok(!pricingHtml.includes(PLAN_CATALOG.docket_pro.athena.matrixLabel));
+  }
 });
 
 await test('robots.txt blocks indexing outside public builds', () => {

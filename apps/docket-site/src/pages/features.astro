@@ -52,7 +52,9 @@ const features = [
     id: 'agents',
     icon: 'history',
     title: 'Review-gated assistant planning',
-    lead: 'Let coding assistants and Athena propose updates against real commitments, and review or undo changes anytime.',
+    lead: siteEnv.athenaEnabled
+      ? 'Let coding assistants and Athena propose updates against real commitments, and review or undo changes anytime.'
+      : 'Let connected coding and planning assistants propose updates against real commitments, and review or undo changes anytime.',
     points: [
       'Stage multi-item plan drafts for review before committing changes to shared workspaces.',
       'Reverse multi-step updates in one action when a plan changes direction.',

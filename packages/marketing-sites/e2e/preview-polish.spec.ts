@@ -199,11 +199,17 @@ for (const width of [390, 1440]) {
 test('Docket gives Athena a complete companion-product section on phone and desktop', async ({
   page,
 }) => {
+  const athenaEnabled =
+    (process.env['PUBLIC_ATHENA_ENABLED'] ?? process.env['PUBLIC_ABOUT_ATHENA_ENABLED']) === 'true';
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('http://127.0.0.1:4174/#athena');
     const section = page.locator('#athena');
+    if (!athenaEnabled) {
+      await expect(section).toHaveCount(0);
+      continue;
+    }
     await expect(section.getByRole('heading', { level: 2 })).toContainText(
       'Your digital chief of staff, working from the same plan.',
     );

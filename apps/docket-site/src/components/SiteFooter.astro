@@ -10,6 +10,7 @@ const { isHome } = Astro.props;
 const columns = buildFooterColumns({
   athenaUrl: siteEnv.siblingUrl,
   docsUrl: siteEnv.docsUrl,
+  showAthena: siteEnv.athenaEnabled,
 });
 const legalLinks = buildFooterLegalLinks();
 ---

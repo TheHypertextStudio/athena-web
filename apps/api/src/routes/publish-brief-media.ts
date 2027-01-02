@@ -1,4 +1,5 @@
 /** The pictures, video, and audio a live public brief shows, served against its current text. */
+import { NotFoundError } from '../error';
 import type { BriefLocator } from './publish-brief';
 import { publishedDescription, resolvePublication } from './publish-brief';
 import { requireLiveBriefImage, requireLiveBriefMedia } from './publish-resources';
@@ -31,13 +32,15 @@ export async function loadPublicBriefImage(
 /**
  * Resolve one video or audio file for an anonymous reader, against the live description.
  *
- * @throws {NotFoundError} When the publication, record, reference, or file is not currently live.
+ * @throws {NotFoundError} When the publication, record, reference, or file is not currently live, or
+ *   the brief was published before Docket shared video and audio.
  */
 export async function loadPublicBriefMedia(
   locator: BriefLocator,
   mediaId: string,
 ): ReturnType<typeof requireLiveBriefMedia> {
   const resolved = await resolvePublication(locator);
+  if (!resolved.sharesMedia) throw new NotFoundError('Brief not found');
   const description = await publishedDescription(resolved);
   return requireLiveBriefMedia(resolved.organizationId, description, mediaId);
 }

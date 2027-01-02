@@ -18,6 +18,7 @@ const publication = PublicationOut.parse({
   slug: 'service-operations',
   published: true,
   publishedAt: '2026-08-23T12:00:00.000Z',
+  sharesMedia: true,
   unpublishedAt: null,
   path: '/service-operations',
   urls: [],
@@ -44,6 +45,12 @@ describe('publicationDialogState', () => {
     expect(publicationDialogDescription('published', 'project')).toContain(
       'Inline images, video, audio, captions, credits, and license details are public',
     );
+  });
+
+  it('says how to share the video and audio of a page published before they were public', () => {
+    const text = publicationDialogDescription('published', 'project', false);
+    expect(text).toContain('Inline images, captions, credits, and license details are public');
+    expect(text).toContain('unpublish the page and publish it again');
   });
 
   it('tracks included resources opt-in toggles regardless of selection order', () => {

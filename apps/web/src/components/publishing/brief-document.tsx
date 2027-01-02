@@ -167,7 +167,9 @@ export function BriefDocument({ brief, imageRoute }: BriefDocumentProps): JSX.El
             nativeLinks: true,
             zoomableImages: true,
             resolveImageSource,
-            resolveMediaSource: resolveBriefMediaSource(brief, imageRoute),
+            ...(brief.sharesMedia
+              ? { resolveMediaSource: resolveBriefMediaSource(brief, imageRoute) }
+              : {}),
           })}
         </div>
       ) : null}

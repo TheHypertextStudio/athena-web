@@ -207,6 +207,28 @@ describe('public brief media reads', () => {
     expect((await fixture.anon.request(path)).status).toBe(404);
   });
 
+  it('keeps video private on a brief published before video was public, until it is published again', async () => {
+    const fixture = await publishedImageFixture();
+    const mediaId = await showMedia(fixture, 'video/mp4', 'video');
+    await db
+      .update(schema.publication)
+      .set({ sharesMedia: false })
+      .where(eq(schema.publication.id, fixture.publicationId));
+    const brief = `/briefs/${fixture.workspace}/${fixture.slug}`;
+
+    expect((await fixture.anon.request(`${brief}/media/${mediaId}`)).status).toBe(404);
+    expect(await (await fixture.anon.request(brief)).json()).toMatchObject({ sharesMedia: false });
+
+    const app = await publishApp(fixture.orgId, ['contribute']);
+    await app.request(`/${fixture.publicationId}`, { method: 'DELETE' });
+    await app.request(`/${fixture.publicationId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ published: true }),
+    });
+    expect((await fixture.anon.request(`${brief}/media/${mediaId}`)).status).toBe(200);
+  });
+
   it('keeps a file card in a brief private', async () => {
     const fixture = await publishedImageFixture();
     const mediaId = await showMedia(fixture, 'application/pdf', 'file');

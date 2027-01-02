@@ -159,6 +159,8 @@ interface ResolvedPublication {
   readonly slug: string;
   readonly workspaceSlug: string;
   readonly publishedAt: Date;
+  /** Whether its author published it knowing that video and audio are public too. */
+  readonly sharesMedia: boolean;
 }
 
 /**
@@ -237,6 +239,7 @@ async function resolvePublication(locator: BriefLocator): Promise<ResolvedPublic
     slug: row.slug,
     workspaceSlug: workspace.slug,
     publishedAt: row.publishedAt,
+    sharesMedia: row.sharesMedia,
   };
 }
 
@@ -636,6 +639,7 @@ export async function loadPublicBrief(
     ...body,
     ...extra,
     publishedAt: resolved.publishedAt.toISOString(),
+    sharesMedia: resolved.sharesMedia,
     canonicalUrl: briefUrlOnBriefHost(resolved.workspaceSlug, resolved.slug),
   };
 }

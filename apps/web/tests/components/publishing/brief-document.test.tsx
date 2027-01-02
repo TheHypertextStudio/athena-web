@@ -21,6 +21,7 @@ function briefWithDescription(description: string): PublicBriefOut {
     facts: [],
     sections: [],
     publishedAt: '2026-09-05T00:00:00.000Z',
+    sharesMedia: true,
     updatedAt: '2026-09-05T00:00:00.000Z',
     canonicalUrl: null,
     resources: [],
@@ -109,6 +110,28 @@ describe('BriefDocument Markdown', () => {
 
     expect(screen.getByText('0:00 / 0:42')).toBeVisible();
     vi.restoreAllMocks();
+  });
+
+  it('names a video without playing it on a page published before video was public', () => {
+    const video = serializeDocumentMedia({
+      version: 1,
+      kind: 'video',
+      src: '/v1/orgs/org-1/document-media/media-1',
+      fileName: 'walkthrough.mp4',
+      mimeType: 'video/mp4',
+      byteSize: 4,
+    });
+
+    const { container } = render(
+      <BriefDocument
+        brief={{ ...briefWithDescription(video), sharesMedia: false }}
+        imageRoute={{ kind: 'shared' }}
+      />,
+    );
+
+    expect(screen.getByText('walkthrough.mp4')).toBeVisible();
+    expect(screen.getByText('Not shared on this page')).toBeVisible();
+    expect(container.querySelector('video')).toBeNull();
   });
 
   it('includes the current host in a custom-domain public image route', () => {

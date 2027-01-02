@@ -76,6 +76,7 @@ async function toOut(
     path: briefPath(workspaceSlug, row.slug),
     urls: row.publishedAt === null ? [] : await briefUrls(row.organizationId, row.slug),
     includedResources: await loadIncludedResourceRefs(row.organizationId, row.id),
+    sharesMedia: row.sharesMedia,
   };
 }
 
@@ -222,7 +223,7 @@ const publications = new Hono<AppEnv>()
 
 \`slug\` becomes the last segment of the public URL. When omitted, Docket derives it from the subject title. A slug must contain 1 to 64 lowercase letters, numbers, or single hyphens, cannot use a reserved name, and must be unique in the workspace. A conflict returns 409 \`public_name_taken\` without changing publication state.
 
-Publishing a previously withdrawn subject restores its original URL. \`urls\` contains the currently reachable shared-host URL and URLs for verified custom domains. It is empty only when the deployment has no shared brief host and the workspace has no verified custom domain.`,
+Publishing a previously withdrawn subject restores its original URL. Publishing also makes pictures, video, and audio in the description public; \`sharesMedia\` is false on a brief published before video and audio were shared, until it is published again. \`urls\` contains the currently reachable shared-host URL and URLs for verified custom domains. It is empty only when the deployment has no shared brief host and the workspace has no verified custom domain.`,
     }),
     zJson(PublicationCreate),
     async (c) => {
@@ -263,7 +264,7 @@ Publishing a previously withdrawn subject restores its original URL. \`urls\` co
         ? (
             await db
               .update(publication)
-              .set({ slug: targetSlug, publishedAt: now })
+              .set({ slug: targetSlug, publishedAt: now, sharesMedia: true })
               .where(eq(publication.id, prior.id))
               .returning()
           )[0]
@@ -276,6 +277,7 @@ Publishing a previously withdrawn subject restores its original URL. \`urls\` co
                 subjectId: body.subjectId,
                 slug: targetSlug,
                 publishedAt: now,
+                sharesMedia: true,
                 createdBy: actorId,
               })
               .returning()
@@ -327,7 +329,9 @@ Publishing a previously withdrawn subject restores its original URL. \`urls\` co
         body.published === undefined
           ? {}
           : body.published
-            ? { publishedAt: prior.publishedAt ?? now }
+            ? prior.publishedAt === null
+              ? { publishedAt: now, sharesMedia: true }
+              : {}
             : { publishedAt: null, unpublishedAt: now };
 
       const patch = {

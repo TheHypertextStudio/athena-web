@@ -112,6 +112,12 @@ export const PublicationOut = z
       .array(PublicationResourceRef)
       .default([])
       .describe('Attached files and links explicitly opted into this public brief.'),
+    sharesMedia: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Whether video and audio in the description are public. `false` on a brief published before Docket shared them, until it is published again.',
+      ),
   })
   .meta({ id: 'PublicationOut', description: "One record's publication state." });
 /** Publication state value. */
@@ -354,6 +360,12 @@ export const PublicBriefOut = z
       .array(PublicBriefResource)
       .default([])
       .describe('Attached files and links explicitly opted into this brief.'),
+    sharesMedia: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Whether video and audio in the description are public. `false` on a brief published before Docket shared them, until it is published again.',
+      ),
   })
   .meta({
     id: 'PublicBriefOut',

@@ -26,7 +26,16 @@
  * @see `@docket/env/custom-domain` for host normalization, token minting, and DNS verification.
  */
 import { sql } from 'drizzle-orm';
-import { check, index, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 
 import { genId } from '../id';
 import { auditColumns } from './identity';
@@ -78,6 +87,12 @@ export const publication = pgTable(
     publishedAt: timestamp('published_at'),
     /** When the brief was last withdrawn, for the in-app history line. */
     unpublishedAt: timestamp('unpublished_at'),
+    /**
+     * Whether video and audio in the description are public too. Briefs published before Docket
+     * shared them start as `false`, because their authors were told only pictures were public.
+     * Publishing again sets it.
+     */
+    sharesMedia: boolean('shares_media').notNull().default(false),
   },
   (t) => [
     uniqueIndex('publication_subject_uq').on(t.organizationId, t.subjectKind, t.subjectId),

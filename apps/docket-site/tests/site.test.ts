@@ -149,73 +149,76 @@ await test('source files contain zero hardcoded internal URLs or workers.dev hos
   scan(srcRoot);
 });
 
+function isLegalPage(page: string): boolean {
+  return page.startsWith('legal/') || page === 'terms/index.html' || page === 'privacy/index.html';
+}
+
+function assertSingleStudioLink(page: string, html: string): void {
+  const mainMatch = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html);
+  if (!mainMatch || !/\bHypertext Studio\b/.test(mainMatch[1])) return;
+  const studioLinks =
+    mainMatch[1].match(
+      /<a\b[^>]*href="https:\/\/hypertext\.studio\/?"[^>]*>Hypertext Studio(?:,\s*LLC)?<\/a>/g,
+    ) ?? [];
+  assert.equal(
+    studioLinks.length,
+    1,
+    `${page} must link its first Hypertext Studio mention in <main> exactly once`,
+  );
+}
+
+function assertPageStructure(page: string, html: string): void {
+  assert.match(html, /<main[^>]*>/, page);
+  assert.match(html, /<h1[^>]*>/, page);
+  assert.match(html, /<hypertext-studio-credit>/, page);
+  assert.match(html, /src="\/studio-credit\/studio-credit\.mjs"/, page);
+  assert.match(html, /href="mailto:support@clearthedocket\.com/, page);
+  assert.doesNotMatch(
+    html,
+    /\bthe\s+hypertext\s+studio\b/i,
+    `${page} used forbidden "the Hypertext Studio" phrasing`,
+  );
+  assertSingleStudioLink(page, html);
+  assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙·]/u, page);
+  assert.doesNotMatch(
+    html,
+    /class="(?:hero-schematic|spec-tag|subpage-summary|platform-badge)"|RELEASE STATUS\s*\/\//i,
+    page,
+  );
+  assert.doesNotMatch(html, /theme-controls|data-appearance|appearance-init|siblings\/index/, page);
+  if (!isLegalPage(page)) {
+    assert.doesNotMatch(
+      html,
+      /\.well-known\/oauth|\bPKCE\b|\bS256\b|RFC 9457|Problem JSON|Docket-Version|refresh-token recovery|HEAD \/v1\/|POST \/mcp|GET \/mcp|DELETE \/mcp|claude mcp add|\[mcp_servers\.|undoable change set|before anything mutates|40-edit undo|up to forty edits|Billing settings|from settings|at Checkout|enrollment document|IRS determination letter|credit for unused days|annual eligibility review|switch to read-only|create your account in the Docket app|Continue in the Docket app/i,
+      `${page} leaked internal implementation details`,
+    );
+  }
+}
+
+function assertNoLeakedAthenaCopy(): void {
+  assert.doesNotMatch(homeHtml, /id="athena"|class="athena-briefing-paper"|mobile-nav-athena/);
+  for (const { page, html } of documents) {
+    if (isLegalPage(page)) continue;
+    const bodyStart = html.search(/<body\b/i);
+    const bodyHtml = bodyStart === -1 ? html : html.slice(bodyStart);
+    const visibleText = bodyHtml
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(visibleText, /\bathena\b/i, `${page} leaked Athena copy while flag is off`);
+  }
+}
+
 await test('a visitor can read every page and follow destinations without client rendering', () => {
   for (const { page, html } of documents) {
-    assert.match(html, /<main[^>]*>/, page);
-    assert.match(html, /<h1[^>]*>/, page);
-    assert.match(html, /<hypertext-studio-credit>/, page);
-    assert.match(html, /src="\/studio-credit\/studio-credit\.mjs"/, page);
-    assert.match(html, /href="mailto:support@clearthedocket\.com/, page);
-    assert.doesNotMatch(
-      html,
-      /\bthe\s+hypertext\s+studio\b/i,
-      `${page} used forbidden "the Hypertext Studio" phrasing`,
-    );
-    const mainMatch = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html);
-    if (mainMatch && /\bHypertext Studio\b/.test(mainMatch[1])) {
-      const studioLinks =
-        mainMatch[1].match(
-          /<a\b[^>]*href="https:\/\/hypertext\.studio\/?"[^>]*>Hypertext Studio(?:,\s*LLC)?<\/a>/g,
-        ) ?? [];
-      assert.equal(
-        studioLinks.length,
-        1,
-        `${page} must link its first Hypertext Studio mention in <main> exactly once`,
-      );
-    }
-    assert.doesNotMatch(html, /[↗↳↑↓→←↶↖↘↙·]/u, page);
-    assert.doesNotMatch(
-      html,
-      /class="(?:hero-schematic|spec-tag|subpage-summary|platform-badge)"|RELEASE STATUS\s*\/\//i,
-      page,
-    );
-    assert.doesNotMatch(
-      html,
-      /theme-controls|data-appearance|appearance-init|siblings\/index/,
-      page,
-    );
-    const isLegalDocument =
-      page.startsWith('legal/') || page === 'terms/index.html' || page === 'privacy/index.html';
-    if (!isLegalDocument) {
-      assert.doesNotMatch(
-        html,
-        /\.well-known\/oauth|\bPKCE\b|\bS256\b|RFC 9457|Problem JSON|Docket-Version|refresh-token recovery|HEAD \/v1\/|POST \/mcp|GET \/mcp|DELETE \/mcp|claude mcp add|\[mcp_servers\.|undoable change set|before anything mutates|40-edit undo|up to forty edits|Billing settings|from settings|at Checkout|enrollment document|IRS determination letter|credit for unused days|annual eligibility review|switch to read-only|create your account in the Docket app|Continue in the Docket app/i,
-        `${page} leaked internal implementation details`,
-      );
-    }
+    assertPageStructure(page, html);
   }
   assert.match(homeHtml, /class="outcome-hero wrap"/);
   if (athenaEnabled) {
     assert.match(homeHtml, /id="athena"/);
     assert.match(homeHtml, /class="athena-briefing-paper"/);
   } else {
-    assert.doesNotMatch(homeHtml, /id="athena"|class="athena-briefing-paper"|mobile-nav-athena/);
-    for (const { page, html } of documents) {
-      const isLegalDocument =
-        page.startsWith('legal/') || page === 'terms/index.html' || page === 'privacy/index.html';
-      if (isLegalDocument) continue;
-      const bodyStart = html.search(/<body\b/i);
-      const bodyHtml = bodyStart === -1 ? html : html.slice(bodyStart);
-      const visibleText = bodyHtml
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-        .replace(/<[^>]+>/g, ' ');
-      assert.doesNotMatch(
-        visibleText,
-        /\bathena\b/i,
-        `${page} leaked Athena copy while flag is off`,
-      );
-    }
+    assertNoLeakedAthenaCopy();
   }
   assert.doesNotMatch(homeHtml, /id="systems"|Streamable HTTP|PKCE|OAuth 2\.1|\bMCP\b/i);
   assert.match(homeHtml, /id="why"/);

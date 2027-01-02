@@ -13,14 +13,21 @@ import { siteEnv } from 'virtual:marketing-env';
 
 export { DISCOUNT_PROGRAMS, PLAN_CATALOG, type ComparisonRow, type FaqItem };
 
-/** Formatted list and discounted prices derived from `@docket/billing/catalog`. */
+/** Formatted Docket Pro list price derived from `@docket/billing/catalog`. */
 export const PRO_PRICE = PLAN_CATALOG.docket_pro.priceDisplay;
+/** Trial length in days for Docket Pro. */
 export const PRO_TRIAL_DAYS = PLAN_CATALOG.docket_pro.trialDays;
+/** Starting monthly price display for Docket for Teams without the leading `From ` prefix. */
 export const TEAMS_BASE_PRICE = PLAN_CATALOG.docket_teams.priceDisplay.replace(/^From\s+/i, '');
+/** Number of workspace members included in the Docket for Teams base price. */
 export const TEAMS_INCLUDED_MEMBERS = PLAN_CATALOG.docket_teams.includedMembers ?? 10;
+/** Percentage discount offered to eligible students. */
 export const STUDENT_DISCOUNT_PERCENT = DISCOUNT_PROGRAMS.student.percentOff;
+/** Formatted discounted Docket Pro price for eligible students. */
 export const STUDENT_PRO_PRICE = DISCOUNT_PROGRAMS.student.formattedDiscountedPrice;
+/** Percentage discount offered to eligible nonprofits. */
 export const NONPROFIT_DISCOUNT_PERCENT = DISCOUNT_PROGRAMS.nonprofit.percentOff;
+/** Formatted discounted Docket for Teams price for eligible nonprofits. */
 export const NONPROFIT_TEAMS_PRICE = DISCOUNT_PROGRAMS.nonprofit.formattedDiscountedPrice;
 
 /** Marketing pricing card derived from the canonical `@docket/billing/catalog` plan definition. */
